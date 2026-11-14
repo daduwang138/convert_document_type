@@ -1,0 +1,85 @@
+from __future__ import annotations
+
+from urllib.parse import quote
+
+from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, Query, UploadFile
+from fastapi.responses import FileResponse, Response
+
+from convert_tool.application.dto import SourceContent
+from convert_tool.domain.value_objects import FileFormat
+
+from .dependencies import ContainerDep
+from .schemas import ArchiveRequest, BatchResponse, CapabilityResponse, TaskResponse
+
+router = APIRouter()
+
+
+def _stream_size(stream) -> int:
+    position = stream.tell()
+    stream.seek(0, 2)
+    size = stream.tell()
+    stream.seek(position)
+    return size
+
+
+def _attachment(filename: str) -> str:
+    return f"attachment; filename*=UTF-8''{quote(filename)}"
+
+
+@router.get("/capabilities", response_model=list[CapabilityResponse])
+def list_capabilities(container: ContainerDep):
+    return [
+        CapabilityResponse.from_snapshot(item)
+        for item in container.list_capabilities.execute()
+    ]
+
+
+@router.post("/conversions", response_model=BatchResponse)
+def create_conversions(
+    background_tasks: BackgroundTasks,
+    container: ContainerDep,
+    files: list[UploadFile] = File(...),
+    target_format: str = Form(...),
+):
+    if not files:
+        raise HTTPException(status_code=400, detail="请至少上传一个文件")
+
+    target = FileFormat(target_format)
+    limit = container.settings.max_upload_mb * 1024 * 1024
+    sources = []
+    for upload in files:
+        size = _stream_size(upload.file)
+        if size > limit:
+            raise HTTPException(
+                status_code=413,
+                detail=f"文件 {upload.filename} 超过 {container.settings.max_upload_mb} MB 限制",
+            )
+        sources.append(
+            SourceContent(name=upload.filename or "unnamed", stream=upload.file, size=size)
+        )
+
+    task_ids = container.create_batch.execute(sources, target)
+    background_tasks.add_task(container.run_batch.execute, task_ids)
+    return BatchResponse(task_ids=list(task_ids))
+
+
+@router.get("/tasks", response_model=list[TaskResponse])
+def query_tasks(container: ContainerDep, ids: str | None = Query(default=None)):
+    task_ids = [item for item in ids.split(",") if item] if ids else None
+    return [TaskResponse.from_snapshot(item) for item in container.query_tasks.execute(task_ids)]
+
+
+@router.get("/tasks/{task_id}/result")
+def download_result(task_id: str, container: ContainerDep):
+    path, filename = container.locate_result.execute(task_id)
+    return FileResponse(path, filename=filename, media_type="application/octet-stream")
+
+
+@router.post("/tasks/archive")
+def download_archive(payload: ArchiveRequest, container: ContainerDep):
+    content, filename = container.build_archive.execute(payload.task_ids)
+    return Response(
+        content=content,
+        media_type="application/zip",
+        headers={"Content-Disposition": _attachment(filename)},
+    )

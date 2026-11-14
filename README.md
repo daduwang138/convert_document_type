@@ -1,0 +1,73 @@
+# 文档格式转换器
+
+本地运行的文档类格式转换工具：Python 后端 + 单页 Web 界面，文件不上传云端。架构按 DDD 分层，依赖方向由外向内。
+
+## 启动
+
+```bash
+pip install -r requirements.txt
+python main.py
+```
+
+浏览器会自动打开 `http://127.0.0.1:8000`。Windows 下也可直接双击 `run.bat`。
+
+可选依赖：
+
+| 依赖 | 作用 | 缺失时的表现 |
+|---|---|---|
+| LibreOffice | Office / 文本 → PDF | 对应能力在界面上标记「不可用」，其余转换正常 |
+| `pip install -r requirements-optional.txt` | PDF → Word | 同上 |
+
+未安装 LibreOffice 时可通过 `LIBREOFFICE_PATH` 指定 `soffice` 可执行文件。其他环境变量：`CONVERT_HOST`、`CONVERT_PORT`、`CONVERT_STORAGE_DIR`、`CONVERT_MAX_UPLOAD_MB`、`CONVERT_OPEN_BROWSER=0`。
+
+## 目录结构与依赖方向
+
+```
+interfaces/http  →  application  →  domain
+infrastructure   →  domain（实现端口）
+```
+
+| 层 | 职责 |
+|---|---|
+| `convert_tool/domain` | 值对象、聚合根 `ConversionTask`（状态机）、端口协议、领域服务。**纯标准库，不 import 任何框架** |
+| `convert_tool/application` | 用例编排与 DTO，只依赖领域端口，不知道文件路径与第三方库 |
+| `convert_tool/infrastructure` | 转换适配器、注册表、本地存储、内存仓储、LibreOffice 进程封装 |
+| `convert_tool/interfaces/http` | FastAPI 路由、请求响应模型、**唯一组合根** `container.py` |
+| `web` | 原生 HTML/CSS/JS 单页界面 |
+
+关键约束：领域层不依赖 FastAPI/Pydantic/任何转换库；第三方库在适配器的 `convert()` 内延迟导入，因此缺少某个可选依赖时服务仍能启动，只是把对应能力如实标为不可用。
+
+## 已支持的转换
+
+图片 → PDF；PDF → PNG(首页)/TIFF(全部页)/TXT/DOCX；Office、文本 → PDF（LibreOffice）；Word ↔ 纯文本；Excel → CSV/JSON；CSV → Excel。每条能力都带保真度标签（无损 / 高保真 / 尽力还原），界面底部的能力矩阵可查看可用状态与原因。
+
+## 扩展一种新的转换
+
+1. 在 `infrastructure/converters/` 新增适配器，实现 `Converter.convert(context)`；
+2. 在 `factory.py` 里增加一行 `register(...)`，并按需标注 `quality` 与 `available`；
+3. 完成。**领域层、应用层、接口层和前端均无需修改**，前端会自动从 `/api/capabilities` 读到新能力。
+
+## HTTP 接口
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/api/capabilities` | 能力矩阵（含可用状态、保真度） |
+| POST | `/api/conversions` | 多文件上传 + `target_format`，返回 `task_ids`，后台执行 |
+| GET | `/api/tasks?ids=a,b` | 批量查询进度 |
+| GET | `/api/tasks/{id}/result` | 下载单个结果 |
+| POST | `/api/tasks/archive` | 打包下载已完成结果 |
+
+交互式文档：`/api/docs`。
+
+## 测试
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest
+```
+
+测试覆盖领域状态机、用例编排、接口层（同步直调路由函数，不依赖事件循环或 `TestClient`）以及各转换适配器的真实转换冒烟测试。所有文件写入 pytest 临时目录，不启动 LibreOffice、不联网。
+
+## 已知边界
+
+PDF → Word 属于「尽力还原」，扫描件与复杂表格公式无法保证排版一致；当前版本聚焦格式转换，PDF 合并/拆分/压缩尚未纳入，可作为独立用例按上述三步扩展。

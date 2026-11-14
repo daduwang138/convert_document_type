@@ -1,0 +1,360 @@
+const ALIASES = { jpeg: 'jpg', tif: 'tiff', htm: 'html', text: 'txt', markdown: 'md' };
+const QUALITY = {
+  lossless: '无损',
+  high: '高保真',
+  best_effort: '尽力还原',
+};
+const STATUS = {
+  pending: '等待中',
+  running: '转换中',
+  completed: '已完成',
+  failed: '失败',
+};
+
+const state = {
+  capabilities: [],
+  files: [],
+  tasks: new Map(),
+  timer: null,
+};
+
+const $ = (id) => document.getElementById(id);
+const dropzone = $('dropzone');
+const fileInput = $('file-input');
+const fileList = $('file-list');
+const targetSelect = $('target-select');
+const convertBtn = $('convert-btn');
+const taskList = $('task-list');
+const downloadAll = $('download-all');
+const hint = $('hint');
+
+function formatOf(name) {
+  const ext = name.split('.').pop().toLowerCase();
+  return ALIASES[ext] || ext;
+}
+
+function humanSize(bytes) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+
+function toast(message, isError = false) {
+  const node = $('toast');
+  node.textContent = message;
+  node.className = `toast show${isError ? ' error' : ''}`;
+  clearTimeout(node._timer);
+  node._timer = setTimeout(() => { node.className = 'toast'; }, 3500);
+}
+
+function setHint(message, isError = false) {
+  hint.textContent = message;
+  hint.className = isError ? 'hint error' : 'hint';
+}
+
+function addFiles(incoming) {
+  const known = new Set(state.files.map((file) => `${file.name}:${file.size}`));
+  for (const file of incoming) {
+    const key = `${file.name}:${file.size}`;
+    if (!known.has(key)) {
+      state.files.push(file);
+      known.add(key);
+    }
+  }
+  renderFiles();
+  renderTargets();
+}
+
+function renderFiles() {
+  fileList.innerHTML = '';
+  state.files.forEach((file, index) => {
+    const item = document.createElement('li');
+    item.className = 'file-item';
+
+    const ext = document.createElement('span');
+    ext.className = 'file-ext';
+    ext.textContent = formatOf(file.name);
+
+    const name = document.createElement('span');
+    name.className = 'file-name';
+    name.textContent = file.name;
+
+    const size = document.createElement('span');
+    size.className = 'file-size';
+    size.textContent = humanSize(file.size);
+
+    const remove = document.createElement('button');
+    remove.className = 'remove-btn';
+    remove.type = 'button';
+    remove.textContent = '×';
+    remove.title = '移除';
+    remove.onclick = () => {
+      state.files.splice(index, 1);
+      renderFiles();
+      renderTargets();
+    };
+
+    item.append(ext, name, size, remove);
+    fileList.appendChild(item);
+  });
+}
+
+function targetsFor(files) {
+  const byTarget = new Map();
+  for (const capability of state.capabilities) {
+    if (!byTarget.has(capability.target)) byTarget.set(capability.target, new Set());
+    byTarget.get(capability.target).add(capability.source);
+  }
+  return [...byTarget.entries()]
+    .filter(([, sources]) => files.every((file) => sources.has(formatOf(file.name))))
+    .map(([target]) => target)
+    .sort();
+}
+
+function renderTargets() {
+  const targets = targetsFor(state.files);
+  targetSelect.innerHTML = '';
+
+  if (!state.files.length) {
+    targetSelect.appendChild(new Option('请先添加文件', ''));
+    targetSelect.disabled = true;
+    convertBtn.disabled = true;
+    setHint('尚未添加文件');
+    return;
+  }
+
+  const unsupported = state.files
+    .map((file) => file.name)
+    .filter((name) => !state.capabilities.some((item) => item.source === formatOf(name)));
+
+  if (!targets.length) {
+    targetSelect.appendChild(new Option('所选文件暂无共同的目标格式', ''));
+    targetSelect.disabled = true;
+    convertBtn.disabled = true;
+    setHint(unsupported.length ? `暂不支持这些文件：${unsupported.join('、')}` : '所选文件组合暂无共同目标格式', true);
+    return;
+  }
+
+  for (const target of targets) {
+    const related = state.capabilities.filter(
+      (item) => item.target === target
+        && state.files.some((file) => item.source === formatOf(file.name))
+    );
+    const enabled = state.files.every((file) =>
+      state.capabilities.some((item) =>
+        item.source === formatOf(file.name) && item.target === target && item.available)
+    );
+    const label = related[0]?.label || `转换为 ${target.toUpperCase()}`;
+    const suffix = enabled ? ` · ${QUALITY[related[0]?.quality] || ''}` : ' · 当前不可用';
+    const option = new Option(`${target.toUpperCase()} — ${label}${suffix}`, target);
+    option.disabled = !enabled;
+    targetSelect.appendChild(option);
+  }
+
+  const firstEnabled = [...targetSelect.options].find((option) => !option.disabled && option.value);
+  if (firstEnabled) targetSelect.value = firstEnabled.value;
+  targetSelect.disabled = !firstEnabled;
+  convertBtn.disabled = !firstEnabled || unsupported.length > 0;
+  setHint(firstEnabled ? '' : '当前环境缺少所需依赖，请查看下方能力说明', !firstEnabled);
+
+  if (unsupported.length) {
+    setHint(`请先移除暂不支持的文件：${unsupported.join('、')}`, true);
+  }
+}
+
+function renderMatrix() {
+  const body = $('matrix-body');
+  body.innerHTML = '';
+  for (const item of state.capabilities) {
+    const row = document.createElement('tr');
+    const cells = [
+      item.source,
+      item.target,
+      item.label,
+      QUALITY[item.quality] || item.quality,
+      item.available ? '可用' : item.reason,
+    ];
+    cells.forEach((value, index) => {
+      const cell = document.createElement('td');
+      cell.textContent = value;
+      if (index === 4) cell.className = item.available ? 'state-ok' : 'state-off';
+      row.appendChild(cell);
+    });
+    body.appendChild(row);
+  }
+}
+
+function renderTasks() {
+  const tasks = [...state.tasks.values()];
+  taskList.innerHTML = '';
+  if (!tasks.length) {
+    const empty = document.createElement('div');
+    empty.className = 'empty-state';
+    empty.textContent = '任务完成后可在这里下载结果';
+    taskList.appendChild(empty);
+  }
+
+  for (const task of tasks) {
+    const card = document.createElement('div');
+    card.className = 'task';
+
+    const info = document.createElement('div');
+    const name = document.createElement('div');
+    name.className = 'task-name';
+    name.textContent = task.source_name;
+    const meta = document.createElement('div');
+    meta.className = 'task-meta';
+    const badge = document.createElement('span');
+    badge.className = `badge ${task.status}`;
+    badge.textContent = STATUS[task.status] || task.status;
+    meta.appendChild(badge);
+    meta.append(` ${task.source_format} → ${task.target_format} · ${task.progress}%`);
+    if (task.error) {
+      const error = document.createElement('span');
+      error.className = 'failed';
+      error.textContent = ` ${task.error}`;
+      error.title = task.error;
+      meta.appendChild(error);
+    }
+    info.append(name, meta);
+
+    const action = document.createElement('div');
+    if (task.status === 'completed') {
+      const button = document.createElement('button');
+      button.className = 'btn btn-ghost btn-small';
+      button.textContent = '下载';
+      button.onclick = () => { window.location.href = `/api/tasks/${task.id}/result`; };
+      action.appendChild(button);
+    }
+
+    const progress = document.createElement('div');
+    progress.className = `progress ${task.status === 'completed' ? 'done' : task.status === 'failed' ? 'fail' : ''}`;
+    const bar = document.createElement('i');
+    bar.style.width = `${task.progress}%`;
+    progress.appendChild(bar);
+
+    card.append(info, action, progress);
+    taskList.appendChild(card);
+  }
+
+  downloadAll.disabled = !tasks.some((task) => task.status === 'completed');
+}
+
+function clearPolling() {
+  if (state.timer) clearInterval(state.timer);
+  state.timer = null;
+}
+
+function stopPolling() {
+  clearPolling();
+  convertBtn.disabled = false;
+}
+
+async function poll() {
+  const ids = [...state.tasks.keys()];
+  if (!ids.length) return stopPolling();
+  try {
+    const response = await fetch(`/api/tasks?ids=${encodeURIComponent(ids.join(','))}`);
+    if (!response.ok) return;
+    const tasks = await response.json();
+    tasks.forEach((task) => state.tasks.set(task.id, task));
+    renderTasks();
+    if (tasks.every((task) => task.status === 'completed' || task.status === 'failed')) stopPolling();
+  } catch (error) {
+    toast(`获取进度失败：${error.message}`, true);
+  }
+}
+
+async function startConversion() {
+  const target = targetSelect.value;
+  if (!target || !state.files.length) return;
+
+  const form = new FormData();
+  state.files.forEach((file) => form.append('files', file));
+  form.append('target_format', target);
+
+  convertBtn.disabled = true;
+  setHint('正在提交任务…');
+  try {
+    const response = await fetch('/api/conversions', { method: 'POST', body: form });
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.detail || '提交失败');
+
+    payload.task_ids.forEach((id, index) => {
+      state.tasks.set(id, {
+        id,
+        source_name: state.files[index].name,
+        source_format: formatOf(state.files[index].name),
+        target_format: target,
+        status: 'pending',
+        progress: 0,
+      });
+    });
+    setHint(`已提交 ${payload.task_ids.length} 个任务`);
+    renderTasks();
+    clearPolling();
+    state.timer = setInterval(poll, 800);
+    poll();
+  } catch (error) {
+    convertBtn.disabled = false;
+    setHint(error.message, true);
+    toast(error.message, true);
+  }
+}
+
+async function downloadArchive() {
+  const ids = [...state.tasks.values()]
+    .filter((task) => task.status === 'completed')
+    .map((task) => task.id);
+  if (!ids.length) return;
+  try {
+    const response = await fetch('/api/tasks/archive', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ task_ids: ids }),
+    });
+    if (!response.ok) throw new Error((await response.json()).detail || '打包失败');
+    const url = URL.createObjectURL(await response.blob());
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'converted_files.zip';
+    link.click();
+    URL.revokeObjectURL(url);
+  } catch (error) {
+    toast(error.message, true);
+  }
+}
+
+async function loadCapabilities() {
+  try {
+    const response = await fetch('/api/capabilities');
+    if (!response.ok) throw new Error('能力列表加载失败');
+    state.capabilities = await response.json();
+    renderMatrix();
+    renderTargets();
+  } catch (error) {
+    setHint(error.message, true);
+    toast(error.message, true);
+  }
+}
+
+dropzone.addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', () => {
+  addFiles([...fileInput.files]);
+  fileInput.value = '';
+});
+['dragenter', 'dragover'].forEach((event) =>
+  dropzone.addEventListener(event, (e) => { e.preventDefault(); dropzone.classList.add('dragover'); })
+);
+['dragleave', 'drop'].forEach((event) =>
+  dropzone.addEventListener(event, (e) => { e.preventDefault(); dropzone.classList.remove('dragover'); })
+);
+dropzone.addEventListener('drop', (e) => addFiles([...e.dataTransfer.files]));
+convertBtn.addEventListener('click', startConversion);
+downloadAll.addEventListener('click', downloadArchive);
+targetSelect.addEventListener('change', () => {
+  const selected = targetSelect.selectedOptions[0];
+  setHint(selected && selected.disabled ? '该转换需要的依赖未就绪' : '');
+});
+
+loadCapabilities();

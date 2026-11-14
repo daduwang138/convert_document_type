@@ -1,0 +1,53 @@
+from __future__ import annotations
+
+import shutil
+import uuid
+from dataclasses import replace
+from pathlib import Path
+from typing import BinaryIO
+
+from convert_tool.domain.exceptions import StorageError
+from convert_tool.domain.value_objects import Document, FileFormat
+
+
+class LocalFileStorage:
+    def __init__(self, root: Path) -> None:
+        self._blobs = root / "blobs"
+        self._blobs.mkdir(parents=True, exist_ok=True)
+
+    def store_upload(self, name: str, content: BinaryIO) -> Document:
+        file_format = FileFormat.from_filename(name)
+        file_id = uuid.uuid4().hex
+        safe_name = name.replace("\\", "/").rsplit("/", 1)[-1]
+        document = Document(file_id=file_id, name=safe_name, format=file_format, size=0)
+        path = self.path_of(document)
+        try:
+            with path.open("wb") as destination:
+                shutil.copyfileobj(content, destination)
+            return replace(document, size=path.stat().st_size)
+        except OSError as error:
+            raise StorageError(f"保存上传文件失败: {error}") from error
+
+    def allocate_result(self, task_id: str, target: FileFormat) -> Path:
+        return self._blobs / f"{task_id}{target.extension}"
+
+    def publish_result(self, task_id: str, source_name: str, target: FileFormat) -> Document:
+        path = self.allocate_result(task_id, target)
+        if not path.exists() or path.stat().st_size == 0:
+            raise StorageError("转换器未生成有效结果文件")
+        stem = Path(source_name).stem
+        return Document(
+            file_id=task_id,
+            name=f"{stem}{target.extension}",
+            format=target,
+            size=path.stat().st_size,
+        )
+
+    def path_of(self, document: Document) -> Path:
+        return self._blobs / f"{document.file_id}{document.format.extension}"
+
+    def read_bytes(self, document: Document) -> bytes:
+        try:
+            return self.path_of(document).read_bytes()
+        except OSError as error:
+            raise StorageError(f"读取文件失败: {error}") from error

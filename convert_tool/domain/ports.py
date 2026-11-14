@@ -1,0 +1,35 @@
+from __future__ import annotations
+
+from pathlib import Path
+from typing import BinaryIO, Protocol, Sequence
+
+from .entities import ConversionTask
+from .value_objects import Capability, ConversionKey, Document
+
+
+class CapabilityCatalog(Protocol):
+    def find(self, key: ConversionKey) -> Capability | None: ...
+
+    def capabilities(self) -> Sequence[Capability]: ...
+
+
+class ConversionRunner(Protocol):
+    def run(self, task: ConversionTask) -> Document: ...
+
+
+class FileStorage(Protocol):
+    def store_upload(self, name: str, content: BinaryIO) -> Document: ...
+
+    def path_of(self, document: Document) -> Path: ...
+
+    def read_bytes(self, document: Document) -> bytes: ...
+
+
+class TaskRepository(Protocol):
+    def add(self, task: ConversionTask) -> None: ...
+
+    def get(self, task_id: str) -> ConversionTask | None: ...
+
+    def update(self, task: ConversionTask) -> None: ...
+
+    def list_all(self) -> Sequence[ConversionTask]: ...

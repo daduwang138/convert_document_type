@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>文档格式转换器</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">⇄</span>
+      <div>
+        <h1>文档格式转换器</h1>
+        <p>PDF · Word · Excel · 图片，一次拖入，批量转换</p>
+      </div>
+    </div>
+    <span class="privacy-badge">本地运行 · 文件不出本机</span>
+  </header>
+
+  <main class="layout">
+    <section class="card">
+      <div class="step-title"><span class="step-no">1</span> 添加文件</div>
+      <div id="dropzone" class="dropzone">
+        <div class="dropzone-icon">＋</div>
+        <strong>拖拽文件到这里，或点击选择</strong>
+        <p>支持批量；常用格式：PDF、DOCX、XLSX、PPTX、TXT、MD、CSV、图片</p>
+        <input id="file-input" type="file" multiple hidden />
+      </div>
+      <ul id="file-list" class="file-list"></ul>
+
+      <div class="step-title step-gap"><span class="step-no">2</span> 选择目标格式</div>
+      <div class="control-row">
+        <select id="target-select" class="select" disabled>
+          <option value="">请先添加文件</option>
+        </select>
+        <button id="convert-btn" class="btn btn-primary" disabled>一键转换</button>
+      </div>
+      <p id="hint" class="hint">尚未添加文件</p>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div class="step-title"><span class="step-no">3</span> 转换任务</div>
+        <button id="download-all" class="btn btn-ghost" disabled>打包下载全部</button>
+      </div>
+      <div id="task-list" class="task-list">
+        <div class="empty-state">任务完成后可在这里下载结果</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <details id="matrix">
+        <summary class="matrix-summary">查看支持的转换能力与保真度说明</summary>
+        <div class="table-wrap">
+          <table class="matrix-table">
+            <thead>
+              <tr><th>源格式</th><th>目标格式</th><th>说明</th><th>保真度</th><th>状态</th></tr>
+            </thead>
+            <tbody id="matrix-body"></tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

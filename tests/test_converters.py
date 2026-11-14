@@ -1,0 +1,142 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from convert_tool.domain.exceptions import UnsupportedConversionError
+from convert_tool.domain.value_objects import ConversionKey, FileFormat, Quality
+from convert_tool.infrastructure.converters.contracts import ConversionContext
+from convert_tool.infrastructure.converters.factory import build_converter_registry
+from convert_tool.infrastructure.converters.image import ImageToPdfConverter
+from convert_tool.infrastructure.converters.pdf import (
+    PdfToImageConverter,
+    PdfToTextConverter,
+)
+from convert_tool.infrastructure.converters.registry import (
+    ConversionRegistration,
+    ConverterRegistry,
+)
+from convert_tool.infrastructure.converters.spreadsheet import (
+    CsvToXlsxConverter,
+    SpreadsheetToCsvConverter,
+    SpreadsheetToJsonConverter,
+)
+from convert_tool.infrastructure.converters.text import (
+    DocxToTextConverter,
+    TextToDocxConverter,
+)
+
+
+def context(source: Path, source_format: str, target: Path, target_format: str):
+    return ConversionContext(
+        key=ConversionKey(FileFormat(source_format), FileFormat(target_format)),
+        source_path=source,
+        target_path=target,
+    )
+
+
+def test_text_to_docx_and_back(tmp_path):
+    pytest.importorskip("docx")
+    source = tmp_path / "note.txt"
+    source.write_text("你好，世界\n第二行", encoding="utf-8")
+    docx = tmp_path / "note.docx"
+    TextToDocxConverter().convert(context(source, "txt", docx, "docx"))
+    assert docx.read_bytes()[:2] == b"PK"
+
+    text = tmp_path / "note-out.txt"
+    DocxToTextConverter().convert(context(docx, "docx", text, "txt"))
+    assert "你好，世界" in text.read_text(encoding="utf-8")
+
+
+def test_image_to_pdf(tmp_path):
+    pytest.importorskip("PIL")
+    from PIL import Image
+
+    image = tmp_path / "a.png"
+    Image.new("RGB", (40, 30), "white").save(image)
+    pdf = tmp_path / "a.pdf"
+    ImageToPdfConverter().convert(context(image, "png", pdf, "pdf"))
+    assert pdf.read_bytes().startswith(b"%PDF")
+
+
+@pytest.fixture
+def sample_pdf(tmp_path):
+    pymupdf = pytest.importorskip("pymupdf")
+    path = tmp_path / "sample.pdf"
+    document = pymupdf.open()
+    page = document.new_page()
+    page.insert_text((72, 72), "hello world")
+    document.save(path)
+    document.close()
+    return path
+
+
+def test_pdf_to_text(tmp_path, sample_pdf):
+    target = tmp_path / "sample.txt"
+    PdfToTextConverter().convert(context(sample_pdf, "pdf", target, "txt"))
+    assert "hello world" in target.read_text(encoding="utf-8")
+
+
+def test_pdf_to_png_and_tiff(tmp_path, sample_pdf):
+    pytest.importorskip("PIL")
+    png = tmp_path / "sample.png"
+    PdfToImageConverter().convert(context(sample_pdf, "pdf", png, "png"))
+    assert png.read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+
+    tiff = tmp_path / "sample.tiff"
+    PdfToImageConverter().convert(context(sample_pdf, "pdf", tiff, "tiff"))
+    assert tiff.read_bytes()[:2] in (b"II", b"MM")
+
+
+def test_spreadsheet_csv_json_roundtrip(tmp_path):
+    pytest.importorskip("openpyxl")
+    from openpyxl import Workbook
+
+    source = tmp_path / "sheet.xlsx"
+    workbook = Workbook()
+    workbook.active.append(["name", "qty"])
+    workbook.active.append(["apple", 3])
+    workbook.save(source)
+
+    csv_path = tmp_path / "sheet.csv"
+    SpreadsheetToCsvConverter().convert(context(source, "xlsx", csv_path, "csv"))
+    assert "apple" in csv_path.read_text(encoding="utf-8-sig")
+
+    json_path = tmp_path / "sheet.json"
+    SpreadsheetToJsonConverter().convert(context(source, "xlsx", json_path, "json"))
+    assert json.loads(json_path.read_text(encoding="utf-8"))[0] == ["name", "qty"]
+
+    rebuilt = tmp_path / "rebuilt.xlsx"
+    CsvToXlsxConverter().convert(context(csv_path, "csv", rebuilt, "xlsx"))
+    assert rebuilt.read_bytes()[:2] == b"PK"
+
+
+def test_registry_marks_pdf_to_docx_as_best_effort():
+    registry = build_converter_registry(libreoffice_path=None)
+    capability = registry.find(
+        ConversionKey(FileFormat("pdf"), FileFormat("docx"))
+    )
+    assert capability is not None
+    assert capability.quality is Quality.BEST_EFFORT
+    assert len(registry.capabilities()) > 10
+
+
+def test_unavailable_converter_is_rejected():
+    key = ConversionKey(FileFormat("txt"), FileFormat("docx"))
+    registry = ConverterRegistry(
+        [
+            ConversionRegistration(
+                key=key,
+                converter=TextToDocxConverter(),
+                quality=Quality.HIGH,
+                label="test",
+                available=False,
+                reason="缺少测试依赖",
+            )
+        ]
+    )
+    assert registry.find(key).available is False
+    with pytest.raises(UnsupportedConversionError, match="缺少测试依赖"):
+        registry.resolve(key)

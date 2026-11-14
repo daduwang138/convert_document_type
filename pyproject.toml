@@ -1,0 +1,9 @@
+[project]
+name = "convert-tool"
+version = "0.1.0"
+description = "本地运行的文档格式转换工具"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

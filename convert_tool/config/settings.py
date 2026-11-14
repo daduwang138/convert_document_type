@@ -1,0 +1,30 @@
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+_PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+
+@dataclass(frozen=True)
+class Settings:
+    storage_dir: Path
+    web_dir: Path
+    host: str = "127.0.0.1"
+    port: int = 8000
+    max_upload_mb: int = 100
+    libreoffice_path: str | None = None
+    open_browser: bool = True
+
+    @classmethod
+    def from_env(cls) -> Settings:
+        return cls(
+            storage_dir=Path(os.getenv("CONVERT_STORAGE_DIR", _PROJECT_ROOT / "storage")).resolve(),
+            web_dir=Path(os.getenv("CONVERT_WEB_DIR", _PROJECT_ROOT / "web")).resolve(),
+            host=os.getenv("CONVERT_HOST", "127.0.0.1"),
+            port=int(os.getenv("CONVERT_PORT", "8000")),
+            max_upload_mb=int(os.getenv("CONVERT_MAX_UPLOAD_MB", "100")),
+            libreoffice_path=os.getenv("LIBREOFFICE_PATH") or None,
+            open_browser=os.getenv("CONVERT_OPEN_BROWSER", "1") != "0",
+        )
