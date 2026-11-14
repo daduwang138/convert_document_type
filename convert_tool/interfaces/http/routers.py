@@ -15,10 +15,9 @@ router = APIRouter()
 
 
 def _stream_size(stream) -> int:
-    position = stream.tell()
     stream.seek(0, 2)
     size = stream.tell()
-    stream.seek(position)
+    stream.seek(0)
     return size
 
 

@@ -3,6 +3,16 @@ from __future__ import annotations
 from .contracts import ConversionContext
 
 
+def _xml_compatible(text: str) -> str:
+    return "".join(
+        char for char in text
+        if char in "\t\n\r"
+        or 0x20 <= ord(char) <= 0xD7FF
+        or 0xE000 <= ord(char) <= 0xFFFD
+        or 0x10000 <= ord(char) <= 0x10FFFF
+    )
+
+
 class DocxToTextConverter:
     def convert(self, context: ConversionContext) -> None:
         from docx import Document as DocxDocument
@@ -22,5 +32,5 @@ class TextToDocxConverter:
         content = context.source_path.read_text(encoding="utf-8", errors="replace")
         document = DocxDocument()
         for line in content.splitlines():
-            document.add_paragraph(line)
+            document.add_paragraph(_xml_compatible(line))
         document.save(str(context.target_path))

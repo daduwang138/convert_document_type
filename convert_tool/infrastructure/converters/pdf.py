@@ -30,23 +30,29 @@ class PdfToImageConverter:
         from PIL import Image
 
         pymupdf = _pymupdf()
+        target = context.key.target.value
+        if target not in ("png", "tiff"):
+            raise ConversionError(f"不支持的图片目标格式: {target}")
+
         document = pymupdf.open(context.source_path)
         try:
+            if document.page_count == 0:
+                raise ConversionError("PDF 中没有可导出的页面")
+            indices = (0,) if target == "png" else range(document.page_count)
             images = []
-            for page in document:
-                pixmap = page.get_pixmap(matrix=pymupdf.Matrix(1.6, 1.6), alpha=False)
+            for index in indices:
+                pixmap = document[index].get_pixmap(
+                    matrix=pymupdf.Matrix(1.6, 1.6), alpha=False
+                )
                 images.append(
                     Image.frombytes("RGB", (pixmap.width, pixmap.height), pixmap.samples)
                 )
         finally:
             document.close()
 
-        if not images:
-            raise ConversionError("PDF 中没有可导出的页面")
-
-        if context.key.target.value == "png":
+        if target == "png":
             images[0].save(context.target_path, format="PNG")
-        elif context.key.target.value == "tiff":
+        else:
             images[0].save(
                 context.target_path,
                 format="TIFF",
@@ -54,8 +60,6 @@ class PdfToImageConverter:
                 append_images=images[1:],
                 compression="tiff_lzw",
             )
-        else:
-            raise ConversionError(f"不支持的图片目标格式: {context.key.target}")
 
 
 class PdfToDocxConverter:

@@ -46,4 +46,7 @@ class CsvToXlsxConverter:
         sheet = workbook.active
         for row in rows:
             sheet.append(row)
+            for cell in sheet[sheet.max_row]:
+                if cell.data_type == "f" and isinstance(cell.value, str):
+                    cell.data_type = "s"
         workbook.save(context.target_path)

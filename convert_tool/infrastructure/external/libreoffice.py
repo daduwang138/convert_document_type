@@ -47,8 +47,10 @@ class LibreOfficeRunner:
         work_dir = target_path.parent / f".lo_{uuid.uuid4().hex[:8]}"
         work_dir.mkdir(parents=True, exist_ok=True)
         try:
+            profile_uri = (work_dir.resolve() / "profile").as_uri()
             command = [
                 self.executable,
+                f"-env:UserInstallation={profile_uri}",
                 "--headless",
                 "--norestore",
                 "--convert-to",

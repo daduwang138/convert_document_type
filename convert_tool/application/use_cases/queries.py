@@ -31,7 +31,7 @@ class QueryTasksUseCase:
         self._tasks = tasks
 
     def execute(self, task_ids: Sequence[str] | None = None) -> tuple[TaskSnapshot, ...]:
-        selected = set(task_ids) if task_ids else None
+        selected = None if task_ids is None else set(task_ids)
         found = (
             task for task in self._tasks.list_all()
             if selected is None or task.id in selected
@@ -72,15 +72,16 @@ class BuildResultArchiveUseCase:
             raise DomainError("没有可下载的结果")
 
         buffer = io.BytesIO()
-        used_names: dict[str, int] = {}
+        used_names: set[str] = set()
         with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
             for task in completed:
-                name = task.result.name
-                if name in used_names:
-                    used_names[name] += 1
-                    stem, suffix = Path(name).stem, Path(name).suffix
-                    name = f"{stem}({used_names[task.result.name]}){suffix}"
-                else:
-                    used_names[name] = 0
-                archive.writestr(name, self._storage.read_bytes(task.result))
+                base = task.result.name
+                stem, suffix = Path(base).stem, Path(base).suffix
+                candidate = base
+                counter = 1
+                while candidate in used_names:
+                    candidate = f"{stem}({counter}){suffix}"
+                    counter += 1
+                used_names.add(candidate)
+                archive.writestr(candidate, self._storage.read_bytes(task.result))
         return buffer.getvalue(), "converted_files.zip"

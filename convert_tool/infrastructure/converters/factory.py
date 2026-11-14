@@ -65,13 +65,15 @@ def build_converter_registry(libreoffice_path: str | None = None) -> ConverterRe
         ImageToPdfConverter(), Quality.HIGH, "图片 → PDF",
         pil_ready, _missing("Pillow", "Pillow"),
     )
+    pdf_image_ready = pymupdf_ready and pil_ready
+    pdf_image_reason = "" if pdf_image_ready else _missing("PyMuPDF / Pillow", "PyMuPDF Pillow")
     register(
         ("pdf",), "png", PdfToImageConverter(), Quality.HIGH, "PDF 首页 → PNG",
-        pymupdf_ready, _missing("PyMuPDF", "PyMuPDF"),
+        pdf_image_ready, pdf_image_reason,
     )
     register(
         ("pdf",), "tiff", PdfToImageConverter(), Quality.HIGH, "PDF 全部页 → 多页 TIFF",
-        pymupdf_ready, _missing("PyMuPDF", "PyMuPDF"),
+        pdf_image_ready, pdf_image_reason,
     )
     register(
         ("pdf",), "txt", PdfToTextConverter(), Quality.HIGH, "PDF → 纯文本",

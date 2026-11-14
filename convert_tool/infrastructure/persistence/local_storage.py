@@ -22,6 +22,7 @@ class LocalFileStorage:
         document = Document(file_id=file_id, name=safe_name, format=file_format, size=0)
         path = self.path_of(document)
         try:
+            content.seek(0)
             with path.open("wb") as destination:
                 shutil.copyfileobj(content, destination)
             return replace(document, size=path.stat().st_size)
@@ -45,6 +46,9 @@ class LocalFileStorage:
 
     def path_of(self, document: Document) -> Path:
         return self._blobs / f"{document.file_id}{document.format.extension}"
+
+    def discard(self, document: Document) -> None:
+        self.path_of(document).unlink(missing_ok=True)
 
     def read_bytes(self, document: Document) -> bytes:
         try:

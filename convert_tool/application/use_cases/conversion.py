@@ -1,15 +1,18 @@
 from __future__ import annotations
 
+import logging
 from datetime import datetime
 from typing import Callable, Sequence
 
 from convert_tool.domain.entities import ConversionTask
-from convert_tool.domain.exceptions import TaskNotFoundError
+from convert_tool.domain.exceptions import StorageError, TaskNotFoundError
 from convert_tool.domain.ports import ConversionRunner, FileStorage, TaskRepository
 from convert_tool.domain.services import ConversionPolicy
-from convert_tool.domain.value_objects import ConversionKey, FileFormat, TaskStatus
+from convert_tool.domain.value_objects import ConversionKey, Document, FileFormat, TaskStatus
 
 from ..dto import SourceContent
+
+logger = logging.getLogger(__name__)
 
 Clock = Callable[[], datetime]
 IdGenerator = Callable[[], str]
@@ -38,9 +41,9 @@ class CreateConversionBatchUseCase:
         for key in keys:
             self._policy.require(key)
 
+        documents = self._store_all(sources)
         task_ids: list[str] = []
-        for source, key in zip(sources, keys):
-            document = self._storage.store_upload(source.name, source.stream)
+        for key, document in zip(keys, documents):
             task = ConversionTask.create(
                 task_id=self._id_generator(),
                 source=document,
@@ -50,6 +53,20 @@ class CreateConversionBatchUseCase:
             self._tasks.add(task)
             task_ids.append(task.id)
         return tuple(task_ids)
+
+    def _store_all(self, sources: Sequence[SourceContent]) -> list[Document]:
+        stored: list[Document] = []
+        try:
+            for item in sources:
+                document = self._storage.store_upload(item.name, item.stream)
+                if item.size and document.size != item.size:
+                    raise StorageError(f"文件 {item.name} 落盘大小与上传大小不一致")
+                stored.append(document)
+            return stored
+        except Exception:
+            for document in stored:
+                self._storage.discard(document)
+            raise
 
 
 class ExecuteConversionUseCase:
@@ -79,8 +96,14 @@ class ExecuteConversionUseCase:
             task.complete(result, self._clock())
             self._tasks.update(task)
         except Exception as error:
-            task.fail(f"{type(error).__name__}: {error}", self._clock())
-            self._tasks.update(task)
+            self._mark_failed(task_id, error)
+
+    def _mark_failed(self, task_id: str, error: Exception) -> None:
+        stored = self._tasks.get(task_id)
+        if stored is None or stored.status in (TaskStatus.COMPLETED, TaskStatus.FAILED):
+            return
+        stored.fail(f"{type(error).__name__}: {error}", self._clock())
+        self._tasks.update(stored)
 
 
 class RunBatchUseCase:
@@ -89,4 +112,7 @@ class RunBatchUseCase:
 
     def execute(self, task_ids: Sequence[str]) -> None:
         for task_id in task_ids:
-            self._single.execute(task_id)
+            try:
+                self._single.execute(task_id)
+            except Exception:
+                logger.exception("批处理任务执行异常: %s", task_id)

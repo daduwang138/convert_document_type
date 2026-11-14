@@ -27,12 +27,22 @@ class FakeCatalog:
 
 
 class FakeStorage:
-    def __init__(self) -> None:
+    def __init__(self, fail_at: int | None = None) -> None:
         self.blobs: dict[str, bytes] = {}
+        self.discarded: list[str] = []
+        self.fail_at = fail_at
+        self.calls = 0
 
     def store_upload(self, name: str, content: BinaryIO) -> Document:
-        document = Document(uuid.uuid4().hex, name, FileFormat.from_filename(name), 0)
-        self.blobs[document.file_id] = content.read()
+        self.calls += 1
+        if self.fail_at == self.calls:
+            raise OSError("模拟写盘失败")
+        content.seek(0)
+        data = content.read()
+        document = Document(
+            uuid.uuid4().hex, name, FileFormat.from_filename(name), len(data)
+        )
+        self.blobs[document.file_id] = data
         return document
 
     def path_of(self, document: Document):
@@ -40,6 +50,10 @@ class FakeStorage:
 
     def read_bytes(self, document: Document) -> bytes:
         return self.blobs[document.file_id]
+
+    def discard(self, document: Document) -> None:
+        self.blobs.pop(document.file_id, None)
+        self.discarded.append(document.file_id)
 
 
 class FakeRunner:
