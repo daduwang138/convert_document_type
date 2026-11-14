@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import copy
 import json
+import os
 import threading
 from datetime import datetime
 from pathlib import Path
@@ -73,9 +74,15 @@ class JsonFileTaskRepository:
 
     def _flush(self) -> None:
         payload = [_task_to_dict(task) for task in self._items.values()]
-        self._path.write_text(
-            json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
-        )
+        temporary = self._path.with_name(f"{self._path.name}.tmp")
+        try:
+            temporary.write_text(
+                json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
+            )
+            os.replace(temporary, self._path)
+        except Exception:
+            temporary.unlink(missing_ok=True)
+            raise
 
     def add(self, task: ConversionTask) -> None:
         with self._lock:

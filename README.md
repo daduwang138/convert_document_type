@@ -47,6 +47,10 @@ infrastructure   →  domain（实现端口）
 
 界面第 4 区（或 `POST /api/operations`）提供页面级操作：合并多个 PDF、拆分 PDF 为逐页 ZIP、压缩 PDF、多张图片合并为单个 PDF。操作同步执行并直接下载结果，输入文件在完成后立即清理；可用操作与文件数要求由 `GET /api/operations` 动态返回。任务状态由 `storage/tasks.json` 持久化，服务重启后不丢失。
 
+## 可靠性
+
+服务按**单进程单实例**运行：启动时对 `storage/instance.lock` 加进程级文件锁，重复启动会打印明确提示并退出，避免多个进程并发写同一份任务状态。任务状态写入 `storage/tasks.json` 采用「临时文件 + 原子替换」，写一半失败不会损坏已有数据。服务重启时会把残留的 `PENDING` / `RUNNING` 任务标记为失败并提示重新提交，避免任务永久停在「转换中」。需要多实例时，为每个实例配置独立的 `CONVERT_STORAGE_DIR`。
+
 ## 扩展一种新的转换
 
 1. 在 `infrastructure/converters/` 新增适配器，实现 `Converter.convert(context)`；

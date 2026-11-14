@@ -6,6 +6,7 @@ import webbrowser
 import uvicorn
 
 from convert_tool.config.settings import Settings
+from convert_tool.infrastructure.concurrency import InstanceAlreadyRunningError
 from convert_tool.interfaces.http.app import create_app
 
 
@@ -15,7 +16,11 @@ def _display_host(host: str) -> str:
 
 def main() -> None:
     settings = Settings.from_env()
-    app = create_app(settings)
+    try:
+        app = create_app(settings)
+    except InstanceAlreadyRunningError as error:
+        print(f"启动失败：{error}")
+        return
     if settings.open_browser:
         url = f"http://{_display_host(settings.host)}:{settings.port}/"
         threading.Timer(1.2, lambda: webbrowser.open(url)).start()

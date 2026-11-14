@@ -18,9 +18,10 @@ from convert_tool.application.use_cases.queries import (
     LocateResultUseCase,
     QueryTasksUseCase,
 )
+from convert_tool.application.use_cases.recovery import RecoverInterruptedTasksUseCase
 from convert_tool.config.settings import Settings
 from convert_tool.domain.services import ConversionPolicy
-from convert_tool.infrastructure.concurrency import SemaphoreGate
+from convert_tool.infrastructure.concurrency import SemaphoreGate, SingleInstanceGuard
 from convert_tool.infrastructure.converters.engine import LocalConversionRunner
 from convert_tool.infrastructure.converters.factory import build_converter_registry
 from convert_tool.infrastructure.operations.factory import build_operation_registry
@@ -41,9 +42,12 @@ def _new_id() -> str:
 class Container:
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
+        self._instance_guard = SingleInstanceGuard(settings.storage_dir / "instance.lock")
+        self._instance_guard.acquire()
         storage = LocalFileStorage(settings.storage_dir)
         storage.purge_stale(settings.result_ttl_hours * 3600)
         tasks = JsonFileTaskRepository(settings.storage_dir / "tasks.json")
+        RecoverInterruptedTasksUseCase(tasks, _utc_now).execute()
         registry = build_converter_registry(
             settings.libreoffice_path,
             render_zoom=settings.render_zoom,
@@ -65,3 +69,6 @@ class Container:
         self.query_tasks = QueryTasksUseCase(tasks)
         self.locate_result = LocateResultUseCase(tasks, storage)
         self.build_archive = BuildResultArchiveUseCase(tasks, storage)
+
+    def close(self) -> None:
+        self._instance_guard.release()

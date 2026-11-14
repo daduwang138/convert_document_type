@@ -278,3 +278,14 @@ python -c "from convert_tool.infrastructure.converters.factory import build_conv
 | P1–P4 能力建设 | 未开始 |
 
 第三批一致性修订（`5b2f5da`）与本次 P0 能力补齐均不改变第 1–9 节的原始审计数据。
+
+### 10.5 架构评审后的可靠性闭环
+
+后续以高级架构师视角做的框架评审（本文件之外的待办事项）确认了两个阻塞级问题，并已在本轮修复：
+
+| 评审结论 | 实证 | 修复 |
+|---|---|---|
+| 后台执行与持久化状态割裂，重启后 `RUNNING` 任务永久卡住 | 重启后状态仍为 `running`，执行器未被调用 | 新增 `RecoverInterruptedTasksUseCase`，组合根启动时把非终态任务收敛为 `FAILED` 并提示重新提交 |
+| 进程内内存态 + 非原子全量写 JSON，多实例会丢失更新 | 两个仓储实例各写一条，最终只剩一条 | `JsonFileTaskRepository` 改为临时文件 + `os.replace` 原子写；新增 `SingleInstanceGuard`（Windows `msvcrt` / Unix `fcntl`）在组合根抢进程级锁，重复启动给出明确提示 |
+
+同时明确架构约束：**单进程单实例、本地存储、能力插件化、任务可恢复**。暂不引入 Celery / Redis 等外部 broker，以保持「本地运行、文件不出本机」的定位。评审中其余结构级问题（阶段化任务模型、应用层文件操作越界、端口绑定本地路径、两套能力体系、服务定位器式组合根、错误模型、TTL 与元数据脱节、可观测性）已登记为后续重构项，尚未实施。
