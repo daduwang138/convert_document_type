@@ -8,7 +8,10 @@ from .value_objects import (
     Capability,
     ConversionKey,
     Document,
+    DocumentAnalysis,
     FileFormat,
+    OcrPage,
+    OcrStatus,
     OperationCapability,
     OperationType,
 )
@@ -79,3 +82,24 @@ class ExecutionGate(Protocol):
     def acquire(self) -> None: ...
 
     def release(self) -> None: ...
+
+
+class DocumentAnalyzer(Protocol):
+    def analyze(self, path: Path) -> DocumentAnalysis: ...
+
+
+class OcrEngine(Protocol):
+    @property
+    def status(self) -> OcrStatus: ...
+
+    def recognize(self, source: Path) -> tuple[OcrPage, ...]: ...
+
+
+class SearchableDocumentWriter(Protocol):
+    def write(
+        self,
+        source: Path,
+        pages: Sequence[OcrPage],
+        target: Path,
+        target_format: FileFormat,
+    ) -> None: ...

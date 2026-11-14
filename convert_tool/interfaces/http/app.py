@@ -12,6 +12,7 @@ from convert_tool.domain.exceptions import (
     ConversionError,
     DomainError,
     InvalidOperationInputError,
+    OcrUnavailableError,
     StorageError,
     TaskNotFoundError,
     UnsupportedConversionError,
@@ -70,6 +71,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         (UnsupportedConversionError, 400),
         (UnsupportedOperationError, 400),
         (InvalidOperationInputError, 400),
+        (OcrUnavailableError, 400),
         (DomainError, 400),
     ):
         app.add_exception_handler(error_type, _client_error_handler(status_code))

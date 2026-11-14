@@ -8,6 +8,11 @@ from convert_tool.application.use_cases.conversion import (
     ExecuteConversionUseCase,
     RunBatchUseCase,
 )
+from convert_tool.application.use_cases.ocr import (
+    AnalyzeDocumentUseCase,
+    ListOcrStatusUseCase,
+    RunOcrUseCase,
+)
 from convert_tool.application.use_cases.operations import (
     ListOperationsUseCase,
     RunDocumentOperationUseCase,
@@ -22,11 +27,14 @@ from convert_tool.application.use_cases.recovery import RecoverInterruptedTasksU
 from convert_tool.application.use_cases.transformations import ListTransformationsUseCase
 from convert_tool.config.settings import Settings
 from convert_tool.domain.services import ConversionPolicy
+from convert_tool.infrastructure.analysis.pdf_analysis import PyMuPdfDocumentAnalyzer
 from convert_tool.infrastructure.archiving import ZipArchiveWriter
 from convert_tool.infrastructure.concurrency import SemaphoreGate, SingleInstanceGuard
 from convert_tool.infrastructure.converters.engine import LocalConversionRunner
 from convert_tool.infrastructure.converters.factory import build_converter_registry
 from convert_tool.infrastructure.operations.factory import build_operation_registry
+from convert_tool.infrastructure.ocr.factory import build_ocr_engine
+from convert_tool.infrastructure.ocr.writer import PyMuPdfSearchableWriter
 from convert_tool.infrastructure.persistence.json_task_repository import (
     JsonFileTaskRepository,
 )
@@ -57,6 +65,7 @@ class Container:
             max_pdf_pages=settings.max_pdf_pages,
         )
         operations = build_operation_registry()
+        ocr_engine = build_ocr_engine()
         runner = LocalConversionRunner(storage, registry)
         policy = ConversionPolicy(registry)
         gate = SemaphoreGate(settings.max_concurrent_batches)
@@ -69,8 +78,15 @@ class Container:
         self.run_batch = RunBatchUseCase(single, gate)
         self.list_capabilities = ListCapabilitiesUseCase(registry)
         self.list_operations = ListOperationsUseCase(operations)
+        self.ocr_status = ListOcrStatusUseCase(ocr_engine)
+        self.analyze_document = AnalyzeDocumentUseCase(
+            storage, PyMuPdfDocumentAnalyzer()
+        )
+        self.run_ocr = RunOcrUseCase(
+            storage, ocr_engine, PyMuPdfSearchableWriter()
+        )
         self.list_transformations = ListTransformationsUseCase(
-            self.list_capabilities, self.list_operations
+            self.list_capabilities, self.list_operations, self.ocr_status
         )
         self.run_operation = RunDocumentOperationUseCase(operations, operations, storage)
         self.query_tasks = QueryTasksUseCase(tasks)

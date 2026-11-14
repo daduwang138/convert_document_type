@@ -15,6 +15,8 @@ from .schemas import (
     ArchiveRequest,
     BatchResponse,
     CapabilityResponse,
+    DocumentAnalysisResponse,
+    OcrStatusResponse,
     OperationResponse,
     TaskResponse,
     TransformationResponse,
@@ -94,6 +96,33 @@ def list_transformations(container: ContainerDep):
         TransformationResponse.from_snapshot(item)
         for item in container.list_transformations.execute()
     ]
+
+
+@router.get("/ocr/status", response_model=OcrStatusResponse)
+def ocr_status(container: ContainerDep):
+    return OcrStatusResponse.from_snapshot(container.ocr_status.execute())
+
+
+@router.post("/ocr/analyze", response_model=DocumentAnalysisResponse)
+def analyze_document(
+    container: ContainerDep,
+    files: list[UploadFile] = File(...),
+):
+    sources = _collect_sources(files, container.settings)
+    return DocumentAnalysisResponse.from_snapshot(
+        container.analyze_document.execute(sources)
+    )
+
+
+@router.post("/ocr")
+def run_ocr(
+    container: ContainerDep,
+    files: list[UploadFile] = File(...),
+    target_format: str = Form("pdf"),
+):
+    sources = _collect_sources(files, container.settings)
+    path, filename = container.run_ocr.execute(sources, FileFormat(target_format))
+    return FileResponse(path, filename=filename, media_type="application/octet-stream")
 
 
 @router.post("/conversions", response_model=BatchResponse)

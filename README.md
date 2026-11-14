@@ -51,6 +51,14 @@ infrastructure   →  domain（实现端口）
 
 服务按**单进程单实例**运行：启动时对 `storage/instance.lock` 加进程级文件锁，重复启动会打印明确提示并退出，避免多个进程并发写同一份任务状态。任务状态写入 `storage/tasks.json` 采用「临时文件 + 原子替换」，写一半失败不会损坏已有数据。服务重启时会把残留的 `PENDING` / `RUNNING` 任务标记为失败并提示重新提交，避免任务永久停在「转换中」。需要多实例时，为每个实例配置独立的 `CONVERT_STORAGE_DIR`。
 
+## OCR 与文档分析（P1）
+
+`POST /api/ocr/analyze` 对上传的 PDF 做**零依赖**分析：逐页文本层检测、按阅读顺序排序的版面块提取，返回 `page_count`、`text_pages`、`scanned_pages`、`needs_ocr` 与文本预览。该能力基于已安装的 PyMuPDF，始终可用。
+
+`GET /api/ocr/status` 返回 OCR 引擎状态；`POST /api/ocr` 把扫描件 PDF 转为可搜索 PDF（隐藏文本层）或 TXT。`OcrEngine` 是可插拔端口：本机评估结果为 Python 3.15 下 `onnxruntime` 与 `paddlepaddle` 均无兼容 wheel、也未安装 Tesseract，因此能力矩阵中 OCR 标记为不可用，接口返回明确原因而非静默失败。启用方式：切换到 Python 3.11–3.12 后 `pip install rapidocr-onnxruntime`（`RapidOcrEngine` 已就绪，依赖可用时自动启用），或安装 Tesseract 后新增适配器。
+
+当前可搜索 PDF 用隐藏文本层实现，文本位置为占位（字号 1、同一起点），可全文检索但不还原版面坐标；精确定位属于 P2 范围。
+
 ## 阶段化与统一能力
 
 任务支持阶段计划、阶段进度、多产物与取消令牌：`/api/tasks` 返回 `stages`、`current_stage`、`artifact_names`、`cancel_requested`，供 OCR / 版面分析 / AI 解析等多阶段流水线使用；现有单阶段转换仍保持原有 4 态与进度语义，阶段状态随 `tasks.json` 持久化。
@@ -74,7 +82,10 @@ infrastructure   →  domain（实现端口）
 | POST | `/api/tasks/archive` | 打包下载已完成结果 |
 | GET | `/api/operations` | 可用文档操作及文件数要求 |
 | POST | `/api/operations` | 执行文档操作，直接返回结果文件 |
-| GET | `/api/transformations` | 格式转换与文档操作的统一能力表 |
+| GET | `/api/transformations` | 格式转换、文档操作与 OCR 的统一能力表 |
+| GET | `/api/ocr/status` | OCR 引擎可用状态与原因 |
+| POST | `/api/ocr/analyze` | 分析 PDF 文本层与版面块 |
+| POST | `/api/ocr` | 扫描件 → 可搜索 PDF 或 TXT |
 
 交互式文档：`/api/docs`。
 

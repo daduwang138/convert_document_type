@@ -5,6 +5,10 @@ from dataclasses import asdict
 from pydantic import BaseModel, Field
 
 from convert_tool.application.dto import CapabilitySnapshot, TaskSnapshot
+from convert_tool.application.use_cases.ocr import (
+    DocumentAnalysisSnapshot,
+    OcrStatusSnapshot,
+)
 from convert_tool.application.use_cases.operations import OperationSnapshot
 from convert_tool.application.use_cases.transformations import TransformationSnapshot
 
@@ -84,6 +88,31 @@ class TransformationResponse(BaseModel):
 
     @classmethod
     def from_snapshot(cls, snapshot: TransformationSnapshot) -> TransformationResponse:
+        return cls(**asdict(snapshot))
+
+
+class OcrStatusResponse(BaseModel):
+    engine: str
+    available: bool
+    reason: str
+
+    @classmethod
+    def from_snapshot(cls, snapshot: OcrStatusSnapshot) -> OcrStatusResponse:
+        return cls(**asdict(snapshot))
+
+
+class DocumentAnalysisResponse(BaseModel):
+    page_count: int
+    text_pages: int
+    scanned_pages: int
+    block_count: int
+    needs_ocr: bool
+    preview: list[str] = Field(default_factory=list)
+
+    @classmethod
+    def from_snapshot(
+        cls, snapshot: DocumentAnalysisSnapshot
+    ) -> DocumentAnalysisResponse:
         return cls(**asdict(snapshot))
 
 

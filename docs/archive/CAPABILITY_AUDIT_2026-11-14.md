@@ -300,3 +300,15 @@ python -c "from convert_tool.infrastructure.converters.factory import build_conv
 | 端口未显式装配 | 组合根显式注入 `MagicNumberValidator` 与 `ZipArchiveWriter` |
 
 **本轮未处理**（保持渐进式，不强推倒）：领域端口仍以 `Path` 作为文件句柄（未改为 `BlobRef`）、组合根仍兼作服务定位器、错误模型仍为字符串、能力可用性仍是启动期静态快照、TTL 清理与任务元数据未联动、可观测性仍薄弱。这些继续作为后续重构项；P1 OCR 应作为验证阶段化模型的第一个垂直切片。
+
+### 10.7 P1 依赖评估与 OCR 骨架
+
+| 项 | 结论 / 状态 |
+|---|---|
+| 依赖评估（实测） | Python 3.15.2 / Windows：`rapidocr-onnxruntime 1.2.3` 有 `py3-none-any` wheel，但其依赖 `onnxruntime` **无任何匹配发行版**；`paddlepaddle` 同样无匹配；本机无 Tesseract。结论：当前环境 OCR 运行时不可用 |
+| 零依赖文档分析 | 已实现 `DocumentAnalyzer` 端口与 `PyMuPdfDocumentAnalyzer`（逐页文本层检测 + `get_text("blocks", sort=True)` 版面块/阅读顺序），`POST /api/ocr/analyze` 始终可用 |
+| 可插拔 OCR | 已实现 `OcrEngine` / `SearchableDocumentWriter` 端口、`RapidOcrEngine`（延迟导入）、`UnavailableOcrEngine`（明确降级）、工厂用真实 `import_module` 探测；`GET /api/ocr/status` 与 `POST /api/ocr` |
+| 能力矩阵 | 统一能力表新增 `kind="ocr"` 条目，`available` / `reason` 由运行时状态决定，共 31 条；前端操作区展示引擎状态与不可用原因 |
+| 可搜索 PDF | 隐藏文本层（`render_mode=3`），可全文检索；文本坐标为占位，精确还原留待 P2；已用注入式 Fake 引擎验证整条产出链路 |
+
+P1 剩余：接入真实 OCR 运行时（切换 Python 版本或安装 Tesseract）、用阶段化流水线把「检测 → OCR → 版面 → 写出」串成多阶段任务、语言与模型下载管理、置信度与人工校对。第 7 节 P1 条目中的「扫描件识别」因此仍为部分实现。

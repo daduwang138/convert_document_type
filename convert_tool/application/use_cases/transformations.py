@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from .ocr import ListOcrStatusUseCase
 from .operations import ListOperationsUseCase
 from .queries import ListCapabilitiesUseCase
 
@@ -25,9 +26,11 @@ class ListTransformationsUseCase:
         self,
         conversions: ListCapabilitiesUseCase,
         operations: ListOperationsUseCase,
+        ocr_status: ListOcrStatusUseCase,
     ) -> None:
         self._conversions = conversions
         self._operations = operations
+        self._ocr_status = ocr_status
 
     def execute(self) -> tuple[TransformationSnapshot, ...]:
         items: list[TransformationSnapshot] = []
@@ -60,4 +63,19 @@ class ListTransformationsUseCase:
                     max_files=operation.max_files,
                 )
             )
+        status = self._ocr_status.execute()
+        items.append(
+            TransformationSnapshot(
+                kind="ocr",
+                source="pdf",
+                target="pdf/txt",
+                identifier="ocr",
+                label="扫描件 OCR → 可搜索 PDF / TXT",
+                quality="best_effort",
+                available=status.available,
+                reason=status.reason,
+                min_files=1,
+                max_files=1,
+            )
+        )
         return tuple(sorted(items, key=lambda item: (item.kind, item.identifier)))

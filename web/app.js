@@ -37,6 +37,7 @@ const operationPick = $('operation-pick');
 const operationRun = $('operation-run');
 const operationFilesLabel = $('operation-files-label');
 const operationHint = $('operation-hint');
+const ocrStatusNode = $('ocr-status');
 
 const isTerminal = (task) => task.status === 'completed' || task.status === 'failed';
 
@@ -526,5 +527,21 @@ operationInput.addEventListener('change', () => {
 operationSelect.addEventListener('change', updateOperationHint);
 operationRun.addEventListener('click', runOperation);
 
+async function loadOcrStatus() {
+  try {
+    const response = await fetch('/api/ocr/status');
+    if (!response.ok) throw new Error('OCR 状态加载失败');
+    const status = await response.json();
+    ocrStatusNode.textContent = status.available
+      ? `OCR 引擎：${status.engine}（可用）`
+      : `OCR 暂不可用：${status.reason}`;
+    ocrStatusNode.className = status.available ? 'hint' : 'hint error';
+  } catch (error) {
+    ocrStatusNode.textContent = error.message;
+    ocrStatusNode.className = 'hint error';
+  }
+}
+
 loadCapabilities();
 loadOperations();
+loadOcrStatus();

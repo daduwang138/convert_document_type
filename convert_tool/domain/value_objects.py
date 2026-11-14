@@ -115,3 +115,36 @@ class StageProgress:
     status: StageStatus = StageStatus.PENDING
     progress: int = 0
     message: str = ""
+
+
+@dataclass(frozen=True)
+class TextBlock:
+    page: int
+    text: str
+    bbox: tuple[float, float, float, float]
+    kind: str = "text"
+
+
+@dataclass(frozen=True)
+class DocumentAnalysis:
+    page_count: int
+    text_pages: int
+    scanned_pages: int
+    blocks: tuple[TextBlock, ...] = ()
+
+    @property
+    def needs_ocr(self) -> bool:
+        return self.scanned_pages > 0
+
+
+@dataclass(frozen=True)
+class OcrPage:
+    page: int
+    lines: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class OcrStatus:
+    engine: str
+    available: bool
+    reason: str = ""

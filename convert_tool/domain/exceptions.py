@@ -32,3 +32,7 @@ class UnsupportedOperationError(DomainError):
 
 class InvalidOperationInputError(DomainError):
     pass
+
+
+class OcrUnavailableError(DomainError):
+    pass
