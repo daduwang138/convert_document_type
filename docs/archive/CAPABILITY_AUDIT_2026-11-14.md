@@ -333,4 +333,16 @@ P1 剩余：接入真实 OCR 运行时（切换 Python 版本或安装 Tesseract
 | 版面区域检测 | 新增 `RegionKind` / `LayoutRegion`，`DocumentAnalysis.regions`；零依赖识别 `text` / `image`（blocks）、`table`（`find_tables()`）、`formula`（数学符号密度 + 结构符号的保守启发式，标注「需人工校对」）、`header_footer`（页顶/页底 8%） |
 | 契约暴露 | `DocumentAnalysisSnapshot` / `DocumentAnalysisResponse` 增加 `region_counts`、`formula_notes`；`/api/ocr/analyze` 可直接查看区域分布 |
 
-**明确边界**：公式仅做「疑似区域标注」，不含 LaTeX 识别、OMML 写回或结构相似度评测；表格仅检测区域，未还原单元格结构。后续 P2 需接入版面/公式模型与 `RichDocumentWriter`，并沿用第 7 节的评测样本集做量化验收。
+**明确边界**：公式仅做「疑似区域标注」，不含 LaTeX 识别、OMML 写回或结构相似度评测。后续 P2 需接入版面/公式模型与 `RichDocumentWriter`，并沿用第 7 节的评测样本集做量化验收。
+
+### 10.10 表格结构还原与 OCR 质量信息
+
+| 项 | 状态 |
+|---|---|
+| `pdf → xlsx` | 已实现 `PdfToXlsxConverter`：`find_tables()` 提取线框表格，`table.extract()` 得二维行，每表一个 sheet（表名带页码），写单元格时复用公式注入防护；无表格时抛明确错误。能力矩阵从 26 条增至 **27 条**（本机可用 16 条），统一能力表共 32 条 |
+| 表格边界 | 仅**有线框表格**；无线框表、合并单元格、跨页表、扫描件（需先 OCR）未覆盖；不做表头识别与类型推断 |
+| 置信度阈值 | 新增 `CONVERT_OCR_MIN_CONFIDENCE`（默认 0.6）；流水线统计低于阈值的行，**只标记不丢弃**，把校对提示写入 `recognize` 阶段的 `message`，经 `/api/tasks` 的 `stages` 可见 |
+| 阶段消息保留 | `ConversionTask.complete_stage` 增加可选 `message`，默认保留已有消息，使校对提示在完成阶段后不丢失 |
+| 语言配置 | 新增 `CONVERT_OCR_LANGUAGES`（逗号分隔）与 `Settings.ocr_language_list`；`build_ocr_engine(languages)` 在显式配置时跳过 `--list-langs` 自动探测 |
+
+仍待：真实 OCR 运行时接入、逐页进度回调、人工校对界面、表格结构还原的量化评测样本集、公式 LaTeX 识别与 OMML 写回。

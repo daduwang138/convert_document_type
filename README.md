@@ -20,7 +20,7 @@ python main.py
 | LibreOffice | Office / 文本 → PDF | 对应能力在界面上标记「不可用」，其余转换正常 |
 | `pip install -r requirements-optional.txt` | PDF → Word | 同上 |
 
-未安装 LibreOffice 时可通过 `LIBREOFFICE_PATH` 指定 `soffice` 可执行文件。其他环境变量：`CONVERT_HOST`、`CONVERT_PORT`、`CONVERT_STORAGE_DIR`、`CONVERT_WEB_DIR`、`CONVERT_MAX_UPLOAD_MB`、`CONVERT_MAX_BATCH_MB`、`CONVERT_RESULT_TTL_HOURS`、`CONVERT_MAX_PDF_PAGES`（默认 200）、`CONVERT_RENDER_ZOOM`（默认 1.6）、`CONVERT_MAX_CONCURRENT_BATCHES`（默认 2）、`CONVERT_OPEN_BROWSER=0`。服务启动时会清理超过 `CONVERT_RESULT_TTL_HOURS`（默认 24 小时）的上传与结果文件。上传文件会校验文件头是否与扩展名一致，文本类格式不校验；PDF 转图片受页数与渲染倍率限制；后台批次受并发上限约束。
+未安装 LibreOffice 时可通过 `LIBREOFFICE_PATH` 指定 `soffice` 可执行文件。其他环境变量：`CONVERT_HOST`、`CONVERT_PORT`、`CONVERT_STORAGE_DIR`、`CONVERT_WEB_DIR`、`CONVERT_MAX_UPLOAD_MB`、`CONVERT_MAX_BATCH_MB`、`CONVERT_RESULT_TTL_HOURS`、`CONVERT_MAX_PDF_PAGES`（默认 200）、`CONVERT_RENDER_ZOOM`（默认 1.6）、`CONVERT_MAX_CONCURRENT_BATCHES`（默认 2）、`CONVERT_OCR_MIN_CONFIDENCE`（默认 0.6）、`CONVERT_OCR_LANGUAGES`（逗号分隔，如 `chi_sim,eng`）、`CONVERT_OPEN_BROWSER=0`。服务启动时会清理超过 `CONVERT_RESULT_TTL_HOURS`（默认 24 小时）的上传与结果文件。上传文件会校验文件头是否与扩展名一致，文本类格式不校验；PDF 转图片受页数与渲染倍率限制；后台批次受并发上限约束。
 
 ## 目录结构与依赖方向
 
@@ -41,7 +41,7 @@ infrastructure   →  domain（实现端口）
 
 ## 已支持的转换
 
-图片 → PDF；PDF → PNG(首页)/TIFF(全部页)/TXT/DOCX；Office、文本 → PDF（LibreOffice）；Word ↔ 纯文本；Excel → CSV/JSON；CSV → Excel。每条能力都带保真度标签（高保真 / 尽力还原），界面底部的能力矩阵可查看可用状态与原因。
+图片 → PDF；PDF → PNG(首页)/TIFF(全部页)/TXT/DOCX/Excel(线框表格)；Office、文本 → PDF（LibreOffice）；Word ↔ 纯文本；Excel → CSV/JSON；CSV → Excel。每条能力都带保真度标签（高保真 / 尽力还原），界面底部的能力矩阵可查看可用状态与原因。
 
 ## 文档操作
 
@@ -74,7 +74,13 @@ OCR 运行时按 `RapidOCR → Tesseract → 明确降级` 顺序探测：Tesser
 | `formula` | 数学符号密度 + 结构符号的保守启发式，只标「疑似公式，需人工校对」，**不做公式识别** |
 | `header_footer` | 位于页面顶部 / 底部 8% 区域的文本块 |
 
-这一步不依赖任何模型，目的是把「哪里是表格、哪里可能有公式、哪里是页眉页脚」显式化，供后续按区域分流处理；真正的公式 LaTeX 识别、表格结构还原与 OMML 写回仍属 P2 后续。
+这一步不依赖任何模型，目的是把「哪里是表格、哪里可能有公式、哪里是页眉页脚」显式化，供后续按区域分流处理；真正的公式 LaTeX 识别与 OMML 写回仍属 P2 后续。
+
+## 表格结构还原与 OCR 质量
+
+`pdf→xlsx` 已作为独立转换器接入能力矩阵：用 PyMuPDF `find_tables()` 提取**线框表格**，每张表写入一个 Excel sheet，单元格写入时同样做公式注入防护。未检测到表格时返回明确错误（扫描件需先 OCR）。无线框表、合并单元格、跨页表暂未处理。
+
+OCR 流水线支持 `CONVERT_OCR_MIN_CONFIDENCE` 与 `CONVERT_OCR_LANGUAGES`。阈值**只用于标记、不丢弃文本**：识别阶段结束后统计低置信度行，把「N 行低于置信度阈值，建议人工校对」写入阶段 `message`，可通过 `/api/tasks` 的 `stages` 查看；配置语言后 Tesseract 不再自动探测语言包。
 
 ## 阶段化与统一能力
 

@@ -35,7 +35,7 @@ def _tesseract_languages(executable: str) -> tuple[str, ...]:
     return tuple(lang for lang in ("chi_sim", "eng") if lang in installed)
 
 
-def build_ocr_engine() -> OcrEngine:
+def build_ocr_engine(languages: tuple[str, ...] = ()) -> OcrEngine:
     try:
         importlib.import_module("rapidocr_onnxruntime")
     except Exception:
@@ -45,5 +45,6 @@ def build_ocr_engine() -> OcrEngine:
 
     executable = shutil.which("tesseract")
     if executable:
-        return TesseractOcrEngine(executable, _tesseract_languages(executable))
+        selected = languages or _tesseract_languages(executable)
+        return TesseractOcrEngine(executable, selected)
     return UnavailableOcrEngine(UNAVAILABLE_REASON)

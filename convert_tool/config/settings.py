@@ -19,8 +19,16 @@ class Settings:
     max_pdf_pages: int = 200
     render_zoom: float = 1.6
     max_concurrent_batches: int = 2
+    ocr_min_confidence: float = 0.6
+    ocr_languages: str = ""
     libreoffice_path: str | None = None
     open_browser: bool = True
+
+    @property
+    def ocr_language_list(self) -> tuple[str, ...]:
+        return tuple(
+            item.strip() for item in self.ocr_languages.split(",") if item.strip()
+        )
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -35,6 +43,8 @@ class Settings:
             max_pdf_pages=int(os.getenv("CONVERT_MAX_PDF_PAGES", "200")),
             render_zoom=float(os.getenv("CONVERT_RENDER_ZOOM", "1.6")),
             max_concurrent_batches=int(os.getenv("CONVERT_MAX_CONCURRENT_BATCHES", "2")),
+            ocr_min_confidence=float(os.getenv("CONVERT_OCR_MIN_CONFIDENCE", "0.6")),
+            ocr_languages=os.getenv("CONVERT_OCR_LANGUAGES", ""),
             libreoffice_path=os.getenv("LIBREOFFICE_PATH") or None,
             open_browser=os.getenv("CONVERT_OPEN_BROWSER", "1") != "0",
         )

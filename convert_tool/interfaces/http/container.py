@@ -66,7 +66,7 @@ class Container:
             max_pdf_pages=settings.max_pdf_pages,
         )
         operations = build_operation_registry()
-        ocr_engine = build_ocr_engine()
+        ocr_engine = build_ocr_engine(settings.ocr_language_list)
         analyzer = PyMuPdfDocumentAnalyzer()
         ocr_writer = PyMuPdfSearchableWriter()
         runner = LocalConversionRunner(storage, registry)
@@ -85,7 +85,8 @@ class Container:
         self.analyze_document = AnalyzeDocumentUseCase(storage, analyzer)
         self.run_ocr = RunOcrUseCase(storage, ocr_engine, ocr_writer)
         self.ocr_pipeline = OcrPipelineUseCase(
-            storage, tasks, analyzer, ocr_engine, ocr_writer, _utc_now, _new_id
+            storage, tasks, analyzer, ocr_engine, ocr_writer, _utc_now, _new_id,
+            settings.ocr_min_confidence,
         )
         self.list_transformations = ListTransformationsUseCase(
             self.list_capabilities, self.list_operations, self.ocr_status

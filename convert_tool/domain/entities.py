@@ -101,8 +101,19 @@ class ConversionTask:
     def advance_stage(self, name: str, percent: int, now: datetime) -> None:
         self._update_stage(name, StageStatus.RUNNING, int(percent), "", now)
 
-    def complete_stage(self, name: str, now: datetime) -> None:
-        self._update_stage(name, StageStatus.COMPLETED, 100, "", now)
+    def complete_stage(
+        self, name: str, now: datetime, message: str | None = None
+    ) -> None:
+        current = next(
+            (stage.message for stage in self.stages if stage.name == name), ""
+        )
+        self._update_stage(
+            name,
+            StageStatus.COMPLETED,
+            100,
+            current if message is None else message,
+            now,
+        )
 
     def fail_stage(self, name: str, reason: str, now: datetime) -> None:
         self._update_stage(name, StageStatus.FAILED, 0, reason, now)

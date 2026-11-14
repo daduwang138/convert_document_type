@@ -15,6 +15,7 @@ from .spreadsheet import (
     SpreadsheetToCsvConverter,
     SpreadsheetToJsonConverter,
 )
+from .table import PdfToXlsxConverter
 from .text import DocxToTextConverter, TextToDocxConverter
 
 
@@ -84,6 +85,12 @@ def build_converter_registry(
     register(
         ("pdf",), "txt", PdfToTextConverter(), Quality.HIGH, "PDF → 纯文本",
         pymupdf_ready, _missing("PyMuPDF", "PyMuPDF"),
+    )
+    pdf_table_ready = pymupdf_ready and openpyxl_ready
+    register(
+        ("pdf",), "xlsx", PdfToXlsxConverter(), Quality.HIGH,
+        "PDF 线框表格 → Excel（多表分 sheet）",
+        pdf_table_ready, _missing("PyMuPDF / openpyxl", "PyMuPDF openpyxl"),
     )
     register(
         ("pdf",), "docx", PdfToDocxConverter(), Quality.BEST_EFFORT,

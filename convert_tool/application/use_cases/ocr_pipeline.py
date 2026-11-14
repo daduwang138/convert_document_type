@@ -42,6 +42,7 @@ class OcrPipelineUseCase:
         writer: SearchableDocumentWriter,
         clock: Clock,
         id_generator: IdGenerator,
+        min_confidence: float = 0.6,
     ) -> None:
         self._storage = storage
         self._tasks = tasks
@@ -50,6 +51,7 @@ class OcrPipelineUseCase:
         self._writer = writer
         self._clock = clock
         self._id_generator = id_generator
+        self._min_confidence = min_confidence
 
     def create(self, sources: Sequence[SourceContent], target: FileFormat) -> str:
         status = self._engine.status
@@ -98,7 +100,19 @@ class OcrPipelineUseCase:
             task.begin_stage("recognize", self._clock())
             self._tasks.update(task)
             pages = self._engine.recognize(source_path)
-            task.complete_stage("recognize", self._clock())
+            low_confidence = sum(
+                1
+                for page in pages
+                for line in page.boxes
+                if line.confidence < self._min_confidence
+            )
+            review_note = (
+                f"{low_confidence} 行低于置信度阈值 "
+                f"{self._min_confidence:.2f}，建议人工校对"
+                if low_confidence
+                else ""
+            )
+            task.complete_stage("recognize", self._clock(), review_note)
             task.advance(70, self._clock())
             self._tasks.update(task)
 
