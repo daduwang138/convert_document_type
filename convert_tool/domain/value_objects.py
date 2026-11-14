@@ -125,12 +125,37 @@ class TextBlock:
     kind: str = "text"
 
 
+class RegionKind(str, Enum):
+    TEXT = "text"
+    TABLE = "table"
+    FORMULA = "formula"
+    IMAGE = "image"
+    HEADER_FOOTER = "header_footer"
+
+
+@dataclass(frozen=True)
+class LayoutRegion:
+    kind: RegionKind
+    page: int
+    bbox: tuple[float, float, float, float]
+    confidence: float = 1.0
+    note: str = ""
+
+
+@dataclass(frozen=True)
+class OcrLine:
+    text: str
+    bbox: tuple[float, float, float, float] | None = None
+    confidence: float = 1.0
+
+
 @dataclass(frozen=True)
 class DocumentAnalysis:
     page_count: int
     text_pages: int
     scanned_pages: int
     blocks: tuple[TextBlock, ...] = ()
+    regions: tuple[LayoutRegion, ...] = ()
 
     @property
     def needs_ocr(self) -> bool:
@@ -141,6 +166,7 @@ class DocumentAnalysis:
 class OcrPage:
     page: int
     lines: tuple[str, ...] = ()
+    boxes: tuple[OcrLine, ...] = ()
 
 
 @dataclass(frozen=True)

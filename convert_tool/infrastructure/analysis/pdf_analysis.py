@@ -2,7 +2,17 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from convert_tool.domain.value_objects import DocumentAnalysis, TextBlock
+from convert_tool.domain.value_objects import (
+    DocumentAnalysis,
+    LayoutRegion,
+    RegionKind,
+    TextBlock,
+)
+
+_MATH_SYMBOLS = frozenset(
+    "∑∫√∂∞±≤≥∈∉⊆⊇∀∃→←↔⇒⇔∇∏⊗≠≈≡∝∠⊥ΓΔΘΛΠΣΦΩαβγδεθλμπσφω"
+)
+_STRUCTURAL = frozenset("^_/=")
 
 
 def _pymupdf():
@@ -14,6 +24,56 @@ def _pymupdf():
         return fitz
 
 
+def looks_like_formula(text: str) -> bool:
+    compact = "".join(text.split())
+    if not compact or len(compact) > 200:
+        return False
+    symbols = sum(1 for char in compact if char in _MATH_SYMBOLS)
+    structural = any(char in compact for char in _STRUCTURAL) or any(
+        "\u2070" <= char <= "\u209f" for char in compact
+    )
+    return symbols >= 2 or (symbols >= 1 and structural)
+
+
+def _detect_regions(page, page_index: int) -> list[LayoutRegion]:
+    rect = page.rect
+    regions: list[LayoutRegion] = []
+    for block in page.get_text("blocks", sort=True):
+        x0, y0, x1, y1 = block[:4]
+        bbox = (x0, y0, x1, y1)
+        content = block[4]
+        if isinstance(content, bytes):
+            regions.append(LayoutRegion(RegionKind.IMAGE, page_index, bbox))
+            continue
+        if not isinstance(content, str) or not content.strip():
+            continue
+        text = content.strip()
+        if y1 < rect.height * 0.08 or y0 > rect.height * 0.92:
+            regions.append(LayoutRegion(RegionKind.HEADER_FOOTER, page_index, bbox))
+        else:
+            regions.append(LayoutRegion(RegionKind.TEXT, page_index, bbox))
+        if looks_like_formula(text):
+            regions.append(
+                LayoutRegion(
+                    RegionKind.FORMULA,
+                    page_index,
+                    bbox,
+                    confidence=0.6,
+                    note="疑似公式，需人工校对",
+                )
+            )
+
+    try:
+        detected = page.find_tables()
+        for table in detected.tables:
+            regions.append(
+                LayoutRegion(RegionKind.TABLE, page_index, tuple(table.bbox))
+            )
+    except (AttributeError, RuntimeError, ValueError, TypeError):
+        pass
+    return regions
+
+
 class PyMuPdfDocumentAnalyzer:
     def analyze(self, path: Path) -> DocumentAnalysis:
         pymupdf = _pymupdf()
@@ -21,6 +81,7 @@ class PyMuPdfDocumentAnalyzer:
         try:
             text_pages = 0
             blocks: list[TextBlock] = []
+            regions: list[LayoutRegion] = []
             for index in range(document.page_count):
                 page = document[index]
                 if page.get_text("text").strip():
@@ -45,6 +106,7 @@ class PyMuPdfDocumentAnalyzer:
                                 bbox=(x0, y0, x1, y1),
                             )
                         )
+                regions.extend(_detect_regions(page, index))
             page_count = document.page_count
         finally:
             document.close()
@@ -53,4 +115,5 @@ class PyMuPdfDocumentAnalyzer:
             text_pages=text_pages,
             scanned_pages=page_count - text_pages,
             blocks=tuple(blocks),
+            regions=tuple(regions),
         )

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Sequence
 from uuid import uuid4
@@ -15,7 +15,7 @@ from convert_tool.domain.ports import (
     OcrEngine,
     SearchableDocumentWriter,
 )
-from convert_tool.domain.value_objects import FileFormat
+from convert_tool.domain.value_objects import FileFormat, RegionKind
 
 from ..dto import SourceContent
 from ..upload import store_uploads
@@ -29,6 +29,8 @@ class DocumentAnalysisSnapshot:
     block_count: int
     needs_ocr: bool
     preview: tuple[str, ...]
+    region_counts: dict[str, int] = field(default_factory=dict)
+    formula_notes: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -65,6 +67,15 @@ class AnalyzeDocumentUseCase:
             preview = tuple(
                 block.text[:80] for block in analysis.blocks if block.text
             )[:5]
+            counts: dict[str, int] = {}
+            for region in analysis.regions:
+                key = region.kind.value
+                counts[key] = counts.get(key, 0) + 1
+            formula_notes = tuple(
+                f"第 {region.page + 1} 页 {region.note}"
+                for region in analysis.regions
+                if region.kind is RegionKind.FORMULA
+            )[:5]
             return DocumentAnalysisSnapshot(
                 page_count=analysis.page_count,
                 text_pages=analysis.text_pages,
@@ -72,6 +83,8 @@ class AnalyzeDocumentUseCase:
                 block_count=len(analysis.blocks),
                 needs_ocr=analysis.needs_ocr,
                 preview=preview,
+                region_counts=counts,
+                formula_notes=formula_notes,
             )
         finally:
             for document in documents:

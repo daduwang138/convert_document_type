@@ -5,7 +5,14 @@ import tempfile
 from pathlib import Path
 
 from convert_tool.domain.exceptions import ConversionError
-from convert_tool.domain.value_objects import OcrPage, OcrStatus
+from convert_tool.domain.value_objects import OcrLine, OcrPage, OcrStatus
+
+OCR_RENDER_ZOOM = 2.0
+
+_TSV_FIELDS = (
+    "level", "block_num", "par_num", "line_num",
+    "left", "top", "width", "height", "conf", "text",
+)
 
 
 def _pymupdf():
@@ -17,7 +24,7 @@ def _pymupdf():
         return fitz
 
 
-def render_pages(source: Path, zoom: float = 2.0) -> list[bytes]:
+def render_pages(source: Path, zoom: float = OCR_RENDER_ZOOM) -> list[bytes]:
     pymupdf = _pymupdf()
     document = pymupdf.open(source)
     try:
@@ -28,6 +35,85 @@ def render_pages(source: Path, zoom: float = 2.0) -> list[bytes]:
         ]
     finally:
         document.close()
+
+
+def _is_cjk(char: str) -> bool:
+    return "\u4e00" <= char <= "\u9fff" or "\u3000" <= char <= "\u303f"
+
+
+def _join_words(words: list[tuple[float, float, float, float, str, float]]) -> str:
+    parts: list[str] = []
+    for index, word in enumerate(words):
+        if index and not _is_cjk(parts[-1][-1]) and not _is_cjk(word[4][0]):
+            parts.append(" ")
+        parts.append(word[4])
+    return "".join(parts)
+
+
+def parse_tesseract_output(stdout: str, zoom: float = OCR_RENDER_ZOOM) -> tuple[OcrLine, ...]:
+    rows = stdout.splitlines()
+    if not rows:
+        return ()
+    if rows[0].startswith("level\t"):
+        header = rows[0].split("\t")
+        index = {name: position for position, name in enumerate(header)}
+        if all(field in index for field in _TSV_FIELDS):
+            groups: dict[tuple[str, str, str], list] = {}
+            for row in rows[1:]:
+                columns = row.split("\t")
+                if len(columns) <= index["text"] or columns[index["level"]] != "5":
+                    continue
+                text = columns[index["text"]].strip()
+                if not text:
+                    continue
+                try:
+                    confidence = float(columns[index["conf"]])
+                    left = float(columns[index["left"]])
+                    top = float(columns[index["top"]])
+                    width = float(columns[index["width"]])
+                    height = float(columns[index["height"]])
+                except ValueError:
+                    continue
+                if confidence < 0:
+                    continue
+                key = (
+                    columns[index["block_num"]],
+                    columns[index["par_num"]],
+                    columns[index["line_num"]],
+                )
+                groups.setdefault(key, []).append(
+                    (
+                        left / zoom,
+                        top / zoom,
+                        (left + width) / zoom,
+                        (top + height) / zoom,
+                        text,
+                        confidence,
+                    )
+                )
+            lines: list[OcrLine] = []
+            for words in groups.values():
+                bbox = (
+                    min(word[0] for word in words),
+                    min(word[1] for word in words),
+                    max(word[2] for word in words),
+                    max(word[3] for word in words),
+                )
+                score = sum(word[5] for word in words) / len(words) / 100.0
+                lines.append(
+                    OcrLine(text=_join_words(words), bbox=bbox, confidence=score)
+                )
+            return tuple(lines)
+    return tuple(OcrLine(text=line.strip()) for line in rows if line.strip())
+
+
+def _from_lines(lines: tuple[OcrLine, ...], page: int) -> OcrPage:
+    positioned = tuple(line for line in lines if line.bbox is not None)
+    return OcrPage(
+        page=page,
+        lines=tuple(line.text for line in lines if line.text),
+        boxes=positioned,
+    )
 
 
 class UnavailableOcrEngine:
@@ -57,8 +143,24 @@ class RapidOcrEngine:
         pages: list[OcrPage] = []
         for index, image in enumerate(render_pages(source)):
             result, _ = engine(image)
-            lines = tuple(str(item[1]) for item in result) if result else ()
-            pages.append(OcrPage(page=index, lines=lines))
+            lines: list[OcrLine] = []
+            for item in result or ():
+                box, text, score = item[0], str(item[1]), float(item[2])
+                xs = [point[0] for point in box]
+                ys = [point[1] for point in box]
+                lines.append(
+                    OcrLine(
+                        text=text,
+                        bbox=(
+                            min(xs) / OCR_RENDER_ZOOM,
+                            min(ys) / OCR_RENDER_ZOOM,
+                            max(xs) / OCR_RENDER_ZOOM,
+                            max(ys) / OCR_RENDER_ZOOM,
+                        ),
+                        confidence=score,
+                    )
+                )
+            pages.append(_from_lines(tuple(lines), index))
         return tuple(pages)
 
 
@@ -77,14 +179,13 @@ class TesseractOcrEngine:
         return self._status
 
     def recognize(self, source: Path) -> tuple[OcrPage, ...]:
-        images = render_pages(source)
         pages: list[OcrPage] = []
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            for index, image in enumerate(images):
+            for index, image in enumerate(render_pages(source)):
                 image_path = root / f"page_{index:03d}.png"
                 image_path.write_bytes(image)
-                command = [self._executable, str(image_path), "stdout"]
+                command = [self._executable, str(image_path), "stdout", "tsv"]
                 if self._languages:
                     command.extend(["-l", "+".join(self._languages)])
                 try:
@@ -103,8 +204,6 @@ class TesseractOcrEngine:
                 if completed.returncode != 0:
                     detail = (completed.stderr or completed.stdout or "").strip()
                     raise ConversionError(f"Tesseract 识别失败: {detail}")
-                lines = tuple(
-                    line.strip() for line in completed.stdout.splitlines() if line.strip()
-                )
-                pages.append(OcrPage(page=index, lines=lines))
+                lines = parse_tesseract_output(completed.stdout)
+                pages.append(_from_lines(lines, index))
         return tuple(pages)

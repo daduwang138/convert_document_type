@@ -322,4 +322,15 @@ P1 剩余：接入真实 OCR 运行时（切换 Python 版本或安装 Tesseract
 | 中文可搜索 PDF | 修复实现缺陷：默认 Helvetica 不支持中文，隐藏文本层出现 `····` 导致中文检索失效；改用 PyMuPDF 内置 `china-s` 字体，中英文检索均有回归测试 |
 | 端口边界 | `FileStorage.publish_result` 纳入端口，流水线用例不再读取文件大小 |
 
-仍待：真实 OCR 运行时（本机 Python 3.15 无 onnxruntime / paddlepaddle，亦无 Tesseract）、语言与模型下载管理、置信度与人工校对、OCR 进度细化到页、版面坐标精确还原（P2）。
+仍待：真实 OCR 运行时（本机 Python 3.15 无 onnxruntime / paddlepaddle，亦无 Tesseract）、语言与模型下载管理、置信度与人工校对、OCR 进度细化到页。
+
+### 10.9 P2 零依赖部分：bbox 定位与版面区域检测
+
+| 项 | 状态 |
+|---|---|
+| 可搜索 PDF 精确化 | 新增 `OcrLine(text, bbox, confidence)` 与 `OcrPage.boxes`；Tesseract 改用 `tsv` 输出按行聚合词框，RapidOCR 取检测框，坐标按 `OCR_RENDER_ZOOM` 缩放回 PDF 点坐标；`PyMuPdfSearchableWriter` 按 bbox 插入隐藏文本（字号随框高自适应），无坐标时回退占位，中文继续用内置 `china-s` 字体 |
+| TSV 解析健壮性 | 非 TSV 输出（纯文本）自动回退为无坐标行；中文词框之间不插入多余空格；负置信度词丢弃；按 block/par/line 聚合并取平均置信度 |
+| 版面区域检测 | 新增 `RegionKind` / `LayoutRegion`，`DocumentAnalysis.regions`；零依赖识别 `text` / `image`（blocks）、`table`（`find_tables()`）、`formula`（数学符号密度 + 结构符号的保守启发式，标注「需人工校对」）、`header_footer`（页顶/页底 8%） |
+| 契约暴露 | `DocumentAnalysisSnapshot` / `DocumentAnalysisResponse` 增加 `region_counts`、`formula_notes`；`/api/ocr/analyze` 可直接查看区域分布 |
+
+**明确边界**：公式仅做「疑似区域标注」，不含 LaTeX 识别、OMML 写回或结构相似度评测；表格仅检测区域，未还原单元格结构。后续 P2 需接入版面/公式模型与 `RichDocumentWriter`，并沿用第 7 节的评测样本集做量化验收。

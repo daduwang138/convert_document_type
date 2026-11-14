@@ -108,6 +108,8 @@ class DocumentAnalysisResponse(BaseModel):
     block_count: int
     needs_ocr: bool
     preview: list[str] = Field(default_factory=list)
+    region_counts: dict[str, int] = Field(default_factory=dict)
+    formula_notes: list[str] = Field(default_factory=list)
 
     @classmethod
     def from_snapshot(
