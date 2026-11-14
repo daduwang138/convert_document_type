@@ -100,7 +100,7 @@ def build_converter_registry(libreoffice_path: str | None = None) -> ConverterRe
         docx_ready, _missing("python-docx", "python-docx"),
     )
     register(
-        ("txt", "md"), "docx", TextToDocxConverter(), Quality.LOSSLESS, "文本 / Markdown → Word",
+        ("txt", "md"), "docx", TextToDocxConverter(), Quality.HIGH, "文本 / Markdown → Word",
         docx_ready, _missing("python-docx", "python-docx"),
     )
     register(

@@ -9,11 +9,15 @@ from convert_tool.config.settings import Settings
 from convert_tool.interfaces.http.app import create_app
 
 
+def _display_host(host: str) -> str:
+    return "127.0.0.1" if host in ("", "0.0.0.0", "::") else host
+
+
 def main() -> None:
     settings = Settings.from_env()
     app = create_app(settings)
     if settings.open_browser:
-        url = f"http://{settings.host}:{settings.port}/"
+        url = f"http://{_display_host(settings.host)}:{settings.port}/"
         threading.Timer(1.2, lambda: webbrowser.open(url)).start()
     uvicorn.run(app, host=settings.host, port=settings.port, log_level="info")
 

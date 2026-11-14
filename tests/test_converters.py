@@ -63,7 +63,12 @@ def test_image_to_pdf(tmp_path):
 
 @pytest.fixture
 def sample_pdf(tmp_path):
-    pymupdf = pytest.importorskip("pymupdf")
+    from convert_tool.infrastructure.converters.pdf import _pymupdf
+
+    try:
+        pymupdf = _pymupdf()
+    except ImportError:
+        pytest.skip("PyMuPDF 未安装")
     path = tmp_path / "sample.pdf"
     document = pymupdf.open()
     page = document.new_page()

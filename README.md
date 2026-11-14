@@ -9,7 +9,9 @@ pip install -r requirements.txt
 python main.py
 ```
 
-浏览器会自动打开 `http://127.0.0.1:8000`。Windows 下也可直接双击 `run.bat`。
+也可以按标准 Python 项目方式安装：`pip install -e .`（依赖声明在 `pyproject.toml`，与 `requirements.txt` 保持一致）。
+
+浏览器会自动打开 `http://127.0.0.1:8000`。Windows 下也可直接双击 `run.bat`。设置 `CONVERT_HOST=0.0.0.0` 时，浏览器仍会打开 `http://127.0.0.1:<端口>/`。
 
 可选依赖：
 
@@ -39,7 +41,7 @@ infrastructure   →  domain（实现端口）
 
 ## 已支持的转换
 
-图片 → PDF；PDF → PNG(首页)/TIFF(全部页)/TXT/DOCX；Office、文本 → PDF（LibreOffice）；Word ↔ 纯文本；Excel → CSV/JSON；CSV → Excel。每条能力都带保真度标签（无损 / 高保真 / 尽力还原），界面底部的能力矩阵可查看可用状态与原因。
+图片 → PDF；PDF → PNG(首页)/TIFF(全部页)/TXT/DOCX；Office、文本 → PDF（LibreOffice）；Word ↔ 纯文本；Excel → CSV/JSON；CSV → Excel。每条能力都带保真度标签（高保真 / 尽力还原），界面底部的能力矩阵可查看可用状态与原因。
 
 ## 扩展一种新的转换
 
@@ -66,7 +68,7 @@ pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-测试覆盖领域状态机、用例编排、接口层（同步直调路由函数，不依赖事件循环或 `TestClient`）以及各转换适配器的真实转换冒烟测试。所有文件写入 pytest 临时目录，不启动 LibreOffice、不联网。
+测试覆盖领域状态机、用例编排、接口层契约、转换适配器的真实转换冒烟测试，以及前两批缺陷修复的回归测试。接口层采用**同步直调路由函数 + 异常处理器直测**的方式验证状态码、413 限制、下载头与错误响应；受运行环境事件循环限制，未启用需要 ASGI 事件循环的端到端请求测试。所有文件写入 pytest 临时目录，不启动 LibreOffice、不联网。
 
 ## 已知边界
 
@@ -74,4 +76,4 @@ PDF → Word 属于「尽力还原」，扫描件与复杂表格公式无法保�
 
 ## 归档文档
 
-能力审计、PDF 类型支持矩阵、公式等专项分析与 P0–P4 演进路线见 [CAPABILITY_AUDIT_2026-11-14.md](docs/archive/CAPABILITY_AUDIT_2026-11-14.md)。该文件为归档快照，不随代码自动更新。
+能力审计、PDF 类型支持矩阵、公式等专项分析、P0–P4 演进路线，以及后续勘误与缺陷修复状态见 [CAPABILITY_AUDIT_2026-11-14.md](docs/archive/CAPABILITY_AUDIT_2026-11-14.md)。该文件为归档快照，第 1–9 节的原始审计数据不随代码改写，后续变化以文末修订记录为准。
