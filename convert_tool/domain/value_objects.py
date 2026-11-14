@@ -98,6 +98,7 @@ class OperationCapability:
     available: bool
     reason: str = ""
     accepted_formats: tuple[str, ...] = ()
+    quality: Quality = Quality.HIGH
 
 
 class StageStatus(str, Enum):

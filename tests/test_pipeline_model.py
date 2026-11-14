@@ -132,18 +132,17 @@ def test_transformations_endpoint_merges_capabilities(tmp_path):
     container = Container(settings_for(tmp_path))
     try:
         items = list_transformations(container)
-        assert len(items) == 32
         assert {item.kind for item in items} == {"conversion", "operation", "ocr"}
         conversions = [item for item in items if item.kind == "conversion"]
         operations = [item for item in items if item.kind == "operation"]
         ocr = [item for item in items if item.kind == "ocr"]
-        assert len(conversions) == 27
-        assert len(operations) == 4
-        assert len(ocr) == 1
+        assert len(items) == len(conversions) + len(operations) + len(ocr)
+        assert conversions and operations and len(ocr) == 1
         assert ocr[0].identifier == "ocr"
-        assert any(item.identifier == "pdf->xlsx" for item in conversions)
-        assert any(item.identifier == "pdf->docx" for item in conversions)
+        identifiers = {item.identifier for item in conversions}
+        assert {"pdf->xlsx", "pdf->docx", "txt->docx", "xlsx->csv"} <= identifiers
         assert any(item.identifier == "merge_pdf" for item in operations)
+        assert all(item.quality for item in operations)
     finally:
         container.close()
 

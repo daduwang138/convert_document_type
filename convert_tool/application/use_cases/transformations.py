@@ -56,7 +56,7 @@ class ListTransformationsUseCase:
                     target=operation.result_format,
                     identifier=operation.operation,
                     label=operation.label,
-                    quality="high",
+                    quality=operation.quality,
                     available=operation.available,
                     reason=operation.reason,
                     min_files=operation.min_files,

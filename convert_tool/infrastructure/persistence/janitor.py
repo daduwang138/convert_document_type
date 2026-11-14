@@ -4,7 +4,7 @@ import logging
 import threading
 from typing import Callable
 
-from convert_tool.domain.ports import FileStorage
+from convert_tool.domain.ports import BlobCleaner
 
 logger = logging.getLogger(__name__)
 
@@ -12,7 +12,7 @@ logger = logging.getLogger(__name__)
 class StorageJanitor:
     def __init__(
         self,
-        storage: FileStorage,
+        storage: BlobCleaner,
         ttl_seconds: float,
         interval_seconds: float,
         protected_ids: Callable[[], set[str]],

@@ -41,7 +41,7 @@ def build_ocr_engine(languages: tuple[str, ...] = ()) -> OcrEngine:
     except Exception:
         pass
     else:
-        return RapidOcrEngine()
+        return RapidOcrEngine(languages)
 
     executable = shutil.which("tesseract")
     if executable:

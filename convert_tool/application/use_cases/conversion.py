@@ -8,7 +8,7 @@ from convert_tool.domain.entities import ConversionTask
 from convert_tool.domain.exceptions import TaskNotFoundError
 from convert_tool.domain.ports import (
     ConversionRunner,
-    FileStorage,
+    UploadStore,
     TaskRepository,
 )
 from convert_tool.domain.services import ConversionPolicy
@@ -27,7 +27,7 @@ class CreateConversionBatchUseCase:
     def __init__(
         self,
         policy: ConversionPolicy,
-        storage: FileStorage,
+        storage: UploadStore,
         tasks: TaskRepository,
         clock: Clock,
         id_generator: IdGenerator,

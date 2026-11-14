@@ -5,12 +5,12 @@ import zipfile
 from pathlib import Path
 from typing import BinaryIO, Sequence
 
-from convert_tool.domain.ports import FileStorage
+from convert_tool.domain.ports import UploadStore
 from convert_tool.domain.value_objects import Document
 
 
 class ZipArchiveWriter:
-    def __init__(self, storage: FileStorage) -> None:
+    def __init__(self, storage: UploadStore) -> None:
         self._storage = storage
 
     def write(self, documents: Sequence[Document]) -> tuple[BinaryIO, str]:

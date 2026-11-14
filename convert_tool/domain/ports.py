@@ -29,7 +29,7 @@ class ConversionRunner(Protocol):
     def run(self, task: ConversionTask) -> Document: ...
 
 
-class FileStorage(Protocol):
+class UploadStore(Protocol):
     def store_upload(self, name: str, content: BinaryIO) -> Document: ...
 
     def path_of(self, document: Document) -> Path: ...
@@ -38,6 +38,10 @@ class FileStorage(Protocol):
 
     def discard(self, document: Document) -> None: ...
 
+    def exists(self, document: Document) -> bool: ...
+
+
+class ResultStore(Protocol):
     def allocate_result(self, task_id: str, target: FileFormat) -> Path: ...
 
     def publish_result(
@@ -48,11 +52,15 @@ class FileStorage(Protocol):
 
     def release_result(self, path: Path) -> None: ...
 
-    def exists(self, document: Document) -> bool: ...
 
+class BlobCleaner(Protocol):
     def purge_stale(
         self, max_age_seconds: float, protected_ids: set[str] | None = None
     ) -> int: ...
+
+
+class FileStorage(UploadStore, ResultStore, BlobCleaner, Protocol):
+    pass
 
 
 class ArchiveWriter(Protocol):

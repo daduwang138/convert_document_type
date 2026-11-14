@@ -7,7 +7,7 @@ from convert_tool.domain.exceptions import DomainError, TaskNotFoundError
 from convert_tool.domain.ports import (
     ArchiveWriter,
     CapabilityCatalog,
-    FileStorage,
+    UploadStore,
     TaskRepository,
 )
 from convert_tool.domain.value_objects import TaskStatus
@@ -46,7 +46,7 @@ class QueryTasksUseCase:
 
 
 class LocateResultUseCase:
-    def __init__(self, tasks: TaskRepository, storage: FileStorage) -> None:
+    def __init__(self, tasks: TaskRepository, storage: UploadStore) -> None:
         self._tasks = tasks
         self._storage = storage
 

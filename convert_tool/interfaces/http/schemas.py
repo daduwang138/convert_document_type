@@ -68,6 +68,7 @@ class OperationResponse(BaseModel):
     max_files: int | None = None
     available: bool
     reason: str
+    quality: str = "high"
 
     @classmethod
     def from_snapshot(cls, snapshot: OperationSnapshot) -> OperationResponse:
@@ -115,7 +116,16 @@ class DocumentAnalysisResponse(BaseModel):
     def from_snapshot(
         cls, snapshot: DocumentAnalysisSnapshot
     ) -> DocumentAnalysisResponse:
-        return cls(**asdict(snapshot))
+        return cls(
+            page_count=snapshot.page_count,
+            text_pages=snapshot.text_pages,
+            scanned_pages=snapshot.scanned_pages,
+            block_count=snapshot.block_count,
+            needs_ocr=snapshot.needs_ocr,
+            preview=list(snapshot.preview),
+            region_counts=dict(snapshot.region_counts),
+            formula_notes=list(snapshot.formula_notes),
+        )
 
 
 class ArchiveRequest(BaseModel):

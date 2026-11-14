@@ -90,6 +90,12 @@ OCR 流水线支持 `CONVERT_OCR_MIN_CONFIDENCE` 与 `CONVERT_OCR_LANGUAGES`。�
 
 `GET /api/transformations` 把格式转换与文档操作合并为一张能力表（`kind` 区分 `conversion` / `operation`）；旧的 `/api/capabilities` 与 `/api/operations` 保持不变，便于渐进迁移。应用层通过 `ArchiveWriter` 以及 `FileStorage` 的 `exists` / `validate_result` / `release_result` 端口使用存储能力，不再直接操作文件系统。
 
+## 端口与契约治理
+
+存储能力按角色拆为 `UploadStore` / `ResultStore` / `BlobCleaner` 三个窄端口，用例只依赖自己需要的那一个；组合协议 `FileStorage` 仅供同时需要多能力的用例使用。`OperationCapability` 自带保真度，统一能力表逐级传递而不再凭空赋值；分析快照的 `region_counts` 是只读映射，跨层由响应模型显式投影为普通字典。`CONVERT_OCR_LANGUAGES` 在 RapidOCR 分支会明确提示「内置模型，语言配置不生效」，不再静默忽略。
+
+领域端口与部分基础设施适配器之间仍以 `Path` 作为句柄，后续计划用 `BlobRef` 替换，届时需同步改造文档分析、OCR 引擎、可搜索写入与文档操作四类适配器。
+
 ## 扩展一种新的转换
 
 1. 在 `infrastructure/converters/` 新增适配器，实现 `Converter.convert(context)`；

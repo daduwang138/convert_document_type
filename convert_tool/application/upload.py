@@ -3,14 +3,14 @@ from __future__ import annotations
 from typing import Sequence
 
 from convert_tool.domain.exceptions import StorageError
-from convert_tool.domain.ports import FileStorage
+from convert_tool.domain.ports import UploadStore
 from convert_tool.domain.value_objects import Document
 
 from .dto import SourceContent
 
 
 def store_uploads(
-    storage: FileStorage, sources: Sequence[SourceContent]
+    storage: UploadStore, sources: Sequence[SourceContent]
 ) -> list[Document]:
     stored: list[Document] = []
     try:

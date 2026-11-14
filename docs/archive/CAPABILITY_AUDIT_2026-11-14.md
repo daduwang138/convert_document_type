@@ -360,3 +360,14 @@ P1 剩余：接入真实 OCR 运行时（切换 Python 版本或安装 Tesseract
 实证复核：恢复后 `task=failed` 且所有阶段 `failed`、`current_stage=None`、`cancel_requested=False`；4 类用例的 gate 事件均为 `acquire → release`；`drain` 能正确反映未完成/已完成的后台任务；同步结果在 `BackgroundTask` 执行后文件消失。
 
 **本轮未处理**（结构级，见待办）：`BlobRef` 替代 `Path`、窄端口拆分、单一能力注册中心、bbox 坐标契约显式化、错误模型与结构化日志、可观测性与并发/多进程测试策略，以及 P2 模型部分与 P3/P4。
+
+### 10.12 结构级治理（第一批）
+
+| 评审问题 | 本轮处理 |
+|---|---|
+| 端口膨胀、职责不单一 | `FileStorage` 拆为 `UploadStore` / `ResultStore` / `BlobCleaner` 三个窄 Protocol 并保留组合别名；`CreateConversionBatchUseCase`、`LocateResultUseCase`、`AnalyzeDocumentUseCase`、`store_uploads`、`ZipArchiveWriter` 改为只依赖 `UploadStore`，`StorageJanitor` 只依赖 `BlobCleaner` |
+| 能力元数据第三套硬编码 | `OperationCapability` 增加 `quality`，经 `OperationSnapshot` / `OperationResponse` / 统一能力表逐级传递，不再凭空赋 `"high"`；能力总数断言改为按 identifier 集合的结构性断言，新增能力不再因计数误报 |
+| frozen dataclass 放可变 dict | `DocumentAnalysisSnapshot.region_counts` 改为 `Mapping[str, int]` 且实际为 `MappingProxyType`；`DocumentAnalysisResponse.from_snapshot` 用显式投影替代 `asdict` 深拷贝，响应层字典与快照隔离 |
+| 显式语言配置被静默忽略 | `build_ocr_engine(languages)` 把配置透传到 RapidOCR 分支，`reason` 明确写「内置模型，语言配置 X 不生效」 |
+
+**仍未处理**：`BlobRef` 完全替代 `Path`（需同步改造 `DocumentAnalyzer` / `OcrEngine` / `SearchableDocumentWriter` / `OperationRunner` 四类适配器及其测试）、前端消费 `/api/transformations`、bbox 坐标契约显式化、单一能力注册中心、错误模型与可观测性。

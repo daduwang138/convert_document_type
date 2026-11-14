@@ -30,6 +30,7 @@ class OperationSnapshot:
     max_files: int | None
     available: bool
     reason: str
+    quality: str = "high"
 
     @classmethod
     def from_capability(cls, capability: OperationCapability) -> OperationSnapshot:
@@ -42,6 +43,7 @@ class OperationSnapshot:
             max_files=capability.max_files,
             available=capability.available,
             reason=capability.reason,
+            quality=capability.quality.value,
         )
 
 

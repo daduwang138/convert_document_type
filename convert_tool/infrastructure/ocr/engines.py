@@ -129,8 +129,15 @@ class UnavailableOcrEngine:
 
 
 class RapidOcrEngine:
-    def __init__(self) -> None:
-        self._status = OcrStatus(engine="rapidocr-onnxruntime", available=True)
+    def __init__(self, languages: tuple[str, ...] = ()) -> None:
+        note = (
+            f"RapidOCR 使用内置模型，语言配置 {'+'.join(languages)} 不生效"
+            if languages
+            else ""
+        )
+        self._status = OcrStatus(
+            engine="rapidocr-onnxruntime", available=True, reason=note
+        )
 
     @property
     def status(self) -> OcrStatus:

@@ -2,7 +2,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Sequence
+from types import MappingProxyType
+from typing import Mapping, Sequence
 from uuid import uuid4
 
 from convert_tool.domain.exceptions import (
@@ -14,6 +15,7 @@ from convert_tool.domain.ports import (
     FileStorage,
     OcrEngine,
     SearchableDocumentWriter,
+    UploadStore,
 )
 from convert_tool.domain.value_objects import FileFormat, RegionKind
 
@@ -29,7 +31,9 @@ class DocumentAnalysisSnapshot:
     block_count: int
     needs_ocr: bool
     preview: tuple[str, ...]
-    region_counts: dict[str, int] = field(default_factory=dict)
+    region_counts: Mapping[str, int] = field(
+        default_factory=lambda: MappingProxyType({})
+    )
     formula_notes: tuple[str, ...] = ()
 
 
@@ -54,7 +58,7 @@ class ListOcrStatusUseCase:
 
 
 class AnalyzeDocumentUseCase:
-    def __init__(self, storage: FileStorage, analyzer: DocumentAnalyzer) -> None:
+    def __init__(self, storage: UploadStore, analyzer: DocumentAnalyzer) -> None:
         self._storage = storage
         self._analyzer = analyzer
 
@@ -83,7 +87,7 @@ class AnalyzeDocumentUseCase:
                 block_count=len(analysis.blocks),
                 needs_ocr=analysis.needs_ocr,
                 preview=preview,
-                region_counts=counts,
+                region_counts=MappingProxyType(dict(counts)),
                 formula_notes=formula_notes,
             )
         finally:
