@@ -16,6 +16,9 @@ class Settings:
     max_upload_mb: int = 100
     max_batch_mb: int = 500
     result_ttl_hours: float = 24.0
+    max_pdf_pages: int = 200
+    render_zoom: float = 1.6
+    max_concurrent_batches: int = 2
     libreoffice_path: str | None = None
     open_browser: bool = True
 
@@ -29,6 +32,9 @@ class Settings:
             max_upload_mb=int(os.getenv("CONVERT_MAX_UPLOAD_MB", "100")),
             max_batch_mb=int(os.getenv("CONVERT_MAX_BATCH_MB", "500")),
             result_ttl_hours=float(os.getenv("CONVERT_RESULT_TTL_HOURS", "24")),
+            max_pdf_pages=int(os.getenv("CONVERT_MAX_PDF_PAGES", "200")),
+            render_zoom=float(os.getenv("CONVERT_RENDER_ZOOM", "1.6")),
+            max_concurrent_batches=int(os.getenv("CONVERT_MAX_CONCURRENT_BATCHES", "2")),
             libreoffice_path=os.getenv("LIBREOFFICE_PATH") or None,
             open_browser=os.getenv("CONVERT_OPEN_BROWSER", "1") != "0",
         )

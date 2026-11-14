@@ -30,6 +30,10 @@ class PdfToTextConverter:
 
 
 class PdfToImageConverter:
+    def __init__(self, zoom: float = 1.6, max_pages: int = 200) -> None:
+        self._zoom = zoom
+        self._max_pages = max_pages
+
     def convert(self, context: ConversionContext) -> None:
         from PIL import Image
 
@@ -42,12 +46,15 @@ class PdfToImageConverter:
         try:
             if document.page_count == 0:
                 raise ConversionError("PDF 中没有可导出的页面")
+            if document.page_count > self._max_pages:
+                raise ConversionError(
+                    f"PDF 共 {document.page_count} 页，超过单任务上限 {self._max_pages} 页，请先拆分后再转换"
+                )
             indices = (0,) if target == "png" else range(document.page_count)
+            matrix = pymupdf.Matrix(self._zoom, self._zoom)
             images = []
             for index in indices:
-                pixmap = document[index].get_pixmap(
-                    matrix=pymupdf.Matrix(1.6, 1.6), alpha=False
-                )
+                pixmap = document[index].get_pixmap(matrix=matrix, alpha=False)
                 images.append(
                     Image.frombytes("RGB", (pixmap.width, pixmap.height), pixmap.samples)
                 )

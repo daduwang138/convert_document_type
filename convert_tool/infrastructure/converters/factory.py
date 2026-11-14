@@ -29,7 +29,12 @@ def _missing(package: str, install: str) -> str:
     return f"缺少依赖 {package}，请执行: pip install {install}"
 
 
-def build_converter_registry(libreoffice_path: str | None = None) -> ConverterRegistry:
+def build_converter_registry(
+    libreoffice_path: str | None = None,
+    *,
+    render_zoom: float = 1.6,
+    max_pdf_pages: int = 200,
+) -> ConverterRegistry:
     libreoffice = LibreOfficeRunner(libreoffice_path)
     pil_ready = _available("PIL")
     pymupdf_ready = _available("pymupdf") or _available("fitz")
@@ -67,12 +72,13 @@ def build_converter_registry(libreoffice_path: str | None = None) -> ConverterRe
     )
     pdf_image_ready = pymupdf_ready and pil_ready
     pdf_image_reason = "" if pdf_image_ready else _missing("PyMuPDF / Pillow", "PyMuPDF Pillow")
+    image_converter = PdfToImageConverter(zoom=render_zoom, max_pages=max_pdf_pages)
     register(
-        ("pdf",), "png", PdfToImageConverter(), Quality.HIGH, "PDF 首页 → PNG",
+        ("pdf",), "png", image_converter, Quality.HIGH, "PDF 首页 → PNG",
         pdf_image_ready, pdf_image_reason,
     )
     register(
-        ("pdf",), "tiff", PdfToImageConverter(), Quality.HIGH, "PDF 全部页 → 多页 TIFF",
+        ("pdf",), "tiff", image_converter, Quality.HIGH, "PDF 全部页 → 多页 TIFF",
         pdf_image_ready, pdf_image_reason,
     )
     register(

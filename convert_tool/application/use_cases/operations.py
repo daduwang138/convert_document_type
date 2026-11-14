@@ -11,7 +11,11 @@ from convert_tool.domain.exceptions import (
     UnsupportedOperationError,
 )
 from convert_tool.domain.ports import FileStorage, OperationCatalog, OperationRunner
-from convert_tool.domain.value_objects import OperationCapability, OperationType
+from convert_tool.domain.value_objects import (
+    FileFormat,
+    OperationCapability,
+    OperationType,
+)
 
 from ..dto import SourceContent
 from ..upload import store_uploads
@@ -79,6 +83,15 @@ class RunDocumentOperationUseCase:
             raise InvalidOperationInputError(
                 f"{capability.label} 需要 {capability.min_files}–{upper} 个文件，实际 {count} 个"
             )
+
+        if capability.accepted_formats:
+            allowed = "/".join(capability.accepted_formats)
+            for item in sources:
+                file_format = FileFormat.from_filename(item.name)
+                if file_format.value not in capability.accepted_formats:
+                    raise InvalidOperationInputError(
+                        f"{capability.label} 只接受 {allowed} 文件，收到 {item.name}"
+                    )
 
         documents = store_uploads(self._storage, sources)
         target = self._storage.allocate_result(uuid4().hex, capability.result_format)

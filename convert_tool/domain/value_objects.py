@@ -97,3 +97,4 @@ class OperationCapability:
     max_files: int | None
     available: bool
     reason: str = ""
+    accepted_formats: tuple[str, ...] = ()

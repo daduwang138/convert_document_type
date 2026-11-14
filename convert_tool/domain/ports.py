@@ -59,3 +59,13 @@ class OperationRunner(Protocol):
         source_paths: Sequence[Path],
         target_path: Path,
     ) -> None: ...
+
+
+class FileValidator(Protocol):
+    def validate(self, name: str, content: BinaryIO) -> None: ...
+
+
+class ExecutionGate(Protocol):
+    def acquire(self) -> None: ...
+
+    def release(self) -> None: ...

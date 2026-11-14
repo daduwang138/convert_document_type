@@ -20,6 +20,7 @@ from convert_tool.application.use_cases.queries import (
 )
 from convert_tool.config.settings import Settings
 from convert_tool.domain.services import ConversionPolicy
+from convert_tool.infrastructure.concurrency import SemaphoreGate
 from convert_tool.infrastructure.converters.engine import LocalConversionRunner
 from convert_tool.infrastructure.converters.factory import build_converter_registry
 from convert_tool.infrastructure.operations.factory import build_operation_registry
@@ -43,16 +44,21 @@ class Container:
         storage = LocalFileStorage(settings.storage_dir)
         storage.purge_stale(settings.result_ttl_hours * 3600)
         tasks = JsonFileTaskRepository(settings.storage_dir / "tasks.json")
-        registry = build_converter_registry(settings.libreoffice_path)
+        registry = build_converter_registry(
+            settings.libreoffice_path,
+            render_zoom=settings.render_zoom,
+            max_pdf_pages=settings.max_pdf_pages,
+        )
         operations = build_operation_registry()
         runner = LocalConversionRunner(storage, registry)
         policy = ConversionPolicy(registry)
+        gate = SemaphoreGate(settings.max_concurrent_batches)
 
         self.create_batch = CreateConversionBatchUseCase(
             policy=policy, storage=storage, tasks=tasks, clock=_utc_now, id_generator=_new_id
         )
         single = ExecuteConversionUseCase(tasks=tasks, runner=runner, clock=_utc_now)
-        self.run_batch = RunBatchUseCase(single)
+        self.run_batch = RunBatchUseCase(single, gate)
         self.list_capabilities = ListCapabilitiesUseCase(registry)
         self.list_operations = ListOperationsUseCase(operations)
         self.run_operation = RunDocumentOperationUseCase(operations, operations, storage)

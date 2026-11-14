@@ -1,0 +1,188 @@
+from __future__ import annotations
+
+import io
+from datetime import datetime, timezone
+from pathlib import Path
+
+import pytest
+
+from convert_tool.application.dto import SourceContent
+from convert_tool.application.use_cases.conversion import (
+    ExecuteConversionUseCase,
+    RunBatchUseCase,
+)
+from convert_tool.application.use_cases.operations import RunDocumentOperationUseCase
+from convert_tool.config.settings import Settings
+from convert_tool.domain.entities import ConversionTask
+from convert_tool.domain.exceptions import (
+    ConversionError,
+    InvalidOperationInputError,
+    UnsupportedFormatError,
+)
+from convert_tool.domain.value_objects import (
+    ConversionKey,
+    Document,
+    FileFormat,
+    OperationType,
+)
+from convert_tool.infrastructure.concurrency import SemaphoreGate
+from convert_tool.infrastructure.converters.contracts import ConversionContext
+from convert_tool.infrastructure.converters.pdf import PdfToImageConverter, _pymupdf
+from convert_tool.infrastructure.operations.factory import build_operation_registry
+from convert_tool.infrastructure.persistence.in_memory_task_repository import (
+    InMemoryTaskRepository,
+)
+from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
+
+from .conftest import FakeRunner
+
+NOW = datetime(2026, 1, 1, tzinfo=timezone.utc)
+
+
+def context(source: Path, source_format: str, target: Path, target_format: str):
+    return ConversionContext(
+        key=ConversionKey(FileFormat(source_format), FileFormat(target_format)),
+        source_path=source,
+        target_path=target,
+    )
+
+
+def make_pdf(path: Path, pages: int = 1) -> None:
+    pymupdf = _pymupdf()
+    document = pymupdf.open()
+    for _ in range(pages):
+        document.new_page()
+    document.save(path)
+    document.close()
+
+
+class RecordingGate:
+    def __init__(self) -> None:
+        self.events: list[str] = []
+
+    def acquire(self) -> None:
+        self.events.append("acquire")
+
+    def release(self) -> None:
+        self.events.append("release")
+
+
+def test_magic_number_rejects_mismatched_pdf(tmp_path):
+    storage = LocalFileStorage(tmp_path / "storage")
+    with pytest.raises(UnsupportedFormatError, match="不符"):
+        storage.store_upload("fake.pdf", io.BytesIO(b"this is not a pdf"))
+
+
+def test_magic_number_rejects_mismatched_docx(tmp_path):
+    storage = LocalFileStorage(tmp_path / "storage")
+    with pytest.raises(UnsupportedFormatError, match="不符"):
+        storage.store_upload("fake.docx", io.BytesIO(b"not a zip container"))
+
+
+def test_magic_number_accepts_real_pdf(tmp_path):
+    pdf = tmp_path / "real.pdf"
+    make_pdf(pdf)
+    storage = LocalFileStorage(tmp_path / "storage")
+    document = storage.store_upload("real.pdf", io.BytesIO(pdf.read_bytes()))
+    assert document.size > 0
+    assert storage.read_bytes(document).startswith(b"%PDF")
+
+
+def test_plain_text_is_not_checked(tmp_path):
+    storage = LocalFileStorage(tmp_path / "storage")
+    document = storage.store_upload("note.txt", io.BytesIO(b"\x00\x01 arbitrary"))
+    assert storage.read_bytes(document) == b"\x00\x01 arbitrary"
+
+
+def test_webp_header_is_validated(tmp_path):
+    storage = LocalFileStorage(tmp_path / "storage")
+    valid = b"RIFF" + b"\x00" * 4 + b"WEBP" + b"\x00" * 4
+    document = storage.store_upload("a.webp", io.BytesIO(valid))
+    assert document.size == len(valid)
+
+    with pytest.raises(UnsupportedFormatError):
+        storage.store_upload("b.webp", io.BytesIO(b"RIFF" + b"\x00" * 12))
+
+
+def test_pdf_page_limit(tmp_path):
+    pdf = tmp_path / "multi.pdf"
+    make_pdf(pdf, pages=2)
+    with pytest.raises(ConversionError, match="超过单任务上限"):
+        PdfToImageConverter(max_pages=1).convert(
+            context(pdf, "pdf", tmp_path / "out.tiff", "tiff")
+        )
+
+
+def test_render_zoom_affects_output_size(tmp_path):
+    pytest.importorskip("PIL")
+    from PIL import Image
+
+    pdf = tmp_path / "one.pdf"
+    make_pdf(pdf)
+    small = tmp_path / "small.png"
+    large = tmp_path / "large.png"
+    PdfToImageConverter(zoom=0.5).convert(context(pdf, "pdf", small, "png"))
+    PdfToImageConverter(zoom=2.0).convert(context(pdf, "pdf", large, "png"))
+
+    assert Image.open(small).size[0] < Image.open(large).size[0]
+
+
+def test_operation_rejects_wrong_input_format(tmp_path):
+    storage = LocalFileStorage(tmp_path / "blobs")
+    registry = build_operation_registry()
+    use_case = RunDocumentOperationUseCase(registry, registry, storage)
+    sources = [
+        SourceContent(name=f"a{index}.txt", stream=io.BytesIO(b"x"), size=1)
+        for index in range(2)
+    ]
+
+    with pytest.raises(InvalidOperationInputError, match="只接受"):
+        use_case.execute(OperationType.MERGE_PDF, sources)
+
+
+def test_batch_gate_acquires_and_releases(clock):
+    tasks = InMemoryTaskRepository()
+    tasks.add(
+        ConversionTask.create(
+            "t1",
+            Document("src", "a.txt", FileFormat("txt"), 1),
+            FileFormat("docx"),
+            clock(),
+        )
+    )
+    gate = RecordingGate()
+    batch = RunBatchUseCase(
+        ExecuteConversionUseCase(tasks, FakeRunner(), clock), gate
+    )
+
+    batch.execute(["t1"])
+
+    assert gate.events == ["acquire", "release"]
+
+
+def test_batch_gate_releases_when_task_fails():
+    class ExplodingSingle:
+        def execute(self, task_id: str) -> None:
+            raise RuntimeError("boom")
+
+    gate = RecordingGate()
+    batch = RunBatchUseCase(ExplodingSingle(), gate)
+
+    batch.execute(["t1"])
+
+    assert gate.events == ["acquire", "release"]
+
+
+def test_semaphore_gate_is_bounded():
+    gate = SemaphoreGate(1)
+    gate.acquire()
+    gate.release()
+    with pytest.raises(ValueError):
+        gate.release()
+
+
+def test_settings_expose_new_limits():
+    settings = Settings(storage_dir=Path("."), web_dir=Path("."))
+    assert settings.max_pdf_pages == 200
+    assert settings.render_zoom == 1.6
+    assert settings.max_concurrent_batches == 2

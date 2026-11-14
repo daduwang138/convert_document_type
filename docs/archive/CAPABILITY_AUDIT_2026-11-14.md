@@ -271,7 +271,10 @@ python -c "from convert_tool.infrastructure.converters.factory import build_conv
 | 逐页文本层检测与明确提示 | 已实现：`pdf → txt` 全页无文本时抛出「疑似扫描件，请先进行 OCR 或改用 PNG / TIFF 导出」，不再报「未生成有效结果文件」 |
 | 任务持久化 | 已实现：`JsonFileTaskRepository` 替换内存仓储，服务重启后任务与进度保留 |
 | 结果清理与批量总量上限 | 已实现：启动时按 TTL 清理 blob、批次总量校验 |
-| 魔数校验、页数 / DPI 限制、并发队列与限流 | 未实现，留待后续 |
+| 魔数校验 | 已实现：`MagicNumberValidator` 校验 PDF / 图片 / Office 容器文件头，文本类格式不校验以免误伤 |
+| 页数 / DPI 限制 | 已实现：`PdfToImageConverter` 支持 `CONVERT_MAX_PDF_PAGES`（默认 200）与 `CONVERT_RENDER_ZOOM`（默认 1.6），超限明确报错并建议拆分 |
+| 并发队列与限流 | 已实现：`SemaphoreGate` 限制同时进行后台批次数（`CONVERT_MAX_CONCURRENT_BATCHES`，默认 2），异常路径保证释放 |
+| 任务取消、断点续传、逐页进度 | 未实现，留待后续 |
 | P1–P4 能力建设 | 未开始 |
 
 第三批一致性修订（`5b2f5da`）与本次 P0 能力补齐均不改变第 1–9 节的原始审计数据。

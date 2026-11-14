@@ -8,15 +8,20 @@ from pathlib import Path
 from typing import BinaryIO
 
 from convert_tool.domain.exceptions import StorageError
+from convert_tool.domain.ports import FileValidator
 from convert_tool.domain.value_objects import Document, FileFormat
+
+from ..validation import MagicNumberValidator
 
 
 class LocalFileStorage:
-    def __init__(self, root: Path) -> None:
+    def __init__(self, root: Path, validator: FileValidator | None = None) -> None:
         self._blobs = root / "blobs"
         self._blobs.mkdir(parents=True, exist_ok=True)
+        self._validator = validator or MagicNumberValidator()
 
     def store_upload(self, name: str, content: BinaryIO) -> Document:
+        self._validator.validate(name, content)
         file_format = FileFormat.from_filename(name)
         file_id = uuid.uuid4().hex
         safe_name = name.replace("\\", "/").rsplit("/", 1)[-1]
