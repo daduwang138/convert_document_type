@@ -1,38 +1,63 @@
+from __future__ import annotations
+
+from typing import Any
+
+
 class DomainError(Exception):
-    pass
+    code = "domain_error"
+    category = "client"
+    status_code = 400
+
+    def __init__(self, message: str = "", **context: Any) -> None:
+        super().__init__(message)
+        self.message = message
+        self.context = context
+
+    def describe(self) -> dict[str, Any]:
+        return {
+            "code": self.code,
+            "category": self.category,
+            "status_code": self.status_code,
+            "context": self.context,
+        }
 
 
 class UnsupportedFormatError(DomainError):
-    pass
+    code = "unsupported_format"
 
 
 class UnsupportedConversionError(DomainError):
-    pass
+    code = "unsupported_conversion"
 
 
 class InvalidTaskStateError(DomainError):
-    pass
+    code = "invalid_task_state"
 
 
 class TaskNotFoundError(DomainError):
-    pass
+    code = "task_not_found"
+    status_code = 404
 
 
 class ConversionError(DomainError):
-    pass
+    code = "conversion_failed"
+    category = "server"
+    status_code = 500
 
 
 class StorageError(DomainError):
-    pass
+    code = "storage_failed"
+    category = "server"
+    status_code = 500
 
 
 class UnsupportedOperationError(DomainError):
-    pass
+    code = "unsupported_operation"
 
 
 class InvalidOperationInputError(DomainError):
-    pass
+    code = "invalid_operation_input"
 
 
 class OcrUnavailableError(DomainError):
-    pass
+    code = "ocr_unavailable"

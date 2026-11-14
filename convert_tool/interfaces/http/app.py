@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import time
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -8,16 +9,11 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from convert_tool.config.settings import Settings
-from convert_tool.domain.exceptions import (
-    ConversionError,
-    DomainError,
-    InvalidOperationInputError,
-    OcrUnavailableError,
-    StorageError,
-    TaskNotFoundError,
-    UnsupportedConversionError,
-    UnsupportedFormatError,
-    UnsupportedOperationError,
+from convert_tool.domain.exceptions import DomainError
+from convert_tool.infrastructure.observability import (
+    REQUEST_ID,
+    current_request_id,
+    new_request_id,
 )
 
 from .container import Container
@@ -26,22 +22,88 @@ from .routers import router
 logger = logging.getLogger(__name__)
 
 
-def _client_error_handler(status_code: int):
-    def handle(request: Request, error: Exception) -> JSONResponse:
-        return JSONResponse(status_code=status_code, content={"detail": str(error)})
+def _domain_error_types() -> set[type[DomainError]]:
+    found: set[type[DomainError]] = set()
+    pending = [DomainError]
+    while pending:
+        parent = pending.pop()
+        for child in parent.__subclasses__():
+            if child not in found:
+                found.add(child)
+                pending.append(child)
+    return found
 
-    return handle
 
-
-def _server_error_handler(status_code: int):
-    def handle(request: Request, error: Exception) -> JSONResponse:
-        logger.error("服务端处理失败 %s %s: %s", request.method, request.url.path, error)
+def _domain_error_handler():
+    def handle(request: Request, error: DomainError) -> JSONResponse:
+        request_id = getattr(request.state, "request_id", None) or current_request_id()
+        if error.category == "server":
+            logger.error(
+                "request_failed code=%s request_id=%s path=%s error=%s",
+                error.code, request_id, request.url.path, error,
+            )
+            detail = "服务内部错误，请查看服务端日志"
+        else:
+            logger.info(
+                "request_rejected code=%s request_id=%s path=%s",
+                error.code, request_id, request.url.path,
+            )
+            detail = str(error) or error.code
         return JSONResponse(
-            status_code=status_code,
-            content={"detail": "服务内部错误，请查看服务端日志"},
+            status_code=error.status_code,
+            content={
+                "detail": detail,
+                "error": {
+                    "code": error.code,
+                    "category": error.category,
+                    "message": detail,
+                    "request_id": request_id,
+                },
+            },
+            headers={"X-Request-ID": request_id},
         )
 
     return handle
+
+
+def begin_request(request: Request):
+    request_id = request.headers.get("x-request-id") or new_request_id()
+    token = REQUEST_ID.set(request_id)
+    request.state.request_id = request_id
+    return token, request_id, time.perf_counter()
+
+
+def finish_request(
+    request: Request, response, request_id: str, started: float
+) -> None:
+    response.headers["X-Request-ID"] = request_id
+    logger.info(
+        "request_completed request_id=%s method=%s path=%s status=%s duration_ms=%.1f",
+        request_id,
+        request.method,
+        request.url.path,
+        response.status_code,
+        (time.perf_counter() - started) * 1000,
+    )
+
+
+async def observability_middleware(request: Request, call_next):
+    token, request_id, started = begin_request(request)
+    try:
+        response = await call_next(request)
+    except Exception:
+        logger.exception(
+            "unhandled_error request_id=%s method=%s path=%s duration_ms=%.1f",
+            request_id,
+            request.method,
+            request.url.path,
+            (time.perf_counter() - started) * 1000,
+        )
+        raise
+    finally:
+        REQUEST_ID.reset(token)
+    finish_request(request, response, request_id, started)
+    return response
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -64,19 +126,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.container = container
     app.include_router(router, prefix="/api")
+    app.middleware("http")(observability_middleware)
 
-    app.add_exception_handler(StorageError, _server_error_handler(500))
-    app.add_exception_handler(ConversionError, _server_error_handler(500))
-    for error_type, status_code in (
-        (TaskNotFoundError, 404),
-        (UnsupportedFormatError, 400),
-        (UnsupportedConversionError, 400),
-        (UnsupportedOperationError, 400),
-        (InvalidOperationInputError, 400),
-        (OcrUnavailableError, 400),
-        (DomainError, 400),
-    ):
-        app.add_exception_handler(error_type, _client_error_handler(status_code))
+    handler = _domain_error_handler()
+    for error_type in _domain_error_types() | {DomainError}:
+        app.add_exception_handler(error_type, handler)
 
     if resolved.web_dir.is_dir():
         app.mount("/static", StaticFiles(directory=resolved.web_dir), name="static")

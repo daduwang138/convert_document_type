@@ -6,6 +6,7 @@ from typing import Callable, Sequence
 from convert_tool.domain.entities import ConversionTask
 from convert_tool.domain.exceptions import (
     ConversionError,
+    DomainError,
     InvalidOperationInputError,
     OcrUnavailableError,
     TaskNotFoundError,
@@ -144,10 +145,16 @@ class OcrPipelineUseCase:
                 TaskStatus.COMPLETED,
                 TaskStatus.FAILED,
             ):
+                code = (
+                    error.code
+                    if isinstance(error, DomainError)
+                    else type(error).__name__
+                )
                 stored.interrupt(
                     f"{type(error).__name__}: {error}",
                     now(),
                     "任务执行失败，阶段中断",
+                    code=code,
                 )
                 self._tasks.update(stored)
         finally:

@@ -66,6 +66,7 @@ def _task_to_dict(task: ConversionTask) -> dict:
         "progress": task.progress,
         "result": _document_to_dict(task.result) if task.result else None,
         "error": task.error,
+        "error_code": task.error_code,
         "stages": [_stage_to_dict(stage) for stage in task.stages],
         "artifacts": [_document_to_dict(item) for item in task.artifacts],
         "current_stage": task.current_stage,
@@ -90,6 +91,7 @@ def _task_from_dict(data: dict) -> ConversionTask:
         ),
         current_stage=data.get("current_stage"),
         cancel_requested=data.get("cancel_requested", False),
+        error_code=data.get("error_code"),
     )
 
 

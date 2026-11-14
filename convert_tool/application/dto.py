@@ -39,6 +39,7 @@ class TaskSnapshot:
     current_stage: Optional[str] = None
     cancel_requested: bool = False
     artifact_names: tuple[str, ...] = ()
+    error_code: Optional[str] = None
 
     @classmethod
     def from_task(cls, task: ConversionTask) -> TaskSnapshot:
@@ -66,6 +67,7 @@ class TaskSnapshot:
             current_stage=task.current_stage,
             cancel_requested=task.cancel_requested,
             artifact_names=tuple(artifact.name for artifact in task.artifacts),
+            error_code=task.error_code,
         )
 
 

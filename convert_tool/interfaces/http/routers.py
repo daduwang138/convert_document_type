@@ -17,6 +17,7 @@ from .schemas import (
     BatchResponse,
     CapabilityResponse,
     DocumentAnalysisResponse,
+    HealthResponse,
     OcrStatusResponse,
     OperationResponse,
     TaskResponse,
@@ -73,6 +74,16 @@ def _collect_sources(files: list[UploadFile], settings: Settings) -> list[Source
             SourceContent(name=upload.filename or "unnamed", stream=upload.file, size=size)
         )
     return sources
+
+
+@router.get("/health", response_model=HealthResponse)
+def health(container: ContainerDep):
+    snapshots = container.query_tasks.execute(None)
+    return HealthResponse(
+        tasks=len(snapshots),
+        pending=sum(1 for item in snapshots if item.status == "pending"),
+        running=sum(1 for item in snapshots if item.status == "running"),
+    )
 
 
 @router.get("/capabilities", response_model=list[CapabilityResponse])

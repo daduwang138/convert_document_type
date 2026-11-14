@@ -256,8 +256,9 @@ function renderTasks() {
     if (task.error) {
       const error = document.createElement('span');
       error.className = 'failed';
-      error.textContent = ` ${task.error}`;
-      error.title = task.error;
+      const codePrefix = task.error_code ? `[${task.error_code}] ` : '';
+      error.textContent = ` ${codePrefix}${task.error}`;
+      error.title = `${codePrefix}${task.error}`;
       meta.appendChild(error);
     }
     info.append(name, meta);

@@ -93,7 +93,7 @@ class ExecuteConversionUseCase:
         stored = self._tasks.get(task_id)
         if stored is None or stored.status in (TaskStatus.COMPLETED, TaskStatus.FAILED):
             return
-        stored.fail(f"{type(error).__name__}: {error}", self._clock())
+        stored.fail_with(error, self._clock())
         self._tasks.update(stored)
 
 

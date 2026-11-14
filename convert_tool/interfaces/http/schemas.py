@@ -49,6 +49,7 @@ class TaskResponse(BaseModel):
     current_stage: str | None = None
     cancel_requested: bool = False
     artifact_names: list[str] = Field(default_factory=list)
+    error_code: str | None = None
 
     @classmethod
     def from_snapshot(cls, snapshot: TaskSnapshot) -> TaskResponse:
@@ -127,6 +128,13 @@ class DocumentAnalysisResponse(BaseModel):
             region_counts=dict(snapshot.region_counts),
             formula_notes=list(snapshot.formula_notes),
         )
+
+
+class HealthResponse(BaseModel):
+    status: str = "ok"
+    tasks: int = 0
+    pending: int = 0
+    running: int = 0
 
 
 class ArchiveRequest(BaseModel):

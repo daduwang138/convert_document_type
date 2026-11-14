@@ -7,6 +7,7 @@ import uvicorn
 
 from convert_tool.config.settings import Settings
 from convert_tool.infrastructure.concurrency import InstanceAlreadyRunningError
+from convert_tool.infrastructure.observability import configure_logging
 from convert_tool.interfaces.http.app import create_app
 
 
@@ -15,6 +16,7 @@ def _display_host(host: str) -> str:
 
 
 def main() -> None:
+    configure_logging()
     settings = Settings.from_env()
     try:
         app = create_app(settings)

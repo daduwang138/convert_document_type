@@ -98,6 +98,14 @@ OCR 流水线支持 `CONVERT_OCR_MIN_CONFIDENCE` 与 `CONVERT_OCR_LANGUAGES`。�
 
 OCR 结果带**显式坐标契约**：`OcrGeometry(render_zoom, space)` 声明 bbox 是图像像素还是 PDF 点坐标，写入器按声明转换；渲染倍率由 `CONVERT_OCR_RENDER_ZOOM` 统一注入引擎，不再散落在适配器常量里。统一能力表改为可插拔来源：`TransformationSource` 端口 + 转换/操作/OCR 三个来源适配器，聚合用例只收集排序、不含任何能力定义；新增能力类型只需在组合根注册一个新来源。
 
+## 错误模型与可观测性
+
+所有领域异常携带稳定的 `code` / `category` / `status_code`；HTTP 层自动为 `DomainError` 的全部子类注册同一个处理器，新增异常类型无需再手工改映射表。错误响应除 `detail` 外还返回 `error.code`、`error.category`、`error.request_id`，服务端故障不回显内部路径。任务的 `error_code` 随 `tasks.json` 持久化，前端任务卡片会显示该错误码。
+
+每次请求生成或透传 `X-Request-ID`（请求头传入时复用），写入 contextvars 并出现在响应头与结构化日志中；`main.py` 启动时启用 JSON 日志格式，请求完成记录方法 / 路径 / 状态码 / 耗时。`GET /api/health` 返回任务总数与 `pending` / `running` 计数，可用于存活探测。
+
+测试侧覆盖多线程并发写仓储、跨进程单实例锁与重启阶段收敛；受 Windows 事件循环环境限制，请求中间件按同步的 `begin_request` / `finish_request` 验证，未启用 ASGI 事件循环级测试。
+
 ## 扩展一种新的转换
 
 1. 在 `infrastructure/converters/` 新增适配器，实现 `Converter.convert(context)`；
@@ -108,6 +116,7 @@ OCR 结果带**显式坐标契约**：`OcrGeometry(render_zoom, space)` 声明 b
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
+| GET | `/api/health` | 健康检查与任务计数 |
 | GET | `/api/capabilities` | 格式转换能力（旧接口，前端不再依赖） |
 | POST | `/api/conversions` | 多文件上传 + `target_format`，返回 `task_ids`，后台执行 |
 | GET | `/api/tasks?ids=a,b` | 批量查询进度 |

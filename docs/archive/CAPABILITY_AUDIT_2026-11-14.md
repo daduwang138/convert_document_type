@@ -410,4 +410,17 @@ P1 剩余：接入真实 OCR 运行时（切换 Python 版本或安装 Tesseract
 
 验证：新增 `tests/fixtures/capability_view_harness.js`（Node DOM 沙箱），在 stub DOM + stub fetch 下执行真实 `web/app.js`，断言只发起 1 次请求、三类派生正确、`result_name` 传递正确、矩阵三行含类别列、OCR 状态同源；另有静态接线断言、后端契约测试与旧接口可用性测试。前端仍未启用真实浏览器级自动化，沙箱只覆盖能力加载与渲染路径。
 
-**仍未处理**：错误模型与可观测性（结构化错误码、关联 ID 日志、并发/多进程测试策略）、环境侧真实 OCR 运行时、P2 模型部分（公式/表格识别）与 P3/P4。
+**仍未处理**（当时）：错误模型与可观测性（结构化错误码、关联 ID 日志、并发/多进程测试策略）、环境侧真实 OCR 运行时、P2 模型部分（公式/表格识别）与 P3/P4。
+
+### 10.16 错误模型与可观测性
+
+| 评审问题 | 本轮处理 |
+|---|---|
+| 错误模型塌陷成字符串、异常映射手工枚举 | `DomainError` 增加 `code` / `category` / `status_code` / `context`；`create_app` 通过 `__subclasses__()` 自动发现全部子类并注册同一处理器，新增异常类型零改动接入；响应体含 `error.code` / `category` / `request_id`，服务端错误继续脱敏 |
+| 任务失败只存 `type: message` | 聚合根新增 `error_code` 与 `fail_with(error)`；转换与 OCR 流水线写入稳定码，恢复用例写 `task_interrupted`；`TaskSnapshot` / `TaskResponse` / `tasks.json` 同步（旧数据缺字段时兼容），前端任务卡片显示错误码 |
+| 可观测性薄弱、无关联 ID | 新增 `infrastructure/observability.py`：`REQUEST_ID` contextvar、`JsonLogFormatter`、`configure_logging()`（`main.py` 启动时启用）；请求中间件生成/透传 `X-Request-ID`，记录请求完成日志（方法/路径/状态/耗时）与未处理异常；`/api/health` 返回任务计数 |
+| 测试覆盖不到并发/进程/重启 | 新增 19 个用例：错误码唯一性与分类、异常自动注册（含动态新子类）、客户端/服务端响应契约、关联 ID、JSON 日志、任务错误码持久化与恢复收敛、健康检查、24 线程并发写仓储、跨进程单实例锁、前端错误码展示 |
+
+环境限制：Windows + Python 3.15 下 `asyncio.run` 创建 Proactor 事件循环会挂起，因此请求上下文拆为同步 `begin_request` / `finish_request` 单独验证；未启用 ASGI 事件循环级测试。这一取舍已写入 README。
+
+**仍未处理**：环境侧真实 OCR 运行时、P2 模型部分（公式/表格识别）、P3 AI 文档解析、P4 格式扩展与任务取消/断点续传/预览校对。

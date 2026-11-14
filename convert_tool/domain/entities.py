@@ -4,7 +4,7 @@ from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Optional, Sequence
 
-from .exceptions import InvalidTaskStateError
+from .exceptions import DomainError, InvalidTaskStateError
 from .value_objects import (
     Document,
     FileFormat,
@@ -29,6 +29,7 @@ class ConversionTask:
     artifacts: tuple[Document, ...] = ()
     current_stage: Optional[str] = None
     cancel_requested: bool = False
+    error_code: Optional[str] = None
 
     @classmethod
     def create(
@@ -64,12 +65,17 @@ class ConversionTask:
         self.result = result
         self._touch(now)
 
-    def fail(self, reason: str, now: datetime) -> None:
+    def fail(self, reason: str, now: datetime, code: str | None = None) -> None:
         if self.status in (TaskStatus.COMPLETED, TaskStatus.FAILED):
             raise InvalidTaskStateError(f"任务 {self.id} 已处于终态，无法重复标记失败")
         self.status = TaskStatus.FAILED
         self.error = reason
+        self.error_code = code or "task_failed"
         self._touch(now)
+
+    def fail_with(self, error: Exception, now: datetime) -> None:
+        code = error.code if isinstance(error, DomainError) else type(error).__name__
+        self.fail(f"{type(error).__name__}: {error}", now, code=code)
 
     def set_stages(self, stages: Sequence[tuple[str, str]], now: datetime) -> None:
         self.stages = tuple(
@@ -131,6 +137,7 @@ class ConversionTask:
         reason: str,
         now: datetime,
         stage_reason: str = "服务重启导致阶段中断",
+        code: str = "task_interrupted",
     ) -> None:
         self.stages = tuple(
             replace(stage, status=StageStatus.FAILED, message=stage_reason)
@@ -140,7 +147,7 @@ class ConversionTask:
         )
         self.current_stage = None
         self.cancel_requested = False
-        self.fail(reason, now)
+        self.fail(reason, now, code=code)
 
     def _ensure(self, expected: TaskStatus, action: str) -> None:
         if self.status is not expected:
