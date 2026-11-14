@@ -234,6 +234,12 @@ function renderTasks() {
     badge.textContent = STATUS[task.status] || task.status;
     meta.appendChild(badge);
     meta.append(` ${task.source_format} → ${task.target_format} · ${task.progress}%`);
+    if (task.current_stage) {
+      meta.append(` · 阶段：${task.current_stage}`);
+    }
+    if (task.cancel_requested) {
+      meta.append(' · 已请求取消');
+    }
     if (task.error) {
       const error = document.createElement('span');
       error.className = 'failed';

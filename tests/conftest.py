@@ -59,6 +59,15 @@ class FakeStorage:
         self.blobs.pop(document.file_id, None)
         self.discarded.append(document.file_id)
 
+    def validate_result(self, path: Path) -> None:
+        return None
+
+    def release_result(self, path: Path) -> None:
+        return None
+
+    def exists(self, document: Document) -> bool:
+        return document.file_id in self.blobs
+
 
 class FakeRunner:
     def __init__(self, error: Exception | None = None) -> None:

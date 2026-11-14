@@ -15,6 +15,15 @@ class SourceContent:
 
 
 @dataclass(frozen=True)
+class StageSnapshot:
+    name: str
+    label: str
+    status: str
+    progress: int
+    message: str
+
+
+@dataclass(frozen=True)
 class TaskSnapshot:
     id: str
     source_name: str
@@ -26,6 +35,10 @@ class TaskSnapshot:
     error: Optional[str]
     created_at: str
     updated_at: str
+    stages: tuple[StageSnapshot, ...] = ()
+    current_stage: Optional[str] = None
+    cancel_requested: bool = False
+    artifact_names: tuple[str, ...] = ()
 
     @classmethod
     def from_task(cls, task: ConversionTask) -> TaskSnapshot:
@@ -40,6 +53,19 @@ class TaskSnapshot:
             error=task.error,
             created_at=task.created_at.isoformat(),
             updated_at=task.updated_at.isoformat(),
+            stages=tuple(
+                StageSnapshot(
+                    name=stage.name,
+                    label=stage.label,
+                    status=stage.status.value,
+                    progress=stage.progress,
+                    message=stage.message,
+                )
+                for stage in task.stages
+            ),
+            current_stage=task.current_stage,
+            cancel_requested=task.cancel_requested,
+            artifact_names=tuple(artifact.name for artifact in task.artifacts),
         )
 
 

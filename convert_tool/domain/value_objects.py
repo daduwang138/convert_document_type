@@ -98,3 +98,20 @@ class OperationCapability:
     available: bool
     reason: str = ""
     accepted_formats: tuple[str, ...] = ()
+
+
+class StageStatus(str, Enum):
+    PENDING = "pending"
+    RUNNING = "running"
+    COMPLETED = "completed"
+    FAILED = "failed"
+    SKIPPED = "skipped"
+
+
+@dataclass(frozen=True)
+class StageProgress:
+    name: str
+    label: str
+    status: StageStatus = StageStatus.PENDING
+    progress: int = 0
+    message: str = ""

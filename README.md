@@ -51,6 +51,12 @@ infrastructure   →  domain（实现端口）
 
 服务按**单进程单实例**运行：启动时对 `storage/instance.lock` 加进程级文件锁，重复启动会打印明确提示并退出，避免多个进程并发写同一份任务状态。任务状态写入 `storage/tasks.json` 采用「临时文件 + 原子替换」，写一半失败不会损坏已有数据。服务重启时会把残留的 `PENDING` / `RUNNING` 任务标记为失败并提示重新提交，避免任务永久停在「转换中」。需要多实例时，为每个实例配置独立的 `CONVERT_STORAGE_DIR`。
 
+## 阶段化与统一能力
+
+任务支持阶段计划、阶段进度、多产物与取消令牌：`/api/tasks` 返回 `stages`、`current_stage`、`artifact_names`、`cancel_requested`，供 OCR / 版面分析 / AI 解析等多阶段流水线使用；现有单阶段转换仍保持原有 4 态与进度语义，阶段状态随 `tasks.json` 持久化。
+
+`GET /api/transformations` 把格式转换与文档操作合并为一张能力表（`kind` 区分 `conversion` / `operation`）；旧的 `/api/capabilities` 与 `/api/operations` 保持不变，便于渐进迁移。应用层通过 `ArchiveWriter` 以及 `FileStorage` 的 `exists` / `validate_result` / `release_result` 端口使用存储能力，不再直接操作文件系统。
+
 ## 扩展一种新的转换
 
 1. 在 `infrastructure/converters/` 新增适配器，实现 `Converter.convert(context)`；
@@ -68,6 +74,7 @@ infrastructure   →  domain（实现端口）
 | POST | `/api/tasks/archive` | 打包下载已完成结果 |
 | GET | `/api/operations` | 可用文档操作及文件数要求 |
 | POST | `/api/operations` | 执行文档操作，直接返回结果文件 |
+| GET | `/api/transformations` | 格式转换与文档操作的统一能力表 |
 
 交互式文档：`/api/docs`。
 

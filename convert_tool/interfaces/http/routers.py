@@ -17,6 +17,7 @@ from .schemas import (
     CapabilityResponse,
     OperationResponse,
     TaskResponse,
+    TransformationResponse,
 )
 
 router = APIRouter()
@@ -84,6 +85,14 @@ def list_operations(container: ContainerDep):
     return [
         OperationResponse.from_snapshot(item)
         for item in container.list_operations.execute()
+    ]
+
+
+@router.get("/transformations", response_model=list[TransformationResponse])
+def list_transformations(container: ContainerDep):
+    return [
+        TransformationResponse.from_snapshot(item)
+        for item in container.list_transformations.execute()
     ]
 
 

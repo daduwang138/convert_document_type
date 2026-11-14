@@ -1,11 +1,17 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
-from typing import Optional
+from typing import Optional, Sequence
 
 from .exceptions import InvalidTaskStateError
-from .value_objects import Document, FileFormat, TaskStatus
+from .value_objects import (
+    Document,
+    FileFormat,
+    StageProgress,
+    StageStatus,
+    TaskStatus,
+)
 
 
 @dataclass
@@ -19,6 +25,10 @@ class ConversionTask:
     progress: int = 0
     result: Optional[Document] = None
     error: Optional[str] = None
+    stages: tuple[StageProgress, ...] = ()
+    artifacts: tuple[Document, ...] = ()
+    current_stage: Optional[str] = None
+    cancel_requested: bool = False
 
     @classmethod
     def create(
@@ -59,6 +69,50 @@ class ConversionTask:
             raise InvalidTaskStateError(f"任务 {self.id} 已处于终态，无法重复标记失败")
         self.status = TaskStatus.FAILED
         self.error = reason
+        self._touch(now)
+
+    def set_stages(self, stages: Sequence[tuple[str, str]], now: datetime) -> None:
+        self.stages = tuple(
+            StageProgress(name=name, label=label) for name, label in stages
+        )
+        self.current_stage = None
+        self._touch(now)
+
+    def _update_stage(
+        self, name: str, status: StageStatus, percent: int, message: str, now: datetime
+    ) -> None:
+        self.current_stage = name
+        self.stages = tuple(
+            replace(
+                stage,
+                status=status,
+                progress=percent,
+                message=message,
+            )
+            if stage.name == name
+            else stage
+            for stage in self.stages
+        )
+        self._touch(now)
+
+    def begin_stage(self, name: str, now: datetime) -> None:
+        self._update_stage(name, StageStatus.RUNNING, 0, "", now)
+
+    def advance_stage(self, name: str, percent: int, now: datetime) -> None:
+        self._update_stage(name, StageStatus.RUNNING, int(percent), "", now)
+
+    def complete_stage(self, name: str, now: datetime) -> None:
+        self._update_stage(name, StageStatus.COMPLETED, 100, "", now)
+
+    def fail_stage(self, name: str, reason: str, now: datetime) -> None:
+        self._update_stage(name, StageStatus.FAILED, 0, reason, now)
+
+    def add_artifact(self, document: Document, now: datetime) -> None:
+        self.artifacts = (*self.artifacts, document)
+        self._touch(now)
+
+    def request_cancel(self, now: datetime) -> None:
+        self.cancel_requested = True
         self._touch(now)
 
     def _ensure(self, expected: TaskStatus, action: str) -> None:

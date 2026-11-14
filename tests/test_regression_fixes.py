@@ -40,6 +40,7 @@ from convert_tool.infrastructure.external.libreoffice import LibreOfficeRunner
 from convert_tool.infrastructure.persistence.in_memory_task_repository import (
     InMemoryTaskRepository,
 )
+from convert_tool.infrastructure.archiving import ZipArchiveWriter
 from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
 
 from .conftest import FakeCatalog, FakeRunner, FakeStorage, capability
@@ -216,7 +217,9 @@ def test_archive_names_are_unique():
         storage.blobs[file_id] = f"payload{index}".encode()
         tasks.add(completed_task(f"t{index}", name, file_id))
 
-    stream, _ = BuildResultArchiveUseCase(tasks, storage).execute(["t1", "t2", "t3"])
+    stream, _ = BuildResultArchiveUseCase(
+        tasks, ZipArchiveWriter(storage)
+    ).execute(["t1", "t2", "t3"])
     with zipfile.ZipFile(stream) as archive:
         entries = archive.namelist()
     stream.close()

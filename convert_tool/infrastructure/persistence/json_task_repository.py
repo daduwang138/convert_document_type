@@ -8,7 +8,13 @@ from datetime import datetime
 from pathlib import Path
 
 from convert_tool.domain.entities import ConversionTask
-from convert_tool.domain.value_objects import Document, FileFormat, TaskStatus
+from convert_tool.domain.value_objects import (
+    Document,
+    FileFormat,
+    StageProgress,
+    StageStatus,
+    TaskStatus,
+)
 
 
 def _document_to_dict(document: Document) -> dict:
@@ -29,6 +35,26 @@ def _document_from_dict(data: dict) -> Document:
     )
 
 
+def _stage_to_dict(stage: StageProgress) -> dict:
+    return {
+        "name": stage.name,
+        "label": stage.label,
+        "status": stage.status.value,
+        "progress": stage.progress,
+        "message": stage.message,
+    }
+
+
+def _stage_from_dict(data: dict) -> StageProgress:
+    return StageProgress(
+        name=data["name"],
+        label=data["label"],
+        status=StageStatus(data["status"]),
+        progress=data["progress"],
+        message=data["message"],
+    )
+
+
 def _task_to_dict(task: ConversionTask) -> dict:
     return {
         "id": task.id,
@@ -40,6 +66,10 @@ def _task_to_dict(task: ConversionTask) -> dict:
         "progress": task.progress,
         "result": _document_to_dict(task.result) if task.result else None,
         "error": task.error,
+        "stages": [_stage_to_dict(stage) for stage in task.stages],
+        "artifacts": [_document_to_dict(item) for item in task.artifacts],
+        "current_stage": task.current_stage,
+        "cancel_requested": task.cancel_requested,
     }
 
 
@@ -54,6 +84,12 @@ def _task_from_dict(data: dict) -> ConversionTask:
         progress=data["progress"],
         result=_document_from_dict(data["result"]) if data.get("result") else None,
         error=data.get("error"),
+        stages=tuple(_stage_from_dict(item) for item in data.get("stages", [])),
+        artifacts=tuple(
+            _document_from_dict(item) for item in data.get("artifacts", [])
+        ),
+        current_stage=data.get("current_stage"),
+        cancel_requested=data.get("cancel_requested", False),
     )
 
 

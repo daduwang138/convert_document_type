@@ -7,7 +7,6 @@ from uuid import uuid4
 
 from convert_tool.domain.exceptions import (
     InvalidOperationInputError,
-    StorageError,
     UnsupportedOperationError,
 )
 from convert_tool.domain.ports import FileStorage, OperationCatalog, OperationRunner
@@ -98,10 +97,9 @@ class RunDocumentOperationUseCase:
         try:
             paths = [self._storage.path_of(document) for document in documents]
             self._runner.run(operation, paths, target)
-            if not target.exists() or target.stat().st_size == 0:
-                raise StorageError("操作未生成有效结果文件")
+            self._storage.validate_result(target)
         except Exception:
-            target.unlink(missing_ok=True)
+            self._storage.release_result(target)
             raise
         finally:
             for document in documents:

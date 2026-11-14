@@ -19,8 +19,10 @@ from convert_tool.application.use_cases.queries import (
     QueryTasksUseCase,
 )
 from convert_tool.application.use_cases.recovery import RecoverInterruptedTasksUseCase
+from convert_tool.application.use_cases.transformations import ListTransformationsUseCase
 from convert_tool.config.settings import Settings
 from convert_tool.domain.services import ConversionPolicy
+from convert_tool.infrastructure.archiving import ZipArchiveWriter
 from convert_tool.infrastructure.concurrency import SemaphoreGate, SingleInstanceGuard
 from convert_tool.infrastructure.converters.engine import LocalConversionRunner
 from convert_tool.infrastructure.converters.factory import build_converter_registry
@@ -29,6 +31,7 @@ from convert_tool.infrastructure.persistence.json_task_repository import (
     JsonFileTaskRepository,
 )
 from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
+from convert_tool.infrastructure.validation import MagicNumberValidator
 
 
 def _utc_now() -> datetime:
@@ -44,7 +47,7 @@ class Container:
         self.settings = settings
         self._instance_guard = SingleInstanceGuard(settings.storage_dir / "instance.lock")
         self._instance_guard.acquire()
-        storage = LocalFileStorage(settings.storage_dir)
+        storage = LocalFileStorage(settings.storage_dir, validator=MagicNumberValidator())
         storage.purge_stale(settings.result_ttl_hours * 3600)
         tasks = JsonFileTaskRepository(settings.storage_dir / "tasks.json")
         RecoverInterruptedTasksUseCase(tasks, _utc_now).execute()
@@ -57,6 +60,7 @@ class Container:
         runner = LocalConversionRunner(storage, registry)
         policy = ConversionPolicy(registry)
         gate = SemaphoreGate(settings.max_concurrent_batches)
+        archive_writer = ZipArchiveWriter(storage)
 
         self.create_batch = CreateConversionBatchUseCase(
             policy=policy, storage=storage, tasks=tasks, clock=_utc_now, id_generator=_new_id
@@ -65,10 +69,13 @@ class Container:
         self.run_batch = RunBatchUseCase(single, gate)
         self.list_capabilities = ListCapabilitiesUseCase(registry)
         self.list_operations = ListOperationsUseCase(operations)
+        self.list_transformations = ListTransformationsUseCase(
+            self.list_capabilities, self.list_operations
+        )
         self.run_operation = RunDocumentOperationUseCase(operations, operations, storage)
         self.query_tasks = QueryTasksUseCase(tasks)
         self.locate_result = LocateResultUseCase(tasks, storage)
-        self.build_archive = BuildResultArchiveUseCase(tasks, storage)
+        self.build_archive = BuildResultArchiveUseCase(tasks, archive_writer)
 
     def close(self) -> None:
         self._instance_guard.release()

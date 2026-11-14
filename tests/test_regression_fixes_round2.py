@@ -28,6 +28,7 @@ from convert_tool.infrastructure.external.libreoffice import LibreOfficeRunner
 from convert_tool.infrastructure.persistence.in_memory_task_repository import (
     InMemoryTaskRepository,
 )
+from convert_tool.infrastructure.archiving import ZipArchiveWriter
 from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
 from convert_tool.interfaces.http.app import create_app
 from convert_tool.interfaces.http.container import Container
@@ -123,7 +124,9 @@ def test_archive_returns_readable_stream():
     storage.blobs["r1"] = b"payload"
     tasks.add(completed_task("t1", "r1"))
 
-    stream, filename = BuildResultArchiveUseCase(tasks, storage).execute(["t1"])
+    stream, filename = BuildResultArchiveUseCase(
+        tasks, ZipArchiveWriter(storage)
+    ).execute(["t1"])
 
     assert filename.endswith(".zip")
     with zipfile.ZipFile(stream) as archive:

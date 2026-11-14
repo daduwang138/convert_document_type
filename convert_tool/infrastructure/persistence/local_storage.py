@@ -40,8 +40,7 @@ class LocalFileStorage:
 
     def publish_result(self, task_id: str, source_name: str, target: FileFormat) -> Document:
         path = self.allocate_result(task_id, target)
-        if not path.exists() or path.stat().st_size == 0:
-            raise StorageError("转换器未生成有效结果文件")
+        self.validate_result(path)
         stem = Path(source_name).stem
         return Document(
             file_id=task_id,
@@ -55,6 +54,16 @@ class LocalFileStorage:
 
     def discard(self, document: Document) -> None:
         self.path_of(document).unlink(missing_ok=True)
+
+    def validate_result(self, path: Path) -> None:
+        if not path.exists() or path.stat().st_size == 0:
+            raise StorageError("转换器未生成有效结果文件")
+
+    def release_result(self, path: Path) -> None:
+        path.unlink(missing_ok=True)
+
+    def exists(self, document: Document) -> bool:
+        return self.path_of(document).is_file()
 
     def read_bytes(self, document: Document) -> bytes:
         try:

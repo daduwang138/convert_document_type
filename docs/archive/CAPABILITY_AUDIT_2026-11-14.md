@@ -288,4 +288,15 @@ python -c "from convert_tool.infrastructure.converters.factory import build_conv
 | 后台执行与持久化状态割裂，重启后 `RUNNING` 任务永久卡住 | 重启后状态仍为 `running`，执行器未被调用 | 新增 `RecoverInterruptedTasksUseCase`，组合根启动时把非终态任务收敛为 `FAILED` 并提示重新提交 |
 | 进程内内存态 + 非原子全量写 JSON，多实例会丢失更新 | 两个仓储实例各写一条，最终只剩一条 | `JsonFileTaskRepository` 改为临时文件 + `os.replace` 原子写；新增 `SingleInstanceGuard`（Windows `msvcrt` / Unix `fcntl`）在组合根抢进程级锁，重复启动给出明确提示 |
 
-同时明确架构约束：**单进程单实例、本地存储、能力插件化、任务可恢复**。暂不引入 Celery / Redis 等外部 broker，以保持「本地运行、文件不出本机」的定位。评审中其余结构级问题（阶段化任务模型、应用层文件操作越界、端口绑定本地路径、两套能力体系、服务定位器式组合根、错误模型、TTL 与元数据脱节、可观测性）已登记为后续重构项，尚未实施。
+同时明确架构约束：**单进程单实例、本地存储、能力插件化、任务可恢复**。暂不引入 Celery / Redis 等外部 broker，以保持「本地运行、文件不出本机」的定位。
+
+### 10.6 结构级重构（阶段化任务模型与端口边界）
+
+| 评审问题 | 本轮处理 |
+|---|---|
+| 4 态状态机 + 单 int 进度 + 单输入单输出，无法承载多阶段流水线 | 新增 `StageStatus` / `StageProgress`；聚合根支持 `set_stages` / `begin_stage` / `advance_stage` / `complete_stage` / `fail_stage` / `add_artifact` / `request_cancel`；`TaskSnapshot`、`TaskResponse` 与 JSON 持久化同步扩展（旧数据缺字段时按默认值兼容）；旧 4 态与 `progress` 语义完全不变 |
+| 两套平行能力体系 | 新增 `TransformationSnapshot` 与 `GET /api/transformations`，把 26 条格式转换与 4 条文档操作合并为统一描述符（`kind` 区分）；旧接口保留以便渐进迁移 |
+| 应用层越界操作文件系统 | ZIP 打包下沉为 `ZipArchiveWriter`；`exists` / `stat` / `unlink` 下沉为 `FileStorage` 的 `exists` / `validate_result` / `release_result`；应用层不再 import `tempfile` / `zipfile`，也不再自行判断文件大小 |
+| 端口未显式装配 | 组合根显式注入 `MagicNumberValidator` 与 `ZipArchiveWriter` |
+
+**本轮未处理**（保持渐进式，不强推倒）：领域端口仍以 `Path` 作为文件句柄（未改为 `BlobRef`）、组合根仍兼作服务定位器、错误模型仍为字符串、能力可用性仍是启动期静态快照、TTL 清理与任务元数据未联动、可观测性仍薄弱。这些继续作为后续重构项；P1 OCR 应作为验证阶段化模型的第一个垂直切片。

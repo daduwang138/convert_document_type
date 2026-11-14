@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 
 from convert_tool.application.dto import CapabilitySnapshot, TaskSnapshot
 from convert_tool.application.use_cases.operations import OperationSnapshot
+from convert_tool.application.use_cases.transformations import TransformationSnapshot
 
 
 class CapabilityResponse(BaseModel):
@@ -21,6 +22,14 @@ class CapabilityResponse(BaseModel):
         return cls(**asdict(snapshot))
 
 
+class StageResponse(BaseModel):
+    name: str
+    label: str
+    status: str
+    progress: int
+    message: str
+
+
 class TaskResponse(BaseModel):
     id: str
     source_name: str
@@ -32,6 +41,10 @@ class TaskResponse(BaseModel):
     error: str | None = None
     created_at: str
     updated_at: str
+    stages: list[StageResponse] = Field(default_factory=list)
+    current_stage: str | None = None
+    cancel_requested: bool = False
+    artifact_names: list[str] = Field(default_factory=list)
 
     @classmethod
     def from_snapshot(cls, snapshot: TaskSnapshot) -> TaskResponse:
@@ -54,6 +67,23 @@ class OperationResponse(BaseModel):
 
     @classmethod
     def from_snapshot(cls, snapshot: OperationSnapshot) -> OperationResponse:
+        return cls(**asdict(snapshot))
+
+
+class TransformationResponse(BaseModel):
+    kind: str
+    source: str
+    target: str
+    identifier: str
+    label: str
+    quality: str
+    available: bool
+    reason: str
+    min_files: int
+    max_files: int | None = None
+
+    @classmethod
+    def from_snapshot(cls, snapshot: TransformationSnapshot) -> TransformationResponse:
         return cls(**asdict(snapshot))
 
 

@@ -20,6 +20,7 @@ from convert_tool.domain.entities import ConversionTask
 from convert_tool.domain.exceptions import TaskNotFoundError, UnsupportedConversionError
 from convert_tool.domain.services import ConversionPolicy
 from convert_tool.domain.value_objects import Document, FileFormat, TaskStatus
+from convert_tool.infrastructure.archiving import ZipArchiveWriter
 from convert_tool.infrastructure.persistence.in_memory_task_repository import (
     InMemoryTaskRepository,
 )
@@ -158,7 +159,9 @@ def test_archive_contains_only_completed_results(clock):
         )
     )
 
-    stream, filename = BuildResultArchiveUseCase(tasks, storage).execute(["task-1", "task-2"])
+    stream, filename = BuildResultArchiveUseCase(
+        tasks, ZipArchiveWriter(storage)
+    ).execute(["task-1", "task-2"])
 
     assert filename.endswith(".zip")
     with zipfile.ZipFile(stream) as archive:
