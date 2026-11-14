@@ -15,6 +15,8 @@ const state = {
   capabilities: [],
   capabilitiesLoaded: false,
   capabilitiesError: null,
+  operations: [],
+  operationFiles: [],
   files: [],
   tasks: new Map(),
   timer: null,
@@ -29,6 +31,12 @@ const convertBtn = $('convert-btn');
 const taskList = $('task-list');
 const downloadAll = $('download-all');
 const hint = $('hint');
+const operationSelect = $('operation-select');
+const operationInput = $('operation-files');
+const operationPick = $('operation-pick');
+const operationRun = $('operation-run');
+const operationFilesLabel = $('operation-files-label');
+const operationHint = $('operation-hint');
 
 const isTerminal = (task) => task.status === 'completed' || task.status === 'failed';
 
@@ -403,4 +411,114 @@ targetSelect.addEventListener('change', () => {
   setHint(selected ? selected.label : '');
 });
 
+function renderOperations() {
+  operationSelect.innerHTML = '';
+  if (!state.operations.length) {
+    operationSelect.appendChild(new Option('操作列表加载失败', ''));
+    operationSelect.disabled = true;
+    updateOperationHint();
+    return;
+  }
+  for (const item of state.operations) {
+    const range = item.max_files ? `${item.min_files}–${item.max_files}` : `${item.min_files}+`;
+    const option = new Option(`${item.label}（${range} 个文件）`, item.operation);
+    option.disabled = !item.available;
+    operationSelect.appendChild(option);
+  }
+  const first = [...operationSelect.options].find((option) => !option.disabled && option.value);
+  if (first) operationSelect.value = first.value;
+  operationSelect.disabled = !first;
+  updateOperationHint();
+}
+
+function updateOperationHint() {
+  const item = state.operations.find((entry) => entry.operation === operationSelect.value);
+  if (!item) {
+    operationHint.textContent = state.operations.length
+      ? '当前没有可用操作'
+      : '操作列表加载失败，请刷新页面重试';
+    operationHint.className = 'hint error';
+    operationRun.disabled = true;
+    return;
+  }
+  if (!item.available) {
+    operationHint.textContent = item.reason || '该操作当前不可用';
+    operationHint.className = 'hint error';
+    operationRun.disabled = true;
+    return;
+  }
+  const count = state.operationFiles.length;
+  const range = item.max_files ? `${item.min_files}–${item.max_files}` : `至少 ${item.min_files}`;
+  const valid = count >= item.min_files
+    && (item.max_files === null || count <= item.max_files);
+  operationHint.textContent = `${item.label}：需要 ${range} 个文件，当前 ${count} 个`;
+  operationHint.className = 'hint';
+  operationRun.disabled = !valid;
+}
+
+function setOperationFiles(incoming) {
+  state.operationFiles = [...incoming];
+  const names = state.operationFiles.map((file) => file.name).join('、');
+  const summary = names.length > 80 ? `${names.slice(0, 80)}…` : names;
+  operationFilesLabel.textContent = state.operationFiles.length
+    ? `已选择 ${state.operationFiles.length} 个文件：${summary}`
+    : '尚未选择文件';
+  updateOperationHint();
+}
+
+async function loadOperations() {
+  try {
+    const response = await fetch('/api/operations');
+    if (!response.ok) throw new Error('操作列表加载失败');
+    state.operations = await response.json();
+  } catch (error) {
+    state.operations = [];
+    toast(error.message, true);
+  }
+  renderOperations();
+}
+
+async function runOperation() {
+  const operation = operationSelect.value;
+  if (!operation || !state.operationFiles.length) return;
+
+  const form = new FormData();
+  state.operationFiles.forEach((file) => form.append('files', file));
+  form.append('operation', operation);
+  operationRun.disabled = true;
+
+  try {
+    const response = await fetch('/api/operations', { method: 'POST', body: form });
+    if (!response.ok) {
+      const payload = await response.json().catch(() => ({}));
+      throw new Error(payload.detail || `执行失败 (${response.status})`);
+    }
+    const item = state.operations.find((entry) => entry.operation === operation);
+    const url = URL.createObjectURL(await response.blob());
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = item ? item.result_name : 'result.bin';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    toast('操作完成，已开始下载');
+  } catch (error) {
+    operationHint.textContent = error.message;
+    operationHint.className = 'hint error';
+    toast(error.message, true);
+  } finally {
+    updateOperationHint();
+  }
+}
+
+operationPick.addEventListener('click', () => operationInput.click());
+operationInput.addEventListener('change', () => {
+  setOperationFiles([...operationInput.files]);
+  operationInput.value = '';
+});
+operationSelect.addEventListener('change', updateOperationHint);
+operationRun.addEventListener('click', runOperation);
+
 loadCapabilities();
+loadOperations();

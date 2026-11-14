@@ -50,6 +50,21 @@
     </section>
 
     <section class="card">
+      <div class="step-title"><span class="step-no">4</span> 文档操作</div>
+      <p class="section-desc">PDF 页面级操作与多图合成，执行后直接下载结果。</p>
+      <div class="control-row">
+        <select id="operation-select" class="select">
+          <option value="">正在加载操作…</option>
+        </select>
+        <button id="operation-pick" class="btn btn-ghost" type="button">选择文件</button>
+        <button id="operation-run" class="btn btn-primary" type="button" disabled>执行</button>
+        <input id="operation-files" type="file" multiple hidden />
+      </div>
+      <p id="operation-files-label" class="hint">尚未选择文件</p>
+      <p id="operation-hint" class="hint"></p>
+    </section>
+
+    <section class="card">
       <details id="matrix">
         <summary class="matrix-summary">查看支持的转换能力与保真度说明</summary>
         <div class="table-wrap">

@@ -8,6 +8,10 @@ from convert_tool.application.use_cases.conversion import (
     ExecuteConversionUseCase,
     RunBatchUseCase,
 )
+from convert_tool.application.use_cases.operations import (
+    ListOperationsUseCase,
+    RunDocumentOperationUseCase,
+)
 from convert_tool.application.use_cases.queries import (
     BuildResultArchiveUseCase,
     ListCapabilitiesUseCase,
@@ -18,8 +22,9 @@ from convert_tool.config.settings import Settings
 from convert_tool.domain.services import ConversionPolicy
 from convert_tool.infrastructure.converters.engine import LocalConversionRunner
 from convert_tool.infrastructure.converters.factory import build_converter_registry
-from convert_tool.infrastructure.persistence.in_memory_task_repository import (
-    InMemoryTaskRepository,
+from convert_tool.infrastructure.operations.factory import build_operation_registry
+from convert_tool.infrastructure.persistence.json_task_repository import (
+    JsonFileTaskRepository,
 )
 from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
 
@@ -37,8 +42,9 @@ class Container:
         self.settings = settings
         storage = LocalFileStorage(settings.storage_dir)
         storage.purge_stale(settings.result_ttl_hours * 3600)
-        tasks = InMemoryTaskRepository()
+        tasks = JsonFileTaskRepository(settings.storage_dir / "tasks.json")
         registry = build_converter_registry(settings.libreoffice_path)
+        operations = build_operation_registry()
         runner = LocalConversionRunner(storage, registry)
         policy = ConversionPolicy(registry)
 
@@ -48,6 +54,8 @@ class Container:
         single = ExecuteConversionUseCase(tasks=tasks, runner=runner, clock=_utc_now)
         self.run_batch = RunBatchUseCase(single)
         self.list_capabilities = ListCapabilitiesUseCase(registry)
+        self.list_operations = ListOperationsUseCase(operations)
+        self.run_operation = RunDocumentOperationUseCase(operations, operations, storage)
         self.query_tasks = QueryTasksUseCase(tasks)
         self.locate_result = LocateResultUseCase(tasks, storage)
         self.build_archive = BuildResultArchiveUseCase(tasks, storage)

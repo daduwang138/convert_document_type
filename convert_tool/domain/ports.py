@@ -4,7 +4,14 @@ from pathlib import Path
 from typing import BinaryIO, Protocol, Sequence
 
 from .entities import ConversionTask
-from .value_objects import Capability, ConversionKey, Document
+from .value_objects import (
+    Capability,
+    ConversionKey,
+    Document,
+    FileFormat,
+    OperationCapability,
+    OperationType,
+)
 
 
 class CapabilityCatalog(Protocol):
@@ -26,6 +33,8 @@ class FileStorage(Protocol):
 
     def discard(self, document: Document) -> None: ...
 
+    def allocate_result(self, task_id: str, target: FileFormat) -> Path: ...
+
 
 class TaskRepository(Protocol):
     def add(self, task: ConversionTask) -> None: ...
@@ -35,3 +44,18 @@ class TaskRepository(Protocol):
     def update(self, task: ConversionTask) -> None: ...
 
     def list_all(self) -> Sequence[ConversionTask]: ...
+
+
+class OperationCatalog(Protocol):
+    def capabilities(self) -> Sequence[OperationCapability]: ...
+
+    def require(self, operation: OperationType) -> OperationCapability: ...
+
+
+class OperationRunner(Protocol):
+    def run(
+        self,
+        operation: OperationType,
+        source_paths: Sequence[Path],
+        target_path: Path,
+    ) -> None: ...

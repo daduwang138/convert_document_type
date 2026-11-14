@@ -10,10 +10,12 @@ from convert_tool.config.settings import Settings
 from convert_tool.domain.exceptions import (
     ConversionError,
     DomainError,
+    InvalidOperationInputError,
     StorageError,
     TaskNotFoundError,
     UnsupportedConversionError,
     UnsupportedFormatError,
+    UnsupportedOperationError,
 )
 
 from .container import Container
@@ -57,6 +59,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         (TaskNotFoundError, 404),
         (UnsupportedFormatError, 400),
         (UnsupportedConversionError, 400),
+        (UnsupportedOperationError, 400),
+        (InvalidOperationInputError, 400),
         (DomainError, 400),
     ):
         app.add_exception_handler(error_type, _client_error_handler(status_code))

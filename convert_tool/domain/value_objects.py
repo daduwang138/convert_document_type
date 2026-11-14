@@ -78,3 +78,22 @@ class Capability:
     label: str
     available: bool
     reason: str = ""
+
+
+class OperationType(str, Enum):
+    MERGE_PDF = "merge_pdf"
+    SPLIT_PDF = "split_pdf"
+    COMPRESS_PDF = "compress_pdf"
+    IMAGES_TO_PDF = "images_to_pdf"
+
+
+@dataclass(frozen=True)
+class OperationCapability:
+    operation: OperationType
+    label: str
+    result_name: str
+    result_format: FileFormat
+    min_files: int
+    max_files: int | None
+    available: bool
+    reason: str = ""

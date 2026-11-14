@@ -19,10 +19,14 @@ class PdfToTextConverter:
         pymupdf = _pymupdf()
         document = pymupdf.open(context.source_path)
         try:
-            text = "\n\n".join(page.get_text("text") for page in document)
+            pages = [page.get_text("text") for page in document]
         finally:
             document.close()
-        context.target_path.write_text(text, encoding="utf-8")
+        if not any(page.strip() for page in pages):
+            raise ConversionError(
+                "该 PDF 没有文本层（疑似扫描件或纯图片），请先进行 OCR，或改用 PNG / TIFF 导出"
+            )
+        context.target_path.write_text("\n\n".join(pages), encoding="utf-8")
 
 
 class PdfToImageConverter:

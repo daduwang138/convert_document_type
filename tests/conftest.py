@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import BinaryIO
 
 import pytest
@@ -47,6 +48,9 @@ class FakeStorage:
 
     def path_of(self, document: Document):
         raise NotImplementedError
+
+    def allocate_result(self, task_id: str, target: FileFormat) -> Path:
+        return Path(f"{task_id}{target.extension}")
 
     def read_bytes(self, document: Document) -> bytes:
         return self.blobs[document.file_id]

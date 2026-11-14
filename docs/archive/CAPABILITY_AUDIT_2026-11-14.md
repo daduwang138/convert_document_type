@@ -262,3 +262,16 @@ python -c "from convert_tool.infrastructure.converters.factory import build_conv
 ### 10.3 仍待处理
 
 第 7 节路线图 P0 之后的 P1–P4 能力建设（OCR、版面 / 公式 / 表格结构识别、AI 文档解析、OFD / CAJ 等格式扩展）尚未开始；第 6 节中与这些能力相关的条目（扫描件识别、公式还原、多栏阅读顺序、表格结构还原）保持「未实现」状态。前两批修复针对的是**实现缺陷与健壮性**，不改变上述能力边界。
+
+### 10.4 P0 能力补齐记录
+
+| P0 条目 | 状态 |
+|---|---|
+| PDF 合并 / 拆分 / 压缩、多图 → 单 PDF | 已实现：新增 `OperationType` / `OperationCapability` 值对象、`OperationCatalog` / `OperationRunner` 端口、独立用例与 `GET/POST /api/operations`，全部复用现有 PyMuPDF 与 Pillow，无新增第三方依赖 |
+| 逐页文本层检测与明确提示 | 已实现：`pdf → txt` 全页无文本时抛出「疑似扫描件，请先进行 OCR 或改用 PNG / TIFF 导出」，不再报「未生成有效结果文件」 |
+| 任务持久化 | 已实现：`JsonFileTaskRepository` 替换内存仓储，服务重启后任务与进度保留 |
+| 结果清理与批量总量上限 | 已实现：启动时按 TTL 清理 blob、批次总量校验 |
+| 魔数校验、页数 / DPI 限制、并发队列与限流 | 未实现，留待后续 |
+| P1–P4 能力建设 | 未开始 |
+
+第三批一致性修订（`5b2f5da`）与本次 P0 能力补齐均不改变第 1–9 节的原始审计数据。

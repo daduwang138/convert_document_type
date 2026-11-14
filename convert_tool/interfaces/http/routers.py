@@ -6,10 +6,18 @@ from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, Query
 from fastapi.responses import FileResponse, StreamingResponse
 
 from convert_tool.application.dto import SourceContent
-from convert_tool.domain.value_objects import FileFormat
+from convert_tool.config.settings import Settings
+from convert_tool.domain.exceptions import UnsupportedOperationError
+from convert_tool.domain.value_objects import FileFormat, OperationType
 
 from .dependencies import ContainerDep
-from .schemas import ArchiveRequest, BatchResponse, CapabilityResponse, TaskResponse
+from .schemas import (
+    ArchiveRequest,
+    BatchResponse,
+    CapabilityResponse,
+    OperationResponse,
+    TaskResponse,
+)
 
 router = APIRouter()
 
@@ -36,11 +44,46 @@ def _attachment(filename: str) -> str:
     return f"attachment; filename*=UTF-8''{quote(filename)}"
 
 
+def _collect_sources(files: list[UploadFile], settings: Settings) -> list[SourceContent]:
+    if not files:
+        raise HTTPException(status_code=400, detail="请至少上传一个文件")
+
+    limit = settings.max_upload_mb * 1024 * 1024
+    batch_limit = settings.max_batch_mb * 1024 * 1024
+    sources: list[SourceContent] = []
+    total = 0
+    for upload in files:
+        size = _stream_size(upload.file)
+        if size > limit:
+            raise HTTPException(
+                status_code=413,
+                detail=f"文件 {upload.filename} 超过 {settings.max_upload_mb} MB 限制",
+            )
+        total += size
+        if total > batch_limit:
+            raise HTTPException(
+                status_code=413,
+                detail=f"本次上传总量超过 {settings.max_batch_mb} MB 限制",
+            )
+        sources.append(
+            SourceContent(name=upload.filename or "unnamed", stream=upload.file, size=size)
+        )
+    return sources
+
+
 @router.get("/capabilities", response_model=list[CapabilityResponse])
 def list_capabilities(container: ContainerDep):
     return [
         CapabilityResponse.from_snapshot(item)
         for item in container.list_capabilities.execute()
+    ]
+
+
+@router.get("/operations", response_model=list[OperationResponse])
+def list_operations(container: ContainerDep):
+    return [
+        OperationResponse.from_snapshot(item)
+        for item in container.list_operations.execute()
     ]
 
 
@@ -51,34 +94,27 @@ def create_conversions(
     files: list[UploadFile] = File(...),
     target_format: str = Form(...),
 ):
-    if not files:
-        raise HTTPException(status_code=400, detail="请至少上传一个文件")
-
+    sources = _collect_sources(files, container.settings)
     target = FileFormat(target_format)
-    limit = container.settings.max_upload_mb * 1024 * 1024
-    batch_limit = container.settings.max_batch_mb * 1024 * 1024
-    sources = []
-    total = 0
-    for upload in files:
-        size = _stream_size(upload.file)
-        if size > limit:
-            raise HTTPException(
-                status_code=413,
-                detail=f"文件 {upload.filename} 超过 {container.settings.max_upload_mb} MB 限制",
-            )
-        total += size
-        if total > batch_limit:
-            raise HTTPException(
-                status_code=413,
-                detail=f"本次上传总量超过 {container.settings.max_batch_mb} MB 限制",
-            )
-        sources.append(
-            SourceContent(name=upload.filename or "unnamed", stream=upload.file, size=size)
-        )
-
     task_ids = container.create_batch.execute(sources, target)
     background_tasks.add_task(container.run_batch.execute, task_ids)
     return BatchResponse(task_ids=list(task_ids))
+
+
+@router.post("/operations")
+def run_operation(
+    container: ContainerDep,
+    files: list[UploadFile] = File(...),
+    operation: str = Form(...),
+):
+    try:
+        operation_type = OperationType(operation)
+    except ValueError as error:
+        raise UnsupportedOperationError(f"未知的文档操作: {operation}") from error
+
+    sources = _collect_sources(files, container.settings)
+    path, filename = container.run_operation.execute(operation_type, sources)
+    return FileResponse(path, filename=filename, media_type="application/octet-stream")
 
 
 @router.get("/tasks", response_model=list[TaskResponse])

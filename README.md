@@ -43,6 +43,10 @@ infrastructure   →  domain（实现端口）
 
 图片 → PDF；PDF → PNG(首页)/TIFF(全部页)/TXT/DOCX；Office、文本 → PDF（LibreOffice）；Word ↔ 纯文本；Excel → CSV/JSON；CSV → Excel。每条能力都带保真度标签（高保真 / 尽力还原），界面底部的能力矩阵可查看可用状态与原因。
 
+## 文档操作
+
+界面第 4 区（或 `POST /api/operations`）提供页面级操作：合并多个 PDF、拆分 PDF 为逐页 ZIP、压缩 PDF、多张图片合并为单个 PDF。操作同步执行并直接下载结果，输入文件在完成后立即清理；可用操作与文件数要求由 `GET /api/operations` 动态返回。任务状态由 `storage/tasks.json` 持久化，服务重启后不丢失。
+
 ## 扩展一种新的转换
 
 1. 在 `infrastructure/converters/` 新增适配器，实现 `Converter.convert(context)`；
@@ -58,6 +62,8 @@ infrastructure   →  domain（实现端口）
 | GET | `/api/tasks?ids=a,b` | 批量查询进度 |
 | GET | `/api/tasks/{id}/result` | 下载单个结果 |
 | POST | `/api/tasks/archive` | 打包下载已完成结果 |
+| GET | `/api/operations` | 可用文档操作及文件数要求 |
+| POST | `/api/operations` | 执行文档操作，直接返回结果文件 |
 
 交互式文档：`/api/docs`。
 
@@ -68,11 +74,11 @@ pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-测试覆盖领域状态机、用例编排、接口层契约、转换适配器的真实转换冒烟测试，以及前两批缺陷修复的回归测试。接口层采用**同步直调路由函数 + 异常处理器直测**的方式验证状态码、413 限制、下载头与错误响应；受运行环境事件循环限制，未启用需要 ASGI 事件循环的端到端请求测试。所有文件写入 pytest 临时目录，不启动 LibreOffice、不联网。
+测试覆盖领域状态机、用例编排、接口层契约、转换适配器与文档操作的真实冒烟测试，以及前三批缺陷修复的回归测试。接口层采用**同步直调路由函数 + 异常处理器直测**的方式验证状态码、413 限制、下载头与错误响应；受运行环境事件循环限制，未启用需要 ASGI 事件循环的端到端请求测试。所有文件写入 pytest 临时目录，不启动 LibreOffice、不联网。
 
 ## 已知边界
 
-PDF → Word 属于「尽力还原」，扫描件与复杂表格公式无法保证排版一致；当前版本聚焦格式转换，PDF 合并/拆分/压缩尚未纳入，可作为独立用例按上述三步扩展。
+PDF → Word 属于「尽力还原」，扫描件与复杂表格公式无法保证排版一致；扫描件转纯文本会明确提示缺少文本层并建议 OCR 或图片导出。OCR、公式与表格结构还原、AI 文档解析仍在路线图中；魔数校验、页数/DPI 限制与并发队列尚未实现。
 
 ## 归档文档
 

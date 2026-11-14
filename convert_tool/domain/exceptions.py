@@ -24,3 +24,11 @@ class ConversionError(DomainError):
 
 class StorageError(DomainError):
     pass
+
+
+class UnsupportedOperationError(DomainError):
+    pass
+
+
+class InvalidOperationInputError(DomainError):
+    pass

@@ -5,6 +5,7 @@ from dataclasses import asdict
 from pydantic import BaseModel, Field
 
 from convert_tool.application.dto import CapabilitySnapshot, TaskSnapshot
+from convert_tool.application.use_cases.operations import OperationSnapshot
 
 
 class CapabilityResponse(BaseModel):
@@ -39,6 +40,21 @@ class TaskResponse(BaseModel):
 
 class BatchResponse(BaseModel):
     task_ids: list[str]
+
+
+class OperationResponse(BaseModel):
+    operation: str
+    label: str
+    result_name: str
+    result_format: str
+    min_files: int
+    max_files: int | None = None
+    available: bool
+    reason: str
+
+    @classmethod
+    def from_snapshot(cls, snapshot: OperationSnapshot) -> OperationResponse:
+        return cls(**asdict(snapshot))
 
 
 class ArchiveRequest(BaseModel):

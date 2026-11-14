@@ -5,12 +5,13 @@ from datetime import datetime
 from typing import Callable, Sequence
 
 from convert_tool.domain.entities import ConversionTask
-from convert_tool.domain.exceptions import StorageError, TaskNotFoundError
+from convert_tool.domain.exceptions import TaskNotFoundError
 from convert_tool.domain.ports import ConversionRunner, FileStorage, TaskRepository
 from convert_tool.domain.services import ConversionPolicy
 from convert_tool.domain.value_objects import ConversionKey, Document, FileFormat, TaskStatus
 
 from ..dto import SourceContent
+from ..upload import store_uploads
 
 logger = logging.getLogger(__name__)
 
@@ -41,7 +42,7 @@ class CreateConversionBatchUseCase:
         for key in keys:
             self._policy.require(key)
 
-        documents = self._store_all(sources)
+        documents = store_uploads(self._storage, sources)
         task_ids: list[str] = []
         for key, document in zip(keys, documents):
             task = ConversionTask.create(
@@ -53,20 +54,6 @@ class CreateConversionBatchUseCase:
             self._tasks.add(task)
             task_ids.append(task.id)
         return tuple(task_ids)
-
-    def _store_all(self, sources: Sequence[SourceContent]) -> list[Document]:
-        stored: list[Document] = []
-        try:
-            for item in sources:
-                document = self._storage.store_upload(item.name, item.stream)
-                if item.size and document.size != item.size:
-                    raise StorageError(f"文件 {item.name} 落盘大小与上传大小不一致")
-                stored.append(document)
-            return stored
-        except Exception:
-            for document in stored:
-                self._storage.discard(document)
-            raise
 
 
 class ExecuteConversionUseCase:
