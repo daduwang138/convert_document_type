@@ -8,7 +8,14 @@ from fastapi import UploadFile
 
 from convert_tool.application.use_cases.ocr import AnalyzeDocumentUseCase
 from convert_tool.config.settings import Settings
-from convert_tool.domain.value_objects import FileFormat, OcrLine, OcrPage, RegionKind
+from convert_tool.domain.value_objects import (
+    CoordinateSpace,
+    FileFormat,
+    OcrGeometry,
+    OcrLine,
+    OcrPage,
+    RegionKind,
+)
 from convert_tool.infrastructure.analysis.pdf_analysis import (
     PyMuPdfDocumentAnalyzer,
     _detect_regions,
@@ -99,12 +106,14 @@ def test_parse_tsv_scales_bbox_and_aggregates_confidence():
         )
     )
 
-    lines = parse_tesseract_output(stdout, zoom=OCR_RENDER_ZOOM)
+    lines = parse_tesseract_output(stdout)
 
     assert len(lines) == 1
     assert lines[0].text == "hello world"
-    assert lines[0].bbox == (50.0, 100.0, 135.0, 120.0)
+    assert lines[0].bbox == (100.0, 200.0, 270.0, 240.0)
     assert abs(lines[0].confidence - 0.85) < 1e-6
+    geometry = OcrGeometry(OCR_RENDER_ZOOM, CoordinateSpace.IMAGE_PIXEL)
+    assert geometry.to_pdf_point(lines[0].bbox) == (50.0, 100.0, 135.0, 120.0)
 
 
 def test_parse_tsv_joins_cjk_without_extra_spaces():
@@ -116,7 +125,7 @@ def test_parse_tsv_joins_cjk_without_extra_spaces():
         )
     )
 
-    lines = parse_tesseract_output(stdout, zoom=1.0)
+    lines = parse_tesseract_output(stdout)
 
     assert lines[0].text == "你好"
     assert lines[0].bbox == (10.0, 20.0, 52.0, 40.0)

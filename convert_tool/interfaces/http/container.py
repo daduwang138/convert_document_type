@@ -26,6 +26,12 @@ from convert_tool.application.use_cases.queries import (
     QueryTasksUseCase,
 )
 from convert_tool.application.use_cases.recovery import RecoverInterruptedTasksUseCase
+from convert_tool.application.use_cases.transformation_sources import (
+    ConversionTransformationSource,
+    OperationTransformationSource,
+    StaticTransformationDescriptor,
+    StatusBackedTransformationSource,
+)
 from convert_tool.application.use_cases.transformations import ListTransformationsUseCase
 from convert_tool.config.settings import Settings
 from convert_tool.domain.services import ConversionPolicy
@@ -47,6 +53,17 @@ from convert_tool.infrastructure.persistence.local_storage import LocalFileStora
 from convert_tool.infrastructure.validation import MagicNumberValidator
 
 CLEANUP_INTERVAL_SECONDS = 3600.0
+
+OCR_TRANSFORMATION = StaticTransformationDescriptor(
+    kind="ocr",
+    source="pdf",
+    target="pdf/txt",
+    identifier="ocr",
+    label="扫描件 OCR → 可搜索 PDF / TXT",
+    quality="best_effort",
+    min_files=1,
+    max_files=1,
+)
 
 
 def _utc_now() -> datetime:
@@ -75,7 +92,9 @@ class Container:
             max_pdf_pages=settings.max_pdf_pages,
         )
         operations = build_operation_registry(storage)
-        ocr_engine = build_ocr_engine(settings.ocr_language_list, storage)
+        ocr_engine = build_ocr_engine(
+            settings.ocr_language_list, storage, settings.ocr_render_zoom
+        )
         analyzer = PyMuPdfDocumentAnalyzer(storage)
         ocr_writer = PyMuPdfSearchableWriter(storage)
         runner = LocalConversionRunner(storage, registry)
@@ -103,7 +122,13 @@ class Container:
             settings.ocr_min_confidence,
         )
         self.list_transformations = ListTransformationsUseCase(
-            self.list_capabilities, self.list_operations, self.ocr_status
+            [
+                ConversionTransformationSource(self.list_capabilities),
+                OperationTransformationSource(self.list_operations),
+                StatusBackedTransformationSource(
+                    OCR_TRANSFORMATION, self.ocr_status
+                ),
+            ]
         )
         self.run_operation = RunDocumentOperationUseCase(operations, operations, storage)
         self.query_tasks = QueryTasksUseCase(tasks)

@@ -20,7 +20,7 @@ python main.py
 | LibreOffice | Office / 文本 → PDF | 对应能力在界面上标记「不可用」，其余转换正常 |
 | `pip install -r requirements-optional.txt` | PDF → Word | 同上 |
 
-未安装 LibreOffice 时可通过 `LIBREOFFICE_PATH` 指定 `soffice` 可执行文件。其他环境变量：`CONVERT_HOST`、`CONVERT_PORT`、`CONVERT_STORAGE_DIR`、`CONVERT_WEB_DIR`、`CONVERT_MAX_UPLOAD_MB`、`CONVERT_MAX_BATCH_MB`、`CONVERT_RESULT_TTL_HOURS`、`CONVERT_MAX_PDF_PAGES`（默认 200）、`CONVERT_RENDER_ZOOM`（默认 1.6）、`CONVERT_MAX_CONCURRENT_BATCHES`（默认 2）、`CONVERT_OCR_MIN_CONFIDENCE`（默认 0.6）、`CONVERT_OCR_LANGUAGES`（逗号分隔，如 `chi_sim,eng`）、`CONVERT_OPEN_BROWSER=0`。服务启动时会清理超过 `CONVERT_RESULT_TTL_HOURS`（默认 24 小时）的上传与结果文件。上传文件会校验文件头是否与扩展名一致，文本类格式不校验；PDF 转图片受页数与渲染倍率限制；后台批次受并发上限约束。
+未安装 LibreOffice 时可通过 `LIBREOFFICE_PATH` 指定 `soffice` 可执行文件。其他环境变量：`CONVERT_HOST`、`CONVERT_PORT`、`CONVERT_STORAGE_DIR`、`CONVERT_WEB_DIR`、`CONVERT_MAX_UPLOAD_MB`、`CONVERT_MAX_BATCH_MB`、`CONVERT_RESULT_TTL_HOURS`、`CONVERT_MAX_PDF_PAGES`（默认 200）、`CONVERT_RENDER_ZOOM`（默认 1.6）、`CONVERT_MAX_CONCURRENT_BATCHES`（默认 2）、`CONVERT_OCR_MIN_CONFIDENCE`（默认 0.6）、`CONVERT_OCR_RENDER_ZOOM`（默认 2.0）、`CONVERT_OCR_LANGUAGES`（逗号分隔，如 `chi_sim,eng`）、`CONVERT_OPEN_BROWSER=0`。服务启动时会清理超过 `CONVERT_RESULT_TTL_HOURS`（默认 24 小时）的上传与结果文件。上传文件会校验文件头是否与扩展名一致，文本类格式不校验；PDF 转图片受页数与渲染倍率限制；后台批次受并发上限约束。
 
 ## 目录结构与依赖方向
 
@@ -95,6 +95,8 @@ OCR 流水线支持 `CONVERT_OCR_MIN_CONFIDENCE` 与 `CONVERT_OCR_LANGUAGES`。�
 存储能力按角色拆为 `UploadStore` / `ResultStore` / `BlobCleaner` 三个窄端口，用例只依赖自己需要的那一个；组合协议 `FileStorage` 仅供同时需要多能力的用例使用。`OperationCapability` 自带保真度，统一能力表逐级传递而不再凭空赋值；分析快照的 `region_counts` 是只读映射，跨层由响应模型显式投影为普通字典。`CONVERT_OCR_LANGUAGES` 在 RapidOCR 分支会明确提示「内置模型，语言配置不生效」，不再静默忽略。
 
 新增 `BlobRef` 不透明句柄后，**领域端口与整个应用层已完全不出现 `Path`**：`UploadStore` 不再暴露 `path_of`，`ResultStore` 用 `BlobRef` 分配/校验/释放结果；文档分析、OCR 引擎、可搜索写入与文档操作四类适配器改为接收 `Document` / `BlobRef`，在基础设施内部解析路径。接口层通过组合根的 `path_for` / `path_for_document` 把句柄解析为下载路径，`Path` 仅存在于基础设施与最外层适配代码中。
+
+OCR 结果带**显式坐标契约**：`OcrGeometry(render_zoom, space)` 声明 bbox 是图像像素还是 PDF 点坐标，写入器按声明转换；渲染倍率由 `CONVERT_OCR_RENDER_ZOOM` 统一注入引擎，不再散落在适配器常量里。统一能力表改为可插拔来源：`TransformationSource` 端口 + 转换/操作/OCR 三个来源适配器，聚合用例只收集排序、不含任何能力定义；新增能力类型只需在组合根注册一个新来源。
 
 ## 扩展一种新的转换
 

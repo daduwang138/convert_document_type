@@ -80,10 +80,11 @@ class PyMuPdfSearchableWriter:
 
     def _write_positioned(self, page, ocr_page: OcrPage) -> None:
         rect = page.rect
+        geometry = ocr_page.geometry
         for line in ocr_page.boxes:
             if line.bbox is None or not line.text:
                 continue
-            x0, y0, x1, y1 = line.bbox
+            x0, y0, x1, y1 = geometry.to_pdf_point(line.bbox)
             if x0 >= rect.width or y0 >= rect.height:
                 continue
             height = max(4.0, min(24.0, y1 - y0))

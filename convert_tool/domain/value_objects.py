@@ -143,6 +143,29 @@ class LayoutRegion:
     note: str = ""
 
 
+class CoordinateSpace(str, Enum):
+    PDF_POINT = "pdf_point"
+    IMAGE_PIXEL = "image_pixel"
+
+
+@dataclass(frozen=True)
+class OcrGeometry:
+    render_zoom: float = 1.0
+    space: CoordinateSpace = CoordinateSpace.PDF_POINT
+
+    def to_pdf_point(
+        self, bbox: tuple[float, float, float, float]
+    ) -> tuple[float, float, float, float]:
+        if self.space is CoordinateSpace.PDF_POINT:
+            return bbox
+        return (
+            bbox[0] / self.render_zoom,
+            bbox[1] / self.render_zoom,
+            bbox[2] / self.render_zoom,
+            bbox[3] / self.render_zoom,
+        )
+
+
 @dataclass(frozen=True)
 class OcrLine:
     text: str
@@ -168,6 +191,7 @@ class OcrPage:
     page: int
     lines: tuple[str, ...] = ()
     boxes: tuple[OcrLine, ...] = ()
+    geometry: OcrGeometry = OcrGeometry()
 
 
 @dataclass(frozen=True)

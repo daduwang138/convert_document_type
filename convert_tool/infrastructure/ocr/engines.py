@@ -6,7 +6,9 @@ from pathlib import Path
 
 from convert_tool.domain.exceptions import ConversionError
 from convert_tool.domain.value_objects import (
+    CoordinateSpace,
     Document,
+    OcrGeometry,
     OcrLine,
     OcrPage,
     OcrStatus,
@@ -37,7 +39,9 @@ def _resolve_source(document: Document | Path, storage) -> Path:
     return storage.path_of(document)
 
 
-def render_pages(document: Document, storage=None, zoom: float = OCR_RENDER_ZOOM) -> list[bytes]:
+def render_pages(
+    document: Document, storage=None, zoom: float = OCR_RENDER_ZOOM
+) -> list[bytes]:
     pymupdf = _pymupdf()
     path = _resolve_source(document, storage)
     opened = pymupdf.open(path)
@@ -64,7 +68,7 @@ def _join_words(words: list[tuple[float, float, float, float, str, float]]) -> s
     return "".join(parts)
 
 
-def parse_tesseract_output(stdout: str, zoom: float = OCR_RENDER_ZOOM) -> tuple[OcrLine, ...]:
+def parse_tesseract_output(stdout: str) -> tuple[OcrLine, ...]:
     rows = stdout.splitlines()
     if not rows:
         return ()
@@ -96,14 +100,7 @@ def parse_tesseract_output(stdout: str, zoom: float = OCR_RENDER_ZOOM) -> tuple[
                     columns[index["line_num"]],
                 )
                 groups.setdefault(key, []).append(
-                    (
-                        left / zoom,
-                        top / zoom,
-                        (left + width) / zoom,
-                        (top + height) / zoom,
-                        text,
-                        confidence,
-                    )
+                    (left, top, left + width, top + height, text, confidence)
                 )
             lines: list[OcrLine] = []
             for words in groups.values():
@@ -121,12 +118,13 @@ def parse_tesseract_output(stdout: str, zoom: float = OCR_RENDER_ZOOM) -> tuple[
     return tuple(OcrLine(text=line.strip()) for line in rows if line.strip())
 
 
-def _from_lines(lines: tuple[OcrLine, ...], page: int) -> OcrPage:
+def _from_lines(lines: tuple[OcrLine, ...], page: int, zoom: float) -> OcrPage:
     positioned = tuple(line for line in lines if line.bbox is not None)
     return OcrPage(
         page=page,
         lines=tuple(line.text for line in lines if line.text),
         boxes=positioned,
+        geometry=OcrGeometry(render_zoom=zoom, space=CoordinateSpace.IMAGE_PIXEL),
     )
 
 
@@ -144,9 +142,13 @@ class UnavailableOcrEngine:
 
 class RapidOcrEngine:
     def __init__(
-        self, storage=None, languages: tuple[str, ...] = ()
+        self,
+        storage=None,
+        languages: tuple[str, ...] = (),
+        render_zoom: float = OCR_RENDER_ZOOM,
     ) -> None:
         self._storage = storage
+        self._zoom = render_zoom
         note = (
             f"RapidOCR 使用内置模型，语言配置 {'+'.join(languages)} 不生效"
             if languages
@@ -165,7 +167,7 @@ class RapidOcrEngine:
 
         engine = RapidOCR()
         pages: list[OcrPage] = []
-        for index, image in enumerate(render_pages(document, self._storage)):
+        for index, image in enumerate(render_pages(document, self._storage, self._zoom)):
             result, _ = engine(image)
             lines: list[OcrLine] = []
             for item in result or ():
@@ -175,16 +177,11 @@ class RapidOcrEngine:
                 lines.append(
                     OcrLine(
                         text=text,
-                        bbox=(
-                            min(xs) / OCR_RENDER_ZOOM,
-                            min(ys) / OCR_RENDER_ZOOM,
-                            max(xs) / OCR_RENDER_ZOOM,
-                            max(ys) / OCR_RENDER_ZOOM,
-                        ),
+                        bbox=(min(xs), min(ys), max(xs), max(ys)),
                         confidence=score,
                     )
                 )
-            pages.append(_from_lines(tuple(lines), index))
+            pages.append(_from_lines(tuple(lines), index, self._zoom))
         return tuple(pages)
 
 
@@ -194,10 +191,12 @@ class TesseractOcrEngine:
         executable: str,
         languages: tuple[str, ...] = (),
         storage=None,
+        render_zoom: float = OCR_RENDER_ZOOM,
     ) -> None:
         self._executable = executable
         self._languages = languages
         self._storage = storage
+        self._zoom = render_zoom
         self._status = OcrStatus(
             engine="tesseract",
             available=True,
@@ -212,7 +211,7 @@ class TesseractOcrEngine:
         pages: list[OcrPage] = []
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            for index, image in enumerate(render_pages(document, self._storage)):
+            for index, image in enumerate(render_pages(document, self._storage, self._zoom)):
                 image_path = root / f"page_{index:03d}.png"
                 image_path.write_bytes(image)
                 command = [self._executable, str(image_path), "stdout", "tsv"]
@@ -235,5 +234,5 @@ class TesseractOcrEngine:
                     detail = (completed.stderr or completed.stdout or "").strip()
                     raise ConversionError(f"Tesseract 识别失败: {detail}")
                 lines = parse_tesseract_output(completed.stdout)
-                pages.append(_from_lines(lines, index))
+                pages.append(_from_lines(lines, index, self._zoom))
         return tuple(pages)

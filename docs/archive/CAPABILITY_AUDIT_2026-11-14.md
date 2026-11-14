@@ -384,4 +384,16 @@ P1 剩余：接入真实 OCR 运行时（切换 Python 版本或安装 Tesseract
 
 契约测试：端口/应用层零 Path 静态断言、`BlobRef` 不透明性、端口签名、操作用例返回句柄、结果定位返回 Document。
 
-**仍未处理**：前端消费 `/api/transformations`、bbox 坐标契约显式化、单一能力注册中心、错误模型与可观测性。
+**仍未处理**（当时）：前端消费 `/api/transformations`、bbox 坐标契约显式化、单一能力注册中心、错误模型与可观测性。
+
+### 10.14 坐标契约显式化与能力注册中心
+
+| 评审问题 | 本轮处理 |
+|---|---|
+| bbox 坐标系隐式、zoom 硬编码且与配置脱节 | 新增 `CoordinateSpace` / `OcrGeometry`，`OcrPage.geometry` 显式声明坐标空间与渲染倍率；引擎只输出原始图像像素坐标，`PyMuPdfSearchableWriter` 按 `geometry.to_pdf_point()` 转换；`CONVERT_OCR_RENDER_ZOOM`（默认 2.0）经组合根注入 RapidOCR / Tesseract 两条分支 |
+| 统一能力视图是第三套硬编码元数据 | 新增 `TransformationSource` 协议与 `ConversionTransformationSource` / `OperationTransformationSource` / `StatusBackedTransformationSource` 三个适配器；OCR 条目提升为组合根里的 `StaticTransformationDescriptor` 配置；`ListTransformationsUseCase` 只收集与排序，源码中不再含任何能力标识 |
+| 配套 | `TransformationSnapshot` 移到来源模块避免循环导入，并从聚合模块 re-export 保持 HTTP 契约不变 |
+
+契约测试：坐标系恒等/缩放、引擎声明 `IMAGE_PIXEL`、工厂注入倍率、写入器按声明缩放与不缩放、解析器保留原始像素坐标；聚合用例空来源、自定义来源可插拔、状态来源反映运行时可用性、聚合模块无硬编码元数据、组合根注册三个来源。
+
+**仍未处理**：前端消费 `/api/transformations`、错误模型与可观测性、环境侧真实 OCR 运行时、P2 模型部分（公式/表格识别）与 P3/P4。

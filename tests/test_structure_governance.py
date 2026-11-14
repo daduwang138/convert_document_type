@@ -16,6 +16,9 @@ from convert_tool.application.use_cases.ocr import (
     OcrStatusSnapshot,
 )
 from convert_tool.application.use_cases.operations import OperationSnapshot
+from convert_tool.application.use_cases.transformation_sources import (
+    OperationTransformationSource,
+)
 from convert_tool.application.use_cases.transformations import (
     ListTransformationsUseCase,
 )
@@ -148,11 +151,11 @@ def test_transformation_view_uses_capability_quality():
             return OcrStatusSnapshot(engine="none", available=False, reason="")
 
     items = ListTransformationsUseCase(
-        FakeConversions(), FakeOperations(), FakeStatus()
+        [OperationTransformationSource(FakeOperations())]
     ).execute()
 
-    operation = next(item for item in items if item.kind == "operation")
-    assert operation.quality == "best_effort"
+    assert items[0].kind == "operation"
+    assert items[0].quality == "best_effort"
 
 
 def test_rapidocr_branch_reports_ignored_languages(monkeypatch):

@@ -7,6 +7,7 @@ import subprocess
 from convert_tool.domain.ports import OcrEngine
 
 from .engines import (
+    OCR_RENDER_ZOOM,
     RapidOcrEngine,
     TesseractOcrEngine,
     UnavailableOcrEngine,
@@ -36,17 +37,19 @@ def _tesseract_languages(executable: str) -> tuple[str, ...]:
 
 
 def build_ocr_engine(
-    languages: tuple[str, ...] = (), storage=None
+    languages: tuple[str, ...] = (),
+    storage=None,
+    render_zoom: float = OCR_RENDER_ZOOM,
 ) -> OcrEngine:
     try:
         importlib.import_module("rapidocr_onnxruntime")
     except Exception:
         pass
     else:
-        return RapidOcrEngine(storage, languages)
+        return RapidOcrEngine(storage, languages, render_zoom)
 
     executable = shutil.which("tesseract")
     if executable:
         selected = languages or _tesseract_languages(executable)
-        return TesseractOcrEngine(executable, selected, storage)
+        return TesseractOcrEngine(executable, selected, storage, render_zoom)
     return UnavailableOcrEngine(UNAVAILABLE_REASON)

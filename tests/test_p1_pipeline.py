@@ -110,7 +110,7 @@ def test_tesseract_engine_parses_recognized_lines(tmp_path, monkeypatch):
     monkeypatch.setattr(
         engines_module,
         "render_pages",
-        lambda source, storage=None: [b"fake-png"],
+        lambda source, storage=None, zoom=2.0: [b"fake-png"],
     )
 
     def fake_run(command, **kwargs):
