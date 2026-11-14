@@ -1,0 +1,220 @@
+# 文档格式转换工具 · 能力审计与演进路线（归档快照）
+
+> **归档日期**：2026-11-14
+> **基线提交**：`6325a1e`（feat: 搭建 DDD 分层的文档格式转换工具骨架）
+> **实测环境**：Windows / Python 3.15.2
+> **文档状态**：已归档，一次性快照，不随代码自动更新
+
+## 0. 归档说明
+
+本文件把「当前支持到什么程度、实现逻辑是什么、有哪些缺口、后续怎么规划」合并为唯一一份归档文档，用于后续版本对照与决策追溯。
+
+- **能力事实**以代码为准：`convert_tool/infrastructure/converters/factory.py` 的注册表、各适配器的 `convert()` 实现，以及运行时的 `/api/capabilities`。
+- **本文件记录的是快照**：后续新增或调整能力时，不应直接改写历史快照，而应新增带日期的归档版本或在 `CHANGELOG` 中记录差异。
+- **实测口径**：2026-11-14 在本机实际调用 `build_converter_registry()` 统计，共注册 **26 条**转换能力，其中 **15 条可用**、**11 条因外部/可选依赖缺失不可用**（LibreOffice 10 条、`pdf2docx` 1 条）。
+- 本文中的「可用」指运行时能力矩阵标记 `available=true`，不代表对所有文件类型都能正确产出，具体限制见第 4、5、6 节。
+
+## 1. 结论与定位
+
+当前实现的是**格式层转换骨架**，不是**内容理解层**。对 PDF 只有三条技术路径：
+
+1. **栅格化**：PyMuPDF `page.get_pixmap()` 把页面渲染为位图；
+2. **文本抽取**：PyMuPDF `page.get_text("text")` 取字符流；
+3. **版面重建**：`pdf2docx` 依据坐标重建 Word 版式。
+
+**没有 OCR、没有版面/表格/公式结构识别、没有表单与加密处理、没有 PDF 页面级操作（合并/拆分/压缩）**。因此文本型单栏 PDF 是当前最稳的场景；扫描件、学术论文、财报表格属于明确的能力缺口。
+
+架构侧的事实：领域层纯标准库，转换能力集中在基础设施层注册表中，新增一种转换只需「一个适配器 + `factory.py` 一行注册」，领域层、应用层、接口层、前端均无需改动。后续规划均按此扩展点推进。
+
+## 2. 能力总账（实测）
+
+| 项目 | 数量 | 说明 |
+|---|---|---|
+| 注册表声明的转换键 | 26 | 由 `factory.py` 的 `register(...)` 展开 |
+| 实际可用 | 15 | 依赖已安装：Pillow、PyMuPDF、python-docx、openpyxl |
+| 待外部依赖 | 10 | `doc/docx/odt/rtf/xls/xlsx/ppt/pptx/txt/html → pdf`，需要 LibreOffice |
+| 待可选依赖 | 1 | `pdf → docx`，需要 `pip install -r requirements-optional.txt` |
+| 转换器适配器 | 11 个类 | 部分适配器服务多条转换键 |
+| 保真度档位 | 3 档 | `LOSSLESS` / `HIGH` / `BEST_EFFORT`，前端能力矩阵可读 |
+
+不可用能力的实测输出：
+
+```
+OFF: pdf -> docx  | 缺少依赖 pdf2docx，请执行: pip install pdf2docx
+OFF: doc -> pdf   | 未检测到 LibreOffice，请安装后启动，或通过环境变量 LIBREOFFICE_PATH 指定 soffice 路径
+OFF: docx -> pdf  | 同上（共 10 条 Office / 文本 → PDF 链路）
+```
+
+## 3. 已实现链路明细
+
+| 转换器 | 覆盖的转换键 | 实现逻辑 | 依赖 / 当前状态 | 保真度 | 主要局限 |
+|---|---|---|---|---|---|
+| `PdfToTextConverter` | `pdf → txt` | PyMuPDF 打开后逐页 `page.get_text("text")`，用 `\n\n` 拼接，UTF-8 写出 | PyMuPDF ／ 可用 | 高（纯文本） | 无 OCR；扫描件产出空串导致 0 字节文件进而任务失败；多栏串栏；公式、表格结构、图片、页眉页脚全丢 |
+| `PdfToImageConverter`（png） | `pdf → png` | `page.get_pixmap(Matrix(1.6,1.6), alpha=False)` → Pillow `Image.frombytes("RGB")` → 保存 PNG | PyMuPDF + Pillow ／ 可用 | 视觉高保真 | 只导出第 1 页；栅格化后不可编辑不可搜索；约 115 DPI |
+| `PdfToImageConverter`（tiff） | `pdf → tiff` | 同上逐页渲染，`save(save_all=True, append_images=..., compression="tiff_lzw")` 合成多页 TIFF | 同上 ／ 可用 | 视觉高保真 | 全部页 PIL 对象常驻内存，大 PDF 可能 OOM；同样不可编辑 |
+| `PdfToDocxConverter` | `pdf → docx` | `pdf2docx.Converter(...).convert(start=0, end=None)` 做版面重建 | `pdf2docx` 可选依赖 ／ 未安装，不可用 | 尽力还原 | 扫描件无文本层会输出空白或乱码；公式、复杂表格、多栏易错位；依赖较重 |
+| `ImageToPdfConverter` | `jpg / png / webp / bmp / tiff / gif → pdf` | Pillow `Image.open` → `convert("RGB")` → `save(format="PDF", resolution=150.0)` | Pillow ／ 可用 | 视觉高 | 单文件单页，无多图合并；丢透明通道；GIF 只取首帧；无页面尺寸、DPI、页边距控制；HEIC / RAW 未覆盖 |
+| `LibreOfficeConverter` | `doc / docx / odt / rtf / xls / xlsx / ppt / pptx / txt / html → pdf`（10 条） | 起子进程 `soffice --headless --norestore --convert-to pdf --outdir <临时目录>`，产出文件改名到结果路径，带 180s 超时与临时目录清理 | LibreOffice 外部程序 ／ 本机未装，10 条全不可用 | 高 | 依赖本机安装与中文字体；每次起进程；PPT 动画、批注、部分 SmartArt 丢失；`html` 外部资源可能不加载 |
+| `DocxToTextConverter` | `docx → txt` | `python-docx` 取 `paragraphs` 与 `tables` 单元格文本，以 `\n`、`\t` 拼接 | python-docx ／ 可用 | 文本高 | 丢图片、文本框、页眉页脚、批注、OMML 公式、样式；表格文本被追加到段落末尾，阅读顺序失真 |
+| `TextToDocxConverter` | `txt / md → docx` | `read_text(UTF-8, errors="replace")` 后按行 `document.add_paragraph(line)` | python-docx ／ 可用 | 无损（字符级） | Markdown 完全不解析：标题、列表、代码块、表格均变普通段落；无编码自动检测；无样式 |
+| `SpreadsheetToCsvConverter` | `xlsx → csv` | `load_workbook(read_only=True, data_only=True)` → `wb.active.iter_rows(values_only=True)` → `csv.writer`，写 UTF-8 BOM | openpyxl ／ 可用 | 高 | 只读第一个 sheet；`data_only=True` 只取缓存计算值，公式本身丢失、无缓存时为空；丢格式、合并单元格、图表 |
+| `SpreadsheetToJsonConverter` | `xlsx → json` | 同上取行 → `json.dumps(二维数组, ensure_ascii=False, default=str)` | openpyxl ／ 可用 | 高 | 输出二维数组而非「表头 → 对象」；同样只第一个 sheet；日期等退化为字符串 |
+| `CsvToXlsxConverter` | `csv → xlsx` | `csv.reader` → `Workbook().active.append(row)` → `save` | openpyxl ／ 可用 | 高 | 所有单元格都是字符串，数字与日期不推断类型；只支持逗号分隔与 UTF-8-SIG；不识别表头 |
+
+### 3.1 常见但尚未实现的链路
+
+| 链路 | 状态 | 说明 / 后续阶段 |
+|---|---|---|
+| PDF 合并、拆分、压缩、加解密、旋转、去水印、页码 | 未实现 | `pypdf` 已从依赖中移除，P0 补齐 |
+| 多图 → 单个 PDF、PDF → 多图 ZIP、PDF 逐页导出图片 | 未实现 | 现只有单图 → 单页、PDF 首页 → 单 PNG，P0 |
+| `pdf → xlsx` / `pdf → html` / `pdf → md` / `pdf → json` | 未实现 | 需要版面与表格结构识别，P2 / P3 |
+| `docx → pdf`、`xlsx → pdf`、`pptx → pdf` 等 10 条 | 代码已实现，环境不可用 | 只差安装 LibreOffice 或设置 `LIBREOFFICE_PATH` |
+| `docx ↔ xlsx / pptx`、`docx → html`、`docx → epub` | 未实现 | P4 |
+| `xlsx` 多 sheet 导出、`csv ↔ json`、`json → xlsx` | 未实现 | P4 |
+| `heic / raw → pdf`、图片 ↔ `svg`、位图矢量化 | 未实现 | 超出当前「文档类」边界 |
+| `ofd / caj / epub / mobi`、PDF/A 归档 | 未实现 | P4 |
+| OCR、ASR、公式识别、表格结构还原 | 未实现 | P1 / P2，是后续最核心的投入 |
+
+## 4. PDF 类型支持程度矩阵
+
+| PDF 类型 | 特征 / 典型来源 | 当前可用链路 | 实际表现 | 主要缺口 |
+|---|---|---|---|---|
+| 纯文本型（单栏） | Word、浏览器打印，有完整文本层 | `txt`、`png`、`tiff`、`docx`（需装） | `txt` 基本可读，这是当前最稳的场景 | 表格、公式、多栏结构还原差 |
+| 图文混排 | 产品手册、年报，文本 + 位图 + 分栏 | 同上 | 文本可抽，图片不单独导出；栅格化保视觉 | 版面顺序、图片资源提取 |
+| 整页扫描 / 影印型 | 每页一张位图，无文本层 | 仅 `png`（首页）、`tiff`（全页） | 栅格化可用，这是扫描件目前唯一正确出路 | `txt` 会产出 0 字节并导致任务失败；无 OCR、无可搜索文本 |
+| 混合型（部分页扫描） | 合同附件、归档卷 | `txt` 只覆盖有文本层的页 | 结果静默不完整，无提示 | 缺逐页文本层检测与降级提示 |
+| 学术 / LaTeX 型 | 双栏、数学字体、矢量公式、脚注、参考文献 | `txt`、`png`、`tiff` | 阅读顺序常串栏，公式丢失或乱码 | 版面分析、阅读顺序、公式识别 |
+| 表格 / 财报型 | 跨页表、合并单元格、无线框表 | `txt`、`docx` | 表格被拍平成一串文本 | 表格结构识别 → `xlsx` 或 docx 表格 |
+| 矢量图形型 | CAD / Visio 打印、图表、曲线 | `png`、`tiff` | 视觉可用但 1.6 倍固定缩放，细节丢失 | 矢量导出 SVG / DXF、按图幅自适应 DPI |
+| 表单型 AcroForm / XFA | 可填写域、下拉、签名域 | 无专门处理 | `get_text` 常不含域值；栅格化可见但不可填 | 表单域读取、填写、展平 |
+| 加密 / 权限型 | 打开密码、禁止复制 | 无 | 未调用 `authenticate()`，会报错或返回空 | 密码参数、权限检测与明确报错 |
+| 批注 / 图层 / 签章型 | 高亮、图章、水印、OCG 图层 | 无专门处理 | 栅格化会带上可见内容；`txt` 不含批注 | 批注导出、图层开关、印章检测 |
+| 无 ToUnicode CMap 的嵌入字体 | 老排版系统、部分中文 PDF | `txt` | 抽取结果乱码或空 | 字体映射表 + OCR 兜底 |
+| 标签化 PDF/UA、Portfolio、带附件 | 阅读顺序标签、内嵌文件 | 无 | 未读标签树，顺序靠坐标猜测 | 标签树解析、附件提取 |
+| 超大图幅 / 数百页工程图 | A0 图纸、扫描档案 | `tiff`（全页内存） | 容易 OOM | 流式分页、页数与 DPI 限制 |
+
+## 5. 特殊内容与公式专项
+
+| 元素 | 在 PDF 中的形态 | 当前行为 | 后续方案 |
+|---|---|---|---|
+| 数学公式 | ① Unicode / Type3 数学字体字符；② LaTeX 生成的矢量 glyph 或路径；③ 截图位图 | ① `get_text` 得到近似符号（`∑`、`∫`），但上下标、分式、根号等二维结构全部丢失；②③ 完全取不到；`pdf2docx` 对①也只能保留字符，不保证结构 | 见 5.3 三步路线 |
+| 表格 | 线框表 / 无线框表 / 跨页表 / 合并单元格 | 拍平成文本字符串 | camelot / pdfplumber + 版面模型 → DataFrame → 写回 `xlsx` 或 docx 原生表格；跨页表合并 |
+| 多栏阅读顺序 | 双栏、三栏、脚注、侧栏 | `get_text("text")` 按内部绘制顺序输出，常左右串栏 | `get_text("blocks", sort=True)` + 版面区域检测（LayoutParser / 文档版面 YOLO） |
+| 内嵌图片 | XObject 图像 | 不单独导出，只在栅格化结果里可见 | `page.get_images` + `extract_image` → 图片资源包 / ZIP |
+| 扫描文字 | 位图 | 不可搜索、不可编辑 | OCR → 隐藏文本层 / 可搜索 PDF / DOCX |
+| 字体与编码 | CID 字体、缺 ToUnicode | 乱码 | 字体映射表 + OCR 兜底 |
+| 矢量图形 / 图表 | 路径、曲线 | 栅格化 | 提取 SVG、图表数据结构化 |
+| 页眉页脚 / 页码 | 文本 | 混入正文 | 版面区域分类后剔除或单独标记 |
+| 超链接 / 书签 / 目录 | 注解、Outline | 不导出 | `page.get_links()` / `get_toc()` → 保留到 docx / Markdown |
+| 批注 / 高亮 / 签章 | 注解与图层 | 不导出（栅格化可见） | 批注导出为结构化注释、印章检测 |
+| 水印 / 底纹 | 文本或图像 | 混入正文 | 检测并可选剔除 |
+| 代码块 / 列表 | 文本 | 缩进可能保留但不结构化 | 结构化 Markdown 输出（P3） |
+
+### 5.1 公式为什么难
+
+PDF 里的公式本质是「画出来的二维结构」，不是文本。当前 `get_text("text")` 拿到的是字符流，即使字符正确，`a²+b²` 与分式 `a / b` 也无法区分；而 LaTeX 生成的 PDF 常把公式拆成大量精确定位的 glyph 甚至路径，字符流里根本没有可用内容。三类形态的当前结果分别是：
+
+| 形态 | 典型来源 | `get_text` 结果 | `pdf2docx` 结果 |
+|---|---|---|---|
+| ① 数学字体字符 | Word 公式另存、部分旧版排版 | 近似符号，无二维结构 | 字符可能保留，结构错位 |
+| ② 矢量 glyph / 路径 | LaTeX、Typst 生成的学术论文 | 基本为空 | 常丢失或变乱码 |
+| ③ 位图 | 截图、扫描讲义 | 空 | 空白或图片 |
+
+### 5.2 当前行为小结
+
+- 公式不会以任何形式被识别为「公式」，也没有告警；
+- 转 `txt` 时公式内容直接消失或变成孤立符号；
+- 转 `docx` 时最多保留字符，不可作为可编辑公式使用；
+- 转 `png` / `tiff` 时公式视觉保留，但不可编辑、不可检索。
+
+### 5.3 三步演进路线
+
+1. **P0 先不静默丢失**：检测公式区域（数学字体名、符号密度、孤立小字号行、路径密集区），在结果中标注「疑似公式，需人工校对」，并把该区域以图片形式保底输出。
+2. **P1 / P2 识别为 LaTeX**：对公式区域裁图，走本地公式识别模型（Nougat / UniMERNet / pix2tex / DeepSeek-OCR 的 LaTeX 输出）得到 `LaTeX` 字符串；同时用版面分析恢复双栏阅读顺序。
+3. **P2 写回目标格式**：到 Word 用 **OMML**（Word 原生公式 XML，通过 `latex2mathml` 或自定义 LaTeX → OMML 映射），保证可编辑而非贴图片；到 Markdown 输出 `$...$` / `$$...$$`；同时保留原公式图片作为校对参照。
+
+### 5.4 为什么 `pdf2docx` 不能作为公式方案
+
+`pdf2docx` 属于「版面重建」路线：依据坐标把文本块、表格、图片摆回 Word 页面，它不理解数学语义，也拿不到形态 ②③ 的内容。因此它只能作为普通版面的兜底，不能作为公式场景的方案。
+
+### 5.5 验收方式
+
+建立公式样本集（行内公式、独立公式、多行对齐、矩阵、分式嵌套、化学式和双栏论文各若干），用 LaTeX 结构编辑距离 / CDM 指标做回归，而不是只看「输出文件能否打开」。表格与多栏同样建样本集，指标为单元格还原率与阅读顺序正确率。
+
+## 6. 已确认的工程缺陷
+
+| 问题 | 触发场景 | 当前表现 | 优先级 |
+|---|---|---|---|
+| 扫描件 `pdf → txt` 写出 0 字节 | 无文本层 PDF | `LocalFileStorage.publish_result` 判 `st_size == 0` 抛 `StorageError("转换器未生成有效结果文件")`，任务失败但原因误导，用户不知道需要 OCR | P0 |
+| PDF → TIFF 全页图常驻内存 | 大页数 / 大图幅 | 可能 OOM | P0 |
+| PDF → PNG 仅首页 | 多页 PDF | 用户无感知地只拿到第一页 | P0 |
+| 能力矩阵只按 `find_spec` 探测模块 | 加密 PDF、扫描 PDF、超页数 | 不检测文件本身特征，`available` 显示可用但实际失败 | P1 |
+| 任务仓储是内存实现 | 服务重启 | 任务与进度全部丢失；`storage/blobs` 无清理机制 | P0 |
+| 只按扩展名识别格式 | 改后缀的文件 | 走错转换器，报错信息不直观 | P1 |
+| 单文件 100 MB 上限、LibreOffice 180s 超时、无并发限流 | 批量大文件 | 无队列背压，可能相互拖慢 | P1 |
+| `xlsx` 只读 active sheet 且 `data_only=True` | 多表 / 含公式工作簿 | 丢表、公式单元格为空 | P1 |
+| Markdown 当纯文本 | `md → docx` | 标题、列表、代码块全变普通段落 | P2 |
+| 无质量评测回归 | 任何转换器升级 | 无法量化「保真度是否退步」 | P2 |
+
+## 7. 演进路线
+
+### 7.1 阶段明细
+
+| 阶段 | 目标 | 具体功能 | 技术方案 | DDD 落点 | 验收标准 |
+|---|---|---|---|---|---|
+| **P0 健壮性与基础操作** | 让现有链路可信 | PDF 合并 / 拆分 / 压缩 / 加解密 / 旋转；多图 → 单 PDF；PDF → 多图 ZIP；逐页文本层检测与「需要 OCR」明确提示；流式分页渲染；魔数校验；任务持久化与结果清理；页数与 DPI 限制 | `pypdf` / `qpdf`、PyMuPDF `insert_pdf`、Pillow 多页、`python-magic`、SQLite 或 JSON 文件仓储 | 新增 `DocumentOperation` 值对象与 `DocumentOperator` 端口、`FileValidator` 领域服务；仓储实现替换不影响用例层；组合根装配；前端从 `/api/capabilities` 自动看到新项 | 扫描件不再报「未生成有效结果文件」；100 页 PDF → TIFF 内存可控；重启后任务仍在 |
+| **P1 OCR 与扫描件** | 覆盖图片型 PDF | 扫描 PDF / 图片 → 可搜索 PDF（隐藏文本层）、→ DOCX / TXT / Markdown；中英文 OCR；版面块检测与阅读顺序 | RapidOCR / PaddleOCR（本地离线，符合隐私定位）、PyMuPDF 插入文本层、`sort=True` | 新端口 `OcrEngine`、`LayoutAnalyzer`；`ConversionPolicy` 按文件特征自动选路（文本层不足则降级到 OCR）；`AnalysisResult` 值对象承载「是否有文本层、是否加密、页数」 | 扫描合同可全文检索、文字可复制编辑；混合型 PDF 不再静默丢页 |
+| **P2 结构与保真** | 解决公式、表格、多栏 | 表格 → `xlsx` / docx 原生表格、跨页合并；公式 → LaTeX → OMML；多栏阅读顺序；内嵌图片导出；超链接、目录保留；页眉页脚、水印可选剔除 | camelot / pdfplumber、Nougat / UniMERNet / pix2tex、LayoutParser / 版面 YOLO、OMML XML 生成 | 新增 `StructuredDocument`、`Table`、`Formula` 领域对象与 `RichDocumentWriter` 端口；`pdf → docx` 从「尽力还原」升级为分级质量 | 公式样本集结构相似度、表格单元格还原率、双栏顺序正确率可量化 |
+| **P3 AI 文档解析** | 面向 RAG / 知识库 | PDF / Office / 图片 → 结构化 `Markdown` / `JSON`（标题层级、表格、代码块、图片占位）；批量喂向量库 | MarkItDown / DeepSeek-OCR / VLM，本地模型优先 | `DocumentParser` 端口 + `ParsedDocument`；以新 target 格式注册，能力矩阵自动可见 | 结构保留率评测；输出可直接入库 |
+| **P4 格式横向扩展** | 补齐文档类长尾 | OFD 电子发票 / 公文、CAJ、EPUB / MOBI、PPTX 保真互转、HTML → PDF（WeasyPrint）、Markdown 结构化渲染、PDF/A 归档 | 各格式开源库 + LibreOffice filter 参数化 | 全部按「一个适配器 + `factory.py` 一行注册」接入，领域 / 应用 / 接口 / 前端零改动 | 能力矩阵条目与测试覆盖同步增长 |
+
+### 7.2 横切工程
+
+- 建立覆盖第 4 节所有 PDF 类型的**评测样本集**（每种类型 3–5 个文件 + 期望输出），每次改动跑还原率回归；
+- 进度细化到页、并发队列与限流；
+- 结果预览与人工校对界面；
+- 能力矩阵从「模块级」细化到「文件特征级」：把「是否有文本层、是否加密、页数、是否含公式区域」纳入 `Capability` 之外的文件分析结论，作为选路依据。
+
+### 7.3 边界
+
+按项目既定范围「主要覆盖文档类」，音视频、3D 模型、CAD / DICOM / GIS 等专业格式不纳入本路线。
+
+## 8. 当前使用速查
+
+| 场景 | 建议做法 |
+|---|---|
+| 单栏文本型 PDF | 转 `txt` 最稳；要可编辑先安装可选依赖再转 `docx`，复杂排版需人工校对 |
+| 扫描件 / 影印 PDF | 目前只能转 `tiff`（全页）或 `png`（首页）；不要转 `txt`，会失败 |
+| 公式 / 复杂表格密集的学术论文 | 暂不建议转 `docx`，保留原 PDF 或导出图片，等 P2 |
+| 多 sheet Excel | 只会处理第一个 sheet，先另存为单表 |
+| Office → PDF | 先安装 LibreOffice 或设置 `LIBREOFFICE_PATH`，当前 10 条链路全在等它 |
+
+## 9. 附录
+
+### 9.1 实测命令
+
+```bash
+python -c "from convert_tool.infrastructure.converters.factory import build_converter_registry; r=build_converter_registry(); c=r.capabilities(); print('TOTAL=',len(c),'AVAILABLE=',sum(x.available for x in c)); [print('OFF:',x.key.source,'->',x.key.target,'|',x.reason) for x in c if not x.available]"
+```
+
+运行时也可直接访问 `GET /api/capabilities`，返回的每条能力含 `source`、`target`、`label`、`quality`、`available`、`reason`。
+
+### 9.2 能力可用性判定逻辑
+
+`factory.py` 用 `importlib.util.find_spec` 探测模块是否可导入，LibreOffice 用 `shutil.which` 加常见安装路径探测。第三方库在各适配器 `convert()` 内延迟导入，因此缺依赖时服务仍可启动，只是把对应能力标为 `available=false` 并给出安装提示。该判定**只针对环境，不针对文件本身**，这正是第 6 节所列缺陷之一。
+
+### 9.3 扩展点对照
+
+| 新增内容 | 需要改动的位置 | 不需要改动的位置 |
+|---|---|---|
+| 一种新格式转换 | 新增 `Converter` 适配器 + `factory.py` 一行 `register(...)` | 领域层、应用层、接口层、前端 |
+| 一种新分析能力（OCR / 版面 / 公式） | 新增领域端口 + 值对象 + 基础设施实现 + 组合根装配 | 用例编排逻辑可保持不变（通过 `ConversionPolicy` 选路） |
+| 一种新操作（合并 / 拆分） | 新增 `DocumentOperation` + `DocumentOperator` 端口与用例 | 现有转换适配器 |
+
+### 9.4 术语
+
+- **文本层**：PDF 中可选中、可复制的字符对象；扫描件通常没有。
+- **ToUnicode CMap**：PDF 内部字符码到 Unicode 的映射表，缺失时文本抽取会乱码。
+- **OMML**：Office Math Markup Language，Word 原生可编辑公式的 XML 表示。
+- **AcroForm / XFA**：PDF 的两种交互式表单技术。
+- **保真度三档**：`LOSSLESS`（字符无损）、`HIGH`（视觉或文本高保真）、`BEST_EFFORT`（尽力还原，需人工校对）。
