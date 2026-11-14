@@ -84,11 +84,16 @@ def build_converter_registry(libreoffice_path: str | None = None) -> ConverterRe
         "PDF → Word（尽力还原排版，复杂表格/公式可能失真）",
         pdf2docx_ready, _missing("pdf2docx", "pdf2docx"),
     )
+    libreoffice_reason = (
+        "配置的 LIBREOFFICE_PATH 无效（文件不存在），请检查路径"
+        if libreoffice.configured_invalid
+        else "未检测到 LibreOffice，请安装后启动，或通过环境变量 LIBREOFFICE_PATH 指定 soffice 路径"
+    )
     register(
         ("doc", "docx", "odt", "rtf", "xls", "xlsx", "ppt", "pptx", "txt", "html"), "pdf",
         LibreOfficeConverter(libreoffice), Quality.HIGH, "Office / 文本 → PDF（LibreOffice）",
         libreoffice.available,
-        "未检测到 LibreOffice，请安装后启动，或通过环境变量 LIBREOFFICE_PATH 指定 soffice 路径",
+        libreoffice_reason,
     )
     register(
         ("docx",), "txt", DocxToTextConverter(), Quality.HIGH, "Word → 纯文本",

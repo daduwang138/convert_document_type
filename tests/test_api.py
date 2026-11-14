@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import io
+import zipfile
 
 import pytest
 from fastapi import BackgroundTasks, UploadFile
@@ -91,4 +92,11 @@ def test_batch_conversion_end_to_end(container):
     assert result.path.read_bytes()[:2] == b"PK"
 
     archive = download_archive(ArchiveRequest(task_ids=response.task_ids), container)
-    assert archive.body[:2] == b"PK"
+    assert archive.media_type == "application/zip"
+    assert "attachment" in archive.headers["content-disposition"]
+
+    stream, filename = container.build_archive.execute(response.task_ids)
+    with zipfile.ZipFile(stream) as archive_file:
+        assert archive_file.namelist() == ["note.docx", "memo.docx"]
+    stream.close()
+    assert filename.endswith(".zip")

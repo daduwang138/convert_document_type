@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import uuid
@@ -16,9 +17,14 @@ _WINDOWS_CANDIDATES = (
 
 class LibreOfficeRunner:
     def __init__(self, configured_path: str | None = None) -> None:
-        if configured_path and Path(configured_path).exists():
-            self.executable: str | None = configured_path
-        else:
+        self.executable: str | None = None
+        self.configured_invalid = False
+        if configured_path:
+            if Path(configured_path).is_file():
+                self.executable = configured_path
+            else:
+                self.configured_invalid = True
+        if self.executable is None:
             self.executable = self._discover()
 
     @property
@@ -32,11 +38,12 @@ class LibreOfficeRunner:
             return found
         for candidate in (
             *_WINDOWS_CANDIDATES,
+            os.path.expandvars(r"%LOCALAPPDATA%\Programs\LibreOffice\program\soffice.exe"),
             "/usr/bin/soffice",
             "/usr/local/bin/soffice",
             "/Applications/LibreOffice.app/Contents/MacOS/soffice",
         ):
-            if Path(candidate).exists():
+            if Path(candidate).is_file():
                 return candidate
         return None
 

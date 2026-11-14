@@ -36,6 +36,7 @@ class Container:
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
         storage = LocalFileStorage(settings.storage_dir)
+        storage.purge_stale(settings.result_ttl_hours * 3600)
         tasks = InMemoryTaskRepository()
         registry = build_converter_registry(settings.libreoffice_path)
         runner = LocalConversionRunner(storage, registry)

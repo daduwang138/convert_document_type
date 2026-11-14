@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import shutil
+import time
 import uuid
 from dataclasses import replace
 from pathlib import Path
@@ -55,3 +56,17 @@ class LocalFileStorage:
             return self.path_of(document).read_bytes()
         except OSError as error:
             raise StorageError(f"读取文件失败: {error}") from error
+
+    def purge_stale(self, max_age_seconds: float) -> int:
+        cutoff = time.time() - max_age_seconds
+        removed = 0
+        for path in self._blobs.glob("*"):
+            if not path.is_file():
+                continue
+            try:
+                if path.stat().st_mtime < cutoff:
+                    path.unlink()
+                    removed += 1
+            except OSError:
+                continue
+        return removed

@@ -158,9 +158,10 @@ def test_archive_contains_only_completed_results(clock):
         )
     )
 
-    content, filename = BuildResultArchiveUseCase(tasks, storage).execute(["task-1", "task-2"])
+    stream, filename = BuildResultArchiveUseCase(tasks, storage).execute(["task-1", "task-2"])
 
     assert filename.endswith(".zip")
-    with zipfile.ZipFile(io.BytesIO(content)) as archive:
+    with zipfile.ZipFile(stream) as archive:
         assert archive.namelist() == ["a.docx"]
         assert archive.read("a.docx") == b"converted"
+    stream.close()

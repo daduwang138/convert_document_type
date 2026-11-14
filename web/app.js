@@ -13,6 +13,8 @@ const STATUS = {
 
 const state = {
   capabilities: [],
+  capabilitiesLoaded: false,
+  capabilitiesError: null,
   files: [],
   tasks: new Map(),
   timer: null,
@@ -27,6 +29,8 @@ const convertBtn = $('convert-btn');
 const taskList = $('task-list');
 const downloadAll = $('download-all');
 const hint = $('hint');
+
+const isTerminal = (task) => task.status === 'completed' || task.status === 'failed';
 
 function formatOf(name) {
   const ext = name.split('.').pop().toLowerCase();
@@ -52,10 +56,14 @@ function setHint(message, isError = false) {
   hint.className = isError ? 'hint error' : 'hint';
 }
 
+function fileKey(file) {
+  return `${file.name}:${file.size}:${file.lastModified}:${file.type}`;
+}
+
 function addFiles(incoming) {
-  const known = new Set(state.files.map((file) => `${file.name}:${file.size}`));
+  const known = new Set(state.files.map(fileKey));
   for (const file of incoming) {
-    const key = `${file.name}:${file.size}`;
+    const key = fileKey(file);
     if (!known.has(key)) {
       state.files.push(file);
       known.add(key);
@@ -112,8 +120,17 @@ function targetsFor(files) {
 }
 
 function renderTargets() {
-  const targets = targetsFor(state.files);
   targetSelect.innerHTML = '';
+
+  if (!state.capabilitiesLoaded) {
+    targetSelect.appendChild(new Option('能力列表尚未加载', ''));
+    targetSelect.disabled = true;
+    convertBtn.disabled = true;
+    setHint(state.capabilitiesError || '正在加载转换能力…', Boolean(state.capabilitiesError));
+    return;
+  }
+
+  const targets = targetsFor(state.files);
 
   if (!state.files.length) {
     targetSelect.appendChild(new Option('请先添加文件', ''));
@@ -241,13 +258,17 @@ function renderTasks() {
 }
 
 function clearPolling() {
-  if (state.timer) clearInterval(state.timer);
+  if (state.timer) clearTimeout(state.timer);
   state.timer = null;
 }
 
 function stopPolling() {
   clearPolling();
-  convertBtn.disabled = false;
+  const selected = targetSelect.value;
+  renderTargets();
+  if ([...targetSelect.options].some((option) => option.value === selected && !option.disabled)) {
+    targetSelect.value = selected;
+  }
 }
 
 async function poll() {
@@ -255,13 +276,30 @@ async function poll() {
   if (!ids.length) return stopPolling();
   try {
     const response = await fetch(`/api/tasks?ids=${encodeURIComponent(ids.join(','))}`);
-    if (!response.ok) return;
+    if (!response.ok) throw new Error(`查询失败 (${response.status})`);
     const tasks = await response.json();
+
+    const missing = ids.filter((id) => !tasks.some((task) => task.id === id));
+    missing.forEach((id) => {
+      const previous = state.tasks.get(id) || {};
+      state.tasks.set(id, {
+        ...previous,
+        status: 'failed',
+        error: '任务已失效，请重新提交',
+      });
+    });
     tasks.forEach((task) => state.tasks.set(task.id, task));
     renderTasks();
-    if (tasks.every((task) => task.status === 'completed' || task.status === 'failed')) stopPolling();
+
+    const all = [...state.tasks.values()];
+    if (all.length === ids.length && all.every(isTerminal)) {
+      stopPolling();
+    } else {
+      state.timer = setTimeout(poll, 800);
+    }
   } catch (error) {
     toast(`获取进度失败：${error.message}`, true);
+    state.timer = setTimeout(poll, 1600);
   }
 }
 
@@ -269,8 +307,9 @@ async function startConversion() {
   const target = targetSelect.value;
   if (!target || !state.files.length) return;
 
+  const snapshot = [...state.files];
   const form = new FormData();
-  state.files.forEach((file) => form.append('files', file));
+  snapshot.forEach((file) => form.append('files', file));
   form.append('target_format', target);
 
   convertBtn.disabled = true;
@@ -281,10 +320,11 @@ async function startConversion() {
     if (!response.ok) throw new Error(payload.detail || '提交失败');
 
     payload.task_ids.forEach((id, index) => {
+      const file = snapshot[index];
       state.tasks.set(id, {
         id,
-        source_name: state.files[index].name,
-        source_format: formatOf(state.files[index].name),
+        source_name: file ? file.name : '未命名文件',
+        source_format: file ? formatOf(file.name) : '',
         target_format: target,
         status: 'pending',
         progress: 0,
@@ -293,10 +333,9 @@ async function startConversion() {
     setHint(`已提交 ${payload.task_ids.length} 个任务`);
     renderTasks();
     clearPolling();
-    state.timer = setInterval(poll, 800);
     poll();
   } catch (error) {
-    convertBtn.disabled = false;
+    renderTargets();
     setHint(error.message, true);
     toast(error.message, true);
   }
@@ -318,8 +357,10 @@ async function downloadArchive() {
     const link = document.createElement('a');
     link.href = url;
     link.download = 'converted_files.zip';
+    document.body.appendChild(link);
     link.click();
-    URL.revokeObjectURL(url);
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
   } catch (error) {
     toast(error.message, true);
   }
@@ -330,11 +371,16 @@ async function loadCapabilities() {
     const response = await fetch('/api/capabilities');
     if (!response.ok) throw new Error('能力列表加载失败');
     state.capabilities = await response.json();
+    state.capabilitiesLoaded = true;
+    state.capabilitiesError = null;
     renderMatrix();
     renderTargets();
   } catch (error) {
-    setHint(error.message, true);
-    toast(error.message, true);
+    state.capabilitiesLoaded = false;
+    state.capabilitiesError = `${error.message}，请刷新页面重试`;
+    setHint(state.capabilitiesError, true);
+    toast(state.capabilitiesError, true);
+    renderTargets();
   }
 }
 
@@ -353,8 +399,8 @@ dropzone.addEventListener('drop', (e) => addFiles([...e.dataTransfer.files]));
 convertBtn.addEventListener('click', startConversion);
 downloadAll.addEventListener('click', downloadArchive);
 targetSelect.addEventListener('change', () => {
-  const selected = targetSelect.selectedOptions[0];
-  setHint(selected && selected.disabled ? '该转换需要的依赖未就绪' : '');
+  const selected = state.capabilities.find((item) => item.target === targetSelect.value);
+  setHint(selected ? selected.label : '');
 });
 
 loadCapabilities();

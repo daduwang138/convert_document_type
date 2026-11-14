@@ -3,7 +3,7 @@ from __future__ import annotations
 from urllib.parse import quote
 
 from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, Query, UploadFile
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse, StreamingResponse
 
 from convert_tool.application.dto import SourceContent
 from convert_tool.domain.value_objects import FileFormat
@@ -19,6 +19,17 @@ def _stream_size(stream) -> int:
     size = stream.tell()
     stream.seek(0)
     return size
+
+
+def _stream_chunks(stream):
+    try:
+        while True:
+            chunk = stream.read(64 * 1024)
+            if not chunk:
+                break
+            yield chunk
+    finally:
+        stream.close()
 
 
 def _attachment(filename: str) -> str:
@@ -45,13 +56,21 @@ def create_conversions(
 
     target = FileFormat(target_format)
     limit = container.settings.max_upload_mb * 1024 * 1024
+    batch_limit = container.settings.max_batch_mb * 1024 * 1024
     sources = []
+    total = 0
     for upload in files:
         size = _stream_size(upload.file)
         if size > limit:
             raise HTTPException(
                 status_code=413,
                 detail=f"文件 {upload.filename} 超过 {container.settings.max_upload_mb} MB 限制",
+            )
+        total += size
+        if total > batch_limit:
+            raise HTTPException(
+                status_code=413,
+                detail=f"本次上传总量超过 {container.settings.max_batch_mb} MB 限制",
             )
         sources.append(
             SourceContent(name=upload.filename or "unnamed", stream=upload.file, size=size)
@@ -76,9 +95,9 @@ def download_result(task_id: str, container: ContainerDep):
 
 @router.post("/tasks/archive")
 def download_archive(payload: ArchiveRequest, container: ContainerDep):
-    content, filename = container.build_archive.execute(payload.task_ids)
-    return Response(
-        content=content,
+    stream, filename = container.build_archive.execute(payload.task_ids)
+    return StreamingResponse(
+        _stream_chunks(stream),
         media_type="application/zip",
         headers={"Content-Disposition": _attachment(filename)},
     )

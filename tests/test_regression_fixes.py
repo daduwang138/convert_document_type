@@ -216,9 +216,10 @@ def test_archive_names_are_unique():
         storage.blobs[file_id] = f"payload{index}".encode()
         tasks.add(completed_task(f"t{index}", name, file_id))
 
-    content, _ = BuildResultArchiveUseCase(tasks, storage).execute(["t1", "t2", "t3"])
-    with zipfile.ZipFile(io.BytesIO(content)) as archive:
+    stream, _ = BuildResultArchiveUseCase(tasks, storage).execute(["t1", "t2", "t3"])
+    with zipfile.ZipFile(stream) as archive:
         entries = archive.namelist()
+    stream.close()
     assert len(entries) == 3
     assert len(set(entries)) == 3
 
