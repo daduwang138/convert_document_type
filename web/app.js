@@ -4,6 +4,11 @@ const QUALITY = {
   high: '高保真',
   best_effort: '尽力还原',
 };
+const KIND_LABEL = {
+  conversion: '格式转换',
+  operation: '文档操作',
+  ocr: 'OCR',
+};
 const STATUS = {
   pending: '等待中',
   running: '转换中',
@@ -12,9 +17,11 @@ const STATUS = {
 };
 
 const state = {
+  transformations: [],
   capabilities: [],
   capabilitiesLoaded: false,
   capabilitiesError: null,
+  ocrCapability: null,
   operations: [],
   operationFiles: [],
   files: [],
@@ -191,11 +198,12 @@ function renderTargets() {
 function renderMatrix() {
   const body = $('matrix-body');
   body.innerHTML = '';
-  for (const item of state.capabilities) {
+  for (const item of state.transformations) {
     const row = document.createElement('tr');
     const cells = [
-      item.source,
-      item.target,
+      KIND_LABEL[item.kind] || item.kind,
+      item.source || '—',
+      item.target || '—',
       item.label,
       QUALITY[item.quality] || item.quality,
       item.available ? '可用' : item.reason,
@@ -203,7 +211,7 @@ function renderMatrix() {
     cells.forEach((value, index) => {
       const cell = document.createElement('td');
       cell.textContent = value;
-      if (index === 4) cell.className = item.available ? 'state-ok' : 'state-off';
+      if (index === 5) cell.className = item.available ? 'state-ok' : 'state-off';
       row.appendChild(cell);
     });
     body.appendChild(row);
@@ -385,21 +393,76 @@ async function downloadArchive() {
   }
 }
 
+function splitCapabilityView(items) {
+  return {
+    capabilities: items
+      .filter((item) => item.kind === 'conversion')
+      .map((item) => ({
+        source: item.source,
+        target: item.target,
+        label: item.label,
+        quality: item.quality,
+        available: item.available,
+        reason: item.reason,
+      })),
+    operations: items
+      .filter((item) => item.kind === 'operation')
+      .map((item) => ({
+        operation: item.identifier,
+        label: item.label,
+        result_name: item.result_name || `${item.identifier}.${item.target}`,
+        result_format: item.target,
+        min_files: item.min_files,
+        max_files: item.max_files,
+        available: item.available,
+        reason: item.reason,
+      })),
+    ocr: items.find((item) => item.kind === 'ocr') || null,
+  };
+}
+
+function renderOcrStatus() {
+  const item = state.ocrCapability;
+  if (!item) {
+    ocrStatusNode.textContent = 'OCR 能力信息不可用，请刷新页面重试';
+    ocrStatusNode.className = 'hint error';
+    return;
+  }
+  ocrStatusNode.textContent = item.available
+    ? `OCR 能力：${item.label}（可用）`
+    : `OCR 暂不可用：${item.reason || '缺少运行时'}`;
+  ocrStatusNode.className = item.available ? 'hint' : 'hint error';
+}
+
+function renderCapabilityViews() {
+  renderMatrix();
+  renderTargets();
+  renderOperations();
+  renderOcrStatus();
+}
+
 async function loadCapabilities() {
   try {
-    const response = await fetch('/api/capabilities');
+    const response = await fetch('/api/transformations');
     if (!response.ok) throw new Error('能力列表加载失败');
-    state.capabilities = await response.json();
+    state.transformations = await response.json();
+    const view = splitCapabilityView(state.transformations);
+    state.capabilities = view.capabilities;
+    state.operations = view.operations;
+    state.ocrCapability = view.ocr;
     state.capabilitiesLoaded = true;
     state.capabilitiesError = null;
-    renderMatrix();
-    renderTargets();
+    renderCapabilityViews();
   } catch (error) {
+    state.transformations = [];
+    state.capabilities = [];
+    state.operations = [];
+    state.ocrCapability = null;
     state.capabilitiesLoaded = false;
     state.capabilitiesError = `${error.message}，请刷新页面重试`;
     setHint(state.capabilitiesError, true);
     toast(state.capabilitiesError, true);
-    renderTargets();
+    renderCapabilityViews();
   }
 }
 
@@ -477,18 +540,6 @@ function setOperationFiles(incoming) {
   updateOperationHint();
 }
 
-async function loadOperations() {
-  try {
-    const response = await fetch('/api/operations');
-    if (!response.ok) throw new Error('操作列表加载失败');
-    state.operations = await response.json();
-  } catch (error) {
-    state.operations = [];
-    toast(error.message, true);
-  }
-  renderOperations();
-}
-
 async function runOperation() {
   const operation = operationSelect.value;
   if (!operation || !state.operationFiles.length) return;
@@ -531,21 +582,4 @@ operationInput.addEventListener('change', () => {
 operationSelect.addEventListener('change', updateOperationHint);
 operationRun.addEventListener('click', runOperation);
 
-async function loadOcrStatus() {
-  try {
-    const response = await fetch('/api/ocr/status');
-    if (!response.ok) throw new Error('OCR 状态加载失败');
-    const status = await response.json();
-    ocrStatusNode.textContent = status.available
-      ? `OCR 引擎：${status.engine}（可用）`
-      : `OCR 暂不可用：${status.reason}`;
-    ocrStatusNode.className = status.available ? 'hint' : 'hint error';
-  } catch (error) {
-    ocrStatusNode.textContent = error.message;
-    ocrStatusNode.className = 'hint error';
-  }
-}
-
 loadCapabilities();
-loadOperations();
-loadOcrStatus();

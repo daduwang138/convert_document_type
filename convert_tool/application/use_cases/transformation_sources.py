@@ -20,6 +20,7 @@ class TransformationSnapshot:
     reason: str
     min_files: int
     max_files: int | None = None
+    result_name: str | None = None
 
 
 class TransformationSource(Protocol):
@@ -76,6 +77,7 @@ class OperationTransformationSource:
                 reason=operation.reason,
                 min_files=operation.min_files,
                 max_files=operation.max_files,
+                result_name=operation.result_name,
             )
             for operation in self._use_case.execute()
         )

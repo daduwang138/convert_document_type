@@ -396,4 +396,18 @@ P1 剩余：接入真实 OCR 运行时（切换 Python 版本或安装 Tesseract
 
 契约测试：坐标系恒等/缩放、引擎声明 `IMAGE_PIXEL`、工厂注入倍率、写入器按声明缩放与不缩放、解析器保留原始像素坐标；聚合用例空来源、自定义来源可插拔、状态来源反映运行时可用性、聚合模块无硬编码元数据、组合根注册三个来源。
 
-**仍未处理**：前端消费 `/api/transformations`、错误模型与可观测性、环境侧真实 OCR 运行时、P2 模型部分（公式/表格识别）与 P3/P4。
+**仍未处理**（当时）：前端消费 `/api/transformations`、错误模型与可观测性、环境侧真实 OCR 运行时、P2 模型部分（公式/表格识别）与 P3/P4。
+
+### 10.15 统一能力视图接入前端
+
+| 项 | 状态 |
+|---|---|
+| 评审问题「统一视图建有但没被用起来」 | 前端原本分别请求 `/api/capabilities`、`/api/operations`、`/api/ocr/status` 并另维护一套映射；现改为**单一** `GET /api/transformations`，`splitCapabilityView()` 派生 `capabilities` / `operations` / `ocrCapability` 三类状态 |
+| 能力矩阵 | 从只渲染格式转换扩展为按 `kind` 分组显示全部三类；`index.html` 表头增加「类别」列，操作类源格式空值显示 `—`，不可用原因直接展示 |
+| OCR 状态 | 由统一视图的 `kind=ocr` 条目提供，不再单独请求状态接口；加载失败时目标格式、操作区、矩阵与 OCR 状态四个区域同步降级 |
+| 契约补全 | `TransformationSnapshot` / `TransformationResponse` 增加可选 `result_name`，由 `OperationTransformationSource` 填入 `operation.result_name`；前端下载文件名不再依赖自建映射 |
+| 旧接口 | `/api/capabilities`、`/api/operations`、`/api/ocr/status` 全部保留，外部调用方不受影响；README 中「扩展新转换时前端从 `/api/capabilities` 读取」的过时描述已订正 |
+
+验证：新增 `tests/fixtures/capability_view_harness.js`（Node DOM 沙箱），在 stub DOM + stub fetch 下执行真实 `web/app.js`，断言只发起 1 次请求、三类派生正确、`result_name` 传递正确、矩阵三行含类别列、OCR 状态同源；另有静态接线断言、后端契约测试与旧接口可用性测试。前端仍未启用真实浏览器级自动化，沙箱只覆盖能力加载与渲染路径。
+
+**仍未处理**：错误模型与可观测性（结构化错误码、关联 ID 日志、并发/多进程测试策略）、环境侧真实 OCR 运行时、P2 模型部分（公式/表格识别）与 P3/P4。

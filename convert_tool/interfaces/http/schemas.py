@@ -86,6 +86,7 @@ class TransformationResponse(BaseModel):
     reason: str
     min_files: int
     max_files: int | None = None
+    result_name: str | None = None
 
     @classmethod
     def from_snapshot(cls, snapshot: TransformationSnapshot) -> TransformationResponse:

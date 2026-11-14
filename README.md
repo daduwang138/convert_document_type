@@ -88,7 +88,7 @@ OCR 流水线支持 `CONVERT_OCR_MIN_CONFIDENCE` 与 `CONVERT_OCR_LANGUAGES`。�
 
 任务支持阶段计划、阶段进度、多产物与取消令牌：`/api/tasks` 返回 `stages`、`current_stage`、`artifact_names`、`cancel_requested`，供 OCR / 版面分析 / AI 解析等多阶段流水线使用；现有单阶段转换仍保持原有 4 态与进度语义，阶段状态随 `tasks.json` 持久化。
 
-`GET /api/transformations` 把格式转换与文档操作合并为一张能力表（`kind` 区分 `conversion` / `operation`）；旧的 `/api/capabilities` 与 `/api/operations` 保持不变，便于渐进迁移。应用层通过 `ArchiveWriter` 以及 `FileStorage` 的 `exists` / `validate_result` / `release_result` 端口使用存储能力，不再直接操作文件系统。
+`GET /api/transformations` 是**唯一能力数据源**，把格式转换、文档操作与 OCR 合并为一张能力表（`kind` 区分 `conversion` / `operation` / `ocr`）。前端只请求这一个接口，`splitCapabilityView()` 从中派生目标格式下拉、操作区与 OCR 状态，能力矩阵按类别分组显示全部三类；加载失败时四个区域同步降级。旧接口 `/api/capabilities`、`/api/operations`、`/api/ocr/status` 仍保留供外部调用，但前端不再依赖它们。应用层通过 `ArchiveWriter` 以及 `UploadStore` / `ResultStore` / `BlobCleaner` 窄端口使用存储能力，不再直接操作文件系统。
 
 ## 端口与契约治理
 
@@ -102,21 +102,21 @@ OCR 结果带**显式坐标契约**：`OcrGeometry(render_zoom, space)` 声明 b
 
 1. 在 `infrastructure/converters/` 新增适配器，实现 `Converter.convert(context)`；
 2. 在 `factory.py` 里增加一行 `register(...)`，并按需标注 `quality` 与 `available`；
-3. 完成。**领域层、应用层、接口层和前端均无需修改**，前端会自动从 `/api/capabilities` 读到新能力。
+3. 完成。**领域层、应用层、接口层和前端均无需修改**，前端会自动从 `/api/transformations` 读到新能力；新增能力类型只需在组合根注册一个 `TransformationSource`。
 
 ## HTTP 接口
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| GET | `/api/capabilities` | 能力矩阵（含可用状态、保真度） |
+| GET | `/api/capabilities` | 格式转换能力（旧接口，前端不再依赖） |
 | POST | `/api/conversions` | 多文件上传 + `target_format`，返回 `task_ids`，后台执行 |
 | GET | `/api/tasks?ids=a,b` | 批量查询进度 |
 | GET | `/api/tasks/{id}/result` | 下载单个结果 |
 | POST | `/api/tasks/archive` | 打包下载已完成结果 |
 | GET | `/api/operations` | 可用文档操作及文件数要求 |
 | POST | `/api/operations` | 执行文档操作，直接返回结果文件 |
-| GET | `/api/transformations` | 格式转换、文档操作与 OCR 的统一能力表 |
-| GET | `/api/ocr/status` | OCR 引擎可用状态与原因 |
+| GET | `/api/transformations` | 三类能力的统一表，前端唯一数据源 |
+| GET | `/api/ocr/status` | OCR 引擎可用状态与原因（旧接口） |
 | POST | `/api/ocr/analyze` | 分析 PDF 文本层与版面块 |
 | POST | `/api/ocr` | 扫描件 → 可搜索 PDF 或 TXT（同步） |
 | POST | `/api/ocr/pipeline` | 阶段化 OCR 流水线，返回 `task_id` 供轮询 |
