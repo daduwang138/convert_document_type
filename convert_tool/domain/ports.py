@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import BinaryIO, Protocol, Sequence
+from typing import BinaryIO, Callable, Protocol, Sequence, TypeVar
+
+T = TypeVar("T")
 
 from .entities import ConversionTask
 from .value_objects import (
@@ -48,6 +50,10 @@ class FileStorage(Protocol):
 
     def exists(self, document: Document) -> bool: ...
 
+    def purge_stale(
+        self, max_age_seconds: float, protected_ids: set[str] | None = None
+    ) -> int: ...
+
 
 class ArchiveWriter(Protocol):
     def write(self, documents: Sequence[Document]) -> tuple[BinaryIO, str]: ...
@@ -86,6 +92,14 @@ class ExecutionGate(Protocol):
     def acquire(self) -> None: ...
 
     def release(self) -> None: ...
+
+
+class TaskExecutor(Protocol):
+    def run(self, work: Callable[[], T]) -> T: ...
+
+    def deferred(self, work: Callable[[], None]) -> Callable[[], None]: ...
+
+    def drain(self, timeout: float | None = None) -> bool: ...
 
 
 class DocumentAnalyzer(Protocol):

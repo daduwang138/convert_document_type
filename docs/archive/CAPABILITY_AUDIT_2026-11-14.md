@@ -346,3 +346,17 @@ P1 剩余：接入真实 OCR 运行时（切换 Python 版本或安装 Tesseract
 | 语言配置 | 新增 `CONVERT_OCR_LANGUAGES`（逗号分隔）与 `Settings.ocr_language_list`；`build_ocr_engine(languages)` 在显式配置时跳过 `--list-langs` 自动探测 |
 
 仍待：真实 OCR 运行时接入、逐页进度回调、人工校对界面、表格结构还原的量化评测样本集、公式 LaTeX 识别与 OMML 写回。
+
+### 10.11 第二轮架构评审后的阻塞级修复
+
+| 评审问题 | 修复 |
+|---|---|
+| 四种执行模型并存、并发闸只覆盖批次 | 新增 `TaskExecutor` 端口与 `GatedTaskExecutor`；5 条重活路径统一走 `executor.run`（同步）或 `executor.deferred`（后台），`RunBatchUseCase` 不再持有 gate |
+| 关闭竞态：先释放实例锁、后台线程仍在写 | `app.py` lifespan 在 `container.close()` 前 `drain(timeout=30)` 等待后台任务；`Container.close()` 兜底 drain(5s)，并按序 stop janitor → drain → release 锁 |
+| 恢复只改任务态，阶段/取消态停在中间态 | `ConversionTask.interrupt()` 统一把所有未完成阶段标为 FAILED、清空 `current_stage` 与 `cancel_requested`；恢复用例与流水线失败分支共用 |
+| 长事务持旧副本全量覆写，`update()` 丢失并发写 | `OcrPipelineUseCase` 引入 `commit()`，每次状态提交前重取最新任务对象再更新 |
+| 资源生命周期四套策略、TTL 只在启动时跑一次 | 流水线 `finally` 回收输入 blob；同步操作/同步 OCR 的 `FileResponse` 挂 `BackgroundTask` 在响应后 `release_result`；`purge_stale` 增加 `protected_ids` 跳过进行中任务的 blob；`StorageJanitor` 以守护线程每 3600 秒常驻清理，`close()` 时停止 |
+
+实证复核：恢复后 `task=failed` 且所有阶段 `failed`、`current_stage=None`、`cancel_requested=False`；4 类用例的 gate 事件均为 `acquire → release`；`drain` 能正确反映未完成/已完成的后台任务；同步结果在 `BackgroundTask` 执行后文件消失。
+
+**本轮未处理**（结构级，见待办）：`BlobRef` 替代 `Path`、窄端口拆分、单一能力注册中心、bbox 坐标契约显式化、错误模型与结构化日志、可观测性与并发/多进程测试策略，以及 P2 模型部分与 P3/P4。

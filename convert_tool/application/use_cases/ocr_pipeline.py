@@ -84,21 +84,28 @@ class OcrPipelineUseCase:
 
         source_path = self._storage.path_of(task.source)
         result_path = self._storage.allocate_result(task.id, task.target_format)
-        try:
-            task.start(self._clock())
-            self._tasks.update(task)
+        now = self._clock
 
-            task.begin_stage("detect", self._clock())
-            self._tasks.update(task)
+        def commit(action: Callable[[ConversionTask], None]) -> None:
+            current = self._tasks.get(task_id)
+            if current is None:
+                raise TaskNotFoundError(f"任务不存在: {task_id}")
+            action(current)
+            self._tasks.update(current)
+
+        try:
+            commit(lambda current: current.start(now()))
+            commit(lambda current: current.begin_stage("detect", now()))
             analysis = self._analyzer.analyze(source_path)
             if analysis.page_count == 0:
                 raise ConversionError("PDF 中没有可处理的页面")
-            task.complete_stage("detect", self._clock())
-            task.advance(25, self._clock())
-            self._tasks.update(task)
 
-            task.begin_stage("recognize", self._clock())
-            self._tasks.update(task)
+            def finish_detect(current: ConversionTask) -> None:
+                current.complete_stage("detect", now())
+                current.advance(25, now())
+
+            commit(finish_detect)
+            commit(lambda current: current.begin_stage("recognize", now()))
             pages = self._engine.recognize(source_path)
             low_confidence = sum(
                 1
@@ -112,20 +119,24 @@ class OcrPipelineUseCase:
                 if low_confidence
                 else ""
             )
-            task.complete_stage("recognize", self._clock(), review_note)
-            task.advance(70, self._clock())
-            self._tasks.update(task)
 
-            task.begin_stage("write", self._clock())
-            self._tasks.update(task)
+            def finish_recognize(current: ConversionTask) -> None:
+                current.complete_stage("recognize", now(), review_note)
+                current.advance(70, now())
+
+            commit(finish_recognize)
+            commit(lambda current: current.begin_stage("write", now()))
             self._writer.write(source_path, pages, result_path, task.target_format)
             result = self._storage.publish_result(
                 task.id, f"ocr_result.{task.target_format.value}", task.target_format
             )
-            task.add_artifact(result, self._clock())
-            task.complete_stage("write", self._clock())
-            task.complete(result, self._clock())
-            self._tasks.update(task)
+
+            def finish(current: ConversionTask) -> None:
+                current.add_artifact(result, now())
+                current.complete_stage("write", now())
+                current.complete(result, now())
+
+            commit(finish)
         except Exception as error:
             self._storage.release_result(result_path)
             stored = self._tasks.get(task_id)
@@ -133,5 +144,11 @@ class OcrPipelineUseCase:
                 TaskStatus.COMPLETED,
                 TaskStatus.FAILED,
             ):
-                stored.fail(f"{type(error).__name__}: {error}", self._clock())
+                stored.interrupt(
+                    f"{type(error).__name__}: {error}",
+                    now(),
+                    "任务执行失败，阶段中断",
+                )
                 self._tasks.update(stored)
+        finally:
+            self._storage.discard(task.source)

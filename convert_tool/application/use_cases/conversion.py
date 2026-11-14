@@ -8,7 +8,6 @@ from convert_tool.domain.entities import ConversionTask
 from convert_tool.domain.exceptions import TaskNotFoundError
 from convert_tool.domain.ports import (
     ConversionRunner,
-    ExecutionGate,
     FileStorage,
     TaskRepository,
 )
@@ -99,21 +98,12 @@ class ExecuteConversionUseCase:
 
 
 class RunBatchUseCase:
-    def __init__(
-        self, single: ExecuteConversionUseCase, gate: ExecutionGate | None = None
-    ) -> None:
+    def __init__(self, single: ExecuteConversionUseCase) -> None:
         self._single = single
-        self._gate = gate
 
     def execute(self, task_ids: Sequence[str]) -> None:
-        if self._gate is not None:
-            self._gate.acquire()
-        try:
-            for task_id in task_ids:
-                try:
-                    self._single.execute(task_id)
-                except Exception:
-                    logger.exception("批处理任务执行异常: %s", task_id)
-        finally:
-            if self._gate is not None:
-                self._gate.release()
+        for task_id in task_ids:
+            try:
+                self._single.execute(task_id)
+            except Exception:
+                logger.exception("批处理任务执行异常: %s", task_id)

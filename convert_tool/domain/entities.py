@@ -126,6 +126,22 @@ class ConversionTask:
         self.cancel_requested = True
         self._touch(now)
 
+    def interrupt(
+        self,
+        reason: str,
+        now: datetime,
+        stage_reason: str = "服务重启导致阶段中断",
+    ) -> None:
+        self.stages = tuple(
+            replace(stage, status=StageStatus.FAILED, message=stage_reason)
+            if stage.status in (StageStatus.PENDING, StageStatus.RUNNING)
+            else stage
+            for stage in self.stages
+        )
+        self.current_stage = None
+        self.cancel_requested = False
+        self.fail(reason, now)
+
     def _ensure(self, expected: TaskStatus, action: str) -> None:
         if self.status is not expected:
             raise InvalidTaskStateError(

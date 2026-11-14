@@ -71,11 +71,14 @@ class LocalFileStorage:
         except OSError as error:
             raise StorageError(f"读取文件失败: {error}") from error
 
-    def purge_stale(self, max_age_seconds: float) -> int:
+    def purge_stale(
+        self, max_age_seconds: float, protected_ids: set[str] | None = None
+    ) -> int:
         cutoff = time.time() - max_age_seconds
+        protected = protected_ids or set()
         removed = 0
         for path in self._blobs.glob("*"):
-            if not path.is_file():
+            if not path.is_file() or path.stem in protected:
                 continue
             try:
                 if path.stat().st_mtime < cutoff:

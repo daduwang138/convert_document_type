@@ -68,9 +68,10 @@ def test_archive_without_results_is_rejected(container):
 
 def test_batch_conversion_end_to_end(container):
     pytest.importorskip("docx")
+    background = BackgroundTasks()
     try:
         response = create_conversions(
-            BackgroundTasks(),
+            background,
             container,
             [
                 upload("note.txt", "你好，世界".encode("utf-8")),
@@ -81,7 +82,8 @@ def test_batch_conversion_end_to_end(container):
     except UnsupportedConversionError as error:
         pytest.skip(f"当前环境转换依赖未就绪: {error}")
 
-    container.run_batch.execute(response.task_ids)
+    for pending in background.tasks:
+        pending.func(*pending.args, **pending.kwargs)
 
     tasks = query_tasks(container, ids=",".join(response.task_ids))
     assert len(tasks) == 2

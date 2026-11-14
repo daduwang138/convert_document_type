@@ -4,6 +4,7 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse, StreamingResponse
+from starlette.background import BackgroundTask
 
 from convert_tool.application.dto import SourceContent
 from convert_tool.config.settings import Settings
@@ -109,9 +110,10 @@ def analyze_document(
     files: list[UploadFile] = File(...),
 ):
     sources = _collect_sources(files, container.settings)
-    return DocumentAnalysisResponse.from_snapshot(
-        container.analyze_document.execute(sources)
+    snapshot = container.executor.run(
+        lambda: container.analyze_document.execute(sources)
     )
+    return DocumentAnalysisResponse.from_snapshot(snapshot)
 
 
 @router.post("/ocr")
@@ -121,8 +123,16 @@ def run_ocr(
     target_format: str = Form("pdf"),
 ):
     sources = _collect_sources(files, container.settings)
-    path, filename = container.run_ocr.execute(sources, FileFormat(target_format))
-    return FileResponse(path, filename=filename, media_type="application/octet-stream")
+    target = FileFormat(target_format)
+    path, filename = container.executor.run(
+        lambda: container.run_ocr.execute(sources, target)
+    )
+    return FileResponse(
+        path,
+        filename=filename,
+        media_type="application/octet-stream",
+        background=BackgroundTask(container.release_result, path),
+    )
 
 
 @router.post("/ocr/pipeline", response_model=BatchResponse)
@@ -133,8 +143,11 @@ def create_ocr_pipeline(
     target_format: str = Form("pdf"),
 ):
     sources = _collect_sources(files, container.settings)
-    task_id = container.ocr_pipeline.create(sources, FileFormat(target_format))
-    background_tasks.add_task(container.ocr_pipeline.execute, task_id)
+    target = FileFormat(target_format)
+    task_id = container.ocr_pipeline.create(sources, target)
+    background_tasks.add_task(
+        container.executor.deferred(lambda: container.ocr_pipeline.execute(task_id))
+    )
     return BatchResponse(task_ids=[task_id])
 
 
@@ -148,7 +161,9 @@ def create_conversions(
     sources = _collect_sources(files, container.settings)
     target = FileFormat(target_format)
     task_ids = container.create_batch.execute(sources, target)
-    background_tasks.add_task(container.run_batch.execute, task_ids)
+    background_tasks.add_task(
+        container.executor.deferred(lambda: container.run_batch.execute(task_ids))
+    )
     return BatchResponse(task_ids=list(task_ids))
 
 
@@ -164,8 +179,15 @@ def run_operation(
         raise UnsupportedOperationError(f"未知的文档操作: {operation}") from error
 
     sources = _collect_sources(files, container.settings)
-    path, filename = container.run_operation.execute(operation_type, sources)
-    return FileResponse(path, filename=filename, media_type="application/octet-stream")
+    path, filename = container.executor.run(
+        lambda: container.run_operation.execute(operation_type, sources)
+    )
+    return FileResponse(
+        path,
+        filename=filename,
+        media_type="application/octet-stream",
+        background=BackgroundTask(container.release_result, path),
+    )
 
 
 @router.get("/tasks", response_model=list[TaskResponse])

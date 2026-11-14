@@ -24,7 +24,7 @@ class RecoverInterruptedTasksUseCase:
         for task in self._tasks.list_all():
             if task.status not in (TaskStatus.PENDING, TaskStatus.RUNNING):
                 continue
-            task.fail(INTERRUPTION_MESSAGE, self._clock())
+            task.interrupt(INTERRUPTION_MESSAGE, self._clock())
             self._tasks.update(task)
             recovered += 1
         if recovered:

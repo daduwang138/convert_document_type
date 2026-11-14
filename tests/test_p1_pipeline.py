@@ -256,10 +256,12 @@ def test_pipeline_endpoint_registers_background_task(tmp_path):
         upload = UploadFile(
             file=io.BytesIO(b"%PDF-1.4"), filename="a.pdf", size=9
         )
-        response = create_ocr_pipeline(
-            BackgroundTasks(), container, [upload], "txt"
-        )
+        background = BackgroundTasks()
+        response = create_ocr_pipeline(background, container, [upload], "txt")
+        for pending in background.tasks:
+            pending.func(*pending.args, **pending.kwargs)
         assert response.task_ids == ["task-1"]
         assert stub.created == (1, "txt")
+        assert stub.executed == ["task-1"]
     finally:
         container.close()

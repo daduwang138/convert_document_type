@@ -26,6 +26,7 @@ from convert_tool.domain.value_objects import (
     OperationType,
 )
 from convert_tool.infrastructure.concurrency import SemaphoreGate
+from convert_tool.infrastructure.execution.gated_executor import GatedTaskExecutor
 from convert_tool.infrastructure.converters.contracts import ConversionContext
 from convert_tool.infrastructure.converters.pdf import PdfToImageConverter, _pymupdf
 from convert_tool.infrastructure.operations.factory import build_operation_registry
@@ -140,7 +141,7 @@ def test_operation_rejects_wrong_input_format(tmp_path):
         use_case.execute(OperationType.MERGE_PDF, sources)
 
 
-def test_batch_gate_acquires_and_releases(clock):
+def test_executor_gate_acquires_and_releases(clock):
     tasks = InMemoryTaskRepository()
     tasks.add(
         ConversionTask.create(
@@ -151,24 +152,23 @@ def test_batch_gate_acquires_and_releases(clock):
         )
     )
     gate = RecordingGate()
-    batch = RunBatchUseCase(
-        ExecuteConversionUseCase(tasks, FakeRunner(), clock), gate
-    )
+    executor = GatedTaskExecutor(gate)
+    batch = RunBatchUseCase(ExecuteConversionUseCase(tasks, FakeRunner(), clock))
 
-    batch.execute(["t1"])
+    executor.run(lambda: batch.execute(["t1"]))
 
     assert gate.events == ["acquire", "release"]
 
 
-def test_batch_gate_releases_when_task_fails():
-    class ExplodingSingle:
-        def execute(self, task_id: str) -> None:
-            raise RuntimeError("boom")
-
+def test_executor_releases_gate_when_work_fails():
     gate = RecordingGate()
-    batch = RunBatchUseCase(ExplodingSingle(), gate)
+    executor = GatedTaskExecutor(gate)
 
-    batch.execute(["t1"])
+    def boom():
+        raise RuntimeError("boom")
+
+    with pytest.raises(RuntimeError):
+        executor.run(boom)
 
     assert gate.events == ["acquire", "release"]
 

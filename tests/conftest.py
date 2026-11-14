@@ -73,6 +73,9 @@ class FakeStorage:
     def exists(self, document: Document) -> bool:
         return document.file_id in self.blobs
 
+    def purge_stale(self, max_age_seconds, protected_ids=None) -> int:
+        return 0
+
 
 class FakeRunner:
     def __init__(self, error: Exception | None = None) -> None:
