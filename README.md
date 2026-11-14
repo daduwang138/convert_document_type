@@ -94,7 +94,7 @@ OCR 流水线支持 `CONVERT_OCR_MIN_CONFIDENCE` 与 `CONVERT_OCR_LANGUAGES`。�
 
 存储能力按角色拆为 `UploadStore` / `ResultStore` / `BlobCleaner` 三个窄端口，用例只依赖自己需要的那一个；组合协议 `FileStorage` 仅供同时需要多能力的用例使用。`OperationCapability` 自带保真度，统一能力表逐级传递而不再凭空赋值；分析快照的 `region_counts` 是只读映射，跨层由响应模型显式投影为普通字典。`CONVERT_OCR_LANGUAGES` 在 RapidOCR 分支会明确提示「内置模型，语言配置不生效」，不再静默忽略。
 
-领域端口与部分基础设施适配器之间仍以 `Path` 作为句柄，后续计划用 `BlobRef` 替换，届时需同步改造文档分析、OCR 引擎、可搜索写入与文档操作四类适配器。
+新增 `BlobRef` 不透明句柄后，**领域端口与整个应用层已完全不出现 `Path`**：`UploadStore` 不再暴露 `path_of`，`ResultStore` 用 `BlobRef` 分配/校验/释放结果；文档分析、OCR 引擎、可搜索写入与文档操作四类适配器改为接收 `Document` / `BlobRef`，在基础设施内部解析路径。接口层通过组合根的 `path_for` / `path_for_document` 把句柄解析为下载路径，`Path` 仅存在于基础设施与最外层适配代码中。
 
 ## 扩展一种新的转换
 

@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from pathlib import Path
 from types import MappingProxyType
 from typing import Mapping, Sequence
 from uuid import uuid4
@@ -17,7 +16,7 @@ from convert_tool.domain.ports import (
     SearchableDocumentWriter,
     UploadStore,
 )
-from convert_tool.domain.value_objects import FileFormat, RegionKind
+from convert_tool.domain.value_objects import BlobRef, FileFormat, RegionKind
 
 from ..dto import SourceContent
 from ..upload import store_uploads
@@ -67,7 +66,7 @@ class AnalyzeDocumentUseCase:
             raise InvalidOperationInputError("文档分析一次只处理一个文件")
         documents = store_uploads(self._storage, sources)
         try:
-            analysis = self._analyzer.analyze(self._storage.path_of(documents[0]))
+            analysis = self._analyzer.analyze(documents[0])
             preview = tuple(
                 block.text[:80] for block in analysis.blocks if block.text
             )[:5]
@@ -108,7 +107,7 @@ class RunOcrUseCase:
 
     def execute(
         self, sources: Sequence[SourceContent], target: FileFormat
-    ) -> tuple[Path, str]:
+    ) -> tuple[BlobRef, str]:
         status = self._engine.status
         if not status.available:
             raise OcrUnavailableError(status.reason)
@@ -120,16 +119,15 @@ class RunOcrUseCase:
             raise InvalidOperationInputError("OCR 只支持输出 pdf / txt")
 
         documents = store_uploads(self._storage, sources)
-        source_path = self._storage.path_of(documents[0])
-        result_path = self._storage.allocate_result(uuid4().hex, target)
+        document = documents[0]
+        ref = self._storage.allocate_result(uuid4().hex, target)
         try:
-            pages = self._engine.recognize(source_path)
-            self._writer.write(source_path, pages, result_path, target)
-            self._storage.validate_result(result_path)
+            pages = self._engine.recognize(document)
+            self._writer.write(document, pages, ref, target)
+            self._storage.validate_result(ref)
         except Exception:
-            self._storage.release_result(result_path)
+            self._storage.release_result(ref)
             raise
         finally:
-            for document in documents:
-                self._storage.discard(document)
-        return result_path, f"ocr_result.{target.value}"
+            self._storage.discard(document)
+        return ref, f"ocr_result.{target.value}"

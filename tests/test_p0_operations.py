@@ -85,9 +85,10 @@ def source(path: Path) -> SourceContent:
 
 def run_case(tmp_path: Path, operation: OperationType, files: list[Path]):
     storage = LocalFileStorage(tmp_path / "blobs")
-    registry = build_operation_registry()
+    registry = build_operation_registry(storage)
     use_case = RunDocumentOperationUseCase(registry, registry, storage)
-    return use_case.execute(operation, [source(path) for path in files])
+    ref, filename = use_case.execute(operation, [source(path) for path in files])
+    return storage.path_of_ref(ref), filename
 
 
 def test_merge_pdfs(tmp_path):

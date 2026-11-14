@@ -82,8 +82,8 @@ class OcrPipelineUseCase:
         if task.status is not TaskStatus.PENDING:
             return
 
-        source_path = self._storage.path_of(task.source)
-        result_path = self._storage.allocate_result(task.id, task.target_format)
+        document = task.source
+        ref = self._storage.allocate_result(task.id, task.target_format)
         now = self._clock
 
         def commit(action: Callable[[ConversionTask], None]) -> None:
@@ -96,7 +96,7 @@ class OcrPipelineUseCase:
         try:
             commit(lambda current: current.start(now()))
             commit(lambda current: current.begin_stage("detect", now()))
-            analysis = self._analyzer.analyze(source_path)
+            analysis = self._analyzer.analyze(document)
             if analysis.page_count == 0:
                 raise ConversionError("PDF 中没有可处理的页面")
 
@@ -106,7 +106,7 @@ class OcrPipelineUseCase:
 
             commit(finish_detect)
             commit(lambda current: current.begin_stage("recognize", now()))
-            pages = self._engine.recognize(source_path)
+            pages = self._engine.recognize(document)
             low_confidence = sum(
                 1
                 for page in pages
@@ -126,7 +126,7 @@ class OcrPipelineUseCase:
 
             commit(finish_recognize)
             commit(lambda current: current.begin_stage("write", now()))
-            self._writer.write(source_path, pages, result_path, task.target_format)
+            self._writer.write(document, pages, ref, task.target_format)
             result = self._storage.publish_result(
                 task.id, f"ocr_result.{task.target_format.value}", task.target_format
             )
@@ -138,7 +138,7 @@ class OcrPipelineUseCase:
 
             commit(finish)
         except Exception as error:
-            self._storage.release_result(result_path)
+            self._storage.release_result(ref)
             stored = self._tasks.get(task_id)
             if stored is not None and stored.status not in (
                 TaskStatus.COMPLETED,
@@ -151,4 +151,4 @@ class OcrPipelineUseCase:
                 )
                 self._tasks.update(stored)
         finally:
-            self._storage.discard(task.source)
+            self._storage.discard(document)

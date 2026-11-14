@@ -1,12 +1,10 @@
 from __future__ import annotations
 
-from pathlib import Path
 from typing import BinaryIO, Callable, Protocol, Sequence, TypeVar
-
-T = TypeVar("T")
 
 from .entities import ConversionTask
 from .value_objects import (
+    BlobRef,
     Capability,
     ConversionKey,
     Document,
@@ -17,6 +15,8 @@ from .value_objects import (
     OperationCapability,
     OperationType,
 )
+
+T = TypeVar("T")
 
 
 class CapabilityCatalog(Protocol):
@@ -32,8 +32,6 @@ class ConversionRunner(Protocol):
 class UploadStore(Protocol):
     def store_upload(self, name: str, content: BinaryIO) -> Document: ...
 
-    def path_of(self, document: Document) -> Path: ...
-
     def read_bytes(self, document: Document) -> bytes: ...
 
     def discard(self, document: Document) -> None: ...
@@ -42,15 +40,15 @@ class UploadStore(Protocol):
 
 
 class ResultStore(Protocol):
-    def allocate_result(self, task_id: str, target: FileFormat) -> Path: ...
+    def allocate_result(self, task_id: str, target: FileFormat) -> BlobRef: ...
 
     def publish_result(
         self, task_id: str, source_name: str, target: FileFormat
     ) -> Document: ...
 
-    def validate_result(self, path: Path) -> None: ...
+    def validate_result(self, ref: BlobRef) -> None: ...
 
-    def release_result(self, path: Path) -> None: ...
+    def release_result(self, ref: BlobRef) -> None: ...
 
 
 class BlobCleaner(Protocol):
@@ -87,8 +85,8 @@ class OperationRunner(Protocol):
     def run(
         self,
         operation: OperationType,
-        source_paths: Sequence[Path],
-        target_path: Path,
+        documents: Sequence[Document],
+        ref: BlobRef,
     ) -> None: ...
 
 
@@ -111,21 +109,21 @@ class TaskExecutor(Protocol):
 
 
 class DocumentAnalyzer(Protocol):
-    def analyze(self, path: Path) -> DocumentAnalysis: ...
+    def analyze(self, document: Document) -> DocumentAnalysis: ...
 
 
 class OcrEngine(Protocol):
     @property
     def status(self) -> OcrStatus: ...
 
-    def recognize(self, source: Path) -> tuple[OcrPage, ...]: ...
+    def recognize(self, document: Document) -> tuple[OcrPage, ...]: ...
 
 
 class SearchableDocumentWriter(Protocol):
     def write(
         self,
-        source: Path,
+        document: Document,
         pages: Sequence[OcrPage],
-        target: Path,
+        ref: BlobRef,
         target_format: FileFormat,
     ) -> None: ...

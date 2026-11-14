@@ -5,7 +5,12 @@ import tempfile
 from pathlib import Path
 
 from convert_tool.domain.exceptions import ConversionError
-from convert_tool.domain.value_objects import OcrLine, OcrPage, OcrStatus
+from convert_tool.domain.value_objects import (
+    Document,
+    OcrLine,
+    OcrPage,
+    OcrStatus,
+)
 
 OCR_RENDER_ZOOM = 2.0
 
@@ -24,17 +29,26 @@ def _pymupdf():
         return fitz
 
 
-def render_pages(source: Path, zoom: float = OCR_RENDER_ZOOM) -> list[bytes]:
+def _resolve_source(document: Document | Path, storage) -> Path:
+    if isinstance(document, Path):
+        return document
+    if storage is None:
+        raise ConversionError("OCR 引擎缺少存储解析器")
+    return storage.path_of(document)
+
+
+def render_pages(document: Document, storage=None, zoom: float = OCR_RENDER_ZOOM) -> list[bytes]:
     pymupdf = _pymupdf()
-    document = pymupdf.open(source)
+    path = _resolve_source(document, storage)
+    opened = pymupdf.open(path)
     try:
         matrix = pymupdf.Matrix(zoom, zoom)
         return [
-            document[index].get_pixmap(matrix=matrix, alpha=False).tobytes("png")
-            for index in range(document.page_count)
+            opened[index].get_pixmap(matrix=matrix, alpha=False).tobytes("png")
+            for index in range(opened.page_count)
         ]
     finally:
-        document.close()
+        opened.close()
 
 
 def _is_cjk(char: str) -> bool:
@@ -124,12 +138,15 @@ class UnavailableOcrEngine:
     def status(self) -> OcrStatus:
         return self._status
 
-    def recognize(self, source: Path) -> tuple[OcrPage, ...]:
+    def recognize(self, document: Document) -> tuple[OcrPage, ...]:
         raise ConversionError(self._status.reason)
 
 
 class RapidOcrEngine:
-    def __init__(self, languages: tuple[str, ...] = ()) -> None:
+    def __init__(
+        self, storage=None, languages: tuple[str, ...] = ()
+    ) -> None:
+        self._storage = storage
         note = (
             f"RapidOCR 使用内置模型，语言配置 {'+'.join(languages)} 不生效"
             if languages
@@ -143,12 +160,12 @@ class RapidOcrEngine:
     def status(self) -> OcrStatus:
         return self._status
 
-    def recognize(self, source: Path) -> tuple[OcrPage, ...]:
+    def recognize(self, document: Document) -> tuple[OcrPage, ...]:
         from rapidocr_onnxruntime import RapidOCR
 
         engine = RapidOCR()
         pages: list[OcrPage] = []
-        for index, image in enumerate(render_pages(source)):
+        for index, image in enumerate(render_pages(document, self._storage)):
             result, _ = engine(image)
             lines: list[OcrLine] = []
             for item in result or ():
@@ -172,9 +189,15 @@ class RapidOcrEngine:
 
 
 class TesseractOcrEngine:
-    def __init__(self, executable: str, languages: tuple[str, ...] = ()) -> None:
+    def __init__(
+        self,
+        executable: str,
+        languages: tuple[str, ...] = (),
+        storage=None,
+    ) -> None:
         self._executable = executable
         self._languages = languages
+        self._storage = storage
         self._status = OcrStatus(
             engine="tesseract",
             available=True,
@@ -185,11 +208,11 @@ class TesseractOcrEngine:
     def status(self) -> OcrStatus:
         return self._status
 
-    def recognize(self, source: Path) -> tuple[OcrPage, ...]:
+    def recognize(self, document: Document) -> tuple[OcrPage, ...]:
         pages: list[OcrPage] = []
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            for index, image in enumerate(render_pages(source)):
+            for index, image in enumerate(render_pages(document, self._storage)):
                 image_path = root / f"page_{index:03d}.png"
                 image_path.write_bytes(image)
                 command = [self._executable, str(image_path), "stdout", "tsv"]

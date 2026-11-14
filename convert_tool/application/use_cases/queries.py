@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from pathlib import Path
 from typing import BinaryIO, Sequence
 
 from convert_tool.domain.exceptions import DomainError, TaskNotFoundError
@@ -10,7 +9,7 @@ from convert_tool.domain.ports import (
     UploadStore,
     TaskRepository,
 )
-from convert_tool.domain.value_objects import TaskStatus
+from convert_tool.domain.value_objects import Document, TaskStatus
 
 from ..dto import CapabilitySnapshot, TaskSnapshot
 
@@ -50,7 +49,7 @@ class LocateResultUseCase:
         self._tasks = tasks
         self._storage = storage
 
-    def execute(self, task_id: str) -> tuple[Path, str]:
+    def execute(self, task_id: str) -> tuple[Document, str]:
         task = self._tasks.get(task_id)
         if task is None:
             raise TaskNotFoundError(f"任务不存在: {task_id}")
@@ -58,7 +57,7 @@ class LocateResultUseCase:
             raise DomainError("结果尚未生成")
         if not self._storage.exists(task.result):
             raise TaskNotFoundError("结果文件已失效，请重新转换")
-        return self._storage.path_of(task.result), task.result.name
+        return task.result, task.result.name
 
 
 class BuildResultArchiveUseCase:

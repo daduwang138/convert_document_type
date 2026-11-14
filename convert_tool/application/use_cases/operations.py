@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Sequence
 from uuid import uuid4
 
@@ -11,6 +10,7 @@ from convert_tool.domain.exceptions import (
 )
 from convert_tool.domain.ports import FileStorage, OperationCatalog, OperationRunner
 from convert_tool.domain.value_objects import (
+    BlobRef,
     FileFormat,
     OperationCapability,
     OperationType,
@@ -71,7 +71,7 @@ class RunDocumentOperationUseCase:
 
     def execute(
         self, operation: OperationType, sources: Sequence[SourceContent]
-    ) -> tuple[Path, str]:
+    ) -> tuple[BlobRef, str]:
         capability = self._catalog.require(operation)
         if not capability.available:
             raise UnsupportedOperationError(capability.reason or "该操作当前不可用")
@@ -95,15 +95,14 @@ class RunDocumentOperationUseCase:
                     )
 
         documents = store_uploads(self._storage, sources)
-        target = self._storage.allocate_result(uuid4().hex, capability.result_format)
+        ref = self._storage.allocate_result(uuid4().hex, capability.result_format)
         try:
-            paths = [self._storage.path_of(document) for document in documents]
-            self._runner.run(operation, paths, target)
-            self._storage.validate_result(target)
+            self._runner.run(operation, documents, ref)
+            self._storage.validate_result(ref)
         except Exception:
-            self._storage.release_result(target)
+            self._storage.release_result(ref)
             raise
         finally:
             for document in documents:
                 self._storage.discard(document)
-        return target, capability.result_name
+        return ref, capability.result_name

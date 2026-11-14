@@ -8,6 +8,7 @@ from typing import BinaryIO
 import pytest
 
 from convert_tool.domain.value_objects import (
+    BlobRef,
     Capability,
     ConversionKey,
     Document,
@@ -49,8 +50,8 @@ class FakeStorage:
     def path_of(self, document: Document):
         raise NotImplementedError
 
-    def allocate_result(self, task_id: str, target: FileFormat) -> Path:
-        return Path(f"{task_id}{target.extension}")
+    def allocate_result(self, task_id: str, target: FileFormat) -> BlobRef:
+        return BlobRef(f"{task_id}{target.extension}")
 
     def read_bytes(self, document: Document) -> bytes:
         return self.blobs[document.file_id]

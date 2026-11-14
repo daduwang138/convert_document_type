@@ -44,7 +44,7 @@ def _methods(protocol) -> set[str]:
 
 def test_storage_ports_are_split_by_role():
     assert _methods(UploadStore) == {
-        "store_upload", "path_of", "read_bytes", "discard", "exists",
+        "store_upload", "read_bytes", "discard", "exists",
     }
     assert _methods(ResultStore) == {
         "allocate_result", "publish_result", "validate_result", "release_result",
@@ -78,7 +78,7 @@ def test_analysis_snapshot_region_counts_are_readonly(tmp_path):
     pdf = tmp_path / "a.pdf"
     make_pdf(pdf)
     storage = LocalFileStorage(tmp_path / "blobs")
-    use_case = AnalyzeDocumentUseCase(storage, PyMuPdfDocumentAnalyzer())
+    use_case = AnalyzeDocumentUseCase(storage, PyMuPdfDocumentAnalyzer(storage))
 
     snapshot = use_case.execute(
         [

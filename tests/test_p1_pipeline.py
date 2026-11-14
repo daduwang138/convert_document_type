@@ -97,9 +97,9 @@ def build_use_case(tmp_path: Path, engine):
     use_case = OcrPipelineUseCase(
         storage,
         tasks,
-        PyMuPdfDocumentAnalyzer(),
+        PyMuPdfDocumentAnalyzer(storage),
         engine,
-        PyMuPdfSearchableWriter(),
+        PyMuPdfSearchableWriter(storage),
         lambda: NOW,
         lambda: "task-fixed",
     )
@@ -107,7 +107,11 @@ def build_use_case(tmp_path: Path, engine):
 
 
 def test_tesseract_engine_parses_recognized_lines(tmp_path, monkeypatch):
-    monkeypatch.setattr(engines_module, "render_pages", lambda path: [b"fake-png"])
+    monkeypatch.setattr(
+        engines_module,
+        "render_pages",
+        lambda source, storage=None: [b"fake-png"],
+    )
 
     def fake_run(command, **kwargs):
         assert command[-2:] == ["-l", "chi_sim+eng"]
@@ -220,7 +224,9 @@ def test_pipeline_marks_failed_and_cleans_result(tmp_path):
 
     assert task.status is TaskStatus.FAILED
     assert "ocr crashed" in task.error
-    result_path = storage.allocate_result(task_id, FileFormat("pdf"))
+    result_path = storage.path_of_ref(
+        storage.allocate_result(task_id, FileFormat("pdf"))
+    )
     assert not result_path.exists()
 
 

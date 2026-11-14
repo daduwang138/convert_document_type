@@ -4,7 +4,12 @@ from pathlib import Path
 from typing import Callable, Sequence
 
 from convert_tool.domain.exceptions import UnsupportedOperationError
-from convert_tool.domain.value_objects import OperationCapability, OperationType
+from convert_tool.domain.value_objects import (
+    BlobRef,
+    Document,
+    OperationCapability,
+    OperationType,
+)
 
 OperationHandler = Callable[[Sequence[Path], Path], None]
 
@@ -14,9 +19,11 @@ class OperationRegistry:
         self,
         capabilities: list[OperationCapability],
         handlers: dict[OperationType, OperationHandler],
+        storage=None,
     ) -> None:
         self._capabilities = {item.operation: item for item in capabilities}
         self._handlers = handlers
+        self._storage = storage
 
     def capabilities(self) -> tuple[OperationCapability, ...]:
         return tuple(self._capabilities.values())
@@ -30,10 +37,13 @@ class OperationRegistry:
     def run(
         self,
         operation: OperationType,
-        source_paths: Sequence[Path],
-        target_path: Path,
+        documents: Sequence[Document],
+        ref: BlobRef,
     ) -> None:
         handler = self._handlers.get(operation)
         if handler is None:
             raise UnsupportedOperationError(f"暂不支持该文档操作: {operation.value}")
-        handler(source_paths, target_path)
+        if self._storage is None:
+            raise UnsupportedOperationError("文档操作缺少存储解析器")
+        source_paths = [self._storage.path_of(document) for document in documents]
+        handler(source_paths, self._storage.path_of_ref(ref))

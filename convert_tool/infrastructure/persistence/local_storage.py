@@ -9,7 +9,7 @@ from typing import BinaryIO
 
 from convert_tool.domain.exceptions import StorageError
 from convert_tool.domain.ports import FileValidator
-from convert_tool.domain.value_objects import Document, FileFormat
+from convert_tool.domain.value_objects import BlobRef, Document, FileFormat
 
 from ..validation import MagicNumberValidator
 
@@ -19,6 +19,15 @@ class LocalFileStorage:
         self._blobs = root / "blobs"
         self._blobs.mkdir(parents=True, exist_ok=True)
         self._validator = validator or MagicNumberValidator()
+
+    def ref_of(self, document: Document) -> BlobRef:
+        return BlobRef(f"{document.file_id}{document.format.extension}")
+
+    def path_of_ref(self, ref: BlobRef) -> Path:
+        return self._blobs / ref.token
+
+    def path_of(self, document: Document) -> Path:
+        return self.path_of_ref(self.ref_of(document))
 
     def store_upload(self, name: str, content: BinaryIO) -> Document:
         self._validator.validate(name, content)
@@ -35,32 +44,30 @@ class LocalFileStorage:
         except OSError as error:
             raise StorageError(f"保存上传文件失败: {error}") from error
 
-    def allocate_result(self, task_id: str, target: FileFormat) -> Path:
-        return self._blobs / f"{task_id}{target.extension}"
+    def allocate_result(self, task_id: str, target: FileFormat) -> BlobRef:
+        return BlobRef(f"{task_id}{target.extension}")
 
     def publish_result(self, task_id: str, source_name: str, target: FileFormat) -> Document:
-        path = self.allocate_result(task_id, target)
-        self.validate_result(path)
+        ref = self.allocate_result(task_id, target)
+        self.validate_result(ref)
         stem = Path(source_name).stem
         return Document(
             file_id=task_id,
             name=f"{stem}{target.extension}",
             format=target,
-            size=path.stat().st_size,
+            size=self.path_of_ref(ref).stat().st_size,
         )
-
-    def path_of(self, document: Document) -> Path:
-        return self._blobs / f"{document.file_id}{document.format.extension}"
 
     def discard(self, document: Document) -> None:
         self.path_of(document).unlink(missing_ok=True)
 
-    def validate_result(self, path: Path) -> None:
+    def validate_result(self, ref: BlobRef) -> None:
+        path = self.path_of_ref(ref)
         if not path.exists() or path.stat().st_size == 0:
             raise StorageError("转换器未生成有效结果文件")
 
-    def release_result(self, path: Path) -> None:
-        path.unlink(missing_ok=True)
+    def release_result(self, ref: BlobRef) -> None:
+        self.path_of_ref(ref).unlink(missing_ok=True)
 
     def exists(self, document: Document) -> bool:
         return self.path_of(document).is_file()

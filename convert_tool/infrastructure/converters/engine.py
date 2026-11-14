@@ -20,7 +20,9 @@ class LocalConversionRunner:
         context = ConversionContext(
             key=key,
             source_path=self._storage.path_of(task.source),
-            target_path=self._storage.allocate_result(task.id, task.target_format),
+            target_path=self._storage.path_of_ref(
+                self._storage.allocate_result(task.id, task.target_format)
+            ),
         )
         try:
             converter.convert(context)

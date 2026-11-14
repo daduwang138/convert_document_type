@@ -175,3 +175,8 @@ class OcrStatus:
     engine: str
     available: bool
     reason: str = ""
+
+
+@dataclass(frozen=True)
+class BlobRef:
+    token: str

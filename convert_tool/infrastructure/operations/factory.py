@@ -21,7 +21,7 @@ def _missing(package: str, install: str) -> str:
     return f"缺少依赖 {package}，请执行: pip install {install}"
 
 
-def build_operation_registry() -> OperationRegistry:
+def build_operation_registry(storage=None) -> OperationRegistry:
     pymupdf_ready = _available("pymupdf") or _available("fitz")
     pil_ready = _available("PIL")
     pdf = FileFormat("pdf")
@@ -53,4 +53,4 @@ def build_operation_registry() -> OperationRegistry:
         OperationType.COMPRESS_PDF: compress_pdf,
         OperationType.IMAGES_TO_PDF: images_to_pdf,
     }
-    return OperationRegistry(capabilities, handlers)
+    return OperationRegistry(capabilities, handlers, storage)

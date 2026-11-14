@@ -2,7 +2,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from convert_tool.domain.exceptions import ConversionError
 from convert_tool.domain.value_objects import (
+    Document,
     DocumentAnalysis,
     LayoutRegion,
     RegionKind,
@@ -75,15 +77,26 @@ def _detect_regions(page, page_index: int) -> list[LayoutRegion]:
 
 
 class PyMuPdfDocumentAnalyzer:
-    def analyze(self, path: Path) -> DocumentAnalysis:
+    def __init__(self, storage=None) -> None:
+        self._storage = storage
+
+    def _resolve(self, document: Document | Path) -> Path:
+        if isinstance(document, Path):
+            return document
+        if self._storage is None:
+            raise ConversionError("文档分析缺少存储解析器")
+        return self._storage.path_of(document)
+
+    def analyze(self, document: Document) -> DocumentAnalysis:
         pymupdf = _pymupdf()
-        document = pymupdf.open(path)
+        path = self._resolve(document)
+        opened = pymupdf.open(path)
         try:
             text_pages = 0
             blocks: list[TextBlock] = []
             regions: list[LayoutRegion] = []
-            for index in range(document.page_count):
-                page = document[index]
+            for index in range(opened.page_count):
+                page = opened[index]
                 if page.get_text("text").strip():
                     text_pages += 1
                 for block in page.get_text("blocks", sort=True):
@@ -107,9 +120,9 @@ class PyMuPdfDocumentAnalyzer:
                             )
                         )
                 regions.extend(_detect_regions(page, index))
-            page_count = document.page_count
+            page_count = opened.page_count
         finally:
-            document.close()
+            opened.close()
         return DocumentAnalysis(
             page_count=page_count,
             text_pages=text_pages,

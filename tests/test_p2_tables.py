@@ -163,9 +163,9 @@ def build_pipeline(tmp_path: Path, engine, min_confidence: float = 0.6):
     use_case = OcrPipelineUseCase(
         storage,
         tasks,
-        PyMuPdfDocumentAnalyzer(),
+        PyMuPdfDocumentAnalyzer(storage),
         engine,
-        PyMuPdfSearchableWriter(),
+        PyMuPdfSearchableWriter(storage),
         lambda: NOW,
         lambda: "task-1",
         min_confidence,

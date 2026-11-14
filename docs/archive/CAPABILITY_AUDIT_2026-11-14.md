@@ -370,4 +370,18 @@ P1 剩余：接入真实 OCR 运行时（切换 Python 版本或安装 Tesseract
 | frozen dataclass 放可变 dict | `DocumentAnalysisSnapshot.region_counts` 改为 `Mapping[str, int]` 且实际为 `MappingProxyType`；`DocumentAnalysisResponse.from_snapshot` 用显式投影替代 `asdict` 深拷贝，响应层字典与快照隔离 |
 | 显式语言配置被静默忽略 | `build_ocr_engine(languages)` 把配置透传到 RapidOCR 分支，`reason` 明确写「内置模型，语言配置 X 不生效」 |
 
-**仍未处理**：`BlobRef` 完全替代 `Path`（需同步改造 `DocumentAnalyzer` / `OcrEngine` / `SearchableDocumentWriter` / `OperationRunner` 四类适配器及其测试）、前端消费 `/api/transformations`、bbox 坐标契约显式化、单一能力注册中心、错误模型与可观测性。
+**仍未处理**（当时）：`BlobRef` 完全替代 `Path`、前端消费 `/api/transformations`、bbox 坐标契约显式化、单一能力注册中心、错误模型与可观测性。
+
+### 10.13 BlobRef：路径语义下沉
+
+| 项 | 状态 |
+|---|---|
+| 领域端口 | 新增 `BlobRef(token)`；`UploadStore` 移除 `path_of`，`ResultStore` 的分配/校验/释放改用句柄，`DocumentAnalyzer` / `OcrEngine` / `SearchableDocumentWriter` / `OperationRunner` 改接收 `Document` / `BlobRef`。`domain/ports.py` 中 `Path` / `pathlib` 引用数为 **0** |
+| 应用层 | 所有用例不再出现 `Path`：结果侧返回 `BlobRef`，结果定位返回 `Document`，流水线以句柄贯穿检测/识别/写出。静态检查 `convert_tool/application/` 的 `Path` / `pathlib` 引用数为 **0** |
+| 基础设施 | `LocalFileStorage` 提供 `ref_of` / `path_of_ref` / `path_of` 具体解析方法；四类适配器注入存储解析器并在内部解析；`LocalConversionRunner` 也改为解析后再交给转换器。12 处 `from pathlib import Path` 全部位于基础设施内部，属于实现细节 |
+| 接口层 | `Container.path_for(ref)` / `path_for_document(document)` 是唯一把句柄解析为下载路径的出口；`FileResponse` 与响应后回收都以 `BlobRef` 传递 |
+| 兼容性 | 适配器入口仍兼容直接传 `Path`（便于既有测试与本地脚本），但生产链路全部走领域句柄 |
+
+契约测试：端口/应用层零 Path 静态断言、`BlobRef` 不透明性、端口签名、操作用例返回句柄、结果定位返回 Document。
+
+**仍未处理**：前端消费 `/api/transformations`、bbox 坐标契约显式化、单一能力注册中心、错误模型与可观测性。

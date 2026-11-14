@@ -29,7 +29,7 @@ from convert_tool.application.use_cases.recovery import RecoverInterruptedTasksU
 from convert_tool.application.use_cases.transformations import ListTransformationsUseCase
 from convert_tool.config.settings import Settings
 from convert_tool.domain.services import ConversionPolicy
-from convert_tool.domain.value_objects import TaskStatus
+from convert_tool.domain.value_objects import BlobRef, Document, TaskStatus
 from convert_tool.infrastructure.analysis.pdf_analysis import PyMuPdfDocumentAnalyzer
 from convert_tool.infrastructure.archiving import ZipArchiveWriter
 from convert_tool.infrastructure.concurrency import SemaphoreGate, SingleInstanceGuard
@@ -74,10 +74,10 @@ class Container:
             render_zoom=settings.render_zoom,
             max_pdf_pages=settings.max_pdf_pages,
         )
-        operations = build_operation_registry()
-        ocr_engine = build_ocr_engine(settings.ocr_language_list)
-        analyzer = PyMuPdfDocumentAnalyzer()
-        ocr_writer = PyMuPdfSearchableWriter()
+        operations = build_operation_registry(storage)
+        ocr_engine = build_ocr_engine(settings.ocr_language_list, storage)
+        analyzer = PyMuPdfDocumentAnalyzer(storage)
+        ocr_writer = PyMuPdfSearchableWriter(storage)
         runner = LocalConversionRunner(storage, registry)
         policy = ConversionPolicy(registry)
         gate = SemaphoreGate(settings.max_concurrent_batches)
@@ -122,8 +122,14 @@ class Container:
                 protected.add(artifact.file_id)
         return protected
 
-    def release_result(self, path: Path) -> None:
-        self._storage.release_result(path)
+    def path_for(self, ref: BlobRef) -> Path:
+        return self._storage.path_of_ref(ref)
+
+    def path_for_document(self, document: Document) -> Path:
+        return self._storage.path_of(document)
+
+    def release_result(self, ref: BlobRef) -> None:
+        self._storage.release_result(ref)
 
     def close(self) -> None:
         self._janitor.stop()

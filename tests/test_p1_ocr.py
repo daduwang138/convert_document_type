@@ -119,7 +119,7 @@ def test_analyze_document_use_case_returns_snapshot(tmp_path):
     pdf = tmp_path / "text.pdf"
     make_pdf(pdf)
     storage = LocalFileStorage(tmp_path / "blobs")
-    use_case = AnalyzeDocumentUseCase(storage, PyMuPdfDocumentAnalyzer())
+    use_case = AnalyzeDocumentUseCase(storage, PyMuPdfDocumentAnalyzer(storage))
 
     snapshot = use_case.execute([source(pdf)])
 
@@ -155,7 +155,7 @@ def test_run_ocr_rejects_when_engine_unavailable(tmp_path):
     use_case = RunOcrUseCase(
         storage,
         UnavailableOcrEngine("缺少运行时"),
-        PyMuPdfSearchableWriter(),
+        PyMuPdfSearchableWriter(storage),
     )
     with pytest.raises(OcrUnavailableError, match="缺少运行时"):
         use_case.execute([], FileFormat("pdf"))
@@ -166,7 +166,7 @@ def test_run_ocr_rejects_non_pdf_input(tmp_path):
     use_case = RunOcrUseCase(
         storage,
         FakeOcrEngine((OcrPage(0, ("text",)),)),
-        PyMuPdfSearchableWriter(),
+        PyMuPdfSearchableWriter(storage),
     )
     wrong = SourceContent(name="a.txt", stream=io.BytesIO(b"x"), size=1)
     with pytest.raises(InvalidOperationInputError, match="只接受 PDF"):
@@ -180,10 +180,11 @@ def test_run_ocr_produces_searchable_pdf_with_injected_engine(tmp_path):
     use_case = RunOcrUseCase(
         storage,
         FakeOcrEngine((OcrPage(0, ("hello ocr", "识别结果")),)),
-        PyMuPdfSearchableWriter(),
+        PyMuPdfSearchableWriter(storage),
     )
 
-    path, filename = use_case.execute([source(pdf)], FileFormat("pdf"))
+    ref, filename = use_case.execute([source(pdf)], FileFormat("pdf"))
+    path = storage.path_of_ref(ref)
 
     assert filename == "ocr_result.pdf"
     document = _pymupdf().open(path)
@@ -202,10 +203,11 @@ def test_run_ocr_produces_plain_text(tmp_path):
     use_case = RunOcrUseCase(
         storage,
         FakeOcrEngine((OcrPage(0, ("第一行", "第二行")),)),
-        PyMuPdfSearchableWriter(),
+        PyMuPdfSearchableWriter(storage),
     )
 
-    path, filename = use_case.execute([source(pdf)], FileFormat("txt"))
+    ref, filename = use_case.execute([source(pdf)], FileFormat("txt"))
+    path = storage.path_of_ref(ref)
 
     assert filename == "ocr_result.txt"
     assert "第一行" in path.read_text(encoding="utf-8")

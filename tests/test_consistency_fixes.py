@@ -102,9 +102,9 @@ def build_pipeline(tmp_path: Path, repository):
     use_case = OcrPipelineUseCase(
         storage,
         repository,
-        PyMuPdfDocumentAnalyzer(),
+        PyMuPdfDocumentAnalyzer(storage),
         FakeOcrEngine(),
-        PyMuPdfSearchableWriter(),
+        PyMuPdfSearchableWriter(storage),
         lambda: NOW,
         lambda: "task-1",
     )

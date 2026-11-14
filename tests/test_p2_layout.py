@@ -223,7 +223,7 @@ def test_analysis_snapshot_exposes_region_counts(tmp_path):
     pdf = tmp_path / "text.pdf"
     make_pdf(pdf)
     storage = LocalFileStorage(tmp_path / "blobs")
-    use_case = AnalyzeDocumentUseCase(storage, PyMuPdfDocumentAnalyzer())
+    use_case = AnalyzeDocumentUseCase(storage, PyMuPdfDocumentAnalyzer(storage))
     from convert_tool.application.dto import SourceContent
 
     snapshot = use_case.execute(

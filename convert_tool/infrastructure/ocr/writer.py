@@ -4,7 +4,12 @@ from pathlib import Path
 from typing import Sequence
 
 from convert_tool.domain.exceptions import ConversionError
-from convert_tool.domain.value_objects import FileFormat, OcrPage
+from convert_tool.domain.value_objects import (
+    BlobRef,
+    Document,
+    FileFormat,
+    OcrPage,
+)
 
 
 def _pymupdf():
@@ -17,13 +22,32 @@ def _pymupdf():
 
 
 class PyMuPdfSearchableWriter:
+    def __init__(self, storage=None) -> None:
+        self._storage = storage
+
+    def _resolve_source(self, document: Document | Path) -> Path:
+        if isinstance(document, Path):
+            return document
+        if self._storage is None:
+            raise ConversionError("可搜索文档写入缺少存储解析器")
+        return self._storage.path_of(document)
+
+    def _resolve_ref(self, ref: BlobRef | Path) -> Path:
+        if isinstance(ref, Path):
+            return ref
+        if self._storage is None:
+            raise ConversionError("可搜索文档写入缺少存储解析器")
+        return self._storage.path_of_ref(ref)
+
     def write(
         self,
-        source: Path,
+        document: Document,
         pages: Sequence[OcrPage],
-        target: Path,
+        ref: BlobRef,
         target_format: FileFormat,
     ) -> None:
+        source = self._resolve_source(document)
+        target = self._resolve_ref(ref)
         if target_format.value == "txt":
             target.write_text(
                 "\n\n".join("\n".join(page.lines) for page in pages),
@@ -34,12 +58,12 @@ class PyMuPdfSearchableWriter:
             raise ConversionError(f"OCR 不支持输出格式: {target_format}")
 
         pymupdf = _pymupdf()
-        document = pymupdf.open(source)
+        opened = pymupdf.open(source)
         try:
             for index, ocr_page in enumerate(pages):
-                if index >= document.page_count:
+                if index >= opened.page_count:
                     continue
-                page = document[index]
+                page = opened[index]
                 if ocr_page.boxes:
                     self._write_positioned(page, ocr_page)
                 elif ocr_page.lines:
@@ -50,9 +74,9 @@ class PyMuPdfSearchableWriter:
                         fontname="china-s",
                         render_mode=3,
                     )
-            document.save(target, garbage=4, deflate=True)
+            opened.save(target, garbage=4, deflate=True)
         finally:
-            document.close()
+            opened.close()
 
     def _write_positioned(self, page, ocr_page: OcrPage) -> None:
         rect = page.rect

@@ -124,14 +124,14 @@ def run_ocr(
 ):
     sources = _collect_sources(files, container.settings)
     target = FileFormat(target_format)
-    path, filename = container.executor.run(
+    ref, filename = container.executor.run(
         lambda: container.run_ocr.execute(sources, target)
     )
     return FileResponse(
-        path,
+        container.path_for(ref),
         filename=filename,
         media_type="application/octet-stream",
-        background=BackgroundTask(container.release_result, path),
+        background=BackgroundTask(container.release_result, ref),
     )
 
 
@@ -179,14 +179,14 @@ def run_operation(
         raise UnsupportedOperationError(f"未知的文档操作: {operation}") from error
 
     sources = _collect_sources(files, container.settings)
-    path, filename = container.executor.run(
+    ref, filename = container.executor.run(
         lambda: container.run_operation.execute(operation_type, sources)
     )
     return FileResponse(
-        path,
+        container.path_for(ref),
         filename=filename,
         media_type="application/octet-stream",
-        background=BackgroundTask(container.release_result, path),
+        background=BackgroundTask(container.release_result, ref),
     )
 
 
@@ -198,8 +198,12 @@ def query_tasks(container: ContainerDep, ids: str | None = Query(default=None)):
 
 @router.get("/tasks/{task_id}/result")
 def download_result(task_id: str, container: ContainerDep):
-    path, filename = container.locate_result.execute(task_id)
-    return FileResponse(path, filename=filename, media_type="application/octet-stream")
+    document, filename = container.locate_result.execute(task_id)
+    return FileResponse(
+        container.path_for_document(document),
+        filename=filename,
+        media_type="application/octet-stream",
+    )
 
 
 @router.post("/tasks/archive")

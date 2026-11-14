@@ -178,15 +178,18 @@ def test_locate_result_uses_storage_existence_check():
 
 
 def test_validate_and_release_result(tmp_path):
-    storage = LocalFileStorage(tmp_path / "blobs")
-    empty = tmp_path / "empty.pdf"
-    empty.write_bytes(b"")
-    with pytest.raises(StorageError):
-        storage.validate_result(empty)
+    from convert_tool.domain.value_objects import BlobRef
 
-    produced = tmp_path / "produced.pdf"
+    storage = LocalFileStorage(tmp_path / "blobs")
+    empty_ref = BlobRef("empty.pdf")
+    storage.path_of_ref(empty_ref).write_bytes(b"")
+    with pytest.raises(StorageError):
+        storage.validate_result(empty_ref)
+
+    produced_ref = BlobRef("produced.pdf")
+    produced = storage.path_of_ref(produced_ref)
     produced.write_bytes(b"%PDF-1.4")
-    storage.validate_result(produced)
-    storage.release_result(produced)
+    storage.validate_result(produced_ref)
+    storage.release_result(produced_ref)
     assert not produced.exists()
-    storage.release_result(produced)
+    storage.release_result(produced_ref)
