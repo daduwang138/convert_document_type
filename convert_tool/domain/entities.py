@@ -77,6 +77,16 @@ class ConversionTask:
         code = error.code if isinstance(error, DomainError) else type(error).__name__
         self.fail(f"{type(error).__name__}: {error}", now, code=code)
 
+    def expire_result(self, now: datetime) -> bool:
+        if self.status is not TaskStatus.COMPLETED or self.result is None:
+            return False
+        self.status = TaskStatus.FAILED
+        self.result = None
+        self.error = "结果文件已过期，请重新转换"
+        self.error_code = "result_expired"
+        self._touch(now)
+        return True
+
     def set_stages(self, stages: Sequence[tuple[str, str]], now: datetime) -> None:
         self.stages = tuple(
             StageProgress(name=name, label=label) for name, label in stages
@@ -139,6 +149,8 @@ class ConversionTask:
         stage_reason: str = "服务重启导致阶段中断",
         code: str = "task_interrupted",
     ) -> None:
+        if self.status in (TaskStatus.COMPLETED, TaskStatus.FAILED):
+            return
         self.stages = tuple(
             replace(stage, status=StageStatus.FAILED, message=stage_reason)
             if stage.status in (StageStatus.PENDING, StageStatus.RUNNING)

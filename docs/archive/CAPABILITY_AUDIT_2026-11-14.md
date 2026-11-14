@@ -423,4 +423,17 @@ P1 剩余：接入真实 OCR 运行时（切换 Python 版本或安装 Tesseract
 
 环境限制：Windows + Python 3.15 下 `asyncio.run` 创建 Proactor 事件循环会挂起，因此请求上下文拆为同步 `begin_request` / `finish_request` 单独验证；未启用 ASGI 事件循环级测试。这一取舍已写入 README。
 
-**仍未处理**：环境侧真实 OCR 运行时、P2 模型部分（公式/表格识别）、P3 AI 文档解析、P4 格式扩展与任务取消/断点续传/预览校对。
+**仍未处理**（当时）：环境侧真实 OCR 运行时、P2 模型部分（公式/表格识别）、P3 AI 文档解析、P4 格式扩展与任务取消/断点续传/预览校对。
+
+### 10.17 第三轮评审：三个阻塞级问题闭环
+
+| 评审问题 | 实证 | 修复 |
+|---|---|---|
+| drain 超时后仍无条件释放实例锁 | `LOCK_RELEASED_AFTER_TIMEOUT: True` | `Container.close(timeout)` 把 `release()` 绑定到 drain 成功；`app.py` lifespan 只调一次 `close(timeout=30)`，删除重复 drain 与 5 秒兜底；超时且仍有 running 时保留锁并记 error 日志 |
+| `deferred()` 计数泄漏、wrapper 重入把 `active` 减为负 | `LEAK drain=False active=1` / `DOUBLE_CALL active=-1` | 新增 `DeferredWork` 一次性可撤销任务对象；`GatedTaskExecutor` 分离 `pending` / `running` 计数；`abandon_pending()` 撤销未启动任务；`gate.acquire()` 失败也不泄漏计数；关闭时若无 running 则撤销 pending 后正常释放锁 |
+| `tasks.json` 元数据无生命周期 | `BLOB_REMOVED=1 TASK_STATUS=completed RESULT_EXISTS=False` | 新增 `PurgeExpiredResultsUseCase`，把 blob 淘汰与任务元数据收敛绑成一次操作；清理后扫描 COMPLETED 任务，结果文件不存在则 `expire_result()` 收敛为 FAILED / `result_expired`；启动清理与 Janitor 都走该用例，`LocateResultUseCase` 给准确提示 |
+| 顺带修复 | — | `interrupt()` 先校验终态再修改，避免半修改对象；流水线失败分支不再误删已发布结果 |
+
+契约测试：新增 `tests/test_blocking_fixes.py`（10 个用例）——一次性执行、pending 撤销、gate 失败不泄漏、关闭超时保留锁、未启动任务撤销后释放锁、lifespan 单一关闭入口、TTL 元数据收敛、未过期结果不受影响、Janitor 走统一用例、`interrupt` 幂等。
+
+**仍未处理**（结构级）：HTTP / 校验 / 非领域异常的统一错误 envelope、同步与流水线 OCR 合并、Container 窄 provider、能力可用性运行时探测、取消语义与前端轮询上限；以及环境侧真实 OCR 运行时、P2 模型部分、P3 AI 解析、P4 格式扩展。

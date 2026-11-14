@@ -113,9 +113,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         yield
-        if not container.executor.drain(timeout=30.0):
-            logger.warning("后台任务在关闭超时后仍未完成，实例锁即将释放")
-        container.close()
+        container.close(timeout=30.0)
 
     app = FastAPI(
         title="文档格式转换器",

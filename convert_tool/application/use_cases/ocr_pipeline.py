@@ -139,8 +139,10 @@ class OcrPipelineUseCase:
 
             commit(finish)
         except Exception as error:
-            self._storage.release_result(ref)
             stored = self._tasks.get(task_id)
+            published = stored is not None and stored.status is TaskStatus.COMPLETED
+            if not published:
+                self._storage.release_result(ref)
             if stored is not None and stored.status not in (
                 TaskStatus.COMPLETED,
                 TaskStatus.FAILED,

@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import logging
 from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
 
+from convert_tool.application.use_cases.expiration import PurgeExpiredResultsUseCase
 from convert_tool.application.use_cases.conversion import (
     CreateConversionBatchUseCase,
     ExecuteConversionUseCase,
@@ -52,6 +54,8 @@ from convert_tool.infrastructure.persistence.json_task_repository import (
 from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
 from convert_tool.infrastructure.validation import MagicNumberValidator
 
+logger = logging.getLogger(__name__)
+
 CLEANUP_INTERVAL_SECONDS = 3600.0
 
 OCR_TRANSFORMATION = StaticTransformationDescriptor(
@@ -84,7 +88,9 @@ class Container:
         tasks = JsonFileTaskRepository(settings.storage_dir / "tasks.json")
         self._tasks = tasks
         ttl_seconds = settings.result_ttl_hours * 3600
-        storage.purge_stale(ttl_seconds, self._protected_blob_ids())
+        cleanup = PurgeExpiredResultsUseCase(storage, storage, tasks, _utc_now)
+        self.cleanup = cleanup
+        cleanup.purge_stale(ttl_seconds, self._protected_blob_ids())
         RecoverInterruptedTasksUseCase(tasks, _utc_now).execute()
         registry = build_converter_registry(
             settings.libreoffice_path,
@@ -103,7 +109,7 @@ class Container:
         archive_writer = ZipArchiveWriter(storage)
         self.executor = GatedTaskExecutor(gate)
         self._janitor = StorageJanitor(
-            storage, ttl_seconds, CLEANUP_INTERVAL_SECONDS, self._protected_blob_ids
+            cleanup, ttl_seconds, CLEANUP_INTERVAL_SECONDS, self._protected_blob_ids
         )
         self._janitor.start()
 
@@ -156,7 +162,18 @@ class Container:
     def release_result(self, ref: BlobRef) -> None:
         self._storage.release_result(ref)
 
-    def close(self) -> None:
+    def close(self, timeout: float = 5.0) -> bool:
         self._janitor.stop()
-        self.executor.drain(timeout=5.0)
-        self._instance_guard.release()
+        drained = self.executor.drain(timeout=timeout)
+        if not drained and self.executor.running == 0:
+            abandoned = self.executor.abandon_pending()
+            logger.warning("关闭时丢弃 %d 个未启动的后台任务", abandoned)
+            drained = self.executor.drain(timeout=0)
+        if drained:
+            self._instance_guard.release()
+            return True
+        logger.error(
+            "仍有 %d 个后台任务运行中，保留实例锁以避免并发写入",
+            self.executor.running,
+        )
+        return False

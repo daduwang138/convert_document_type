@@ -54,6 +54,8 @@ class LocateResultUseCase:
         if task is None:
             raise TaskNotFoundError(f"任务不存在: {task_id}")
         if task.status is not TaskStatus.COMPLETED or task.result is None:
+            if task.error_code == "result_expired":
+                raise TaskNotFoundError("结果文件已失效，请重新转换")
             raise DomainError("结果尚未生成")
         if not self._storage.exists(task.result):
             raise TaskNotFoundError("结果文件已失效，请重新转换")
