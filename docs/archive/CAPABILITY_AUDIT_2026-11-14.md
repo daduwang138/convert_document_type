@@ -312,3 +312,14 @@ python -c "from convert_tool.infrastructure.converters.factory import build_conv
 | 可搜索 PDF | 隐藏文本层（`render_mode=3`），可全文检索；文本坐标为占位，精确还原留待 P2；已用注入式 Fake 引擎验证整条产出链路 |
 
 P1 剩余：接入真实 OCR 运行时（切换 Python 版本或安装 Tesseract）、用阶段化流水线把「检测 → OCR → 版面 → 写出」串成多阶段任务、语言与模型下载管理、置信度与人工校对。第 7 节 P1 条目中的「扫描件识别」因此仍为部分实现。
+
+### 10.8 OCR 运行时补齐与阶段化流水线
+
+| 项 | 状态 |
+|---|---|
+| Tesseract 路线 | 已实现 `TesseractOcrEngine`：PATH 探测 + `--list-langs` 语言包选择，逐页渲染 PNG 后调用命令行识别；工厂优先级改为 RapidOCR → Tesseract → Unavailable，任一就绪自动启用 |
+| 阶段化流水线 | 已实现 `OcrPipelineUseCase` 与 `POST /api/ocr/pipeline`，三阶段 `detect` / `recognize` / `write`；阶段状态、聚合进度、产物与任务状态持久化，`/api/tasks` 与前端展示阶段完成数。这是第 10.6 节阶段化模型的首个端到端验证 |
+| 中文可搜索 PDF | 修复实现缺陷：默认 Helvetica 不支持中文，隐藏文本层出现 `····` 导致中文检索失效；改用 PyMuPDF 内置 `china-s` 字体，中英文检索均有回归测试 |
+| 端口边界 | `FileStorage.publish_result` 纳入端口，流水线用例不再读取文件大小 |
+
+仍待：真实 OCR 运行时（本机 Python 3.15 无 onnxruntime / paddlepaddle，亦无 Tesseract）、语言与模型下载管理、置信度与人工校对、OCR 进度细化到页、版面坐标精确还原（P2）。

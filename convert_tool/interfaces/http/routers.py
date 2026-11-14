@@ -125,6 +125,19 @@ def run_ocr(
     return FileResponse(path, filename=filename, media_type="application/octet-stream")
 
 
+@router.post("/ocr/pipeline", response_model=BatchResponse)
+def create_ocr_pipeline(
+    background_tasks: BackgroundTasks,
+    container: ContainerDep,
+    files: list[UploadFile] = File(...),
+    target_format: str = Form("pdf"),
+):
+    sources = _collect_sources(files, container.settings)
+    task_id = container.ocr_pipeline.create(sources, FileFormat(target_format))
+    background_tasks.add_task(container.ocr_pipeline.execute, task_id)
+    return BatchResponse(task_ids=[task_id])
+
+
 @router.post("/conversions", response_model=BatchResponse)
 def create_conversions(
     background_tasks: BackgroundTasks,

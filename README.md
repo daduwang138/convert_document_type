@@ -57,7 +57,11 @@ infrastructure   →  domain（实现端口）
 
 `GET /api/ocr/status` 返回 OCR 引擎状态；`POST /api/ocr` 把扫描件 PDF 转为可搜索 PDF（隐藏文本层）或 TXT。`OcrEngine` 是可插拔端口：本机评估结果为 Python 3.15 下 `onnxruntime` 与 `paddlepaddle` 均无兼容 wheel、也未安装 Tesseract，因此能力矩阵中 OCR 标记为不可用，接口返回明确原因而非静默失败。启用方式：切换到 Python 3.11–3.12 后 `pip install rapidocr-onnxruntime`（`RapidOcrEngine` 已就绪，依赖可用时自动启用），或安装 Tesseract 后新增适配器。
 
-当前可搜索 PDF 用隐藏文本层实现，文本位置为占位（字号 1、同一起点），可全文检索但不还原版面坐标；精确定位属于 P2 范围。
+OCR 运行时按 `RapidOCR → Tesseract → 明确降级` 顺序探测：Tesseract 通过 PATH 自动发现并读取 `--list-langs` 选用 `chi_sim` / `eng`；任一就绪即自动启用，无需改代码。
+
+`POST /api/ocr/pipeline` 是阶段化任务模型的第一个垂直切片：创建任务后按「文本层检测 → 页面渲染与文字识别 → 结果写出」三阶段推进，阶段状态、聚合进度、产物与任务状态随 `tasks.json` 持久化，可通过 `/api/tasks` 与前端任务卡片查看。可搜索 PDF 使用 PyMuPDF 内置简体中文字体写入隐藏文本层，中英文均可检索。
+
+当前可搜索 PDF 的文本位置仍为占位（字号 1、同一起点），可全文检索但不还原版面坐标；精确定位属于 P2 范围。
 
 ## 阶段化与统一能力
 
@@ -85,7 +89,8 @@ infrastructure   →  domain（实现端口）
 | GET | `/api/transformations` | 格式转换、文档操作与 OCR 的统一能力表 |
 | GET | `/api/ocr/status` | OCR 引擎可用状态与原因 |
 | POST | `/api/ocr/analyze` | 分析 PDF 文本层与版面块 |
-| POST | `/api/ocr` | 扫描件 → 可搜索 PDF 或 TXT |
+| POST | `/api/ocr` | 扫描件 → 可搜索 PDF 或 TXT（同步） |
+| POST | `/api/ocr/pipeline` | 阶段化 OCR 流水线，返回 `task_id` 供轮询 |
 
 交互式文档：`/api/docs`。
 

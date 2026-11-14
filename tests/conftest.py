@@ -59,6 +59,11 @@ class FakeStorage:
         self.blobs.pop(document.file_id, None)
         self.discarded.append(document.file_id)
 
+    def publish_result(self, task_id: str, source_name: str, target: FileFormat) -> Document:
+        return Document(
+            task_id, f"{Path(source_name).stem}{target.extension}", target, 1
+        )
+
     def validate_result(self, path: Path) -> None:
         return None
 

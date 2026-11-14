@@ -238,6 +238,10 @@ function renderTasks() {
     if (task.current_stage) {
       meta.append(` · 阶段：${task.current_stage}`);
     }
+    if (task.stages && task.stages.length) {
+      const done = task.stages.filter((stage) => stage.status === 'completed').length;
+      meta.append(` · 阶段 ${done}/${task.stages.length}`);
+    }
     if (task.cancel_requested) {
       meta.append(' · 已请求取消');
     }

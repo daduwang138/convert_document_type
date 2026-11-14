@@ -44,6 +44,7 @@ class PyMuPdfSearchableWriter:
                     (10, 10),
                     "\n".join(ocr_page.lines),
                     fontsize=1,
+                    fontname="china-s",
                     render_mode=3,
                 )
             document.save(target, garbage=4, deflate=True)

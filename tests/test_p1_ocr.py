@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import importlib
 import io
+import shutil
 from pathlib import Path
 
 import pytest
@@ -143,6 +144,8 @@ def test_current_environment_has_no_ocr_runtime():
         pass
     else:
         pytest.skip("本机已安装 RapidOCR 运行时")
+    if shutil.which("tesseract"):
+        pytest.skip("本机已安装 Tesseract")
     assert build_ocr_engine().status.available is False
     assert ListOcrStatusUseCase(build_ocr_engine()).execute().engine == "none"
 
@@ -176,7 +179,7 @@ def test_run_ocr_produces_searchable_pdf_with_injected_engine(tmp_path):
     storage = LocalFileStorage(tmp_path / "blobs")
     use_case = RunOcrUseCase(
         storage,
-        FakeOcrEngine((OcrPage(0, ("hello ocr", "second line")),)),
+        FakeOcrEngine((OcrPage(0, ("hello ocr", "识别结果")),)),
         PyMuPdfSearchableWriter(),
     )
 
@@ -187,6 +190,7 @@ def test_run_ocr_produces_searchable_pdf_with_injected_engine(tmp_path):
     try:
         text = document[0].get_text("text")
         assert "hello ocr" in text
+        assert "识别结果" in text
     finally:
         document.close()
 

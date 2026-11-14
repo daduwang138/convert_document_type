@@ -13,6 +13,7 @@ from convert_tool.application.use_cases.ocr import (
     ListOcrStatusUseCase,
     RunOcrUseCase,
 )
+from convert_tool.application.use_cases.ocr_pipeline import OcrPipelineUseCase
 from convert_tool.application.use_cases.operations import (
     ListOperationsUseCase,
     RunDocumentOperationUseCase,
@@ -66,6 +67,8 @@ class Container:
         )
         operations = build_operation_registry()
         ocr_engine = build_ocr_engine()
+        analyzer = PyMuPdfDocumentAnalyzer()
+        ocr_writer = PyMuPdfSearchableWriter()
         runner = LocalConversionRunner(storage, registry)
         policy = ConversionPolicy(registry)
         gate = SemaphoreGate(settings.max_concurrent_batches)
@@ -79,11 +82,10 @@ class Container:
         self.list_capabilities = ListCapabilitiesUseCase(registry)
         self.list_operations = ListOperationsUseCase(operations)
         self.ocr_status = ListOcrStatusUseCase(ocr_engine)
-        self.analyze_document = AnalyzeDocumentUseCase(
-            storage, PyMuPdfDocumentAnalyzer()
-        )
-        self.run_ocr = RunOcrUseCase(
-            storage, ocr_engine, PyMuPdfSearchableWriter()
+        self.analyze_document = AnalyzeDocumentUseCase(storage, analyzer)
+        self.run_ocr = RunOcrUseCase(storage, ocr_engine, ocr_writer)
+        self.ocr_pipeline = OcrPipelineUseCase(
+            storage, tasks, analyzer, ocr_engine, ocr_writer, _utc_now, _new_id
         )
         self.list_transformations = ListTransformationsUseCase(
             self.list_capabilities, self.list_operations, self.ocr_status
