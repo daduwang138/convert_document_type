@@ -65,3 +65,7 @@ class OcrUnavailableError(DomainError):
 
 class ConcurrentTaskUpdateError(DomainError):
     code = "concurrent_task_update"
+
+
+class TaskCancelledError(DomainError):
+    code = "task_cancelled"

@@ -15,6 +15,7 @@ class PdfToXlsxConverter:
         tables: list[tuple[int, list]] = []
         try:
             for page_index in range(document.page_count):
+                context.abort_if_requested()
                 page = document[page_index]
                 try:
                     detected = list(page.find_tables().tables)

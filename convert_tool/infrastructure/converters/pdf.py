@@ -19,7 +19,10 @@ class PdfToTextConverter:
         pymupdf = _pymupdf()
         document = pymupdf.open(context.source_path)
         try:
-            pages = [page.get_text("text") for page in document]
+            pages = []
+            for page in document:
+                context.abort_if_requested()
+                pages.append(page.get_text("text"))
         finally:
             document.close()
         if not any(page.strip() for page in pages):
@@ -54,6 +57,7 @@ class PdfToImageConverter:
             matrix = pymupdf.Matrix(self._zoom, self._zoom)
             images = []
             for index in indices:
+                context.abort_if_requested()
                 pixmap = document[index].get_pixmap(matrix=matrix, alpha=False)
                 images.append(
                     Image.frombytes("RGB", (pixmap.width, pixmap.height), pixmap.samples)

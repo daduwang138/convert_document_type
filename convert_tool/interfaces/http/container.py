@@ -7,7 +7,10 @@ from uuid import uuid4
 
 from convert_tool.application.upload import UploadPolicy
 from convert_tool.application.use_cases.expiration import PurgeExpiredResultsUseCase
-from convert_tool.application.use_cases.cancellation import CancelTaskUseCase
+from convert_tool.application.use_cases.cancellation import (
+    CancelTaskUseCase,
+    CancellationProbe,
+)
 from convert_tool.application.use_cases.conversion import (
     CreateConversionBatchUseCase,
     ExecuteConversionUseCase,
@@ -113,7 +116,9 @@ class Container:
         )
         analyzer = PyMuPdfDocumentAnalyzer(storage)
         ocr_writer = PyMuPdfSearchableWriter(storage)
-        runner = LocalConversionRunner(storage, registry)
+        runner = LocalConversionRunner(
+            storage, registry, CancellationProbe(tasks)
+        )
         policy = ConversionPolicy(registry)
         gate = SemaphoreGate(settings.max_concurrent_batches)
         archive_writer = ZipArchiveWriter(storage)

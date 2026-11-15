@@ -1,7 +1,13 @@
 from __future__ import annotations
 
+from typing import Callable
+
 from convert_tool.domain.entities import ConversionTask
-from convert_tool.domain.exceptions import ConversionError, DomainError
+from convert_tool.domain.exceptions import (
+    ConversionError,
+    DomainError,
+    TaskCancelledError,
+)
 from convert_tool.domain.value_objects import ConversionKey, Document
 
 from ..persistence.local_storage import LocalFileStorage
@@ -10,9 +16,15 @@ from .registry import ConverterRegistry
 
 
 class LocalConversionRunner:
-    def __init__(self, storage: LocalFileStorage, registry: ConverterRegistry) -> None:
+    def __init__(
+        self,
+        storage: LocalFileStorage,
+        registry: ConverterRegistry,
+        cancellation_probe: Callable[[str], bool] | None = None,
+    ) -> None:
         self._storage = storage
         self._registry = registry
+        self._probe = cancellation_probe
 
     def run(self, task: ConversionTask) -> Document:
         key = ConversionKey(task.source.format, task.target_format)
@@ -23,9 +35,13 @@ class LocalConversionRunner:
             target_path=self._storage.path_of_ref(
                 self._storage.allocate_result(task.id, task.target_format)
             ),
+            should_abort=(lambda: self._probe(task.id)) if self._probe else None,
         )
         try:
             converter.convert(context)
+        except TaskCancelledError:
+            context.target_path.unlink(missing_ok=True)
+            raise
         except Exception as error:
             context.target_path.unlink(missing_ok=True)
             if isinstance(error, DomainError):

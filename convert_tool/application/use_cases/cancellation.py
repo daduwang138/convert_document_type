@@ -4,15 +4,24 @@ from datetime import datetime
 from typing import Callable
 
 from convert_tool.application.dto import TaskSnapshot
-from convert_tool.domain.exceptions import TaskNotFoundError
+from convert_tool.domain.exceptions import TaskCancelledError, TaskNotFoundError
 from convert_tool.domain.ports import TaskRepository
 from convert_tool.domain.value_objects import TaskStatus
 
 Clock = Callable[[], datetime]
 
+__all__ = ["CancelTaskUseCase", "CancellationProbe", "TaskCancelledError"]
 
-class TaskCancelledError(Exception):
-    """协作式取消信号：后台用例在提交下一阶段前检查到取消时抛出。"""
+
+class CancellationProbe:
+    """供长任务内部页级循环读取最新取消标记。"""
+
+    def __init__(self, tasks: TaskRepository) -> None:
+        self._tasks = tasks
+
+    def __call__(self, task_id: str) -> bool:
+        task = self._tasks.get(task_id)
+        return task is not None and task.cancel_requested
 
 
 class CancelTaskUseCase:

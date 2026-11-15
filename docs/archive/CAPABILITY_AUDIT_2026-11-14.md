@@ -521,4 +521,17 @@ P1 剩余：接入真实 OCR 运行时（切换 Python 版本或安装 Tesseract
 
 测试边界：再次实证 `fastapi.testclient.TestClient` 与 `asyncio.run` 在当前 Windows + Python 3.15 环境均挂起（Proactor self-pipe），因此未启用 ASGI 端到端测试；改为 `tests/test_observability_final.py`（11 个用例）覆盖 500 envelope 与 extra 字段、完成日志、JSON 格式化、日志配置幂等与动态 stderr、中间件同步契约、归档完整响应、LibreOffice 共用 runner、操作执行前重检、引擎快照稳定性、kernel 绑定引擎、前端轮询硬化。属真实环境限制，已写入 README。
 
-**仍未处理**：协作式取消只在提交点（`runner.run()` 与 OCR 页级循环内部无检查点）、同步端点无任务实体因而无取消语义；环境侧真实 OCR 运行时、P2 模型部分（公式 LaTeX 识别 / 无线框跨页表格 / 评测样本集）、P3 AI 文档解析、P4 格式扩展与断点续传/预览校对。前者属交互粒度取舍，后者属能力与模型建设。
+**仍未处理**（当时）：协作式取消只在提交点、同步端点无取消语义；环境侧真实 OCR 运行时、P2 模型部分、P3 AI 解析、P4 格式扩展。
+
+### 10.25 取消粒度下推
+
+| 评审问题 | 本轮处理 |
+|---|---|
+| 取消只在提交点生效，长任务中途无检查点 | `TaskCancelledError` 提升为领域异常（自带 `code=task_cancelled`，由应用层 re-export）；`ConversionContext` 增加可选 `should_abort` 探针与 `abort_if_requested()`；`LocalConversionRunner` 注入 `CancellationProbe` 并在取消时直接抛出、不包装成 `ConversionError`；PDF 转文本、PDF 转图片、表格提取三处页级循环每页检查 |
+| 取消异常被当成普通失败 | `ExecuteConversionUseCase._mark_failed` 特判 `TaskCancelledError` 并走 `_mark_cancelled()`，统一收敛为 `error_code=task_cancelled`；组合根把同一个 `CancellationProbe` 注入执行器 |
+
+验证：新增 `tests/test_cancellation_granularity.py`（6 个用例）——上下文探针触发/不触发、探针读取最新状态、执行器不包装取消异常、页级取消端到端收敛为取消终态、领域异常注册与 re-export。全量 290 passed。
+
+**明确边界**：LibreOffice 等外部子进程调用与 OCR 引擎的一次 `recognize()` 无法从外部打断，取消只能在任务/阶段边界生效；同步端点无任务实体，不存在取消语义。这两项属交互粒度与接口契约取舍，不再作为缺陷。
+
+**仍未处理**：环境侧真实 OCR 运行时、P2 模型部分（公式 LaTeX 识别 / 无线框跨页表格 / 评测样本集）、P3 AI 文档解析、P4 格式扩展与断点续传/预览校对。均为能力与模型建设，非框架/正确性问题。

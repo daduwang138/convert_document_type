@@ -5,7 +5,7 @@ from datetime import datetime
 from typing import Callable, Sequence
 
 from convert_tool.domain.entities import ConversionTask
-from convert_tool.domain.exceptions import TaskNotFoundError
+from convert_tool.domain.exceptions import TaskCancelledError, TaskNotFoundError
 from convert_tool.domain.ports import (
     ConversionRunner,
     UploadStore,
@@ -115,6 +115,9 @@ class ExecuteConversionUseCase:
         self._tasks.update(stored, expected_version=expected)
 
     def _mark_failed(self, task_id: str, error: Exception) -> None:
+        if isinstance(error, TaskCancelledError):
+            self._mark_cancelled(task_id)
+            return
         stored = self._tasks.get(task_id)
         if stored is None or stored.status in (TaskStatus.COMPLETED, TaskStatus.FAILED):
             return
