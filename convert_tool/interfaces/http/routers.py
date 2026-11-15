@@ -3,7 +3,7 @@ from __future__ import annotations
 from urllib.parse import quote
 
 from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, Query, UploadFile
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, Response
 from starlette.background import BackgroundTask
 
 from convert_tool.application.dto import SourceContent
@@ -242,8 +242,9 @@ def cancel_task(task_id: str, container: TaskCancelDep):
 @router.post("/tasks/archive")
 def download_archive(payload: ArchiveRequest, container: ArchiveDep):
     stream, filename = container.build_archive.execute(payload.task_ids)
-    return StreamingResponse(
-        _stream_chunks(stream),
+    content = b"".join(_stream_chunks(stream))
+    return Response(
+        content=content,
         media_type="application/zip",
         headers={"Content-Disposition": _attachment(filename)},
     )

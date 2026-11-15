@@ -32,6 +32,20 @@ class LibreOfficeRunner:
     def available(self) -> bool:
         return self.executable is not None
 
+    def refresh(self) -> bool:
+        """重新探测可执行文件，供运行时能力探测与执行路径共用。"""
+        if self._configured_path:
+            if Path(self._configured_path).is_file():
+                self.executable = self._configured_path
+                self.configured_invalid = False
+            else:
+                self.executable = None
+                self.configured_invalid = True
+        else:
+            self.executable = self._discover()
+            self.configured_invalid = False
+        return self.available
+
     @staticmethod
     def _discover() -> str | None:
         found = shutil.which("soffice") or shutil.which("libreoffice")

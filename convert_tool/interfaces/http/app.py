@@ -15,6 +15,7 @@ from convert_tool.config.settings import Settings
 from convert_tool.domain.exceptions import DomainError
 from convert_tool.infrastructure.observability import (
     REQUEST_ID,
+    configure_logging,
     current_request_id,
     new_request_id,
 )
@@ -53,22 +54,17 @@ def _error_response(
     log_detail: str | None = None,
 ) -> JSONResponse:
     request_id = _request_id_of(request)
+    extra: dict[str, Any] = {
+        "request_id": request_id,
+        "path": request.url.path,
+        "code": code,
+    }
+    if log_detail is not None:
+        extra["error_detail"] = log_detail
     if category == "server":
-        if log_detail is None:
-            logger.error(
-                "request_failed code=%s request_id=%s path=%s",
-                code, request_id, request.url.path,
-            )
-        else:
-            logger.error(
-                "request_failed code=%s request_id=%s path=%s error=%s",
-                code, request_id, request.url.path, log_detail,
-            )
+        logger.error("request_failed", extra=extra)
     else:
-        logger.info(
-            "request_rejected code=%s request_id=%s path=%s",
-            code, request_id, request.url.path,
-        )
+        logger.info("request_rejected", extra=extra)
     error: dict[str, Any] = {
         "code": code,
         "category": category,
@@ -140,18 +136,22 @@ def _validation_error_handler():
     return handle
 
 
-def _unexpected_error_handler():
-    def handle(request: Request, error: Exception) -> JSONResponse:
-        return _error_response(
-            request,
-            status_code=500,
-            code="internal_error",
-            category="server",
-            detail="服务内部错误，请查看服务端日志",
-            log_detail=f"{type(error).__name__}: {error}",
-        )
+def unexpected_error_response(
+    request: Request, error: Exception
+) -> JSONResponse:
+    """同步构造 500 envelope，供中间件与 catch-all handler 共用。"""
+    return _error_response(
+        request,
+        status_code=500,
+        code="internal_error",
+        category="server",
+        detail="服务内部错误，请查看服务端日志",
+        log_detail=f"{type(error).__name__}: {error}",
+    )
 
-    return handle
+
+def _unexpected_error_handler():
+    return lambda request, error: unexpected_error_response(request, error)
 
 
 def begin_request(request: Request):
@@ -166,12 +166,14 @@ def finish_request(
 ) -> None:
     response.headers["X-Request-ID"] = request_id
     logger.info(
-        "request_completed request_id=%s method=%s path=%s status=%s duration_ms=%.1f",
-        request_id,
-        request.method,
-        request.url.path,
-        response.status_code,
-        (time.perf_counter() - started) * 1000,
+        "request_completed",
+        extra={
+            "request_id": request_id,
+            "method": request.method,
+            "path": request.url.path,
+            "status": response.status_code,
+            "duration_ms": round((time.perf_counter() - started) * 1000, 1),
+        },
     )
 
 
@@ -179,15 +181,17 @@ async def observability_middleware(request: Request, call_next):
     token, request_id, started = begin_request(request)
     try:
         response = await call_next(request)
-    except Exception:
+    except Exception as error:
         logger.exception(
-            "unhandled_error request_id=%s method=%s path=%s duration_ms=%.1f",
-            request_id,
-            request.method,
-            request.url.path,
-            (time.perf_counter() - started) * 1000,
+            "unhandled_error",
+            extra={
+                "request_id": request_id,
+                "method": request.method,
+                "path": request.url.path,
+                "code": "internal_error",
+            },
         )
-        raise
+        response = unexpected_error_response(request, error)
     finally:
         REQUEST_ID.reset(token)
     finish_request(request, response, request_id, started)
@@ -195,6 +199,7 @@ async def observability_middleware(request: Request, call_next):
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
+    configure_logging()
     resolved = settings or Settings.from_env()
     container = Container(resolved)
     validate_endpoints(container.api)

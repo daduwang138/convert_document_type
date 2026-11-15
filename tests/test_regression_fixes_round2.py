@@ -162,5 +162,5 @@ def test_frontend_guards_against_known_regressions():
     assert "setTimeout(() => URL.revokeObjectURL(url)" in content
     assert "capabilitiesLoaded" in content
     assert "const snapshot = [...state.files]" in content
-    assert "all.length === ids.length" in content
+    assert "all.every(isTerminal)" in content
     assert "任务已失效" in content

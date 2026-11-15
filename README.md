@@ -90,7 +90,7 @@ OCR 流水线支持 `CONVERT_OCR_MIN_CONFIDENCE` 与 `CONVERT_OCR_LANGUAGES`。�
 
 任务支持阶段计划、阶段进度、多产物与取消令牌：`/api/tasks` 返回 `stages`、`current_stage`、`artifact_names`、`cancel_requested`，供 OCR / 版面分析 / AI 解析等多阶段流水线使用；现有单阶段转换仍保持原有 4 态与进度语义，阶段状态随 `tasks.json` 持久化。
 
-`POST /api/tasks/{id}/cancel` 是**协作式取消**：只标记 `cancel_requested`，不抢占正在执行的转换。批次转换与 OCR 流水线在每次状态提交前重取任务并检查该标记，命中后收敛为失败态（`error_code=task_cancelled`）、把所有未完成阶段标为失败并回收结果句柄；对终态任务请求取消是幂等空操作。前端任务卡片对进行中任务显示「取消」按钮。进度轮询采用 800ms 正常间隔、失败时指数退避（上限 8 秒）、连续 8 次失败后停止，并用 `AbortController` 在页面隐藏或离开时中止请求、重新可见时恢复。
+`POST /api/tasks/{id}/cancel` 是**协作式取消**：只标记 `cancel_requested`，不抢占正在执行的转换。批次转换与 OCR 流水线在每次状态提交前重取任务并检查该标记，命中后收敛为失败态（`error_code=task_cancelled`）、把所有未完成阶段标为失败并回收结果句柄；对终态任务请求取消是幂等空操作。前端任务卡片对进行中任务显示「取消」按钮。进度轮询采用 800ms 正常间隔、失败时指数退避（上限 8 秒）、连续 8 次失败后调用 `stopPolling()` 停止并恢复「一键转换」按钮；每次只查询未终态任务 id，用轮询代次丢弃中止后的过期响应，并用 `AbortController` 在页面隐藏或离开时中止请求、重新可见时恢复。
 
 `GET /api/transformations` 是**唯一能力数据源**，把格式转换、文档操作与 OCR 合并为一张能力表（`kind` 区分 `conversion` / `operation` / `ocr`）。前端只请求这一个接口，`splitCapabilityView()` 从中派生目标格式下拉、操作区与 OCR 状态，能力矩阵按类别分组显示全部三类；加载失败时四个区域同步降级。旧接口 `/api/capabilities`、`/api/operations`、`/api/ocr/status` 仍保留供外部调用，但前端不再依赖它们。应用层通过 `ArchiveWriter` 以及 `UploadStore` / `ResultStore` / `BlobCleaner` 窄端口使用存储能力，不再直接操作文件系统。
 
@@ -102,7 +102,7 @@ OCR 流水线支持 `CONVERT_OCR_MIN_CONFIDENCE` 与 `CONVERT_OCR_LANGUAGES`。�
 
 OCR 结果带**显式坐标契约**：`OcrGeometry(render_zoom, space)` 声明 bbox 是图像像素还是 PDF 点坐标，写入器按声明转换；渲染倍率由 `CONVERT_OCR_RENDER_ZOOM` 统一注入引擎，不再散落在适配器常量里。统一能力表改为可插拔来源：`TransformationSource` 端口 + 转换/操作/OCR 三个来源适配器，聚合用例只收集排序、不含任何能力定义；新增能力类型只需在组合根注册一个新来源。
 
-所有能力（格式转换、文档操作、OCR）的可用性都改为**运行时探测**：探测原语统一放在 `infrastructure/probers.py`，`DependencyProber` / `LibreOfficeProber` 带 5 秒缓存，`ConverterRegistry`、`OperationRegistry` 与 `RuntimeOcrEngine` 在每次查询或执行时按当前环境刷新。运行期装好依赖、安装 LibreOffice / Tesseract 或修正 `LIBREOFFICE_PATH` 后无需重启即可生效；`build_ocr_engine()` 仍保留一次性探测语义，供测试与本地脚本使用。
+所有能力（格式转换、文档操作、OCR）的可用性都改为**运行时探测**：探测原语统一放在 `infrastructure/probers.py`，`DependencyProber` / `LibreOfficeProber` 带 5 秒缓存，`ConverterRegistry`、`OperationRegistry` 与 `RuntimeOcrEngine` 在每次查询或执行时按当前环境刷新。运行期装好依赖、安装 LibreOffice / Tesseract 或修正 `LIBREOFFICE_PATH` 后无需重启即可生效。`LibreOfficeProber` 与 `LibreOfficeConverter` 共用同一个 `LibreOfficeRunner` 实例，避免探测与执行各自缓存路径；`OperationRegistry.run()` 执行前重检可用性；`RuntimeOcrEngine` 加锁并提供 `snapshot()`，让校验与识别在一次业务操作内固定同一引擎。`build_ocr_engine()` 仍保留一次性探测语义，供测试与本地脚本使用。
 
 接口层按**端点精确注入**依赖：`ApiDependencies` 只是组合根的装配契约，`endpoint(ViewType)` 按 typed dataclass 的字段为每个路由生成窄视图（`/api/health` 只拿 `query_tasks`，最宽的端点 5 个字段），`create_app` 启动时通过 `validate_endpoints` 校验全部视图字段，拼错依赖会立即失败而非等到首次请求。字段名与组合根一致，因此同步直调仍可传入完整组合根。上传限额由 `UploadPolicy` 提供，路由不再读取组合根的 `settings`。
 
@@ -112,9 +112,9 @@ OCR 结果带**显式坐标契约**：`OcrGeometry(render_zoom, space)` 声明 b
 
 所有失败路径（领域异常、上传限额与 404 等 `HTTPException`、参数校验 422、未捕获异常、启动期实例冲突）共用同一个错误 envelope：响应体含 `detail` 与 `error.code` / `category` / `message` / `request_id`（校验失败另带 `context.fields`），响应头统一 `X-Request-ID`。`DomainError` 子类由 `create_app` 自动发现注册，新增异常类型无需改映射表；服务端故障与内部上下文只写日志、不回显。前端错误提示附带稳定错误码，任务卡片的 `error_code` 随 `tasks.json` 持久化。
 
-每次请求生成或透传 `X-Request-ID`（请求头传入时复用），写入 contextvars 并出现在响应头与结构化日志中；`main.py` 启动时启用 JSON 日志格式，请求完成记录方法 / 路径 / 状态码 / 耗时。`GET /api/health` 返回任务总数与 `pending` / `running` 计数，可用于存活探测。
+每次请求生成或透传 `X-Request-ID`（请求头传入时复用），写入 contextvars 并出现在响应头与结构化日志中。`create_app()` 即启用 JSON 日志（所有入口一致，handler 动态绑定当前 stderr），日志字段走 `extra` 而非拼接进 message。未捕获异常由请求中间件直接生成统一 500 envelope 并记录 `request_completed`（方法 / 路径 / 状态 / 耗时），不再向上抛出导致完成日志缺失；打包下载在端点内生成完整响应，异常可在推流前被 envelope 化。`GET /api/health` 返回任务总数与 `pending` / `running` 计数，可用于存活探测。
 
-测试侧覆盖多线程并发写仓储、跨进程单实例锁与重启阶段收敛；受 Windows 事件循环环境限制，请求中间件按同步的 `begin_request` / `finish_request` 验证，未启用 ASGI 事件循环级测试。
+测试侧覆盖多线程并发写仓储、跨进程单实例锁与重启阶段收敛；受 Windows + Python 3.15 的 Proactor 事件循环限制（`asyncio.run` 与 `TestClient` 均会挂起），请求中间件按同步的 `begin_request` / `finish_request` / `unexpected_error_response` 契约验证，未启用 ASGI 端到端测试。
 
 ## 扩展一种新的转换
 

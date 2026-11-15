@@ -31,6 +31,7 @@ const state = {
   timer: null,
   pollFailures: 0,
   pollController: null,
+  pollGeneration: 0,
 };
 
 const $ = (id) => document.getElementById(id);
@@ -310,6 +311,7 @@ function renderTasks() {
 function clearPolling() {
   if (state.timer) clearTimeout(state.timer);
   state.timer = null;
+  state.pollGeneration += 1;
   if (state.pollController) state.pollController.abort();
   state.pollController = null;
 }
@@ -339,20 +341,24 @@ async function cancelTask(id) {
 }
 
 async function poll() {
-  const ids = [...state.tasks.keys()];
-  if (!ids.length) return stopPolling();
+  const pendingIds = [...state.tasks.entries()]
+    .filter(([, task]) => !isTerminal(task))
+    .map(([id]) => id);
+  if (!pendingIds.length) return stopPolling();
+  const generation = state.pollGeneration;
   const controller = new AbortController();
   state.pollController = controller;
   try {
     const response = await fetch(
-      `/api/tasks?ids=${encodeURIComponent(ids.join(','))}`,
+      `/api/tasks?ids=${encodeURIComponent(pendingIds.join(','))}`,
       { signal: controller.signal }
     );
     if (!response.ok) throw new Error(`查询失败 (${response.status})`);
     const tasks = await response.json();
+    if (generation !== state.pollGeneration) return;
 
     state.pollFailures = 0;
-    const missing = ids.filter((id) => !tasks.some((task) => task.id === id));
+    const missing = pendingIds.filter((id) => !tasks.some((task) => task.id === id));
     missing.forEach((id) => {
       const previous = state.tasks.get(id) || {};
       state.tasks.set(id, {
@@ -365,16 +371,17 @@ async function poll() {
     renderTasks();
 
     const all = [...state.tasks.values()];
-    if (all.length === ids.length && all.every(isTerminal)) {
+    if (all.every(isTerminal)) {
       stopPolling();
     } else {
       state.timer = setTimeout(poll, 800);
     }
   } catch (error) {
     if (error.name === 'AbortError' || controller.signal.aborted) return;
+    if (generation !== state.pollGeneration) return;
     state.pollFailures += 1;
     if (state.pollFailures >= MAX_POLL_FAILURES) {
-      clearPolling();
+      stopPolling();
       toast('进度查询连续失败，已停止自动刷新，请刷新页面重试', true);
       setHint('进度更新已暂停，请刷新页面重试', true);
       return;

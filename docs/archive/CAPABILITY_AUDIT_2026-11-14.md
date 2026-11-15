@@ -508,4 +508,17 @@ P1 剩余：接入真实 OCR 运行时（切换 Python 版本或安装 Tesseract
 
 验证：新增 `tests/test_state_governance.py`（14 个用例）——converge 幂等与 `fail` 终态异常、四类终态守卫、interrupt 幂等、过期收敛、版本递增与持久化往返、CAS 拒绝旧快照、批量删除、保留窗口删除/保留非终态、环境变量、typed 视图非 `Any`、启动校验通过与 fail-fast。既有 `test_endpoint_deps.py` 的字符串集合断言继续有效。
 
-**仍未处理**（C 类，见待办）：500 完成日志缺失与 `StreamingResponse` 无法 envelope 化；运行时探测与执行路径各持状态（LibreOfficeProber / Runner 双实例、TTL 到期在请求线程执行、刷新未接线）；协作式取消只在提交点、同步端点无取消语义；前端失败上限分支未恢复按钮、单 controller 不覆盖并发 fetch；结构化日志只在 `main.py` 生效、零 ASGI 级测试；以及环境侧真实 OCR 运行时、P2 模型部分、P3 AI 解析、P4 格式扩展。
+**仍未处理**（当时，C 类）：500 完成日志缺失与 `StreamingResponse` 无法 envelope 化；运行时探测与执行路径各持状态；前端失败上限分支未恢复按钮；结构化日志只在 `main.py` 生效、零 ASGI 级测试；以及环境侧真实 OCR 运行时、P2 模型部分、P3 AI 解析、P4 格式扩展。
+
+### 10.24 C 类收口：可观测性、探测共用与轮询治理
+
+| 评审问题 | 本轮处理 |
+|---|---|
+| 500 缺完成日志、流式错误无法 envelope | `observability_middleware` 在 `except Exception` 内直接调 `unexpected_error_response()` 生成统一 500 envelope，再统一走 `finish_request()` 记录完成日志，不再 `raise`；`/api/tasks/archive` 改为在端点内生成完整字节响应（一次 `_stream_chunks` 收干、关闭流），异常发生在推流前可被 envelope 化 |
+| 结构化日志只在 `main.py` 生效、字段靠 `%s` 拼接 | `create_app()` 即调 `configure_logging()`（幂等）；新增 `CurrentStderrHandler` 每次 emit 绑定当前 `sys.stderr`，避免测试捕获切换后写入已关闭流；`request_failed` / `request_rejected` / `request_completed` 全部改用 `extra` 字段（request_id / method / path / status / code / duration_ms / error_detail），`JsonLogFormatter` 统一输出 JSON |
+| 探测与执行各持状态 | `LibreOfficeRunner.refresh()` 支持重新发现，`LibreOfficeProber` 接受并复用同一个 runner 实例；`OperationRegistry.run()` 执行前经 `require()` 重检可用性；`RuntimeOcrEngine` 加 `threading.Lock` 并提供 `snapshot()`，`OcrRecognitionKernel.run(engine=...)` 让同步 OCR 与流水线在一次操作内固定同一引擎 |
+| 前端失败上限锁死按钮、URL 无限增长、过期响应回写 | 轮询只带未终态 id；`pollGeneration` 在中止轮询时递增，在途响应按代次丢弃；连续失败达上限改调 `stopPolling()` 恢复「一键转换」按钮；页面隐藏/离开仍由 `AbortController` 中止 |
+
+测试边界：再次实证 `fastapi.testclient.TestClient` 与 `asyncio.run` 在当前 Windows + Python 3.15 环境均挂起（Proactor self-pipe），因此未启用 ASGI 端到端测试；改为 `tests/test_observability_final.py`（11 个用例）覆盖 500 envelope 与 extra 字段、完成日志、JSON 格式化、日志配置幂等与动态 stderr、中间件同步契约、归档完整响应、LibreOffice 共用 runner、操作执行前重检、引擎快照稳定性、kernel 绑定引擎、前端轮询硬化。属真实环境限制，已写入 README。
+
+**仍未处理**：协作式取消只在提交点（`runner.run()` 与 OCR 页级循环内部无检查点）、同步端点无任务实体因而无取消语义；环境侧真实 OCR 运行时、P2 模型部分（公式 LaTeX 识别 / 无线框跨页表格 / 评测样本集）、P3 AI 文档解析、P4 格式扩展与断点续传/预览校对。前者属交互粒度取舍，后者属能力与模型建设。

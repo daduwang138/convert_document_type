@@ -52,6 +52,9 @@ class OperationRegistry:
         documents: Sequence[Document],
         ref: BlobRef,
     ) -> None:
+        capability = self.require(operation)
+        if not capability.available:
+            raise UnsupportedOperationError(capability.reason or "该操作当前不可用")
         handler = self._handlers.get(operation)
         if handler is None:
             raise UnsupportedOperationError(f"暂不支持该文档操作: {operation.value}")

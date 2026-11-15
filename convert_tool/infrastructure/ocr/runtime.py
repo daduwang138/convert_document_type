@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import threading
 import time
 from typing import Callable
 
@@ -17,13 +18,19 @@ class RuntimeOcrEngine:
         self._ttl = ttl_seconds
         self._checked_at = 0.0
         self._cached: OcrEngine | None = None
+        self._lock = threading.Lock()
 
     def _current(self) -> OcrEngine:
-        now = time.monotonic()
-        if self._cached is None or now - self._checked_at >= self._ttl:
-            self._cached = self._factory()
-            self._checked_at = now
-        return self._cached
+        with self._lock:
+            now = time.monotonic()
+            if self._cached is None or now - self._checked_at >= self._ttl:
+                self._cached = self._factory()
+                self._checked_at = now
+            return self._cached
+
+    def snapshot(self) -> OcrEngine:
+        """为一次业务操作固定引擎实例，避免校验与执行落到不同引擎。"""
+        return self._current()
 
     @property
     def status(self) -> OcrStatus:
@@ -33,4 +40,5 @@ class RuntimeOcrEngine:
         return self._current().recognize(document)
 
     def refresh(self) -> None:
-        self._cached = None
+        with self._lock:
+            self._cached = None

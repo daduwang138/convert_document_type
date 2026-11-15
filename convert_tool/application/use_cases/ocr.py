@@ -106,15 +106,20 @@ class RunOcrUseCase:
             analyzer, engine, writer, min_confidence
         )
 
+    def _bind_engine(self) -> OcrEngine:
+        snapshot = getattr(self._engine, "snapshot", None)
+        return snapshot() if snapshot is not None else self._engine
+
     def execute(
         self, sources: Sequence[SourceContent], target: FileFormat
     ) -> tuple[BlobRef, str]:
-        OcrRequestPolicy.validate(self._engine.status, sources, target)
+        engine = self._bind_engine()
+        OcrRequestPolicy.validate(engine.status, sources, target)
         documents = store_uploads(self._storage, sources)
         document = documents[0]
         ref = self._storage.allocate_result(uuid4().hex, target)
         try:
-            self._kernel.run(document, ref, target)
+            self._kernel.run(document, ref, target, engine=engine)
             self._storage.validate_result(ref)
         except Exception:
             self._storage.release_result(ref)

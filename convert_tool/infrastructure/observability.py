@@ -3,6 +3,7 @@ from __future__ import annotations
 import contextvars
 import json
 import logging
+import sys
 import uuid
 from datetime import datetime, timezone
 from typing import Any
@@ -33,17 +34,31 @@ class JsonLogFormatter(logging.Formatter):
         }
         if record.exc_info:
             payload["exception"] = self.formatException(record.exc_info)
-        for key in ("task_id", "stage", "code", "duration_ms"):
+        for key in (
+            "request_id", "method", "path", "status", "code",
+            "duration_ms", "error_detail", "task_id", "stage",
+        ):
             if hasattr(record, key):
                 payload[key] = getattr(record, key)
         return json.dumps(payload, ensure_ascii=False)
+
+
+class CurrentStderrHandler(logging.StreamHandler):
+    """每次输出都指向当前 sys.stderr，避免测试捕获切换后写入已关闭的流。"""
+
+    def __init__(self) -> None:
+        super().__init__(stream=sys.stderr)
+
+    def emit(self, record: logging.LogRecord) -> None:
+        self.stream = sys.stderr
+        super().emit(record)
 
 
 def configure_logging(level: int = logging.INFO) -> None:
     project_logger = logging.getLogger("convert_tool")
     if getattr(project_logger, "_convert_configured", False):
         return
-    handler = logging.StreamHandler()
+    handler = CurrentStderrHandler()
     handler.setFormatter(JsonLogFormatter())
     project_logger.addHandler(handler)
     project_logger.setLevel(level)

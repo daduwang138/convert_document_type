@@ -44,7 +44,7 @@ def build_converter_registry(
     docx = DependencyProber((("docx",),), _missing("python-docx", "python-docx"))
     openpyxl = DependencyProber((("openpyxl",),), _missing("openpyxl", "openpyxl"))
     pdf2docx = DependencyProber((("pdf2docx",),), _missing("pdf2docx", "pdf2docx"))
-    soffice = LibreOfficeProber(libreoffice_path)
+    soffice = LibreOfficeProber(libreoffice)
 
     registrations: list[ConversionRegistration] = []
     probers: dict[ConversionKey, Prober] = {}

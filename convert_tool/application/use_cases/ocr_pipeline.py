@@ -50,6 +50,10 @@ class OcrPipelineUseCase:
             analyzer, engine, writer, min_confidence
         )
 
+    def _bind_engine(self) -> OcrEngine:
+        snapshot = getattr(self._engine, "snapshot", None)
+        return snapshot() if snapshot is not None else self._engine
+
     def create(self, sources: Sequence[SourceContent], target: FileFormat) -> str:
         OcrRequestPolicy.validate(
             self._engine.status, sources, target, label="OCR 流水线"
@@ -108,6 +112,7 @@ class OcrPipelineUseCase:
                 document,
                 ref,
                 task.target_format,
+                engine=self._bind_engine(),
                 on_start=on_start,
                 on_complete=on_complete,
             )

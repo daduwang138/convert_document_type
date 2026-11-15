@@ -76,6 +76,7 @@ class OcrRecognitionKernel:
         ref: BlobRef,
         target: FileFormat,
         *,
+        engine: OcrEngine | None = None,
         on_start: StageStart | None = None,
         on_complete: StageComplete | None = None,
     ) -> OcrOutcome:
@@ -89,7 +90,7 @@ class OcrRecognitionKernel:
 
         if on_start:
             on_start("recognize")
-        pages = self._engine.recognize(document)
+        pages = (engine or self._engine).recognize(document)
         low_confidence = sum(
             1
             for page in pages
