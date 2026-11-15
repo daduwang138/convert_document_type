@@ -14,6 +14,7 @@ const STATUS = {
   running: '转换中',
   completed: '已完成',
   failed: '失败',
+  expired: '结果已过期',
 };
 const MAX_POLL_FAILURES = 8;
 const MAX_POLL_DELAY = 8000;
@@ -51,7 +52,7 @@ const operationFilesLabel = $('operation-files-label');
 const operationHint = $('operation-hint');
 const ocrStatusNode = $('ocr-status');
 
-const isTerminal = (task) => task.status === 'completed' || task.status === 'failed';
+const isTerminal = (task) => ['completed', 'failed', 'expired'].includes(task.status);
 
 function formatOf(name) {
   const ext = name.split('.').pop().toLowerCase();
@@ -296,7 +297,8 @@ function renderTasks() {
     }
 
     const progress = document.createElement('div');
-    progress.className = `progress ${task.status === 'completed' ? 'done' : task.status === 'failed' ? 'fail' : ''}`;
+    const failedLike = task.status === 'failed' || task.status === 'expired';
+    progress.className = `progress ${task.status === 'completed' ? 'done' : failedLike ? 'fail' : ''}`;
     const bar = document.createElement('i');
     bar.style.width = `${task.progress}%`;
     progress.appendChild(bar);
@@ -364,7 +366,8 @@ async function poll() {
       state.tasks.set(id, {
         ...previous,
         status: 'failed',
-        error: '任务已失效，请重新提交',
+        error: '任务记录已被清理，请重新提交',
+        error_code: 'task_purged',
       });
     });
     tasks.forEach((task) => state.tasks.set(task.id, task));

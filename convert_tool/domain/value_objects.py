@@ -55,6 +55,12 @@ class TaskStatus(str, Enum):
     RUNNING = "running"
     COMPLETED = "completed"
     FAILED = "failed"
+    EXPIRED = "expired"
+
+    @classmethod
+    def terminal(cls) -> frozenset[TaskStatus]:
+        """终态集合，所有状态守卫与清理判定统一由此处派生。"""
+        return frozenset({cls.COMPLETED, cls.FAILED, cls.EXPIRED})
 
 
 class Quality(str, Enum):

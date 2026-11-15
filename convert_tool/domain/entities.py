@@ -75,9 +75,11 @@ class ConversionTask:
         stage_reason: str | None = None,
         clear_result: bool = False,
         allow_completed: bool = False,
+        terminal: TaskStatus = TaskStatus.FAILED,
+        preserve_updated_at: bool = False,
     ) -> bool:
         """终态收敛的唯一入口，返回是否真的发生迁移。"""
-        if self.status in (TaskStatus.COMPLETED, TaskStatus.FAILED):
+        if self.status in TaskStatus.terminal():
             if not (allow_completed and self.status is TaskStatus.COMPLETED):
                 return False
         if stage_reason is not None:
@@ -90,11 +92,13 @@ class ConversionTask:
             self.current_stage = None
         if clear_result:
             self.result = None
-        self.status = TaskStatus.FAILED
+        self.status = terminal
         self.error = reason
         self.error_code = code
         self.cancel_requested = False
-        self._touch(now)
+        self.version += 1
+        if not preserve_updated_at:
+            self.updated_at = now
         return True
 
     def fail(self, reason: str, now: datetime, code: str | None = None) -> None:
@@ -114,6 +118,8 @@ class ConversionTask:
             now=now,
             clear_result=True,
             allow_completed=True,
+            terminal=TaskStatus.EXPIRED,
+            preserve_updated_at=True,
         )
 
     def set_stages(self, stages: Sequence[tuple[str, str]], now: datetime) -> None:
@@ -187,7 +193,7 @@ class ConversionTask:
         )
 
     def _ensure_active(self, action: str) -> None:
-        if self.status in (TaskStatus.COMPLETED, TaskStatus.FAILED):
+        if self.status in TaskStatus.terminal():
             raise InvalidTaskStateError(f"任务 {self.id} 已处于终态，无法{action}")
 
     def _ensure(self, expected: TaskStatus, action: str) -> None:

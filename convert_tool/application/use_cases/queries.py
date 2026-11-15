@@ -2,7 +2,11 @@ from __future__ import annotations
 
 from typing import BinaryIO, Sequence
 
-from convert_tool.domain.exceptions import DomainError, TaskNotFoundError
+from convert_tool.domain.exceptions import (
+    DomainError,
+    InvalidOperationInputError,
+    TaskNotFoundError,
+)
 from convert_tool.domain.ports import (
     ArchiveWriter,
     CapabilityCatalog,
@@ -53,6 +57,8 @@ class LocateResultUseCase:
         task = self._tasks.get(task_id)
         if task is None:
             raise TaskNotFoundError(f"任务不存在: {task_id}")
+        if task.status is TaskStatus.EXPIRED:
+            raise TaskNotFoundError("结果文件已过期，请重新转换")
         if task.status is not TaskStatus.COMPLETED or task.result is None:
             if task.error_code == "result_expired":
                 raise TaskNotFoundError("结果文件已失效，请重新转换")
@@ -62,18 +68,32 @@ class LocateResultUseCase:
         return task.result, task.result.name
 
 
+MAX_ARCHIVE_TASKS = 50
+MAX_ARCHIVE_BYTES = 200 * 1024 * 1024
+
+
 class BuildResultArchiveUseCase:
     def __init__(self, tasks: TaskRepository, archive_writer: ArchiveWriter) -> None:
         self._tasks = tasks
         self._archive_writer = archive_writer
 
     def execute(self, task_ids: Sequence[str]) -> tuple[BinaryIO, str]:
+        if len(task_ids) > MAX_ARCHIVE_TASKS:
+            raise InvalidOperationInputError(
+                f"一次最多打包 {MAX_ARCHIVE_TASKS} 个结果，实际 {len(task_ids)} 个"
+            )
+        requested = set(task_ids)
         results = [
             task.result for task in self._tasks.list_all()
-            if task.id in set(task_ids)
+            if task.id in requested
             and task.status is TaskStatus.COMPLETED
             and task.result is not None
         ]
         if not results:
             raise DomainError("没有可下载的结果")
+        total = sum(document.size for document in results)
+        if total > MAX_ARCHIVE_BYTES:
+            raise InvalidOperationInputError(
+                f"打包结果总大小 {total} 字节超过 {MAX_ARCHIVE_BYTES} 字节上限，请分批下载"
+            )
         return self._archive_writer.write(results)

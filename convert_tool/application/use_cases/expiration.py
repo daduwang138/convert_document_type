@@ -38,7 +38,7 @@ class PurgeExpiredResultsUseCase:
 
         try:
             for task in self._tasks.list_all():
-                if task.status not in (TaskStatus.COMPLETED, TaskStatus.FAILED):
+                if task.status not in TaskStatus.terminal():
                     continue
                 if task.updated_at.timestamp() < cutoff_ts:
                     stale_ids.append(task.id)

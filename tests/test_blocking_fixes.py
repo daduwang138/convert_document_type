@@ -173,11 +173,11 @@ def test_expiration_converges_task_metadata_with_blob(tmp_path):
 
     assert removed == 1
     loaded = tasks.get("t1")
-    assert loaded.status is TaskStatus.FAILED
+    assert loaded.status is TaskStatus.EXPIRED
     assert loaded.result is None
     assert loaded.error_code == "result_expired"
     assert "过期" in loaded.error
-    with pytest.raises(TaskNotFoundError, match="已失效"):
+    with pytest.raises(TaskNotFoundError, match="过期"):
         LocateResultUseCase(tasks, storage).execute("t1")
 
 

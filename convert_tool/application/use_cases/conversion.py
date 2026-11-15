@@ -114,7 +114,7 @@ class ExecuteConversionUseCase:
                     raise TaskCancelledError(
                         f"任务 {task.id} 在执行期间被取消"
                     ) from None
-                if current.status in (TaskStatus.COMPLETED, TaskStatus.FAILED):
+                if current.status in TaskStatus.terminal():
                     return current.version
                 task.version = current.version + 1
                 expected = current.version
@@ -128,7 +128,7 @@ class ExecuteConversionUseCase:
 
     def _mark_cancelled(self, task_id: str) -> None:
         stored = self._tasks.get(task_id)
-        if stored is None or stored.status in (TaskStatus.COMPLETED, TaskStatus.FAILED):
+        if stored is None or stored.status in TaskStatus.terminal():
             return
         expected = stored.version
         stored.interrupt(
@@ -141,7 +141,7 @@ class ExecuteConversionUseCase:
             self._mark_cancelled(task_id)
             return
         stored = self._tasks.get(task_id)
-        if stored is None or stored.status in (TaskStatus.COMPLETED, TaskStatus.FAILED):
+        if stored is None or stored.status in TaskStatus.terminal():
             return
         expected = stored.version
         stored.fail_with(error, self._clock())

@@ -137,5 +137,8 @@ class HealthResponse(BaseModel):
     running: int = 0
 
 
+MAX_ARCHIVE_TASKS = 50
+
+
 class ArchiveRequest(BaseModel):
-    task_ids: list[str] = Field(min_length=1)
+    task_ids: list[str] = Field(min_length=1, max_length=MAX_ARCHIVE_TASKS)

@@ -163,4 +163,4 @@ def test_frontend_guards_against_known_regressions():
     assert "capabilitiesLoaded" in content
     assert "const snapshot = [...state.files]" in content
     assert "all.every(isTerminal)" in content
-    assert "任务已失效" in content
+    assert "任务记录已被清理" in content

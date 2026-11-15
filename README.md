@@ -106,13 +106,13 @@ OCR 结果带**显式坐标契约**：`OcrGeometry(render_zoom, space)` 声明 b
 
 接口层按**端点精确注入**依赖：`ApiDependencies` 只是组合根的装配契约，`endpoint(ViewType)` 按 typed dataclass 的字段为每个路由生成窄视图（`/api/health` 只拿 `query_tasks`，最宽的端点 5 个字段），`create_app` 启动时通过 `validate_endpoints` 校验全部视图字段**与装配类型**，拼错或装错依赖会立即失败而非等到首次请求。字段名与组合根一致，因此同步直调仍可传入完整组合根。上传限额由 `UploadPolicy` 提供，路由不再读取组合根的 `settings`。
 
-任务状态治理：所有终态收敛（失败、过期、取消、重启中断）统一走 `ConversionTask.converge()`，终态下的阶段/产物/取消写入会抛 `InvalidTaskStateError`；聚合根每次变更递增 `version`，`TaskRepository.update(task, expected_version=...)` 用 CAS 拒绝旧快照覆写。CAS 冲突**不算业务失败**：执行用例重取最新态，取消优先，否则合并版本后重放终态结果；清理与启动恢复用例对单条冲突跳过并保证 `purge` 必达，不会中断整轮或让服务启动失败。清理循环除淘汰过期 blob 外，还会按 `CONVERT_TASK_RETENTION_HOURS` 删除超过保留窗口的终态任务元数据，避免 `tasks.json` 无界增长。
+任务状态治理：终态由 `TaskStatus.terminal()` 统一定义（`completed` / `failed` / `expired`），所有收敛（失败、取消、重启中断、结果过期）走 `ConversionTask.converge()`，终态下的阶段/产物/取消写入会抛 `InvalidTaskStateError`。`expired` 专指「转换曾成功、结果文件已过期」，保留 `progress=100` 表示转换完成、**不刷新 `updated_at`**（避免 72h 保留窗口被续期），前端显示「结果已过期」并把被清理的记录标为 `task_purged`。聚合根每次变更递增 `version`，`TaskRepository.update(task, expected_version=...)` 用 CAS 拒绝旧快照覆写。CAS 冲突**不算业务失败**：执行用例重取最新态，取消优先，否则合并版本后重放终态结果；清理与启动恢复用例对单条冲突跳过并保证 `purge` 必达，不会中断整轮或让服务启动失败。清理循环除淘汰过期 blob 外，还会按 `CONVERT_TASK_RETENTION_HOURS` 删除超过保留窗口的终态任务元数据，避免 `tasks.json` 无界增长。
 
 ## 错误模型与可观测性
 
 所有失败路径（领域异常、上传限额与 404 等 `HTTPException`、参数校验 422、未捕获异常、启动期实例冲突）共用同一个错误 envelope：响应体含 `detail` 与 `error.code` / `category` / `message` / `request_id`（校验失败另带 `context.fields`），响应头统一 `X-Request-ID`。`DomainError` 子类由 `create_app` 自动发现注册，新增异常类型无需改映射表；服务端故障与内部上下文只写日志、不回显。前端错误提示附带稳定错误码，任务卡片的 `error_code` 随 `tasks.json` 持久化。
 
-每次请求生成或透传 `X-Request-ID`（请求头传入时复用），写入 contextvars 并出现在响应头与结构化日志中。`create_app()` 即启用 JSON 日志（所有入口一致，handler 动态绑定当前 stderr），日志字段走 `extra` 而非拼接进 message。未捕获异常由请求中间件直接生成统一 500 envelope 并记录 `request_completed`（方法 / 路径 / 状态 / 耗时），不再向上抛出导致完成日志缺失；打包下载在端点内生成完整响应，异常可在推流前被 envelope 化。`GET /api/health` 返回任务总数与 `pending` / `running` 计数，可用于存活探测。
+每次请求生成或透传 `X-Request-ID`（请求头传入时复用），写入 contextvars 并出现在响应头与结构化日志中。`create_app()` 即启用 JSON 日志（所有入口一致，handler 动态绑定当前 stderr），日志字段走 `extra` 而非拼接进 message。未捕获异常由请求中间件直接生成统一 500 envelope 并记录 `request_completed`（方法 / 路径 / 状态 / 耗时）与异常堆栈，不再向上抛出导致完成日志缺失；`add_exception_handler(Exception, ...)` 保留为中间件自身崩溃时的最后防线，两者共用 `unexpected_error_response()` 生成同一 envelope。打包下载在端点内生成完整响应，异常可在推流前被 envelope 化，同时单次限制 50 个结果 / 总计 200 MB。`GET /api/health` 返回任务总数与 `pending` / `running` 计数，可用于存活探测。
 
 测试侧覆盖多线程并发写仓储、跨进程单实例锁与重启阶段收敛；受 Windows + Python 3.15 的 Proactor 事件循环限制（`asyncio.run` 与 `TestClient` 均会挂起），请求中间件按同步的 `begin_request` / `finish_request` / `unexpected_error_response` 契约验证，未启用 ASGI 端到端测试。
 
@@ -122,10 +122,12 @@ OCR 结果带**显式坐标契约**：`OcrGeometry(render_zoom, space)` 声明 b
 
 | 指标 | 当前基线 | 回归阈值 |
 |---|---|---|
-| `pdf→xlsx` 单元格还原率 | 1.000（9/9 单元格，1 个 sheet） | ≥ 0.8 |
-| 版面区域类别召回率 | 1.000（5/5 类） | ≥ 0.8 |
+| `pdf→xlsx` 有序单元格准确率（行列位置一致，遍历全部 sheet） | 1.000（9/9，1 个 sheet） | ≥ 0.95 |
+| 单元格值 precision | 1.000 | ≥ 0.95 |
+| 版面区域类别召回率 | 1.000（5/5 类） | ≥ 0.95 |
+| 版面区域总数 / 单类数量 | ≤ 20 / ≤ 10 | 上界 |
 
-样本只覆盖有线框表格与基础字体可编码的公式样式文本，不代表真实扫描件的识别率；接入版面/公式模型后应在此基线上扩充真实样本集并做量化验收。
+样本以 `tests.fixtures.eval_samples` 包内相对导入，不使用 `sys.path` hack。样本只覆盖有线框表格与基础字体可编码的公式样式文本，不代表真实扫描件的识别率；接入版面/公式模型后应在此基线上扩充真实样本集并做量化验收。
 
 ## 扩展一种新的转换
 
@@ -143,7 +145,7 @@ OCR 结果带**显式坐标契约**：`OcrGeometry(render_zoom, space)` 声明 b
 | GET | `/api/tasks?ids=a,b` | 批量查询进度 |
 | POST | `/api/tasks/{id}/cancel` | 协作式取消进行中的任务 |
 | GET | `/api/tasks/{id}/result` | 下载单个结果 |
-| POST | `/api/tasks/archive` | 打包下载已完成结果 |
+| POST | `/api/tasks/archive` | 打包下载已完成结果，单次最多 50 个、总计 200 MB |
 | GET | `/api/operations` | 可用文档操作及文件数要求 |
 | POST | `/api/operations` | 执行文档操作，直接返回结果文件 |
 | GET | `/api/transformations` | 三类能力的统一表，前端唯一数据源 |

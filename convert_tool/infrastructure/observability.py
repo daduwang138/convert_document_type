@@ -57,6 +57,8 @@ class CurrentStderrHandler(logging.StreamHandler):
 def configure_logging(level: int = logging.INFO) -> None:
     project_logger = logging.getLogger("convert_tool")
     if getattr(project_logger, "_convert_configured", False):
+        if project_logger.level != level:
+            project_logger.setLevel(level)
         return
     handler = CurrentStderrHandler()
     handler.setFormatter(JsonLogFormatter())

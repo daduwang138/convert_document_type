@@ -563,4 +563,16 @@ P1 剩余：接入真实 OCR 运行时（切换 Python 版本或安装 Tesseract
 
 **本轮只读复核后仍未处理（4 条，均为中低优先级）**：① 状态机缺 `EXPIRED`/`ARCHIVED` 终态——`expire_result()` 用 `allow_completed` 把 COMPLETED 翻回 FAILED、`progress` 仍 100，且 `_touch()` 刷新 `updated_at` 使 72h 保留窗口续期，前端把被 purge 的任务误标为「已失效请重新提交」；② 打包下载为 envelope 化改为一次性 `Response`，`ArchiveRequest` 无数量/字节上限，zip 在内存中最多驻留三份；③ 500 兜底中间件与 `add_exception_handler(Exception)` 双出口并存，后者实际成为死代码，`propagate=False` 也使 pytest caplog 与宿主 root 配置看不到项目日志；④ 评测基线用集合交集算召回、阈值 0.8、只读首个 sheet，不校验行列结构与 precision，`sys.path.insert` 导入方式也需改为包内相对导入。
 
-**明确边界**：以上四条都不影响常规路径的正确性。剩余能力与模型建设（环境侧真实 OCR 运行时、P2 公式 LaTeX 识别与 OMML 写回、无线框/跨页表格、真实样本评测集、P3 AI 文档解析、P4 格式扩展与断点续传/预览校对）同样非框架/正确性问题。
+**明确边界**（当时）：以上四条都不影响常规路径的正确性。剩余能力与模型建设（环境侧真实 OCR 运行时、P2 公式 LaTeX 识别与 OMML 写回、无线框/跨页表格、真实样本评测集、P3 AI 文档解析、P4 格式扩展与断点续传/预览校对）同样非框架/正确性问题。
+
+### 10.28 第五轮剩余四条收口
+
+| 评审问题 | 本轮处理 |
+|---|---|
+| 状态机缺「曾成功但产物失效」终态 | `TaskStatus` 增加 `EXPIRED`，并新增 `TaskStatus.terminal()` 作为终态集合的唯一来源，替换散落在实体、转换、流水线、清理、取消、组合根 7 个文件的 10 处硬编码两元组；`converge(terminal=..., preserve_updated_at=True)` 让 `expire_result()` 进入 EXPIRED 且**不刷新 `updated_at`**，72h 保留窗口不再被续期；`LocateResultUseCase` 给准确提示并兼容旧 `FAILED + result_expired` 数据。前端 `STATUS` / `isTerminal` / 进度条样式识别 expired，被 purge 的记录标为 `task_purged` 而非「已失效请重新提交」 |
+| 打包下载无资源上界、500 双出口语义不明 | `ArchiveRequest` 加 `max_length=50`，`BuildResultArchiveUseCase` 校验任务数与结果总字节（200 MB）并对超额抛 `InvalidOperationInputError`；确认中间件是业务 500 唯一出口、catch-all 是中间件自身崩溃的最后防线，两者共用 `unexpected_error_response()`，由回归测试固定；`configure_logging()` 重复调用时可更新级别 |
+| 评测基线度量偏松 | 改为**有序单元格矩阵**逐格比对（校验行列位置）、遍历全部 sheet、增加 `precision` 与区域总数/单类数量上界；基线 1.000、容差收紧到 0.05（阈值 0.95）；样本改为 `tests.fixtures.eval_samples` 包内导入，去掉 `sys.path.insert` |
+
+验证：新增 `tests/test_terminal_and_limits.py`（12 个用例）——EXPIRED 终态与终态集合、终态写入守卫、`updated_at` 不续期与 version 递增、下载提示、打包排除、请求/用例双层任务数限制、总字节限制、日志级别更新、500 双出口同一 envelope、前端 expired/purged 接线、评测包内导入；既有 301 个测试无回归。全量 **313 passed**。
+
+**仍未处理**：ASGI 端到端测试受 Windows + Python 3.15 的 Proactor 事件循环限制（已实证 `asyncio.run` 与 `TestClient` 均挂起）未能启用，用同步中间件契约覆盖；LibreOffice 等外部子进程与 OCR 引擎的一次 `recognize()` 无法从外部打断，取消只在任务/阶段边界生效；同步端点无任务实体因而无取消语义。以及能力与模型建设：环境侧真实 OCR 运行时、P2 公式 LaTeX 识别与 OMML 写回、无线框/跨页表格、真实样本评测集、P3 AI 文档解析、P4 格式扩展与断点续传/预览校对。以上均为环境限制、接口契约取舍或能力建设，非框架/正确性问题。

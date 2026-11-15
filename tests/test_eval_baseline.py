@@ -1,8 +1,5 @@
 from __future__ import annotations
 
-import sys
-from pathlib import Path
-
 import pytest
 
 from convert_tool.domain.value_objects import (
@@ -14,14 +11,48 @@ from convert_tool.infrastructure.analysis.pdf_analysis import PyMuPdfDocumentAna
 from convert_tool.infrastructure.converters.contracts import ConversionContext
 from convert_tool.infrastructure.converters.table import PdfToXlsxConverter
 
-sys.path.insert(0, str(Path(__file__).parent / "fixtures"))
-from eval_samples import EXPECTED_REGIONS, make_mixed_layout_pdf, make_table_pdf
+from tests.fixtures.eval_samples import (
+    EXPECTED_REGIONS,
+    make_mixed_layout_pdf,
+    make_table_pdf,
+)
 
-MIN_CELL_RECALL = 0.8
-MIN_REGION_RECALL = 0.8
+BASELINE_CELL_ACCURACY = 1.0
+BASELINE_REGION_RECALL = 1.0
+TOLERANCE = 0.05
+MIN_PRECISION = 0.95
+MAX_REGIONS = 20
 
 
-def test_table_cell_recall_baseline(tmp_path):
+def all_sheet_matrix(workbook) -> list[list[str]]:
+    return [
+        ["" if cell.value is None else str(cell.value) for cell in row]
+        for sheet in workbook.worksheets
+        for row in sheet.iter_rows()
+    ]
+
+
+def cell_accuracy(expected, extracted) -> float:
+    total = sum(len(row) for row in expected)
+    matches = 0
+    for row_index, row in enumerate(expected):
+        for column_index, value in enumerate(row):
+            if (
+                row_index < len(extracted)
+                and column_index < len(extracted[row_index])
+                and extracted[row_index][column_index] == value
+            ):
+                matches += 1
+    return matches / total
+
+
+def value_precision(expected, extracted) -> float:
+    wanted = {value for row in expected for value in row}
+    found = {value for row in extracted for value in row if value}
+    return len(wanted & found) / len(found) if found else 0.0
+
+
+def test_table_cells_match_expected_matrix(tmp_path):
     pytest.importorskip("openpyxl")
     from openpyxl import load_workbook
 
@@ -37,19 +68,21 @@ def test_table_cell_recall_baseline(tmp_path):
     )
 
     workbook = load_workbook(target)
-    extracted = [
-        ["" if cell.value is None else str(cell.value) for cell in row]
-        for row in workbook.active.iter_rows()
-    ]
-    wanted = {value for row in expected for value in row}
-    found = {value for row in extracted for value in row if value}
-    recall = len(wanted & found) / len(wanted)
-    print(f"EVAL table_cell_recall={recall:.3f} sheets={len(workbook.sheetnames)}")
+    extracted = all_sheet_matrix(workbook)
+    accuracy = cell_accuracy(expected, extracted)
+    precision = value_precision(expected, extracted)
+    print(
+        f"EVAL cell_accuracy={accuracy:.3f} precision={precision:.3f} "
+        f"sheets={len(workbook.sheetnames)} rows={len(extracted)}"
+    )
 
-    assert recall >= MIN_CELL_RECALL
+    assert len(workbook.sheetnames) == 1
+    assert accuracy >= BASELINE_CELL_ACCURACY - TOLERANCE
+    assert precision >= MIN_PRECISION
+    assert len(extracted) == len(expected)
 
 
-def test_layout_region_recall_baseline(tmp_path):
+def test_layout_region_recall_and_precision_baseline(tmp_path):
     source = tmp_path / "mixed.pdf"
     expected = make_mixed_layout_pdf(source)
     analysis = PyMuPdfDocumentAnalyzer().analyze(source)
@@ -62,7 +95,9 @@ def test_layout_region_recall_baseline(tmp_path):
     }
     print(f"EVAL region_recall={recall:.3f} distribution={distribution}")
 
-    assert recall >= MIN_REGION_RECALL
+    assert recall >= BASELINE_REGION_RECALL - TOLERANCE
+    assert len(analysis.regions) <= MAX_REGIONS
+    assert all(count <= 10 for count in distribution.values())
     assert analysis.page_count == 1
 
 

@@ -101,10 +101,13 @@ def test_expire_result_goes_through_converge():
     task.start(NOW)
     task.complete(result_for(), NOW)
 
+    completed_at = task.updated_at
     assert task.expire_result(NOW) is True
-    assert task.status is TaskStatus.FAILED
+    assert task.status is TaskStatus.EXPIRED
     assert task.result is None
     assert task.error_code == "result_expired"
+    assert task.updated_at == completed_at
+    assert task.progress == 100
     assert task.expire_result(NOW) is False
 
 

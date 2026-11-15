@@ -186,7 +186,7 @@ class Container:
     def _protected_blob_ids(self) -> set[str]:
         protected: set[str] = set()
         for task in self._tasks.list_all():
-            if task.status in (TaskStatus.COMPLETED, TaskStatus.FAILED):
+            if task.status in TaskStatus.terminal():
                 continue
             protected.add(task.source.file_id)
             if task.result is not None:

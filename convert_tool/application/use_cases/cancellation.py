@@ -33,7 +33,7 @@ class CancelTaskUseCase:
         task = self._tasks.get(task_id)
         if task is None:
             raise TaskNotFoundError(f"任务不存在: {task_id}")
-        terminal = task.status in (TaskStatus.COMPLETED, TaskStatus.FAILED)
+        terminal = task.status in TaskStatus.terminal()
         if not terminal and not task.cancel_requested:
             expected = task.version
             task.request_cancel(self._clock())

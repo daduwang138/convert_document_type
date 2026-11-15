@@ -84,10 +84,7 @@ class OcrPipelineUseCase:
             current = self._tasks.get(task_id)
             if current is None:
                 raise TaskNotFoundError(f"任务不存在: {task_id}")
-            if current.cancel_requested or current.status in (
-                TaskStatus.COMPLETED,
-                TaskStatus.FAILED,
-            ):
+            if current.cancel_requested or current.status in TaskStatus.terminal():
                 raise TaskCancelledError(task_id)
             expected = current.version
             action(current)
@@ -131,10 +128,7 @@ class OcrPipelineUseCase:
             published = stored is not None and stored.status is TaskStatus.COMPLETED
             if not published:
                 self._storage.release_result(ref)
-            if stored is not None and stored.status not in (
-                TaskStatus.COMPLETED,
-                TaskStatus.FAILED,
-            ):
+            if stored is not None and stored.status not in TaskStatus.terminal():
                 stored.interrupt(
                     "任务已取消", now(), "用户取消，阶段中断", code="task_cancelled"
                 )
@@ -145,10 +139,7 @@ class OcrPipelineUseCase:
             published = stored is not None and stored.status is TaskStatus.COMPLETED
             if not published:
                 self._storage.release_result(ref)
-            if stored is not None and stored.status not in (
-                TaskStatus.COMPLETED,
-                TaskStatus.FAILED,
-            ):
+            if stored is not None and stored.status not in TaskStatus.terminal():
                 code = (
                     error.code
                     if isinstance(error, DomainError)
