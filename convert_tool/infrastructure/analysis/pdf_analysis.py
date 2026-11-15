@@ -37,6 +37,18 @@ def looks_like_formula(text: str) -> bool:
     return symbols >= 2 or (symbols >= 1 and structural)
 
 
+def _image_bboxes(page) -> tuple[tuple[float, float, float, float], ...]:
+    """新版 PyMuPDF 的 get_text("blocks") 不再返回图片块，需按 xref 取图像矩形。"""
+    try:
+        rects: list[tuple[float, float, float, float]] = []
+        for image in page.get_images(full=True):
+            for rect in page.get_image_rects(image[0]):
+                rects.append((rect.x0, rect.y0, rect.x1, rect.y1))
+        return tuple(rects)
+    except (AttributeError, RuntimeError, ValueError, TypeError):
+        return ()
+
+
 def _detect_regions(page, page_index: int) -> list[LayoutRegion]:
     rect = page.rect
     regions: list[LayoutRegion] = []
@@ -44,7 +56,8 @@ def _detect_regions(page, page_index: int) -> list[LayoutRegion]:
         x0, y0, x1, y1 = block[:4]
         bbox = (x0, y0, x1, y1)
         content = block[4]
-        if isinstance(content, bytes):
+        is_image = (len(block) > 6 and block[6] == 1) or isinstance(content, bytes)
+        if is_image:
             regions.append(LayoutRegion(RegionKind.IMAGE, page_index, bbox))
             continue
         if not isinstance(content, str) or not content.strip():
@@ -73,6 +86,13 @@ def _detect_regions(page, page_index: int) -> list[LayoutRegion]:
             )
     except (AttributeError, RuntimeError, ValueError, TypeError):
         pass
+
+    known_images = {
+        region.bbox for region in regions if region.kind is RegionKind.IMAGE
+    }
+    for bbox in _image_bboxes(page):
+        if bbox not in known_images:
+            regions.append(LayoutRegion(RegionKind.IMAGE, page_index, bbox))
     return regions
 
 
@@ -102,7 +122,10 @@ class PyMuPdfDocumentAnalyzer:
                 for block in page.get_text("blocks", sort=True):
                     x0, y0, x1, y1 = block[:4]
                     content = block[4]
-                    if isinstance(content, bytes):
+                    is_image = (len(block) > 6 and block[6] == 1) or isinstance(
+                        content, bytes
+                    )
+                    if is_image:
                         blocks.append(
                             TextBlock(
                                 page=index,
@@ -118,6 +141,14 @@ class PyMuPdfDocumentAnalyzer:
                                 text=content.strip(),
                                 bbox=(x0, y0, x1, y1),
                             )
+                        )
+                for bbox in _image_bboxes(page):
+                    if not any(
+                        block.kind == "image" and block.bbox == bbox
+                        for block in blocks
+                    ):
+                        blocks.append(
+                            TextBlock(page=index, text="", bbox=bbox, kind="image")
                         )
                 regions.extend(_detect_regions(page, index))
             page_count = opened.page_count

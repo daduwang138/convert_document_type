@@ -116,6 +116,17 @@ OCR 结果带**显式坐标契约**：`OcrGeometry(render_zoom, space)` 声明 b
 
 测试侧覆盖多线程并发写仓储、跨进程单实例锁与重启阶段收敛；受 Windows + Python 3.15 的 Proactor 事件循环限制（`asyncio.run` 与 `TestClient` 均会挂起），请求中间件按同步的 `begin_request` / `finish_request` / `unexpected_error_response` 契约验证，未启用 ASGI 端到端测试。
 
+## 评测基线与合成样本
+
+`tests/fixtures/eval_samples.py` 提供两个可复现的合成 PDF：3×3 线框表格、含页眉 / 正文 / 疑似公式 / 线框表 / 图片 / 页脚的混合版面。`tests/test_eval_baseline.py` 把它们作为量化回归：
+
+| 指标 | 当前基线 | 回归阈值 |
+|---|---|---|
+| `pdf→xlsx` 单元格还原率 | 1.000（9/9 单元格，1 个 sheet） | ≥ 0.8 |
+| 版面区域类别召回率 | 1.000（5/5 类） | ≥ 0.8 |
+
+样本只覆盖有线框表格与基础字体可编码的公式样式文本，不代表真实扫描件的识别率；接入版面/公式模型后应在此基线上扩充真实样本集并做量化验收。
+
 ## 扩展一种新的转换
 
 1. 在 `infrastructure/converters/` 新增适配器，实现 `Converter.convert(context)`；
