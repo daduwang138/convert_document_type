@@ -5,10 +5,6 @@ from types import MappingProxyType
 from typing import Mapping, Sequence
 from uuid import uuid4
 
-from convert_tool.domain.exceptions import (
-    InvalidOperationInputError,
-    OcrUnavailableError,
-)
 from convert_tool.domain.ports import (
     DocumentAnalyzer,
     FileStorage,
@@ -20,6 +16,7 @@ from convert_tool.domain.value_objects import BlobRef, FileFormat, RegionKind
 
 from ..dto import SourceContent
 from ..upload import store_uploads
+from .ocr_kernel import OcrRecognitionKernel, OcrRequestPolicy
 
 
 @dataclass(frozen=True)
@@ -100,30 +97,24 @@ class RunOcrUseCase:
         storage: FileStorage,
         engine: OcrEngine,
         writer: SearchableDocumentWriter,
+        analyzer: DocumentAnalyzer,
+        min_confidence: float = 0.6,
     ) -> None:
         self._storage = storage
         self._engine = engine
-        self._writer = writer
+        self._kernel = OcrRecognitionKernel(
+            analyzer, engine, writer, min_confidence
+        )
 
     def execute(
         self, sources: Sequence[SourceContent], target: FileFormat
     ) -> tuple[BlobRef, str]:
-        status = self._engine.status
-        if not status.available:
-            raise OcrUnavailableError(status.reason)
-        if len(sources) != 1:
-            raise InvalidOperationInputError("OCR 一次只处理一个 PDF 文件")
-        if FileFormat.from_filename(sources[0].name).value != "pdf":
-            raise InvalidOperationInputError("OCR 目前只接受 PDF 文件")
-        if target.value not in ("pdf", "txt"):
-            raise InvalidOperationInputError("OCR 只支持输出 pdf / txt")
-
+        OcrRequestPolicy.validate(self._engine.status, sources, target)
         documents = store_uploads(self._storage, sources)
         document = documents[0]
         ref = self._storage.allocate_result(uuid4().hex, target)
         try:
-            pages = self._engine.recognize(document)
-            self._writer.write(document, pages, ref, target)
+            self._kernel.run(document, ref, target)
             self._storage.validate_result(ref)
         except Exception:
             self._storage.release_result(ref)

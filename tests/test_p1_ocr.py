@@ -156,6 +156,7 @@ def test_run_ocr_rejects_when_engine_unavailable(tmp_path):
         storage,
         UnavailableOcrEngine("缺少运行时"),
         PyMuPdfSearchableWriter(storage),
+        PyMuPdfDocumentAnalyzer(storage),
     )
     with pytest.raises(OcrUnavailableError, match="缺少运行时"):
         use_case.execute([], FileFormat("pdf"))
@@ -167,6 +168,7 @@ def test_run_ocr_rejects_non_pdf_input(tmp_path):
         storage,
         FakeOcrEngine((OcrPage(0, ("text",)),)),
         PyMuPdfSearchableWriter(storage),
+        PyMuPdfDocumentAnalyzer(storage),
     )
     wrong = SourceContent(name="a.txt", stream=io.BytesIO(b"x"), size=1)
     with pytest.raises(InvalidOperationInputError, match="只接受 PDF"):
@@ -181,6 +183,7 @@ def test_run_ocr_produces_searchable_pdf_with_injected_engine(tmp_path):
         storage,
         FakeOcrEngine((OcrPage(0, ("hello ocr", "识别结果")),)),
         PyMuPdfSearchableWriter(storage),
+        PyMuPdfDocumentAnalyzer(storage),
     )
 
     ref, filename = use_case.execute([source(pdf)], FileFormat("pdf"))
@@ -204,6 +207,7 @@ def test_run_ocr_produces_plain_text(tmp_path):
         storage,
         FakeOcrEngine((OcrPage(0, ("第一行", "第二行")),)),
         PyMuPdfSearchableWriter(storage),
+        PyMuPdfDocumentAnalyzer(storage),
     )
 
     ref, filename = use_case.execute([source(pdf)], FileFormat("txt"))

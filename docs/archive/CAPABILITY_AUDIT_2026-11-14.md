@@ -449,4 +449,17 @@ P1 剩余：接入真实 OCR 运行时（切换 Python 版本或安装 Tesseract
 
 验证：新增 `tests/test_error_envelope.py`（11 个用例）——四类 envelope、脱敏、关联 ID 一致性、限额路由实际抛出的 413 走同一 envelope、handler 注册、启动码、前端接线。
 
-**仍未处理**：同步与流水线 OCR 合并去重、Container 窄 provider 注入、能力可用性运行时探测、取消语义落地与前端轮询上限；以及环境侧真实 OCR 运行时、P2 模型部分（公式/表格识别）、P3 AI 文档解析、P4 格式扩展。
+**仍未处理**：Container 窄 provider 注入、能力可用性运行时探测、取消语义落地与前端轮询上限；以及环境侧真实 OCR 运行时、P2 模型部分（公式/表格识别）、P3 AI 文档解析、P4 格式扩展。
+
+### 10.19 同步 OCR 与流水线合并
+
+| 评审问题 | 本轮处理 |
+|---|---|
+| 四条校验重复且文案不一 | 新增 `OcrRequestPolicy.validate(status, sources, target, label)`，同步端点与流水线共用，仅 `label` 区分提示语境；两个用例源码中不再出现 `if not status.available` 或直接调用 `engine.recognize` / `writer.write` |
+| detect→recognize→write 编排重复且行为分叉 | 新增 `OcrRecognitionKernel`：统一做文本层检测（空页数拒绝）、识别、低置信度统计与写出，并通过 `on_start` / `on_complete` 回调把阶段事件交给流水线写任务状态；同步端点不传回调，只消费 `OcrOutcome` |
+| 同步路径原先不检测、不统计置信度 | 组合根把同一 `PyMuPdfDocumentAnalyzer` 与 `CONVERT_OCR_MIN_CONFIDENCE` 注入 `RunOcrUseCase`；同步路径现在也会拒绝空 PDF、统计低置信度并写 `ocr_low_confidence` 日志，产物链路与流水线一致 |
+| 结果编号差异 | 保留同步用随机 id、流水线用 `task.id` 分配结果句柄（同步无任务实体），但由同一 `ResultStore.allocate_result` 契约产生，不再有隐性路径拼接差异 |
+
+验证：新增 `tests/test_ocr_shared_kernel.py`（7 个用例）——两条路径共享策略/内核的静态契约、四项校验、阶段序列、空页数拒绝、低置信度文案、同步路径空页数拒绝与清理、同步路径三阶段调用；既有 226 个测试无回归。
+
+**仍未处理**：Container 窄 provider 注入（11 个端点整体注入、5 处直读 `container.settings`）、能力可用性运行时探测（启动期 `find_spec` 快照）、取消语义（`cancel_requested` 无消费者）与前端固定间隔轮询；以及环境侧真实 OCR 运行时、P2 模型部分、P3/P4。

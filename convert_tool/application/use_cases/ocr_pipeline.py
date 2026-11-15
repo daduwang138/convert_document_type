@@ -4,13 +4,7 @@ from datetime import datetime
 from typing import Callable, Sequence
 
 from convert_tool.domain.entities import ConversionTask
-from convert_tool.domain.exceptions import (
-    ConversionError,
-    DomainError,
-    InvalidOperationInputError,
-    OcrUnavailableError,
-    TaskNotFoundError,
-)
+from convert_tool.domain.exceptions import DomainError, TaskNotFoundError
 from convert_tool.domain.ports import (
     DocumentAnalyzer,
     FileStorage,
@@ -22,6 +16,7 @@ from convert_tool.domain.value_objects import FileFormat, TaskStatus
 
 from ..dto import SourceContent
 from ..upload import store_uploads
+from .ocr_kernel import OcrRecognitionKernel, OcrRequestPolicy
 
 Clock = Callable[[], datetime]
 IdGenerator = Callable[[], str]
@@ -47,24 +42,17 @@ class OcrPipelineUseCase:
     ) -> None:
         self._storage = storage
         self._tasks = tasks
-        self._analyzer = analyzer
         self._engine = engine
-        self._writer = writer
         self._clock = clock
         self._id_generator = id_generator
-        self._min_confidence = min_confidence
+        self._kernel = OcrRecognitionKernel(
+            analyzer, engine, writer, min_confidence
+        )
 
     def create(self, sources: Sequence[SourceContent], target: FileFormat) -> str:
-        status = self._engine.status
-        if not status.available:
-            raise OcrUnavailableError(status.reason)
-        if len(sources) != 1:
-            raise InvalidOperationInputError("OCR 流水线一次只处理一个 PDF 文件")
-        if FileFormat.from_filename(sources[0].name).value != "pdf":
-            raise InvalidOperationInputError("OCR 流水线目前只接受 PDF 文件")
-        if target.value not in ("pdf", "txt"):
-            raise InvalidOperationInputError("OCR 只支持输出 pdf / txt")
-
+        OcrRequestPolicy.validate(
+            self._engine.status, sources, target, label="OCR 流水线"
+        )
         documents = store_uploads(self._storage, sources)
         task = ConversionTask.create(
             task_id=self._id_generator(),
@@ -94,47 +82,34 @@ class OcrPipelineUseCase:
             action(current)
             self._tasks.update(current)
 
+        def on_start(name: str) -> None:
+            commit(lambda current: current.begin_stage(name, now()))
+
+        def on_complete(name: str, message: str) -> None:
+            def action(current: ConversionTask) -> None:
+                current.complete_stage(name, now(), message or None)
+                if name == "detect":
+                    current.advance(25, now())
+                elif name == "recognize":
+                    current.advance(70, now())
+
+            commit(action)
+
         try:
             commit(lambda current: current.start(now()))
-            commit(lambda current: current.begin_stage("detect", now()))
-            analysis = self._analyzer.analyze(document)
-            if analysis.page_count == 0:
-                raise ConversionError("PDF 中没有可处理的页面")
-
-            def finish_detect(current: ConversionTask) -> None:
-                current.complete_stage("detect", now())
-                current.advance(25, now())
-
-            commit(finish_detect)
-            commit(lambda current: current.begin_stage("recognize", now()))
-            pages = self._engine.recognize(document)
-            low_confidence = sum(
-                1
-                for page in pages
-                for line in page.boxes
-                if line.confidence < self._min_confidence
+            self._kernel.run(
+                document,
+                ref,
+                task.target_format,
+                on_start=on_start,
+                on_complete=on_complete,
             )
-            review_note = (
-                f"{low_confidence} 行低于置信度阈值 "
-                f"{self._min_confidence:.2f}，建议人工校对"
-                if low_confidence
-                else ""
-            )
-
-            def finish_recognize(current: ConversionTask) -> None:
-                current.complete_stage("recognize", now(), review_note)
-                current.advance(70, now())
-
-            commit(finish_recognize)
-            commit(lambda current: current.begin_stage("write", now()))
-            self._writer.write(document, pages, ref, task.target_format)
             result = self._storage.publish_result(
                 task.id, f"ocr_result.{task.target_format.value}", task.target_format
             )
 
             def finish(current: ConversionTask) -> None:
                 current.add_artifact(result, now())
-                current.complete_stage("write", now())
                 current.complete(result, now())
 
             commit(finish)

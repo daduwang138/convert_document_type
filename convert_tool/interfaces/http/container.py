@@ -122,7 +122,9 @@ class Container:
         self.list_operations = ListOperationsUseCase(operations)
         self.ocr_status = ListOcrStatusUseCase(ocr_engine)
         self.analyze_document = AnalyzeDocumentUseCase(storage, analyzer)
-        self.run_ocr = RunOcrUseCase(storage, ocr_engine, ocr_writer)
+        self.run_ocr = RunOcrUseCase(
+            storage, ocr_engine, ocr_writer, analyzer, settings.ocr_min_confidence
+        )
         self.ocr_pipeline = OcrPipelineUseCase(
             storage, tasks, analyzer, ocr_engine, ocr_writer, _utc_now, _new_id,
             settings.ocr_min_confidence,
