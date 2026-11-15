@@ -34,6 +34,7 @@ from convert_tool.infrastructure.ocr.writer import PyMuPdfSearchableWriter
 from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
 from convert_tool.interfaces.http.container import Container
 from convert_tool.interfaces.http.routers import analyze_document, ocr_status
+from tests.fixtures.ocr_stub import disable_windows_ocr
 
 
 def settings_for(tmp_path: Path) -> Settings:
@@ -137,17 +138,20 @@ def test_ocr_factory_returns_usable_status():
         assert "onnxruntime" in status.reason or "Tesseract" in status.reason
 
 
-def test_current_environment_has_no_ocr_runtime():
-    try:
-        importlib.import_module("rapidocr_onnxruntime")
-    except ImportError:
-        pass
-    else:
-        pytest.skip("本机已安装 RapidOCR 运行时")
-    if shutil.which("tesseract"):
-        pytest.skip("本机已安装 Tesseract")
-    assert build_ocr_engine().status.available is False
-    assert ListOcrStatusUseCase(build_ocr_engine()).execute().engine == "none"
+def test_factory_reports_unavailable_when_all_runtimes_are_absent(monkeypatch):
+    import convert_tool.infrastructure.ocr.factory as factory_module
+
+    def failing_import(name):
+        raise ImportError(name)
+
+    monkeypatch.setattr(factory_module.importlib, "import_module", failing_import)
+    monkeypatch.setattr(factory_module.shutil, "which", lambda name: None)
+    disable_windows_ocr(monkeypatch, factory_module)
+
+    engine = build_ocr_engine()
+
+    assert engine.status.available is False
+    assert ListOcrStatusUseCase(engine).execute().engine == "none"
 
 
 def test_run_ocr_rejects_when_engine_unavailable(tmp_path):

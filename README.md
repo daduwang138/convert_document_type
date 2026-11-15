@@ -19,6 +19,7 @@ python main.py
 |---|---|---|
 | LibreOffice | Office / 文本 → PDF | 对应能力在界面上标记「不可用」，其余转换正常 |
 | `pip install -r requirements-optional.txt` | PDF → Word | 同上 |
+| `pip install -r requirements-ocr-windows.txt` | Windows 内置 OCR（Python 3.15 原生 wheel） | OCR 能力标记「不可用」 |
 
 未安装 LibreOffice 时可通过 `LIBREOFFICE_PATH` 指定 `soffice` 可执行文件。其他环境变量：`CONVERT_HOST`、`CONVERT_PORT`、`CONVERT_STORAGE_DIR`、`CONVERT_WEB_DIR`、`CONVERT_MAX_UPLOAD_MB`、`CONVERT_MAX_BATCH_MB`、`CONVERT_RESULT_TTL_HOURS`、`CONVERT_TASK_RETENTION_HOURS`（默认 72 小时）、`CONVERT_MAX_PDF_PAGES`（默认 200）、`CONVERT_RENDER_ZOOM`（默认 1.6）、`CONVERT_MAX_CONCURRENT_BATCHES`（默认 2）、`CONVERT_OCR_MIN_CONFIDENCE`（默认 0.6）、`CONVERT_OCR_RENDER_ZOOM`（默认 2.0）、`CONVERT_OCR_LANGUAGES`（逗号分隔，如 `chi_sim,eng`）、`CONVERT_TESSERACT_PATH`（系统级 `tesseract.exe` 完整路径，未加入 PATH 时使用）、`CONVERT_OPEN_BROWSER=0`。服务启动时会清理超过 `CONVERT_RESULT_TTL_HOURS`（默认 24 小时）的上传与结果文件。上传文件会校验文件头是否与扩展名一致，文本类格式不校验；PDF 转图片受页数与渲染倍率限制；后台批次受并发上限约束。
 
@@ -139,33 +140,26 @@ OCR 结果带**显式坐标契约**：`OcrGeometry(render_zoom, space)` 声明 b
 
 ## OCR 运行时安装与自检
 
-OCR 需要**系统级 Tesseract 可执行文件**（`tesseract.exe`），不是 PyPI 上的同名包 `tesseract`——后者是天文物理工具 *Tesselation based Recovery of Amorphous halo Concentrations*，与 OCR 无关，`pip install Tesseract` 无效。
-
-Windows 安装（安装时勾选 `Chinese (Simplified)` 语言包）：
+**Windows 10/11 推荐方案（Python 3.15 原生，无需切换版本）**：用系统内置的 `Windows.Media.Ocr`，一条 pip 命令即可，不需要下载模型、不需要管理员权限、不需要系统级安装：
 
 ```powershell
-winget install -e --id UB-Mannheim.TesseractOCR
+pip install -r requirements-ocr-windows.txt
 ```
 
-随后二选一：把 `C:\Program Files\Tesseract-OCR` 加入 `PATH`，或设置 `CONVERT_TESSERACT_PATH` 指向 `tesseract.exe` 完整路径。能力为运行时探测，装好后**无需重启服务**。
+`winrt-runtime` 提供 `cp315-cp315-win_amd64` 原生 wheel，识别语言由系统用户语言配置决定（中文需安装简体中文语言包）。`WindowsMediaOcrEngine` 通过 `IAsyncOperation.get()` 同步等待，不依赖 asyncio 事件循环；输出词级 bbox 并按行聚合，走与 Tesseract 相同的 `OcrPage` / `OcrGeometry` 契约。引擎优先级为 `RapidOCR → Tesseract → Windows.Media.Ocr → 不可用`，能力为运行时探测，装好后**无需重启服务**。
 
-自检：
+自检与真实识别验收：
 
 ```powershell
 python -m convert_tool.doctor
-```
-
-会打印 Python 版本、PATH / 显式路径、同名包误装、当前引擎状态、可用语言（`chi_sim` / `eng`）与安装指引。若检测到误装的 PyPI 包，OCR 不可用原因里会直接给出 `pip uninstall tesseract` 提示。
-
-装好引擎后再跑一次真实识别验收：
-
-```powershell
 python -m convert_tool.doctor --smoke
 ```
 
-它会用合成 PDF 走完整识别链路并校验识别文本，退出码 0 表示通过。在引擎尚未安装的机器上，`tests/test_ocr_offline_pipeline.py` 用真实 TSV 样本把 Tesseract 解析 → 识别内核 → 可搜索 PDF 写出 → 同步 OCR 端点串成离线契约（中英文拼接、bbox 坐标契约、低置信度统计、输入 blob 回收），无需系统级引擎即可回归；装好后只需把进程 stub 换成真实 `tesseract.exe`。
+`doctor` 打印 Python 版本、PATH / 显式路径、同名包误装、当前引擎状态与可用语言；`--smoke` 用合成 PDF 走完整识别链路并校验文本，退出码 0 / 1 / 2 表示通过 / 引擎不可用 / 未识别出预期文本。
 
-另一条路线是 Python 3.11–3.12 + `pip install rapidocr-onnxruntime`（当前 3.15 无兼容 wheel）。
+**其他方案**（可选）：系统级 Tesseract（`winget install -e --id UB-Mannheim.TesseractOCR`，勾选 `Chinese (Simplified)`，把安装目录加入 PATH 或设置 `CONVERT_TESSERACT_PATH`）；或在具备 `onnxruntime` wheel 的 Python 上 `pip install rapidocr-onnxruntime`。注意 PyPI 的同名包 `tesseract` 是天文物理工具 *Tesselation based Recovery of Amorphous halo Concentrations*，与 OCR 无关，`pip install Tesseract` 无效——检测到该误装时不可用原因里会直接给出 `pip uninstall tesseract` 提示。
+
+在没有任何 OCR 运行时的机器上，`tests/test_ocr_offline_pipeline.py` 仍用真实 TSV 样本把 Tesseract 解析 → 识别内核 → 可搜索 PDF 写出 → 同步 OCR 端点串成离线契约（中英文拼接、bbox 坐标契约、低置信度统计、输入 blob 回收）。
 
 ## 扩展一种新的转换
 
@@ -206,7 +200,7 @@ python -m pytest
 
 ## 已知边界
 
-PDF → Word 属于「尽力还原」，扫描件与复杂表格公式无法保证排版一致；扫描件转纯文本会明确提示缺少文本层并建议 OCR 或图片导出。真实 OCR 运行时、模型级公式识别与 Word OMML 写回仍在路线图中；结构化解析已提供可插拔端口与本地启发式实现，AI 模型级实现可直接替换后端。任务取消与逐页阶段进度已提供，断点续传与预览校对尚未实现。
+PDF → Word 属于「尽力还原」，扫描件与复杂表格公式无法保证排版一致；扫描件转纯文本会明确提示缺少文本层并建议 OCR 或图片导出。真实 OCR 已可通过 Windows 内置引擎（`requirements-ocr-windows.txt`）在 Python 3.15 上开箱使用；模型级公式识别与 Word OMML 写回仍在路线图中；结构化解析已提供可插拔端口与本地启发式实现，AI 模型级实现可直接替换后端。任务取消与逐页阶段进度已提供，断点续传与预览校对尚未实现。
 
 ## 归档文档
 

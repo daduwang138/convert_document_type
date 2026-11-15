@@ -33,6 +33,7 @@ from convert_tool.infrastructure.ocr.engines import (
 )
 from convert_tool.infrastructure.ocr.factory import build_ocr_engine
 from convert_tool.infrastructure.ocr.writer import PyMuPdfSearchableWriter
+from tests.fixtures.ocr_stub import disable_windows_ocr
 from convert_tool.infrastructure.persistence.json_task_repository import (
     JsonFileTaskRepository,
 )
@@ -162,6 +163,7 @@ def test_factory_falls_back_to_unavailable(monkeypatch):
 
     monkeypatch.setattr(factory_module.importlib, "import_module", failing_import)
     monkeypatch.setattr(factory_module.shutil, "which", lambda name: None)
+    disable_windows_ocr(monkeypatch, factory_module)
 
     engine = build_ocr_engine()
 

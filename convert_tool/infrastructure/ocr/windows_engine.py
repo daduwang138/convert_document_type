@@ -1,0 +1,114 @@
+from __future__ import annotations
+
+from convert_tool.domain.exceptions import ConversionError
+from convert_tool.domain.value_objects import (
+    CoordinateSpace,
+    Document,
+    OcrGeometry,
+    OcrLine,
+    OcrPage,
+    OcrStatus,
+)
+
+from .engines import OCR_RENDER_ZOOM, render_pages
+
+INSTALL_HINT = (
+    "pip install winrt-Windows.Media.Ocr winrt-Windows.Graphics.Imaging "
+    "winrt-Windows.Storage.Streams winrt-Windows.Globalization"
+)
+
+
+def windows_ocr_runtime() -> tuple[bool, str]:
+    """探测 Windows 内置 OCR 是否可用（绑定 + 系统语言包）。"""
+    try:
+        from winrt.windows.media.ocr import OcrEngine as WinRTOcrEngine
+    except ImportError:
+        return False, f"未安装 Windows OCR 绑定：{INSTALL_HINT}"
+    try:
+        engine = WinRTOcrEngine.try_create_from_user_profile_languages()
+        if engine is None:
+            return False, "系统未提供可用的 Windows OCR 语言包"
+        return True, engine.recognizer_language.language_tag
+    except Exception as error:  # WinRT 运行时异常不应让能力探测崩溃
+        return False, f"Windows OCR 初始化失败：{error}"
+
+
+class WindowsMediaOcrEngine:
+    """Windows 10/11 内置 OCR 引擎，纯 pip 依赖，无需下载模型或系统级安装。
+
+    通过 WinRT `Windows.Media.Ocr` 识别，IAsyncOperation.get() 同步等待，
+    不依赖 asyncio 事件循环；识别语言由系统用户语言配置决定。
+    """
+
+    def __init__(self, storage=None, render_zoom: float = OCR_RENDER_ZOOM) -> None:
+        self._storage = storage
+        self._zoom = render_zoom
+        available, reason = windows_ocr_runtime()
+        self._status = OcrStatus(
+            engine="windows-media-ocr",
+            available=available,
+            reason=reason,
+        )
+
+    @property
+    def status(self) -> OcrStatus:
+        return self._status
+
+    def recognize(self, document: Document) -> tuple[OcrPage, ...]:
+        if not self._status.available:
+            raise ConversionError(self._status.reason)
+        from winrt.windows.graphics.imaging import BitmapDecoder
+        from winrt.windows.media.ocr import OcrEngine as WinRTOcrEngine
+        from winrt.windows.storage.streams import (
+            DataWriter,
+            InMemoryRandomAccessStream,
+        )
+
+        engine = WinRTOcrEngine.try_create_from_user_profile_languages()
+        if engine is None:
+            raise ConversionError("Windows OCR 引擎当前不可用")
+        pages: list[OcrPage] = []
+        for index, image in enumerate(
+            render_pages(document, self._storage, self._zoom)
+        ):
+            stream = InMemoryRandomAccessStream()
+            writer = DataWriter(stream)
+            writer.write_bytes(image)
+            writer.store_async().get()
+            writer.flush_async().get()
+            stream.seek(0)
+            decoder = BitmapDecoder.create_async(stream).get()
+            bitmap = decoder.get_software_bitmap_async().get()
+            result = engine.recognize_async(bitmap).get()
+
+            lines: list[OcrLine] = []
+            for recognised_line in result.lines:
+                words = list(recognised_line.words)
+                if not words:
+                    continue
+                rects = [word.bounding_rect for word in words]
+                bbox = (
+                    min(rect.x for rect in rects),
+                    min(rect.y for rect in rects),
+                    max(rect.x + rect.width for rect in rects),
+                    max(rect.y + rect.height for rect in rects),
+                )
+                lines.append(
+                    OcrLine(
+                        text=" ".join(word.text for word in words),
+                        bbox=bbox,
+                        confidence=1.0,
+                    )
+                )
+            pages.append(
+                OcrPage(
+                    page=index,
+                    lines=tuple(line.text for line in lines),
+                    boxes=tuple(lines),
+                    geometry=OcrGeometry(
+                        render_zoom=self._zoom,
+                        space=CoordinateSpace.IMAGE_PIXEL,
+                    ),
+                )
+            )
+        return tuple(pages)

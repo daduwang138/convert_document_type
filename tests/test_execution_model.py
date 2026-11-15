@@ -116,12 +116,17 @@ def test_container_close_drains_before_releasing_lock(tmp_path, monkeypatch):
     assert calls == [5.0]
 
 
-def test_sync_ocr_route_is_gated(tmp_path):
+def test_sync_ocr_route_is_gated(tmp_path, monkeypatch):
     pdf = tmp_path / "a.pdf"
     make_pdf(pdf)
     container = Container(settings_for(tmp_path))
     gate = RecordingGate()
     container.executor = GatedTaskExecutor(gate)
+
+    def unavailable(*args, **kwargs):
+        raise OcrUnavailableError("模拟 OCR 不可用")
+
+    monkeypatch.setattr(container.run_ocr, "execute", unavailable)
     try:
         with pytest.raises(OcrUnavailableError):
             run_ocr(container, [upload_pdf(pdf)], "pdf")
@@ -144,12 +149,17 @@ def test_analysis_route_is_gated(tmp_path):
         container.close()
 
 
-def test_background_routes_register_deferred_work(tmp_path):
+def test_background_routes_register_deferred_work(tmp_path, monkeypatch):
     pdf = tmp_path / "a.pdf"
     make_pdf(pdf)
     container = Container(settings_for(tmp_path))
     gate = RecordingGate()
     container.executor = GatedTaskExecutor(gate)
+
+    def unavailable(*args, **kwargs):
+        raise OcrUnavailableError("模拟 OCR 不可用")
+
+    monkeypatch.setattr(container.ocr_pipeline, "create", unavailable)
     try:
         batch_background = BackgroundTasks()
         create_conversions(batch_background, container, [upload_pdf(pdf)], "txt")

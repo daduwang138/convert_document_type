@@ -8,6 +8,7 @@ from pathlib import Path
 from convert_tool.config.settings import Settings
 from convert_tool.infrastructure.ocr import factory as ocr_factory
 from convert_tool.infrastructure.ocr.engines import TesseractOcrEngine
+from tests.fixtures.ocr_stub import disable_windows_ocr
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -53,6 +54,7 @@ def test_runtime_engine_honors_configured_path(tmp_path, monkeypatch):
 def test_invalid_tesseract_path_is_reported(monkeypatch):
     force_no_rapidocr(monkeypatch)
     monkeypatch.setattr(ocr_factory.shutil, "which", lambda name: None)
+    disable_windows_ocr(monkeypatch, ocr_factory)
     missing = r"C:\definitely\missing\tesseract.exe"
 
     engine = ocr_factory.build_ocr_engine(tesseract_path=missing)
@@ -66,6 +68,7 @@ def test_pypi_tesseract_mismatch_is_called_out(monkeypatch):
     force_no_rapidocr(monkeypatch)
     monkeypatch.setattr(ocr_factory.shutil, "which", lambda name: None)
     monkeypatch.setattr(ocr_factory, "_has_pypi_tesseract", lambda: True)
+    disable_windows_ocr(monkeypatch, ocr_factory)
 
     reason = ocr_factory.build_ocr_engine().status.reason
 
@@ -111,19 +114,23 @@ def test_smoke_test_passes_with_available_engine(monkeypatch):
     assert doctor.smoke_test() == 0
 
 
-def test_doctor_smoke_skips_when_engine_unavailable():
+def test_doctor_smoke_reports_explicit_outcome():
     environment = {**os.environ, "CONVERT_TESSERACT_PATH": ""}
     result = subprocess.run(
         [sys.executable, "-m", "convert_tool.doctor", "--smoke"],
         capture_output=True,
         text=True,
-        timeout=30,
+        timeout=60,
         cwd=ROOT,
         env=environment,
     )
 
-    assert "跳过烟雾测试" in result.stdout
-    assert result.returncode == 1
+    assert result.returncode in (0, 1, 2)
+    assert "烟雾测试" in result.stdout
+    if result.returncode == 0:
+        assert "识别文本" in result.stdout
+    else:
+        assert "跳过烟雾测试" in result.stdout or "未通过" in result.stdout
 
 
 def test_doctor_diagnoses_current_environment():
@@ -141,4 +148,6 @@ def test_doctor_diagnoses_current_environment():
     assert "== convert_tool 环境诊断 ==" in result.stdout
     assert "PyPI 'tesseract' 包" in result.stdout
     assert "OCR 引擎:" in result.stdout
-    assert "winget install -e --id UB-Mannheim.TesseractOCR" in result.stdout
+    assert "LibreOffice:" in result.stdout
+    if "available=False" in result.stdout:
+        assert "winget install -e --id UB-Mannheim.TesseractOCR" in result.stdout

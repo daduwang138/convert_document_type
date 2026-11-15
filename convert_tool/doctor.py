@@ -92,6 +92,8 @@ def main() -> int:
         print(f"可用语言: {', '.join(languages) or '未检测到 chi_sim / eng'}")
         if "chi_sim" not in languages:
             print("  提示: 缺 chi_sim.traineddata，中文识别不可用")
+    elif status.available:
+        print(f"  引擎说明: {status.reason}")
     else:
         print(f"  原因: {status.reason}")
         print("")

@@ -637,4 +637,38 @@ P1 剩余：接入真实 OCR 运行时（切换 Python 版本或安装 Tesseract
 
 验证：新增 `tests/test_understanding.py`（12 个用例）——启发式标题/章节/键值/段落抽取、版面区域映射与 LaTeX 透传、扫描页警告、输入校验、真实存储端到端与 blob 回收、能力来源可用/不可用、端点直调响应、组合根装配、OpenAPI 端点、前端接线；同步 5 处既有断言（能力来源数 3→4、能力类别集合、端点数 14→15、视图数 14→15、能力总数）。全量 **347 passed**。
 
-**仍未处理**：系统级 Tesseract 安装与真实 OCR 端到端验收（需用户以管理员权限执行 winget）；模型级公式识别与 Word OMML 写回、合并单元格与嵌套表、真实文档样本评测集；AI 模型级解析后端（端口已就绪，只需实现并注册）、P4 格式扩展与断点续传/预览校对；ASGI 端到端测试受 Proactor 事件循环限制未启用。以上为环境限制或能力建设，非框架/正确性问题。
+**仍未处理**（当时）：系统级 Tesseract 安装与真实 OCR 端到端验收；模型级公式识别与 Word OMML 写回、合并单元格与嵌套表、真实文档样本评测集；AI 模型级解析后端、P4 格式扩展与断点续传/预览校对；ASGI 端到端测试受 Proactor 事件循环限制未启用。
+
+### 10.33 Python 3.15 原生 OCR 运行时（不切换 Python 版本）
+
+用户明确要求「尽可能使用 Python 3.15，不切换版本，第三方包直接安装」。据此实测了全部候选路线：
+
+```text
+python 3.15.2 / tags: cp315-cp315-win_amd64 ...
+onnxruntime            → No matching distribution found
+openvino / paddlepaddle / onnxruntime-nightly → 同样无 cp315 wheel
+torch 2.15.0 / torchvision / opencv / easyocr → 有版本，但 easyocr 依赖的 scikit-image 无 wheel，源码构建缺编译器失败
+winrt-runtime 4.1.0    → cp315-cp315-win_amd64 原生 wheel ✓
+winrt-Windows.Media.Ocr / Graphics.Imaging / Storage.Streams / Globalization → py3-none-any ✓
+```
+
+结论：**放弃「切到 3.11–3.12 装 RapidOCR」的旧建议，改用 Windows 10/11 内置 `Windows.Media.Ocr`**，纯 pip、无需下载模型、无需管理员权限，且系统自带 `zh-Hans-CN` 识别语言。真实探测输出 `TEXT='HelIo OCR 123'`，含词级 bbox。
+
+| 项 | 本轮处理 |
+|---|---|
+| 新引擎适配器 | `infrastructure/ocr/windows_engine.py`：`WindowsMediaOcrEngine` 实现 `OcrEngine` 端口；用 `render_pages()` 渲染 PNG，经 `InMemoryRandomAccessStream` → `BitmapDecoder` → `SoftwareBitmap` → `OcrEngine.recognize_async()` 识别，词级 `bounding_rect` 聚合成 `OcrLine`，输出 `OcrGeometry(zoom, IMAGE_PIXEL)`。关键点：`IAsyncOperation.get()` 同步等待，**不依赖 asyncio，避开 Proactor 挂起** |
+| 工厂与诊断 | `build_ocr_engine` 优先级改为 `RapidOCR → Tesseract → Windows.Media.Ocr → 不可用`；`UNAVAILABLE_REASON` 以 Python 3.15 原生方案为首选指引；`doctor` 在引擎已可用但非 Tesseract 时打印「引擎说明」而非误导性的安装指引 |
+| 依赖清单 | 新增 `requirements-ocr-windows.txt`（8 个 winrt 包）；README 的安装章节、可选依赖表与限制章节全部改为该方案优先 |
+| 测试解耦 | 8 个既有用例原本假设「本机无 OCR 运行时」，改为显式注入 `DisabledWindowsOcr` 替身或模拟业务失败，使「全引擎不可用」场景与本机环境无关；两个 doctor 子进程用例改为结果契约断言（`returncode in (0,1,2)` + 输出含烟雾测试结论） |
+
+真实验收（本机实测）：
+
+```text
+OCR_STATUS= OcrStatusSnapshot(engine='windows-media-ocr', available=True, reason='zh-Hans-CN')
+OCR_CAPABILITY= [('ocr', True, 'zh-Hans-CN')]
+doctor --smoke → 识别页数: 1 / 识别文本: 'OC R SMOKE 123' / 烟雾测试通过 / 退出码 0
+```
+
+验证：新增 `tests/test_windows_ocr.py`（4 个 skipif 用例）——引擎状态、工厂回退选中 Windows OCR、真实 PDF 识别返回定位行、**同步 `/api/ocr` 端点真实生成可搜索 PDF 并提取到文本层**；新增 `tests/fixtures/ocr_stub.py` 共享替身。全量 **351 passed**。此前离线 TSV 契约与 `--smoke` 验收链路继续保留，作为无 OCR 运行环境与 Tesseract 路线的回归基线。
+
+**仍未处理**：模型级公式识别与 Word OMML 写回、合并单元格与嵌套表、真实文档样本评测集；AI 模型级解析后端（端口已就绪，只需实现并注册）、P4 格式扩展与断点续传/预览校对；ASGI 端到端测试受 Proactor 事件循环限制未启用。系统级 Tesseract 与 RapidOCR 降级为可选备选方案，不再是启用 OCR 的前提。

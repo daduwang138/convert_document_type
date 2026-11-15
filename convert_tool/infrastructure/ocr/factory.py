@@ -15,13 +15,15 @@ from .engines import (
     UnavailableOcrEngine,
 )
 from .runtime import RuntimeOcrEngine
+from .windows_engine import INSTALL_HINT, WindowsMediaOcrEngine
 
 UNAVAILABLE_REASON = (
-    "未检测到可用 OCR 引擎：当前 Python 3.15 缺少 onnxruntime / paddlepaddle 的兼容 wheel，"
-    "本机也未安装 Tesseract。启用方式：① 安装系统级 Tesseract（Windows: "
-    "winget install -e --id UB-Mannheim.TesseractOCR），把 tesseract.exe 加入 PATH，"
-    "或用 CONVERT_TESSERACT_PATH 指定完整路径（中文需 chi_sim 语言包）；"
-    "② 使用 Python 3.11–3.12 后 pip install rapidocr-onnxruntime。"
+    "未检测到可用 OCR 引擎。启用方式（任选其一）："
+    "① Windows 10/11 推荐，纯 pip 且无需下载模型："
+    f"{INSTALL_HINT}（需 cp315 兼容的 winrt-runtime）；"
+    "② 安装系统级 Tesseract（Windows: winget install -e --id UB-Mannheim.TesseractOCR），"
+    "把 tesseract.exe 加入 PATH，或用 CONVERT_TESSERACT_PATH 指定完整路径（中文需 chi_sim 语言包）；"
+    "③ 在具备 onnxruntime wheel 的 Python 上 pip install rapidocr-onnxruntime。"
 )
 
 
@@ -86,6 +88,9 @@ def build_ocr_engine(
     if executable:
         selected = languages or _tesseract_languages(executable)
         return TesseractOcrEngine(executable, selected, storage, render_zoom)
+    windows = WindowsMediaOcrEngine(storage, render_zoom)
+    if windows.status.available:
+        return windows
     return UnavailableOcrEngine(_unavailable_reason(tesseract_path))
 
 
