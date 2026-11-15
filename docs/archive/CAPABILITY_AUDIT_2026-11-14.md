@@ -589,6 +589,20 @@ P1 剩余：接入真实 OCR 运行时（切换 Python 版本或安装 Tesseract
 
 验证：新增 `tests/test_ocr_environment.py`（7 个用例）——环境变量读取、显式路径被工厂/运行时引擎采用、无效路径提示、同名包反误导文案、安装指引、doctor 子进程输出。全量 **320 passed**。README 新增「OCR 运行时安装与自检」章节与环境变量说明。
 
-**明确边界**：系统级软件安装需用户在本机执行（可能需要管理员权限与 UAC），沙箱不代为安装。装好并配置 PATH 或 `CONVERT_TESSERACT_PATH` 后，因能力为运行时探测，无需重启即可通过 `python -m convert_tool.doctor` 与 `/api/transformations` 验证 OCR 转为可用。
+**明确边界**（当时）：系统级软件安装需用户在本机执行（可能需要管理员权限与 UAC），沙箱不代为安装。装好并配置 PATH 或 `CONVERT_TESSERACT_PATH` 后，因能力为运行时探测，无需重启即可通过 `python -m convert_tool.doctor` 与 `/api/transformations` 验证 OCR 转为可用。
+
+### 10.30 离线 OCR 全链路验收基线
+
+再次确认环境：`winget list --id UB-Mannheim.TesseractOCR` 返回未安装、`where.exe tesseract` 未找到、常见安装目录递归搜索无结果，且当前会话 `IS_ADMIN=False`（静默安装必然触发 UAC，非交互 shell 不可控）。因此不擅自执行系统级安装，改为把「装好后立即可验收」的准备工作做实：
+
+| 项 | 本轮处理 |
+|---|---|
+| 真实 TSV 样本 | 新增 `tests/fixtures/tesseract_sample.tsv`：两行（英文 `Hello World` 置信度 0.9、中文 `中文识别` 置信度 0.425）、完整 bbox、level 2/5 混合行、负置信度过滤 |
+| 离线全链路契约 | 新增 `tests/test_ocr_offline_pipeline.py`（4 个用例）：TSV 解析成定位行、引擎映射到 `OcrPage` 几何契约（含命令行 `-l chi_sim+eng`）、识别内核统计低置信度并写出可搜索 PDF（用 pymupdf 提取到隐藏文本层的中英文）、**同步 OCR 端点端到端**（真实 `LocalFileStorage` 上传校验 → 分析 → 识别 → 写出 → 结果校验 → 输入 blob 回收）。仅把外部 `tesseract.exe` 进程 stub 掉 |
+| 一键烟雾测试 | `python -m convert_tool.doctor --smoke`：引擎可用时用合成 PDF 走真实识别链路并校验输出，退出码 0/1/2 分别表示通过 / 引擎不可用 / 未识别出预期文本；不可用时明确「跳过」而非静默成功 |
+
+验收路径：用户装好系统级 Tesseract 后，运行 `python -m convert_tool.doctor`（应显示 `available=True` 与 `chi_sim, eng`），再运行 `--smoke`（应退出码 0），即可确认真实识别链路可用；随后可把离线契约测试里的进程 stub 换成真实引擎做完整端到端回归。
+
+验证：新增 6 个用例（4 个离线链路 + 2 个烟雾测试通过与跳过），全量 **326 passed**。README「OCR 运行时安装与自检」章节补充 `--smoke` 与离线验收说明。
 
 **仍未处理**：ASGI 端到端测试受 Proactor 事件循环限制未能启用，用同步中间件契约覆盖；LibreOffice 等外部子进程与 OCR 引擎的一次 `recognize()` 无法从外部打断，取消只在任务/阶段边界生效；同步端点无任务实体因而无取消语义。以及能力与模型建设：P2 公式 LaTeX 识别与 OMML 写回、无线框/跨页表格、真实样本评测集、P3 AI 文档解析、P4 格式扩展与断点续传/预览校对。以上均为环境限制、接口契约取舍或能力建设，非框架/正确性问题。

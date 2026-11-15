@@ -81,6 +81,51 @@ def test_unavailable_reason_contains_install_guidance():
     assert "chi_sim" in reason
 
 
+def test_smoke_test_passes_with_available_engine(monkeypatch):
+    from types import SimpleNamespace
+
+    from convert_tool import doctor
+    from convert_tool.domain.value_objects import (
+        CoordinateSpace,
+        OcrGeometry,
+        OcrPage,
+    )
+
+    page = OcrPage(
+        0,
+        ("OCR SMOKE 123",),
+        (),
+        OcrGeometry(2.0, CoordinateSpace.IMAGE_PIXEL),
+    )
+
+    class StubEngine:
+        status = SimpleNamespace(available=True)
+
+        def recognize(self, document):
+            return (page,)
+
+    monkeypatch.setattr(
+        ocr_factory, "build_ocr_engine", lambda *args, **kwargs: StubEngine()
+    )
+
+    assert doctor.smoke_test() == 0
+
+
+def test_doctor_smoke_skips_when_engine_unavailable():
+    environment = {**os.environ, "CONVERT_TESSERACT_PATH": ""}
+    result = subprocess.run(
+        [sys.executable, "-m", "convert_tool.doctor", "--smoke"],
+        capture_output=True,
+        text=True,
+        timeout=30,
+        cwd=ROOT,
+        env=environment,
+    )
+
+    assert "跳过烟雾测试" in result.stdout
+    assert result.returncode == 1
+
+
 def test_doctor_diagnoses_current_environment():
     environment = {**os.environ, "CONVERT_TESSERACT_PATH": ""}
     result = subprocess.run(

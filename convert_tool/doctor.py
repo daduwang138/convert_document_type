@@ -13,7 +13,49 @@ def _pypi_tesseract_installed() -> bool:
         return False
 
 
+def smoke_test() -> int:
+    """引擎可用时用合成 PDF 跑一次真实识别，验证端到端链路。"""
+    import tempfile
+
+    from convert_tool.config.settings import Settings
+    from convert_tool.infrastructure.ocr.factory import build_ocr_engine
+
+    settings = Settings.from_env()
+    engine = build_ocr_engine(
+        settings.ocr_language_list, tesseract_path=settings.tesseract_path
+    )
+    if not engine.status.available:
+        print("跳过烟雾测试：OCR 引擎当前不可用")
+        return 1
+
+    try:
+        import pymupdf
+    except ImportError:
+        import fitz as pymupdf
+
+    with tempfile.TemporaryDirectory() as folder:
+        source = Path(folder) / "smoke.pdf"
+        document = pymupdf.open()
+        page = document.new_page()
+        page.insert_text((72, 100), "OCR SMOKE 123")
+        document.save(source)
+        document.close()
+
+        pages = engine.recognize(source)
+        text = " ".join(line for item in pages for line in item.lines)
+    print(f"识别页数: {len(pages)}")
+    print(f"识别文本: {text[:200]!r}")
+    if "OCR" in text or "123" in text:
+        print("烟雾测试通过：识别链路可用")
+        return 0
+    print("烟雾测试未通过：未识别出预期文本")
+    return 2
+
+
 def main() -> int:
+    if "--smoke" in sys.argv[1:]:
+        return smoke_test()
+
     from convert_tool.config.settings import Settings
     from convert_tool.infrastructure.ocr.factory import (
         _tesseract_languages,

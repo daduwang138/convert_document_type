@@ -1,0 +1,6 @@
+level	page_num	block_num	par_num	line_num	word_num	left	top	width	height	conf	text
+5	1	1	1	1	1	100	200	80	40	92.0	Hello
+5	1	1	1	1	2	190	200	60	40	88.0	World
+5	1	2	2	1	1	100	300	40	38	45.0	中文
+5	1	2	2	1	2	145	300	40	38	40.0	识别
+2	1	1	0	0	0	100	200	150	140	-1	

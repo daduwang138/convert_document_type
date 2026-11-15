@@ -147,7 +147,17 @@ winget install -e --id UB-Mannheim.TesseractOCR
 python -m convert_tool.doctor
 ```
 
-会打印 Python 版本、PATH / 显式路径、同名包误装、当前引擎状态、可用语言（`chi_sim` / `eng`）与安装指引。若检测到误装的 PyPI 包，OCR 不可用原因里会直接给出 `pip uninstall tesseract` 提示。另一条路线是 Python 3.11–3.12 + `pip install rapidocr-onnxruntime`（当前 3.15 无兼容 wheel）。
+会打印 Python 版本、PATH / 显式路径、同名包误装、当前引擎状态、可用语言（`chi_sim` / `eng`）与安装指引。若检测到误装的 PyPI 包，OCR 不可用原因里会直接给出 `pip uninstall tesseract` 提示。
+
+装好引擎后再跑一次真实识别验收：
+
+```powershell
+python -m convert_tool.doctor --smoke
+```
+
+它会用合成 PDF 走完整识别链路并校验识别文本，退出码 0 表示通过。在引擎尚未安装的机器上，`tests/test_ocr_offline_pipeline.py` 用真实 TSV 样本把 Tesseract 解析 → 识别内核 → 可搜索 PDF 写出 → 同步 OCR 端点串成离线契约（中英文拼接、bbox 坐标契约、低置信度统计、输入 blob 回收），无需系统级引擎即可回归；装好后只需把进程 stub 换成真实 `tesseract.exe`。
+
+另一条路线是 Python 3.11–3.12 + `pip install rapidocr-onnxruntime`（当前 3.15 无兼容 wheel）。
 
 ## 扩展一种新的转换
 
