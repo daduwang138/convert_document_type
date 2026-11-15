@@ -30,6 +30,7 @@ class ConversionTask:
     current_stage: Optional[str] = None
     cancel_requested: bool = False
     error_code: Optional[str] = None
+    version: int = 0
 
     @classmethod
     def create(
@@ -65,13 +66,40 @@ class ConversionTask:
         self.result = result
         self._touch(now)
 
-    def fail(self, reason: str, now: datetime, code: str | None = None) -> None:
+    def converge(
+        self,
+        *,
+        reason: str,
+        code: str,
+        now: datetime,
+        stage_reason: str | None = None,
+        clear_result: bool = False,
+        allow_completed: bool = False,
+    ) -> bool:
+        """终态收敛的唯一入口，返回是否真的发生迁移。"""
         if self.status in (TaskStatus.COMPLETED, TaskStatus.FAILED):
-            raise InvalidTaskStateError(f"任务 {self.id} 已处于终态，无法重复标记失败")
+            if not (allow_completed and self.status is TaskStatus.COMPLETED):
+                return False
+        if stage_reason is not None:
+            self.stages = tuple(
+                replace(stage, status=StageStatus.FAILED, message=stage_reason)
+                if stage.status in (StageStatus.PENDING, StageStatus.RUNNING)
+                else stage
+                for stage in self.stages
+            )
+            self.current_stage = None
+        if clear_result:
+            self.result = None
         self.status = TaskStatus.FAILED
         self.error = reason
-        self.error_code = code or "task_failed"
+        self.error_code = code
+        self.cancel_requested = False
         self._touch(now)
+        return True
+
+    def fail(self, reason: str, now: datetime, code: str | None = None) -> None:
+        if not self.converge(reason=reason, code=code or "task_failed", now=now):
+            raise InvalidTaskStateError(f"任务 {self.id} 已处于终态，无法重复标记失败")
 
     def fail_with(self, error: Exception, now: datetime) -> None:
         code = error.code if isinstance(error, DomainError) else type(error).__name__
@@ -80,14 +108,16 @@ class ConversionTask:
     def expire_result(self, now: datetime) -> bool:
         if self.status is not TaskStatus.COMPLETED or self.result is None:
             return False
-        self.status = TaskStatus.FAILED
-        self.result = None
-        self.error = "结果文件已过期，请重新转换"
-        self.error_code = "result_expired"
-        self._touch(now)
-        return True
+        return self.converge(
+            reason="结果文件已过期，请重新转换",
+            code="result_expired",
+            now=now,
+            clear_result=True,
+            allow_completed=True,
+        )
 
     def set_stages(self, stages: Sequence[tuple[str, str]], now: datetime) -> None:
+        self._ensure_active("设置阶段")
         self.stages = tuple(
             StageProgress(name=name, label=label) for name, label in stages
         )
@@ -97,6 +127,7 @@ class ConversionTask:
     def _update_stage(
         self, name: str, status: StageStatus, percent: int, message: str, now: datetime
     ) -> None:
+        self._ensure_active("更新阶段")
         self.current_stage = name
         self.stages = tuple(
             replace(
@@ -135,10 +166,12 @@ class ConversionTask:
         self._update_stage(name, StageStatus.FAILED, 0, reason, now)
 
     def add_artifact(self, document: Document, now: datetime) -> None:
+        self._ensure_active("追加产物")
         self.artifacts = (*self.artifacts, document)
         self._touch(now)
 
     def request_cancel(self, now: datetime) -> None:
+        self._ensure_active("请求取消")
         self.cancel_requested = True
         self._touch(now)
 
@@ -149,17 +182,13 @@ class ConversionTask:
         stage_reason: str = "服务重启导致阶段中断",
         code: str = "task_interrupted",
     ) -> None:
-        if self.status in (TaskStatus.COMPLETED, TaskStatus.FAILED):
-            return
-        self.stages = tuple(
-            replace(stage, status=StageStatus.FAILED, message=stage_reason)
-            if stage.status in (StageStatus.PENDING, StageStatus.RUNNING)
-            else stage
-            for stage in self.stages
+        self.converge(
+            reason=reason, code=code, now=now, stage_reason=stage_reason
         )
-        self.current_stage = None
-        self.cancel_requested = False
-        self.fail(reason, now, code=code)
+
+    def _ensure_active(self, action: str) -> None:
+        if self.status in (TaskStatus.COMPLETED, TaskStatus.FAILED):
+            raise InvalidTaskStateError(f"任务 {self.id} 已处于终态，无法{action}")
 
     def _ensure(self, expected: TaskStatus, action: str) -> None:
         if self.status is not expected:
@@ -169,3 +198,4 @@ class ConversionTask:
 
     def _touch(self, now: datetime) -> None:
         self.updated_at = now
+        self.version += 1

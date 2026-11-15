@@ -82,18 +82,23 @@ class ExecuteConversionUseCase:
             return
 
         try:
+            expected = task.version
             task.start(self._clock())
-            self._tasks.update(task)
+            expected = self._save(task, expected)
             if self._cancellation_requested(task_id):
                 self._mark_cancelled(task_id)
                 return
             task.advance(20, self._clock())
-            self._tasks.update(task)
+            expected = self._save(task, expected)
             result = self._runner.run(task)
             task.complete(result, self._clock())
-            self._tasks.update(task)
+            self._save(task, expected)
         except Exception as error:
             self._mark_failed(task_id, error)
+
+    def _save(self, task: ConversionTask, expected: int) -> int:
+        self._tasks.update(task, expected_version=expected)
+        return task.version
 
     def _cancellation_requested(self, task_id: str) -> bool:
         stored = self._tasks.get(task_id)
@@ -103,17 +108,19 @@ class ExecuteConversionUseCase:
         stored = self._tasks.get(task_id)
         if stored is None or stored.status in (TaskStatus.COMPLETED, TaskStatus.FAILED):
             return
+        expected = stored.version
         stored.interrupt(
             "任务已取消", self._clock(), "用户取消，阶段中断", code="task_cancelled"
         )
-        self._tasks.update(stored)
+        self._tasks.update(stored, expected_version=expected)
 
     def _mark_failed(self, task_id: str, error: Exception) -> None:
         stored = self._tasks.get(task_id)
         if stored is None or stored.status in (TaskStatus.COMPLETED, TaskStatus.FAILED):
             return
+        expected = stored.version
         stored.fail_with(error, self._clock())
-        self._tasks.update(stored)
+        self._tasks.update(stored, expected_version=expected)
 
 
 class RunBatchUseCase:

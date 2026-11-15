@@ -16,6 +16,7 @@ class Settings:
     max_upload_mb: int = 100
     max_batch_mb: int = 500
     result_ttl_hours: float = 24.0
+    task_retention_hours: float = 72.0
     max_pdf_pages: int = 200
     render_zoom: float = 1.6
     max_concurrent_batches: int = 2
@@ -41,6 +42,9 @@ class Settings:
             max_upload_mb=int(os.getenv("CONVERT_MAX_UPLOAD_MB", "100")),
             max_batch_mb=int(os.getenv("CONVERT_MAX_BATCH_MB", "500")),
             result_ttl_hours=float(os.getenv("CONVERT_RESULT_TTL_HOURS", "24")),
+            task_retention_hours=float(
+                os.getenv("CONVERT_TASK_RETENTION_HOURS", "72")
+            ),
             max_pdf_pages=int(os.getenv("CONVERT_MAX_PDF_PAGES", "200")),
             render_zoom=float(os.getenv("CONVERT_RENDER_ZOOM", "1.6")),
             max_concurrent_batches=int(os.getenv("CONVERT_MAX_CONCURRENT_BATCHES", "2")),

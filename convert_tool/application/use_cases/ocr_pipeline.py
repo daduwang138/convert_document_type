@@ -85,8 +85,9 @@ class OcrPipelineUseCase:
                 TaskStatus.FAILED,
             ):
                 raise TaskCancelledError(task_id)
+            expected = current.version
             action(current)
-            self._tasks.update(current)
+            self._tasks.update(current, expected_version=expected)
 
         def on_start(name: str) -> None:
             commit(lambda current: current.begin_stage(name, now()))
@@ -121,6 +122,7 @@ class OcrPipelineUseCase:
             commit(finish)
         except TaskCancelledError:
             stored = self._tasks.get(task_id)
+            expected = stored.version if stored is not None else None
             published = stored is not None and stored.status is TaskStatus.COMPLETED
             if not published:
                 self._storage.release_result(ref)
@@ -131,9 +133,10 @@ class OcrPipelineUseCase:
                 stored.interrupt(
                     "任务已取消", now(), "用户取消，阶段中断", code="task_cancelled"
                 )
-                self._tasks.update(stored)
+                self._tasks.update(stored, expected_version=expected)
         except Exception as error:
             stored = self._tasks.get(task_id)
+            expected = stored.version if stored is not None else None
             published = stored is not None and stored.status is TaskStatus.COMPLETED
             if not published:
                 self._storage.release_result(ref)
@@ -152,6 +155,6 @@ class OcrPipelineUseCase:
                     "任务执行失败，阶段中断",
                     code=code,
                 )
-                self._tasks.update(stored)
+                self._tasks.update(stored, expected_version=expected)
         finally:
             self._storage.discard(document)

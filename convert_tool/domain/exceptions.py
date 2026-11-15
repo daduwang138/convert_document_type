@@ -61,3 +61,7 @@ class InvalidOperationInputError(DomainError):
 
 class OcrUnavailableError(DomainError):
     code = "ocr_unavailable"
+
+
+class ConcurrentTaskUpdateError(DomainError):
+    code = "concurrent_task_update"

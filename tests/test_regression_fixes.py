@@ -254,10 +254,10 @@ def test_batch_rolls_back_on_store_failure(clock, ids):
 
 def test_batch_continues_after_persistence_failure(clock):
     class FailingRepository(InMemoryTaskRepository):
-        def update(self, task: ConversionTask) -> None:
+        def update(self, task: ConversionTask, expected_version=None) -> None:
             if task.status is TaskStatus.COMPLETED:
                 raise RuntimeError("模拟写盘失败")
-            super().update(task)
+            super().update(task, expected_version=expected_version)
 
     tasks = FailingRepository()
     for task_id in ("t1", "t2"):

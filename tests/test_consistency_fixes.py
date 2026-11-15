@@ -93,8 +93,11 @@ class ReloadTrackingRepository:
             task.cancel_requested = True
         return task
 
-    def update(self, task: ConversionTask) -> None:
-        self.inner.update(task)
+    def update(self, task: ConversionTask, expected_version=None) -> None:
+        self.inner.update(task, expected_version=expected_version)
+
+    def purge(self, task_ids) -> int:
+        return self.inner.purge(task_ids)
 
     def list_all(self):
         return self.inner.list_all()

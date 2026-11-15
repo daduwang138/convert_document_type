@@ -496,4 +496,16 @@ P1 剩余：接入真实 OCR 运行时（切换 Python 版本或安装 Tesseract
 
 验证：新增 `tests/test_endpoint_deps.py`（10 个用例）——14 条路由各自字段集合断言（每端点 ≤5 字段）、窄视图运行时只暴露声明字段、`ConversionsDep` 直调兼容性、OpenAPI 生成、运行时引擎反映环境变化与 TTL 缓存/refresh、组合根接入代理、工厂返回代理、操作注册表为每条能力注册 prober、PIL 缺失/恢复后无需重启改变操作可用性。另把 `tests/test_regression_fixes.py` 与 `tests/test_runtime_capabilities.py` 的 monkeypatch 目标改为共享探测模块。
 
-**仍未处理**：环境侧真实 OCR 运行时（本机 Python 3.15 无兼容的 onnxruntime / paddlepaddle，也未安装 Tesseract）、P2 模型部分（公式 LaTeX 识别、无线框/跨页表格、评测样本集）、P3 AI 文档解析、P4 格式扩展与断点续传/预览校对。这些属于能力与模型建设，不再是框架/正确性缺陷。
+**仍未处理**（当时）：环境侧真实 OCR 运行时、P2 模型部分、P3 AI 文档解析、P4 格式扩展；以及第四轮复核发现的状态收敛、元数据生命周期与 DI 类型退化问题。
+
+### 10.23 第四轮复核：状态治理与类型收口
+
+| 评审问题 | 本轮处理 |
+|---|---|
+| `tasks.json` 终态元数据无界增长 | `TaskRepository` 增加 `purge(task_ids)`（文件仓储一次 flush 批量删除）；`PurgeExpiredResultsUseCase` 在清理 blob 后按 `CONVERT_TASK_RETENTION_HOURS`（默认 72h）删除超窗口的终态记录，非终态任务一律保留。启动清理与常驻 Janitor 都走该用例，实证「5 条记录清理后仍是 5 条」的问题消除 |
+| 可变聚合根 + 四条收敛路径各改状态 + 无版本整体覆写 | 新增 `ConversionTask.converge()` 作为终态收敛唯一入口（失败/过期/取消/中断全部复用，幂等）；`set_stages` / `_update_stage` / `add_artifact` / `request_cancel` 补终态守卫；`version` 随每次 `_touch` 递增并持久化（旧数据默认 0）；`update(task, expected_version=...)` 用 CAS 拒绝旧快照，转换批次、流水线、恢复、过期、取消五条路径全部接入 |
+| `endpoint()` 用 `Any + SimpleNamespace`，字段拼错只在首次请求暴露 | 改为 14 个 typed frozen dataclass 视图，`endpoint(ViewType)` 从 dataclass 字段生成依赖，注解为具体类型；`create_app` 启动时调用 `validate_endpoints()` 校验所有视图字段与组合根装配，拼错即 fail-fast |
+
+验证：新增 `tests/test_state_governance.py`（14 个用例）——converge 幂等与 `fail` 终态异常、四类终态守卫、interrupt 幂等、过期收敛、版本递增与持久化往返、CAS 拒绝旧快照、批量删除、保留窗口删除/保留非终态、环境变量、typed 视图非 `Any`、启动校验通过与 fail-fast。既有 `test_endpoint_deps.py` 的字符串集合断言继续有效。
+
+**仍未处理**（C 类，见待办）：500 完成日志缺失与 `StreamingResponse` 无法 envelope 化；运行时探测与执行路径各持状态（LibreOfficeProber / Runner 双实例、TTL 到期在请求线程执行、刷新未接线）；协作式取消只在提交点、同步端点无取消语义；前端失败上限分支未恢复按钮、单 controller 不覆盖并发 fetch；结构化日志只在 `main.py` 生效、零 ASGI 级测试；以及环境侧真实 OCR 运行时、P2 模型部分、P3 AI 解析、P4 格式扩展。

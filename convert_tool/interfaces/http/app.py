@@ -20,6 +20,7 @@ from convert_tool.infrastructure.observability import (
 )
 
 from .container import Container
+from .dependencies import validate_endpoints
 from .routers import router
 
 logger = logging.getLogger(__name__)
@@ -196,6 +197,7 @@ async def observability_middleware(request: Request, call_next):
 def create_app(settings: Settings | None = None) -> FastAPI:
     resolved = settings or Settings.from_env()
     container = Container(resolved)
+    validate_endpoints(container.api)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):

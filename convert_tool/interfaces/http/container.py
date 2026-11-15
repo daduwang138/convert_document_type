@@ -92,7 +92,13 @@ class Container:
         tasks = JsonFileTaskRepository(settings.storage_dir / "tasks.json")
         self._tasks = tasks
         ttl_seconds = settings.result_ttl_hours * 3600
-        cleanup = PurgeExpiredResultsUseCase(storage, storage, tasks, _utc_now)
+        cleanup = PurgeExpiredResultsUseCase(
+            storage,
+            storage,
+            tasks,
+            _utc_now,
+            settings.task_retention_hours * 3600,
+        )
         self.cleanup = cleanup
         cleanup.purge_stale(ttl_seconds, self._protected_blob_ids())
         RecoverInterruptedTasksUseCase(tasks, _utc_now).execute()

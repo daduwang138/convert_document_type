@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from types import SimpleNamespace
 from typing import Annotated, Any, Callable
 
 from fastapi import Depends, Request
@@ -61,41 +60,153 @@ class ApiDependencies:
     release_result: Callable[[BlobRef], None]
 
 
+@dataclass(frozen=True)
+class HealthView:
+    query_tasks: QueryTasksUseCase
+
+
+@dataclass(frozen=True)
+class CapabilitiesView:
+    list_capabilities: ListCapabilitiesUseCase
+
+
+@dataclass(frozen=True)
+class OperationsCatalogView:
+    list_operations: ListOperationsUseCase
+
+
+@dataclass(frozen=True)
+class TransformationsView:
+    list_transformations: ListTransformationsUseCase
+
+
+@dataclass(frozen=True)
+class OcrStatusView:
+    ocr_status: ListOcrStatusUseCase
+
+
+@dataclass(frozen=True)
+class AnalyzeView:
+    upload_policy: UploadPolicy
+    executor: TaskExecutor
+    analyze_document: AnalyzeDocumentUseCase
+
+
+@dataclass(frozen=True)
+class SyncOcrView:
+    upload_policy: UploadPolicy
+    executor: TaskExecutor
+    run_ocr: RunOcrUseCase
+    path_for: Callable[[BlobRef], Path]
+    release_result: Callable[[BlobRef], None]
+
+
+@dataclass(frozen=True)
+class OcrPipelineView:
+    upload_policy: UploadPolicy
+    executor: TaskExecutor
+    ocr_pipeline: OcrPipelineUseCase
+
+
+@dataclass(frozen=True)
+class ConversionsView:
+    upload_policy: UploadPolicy
+    executor: TaskExecutor
+    create_batch: CreateConversionBatchUseCase
+    run_batch: RunBatchUseCase
+
+
+@dataclass(frozen=True)
+class OperationRunView:
+    upload_policy: UploadPolicy
+    executor: TaskExecutor
+    run_operation: RunDocumentOperationUseCase
+    path_for: Callable[[BlobRef], Path]
+    release_result: Callable[[BlobRef], None]
+
+
+@dataclass(frozen=True)
+class TasksView:
+    query_tasks: QueryTasksUseCase
+
+
+@dataclass(frozen=True)
+class TaskResultView:
+    locate_result: LocateResultUseCase
+    path_for_document: Callable[[Document], Path]
+
+
+@dataclass(frozen=True)
+class TaskCancelView:
+    cancel_task: CancelTaskUseCase
+
+
+@dataclass(frozen=True)
+class ArchiveView:
+    build_archive: BuildResultArchiveUseCase
+
+
 def _get_api(request: Request) -> ApiDependencies:
     return request.app.state.container.api
 
 
-def endpoint(*names: str) -> Any:
-    """生成一个只暴露指定字段的依赖，供单个端点精确注入。"""
-    fields = tuple(names)
+def endpoint(view_type: type) -> Any:
+    """按 dataclass 字段生成精确依赖；字段集合由类型定义而非手写字符串决定。"""
+    fields = tuple(view_type.__dataclass_fields__)
 
     def getter(request: Request) -> Any:
         api = _get_api(request)
-        return SimpleNamespace(
-            **{name: getattr(api, name) for name in fields}
-        )
+        return view_type(**{name: getattr(api, name) for name in fields})
 
     setattr(getter, "endpoint_fields", fields)
-    return Annotated[Any, Depends(getter)]
+    setattr(getter, "endpoint_view", view_type)
+    return Annotated[view_type, Depends(getter)]
 
 
-HealthDep = endpoint("query_tasks")
-CapabilitiesDep = endpoint("list_capabilities")
-OperationsCatalogDep = endpoint("list_operations")
-TransformationsDep = endpoint("list_transformations")
-OcrStatusDep = endpoint("ocr_status")
-AnalyzeDep = endpoint("upload_policy", "executor", "analyze_document")
-SyncOcrDep = endpoint(
-    "upload_policy", "executor", "run_ocr", "path_for", "release_result"
+HealthDep = endpoint(HealthView)
+CapabilitiesDep = endpoint(CapabilitiesView)
+OperationsCatalogDep = endpoint(OperationsCatalogView)
+TransformationsDep = endpoint(TransformationsView)
+OcrStatusDep = endpoint(OcrStatusView)
+AnalyzeDep = endpoint(AnalyzeView)
+SyncOcrDep = endpoint(SyncOcrView)
+OcrPipelineDep = endpoint(OcrPipelineView)
+ConversionsDep = endpoint(ConversionsView)
+OperationRunDep = endpoint(OperationRunView)
+TasksDep = endpoint(TasksView)
+TaskResultDep = endpoint(TaskResultView)
+TaskCancelDep = endpoint(TaskCancelView)
+ArchiveDep = endpoint(ArchiveView)
+
+ENDPOINT_VIEWS: tuple[type, ...] = (
+    HealthView,
+    CapabilitiesView,
+    OperationsCatalogView,
+    TransformationsView,
+    OcrStatusView,
+    AnalyzeView,
+    SyncOcrView,
+    OcrPipelineView,
+    ConversionsView,
+    OperationRunView,
+    TasksView,
+    TaskResultView,
+    TaskCancelView,
+    ArchiveView,
 )
-OcrPipelineDep = endpoint("upload_policy", "executor", "ocr_pipeline")
-ConversionsDep = endpoint(
-    "upload_policy", "executor", "create_batch", "run_batch"
-)
-OperationRunDep = endpoint(
-    "upload_policy", "executor", "run_operation", "path_for", "release_result"
-)
-TasksDep = endpoint("query_tasks")
-TaskResultDep = endpoint("locate_result", "path_for_document")
-TaskCancelDep = endpoint("cancel_task")
-ArchiveDep = endpoint("build_archive")
+
+
+def validate_endpoints(api: ApiDependencies) -> None:
+    """启动时校验所有端点视图引用的依赖确实存在。"""
+    available = set(ApiDependencies.__dataclass_fields__)
+    for view_type in ENDPOINT_VIEWS:
+        missing = set(view_type.__dataclass_fields__) - available
+        if missing:
+            raise RuntimeError(
+                f"{view_type.__name__} 引用了不存在的依赖: {sorted(missing)}"
+            )
+        for name in view_type.__dataclass_fields__:
+            if not hasattr(api, name):
+                raise RuntimeError(
+                    f"{view_type.__name__}.{name} 未在组合根中装配"
+                )
