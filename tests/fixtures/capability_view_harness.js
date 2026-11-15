@@ -66,11 +66,24 @@ const document = {
   getElementById: node,
   createElement: (tag) => new El(tag),
   body: new El('body'),
+  addEventListener: () => {},
+  hidden: false,
 };
+
+class AbortController {
+  constructor() {
+    this.signal = { aborted: false };
+  }
+  abort() {
+    this.signal.aborted = true;
+  }
+}
 
 const context = {
   document,
+  window: { addEventListener: () => {}, location: {} },
   Option,
+  AbortController,
   console,
   FormData: class {},
   URL: { createObjectURL: () => 'blob:mock', revokeObjectURL() {} },
@@ -86,13 +99,33 @@ const context = {
 };
 context.globalThis = context;
 vm.createContext(context);
-vm.runInContext(`${source}\n;globalThis.__state = state;`, context);
+vm.runInContext(
+  `${source}\n;globalThis.__state = state; globalThis.__pollDelay = pollDelay;`
+  + ` globalThis.__renderTasks = renderTasks; globalThis.__MAX = MAX_POLL_FAILURES;`,
+  context
+);
 
 setImmediate(() => {
   const state = context.__state;
   const rows = node('matrix-body').children.map(
     (row) => row.children.map((cell) => cell.textContent)
   );
+
+  state.tasks.set('pending-task', {
+    id: 'pending-task',
+    source_name: 'a.pdf',
+    source_format: 'pdf',
+    target_format: 'txt',
+    status: 'pending',
+    progress: 0,
+  });
+  context.__renderTasks();
+  const buttons = node('task-list').children
+    .flatMap((card) => card.children)
+    .flatMap((section) => section.children || [])
+    .filter((element) => element.tagName === 'button')
+    .map((element) => element.textContent);
+
   process.stdout.write(JSON.stringify({
     fetchCalls,
     kinds: state.transformations.map((item) => item.kind),
@@ -104,5 +137,9 @@ setImmediate(() => {
     matrixRows: rows,
     operationOptions: node('operation-select').options.map((option) => option.value),
     capabilitiesLoaded: state.capabilitiesLoaded,
+    pollDelays: [0, 1, 2, 3, 4, 10].map((n) => context.__pollDelay(n)),
+    maxPollFailures: context.__MAX,
+    pollFailures: state.pollFailures,
+    taskButtons: buttons,
   }));
 });

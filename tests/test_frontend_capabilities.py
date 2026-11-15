@@ -58,6 +58,10 @@ def test_frontend_renders_unified_capability_view():
     assert rows[0][5] == "可用"
     assert rows[1][1] == "—"
     assert rows[2][5] == "缺少运行时"
+    assert payload["pollDelays"] == [800, 1600, 3200, 6400, 8000, 8000]
+    assert payload["maxPollFailures"] == 8
+    assert payload["pollFailures"] == 0
+    assert payload["taskButtons"] == ["取消"]
 
 
 def test_frontend_no_longer_fetches_legacy_capability_endpoints():

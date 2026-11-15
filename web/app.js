@@ -15,6 +15,8 @@ const STATUS = {
   completed: '已完成',
   failed: '失败',
 };
+const MAX_POLL_FAILURES = 8;
+const MAX_POLL_DELAY = 8000;
 
 const state = {
   transformations: [],
@@ -27,6 +29,8 @@ const state = {
   files: [],
   tasks: new Map(),
   timer: null,
+  pollFailures: 0,
+  pollController: null,
 };
 
 const $ = (id) => document.getElementById(id);
@@ -51,6 +55,10 @@ const isTerminal = (task) => task.status === 'completed' || task.status === 'fai
 function formatOf(name) {
   const ext = name.split('.').pop().toLowerCase();
   return ALIASES[ext] || ext;
+}
+
+function pollDelay(failures) {
+  return Math.min(800 * (2 ** failures), MAX_POLL_DELAY);
 }
 
 function humanSize(bytes) {
@@ -277,6 +285,14 @@ function renderTasks() {
       button.onclick = () => { window.location.href = `/api/tasks/${task.id}/result`; };
       action.appendChild(button);
     }
+    if (!isTerminal(task) && !task.cancel_requested) {
+      const cancel = document.createElement('button');
+      cancel.className = 'btn btn-ghost btn-small';
+      cancel.textContent = '取消';
+      cancel.title = '请求取消该任务';
+      cancel.onclick = () => cancelTask(task.id);
+      action.appendChild(cancel);
+    }
 
     const progress = document.createElement('div');
     progress.className = `progress ${task.status === 'completed' ? 'done' : task.status === 'failed' ? 'fail' : ''}`;
@@ -294,6 +310,8 @@ function renderTasks() {
 function clearPolling() {
   if (state.timer) clearTimeout(state.timer);
   state.timer = null;
+  if (state.pollController) state.pollController.abort();
+  state.pollController = null;
 }
 
 function stopPolling() {
@@ -305,14 +323,35 @@ function stopPolling() {
   }
 }
 
+async function cancelTask(id) {
+  try {
+    const response = await fetch(`/api/tasks/${id}/cancel`, { method: 'POST' });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(errorMessage(payload, '取消失败'));
+    state.tasks.set(id, { ...(state.tasks.get(id) || {}), ...payload });
+    renderTasks();
+    state.pollFailures = 0;
+    clearPolling();
+    poll();
+  } catch (error) {
+    toast(error.message, true);
+  }
+}
+
 async function poll() {
   const ids = [...state.tasks.keys()];
   if (!ids.length) return stopPolling();
+  const controller = new AbortController();
+  state.pollController = controller;
   try {
-    const response = await fetch(`/api/tasks?ids=${encodeURIComponent(ids.join(','))}`);
+    const response = await fetch(
+      `/api/tasks?ids=${encodeURIComponent(ids.join(','))}`,
+      { signal: controller.signal }
+    );
     if (!response.ok) throw new Error(`查询失败 (${response.status})`);
     const tasks = await response.json();
 
+    state.pollFailures = 0;
     const missing = ids.filter((id) => !tasks.some((task) => task.id === id));
     missing.forEach((id) => {
       const previous = state.tasks.get(id) || {};
@@ -332,8 +371,18 @@ async function poll() {
       state.timer = setTimeout(poll, 800);
     }
   } catch (error) {
+    if (error.name === 'AbortError' || controller.signal.aborted) return;
+    state.pollFailures += 1;
+    if (state.pollFailures >= MAX_POLL_FAILURES) {
+      clearPolling();
+      toast('进度查询连续失败，已停止自动刷新，请刷新页面重试', true);
+      setHint('进度更新已暂停，请刷新页面重试', true);
+      return;
+    }
     toast(`获取进度失败：${error.message}`, true);
-    state.timer = setTimeout(poll, 1600);
+    state.timer = setTimeout(poll, pollDelay(state.pollFailures));
+  } finally {
+    if (state.pollController === controller) state.pollController = null;
   }
 }
 
@@ -366,6 +415,7 @@ async function startConversion() {
     });
     setHint(`已提交 ${payload.task_ids.length} 个任务`);
     renderTasks();
+    state.pollFailures = 0;
     clearPolling();
     poll();
   } catch (error) {
@@ -590,5 +640,18 @@ operationInput.addEventListener('change', () => {
 });
 operationSelect.addEventListener('change', updateOperationHint);
 operationRun.addEventListener('click', runOperation);
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    clearPolling();
+    return;
+  }
+  const pending = [...state.tasks.values()].some((task) => !isTerminal(task));
+  if (pending && !state.timer) {
+    state.pollFailures = 0;
+    poll();
+  }
+});
+window.addEventListener('pagehide', clearPolling);
 
 loadCapabilities();

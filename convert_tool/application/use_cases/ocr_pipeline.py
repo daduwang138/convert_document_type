@@ -16,6 +16,7 @@ from convert_tool.domain.value_objects import FileFormat, TaskStatus
 
 from ..dto import SourceContent
 from ..upload import store_uploads
+from .cancellation import TaskCancelledError
 from .ocr_kernel import OcrRecognitionKernel, OcrRequestPolicy
 
 Clock = Callable[[], datetime]
@@ -79,6 +80,11 @@ class OcrPipelineUseCase:
             current = self._tasks.get(task_id)
             if current is None:
                 raise TaskNotFoundError(f"任务不存在: {task_id}")
+            if current.cancel_requested or current.status in (
+                TaskStatus.COMPLETED,
+                TaskStatus.FAILED,
+            ):
+                raise TaskCancelledError(task_id)
             action(current)
             self._tasks.update(current)
 
@@ -113,6 +119,19 @@ class OcrPipelineUseCase:
                 current.complete(result, now())
 
             commit(finish)
+        except TaskCancelledError:
+            stored = self._tasks.get(task_id)
+            published = stored is not None and stored.status is TaskStatus.COMPLETED
+            if not published:
+                self._storage.release_result(ref)
+            if stored is not None and stored.status not in (
+                TaskStatus.COMPLETED,
+                TaskStatus.FAILED,
+            ):
+                stored.interrupt(
+                    "任务已取消", now(), "用户取消，阶段中断", code="task_cancelled"
+                )
+                self._tasks.update(stored)
         except Exception as error:
             stored = self._tasks.get(task_id)
             published = stored is not None and stored.status is TaskStatus.COMPLETED

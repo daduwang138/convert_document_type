@@ -77,10 +77,16 @@ class ExecuteConversionUseCase:
             raise TaskNotFoundError(f"任务不存在: {task_id}")
         if task.status is not TaskStatus.PENDING:
             return
+        if task.cancel_requested:
+            self._mark_cancelled(task_id)
+            return
 
         try:
             task.start(self._clock())
             self._tasks.update(task)
+            if self._cancellation_requested(task_id):
+                self._mark_cancelled(task_id)
+                return
             task.advance(20, self._clock())
             self._tasks.update(task)
             result = self._runner.run(task)
@@ -88,6 +94,19 @@ class ExecuteConversionUseCase:
             self._tasks.update(task)
         except Exception as error:
             self._mark_failed(task_id, error)
+
+    def _cancellation_requested(self, task_id: str) -> bool:
+        stored = self._tasks.get(task_id)
+        return stored is not None and stored.cancel_requested
+
+    def _mark_cancelled(self, task_id: str) -> None:
+        stored = self._tasks.get(task_id)
+        if stored is None or stored.status in (TaskStatus.COMPLETED, TaskStatus.FAILED):
+            return
+        stored.interrupt(
+            "任务已取消", self._clock(), "用户取消，阶段中断", code="task_cancelled"
+        )
+        self._tasks.update(stored)
 
     def _mark_failed(self, task_id: str, error: Exception) -> None:
         stored = self._tasks.get(task_id)

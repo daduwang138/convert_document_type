@@ -219,6 +219,11 @@ def download_result(task_id: str, container: ContainerDep):
     )
 
 
+@router.post("/tasks/{task_id}/cancel", response_model=TaskResponse)
+def cancel_task(task_id: str, container: ContainerDep):
+    return TaskResponse.from_snapshot(container.cancel_task.execute(task_id))
+
+
 @router.post("/tasks/archive")
 def download_archive(payload: ArchiveRequest, container: ContainerDep):
     stream, filename = container.build_archive.execute(payload.task_ids)

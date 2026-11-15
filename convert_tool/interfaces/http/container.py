@@ -7,6 +7,7 @@ from uuid import uuid4
 
 from convert_tool.application.upload import UploadPolicy
 from convert_tool.application.use_cases.expiration import PurgeExpiredResultsUseCase
+from convert_tool.application.use_cases.cancellation import CancelTaskUseCase
 from convert_tool.application.use_cases.conversion import (
     CreateConversionBatchUseCase,
     ExecuteConversionUseCase,
@@ -143,6 +144,7 @@ class Container:
         )
         self.run_operation = RunDocumentOperationUseCase(operations, operations, storage)
         self.query_tasks = QueryTasksUseCase(tasks)
+        self.cancel_task = CancelTaskUseCase(tasks, _utc_now)
         self.locate_result = LocateResultUseCase(tasks, storage)
         self.build_archive = BuildResultArchiveUseCase(tasks, archive_writer)
         self.upload_policy = UploadPolicy(
@@ -162,6 +164,7 @@ class Container:
             ocr_pipeline=self.ocr_pipeline,
             run_operation=self.run_operation,
             query_tasks=self.query_tasks,
+            cancel_task=self.cancel_task,
             locate_result=self.locate_result,
             build_archive=self.build_archive,
             path_for=self.path_for,

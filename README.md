@@ -90,6 +90,8 @@ OCR 流水线支持 `CONVERT_OCR_MIN_CONFIDENCE` 与 `CONVERT_OCR_LANGUAGES`。�
 
 任务支持阶段计划、阶段进度、多产物与取消令牌：`/api/tasks` 返回 `stages`、`current_stage`、`artifact_names`、`cancel_requested`，供 OCR / 版面分析 / AI 解析等多阶段流水线使用；现有单阶段转换仍保持原有 4 态与进度语义，阶段状态随 `tasks.json` 持久化。
 
+`POST /api/tasks/{id}/cancel` 是**协作式取消**：只标记 `cancel_requested`，不抢占正在执行的转换。批次转换与 OCR 流水线在每次状态提交前重取任务并检查该标记，命中后收敛为失败态（`error_code=task_cancelled`）、把所有未完成阶段标为失败并回收结果句柄；对终态任务请求取消是幂等空操作。前端任务卡片对进行中任务显示「取消」按钮。进度轮询采用 800ms 正常间隔、失败时指数退避（上限 8 秒）、连续 8 次失败后停止，并用 `AbortController` 在页面隐藏或离开时中止请求、重新可见时恢复。
+
 `GET /api/transformations` 是**唯一能力数据源**，把格式转换、文档操作与 OCR 合并为一张能力表（`kind` 区分 `conversion` / `operation` / `ocr`）。前端只请求这一个接口，`splitCapabilityView()` 从中派生目标格式下拉、操作区与 OCR 状态，能力矩阵按类别分组显示全部三类；加载失败时四个区域同步降级。旧接口 `/api/capabilities`、`/api/operations`、`/api/ocr/status` 仍保留供外部调用，但前端不再依赖它们。应用层通过 `ArchiveWriter` 以及 `UploadStore` / `ResultStore` / `BlobCleaner` 窄端口使用存储能力，不再直接操作文件系统。
 
 ## 端口与契约治理
@@ -124,6 +126,7 @@ OCR 结果带**显式坐标契约**：`OcrGeometry(render_zoom, space)` 声明 b
 | GET | `/api/capabilities` | 格式转换能力（旧接口，前端不再依赖） |
 | POST | `/api/conversions` | 多文件上传 + `target_format`，返回 `task_ids`，后台执行 |
 | GET | `/api/tasks?ids=a,b` | 批量查询进度 |
+| POST | `/api/tasks/{id}/cancel` | 协作式取消进行中的任务 |
 | GET | `/api/tasks/{id}/result` | 下载单个结果 |
 | POST | `/api/tasks/archive` | 打包下载已完成结果 |
 | GET | `/api/operations` | 可用文档操作及文件数要求 |

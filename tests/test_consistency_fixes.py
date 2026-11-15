@@ -76,9 +76,12 @@ class FakeOcrEngine:
 
 
 class ReloadTrackingRepository:
-    def __init__(self, inner: JsonFileTaskRepository) -> None:
+    def __init__(
+        self, inner: JsonFileTaskRepository, simulate_cancel: bool = False
+    ) -> None:
         self.inner = inner
         self.gets = 0
+        self._simulate_cancel = simulate_cancel
 
     def add(self, task: ConversionTask) -> None:
         self.inner.add(task)
@@ -86,7 +89,7 @@ class ReloadTrackingRepository:
     def get(self, task_id: str) -> ConversionTask | None:
         self.gets += 1
         task = self.inner.get(task_id)
-        if task is not None:
+        if task is not None and self._simulate_cancel:
             task.cancel_requested = True
         return task
 
@@ -149,8 +152,27 @@ def test_pipeline_commits_against_latest_state(tmp_path):
 
     loaded = repository.inner.get(task_id)
     assert loaded.status is TaskStatus.COMPLETED
-    assert loaded.cancel_requested is True
+    assert loaded.cancel_requested is False
     assert repository.gets >= 5
+
+
+def test_pipeline_stops_when_cancellation_appears_mid_run(tmp_path):
+    pdf = tmp_path / "a.pdf"
+    make_pdf(pdf)
+    repository = ReloadTrackingRepository(
+        JsonFileTaskRepository(tmp_path / "tasks.json"), simulate_cancel=True
+    )
+    use_case, _ = build_pipeline(tmp_path, repository)
+
+    task_id = use_case.create([source_of(pdf)], FileFormat("pdf"))
+    use_case.execute(task_id)
+
+    loaded = repository.inner.get(task_id)
+    assert loaded.status is TaskStatus.FAILED
+    assert loaded.error_code == "task_cancelled"
+    assert all(stage.status is StageStatus.FAILED for stage in loaded.stages)
+    assert loaded.current_stage is None
+    assert loaded.cancel_requested is False
 
 
 def test_pipeline_discards_source_blob(tmp_path):

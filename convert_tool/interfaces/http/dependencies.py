@@ -7,6 +7,7 @@ from typing import Annotated, Callable
 from fastapi import Depends, Request
 
 from convert_tool.application.upload import UploadPolicy
+from convert_tool.application.use_cases.cancellation import CancelTaskUseCase
 from convert_tool.application.use_cases.conversion import (
     CreateConversionBatchUseCase,
     RunBatchUseCase,
@@ -51,6 +52,7 @@ class ApiDependencies:
     ocr_pipeline: OcrPipelineUseCase
     run_operation: RunDocumentOperationUseCase
     query_tasks: QueryTasksUseCase
+    cancel_task: CancelTaskUseCase
     locate_result: LocateResultUseCase
     build_archive: BuildResultArchiveUseCase
     path_for: Callable[[BlobRef], Path]

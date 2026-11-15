@@ -473,4 +473,16 @@ P1 剩余：接入真实 OCR 运行时（切换 Python 版本或安装 Tesseract
 
 验证：新增 `tests/test_runtime_capabilities.py`（7 个用例）——prober 缓存与刷新、注册中心运行时可用性与 `resolve`、工厂为每条能力注册 prober、**端点在依赖缺失 / 恢复后无需重启即改变能力状态**、上传策略字节上限、路由不再读 `container.settings`、窄门面不暴露内部状态；并把既有 `test_pdf_image_capability_requires_pillow` 改为验证「恢复依赖后 refresh 即可用」。
 
-**仍未处理**：文档操作与 OCR 能力仍是构造期状态快照；11 个端点仍以单一 `ContainerDep` 参数取得全部依赖（类型已收窄为 `ApiDependencies`，但尚未按端点拆分注入）；取消语义（`cancel_requested` 无消费者）与前端固定间隔轮询；以及环境侧真实 OCR 运行时、P2 模型部分、P3 AI 解析、P4 格式扩展。
+**仍未处理**（当时）：文档操作与 OCR 能力仍是构造期状态快照；11 个端点仍以单一 `ContainerDep` 参数取得全部依赖（类型已收窄为 `ApiDependencies`，但尚未按端点拆分注入）；取消语义（`cancel_requested` 无消费者）与前端固定间隔轮询；以及环境侧真实 OCR 运行时、P2 模型部分、P3 AI 解析、P4 格式扩展。
+
+### 10.21 协作式取消与轮询治理
+
+| 评审问题 | 本轮处理 |
+|---|---|
+| `cancel_requested` 是无消费者的死状态位 | 新增 `CancelTaskUseCase` 与 `POST /api/tasks/{id}/cancel`，只标记不抢占；`ExecuteConversionUseCase` 在执行前与首个提交后重取任务检查标记，`OcrPipelineUseCase.commit()` 每次提交前检查；命中后经 `interrupt()` 收敛为 `FAILED` / `error_code=task_cancelled`，未完成阶段标失败、清 `current_stage` 与取消标记、回收结果句柄与输入 blob。对终态任务请求取消幂等、不存在抛 `TaskNotFoundError` |
+| 前端固定 800ms 盲轮询、无中止与上限 | 保留 800ms 正常间隔；失败时 `pollDelay(n)=min(800·2ⁿ, 8000)` 指数退避，连续 8 次失败后停止并明确提示；`AbortController` 在 `clearPolling()`、页面隐藏与 `pagehide` 时中止进行中的请求，`visibilitychange` 恢复时重启；主动 `AbortError` 不计入失败次数。任务卡片对进行中任务显示「取消」按钮 |
+| 装配 | `ApiDependencies` 增加 `cancel_task`，组合根注入；路由不直接触碰仓储 |
+
+验证：新增 `tests/test_cancellation.py`（8 个用例）——取消标记幂等、终态空操作、未知任务、转换跳过 runner、流水线取消前收敛、路由快照、门面暴露、前端静态契约；扩展 `tests/fixtures/capability_view_harness.js` 在 DOM 沙箱中实际渲染出「取消」按钮，并验证退避曲线 `[800,1600,3200,6400,8000,8000]` 与失败计数初值；另把 `test_pipeline_commits_against_latest_state` 的仓储拆出 `simulate_cancel` 开关，新增「执行中出现取消」的确定性测试。
+
+**仍未处理**：文档操作与 OCR 能力仍是构造期状态快照；11 个端点仍以单一 `ContainerDep` 参数取得全部依赖（类型已收窄，尚未按端点拆分注入）；以及环境侧真实 OCR 运行时、P2 模型部分、P3 AI 解析、P4 格式扩展。
