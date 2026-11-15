@@ -11,7 +11,22 @@ from convert_tool.application.upload import UploadPolicy
 from convert_tool.domain.exceptions import UnsupportedOperationError
 from convert_tool.domain.value_objects import FileFormat, OperationType
 
-from .dependencies import ContainerDep
+from .dependencies import (
+    AnalyzeDep,
+    ArchiveDep,
+    CapabilitiesDep,
+    ConversionsDep,
+    HealthDep,
+    OcrPipelineDep,
+    OcrStatusDep,
+    OperationRunDep,
+    OperationsCatalogDep,
+    SyncOcrDep,
+    TaskCancelDep,
+    TaskResultDep,
+    TasksDep,
+    TransformationsDep,
+)
 from .schemas import (
     ArchiveRequest,
     BatchResponse,
@@ -79,7 +94,7 @@ def _collect_sources(
 
 
 @router.get("/health", response_model=HealthResponse)
-def health(container: ContainerDep):
+def health(container: HealthDep):
     snapshots = container.query_tasks.execute(None)
     return HealthResponse(
         tasks=len(snapshots),
@@ -89,7 +104,7 @@ def health(container: ContainerDep):
 
 
 @router.get("/capabilities", response_model=list[CapabilityResponse])
-def list_capabilities(container: ContainerDep):
+def list_capabilities(container: CapabilitiesDep):
     return [
         CapabilityResponse.from_snapshot(item)
         for item in container.list_capabilities.execute()
@@ -97,7 +112,7 @@ def list_capabilities(container: ContainerDep):
 
 
 @router.get("/operations", response_model=list[OperationResponse])
-def list_operations(container: ContainerDep):
+def list_operations(container: OperationsCatalogDep):
     return [
         OperationResponse.from_snapshot(item)
         for item in container.list_operations.execute()
@@ -105,7 +120,7 @@ def list_operations(container: ContainerDep):
 
 
 @router.get("/transformations", response_model=list[TransformationResponse])
-def list_transformations(container: ContainerDep):
+def list_transformations(container: TransformationsDep):
     return [
         TransformationResponse.from_snapshot(item)
         for item in container.list_transformations.execute()
@@ -113,13 +128,13 @@ def list_transformations(container: ContainerDep):
 
 
 @router.get("/ocr/status", response_model=OcrStatusResponse)
-def ocr_status(container: ContainerDep):
+def ocr_status(container: OcrStatusDep):
     return OcrStatusResponse.from_snapshot(container.ocr_status.execute())
 
 
 @router.post("/ocr/analyze", response_model=DocumentAnalysisResponse)
 def analyze_document(
-    container: ContainerDep,
+    container: AnalyzeDep,
     files: list[UploadFile] = File(...),
 ):
     sources = _collect_sources(files, container.upload_policy)
@@ -131,7 +146,7 @@ def analyze_document(
 
 @router.post("/ocr")
 def run_ocr(
-    container: ContainerDep,
+    container: SyncOcrDep,
     files: list[UploadFile] = File(...),
     target_format: str = Form("pdf"),
 ):
@@ -151,7 +166,7 @@ def run_ocr(
 @router.post("/ocr/pipeline", response_model=BatchResponse)
 def create_ocr_pipeline(
     background_tasks: BackgroundTasks,
-    container: ContainerDep,
+    container: OcrPipelineDep,
     files: list[UploadFile] = File(...),
     target_format: str = Form("pdf"),
 ):
@@ -167,7 +182,7 @@ def create_ocr_pipeline(
 @router.post("/conversions", response_model=BatchResponse)
 def create_conversions(
     background_tasks: BackgroundTasks,
-    container: ContainerDep,
+    container: ConversionsDep,
     files: list[UploadFile] = File(...),
     target_format: str = Form(...),
 ):
@@ -182,7 +197,7 @@ def create_conversions(
 
 @router.post("/operations")
 def run_operation(
-    container: ContainerDep,
+    container: OperationRunDep,
     files: list[UploadFile] = File(...),
     operation: str = Form(...),
 ):
@@ -204,13 +219,13 @@ def run_operation(
 
 
 @router.get("/tasks", response_model=list[TaskResponse])
-def query_tasks(container: ContainerDep, ids: str | None = Query(default=None)):
+def query_tasks(container: TasksDep, ids: str | None = Query(default=None)):
     task_ids = [item for item in ids.split(",") if item] if ids else None
     return [TaskResponse.from_snapshot(item) for item in container.query_tasks.execute(task_ids)]
 
 
 @router.get("/tasks/{task_id}/result")
-def download_result(task_id: str, container: ContainerDep):
+def download_result(task_id: str, container: TaskResultDep):
     document, filename = container.locate_result.execute(task_id)
     return FileResponse(
         container.path_for_document(document),
@@ -220,12 +235,12 @@ def download_result(task_id: str, container: ContainerDep):
 
 
 @router.post("/tasks/{task_id}/cancel", response_model=TaskResponse)
-def cancel_task(task_id: str, container: ContainerDep):
+def cancel_task(task_id: str, container: TaskCancelDep):
     return TaskResponse.from_snapshot(container.cancel_task.execute(task_id))
 
 
 @router.post("/tasks/archive")
-def download_archive(payload: ArchiveRequest, container: ContainerDep):
+def download_archive(payload: ArchiveRequest, container: ArchiveDep):
     stream, filename = container.build_archive.execute(payload.task_ids)
     return StreamingResponse(
         _stream_chunks(stream),

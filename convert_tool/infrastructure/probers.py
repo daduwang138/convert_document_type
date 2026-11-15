@@ -5,7 +5,7 @@ from importlib.util import find_spec
 from pathlib import Path
 from typing import Callable
 
-from ..external.libreoffice import LibreOfficeRunner
+from .external.libreoffice import LibreOfficeRunner
 
 ProbeResult = tuple[bool, str]
 Prober = Callable[[], ProbeResult]

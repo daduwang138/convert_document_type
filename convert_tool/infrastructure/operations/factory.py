@@ -4,6 +4,7 @@ from importlib.util import find_spec
 
 from convert_tool.domain.value_objects import FileFormat, OperationCapability, OperationType
 
+from ..probers import DependencyProber
 from .handlers import compress_pdf, images_to_pdf, merge_pdfs, split_pdf
 from .registry import OperationRegistry
 
@@ -22,12 +23,14 @@ def _missing(package: str, install: str) -> str:
 
 
 def build_operation_registry(storage=None) -> OperationRegistry:
-    pymupdf_ready = _available("pymupdf") or _available("fitz")
-    pil_ready = _available("PIL")
+    pymupdf = DependencyProber(
+        (("pymupdf",), ("fitz",)), _missing("PyMuPDF", "PyMuPDF")
+    )
+    pil = DependencyProber((("PIL",),), _missing("Pillow", "Pillow"))
+    pymupdf_ready, pdf_reason = pymupdf()
+    pil_ready, image_reason = pil()
     pdf = FileFormat("pdf")
     archive = FileFormat("zip")
-    pdf_reason = "" if pymupdf_ready else _missing("PyMuPDF", "PyMuPDF")
-    image_reason = "" if pil_ready else _missing("Pillow", "Pillow")
 
     capabilities = [
         OperationCapability(
@@ -53,4 +56,10 @@ def build_operation_registry(storage=None) -> OperationRegistry:
         OperationType.COMPRESS_PDF: compress_pdf,
         OperationType.IMAGES_TO_PDF: images_to_pdf,
     }
-    return OperationRegistry(capabilities, handlers, storage)
+    probers = {
+        OperationType.MERGE_PDF: pymupdf,
+        OperationType.SPLIT_PDF: pymupdf,
+        OperationType.COMPRESS_PDF: pymupdf,
+        OperationType.IMAGES_TO_PDF: pil,
+    }
+    return OperationRegistry(capabilities, handlers, storage, probers)

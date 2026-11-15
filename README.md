@@ -102,7 +102,9 @@ OCR 流水线支持 `CONVERT_OCR_MIN_CONFIDENCE` 与 `CONVERT_OCR_LANGUAGES`。�
 
 OCR 结果带**显式坐标契约**：`OcrGeometry(render_zoom, space)` 声明 bbox 是图像像素还是 PDF 点坐标，写入器按声明转换；渲染倍率由 `CONVERT_OCR_RENDER_ZOOM` 统一注入引擎，不再散落在适配器常量里。统一能力表改为可插拔来源：`TransformationSource` 端口 + 转换/操作/OCR 三个来源适配器，聚合用例只收集排序、不含任何能力定义；新增能力类型只需在组合根注册一个新来源。
 
-格式转换能力的可用性改为**运行时探测**：`DependencyProber` / `LibreOfficeProber` 带 5 秒缓存，`ConverterRegistry.find` / `capabilities` / `resolve` 每次按当前依赖状态刷新，运行期装好依赖或修正 `LIBREOFFICE_PATH` 后无需重启即可生效（文档操作与 OCR 状态仍为构造期快照）。接口层通过 `ApiDependencies` 窄门面注入依赖，上传限额由 `UploadPolicy` 提供，路由不再读取组合根的 `settings`。
+所有能力（格式转换、文档操作、OCR）的可用性都改为**运行时探测**：探测原语统一放在 `infrastructure/probers.py`，`DependencyProber` / `LibreOfficeProber` 带 5 秒缓存，`ConverterRegistry`、`OperationRegistry` 与 `RuntimeOcrEngine` 在每次查询或执行时按当前环境刷新。运行期装好依赖、安装 LibreOffice / Tesseract 或修正 `LIBREOFFICE_PATH` 后无需重启即可生效；`build_ocr_engine()` 仍保留一次性探测语义，供测试与本地脚本使用。
+
+接口层按**端点精确注入**依赖：`ApiDependencies` 只是组合根的装配契约，`endpoint(...)` 为每个路由生成仅含所需字段的窄视图（`/api/health` 只拿 `query_tasks`，`/api/conversions` 拿 4 个字段，最多 5 个）。字段名与组合根一致，因此同步直调仍可传入完整组合根。上传限额由 `UploadPolicy` 提供，路由不再读取组合根的 `settings`。
 
 ## 错误模型与可观测性
 

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 from typing import Callable, Sequence
 
@@ -11,6 +12,8 @@ from convert_tool.domain.value_objects import (
     OperationType,
 )
 
+from ..probers import Prober
+
 OperationHandler = Callable[[Sequence[Path], Path], None]
 
 
@@ -20,19 +23,28 @@ class OperationRegistry:
         capabilities: list[OperationCapability],
         handlers: dict[OperationType, OperationHandler],
         storage=None,
+        probers: dict[OperationType, Prober] | None = None,
     ) -> None:
         self._capabilities = {item.operation: item for item in capabilities}
         self._handlers = handlers
         self._storage = storage
+        self._probers = dict(probers or {})
+
+    def _effective(self, capability: OperationCapability) -> OperationCapability:
+        prober = self._probers.get(capability.operation)
+        if prober is None:
+            return capability
+        available, reason = prober()
+        return replace(capability, available=available, reason=reason)
 
     def capabilities(self) -> tuple[OperationCapability, ...]:
-        return tuple(self._capabilities.values())
+        return tuple(self._effective(item) for item in self._capabilities.values())
 
     def require(self, operation: OperationType) -> OperationCapability:
         capability = self._capabilities.get(operation)
         if capability is None:
             raise UnsupportedOperationError(f"暂不支持该文档操作: {operation.value}")
-        return capability
+        return self._effective(capability)
 
     def run(
         self,
@@ -47,3 +59,9 @@ class OperationRegistry:
             raise UnsupportedOperationError("文档操作缺少存储解析器")
         source_paths = [self._storage.path_of(document) for document in documents]
         handler(source_paths, self._storage.path_of_ref(ref))
+
+    def refresh(self) -> None:
+        for prober in set(self._probers.values()):
+            refresher = getattr(prober, "refresh", None)
+            if refresher is not None:
+                refresher()

@@ -47,7 +47,7 @@ from convert_tool.infrastructure.converters.engine import LocalConversionRunner
 from convert_tool.infrastructure.converters.factory import build_converter_registry
 from convert_tool.infrastructure.execution.gated_executor import GatedTaskExecutor
 from convert_tool.infrastructure.operations.factory import build_operation_registry
-from convert_tool.infrastructure.ocr.factory import build_ocr_engine
+from convert_tool.infrastructure.ocr.factory import build_runtime_ocr_engine
 from convert_tool.infrastructure.ocr.writer import PyMuPdfSearchableWriter
 from convert_tool.infrastructure.persistence.janitor import StorageJanitor
 from convert_tool.infrastructure.persistence.json_task_repository import (
@@ -102,7 +102,7 @@ class Container:
             max_pdf_pages=settings.max_pdf_pages,
         )
         operations = build_operation_registry(storage)
-        ocr_engine = build_ocr_engine(
+        ocr_engine = build_runtime_ocr_engine(
             settings.ocr_language_list, storage, settings.ocr_render_zoom
         )
         analyzer = PyMuPdfDocumentAnalyzer(storage)

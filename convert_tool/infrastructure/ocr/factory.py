@@ -12,6 +12,7 @@ from .engines import (
     TesseractOcrEngine,
     UnavailableOcrEngine,
 )
+from .runtime import RuntimeOcrEngine
 
 UNAVAILABLE_REASON = (
     "未检测到可用 OCR 引擎：当前 Python 3.15 缺少 onnxruntime / paddlepaddle 的兼容 wheel，"
@@ -53,3 +54,16 @@ def build_ocr_engine(
         selected = languages or _tesseract_languages(executable)
         return TesseractOcrEngine(executable, selected, storage, render_zoom)
     return UnavailableOcrEngine(UNAVAILABLE_REASON)
+
+
+def build_runtime_ocr_engine(
+    languages: tuple[str, ...] = (),
+    storage=None,
+    render_zoom: float = OCR_RENDER_ZOOM,
+    ttl_seconds: float = 5.0,
+) -> OcrEngine:
+    """组合根使用的入口：状态与执行都随环境变化，无需重启进程。"""
+    return RuntimeOcrEngine(
+        lambda: build_ocr_engine(languages, storage, render_zoom),
+        ttl_seconds,
+    )

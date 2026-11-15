@@ -6,7 +6,7 @@ from convert_tool.domain.exceptions import UnsupportedConversionError
 from convert_tool.domain.value_objects import Capability, ConversionKey, Quality
 
 from .contracts import Converter
-from .probers import Prober
+from ..probers import Prober
 
 
 @dataclass(frozen=True)

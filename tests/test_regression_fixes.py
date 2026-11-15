@@ -106,7 +106,7 @@ def test_text_with_control_char_is_sanitized(tmp_path):
 
 
 def test_pdf_image_capability_requires_pillow(monkeypatch):
-    import convert_tool.infrastructure.converters.probers as probers
+    import convert_tool.infrastructure.probers as probers
 
     original = probers._has
     monkeypatch.setattr(

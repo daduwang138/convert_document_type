@@ -2,7 +2,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Annotated, Callable
+from types import SimpleNamespace
+from typing import Annotated, Any, Callable
 
 from fastapi import Depends, Request
 
@@ -37,7 +38,7 @@ from convert_tool.domain.value_objects import BlobRef, Document
 
 @dataclass(frozen=True)
 class ApiDependencies:
-    """接口层可见的最小依赖集合，代替把整个组合根注入端点。"""
+    """组合根的装配契约：接口层可见的全部依赖，端点不应整体注入。"""
 
     upload_policy: UploadPolicy
     executor: TaskExecutor
@@ -64,9 +65,37 @@ def _get_api(request: Request) -> ApiDependencies:
     return request.app.state.container.api
 
 
-def _get_upload_policy(request: Request) -> UploadPolicy:
-    return request.app.state.container.upload_policy
+def endpoint(*names: str) -> Any:
+    """生成一个只暴露指定字段的依赖，供单个端点精确注入。"""
+    fields = tuple(names)
+
+    def getter(request: Request) -> Any:
+        api = _get_api(request)
+        return SimpleNamespace(
+            **{name: getattr(api, name) for name in fields}
+        )
+
+    setattr(getter, "endpoint_fields", fields)
+    return Annotated[Any, Depends(getter)]
 
 
-ContainerDep = Annotated[ApiDependencies, Depends(_get_api)]
-UploadPolicyDep = Annotated[UploadPolicy, Depends(_get_upload_policy)]
+HealthDep = endpoint("query_tasks")
+CapabilitiesDep = endpoint("list_capabilities")
+OperationsCatalogDep = endpoint("list_operations")
+TransformationsDep = endpoint("list_transformations")
+OcrStatusDep = endpoint("ocr_status")
+AnalyzeDep = endpoint("upload_policy", "executor", "analyze_document")
+SyncOcrDep = endpoint(
+    "upload_policy", "executor", "run_ocr", "path_for", "release_result"
+)
+OcrPipelineDep = endpoint("upload_policy", "executor", "ocr_pipeline")
+ConversionsDep = endpoint(
+    "upload_policy", "executor", "create_batch", "run_batch"
+)
+OperationRunDep = endpoint(
+    "upload_policy", "executor", "run_operation", "path_for", "release_result"
+)
+TasksDep = endpoint("query_tasks")
+TaskResultDep = endpoint("locate_result", "path_for_document")
+TaskCancelDep = endpoint("cancel_task")
+ArchiveDep = endpoint("build_archive")

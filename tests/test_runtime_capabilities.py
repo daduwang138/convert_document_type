@@ -8,7 +8,8 @@ from convert_tool.application.upload import UploadPolicy
 from convert_tool.config.settings import Settings
 from convert_tool.domain.exceptions import UnsupportedConversionError
 from convert_tool.domain.value_objects import ConversionKey, FileFormat, Quality
-from convert_tool.infrastructure.converters import factory, probers
+from convert_tool.infrastructure import probers
+from convert_tool.infrastructure.converters import factory
 from convert_tool.infrastructure.converters.registry import (
     ConversionRegistration,
     ConverterRegistry,

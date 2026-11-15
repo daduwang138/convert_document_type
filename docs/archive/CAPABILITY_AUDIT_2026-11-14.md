@@ -485,4 +485,15 @@ P1 剩余：接入真实 OCR 运行时（切换 Python 版本或安装 Tesseract
 
 验证：新增 `tests/test_cancellation.py`（8 个用例）——取消标记幂等、终态空操作、未知任务、转换跳过 runner、流水线取消前收敛、路由快照、门面暴露、前端静态契约；扩展 `tests/fixtures/capability_view_harness.js` 在 DOM 沙箱中实际渲染出「取消」按钮，并验证退避曲线 `[800,1600,3200,6400,8000,8000]` 与失败计数初值；另把 `test_pipeline_commits_against_latest_state` 的仓储拆出 `simulate_cancel` 开关，新增「执行中出现取消」的确定性测试。
 
-**仍未处理**：文档操作与 OCR 能力仍是构造期状态快照；11 个端点仍以单一 `ContainerDep` 参数取得全部依赖（类型已收窄，尚未按端点拆分注入）；以及环境侧真实 OCR 运行时、P2 模型部分、P3 AI 解析、P4 格式扩展。
+**仍未处理**（当时）：文档操作与 OCR 能力仍是构造期状态快照；11 个端点仍以单一 `ContainerDep` 参数取得全部依赖（类型已收窄，尚未按端点拆分注入）；以及环境侧真实 OCR 运行时、P2 模型部分、P3 AI 解析、P4 格式扩展。
+
+### 10.22 端点精确注入与能力探测全覆盖
+
+| 评审问题 | 本轮处理 |
+|---|---|
+| 11 个端点以单一 `ContainerDep` 取得全部 18 个依赖 | `ApiDependencies` 降级为组合根的装配契约；新增 `endpoint(*names)` 依赖工厂，为 14 条路由各生成一个只含所需字段的 `SimpleNamespace` 视图（`/api/health` 1 个字段，最宽的同步 OCR / 文档操作 5 个字段）。字段名与组合根保持一致，因此既有同步直调测试无需改造，`create_app` 与 OpenAPI 生成验证 DI 解析正常 |
+| 文档操作与 OCR 仍是构造期状态快照 | 探测原语从 `converters/probers.py` 上提到 `infrastructure/probers.py` 供两类能力共用；`OperationRegistry` 接受 `probers` 并在 `capabilities()` / `require()` 时刷新，`build_operation_registry` 为 4 条操作全部注入探测器；新增 `RuntimeOcrEngine` 代理带 TTL 缓存，`build_runtime_ocr_engine()` 由组合根使用，`status` 与 `recognize` 都按当前环境解析。`build_ocr_engine()` 保留一次性探测语义，不影响既有工厂测试 |
+
+验证：新增 `tests/test_endpoint_deps.py`（10 个用例）——14 条路由各自字段集合断言（每端点 ≤5 字段）、窄视图运行时只暴露声明字段、`ConversionsDep` 直调兼容性、OpenAPI 生成、运行时引擎反映环境变化与 TTL 缓存/refresh、组合根接入代理、工厂返回代理、操作注册表为每条能力注册 prober、PIL 缺失/恢复后无需重启改变操作可用性。另把 `tests/test_regression_fixes.py` 与 `tests/test_runtime_capabilities.py` 的 monkeypatch 目标改为共享探测模块。
+
+**仍未处理**：环境侧真实 OCR 运行时（本机 Python 3.15 无兼容的 onnxruntime / paddlepaddle，也未安装 Tesseract）、P2 模型部分（公式 LaTeX 识别、无线框/跨页表格、评测样本集）、P3 AI 文档解析、P4 格式扩展与断点续传/预览校对。这些属于能力与模型建设，不再是框架/正确性缺陷。

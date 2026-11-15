@@ -7,7 +7,7 @@ from .contracts import Converter
 from .image import ImageToPdfConverter
 from .office import LibreOfficeConverter
 from .pdf import PdfToDocxConverter, PdfToImageConverter, PdfToTextConverter
-from .probers import DependencyProber, LibreOfficeProber, Prober
+from ..probers import DependencyProber, LibreOfficeProber, Prober
 from .registry import ConversionRegistration, ConverterRegistry
 from .spreadsheet import (
     CsvToXlsxConverter,
