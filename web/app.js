@@ -34,6 +34,7 @@ const state = {
   pollFailures: 0,
   pollController: null,
   pollGeneration: 0,
+  understanding: null,
 };
 
 const $ = (id) => document.getElementById(id);
@@ -54,6 +55,8 @@ const operationHint = $('operation-hint');
 const ocrStatusNode = $('ocr-status');
 const understandBtn = $('understand-btn');
 const understandResult = $('understand-result');
+const understandNotes = $('understand-notes');
+const understandExport = $('understand-export');
 
 const isTerminal = (task) => ['completed', 'failed', 'expired'].includes(task.status);
 
@@ -641,12 +644,37 @@ async function understandDocument() {
       }),
     ];
     understandResult.textContent = lines.join('\n');
+    state.understanding = payload;
+    understandExport.disabled = false;
   } catch (error) {
     understandResult.textContent = `解析失败：${error.message}`;
     toast(error.message, true);
   } finally {
     understandBtn.disabled = false;
   }
+}
+
+function exportUnderstanding() {
+  if (!state.understanding) {
+    toast('请先解析文档', true);
+    return;
+  }
+  const output = {
+    ...state.understanding,
+    review_notes: understandNotes.value.trim(),
+    reviewed_at: new Date().toISOString(),
+  };
+  const url = URL.createObjectURL(
+    new Blob([JSON.stringify(output, null, 2)], { type: 'application/json' })
+  );
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'understanding.json';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  toast('校对结果已导出');
 }
 
 async function runOperation() {
@@ -691,6 +719,7 @@ operationInput.addEventListener('change', () => {
 operationSelect.addEventListener('change', updateOperationHint);
 operationRun.addEventListener('click', runOperation);
 understandBtn.addEventListener('click', understandDocument);
+understandExport.addEventListener('click', exportUnderstanding);
 
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {

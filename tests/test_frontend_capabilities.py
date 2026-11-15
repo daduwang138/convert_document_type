@@ -62,6 +62,8 @@ def test_frontend_renders_unified_capability_view():
     assert payload["maxPollFailures"] == 8
     assert payload["pollFailures"] == 0
     assert payload["taskButtons"] == ["取消"]
+    assert payload["understandingInitial"] is None
+    assert payload["exportDisabled"] is True
 
 
 def test_frontend_no_longer_fetches_legacy_capability_endpoints():

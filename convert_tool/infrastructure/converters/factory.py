@@ -4,10 +4,21 @@ from convert_tool.domain.value_objects import ConversionKey, FileFormat, Quality
 
 from ..external.libreoffice import LibreOfficeRunner
 from .contracts import Converter
+from .data import CsvToJsonConverter, JsonToCsvConverter, JsonToXlsxConverter
 from .image import ImageToPdfConverter
+from .markup import (
+    HtmlToTextConverter,
+    MarkdownToHtmlConverter,
+    MarkdownToTextConverter,
+)
 from .office import LibreOfficeConverter
 from .pdf import PdfToDocxConverter, PdfToImageConverter, PdfToTextConverter
-from ..probers import DependencyProber, LibreOfficeProber, Prober
+from ..probers import (
+    AlwaysAvailableProber,
+    DependencyProber,
+    LibreOfficeProber,
+    Prober,
+)
 from .registry import ConversionRegistration, ConverterRegistry
 from .spreadsheet import (
     CsvToXlsxConverter,
@@ -45,6 +56,7 @@ def build_converter_registry(
     openpyxl = DependencyProber((("openpyxl",),), _missing("openpyxl", "openpyxl"))
     pdf2docx = DependencyProber((("pdf2docx",),), _missing("pdf2docx", "pdf2docx"))
     soffice = LibreOfficeProber(libreoffice)
+    stdlib = AlwaysAvailableProber()
 
     registrations: list[ConversionRegistration] = []
     probers: dict[ConversionKey, Prober] = {}
@@ -129,6 +141,30 @@ def build_converter_registry(
     register(
         ("csv",), "xlsx", CsvToXlsxConverter(), Quality.HIGH, "CSV → Excel",
         prober=openpyxl,
+    )
+    register(
+        ("json",), "xlsx", JsonToXlsxConverter(), Quality.HIGH, "JSON → Excel",
+        prober=openpyxl,
+    )
+    register(
+        ("json",), "csv", JsonToCsvConverter(), Quality.HIGH, "JSON → CSV",
+        prober=stdlib,
+    )
+    register(
+        ("csv",), "json", CsvToJsonConverter(), Quality.HIGH, "CSV → JSON（首行为表头）",
+        prober=stdlib,
+    )
+    register(
+        ("md",), "html", MarkdownToHtmlConverter(), Quality.HIGH, "Markdown → HTML",
+        prober=stdlib,
+    )
+    register(
+        ("md",), "txt", MarkdownToTextConverter(), Quality.HIGH, "Markdown → 纯文本",
+        prober=stdlib,
+    )
+    register(
+        ("html",), "txt", HtmlToTextConverter(), Quality.HIGH, "HTML → 纯文本",
+        prober=stdlib,
     )
 
     return ConverterRegistry(registrations, probers)

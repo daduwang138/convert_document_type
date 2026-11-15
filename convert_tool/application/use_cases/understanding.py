@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Sequence
 
 from convert_tool.domain.exceptions import (
@@ -14,7 +15,7 @@ from ..upload import store_uploads
 
 
 class ParseDocumentUseCase:
-    """从可插拔的解析后端中选第一个可用的，统一处理上传与资源回收。"""
+    """按注册顺序尝试可插拔解析后端，失败自动回退并保留回退提示。"""
 
     def __init__(
         self,
@@ -31,13 +32,31 @@ class ParseDocumentUseCase:
             raise InvalidOperationInputError("文档解析一次只处理一个 PDF 文件")
         if FileFormat.from_filename(sources[0].name).value != "pdf":
             raise InvalidOperationInputError("文档解析目前只接受 PDF 文件")
-        provider = next((item for item in self._providers if item.available), None)
-        if provider is None:
+        active = [item for item in self._providers if item.available]
+        if not active:
             raise DomainError("当前没有可用的文档解析后端")
 
         documents = store_uploads(self._storage, sources)
         document = documents[0]
         try:
-            return DocumentUnderstandingSnapshot.from_result(provider.parse(document))
+            last_error: Exception | None = None
+            for provider in active:
+                try:
+                    result = provider.parse(document)
+                except Exception as error:
+                    last_error = error
+                    continue
+                snapshot = DocumentUnderstandingSnapshot.from_result(result)
+                if last_error is not None:
+                    snapshot = replace(
+                        snapshot,
+                        warnings=snapshot.warnings
+                        + (
+                            f"上游解析后端失败，已回退到 {result.provider}："
+                            f"{type(last_error).__name__}",
+                        ),
+                    )
+                return snapshot
+            raise DomainError(f"所有文档解析后端均失败：{last_error}")
         finally:
             self._storage.discard(document)

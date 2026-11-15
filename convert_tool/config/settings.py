@@ -24,6 +24,9 @@ class Settings:
     ocr_render_zoom: float = 2.0
     ocr_languages: str = ""
     tesseract_path: str | None = None
+    understanding_endpoint: str | None = None
+    understanding_api_key: str | None = None
+    understanding_timeout: float = 30.0
     libreoffice_path: str | None = None
     open_browser: bool = True
 
@@ -53,6 +56,11 @@ class Settings:
             ocr_render_zoom=float(os.getenv("CONVERT_OCR_RENDER_ZOOM", "2.0")),
             ocr_languages=os.getenv("CONVERT_OCR_LANGUAGES", ""),
             tesseract_path=os.getenv("CONVERT_TESSERACT_PATH") or None,
+            understanding_endpoint=os.getenv("CONVERT_UNDERSTANDING_ENDPOINT") or None,
+            understanding_api_key=os.getenv("CONVERT_UNDERSTANDING_API_KEY") or None,
+            understanding_timeout=float(
+                os.getenv("CONVERT_UNDERSTANDING_TIMEOUT", "30")
+            ),
             libreoffice_path=os.getenv("LIBREOFFICE_PATH") or None,
             open_browser=os.getenv("CONVERT_OPEN_BROWSER", "1") != "0",
         )

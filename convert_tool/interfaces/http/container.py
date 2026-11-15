@@ -62,6 +62,9 @@ from convert_tool.infrastructure.persistence.local_storage import LocalFileStora
 from convert_tool.infrastructure.understanding.heuristic import (
     HeuristicUnderstandingProvider,
 )
+from convert_tool.infrastructure.understanding.http_provider import (
+    HttpUnderstandingProvider,
+)
 from convert_tool.infrastructure.validation import MagicNumberValidator
 
 from .dependencies import ApiDependencies
@@ -123,7 +126,17 @@ class Container:
             tesseract_path=settings.tesseract_path,
         )
         analyzer = PyMuPdfDocumentAnalyzer(storage)
-        understanding = HeuristicUnderstandingProvider(analyzer)
+        understanding_providers: list = [HeuristicUnderstandingProvider(analyzer)]
+        if settings.understanding_endpoint:
+            understanding_providers.insert(
+                0,
+                HttpUnderstandingProvider(
+                    settings.understanding_endpoint,
+                    storage,
+                    settings.understanding_api_key,
+                    settings.understanding_timeout,
+                ),
+            )
         ocr_writer = PyMuPdfSearchableWriter(storage)
         runner = LocalConversionRunner(
             storage, registry, CancellationProbe(tasks)
@@ -153,7 +166,7 @@ class Container:
             storage, tasks, analyzer, ocr_engine, ocr_writer, _utc_now, _new_id,
             settings.ocr_min_confidence,
         )
-        self.parse_document = ParseDocumentUseCase(storage, [understanding])
+        self.parse_document = ParseDocumentUseCase(storage, understanding_providers)
         self.list_transformations = ListTransformationsUseCase(
             [
                 ConversionTransformationSource(self.list_capabilities),
@@ -161,7 +174,7 @@ class Container:
                 StatusBackedTransformationSource(
                     OCR_TRANSFORMATION, self.ocr_status
                 ),
-                UnderstandingTransformationSource([understanding]),
+                UnderstandingTransformationSource(understanding_providers),
             ]
         )
         self.run_operation = RunDocumentOperationUseCase(operations, operations, storage)

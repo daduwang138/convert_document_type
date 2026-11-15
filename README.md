@@ -21,7 +21,7 @@ python main.py
 | `pip install -r requirements-optional.txt` | PDF → Word | 同上 |
 | `pip install -r requirements-ocr-windows.txt` | Windows 内置 OCR（Python 3.15 原生 wheel） | OCR 能力标记「不可用」 |
 
-未安装 LibreOffice 时可通过 `LIBREOFFICE_PATH` 指定 `soffice` 可执行文件。其他环境变量：`CONVERT_HOST`、`CONVERT_PORT`、`CONVERT_STORAGE_DIR`、`CONVERT_WEB_DIR`、`CONVERT_MAX_UPLOAD_MB`、`CONVERT_MAX_BATCH_MB`、`CONVERT_RESULT_TTL_HOURS`、`CONVERT_TASK_RETENTION_HOURS`（默认 72 小时）、`CONVERT_MAX_PDF_PAGES`（默认 200）、`CONVERT_RENDER_ZOOM`（默认 1.6）、`CONVERT_MAX_CONCURRENT_BATCHES`（默认 2）、`CONVERT_OCR_MIN_CONFIDENCE`（默认 0.6）、`CONVERT_OCR_RENDER_ZOOM`（默认 2.0）、`CONVERT_OCR_LANGUAGES`（逗号分隔，如 `chi_sim,eng`）、`CONVERT_TESSERACT_PATH`（系统级 `tesseract.exe` 完整路径，未加入 PATH 时使用）、`CONVERT_OPEN_BROWSER=0`。服务启动时会清理超过 `CONVERT_RESULT_TTL_HOURS`（默认 24 小时）的上传与结果文件。上传文件会校验文件头是否与扩展名一致，文本类格式不校验；PDF 转图片受页数与渲染倍率限制；后台批次受并发上限约束。
+未安装 LibreOffice 时可通过 `LIBREOFFICE_PATH` 指定 `soffice` 可执行文件。其他环境变量：`CONVERT_HOST`、`CONVERT_PORT`、`CONVERT_STORAGE_DIR`、`CONVERT_WEB_DIR`、`CONVERT_MAX_UPLOAD_MB`、`CONVERT_MAX_BATCH_MB`、`CONVERT_RESULT_TTL_HOURS`、`CONVERT_TASK_RETENTION_HOURS`（默认 72 小时）、`CONVERT_MAX_PDF_PAGES`（默认 200）、`CONVERT_RENDER_ZOOM`（默认 1.6）、`CONVERT_MAX_CONCURRENT_BATCHES`（默认 2）、`CONVERT_OCR_MIN_CONFIDENCE`（默认 0.6）、`CONVERT_OCR_RENDER_ZOOM`（默认 2.0）、`CONVERT_OCR_LANGUAGES`（逗号分隔，如 `chi_sim,eng`）、`CONVERT_TESSERACT_PATH`（系统级 `tesseract.exe` 完整路径，未加入 PATH 时使用）、`CONVERT_UNDERSTANDING_ENDPOINT`（外部 AI 解析服务地址）、`CONVERT_UNDERSTANDING_API_KEY`（可选 Bearer Token）、`CONVERT_UNDERSTANDING_TIMEOUT`（默认 30 秒）、`CONVERT_OPEN_BROWSER=0`。服务启动时会清理超过 `CONVERT_RESULT_TTL_HOURS`（默认 24 小时）的上传与结果文件。上传文件会校验文件头是否与扩展名一致，文本类格式不校验；PDF 转图片受页数与渲染倍率限制；后台批次受并发上限约束。
 
 ## 目录结构与依赖方向
 
@@ -42,7 +42,7 @@ infrastructure   →  domain（实现端口）
 
 ## 已支持的转换
 
-图片 → PDF；PDF → PNG(首页)/TIFF(全部页)/TXT/DOCX/Excel(表格)；Office、文本 → PDF（LibreOffice）；Word ↔ 纯文本；Excel → CSV/JSON；CSV → Excel。每条能力都带保真度标签（高保真 / 尽力还原），界面底部的能力矩阵可查看可用状态与原因。
+图片 → PDF；PDF → PNG(首页)/TIFF(全部页)/TXT/DOCX/Excel(表格)；Office、文本 → PDF（LibreOffice）；Word ↔ 纯文本；Excel / CSV / JSON 三向互通；Markdown → HTML/纯文本/Word；HTML → 纯文本。每条能力都带保真度标签（高保真 / 尽力还原），界面底部的能力矩阵可查看可用状态与原因。
 
 ## 文档操作
 
@@ -79,7 +79,9 @@ OCR 运行时按 `RapidOCR → Tesseract → 明确降级` 顺序探测：Tesser
 | `formula` | 数学符号密度 + 结构符号的保守启发式，标注「疑似公式，需人工校对」并附带**零依赖 LaTeX 候选**（符号映射、上下标、简单分数），**不是公式识别模型** |
 | `header_footer` | 位于页面顶部 / 底部 8% 区域的文本块 |
 
-这一步不依赖任何模型，目的是把「哪里是表格、哪里可能有公式、哪里是页眉页脚」显式化，供后续按区域分流处理。疑似公式区域现在会附带启发式 LaTeX 候选（如 `mc^2 ± 2 / x_i` → `mc^{2} \pm 2 / x_{i}`），供人工校对；模型级公式识别与 Word OMML 写回仍属后续。
+这一步不依赖任何模型，目的是把「哪里是表格、哪里可能有公式、哪里是页眉页脚」显式化，供后续按区域分流处理。疑似公式区域会附带启发式 LaTeX 候选（如 `mc^2 ± 2 / x_i` → `mc^{2} \pm 2 / x_{i}`），供人工校对；模型级公式识别仍属后续。
+
+**Word 公式写回**：`txt / md → docx` 会用同一启发式识别疑似公式行，把 LaTeX 候选转成 Word 的 OMML 结构（`m:oMathPara` / `m:sSup` / `m:sSub` / `m:f` / `m:rad`），生成**可在 Word 中继续编辑的公式对象**而非纯文本；普通段落保持不变。这是结构化写回，不代表公式识别模型。
 
 ## 表格结构还原与 OCR 质量
 
@@ -119,9 +121,15 @@ OCR 结果带**显式坐标契约**：`OcrGeometry(render_zoom, space)` 声明 b
 
 ## 文档结构化解析（P3 可插拔端口）
 
-`POST /api/understand` 对上传的 PDF 返回结构化候选：标题、章节、键值对、段落、表格、公式与图像区域，附摘要、警告与解析后端名。领域层用 `DocumentUnderstandingProvider` 端口定义契约（`name` / `available` / `parse(Document)`），`ParseDocumentUseCase` 从已注册后端中选第一个可用的并统一处理上传校验与 blob 回收；组合根当前注入**零依赖的 `HeuristicUnderstandingProvider`**（基于 `DocumentAnalysis` 的版面区域与文本块做保守启发式），未来接入 AI 模型只需实现同一端口并在组合根追加一个 provider，**领域层、用例与接口层均无需改动**。
+`POST /api/understand` 对上传的 PDF 返回结构化候选：标题、章节、键值对、段落、表格、公式与图像区域，附摘要、警告与解析后端名。领域层用 `DocumentUnderstandingProvider` 端口定义契约（`name` / `available` / `parse(Document)`），`ParseDocumentUseCase` **按注册顺序尝试可用后端**，某个后端失败自动回退到下一个并在 `warnings` 里记录，统一处理上传校验与 blob 回收。组合根默认注入零依赖的 `HeuristicUnderstandingProvider`；设置 `CONVERT_UNDERSTANDING_ENDPOINT` 后会把 `HttpUnderstandingProvider`（外部 AI 服务）放到链首，**领域层、用例与接口层均无需改动**。
 
-启发式会过滤页眉页脚区域、识别 `1. 章节` 与 `Author: Alice` 这类结构，并把疑似公式区域的 LaTeX 候选透传；`provider` 字段与摘要前缀标明结果来自哪个后端，避免把启发式输出误认为模型语义理解。能力表新增 `kind=understanding` 条目，前端「文档解析」区可解析首个已选 PDF 并展示前 12 条结果。
+HTTP 后端契约：`POST {"filename": str, "content_base64": str}`（可选 `Authorization: Bearer`），响应 `{"page_count", "provider", "summary", "insights": [{"kind","text","page","bbox","key","value","note"}], "warnings": [...]}`。未知 `kind` 降级为 `paragraph`，非法 JSON 或服务不可用抛 `ConversionError` 并触发回退；端点直连不走系统代理，避免回环 / 内网地址被拦截。
+
+启发式会过滤页眉页脚区域、识别 `1. 章节` 与 `Author: Alice` 这类结构，并把疑似公式区域的 LaTeX 候选透传；`provider` 字段与摘要前缀标明结果来自哪个后端，避免把启发式输出误认为模型语义理解。能力表新增 `kind=understanding` 条目，前端「文档解析」区可解析首个已选 PDF 并展示前 12 条结果，支持填写**校对备注**并导出 `understanding.json`（含 `review_notes` 与 `reviewed_at`）；导出按钮在解析成功前禁用。
+
+## P4 数据格式互通
+
+新增 6 条零依赖转换能力，全部纳入统一的运行时探测契约（纯标准库能力使用 `AlwaysAvailableProber`）：`JSON → Excel/CSV`、`CSV → JSON`（首行为表头）、`Markdown → HTML/纯文本`、`HTML → 纯文本`。JSON 转换器支持对象数组、二维数组、标量数组与键值对象四种形状，写 Excel 时做公式注入防护；Markdown 渲染支持标题、有序/无序列表、代码块、引用、水平线、粗体/斜体、行内代码与链接，HTML 提取会过滤 `script` / `style` 并保留块级换行。所有新转换器都在逐行循环中检查协作式取消。
 
 ## 评测基线与合成样本
 
@@ -196,11 +204,11 @@ pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-测试覆盖领域状态机、用例编排、接口层契约、转换适配器与文档操作的真实冒烟测试，以及前三批缺陷修复、统一执行模型与资源生命周期的回归测试。接口层采用**同步直调路由函数 + 异常处理器直测**的方式验证状态码、413 限制、下载头与错误响应；受运行环境事件循环限制，未启用需要 ASGI 事件循环的端到端请求测试。所有文件写入 pytest 临时目录，不启动 LibreOffice、不联网。
+测试覆盖领域状态机、用例编排、接口层契约、转换适配器与文档操作的真实冒烟测试，以及前三批缺陷修复、统一执行模型与资源生命周期的回归测试。接口层采用**同步直调路由函数 + 异常处理器直测**的方式验证状态码、413 限制、下载头与错误响应；受运行环境事件循环限制，未启用需要 ASGI 事件循环的端到端请求测试。该环境同时**禁止回环 TCP 连接**（实证 `socket.create_connection(127.0.0.1)` 超时），因此外部 AI 解析后端用确定性的 opener 契约测试覆盖请求构造、响应映射、非法 JSON、服务失败与回退，未启用真实 HTTP stub 服务。所有文件写入 pytest 临时目录，不启动 LibreOffice、不联网。
 
 ## 已知边界
 
-PDF → Word 属于「尽力还原」，扫描件与复杂表格公式无法保证排版一致；扫描件转纯文本会明确提示缺少文本层并建议 OCR 或图片导出。真实 OCR 已可通过 Windows 内置引擎（`requirements-ocr-windows.txt`）在 Python 3.15 上开箱使用；模型级公式识别与 Word OMML 写回仍在路线图中；结构化解析已提供可插拔端口与本地启发式实现，AI 模型级实现可直接替换后端。任务取消与逐页阶段进度已提供，断点续传与预览校对尚未实现。
+PDF → Word 属于「尽力还原」，扫描件与复杂表格公式无法保证排版一致；扫描件转纯文本会明确提示缺少文本层并建议 OCR 或图片导出。真实 OCR 已可通过 Windows 内置引擎（`requirements-ocr-windows.txt`）在 Python 3.15 上开箱使用；结构化解析已提供可插拔端口、本地启发式实现与外部 AI 的 HTTP 后端，前端支持校对备注导出。疑似公式行可写成 Word 可编辑的 OMML 公式对象，但**模型级公式识别**仍属后续。任务取消与逐页阶段进度已提供；断点续传、合并单元格 / 嵌套表还原与真实文档样本评测集尚未实现。
 
 ## 归档文档
 

@@ -45,6 +45,16 @@ class DependencyProber:
         return self()
 
 
+class AlwaysAvailableProber:
+    """纯标准库能力无需外部依赖，但仍纳入统一的运行时探测契约。"""
+
+    def __call__(self) -> ProbeResult:
+        return (True, "")
+
+    def refresh(self) -> ProbeResult:
+        return (True, "")
+
+
 class LibreOfficeProber:
     """与执行器共用同一个 runner，避免探测与执行各自缓存发现结果。"""
 

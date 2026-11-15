@@ -57,7 +57,11 @@ class Option {
 
 const nodes = new Map();
 function node(id) {
-  if (!nodes.has(id)) nodes.set(id, new El());
+  if (!nodes.has(id)) {
+    const element = new El();
+    if (id === 'understand-export' || id === 'operation-run') element.disabled = true;
+    nodes.set(id, element);
+  }
   return nodes.get(id);
 }
 
@@ -85,6 +89,7 @@ const context = {
   Option,
   AbortController,
   console,
+  Blob: class { constructor(parts) { this.parts = parts; } },
   FormData: class {},
   URL: { createObjectURL: () => 'blob:mock', revokeObjectURL() {} },
   setTimeout: () => 0,
@@ -141,5 +146,7 @@ setImmediate(() => {
     maxPollFailures: context.__MAX,
     pollFailures: state.pollFailures,
     taskButtons: buttons,
+    understandingInitial: state.understanding,
+    exportDisabled: node('understand-export').disabled,
   }));
 });

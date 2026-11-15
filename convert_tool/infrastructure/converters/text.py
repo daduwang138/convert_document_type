@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+from ..analysis.formula import to_latex
+from ..analysis.pdf_analysis import looks_like_formula
 from .contracts import ConversionContext
+from .omml import add_formula_paragraph
 
 
 def _xml_compatible(text: str) -> str:
@@ -32,5 +35,9 @@ class TextToDocxConverter:
         content = context.source_path.read_text(encoding="utf-8", errors="replace")
         document = DocxDocument()
         for line in content.splitlines():
-            document.add_paragraph(_xml_compatible(line))
+            context.abort_if_requested()
+            if looks_like_formula(line):
+                add_formula_paragraph(document, to_latex(_xml_compatible(line)))
+            else:
+                document.add_paragraph(_xml_compatible(line))
         document.save(str(context.target_path))

@@ -671,4 +671,21 @@ doctor --smoke → 识别页数: 1 / 识别文本: 'OC R SMOKE 123' / 烟雾测�
 
 验证：新增 `tests/test_windows_ocr.py`（4 个 skipif 用例）——引擎状态、工厂回退选中 Windows OCR、真实 PDF 识别返回定位行、**同步 `/api/ocr` 端点真实生成可搜索 PDF 并提取到文本层**；新增 `tests/fixtures/ocr_stub.py` 共享替身。全量 **351 passed**。此前离线 TSV 契约与 `--smoke` 验收链路继续保留，作为无 OCR 运行环境与 Tesseract 路线的回归基线。
 
-**仍未处理**：模型级公式识别与 Word OMML 写回、合并单元格与嵌套表、真实文档样本评测集；AI 模型级解析后端（端口已就绪，只需实现并注册）、P4 格式扩展与断点续传/预览校对；ASGI 端到端测试受 Proactor 事件循环限制未启用。系统级 Tesseract 与 RapidOCR 降级为可选备选方案，不再是启用 OCR 的前提。
+**仍未处理**（当时）：模型级公式识别与 Word OMML 写回、合并单元格与嵌套表、真实文档样本评测集；AI 模型级解析后端、P4 格式扩展与断点续传/预览校对；ASGI 端到端测试受 Proactor 事件循环限制未启用。
+
+### 10.34 P4 格式互通、OMML 写回与可插拔 AI 解析后端
+
+本轮把待办中三块**不依赖外部模型或系统软件**的能力一次做完，全程保持 Python 3.15。
+
+| 项 | 本轮处理 |
+|---|---|
+| P4 格式扩展 | 新增 `data.py`（`JsonToXlsxConverter` / `JsonToCsvConverter` / `CsvToJsonConverter`）与 `markup.py`（`MarkdownToHtmlConverter` / `MarkdownToTextConverter` / `HtmlToTextConverter`），注册 6 条能力：`json→xlsx/csv`、`csv→json`、`md→html/txt`、`html→txt`。JSON 支持对象数组（列并集）、二维数组、标量数组、键值对象四种形状；写 Excel 做公式注入防护；Markdown 渲染覆盖标题/列表/代码块/引用/水平线/行内样式，HTML 提取过滤 script/style。新增 `AlwaysAvailableProber` 让纯标准库能力也纳入统一的运行时探测契约（既有「每条能力都有 prober」测试自然通过） |
+| Word OMML 公式写回 | 新增 `omml.py`：把 `to_latex()` 产出的子集解析成 Word 数学标记（`m:oMathPara` / `m:sSup` / `m:sSub` / `m:f` / `m:rad` / `m:r`），支持符号命令回映射为 Unicode、未知命令降级为文本。`TextToDocxConverter` 逐行用 `looks_like_formula()` 判定，公式行生成**可在 Word 中编辑的公式对象**，普通段落保持原样。明确边界：这是结构化写回，不是公式识别模型 |
+| AI 解析后端 | 新增 `HttpUnderstandingProvider` 实现同一 `DocumentUnderstandingProvider` 端口：POST `{"filename", "content_base64"}` + 可选 Bearer，映射回统一 `DocumentUnderstanding`；未知 `kind` 降级 paragraph。`ParseDocumentUseCase` 改为**后端链 + 自动回退**，失败时在 `warnings` 记录回退原因；组合根按 `CONVERT_UNDERSTANDING_ENDPOINT` 把 HTTP 后端置顶，能力表 label 自动显示启用的后端名。端点直连不走系统代理 |
+| 预览校对 | 前端解析结果保存到 `state.understanding`，新增校对备注输入框与「导出校对结果」按钮，导出 `understanding.json`（附 `review_notes` / `reviewed_at`）；按钮在解析成功前禁用，DOM 沙箱同步模拟初始禁用状态 |
+
+**环境限制（本轮实证）**：`socket.create_connection(("127.0.0.1", port), timeout=2)` 在本环境直接 `TimeoutError`，`urllib` 同样超时——回环 TCP 被隔离，与之前 `TestClient` / `asyncio.run` 的 Proactor 挂起属同类限制。因此外部 AI 解析后端**未启用真实 HTTP stub 服务**，改用确定性 opener 契约测试覆盖请求构造、响应映射、非法 JSON、服务失败与回退链；这一点已写入 README，不假装做过端到端网络验证。
+
+验证：新增 `tests/test_p4_formats.py`（10 个用例）、`tests/test_omml.py`（7 个）、`tests/test_http_understanding.py`（8 个），并扩展 `tests/test_frontend_capabilities.py` 与 DOM 沙箱断言。全量 **376 passed**（351 → 376），`compileall` / `node --check` 通过。
+
+**仍未处理**：模型级公式识别、合并单元格 / 嵌套表还原、真实文档样本评测集、断点续传；ASGI 端到端测试与真实 HTTP 端到端测试受当前环境网络/事件循环限制未启用。系统级 Tesseract 与 RapidOCR 仍是可选择备，不再是启用 OCR 的前提。
