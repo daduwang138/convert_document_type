@@ -233,11 +233,11 @@ def test_container_registers_three_sources(tmp_path):
         )
     )
     try:
-        assert len(container.list_transformations._sources) == 3
+        assert len(container.list_transformations._sources) == 4
         kinds = {
             item.kind
             for item in container.list_transformations.execute()
         }
-        assert kinds == {"conversion", "operation", "ocr"}
+        assert kinds == {"conversion", "operation", "ocr", "understanding"}
     finally:
         container.close()

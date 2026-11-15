@@ -4,7 +4,12 @@ from dataclasses import asdict
 
 from pydantic import BaseModel, Field
 
-from convert_tool.application.dto import CapabilitySnapshot, TaskSnapshot
+from convert_tool.application.dto import (
+    CapabilitySnapshot,
+    DocumentInsightSnapshot,
+    DocumentUnderstandingSnapshot,
+    TaskSnapshot,
+)
 from convert_tool.application.use_cases.ocr import (
     DocumentAnalysisSnapshot,
     OcrStatusSnapshot,
@@ -142,3 +147,50 @@ MAX_ARCHIVE_TASKS = 50
 
 class ArchiveRequest(BaseModel):
     task_ids: list[str] = Field(min_length=1, max_length=MAX_ARCHIVE_TASKS)
+
+
+class DocumentInsightResponse(BaseModel):
+    kind: str
+    text: str
+    page: int
+    bbox: list[float] | None = None
+    key: str | None = None
+    value: str | None = None
+    note: str = ""
+
+    @classmethod
+    def from_snapshot(
+        cls, snapshot: DocumentInsightSnapshot
+    ) -> DocumentInsightResponse:
+        return cls(
+            kind=snapshot.kind,
+            text=snapshot.text,
+            page=snapshot.page,
+            bbox=list(snapshot.bbox) if snapshot.bbox else None,
+            key=snapshot.key,
+            value=snapshot.value,
+            note=snapshot.note,
+        )
+
+
+class DocumentUnderstandingResponse(BaseModel):
+    page_count: int
+    provider: str
+    summary: str
+    insights: list[DocumentInsightResponse] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
+
+    @classmethod
+    def from_snapshot(
+        cls, snapshot: DocumentUnderstandingSnapshot
+    ) -> DocumentUnderstandingResponse:
+        return cls(
+            page_count=snapshot.page_count,
+            provider=snapshot.provider,
+            summary=snapshot.summary,
+            insights=[
+                DocumentInsightResponse.from_snapshot(item)
+                for item in snapshot.insights
+            ],
+            warnings=list(snapshot.warnings),
+        )

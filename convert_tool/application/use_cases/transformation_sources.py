@@ -3,6 +3,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Protocol, Sequence
 
+from convert_tool.domain.ports import DocumentUnderstandingProvider
+
 from .ocr import ListOcrStatusUseCase
 from .operations import ListOperationsUseCase
 from .queries import ListCapabilitiesUseCase
@@ -107,5 +109,30 @@ class StatusBackedTransformationSource:
                 reason=status.reason,
                 min_files=descriptor.min_files,
                 max_files=descriptor.max_files,
+            ),
+        )
+
+
+class UnderstandingTransformationSource:
+    def __init__(
+        self, providers: Sequence[DocumentUnderstandingProvider]
+    ) -> None:
+        self._providers = tuple(providers)
+
+    def transformations(self) -> tuple[TransformationSnapshot, ...]:
+        active = next((item for item in self._providers if item.available), None)
+        return (
+            TransformationSnapshot(
+                kind="understanding",
+                source="pdf",
+                target="json",
+                identifier="document_understanding",
+                label=f"文档结构化解析（{active.name if active else '无可用后端'}）",
+                quality="best_effort",
+                available=active is not None,
+                reason="" if active else "没有可用的文档解析后端",
+                min_files=1,
+                max_files=1,
+                result_name="understanding.json",
             ),
         )

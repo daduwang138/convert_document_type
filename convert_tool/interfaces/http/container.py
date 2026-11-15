@@ -38,8 +38,10 @@ from convert_tool.application.use_cases.transformation_sources import (
     OperationTransformationSource,
     StaticTransformationDescriptor,
     StatusBackedTransformationSource,
+    UnderstandingTransformationSource,
 )
 from convert_tool.application.use_cases.transformations import ListTransformationsUseCase
+from convert_tool.application.use_cases.understanding import ParseDocumentUseCase
 from convert_tool.config.settings import Settings
 from convert_tool.domain.services import ConversionPolicy
 from convert_tool.domain.value_objects import BlobRef, Document, TaskStatus
@@ -57,6 +59,9 @@ from convert_tool.infrastructure.persistence.json_task_repository import (
     JsonFileTaskRepository,
 )
 from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
+from convert_tool.infrastructure.understanding.heuristic import (
+    HeuristicUnderstandingProvider,
+)
 from convert_tool.infrastructure.validation import MagicNumberValidator
 
 from .dependencies import ApiDependencies
@@ -118,6 +123,7 @@ class Container:
             tesseract_path=settings.tesseract_path,
         )
         analyzer = PyMuPdfDocumentAnalyzer(storage)
+        understanding = HeuristicUnderstandingProvider(analyzer)
         ocr_writer = PyMuPdfSearchableWriter(storage)
         runner = LocalConversionRunner(
             storage, registry, CancellationProbe(tasks)
@@ -147,6 +153,7 @@ class Container:
             storage, tasks, analyzer, ocr_engine, ocr_writer, _utc_now, _new_id,
             settings.ocr_min_confidence,
         )
+        self.parse_document = ParseDocumentUseCase(storage, [understanding])
         self.list_transformations = ListTransformationsUseCase(
             [
                 ConversionTransformationSource(self.list_capabilities),
@@ -154,6 +161,7 @@ class Container:
                 StatusBackedTransformationSource(
                     OCR_TRANSFORMATION, self.ocr_status
                 ),
+                UnderstandingTransformationSource([understanding]),
             ]
         )
         self.run_operation = RunDocumentOperationUseCase(operations, operations, storage)
@@ -179,6 +187,7 @@ class Container:
             run_operation=self.run_operation,
             query_tasks=self.query_tasks,
             cancel_task=self.cancel_task,
+            parse_document=self.parse_document,
             locate_result=self.locate_result,
             build_archive=self.build_archive,
             path_for=self.path_for,

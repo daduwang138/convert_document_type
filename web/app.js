@@ -8,6 +8,7 @@ const KIND_LABEL = {
   conversion: '格式转换',
   operation: '文档操作',
   ocr: 'OCR',
+  understanding: '文档解析',
 };
 const STATUS = {
   pending: '等待中',
@@ -51,6 +52,8 @@ const operationRun = $('operation-run');
 const operationFilesLabel = $('operation-files-label');
 const operationHint = $('operation-hint');
 const ocrStatusNode = $('ocr-status');
+const understandBtn = $('understand-btn');
+const understandResult = $('understand-result');
 
 const isTerminal = (task) => ['completed', 'failed', 'expired'].includes(task.status);
 
@@ -609,6 +612,43 @@ function setOperationFiles(incoming) {
   updateOperationHint();
 }
 
+async function understandDocument() {
+  const file = state.files[0];
+  if (!file) {
+    toast('请先选择文件', true);
+    return;
+  }
+  if (formatOf(file.name) !== 'pdf') {
+    toast('文档解析目前只接受 PDF', true);
+    return;
+  }
+  const form = new FormData();
+  form.append('files', file);
+  understandBtn.disabled = true;
+  understandResult.textContent = '正在解析…';
+  try {
+    const response = await fetch('/api/understand', { method: 'POST', body: form });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(errorMessage(payload, '解析失败'));
+    const lines = [
+      payload.summary,
+      `解析后端：${payload.provider}`,
+      ...(payload.warnings || []).map((item) => `提示：${item}`),
+      ...(payload.insights || []).slice(0, 12).map((item) => {
+        const prefix = item.key ? `${item.key}: ` : '';
+        const note = item.note ? ` — ${item.note}` : '';
+        return `[${item.kind}] ${prefix}${item.text}${note}`;
+      }),
+    ];
+    understandResult.textContent = lines.join('\n');
+  } catch (error) {
+    understandResult.textContent = `解析失败：${error.message}`;
+    toast(error.message, true);
+  } finally {
+    understandBtn.disabled = false;
+  }
+}
+
 async function runOperation() {
   const operation = operationSelect.value;
   if (!operation || !state.operationFiles.length) return;
@@ -650,6 +690,7 @@ operationInput.addEventListener('change', () => {
 });
 operationSelect.addEventListener('change', updateOperationHint);
 operationRun.addEventListener('click', runOperation);
+understandBtn.addEventListener('click', understandDocument);
 
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {

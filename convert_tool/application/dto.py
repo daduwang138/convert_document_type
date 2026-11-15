@@ -4,7 +4,11 @@ from dataclasses import dataclass
 from typing import BinaryIO, Optional
 
 from convert_tool.domain.entities import ConversionTask
-from convert_tool.domain.value_objects import Capability
+from convert_tool.domain.value_objects import (
+    Capability,
+    DocumentInsight,
+    DocumentUnderstanding,
+)
 
 
 @dataclass(frozen=True)
@@ -89,4 +93,51 @@ class CapabilitySnapshot:
             quality=capability.quality.value,
             available=capability.available,
             reason=capability.reason,
+        )
+
+
+@dataclass(frozen=True)
+class DocumentInsightSnapshot:
+    kind: str
+    text: str
+    page: int
+    bbox: tuple[float, float, float, float] | None = None
+    key: Optional[str] = None
+    value: Optional[str] = None
+    note: str = ""
+
+    @classmethod
+    def from_insight(cls, insight: DocumentInsight) -> DocumentInsightSnapshot:
+        return cls(
+            kind=insight.kind.value,
+            text=insight.text,
+            page=insight.page,
+            bbox=insight.bbox,
+            key=insight.key,
+            value=insight.value,
+            note=insight.note,
+        )
+
+
+@dataclass(frozen=True)
+class DocumentUnderstandingSnapshot:
+    page_count: int
+    provider: str
+    summary: str
+    insights: tuple[DocumentInsightSnapshot, ...] = ()
+    warnings: tuple[str, ...] = ()
+
+    @classmethod
+    def from_result(
+        cls, result: DocumentUnderstanding
+    ) -> DocumentUnderstandingSnapshot:
+        return cls(
+            page_count=result.page_count,
+            provider=result.provider,
+            summary=result.summary,
+            insights=tuple(
+                DocumentInsightSnapshot.from_insight(item)
+                for item in result.insights
+            ),
+            warnings=tuple(result.warnings),
         )

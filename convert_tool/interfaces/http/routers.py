@@ -26,12 +26,14 @@ from .dependencies import (
     TaskResultDep,
     TasksDep,
     TransformationsDep,
+    UnderstandDep,
 )
 from .schemas import (
     ArchiveRequest,
     BatchResponse,
     CapabilityResponse,
     DocumentAnalysisResponse,
+    DocumentUnderstandingResponse,
     HealthResponse,
     OcrStatusResponse,
     OperationResponse,
@@ -142,6 +144,18 @@ def analyze_document(
         lambda: container.analyze_document.execute(sources)
     )
     return DocumentAnalysisResponse.from_snapshot(snapshot)
+
+
+@router.post("/understand", response_model=DocumentUnderstandingResponse)
+def understand_document(
+    container: UnderstandDep,
+    files: list[UploadFile] = File(...),
+):
+    sources = _collect_sources(files, container.upload_policy)
+    snapshot = container.executor.run(
+        lambda: container.parse_document.execute(sources)
+    )
+    return DocumentUnderstandingResponse.from_snapshot(snapshot)
 
 
 @router.post("/ocr")

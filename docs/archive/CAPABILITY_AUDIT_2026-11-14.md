@@ -621,4 +621,20 @@ P1 剩余：接入真实 OCR 运行时（切换 Python 版本或安装 Tesseract
 
 验证：新增 `tests/test_p2_advanced_tables.py`（7 个用例）与 `test_eval_baseline.py` 2 个用例——空行清理、合并不合并的边界、LaTeX 符号/上下标/Unicode、版面区域候选透传、样本可复现性、跨页与无线框量化基线。全量 **335 passed**。
 
-**仍未处理**：系统级 Tesseract 安装与真实 OCR 端到端验收（需用户以管理员权限执行 winget）；模型级公式识别与 Word OMML 写回、合并单元格与嵌套表、真实文档样本评测集；P3 AI 文档解析、P4 格式扩展与断点续传/预览校对；ASGI 端到端测试受 Proactor 事件循环限制未启用。以上为环境限制或能力建设，非框架/正确性问题。
+**仍未处理**（当时）：系统级 Tesseract 安装与真实 OCR 端到端验收；模型级公式识别与 Word OMML 写回、合并单元格与嵌套表、真实文档样本评测集；P3 AI 文档解析、P4 格式扩展与断点续传/预览校对；ASGI 端到端测试受 Proactor 事件循环限制未启用。
+
+### 10.32 P3 可插拔文档解析端口
+
+系统级 Tesseract 仍未安装（依赖用户 UAC 操作），本轮推进不依赖外部模型的 P3 部分：先固定 AI 解析的契约，再提供零依赖实现，使后续接入模型无需改动领域层/用例/接口层。
+
+| 项 | 本轮处理 |
+|---|---|
+| 领域契约 | `InsightKind` / `DocumentInsight` / `DocumentUnderstanding` 值对象；`DocumentUnderstandingProvider` 端口定义 `name` / `available` / `parse(Document)`。`provider` 字段与摘要前缀标明结果来源，避免启发式输出被误认为模型语义理解 |
+| 本地实现 | `HeuristicUnderstandingProvider`：基于 `DocumentAnalysis` 的版面区域与文本块，过滤页眉页脚、识别 `1. 章节` / `Author: Alice` 键值、抽取标题与段落、透传表格/公式（含 LaTeX 候选）/图像区域；扫描页给出「建议先 OCR」警告 |
+| 用例与端点 | `ParseDocumentUseCase` 选第一个可用 provider，统一单文件/PDF 校验、上传存储与 blob 回收；`POST /api/understand` 经 `TaskExecutor` 执行，返回结构化响应 |
+| 装配与能力表 | 组合根注册第四类 `UnderstandingTransformationSource`，`/api/transformations` 新增 `kind=understanding` 条目；`ApiDependencies` 加 `parse_document`，新增 `UnderstandView` typed 窄视图并纳入 `validate_endpoints` 启动校验 |
+| 前端 | `KIND_LABEL` 增加「文档解析」，新增第 5 步交互区：解析首个已选 PDF 并展示摘要、后端名、警告与前 12 条候选 |
+
+验证：新增 `tests/test_understanding.py`（12 个用例）——启发式标题/章节/键值/段落抽取、版面区域映射与 LaTeX 透传、扫描页警告、输入校验、真实存储端到端与 blob 回收、能力来源可用/不可用、端点直调响应、组合根装配、OpenAPI 端点、前端接线；同步 5 处既有断言（能力来源数 3→4、能力类别集合、端点数 14→15、视图数 14→15、能力总数）。全量 **347 passed**。
+
+**仍未处理**：系统级 Tesseract 安装与真实 OCR 端到端验收（需用户以管理员权限执行 winget）；模型级公式识别与 Word OMML 写回、合并单元格与嵌套表、真实文档样本评测集；AI 模型级解析后端（端口已就绪，只需实现并注册）、P4 格式扩展与断点续传/预览校对；ASGI 端到端测试受 Proactor 事件循环限制未启用。以上为环境限制或能力建设，非框架/正确性问题。

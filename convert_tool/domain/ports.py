@@ -9,6 +9,7 @@ from .value_objects import (
     ConversionKey,
     Document,
     DocumentAnalysis,
+    DocumentUnderstanding,
     FileFormat,
     OcrPage,
     OcrStatus,
@@ -131,3 +132,15 @@ class SearchableDocumentWriter(Protocol):
         ref: BlobRef,
         target_format: FileFormat,
     ) -> None: ...
+
+
+class DocumentUnderstandingProvider(Protocol):
+    """可插拔的文档解析后端：本地启发式或外部 AI 模型实现同一契约。"""
+
+    @property
+    def name(self) -> str: ...
+
+    @property
+    def available(self) -> bool: ...
+
+    def parse(self, document: Document) -> DocumentUnderstanding: ...

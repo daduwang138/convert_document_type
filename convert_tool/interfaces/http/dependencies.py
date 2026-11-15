@@ -31,6 +31,7 @@ from convert_tool.application.use_cases.queries import (
 from convert_tool.application.use_cases.transformations import (
     ListTransformationsUseCase,
 )
+from convert_tool.application.use_cases.understanding import ParseDocumentUseCase
 from convert_tool.domain.ports import TaskExecutor
 from convert_tool.domain.value_objects import BlobRef, Document
 
@@ -53,6 +54,7 @@ class ApiDependencies:
     run_operation: RunDocumentOperationUseCase
     query_tasks: QueryTasksUseCase
     cancel_task: CancelTaskUseCase
+    parse_document: ParseDocumentUseCase
     locate_result: LocateResultUseCase
     build_archive: BuildResultArchiveUseCase
     path_for: Callable[[BlobRef], Path]
@@ -146,6 +148,13 @@ class ArchiveView:
     build_archive: BuildResultArchiveUseCase
 
 
+@dataclass(frozen=True)
+class UnderstandView:
+    upload_policy: UploadPolicy
+    executor: TaskExecutor
+    parse_document: ParseDocumentUseCase
+
+
 def _get_api(request: Request) -> ApiDependencies:
     return request.app.state.container.api
 
@@ -177,6 +186,7 @@ TasksDep = endpoint(TasksView)
 TaskResultDep = endpoint(TaskResultView)
 TaskCancelDep = endpoint(TaskCancelView)
 ArchiveDep = endpoint(ArchiveView)
+UnderstandDep = endpoint(UnderstandView)
 
 ENDPOINT_VIEWS: tuple[type, ...] = (
     HealthView,
@@ -193,6 +203,7 @@ ENDPOINT_VIEWS: tuple[type, ...] = (
     TaskResultView,
     TaskCancelView,
     ArchiveView,
+    UnderstandView,
 )
 
 

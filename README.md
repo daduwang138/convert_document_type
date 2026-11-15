@@ -116,6 +116,12 @@ OCR 结果带**显式坐标契约**：`OcrGeometry(render_zoom, space)` 声明 b
 
 测试侧覆盖多线程并发写仓储、跨进程单实例锁与重启阶段收敛；受 Windows + Python 3.15 的 Proactor 事件循环限制（`asyncio.run` 与 `TestClient` 均会挂起），请求中间件按同步的 `begin_request` / `finish_request` / `unexpected_error_response` 契约验证，未启用 ASGI 端到端测试。
 
+## 文档结构化解析（P3 可插拔端口）
+
+`POST /api/understand` 对上传的 PDF 返回结构化候选：标题、章节、键值对、段落、表格、公式与图像区域，附摘要、警告与解析后端名。领域层用 `DocumentUnderstandingProvider` 端口定义契约（`name` / `available` / `parse(Document)`），`ParseDocumentUseCase` 从已注册后端中选第一个可用的并统一处理上传校验与 blob 回收；组合根当前注入**零依赖的 `HeuristicUnderstandingProvider`**（基于 `DocumentAnalysis` 的版面区域与文本块做保守启发式），未来接入 AI 模型只需实现同一端口并在组合根追加一个 provider，**领域层、用例与接口层均无需改动**。
+
+启发式会过滤页眉页脚区域、识别 `1. 章节` 与 `Author: Alice` 这类结构，并把疑似公式区域的 LaTeX 候选透传；`provider` 字段与摘要前缀标明结果来自哪个后端，避免把启发式输出误认为模型语义理解。能力表新增 `kind=understanding` 条目，前端「文档解析」区可解析首个已选 PDF 并展示前 12 条结果。
+
 ## 评测基线与合成样本
 
 `tests/fixtures/eval_samples.py` 提供四个可复现的合成 PDF：3×3 线框表格、两页重复表头的跨页表格、无线框对齐文本表格，以及含页眉 / 正文 / 疑似公式 / 线框表 / 图片 / 页脚的混合版面。`tests/test_eval_baseline.py` 把它们作为量化回归：
@@ -183,6 +189,7 @@ python -m convert_tool.doctor --smoke
 | GET | `/api/transformations` | 三类能力的统一表，前端唯一数据源 |
 | GET | `/api/ocr/status` | OCR 引擎可用状态与原因（旧接口） |
 | POST | `/api/ocr/analyze` | 分析 PDF 文本层与版面块 |
+| POST | `/api/understand` | 结构化解析 PDF，返回标题/章节/键值/区域候选 |
 | POST | `/api/ocr` | 扫描件 → 可搜索 PDF 或 TXT（同步） |
 | POST | `/api/ocr/pipeline` | 阶段化 OCR 流水线，返回 `task_id` 供轮询 |
 
@@ -199,7 +206,7 @@ python -m pytest
 
 ## 已知边界
 
-PDF → Word 属于「尽力还原」，扫描件与复杂表格公式无法保证排版一致；扫描件转纯文本会明确提示缺少文本层并建议 OCR 或图片导出。真实 OCR 运行时、模型级公式识别与 AI 文档解析仍在路线图中；任务取消与逐页阶段进度已提供，断点续传与预览校对尚未实现。
+PDF → Word 属于「尽力还原」，扫描件与复杂表格公式无法保证排版一致；扫描件转纯文本会明确提示缺少文本层并建议 OCR 或图片导出。真实 OCR 运行时、模型级公式识别与 Word OMML 写回仍在路线图中；结构化解析已提供可插拔端口与本地启发式实现，AI 模型级实现可直接替换后端。任务取消与逐页阶段进度已提供，断点续传与预览校对尚未实现。
 
 ## 归档文档
 
