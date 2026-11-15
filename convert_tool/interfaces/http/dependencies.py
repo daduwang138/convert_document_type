@@ -197,7 +197,10 @@ ENDPOINT_VIEWS: tuple[type, ...] = (
 
 
 def validate_endpoints(api: ApiDependencies) -> None:
-    """启动时校验所有端点视图引用的依赖确实存在。"""
+    """启动时校验所有端点视图的字段与装配类型。"""
+    from typing import get_type_hints
+
+    hints = get_type_hints(ApiDependencies)
     available = set(ApiDependencies.__dataclass_fields__)
     for view_type in ENDPOINT_VIEWS:
         missing = set(view_type.__dataclass_fields__) - available
@@ -206,7 +209,19 @@ def validate_endpoints(api: ApiDependencies) -> None:
                 f"{view_type.__name__} 引用了不存在的依赖: {sorted(missing)}"
             )
         for name in view_type.__dataclass_fields__:
-            if not hasattr(api, name):
+            value = getattr(api, name, None)
+            if value is None:
                 raise RuntimeError(
                     f"{view_type.__name__}.{name} 未在组合根中装配"
                 )
+            declared = hints.get(name)
+            if isinstance(declared, type):
+                try:
+                    matches = isinstance(value, declared)
+                except TypeError:
+                    matches = True
+                if not matches:
+                    raise RuntimeError(
+                        f"{view_type.__name__}.{name} 装配类型错误: "
+                        f"期望 {declared.__name__}，实际 {type(value).__name__}"
+                    )

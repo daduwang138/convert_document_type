@@ -9,7 +9,7 @@ from convert_tool.domain.value_objects import Document, OcrPage, OcrStatus
 
 
 class RuntimeOcrEngine:
-    """带 TTL 缓存的引擎代理：每次读取状态/执行识别时按当前环境重新探测。"""
+    """带 TTL 缓存的引擎代理：探测在锁外单飞执行，避免阻塞并发请求。"""
 
     def __init__(
         self, factory: Callable[[], OcrEngine], ttl_seconds: float = 5.0
@@ -19,14 +19,39 @@ class RuntimeOcrEngine:
         self._checked_at = 0.0
         self._cached: OcrEngine | None = None
         self._lock = threading.Lock()
+        self._building: threading.Event | None = None
 
     def _current(self) -> OcrEngine:
+        now = time.monotonic()
         with self._lock:
-            now = time.monotonic()
-            if self._cached is None or now - self._checked_at >= self._ttl:
-                self._cached = self._factory()
-                self._checked_at = now
-            return self._cached
+            if self._cached is not None and now - self._checked_at < self._ttl:
+                return self._cached
+            if self._building is not None:
+                event, owner = self._building, False
+            else:
+                event, owner = threading.Event(), True
+                self._building = event
+
+        if not owner:
+            event.wait(timeout=30.0)
+            with self._lock:
+                if self._cached is not None:
+                    return self._cached
+            return self._factory()
+
+        try:
+            engine = self._factory()
+        except BaseException:
+            with self._lock:
+                self._building = None
+                event.set()
+            raise
+        with self._lock:
+            self._cached = engine
+            self._checked_at = time.monotonic()
+            self._building = None
+            event.set()
+        return engine
 
     def snapshot(self) -> OcrEngine:
         """为一次业务操作固定引擎实例，避免校验与执行落到不同引擎。"""

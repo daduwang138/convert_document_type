@@ -4,6 +4,7 @@ import logging
 from datetime import datetime
 from typing import Callable
 
+from convert_tool.domain.exceptions import ConcurrentTaskUpdateError
 from convert_tool.domain.ports import TaskRepository
 from convert_tool.domain.value_objects import TaskStatus
 
@@ -26,7 +27,11 @@ class RecoverInterruptedTasksUseCase:
                 continue
             expected = task.version
             task.interrupt(INTERRUPTION_MESSAGE, self._clock())
-            self._tasks.update(task, expected_version=expected)
+            try:
+                self._tasks.update(task, expected_version=expected)
+            except ConcurrentTaskUpdateError:
+                logger.info("任务 %s 在恢复期间被并发更新，跳过", task.id)
+                continue
             recovered += 1
         if recovered:
             logger.info("启动恢复：将 %s 个中断任务标记为失败", recovered)

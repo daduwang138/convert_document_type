@@ -546,4 +546,21 @@ P1 剩余：接入真实 OCR 运行时（切换 Python 版本或安装 Tesseract
 
 验证：新增 4 个用例（表格还原率、区域召回率、图像区域 xref 检测、样本契约），全量 **294 passed**。
 
-**明确边界**：样本只覆盖有线框表格与基础字体可编码的公式样式文本，不代表真实扫描件识别率。剩余均为能力与模型建设、非框架/正确性问题：环境侧真实 OCR 运行时（需装 Tesseract 或切 Python 3.11–3.12 装 RapidOCR）、P2 公式 LaTeX 识别与 OMML 写回、无线框/跨页表格、真实样本评测集、P3 AI 文档解析、P4 格式扩展与断点续传/预览校对。
+**明确边界**：样本只覆盖有线框表格与基础字体可编码的公式样式文本，不代表真实扫描件识别率。
+
+### 10.27 第五轮复核：修复自身引入的回归
+
+第五轮只读复核发现 8 条，其中**最严重的 2 条是 10.23 / 10.24 两轮修复自己引入的**，本轮实证后收口：
+
+| 问题 | 实证 | 本轮处理 |
+|---|---|---|
+| CAS 冲突被 `except Exception` 吞成业务失败 | `1 CAS_CONFLICT status=failed error_code=concurrent_task_update result=None`：取消与完成竞态时结果已产出却从未持久化，还留下无引用 blob | `ExecuteConversionUseCase._save()` 把 `ConcurrentTaskUpdateError` 单独分类：最多 3 次重取最新态，取消优先抛 `TaskCancelledError`，否则合并版本后重放终态；实测改为 `status=failed / task_cancelled`（取消正确收敛），非取消冲突实测 `COMPLETED` 且 result 完整 |
+| 清理/恢复用例的快照 CAS 无捕获 | `2 CLEANUP outcome=propagated stale_still_there=True`：blob 已删但 `purge()` 因循环中断未执行，启动路径可直接让 `create_app` 失败 | `PurgeExpiredResultsUseCase` 对单条冲突 `logger.info` 跳过，`purge(stale_ids)` 放入 `finally` 必达；`RecoverInterruptedTasksUseCase` 同样单条跳过；实测 `outcome=no exception / stale_still_there=False` |
+| `RuntimeOcrEngine` 在锁内执行阻塞探测 | `3 LOCKED_PROBE wall_seconds=2.0`（8 线程、factory sleep 0.25s）：TTL 到期时所有请求串行排队，真实 factory 含 10s 超时的 `tesseract --list-langs` | 改为双检 + `threading.Event` 单飞：探测在锁外执行，其他线程等待同一结果；实测 `wall_seconds=0.25` |
+| 内部信号泄漏成 HTTP 400 / 端点视图零类型校验 | `4 HANDLER status=400 code=concurrent_task_update`、`6 TYPE_CHECK absent` | 给 `ConcurrentTaskUpdateError` / `TaskCancelledError` 加 `internal_signal=True`，`_domain_error_types()` 过滤；`validate_endpoints()` 通过 `get_type_hints` 对可判定的字段做 `isinstance` 断言；实测 `registered=[]`、`TYPE_CHECK rejected` |
+
+验证：新增 `tests/test_cas_resilience.py`（7 个用例）——重放保留结果、取消正确收敛、清理冲突仍 purge、恢复冲突不中断、探测不串行、内部信号不注册、装错类型启动失败。全量 **301 passed**。
+
+**本轮只读复核后仍未处理（4 条，均为中低优先级）**：① 状态机缺 `EXPIRED`/`ARCHIVED` 终态——`expire_result()` 用 `allow_completed` 把 COMPLETED 翻回 FAILED、`progress` 仍 100，且 `_touch()` 刷新 `updated_at` 使 72h 保留窗口续期，前端把被 purge 的任务误标为「已失效请重新提交」；② 打包下载为 envelope 化改为一次性 `Response`，`ArchiveRequest` 无数量/字节上限，zip 在内存中最多驻留三份；③ 500 兜底中间件与 `add_exception_handler(Exception)` 双出口并存，后者实际成为死代码，`propagate=False` 也使 pytest caplog 与宿主 root 配置看不到项目日志；④ 评测基线用集合交集算召回、阈值 0.8、只读首个 sheet，不校验行列结构与 precision，`sys.path.insert` 导入方式也需改为包内相对导入。
+
+**明确边界**：以上四条都不影响常规路径的正确性。剩余能力与模型建设（环境侧真实 OCR 运行时、P2 公式 LaTeX 识别与 OMML 写回、无线框/跨页表格、真实样本评测集、P3 AI 文档解析、P4 格式扩展与断点续传/预览校对）同样非框架/正确性问题。

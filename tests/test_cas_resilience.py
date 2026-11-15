@@ -1,0 +1,172 @@
+from __future__ import annotations
+
+import threading
+import time
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from convert_tool.application.use_cases.conversion import ExecuteConversionUseCase
+from convert_tool.application.use_cases.expiration import PurgeExpiredResultsUseCase
+from convert_tool.application.use_cases.recovery import RecoverInterruptedTasksUseCase
+from convert_tool.domain.entities import ConversionTask
+from convert_tool.domain.exceptions import ConcurrentTaskUpdateError
+from convert_tool.domain.value_objects import Document, FileFormat, TaskStatus
+from convert_tool.infrastructure.ocr.runtime import RuntimeOcrEngine
+from convert_tool.infrastructure.persistence.in_memory_task_repository import (
+    InMemoryTaskRepository,
+)
+from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
+from convert_tool.interfaces.http.app import _domain_error_types
+from convert_tool.interfaces.http.dependencies import (
+    ApiDependencies,
+    validate_endpoints,
+)
+
+NOW = datetime(2026, 1, 1, tzinfo=timezone.utc)
+OLD = NOW - timedelta(hours=100)
+
+
+def pending_task(task_id: str = "t1") -> ConversionTask:
+    return ConversionTask.create(
+        task_id,
+        Document("src", "a.txt", FileFormat("txt"), 1),
+        FileFormat("pdf"),
+        NOW,
+    )
+
+
+def result_for(task_id: str) -> Document:
+    return Document(task_id, "out.pdf", FileFormat("pdf"), 10)
+
+
+class BumpVersionRunner:
+    def __init__(self, tasks):
+        self._tasks = tasks
+
+    def run(self, task):
+        stored = self._tasks.get(task.id)
+        expected = stored.version
+        stored.advance(50, NOW)
+        self._tasks.update(stored, expected_version=expected)
+        return result_for(task.id)
+
+
+class CancelDuringRun:
+    def __init__(self, tasks):
+        self._tasks = tasks
+
+    def run(self, task):
+        stored = self._tasks.get(task.id)
+        expected = stored.version
+        stored.request_cancel(NOW)
+        self._tasks.update(stored, expected_version=expected)
+        return result_for(task.id)
+
+
+class ConflictRepository(InMemoryTaskRepository):
+    def update(self, task, expected_version=None):
+        raise ConcurrentTaskUpdateError("模拟并发写入")
+
+
+class StubEngine:
+    @property
+    def status(self):
+        return SimpleNamespace(available=True, reason="", engine="stub")
+
+    def recognize(self, document):
+        return ()
+
+
+def test_cas_conflict_replays_completed_result():
+    tasks = InMemoryTaskRepository()
+    tasks.add(pending_task())
+
+    ExecuteConversionUseCase(tasks, BumpVersionRunner(tasks), lambda: NOW).execute("t1")
+
+    loaded = tasks.get("t1")
+    assert loaded.status is TaskStatus.COMPLETED
+    assert loaded.result is not None
+    assert loaded.error_code is None
+
+
+def test_cas_conflict_with_cancellation_converges_to_cancelled():
+    tasks = InMemoryTaskRepository()
+    tasks.add(pending_task())
+
+    ExecuteConversionUseCase(tasks, CancelDuringRun(tasks), lambda: NOW).execute("t1")
+
+    loaded = tasks.get("t1")
+    assert loaded.status is TaskStatus.FAILED
+    assert loaded.error_code == "task_cancelled"
+    assert loaded.cancel_requested is False
+
+
+def test_cleanup_skips_conflicting_task_but_still_purges(tmp_path):
+    storage = LocalFileStorage(tmp_path)
+    tasks = ConflictRepository()
+    stale = pending_task("stale")
+    stale.start(OLD)
+    stale.complete(result_for("stale"), OLD)
+    tasks.add(stale)
+    live = pending_task("live")
+    live.start(NOW)
+    live.complete(result_for("live"), NOW)
+    tasks.add(live)
+
+    removed = PurgeExpiredResultsUseCase(
+        storage, storage, tasks, lambda: NOW, retention_seconds=72 * 3600
+    ).purge_stale(3600, set())
+
+    assert isinstance(removed, int)
+    assert tasks.get("stale") is None
+    assert tasks.get("live") is not None
+
+
+def test_recovery_skips_conflicting_task_without_aborting():
+    tasks = ConflictRepository()
+    task = pending_task()
+    task.start(NOW)
+    tasks.add(task)
+
+    count = RecoverInterruptedTasksUseCase(tasks, lambda: NOW).execute()
+
+    assert count == 0
+    assert len(tasks.list_all()) == 1
+
+
+def test_runtime_probe_does_not_serialize_concurrent_readers():
+    def factory():
+        time.sleep(0.2)
+        return StubEngine()
+
+    runtime = RuntimeOcrEngine(factory, ttl_seconds=0.0)
+    runtime.snapshot()
+    threads = [
+        threading.Thread(target=lambda: runtime.status) for _ in range(8)
+    ]
+    started = time.perf_counter()
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    elapsed = time.perf_counter() - started
+
+    assert elapsed < 1.0
+
+
+def test_internal_signals_are_not_client_http_errors():
+    names = {error.__name__ for error in _domain_error_types()}
+    assert "ConcurrentTaskUpdateError" not in names
+    assert "TaskCancelledError" not in names
+    assert "TaskNotFoundError" in names
+
+
+def test_validate_endpoints_rejects_wrong_assembly_type():
+    bogus = SimpleNamespace(
+        **{name: object() for name in ApiDependencies.__dataclass_fields__}
+    )
+    with pytest.raises(RuntimeError, match="装配类型错误"):
+        validate_endpoints(bogus)

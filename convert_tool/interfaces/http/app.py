@@ -33,6 +33,8 @@ def _domain_error_types() -> set[type[DomainError]]:
     while pending:
         parent = pending.pop()
         for child in parent.__subclasses__():
+            if getattr(child, "internal_signal", False):
+                continue
             if child not in found:
                 found.add(child)
                 pending.append(child)

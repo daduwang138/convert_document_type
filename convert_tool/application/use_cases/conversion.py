@@ -5,7 +5,11 @@ from datetime import datetime
 from typing import Callable, Sequence
 
 from convert_tool.domain.entities import ConversionTask
-from convert_tool.domain.exceptions import TaskCancelledError, TaskNotFoundError
+from convert_tool.domain.exceptions import (
+    ConcurrentTaskUpdateError,
+    TaskCancelledError,
+    TaskNotFoundError,
+)
 from convert_tool.domain.ports import (
     ConversionRunner,
     UploadStore,
@@ -97,8 +101,26 @@ class ExecuteConversionUseCase:
             self._mark_failed(task_id, error)
 
     def _save(self, task: ConversionTask, expected: int) -> int:
-        self._tasks.update(task, expected_version=expected)
-        return task.version
+        """CAS 冲突不是业务失败：重取最新态，取消优先，否则合并版本后重放。"""
+        for _ in range(3):
+            try:
+                self._tasks.update(task, expected_version=expected)
+                return task.version
+            except ConcurrentTaskUpdateError:
+                current = self._tasks.get(task.id)
+                if current is None:
+                    raise
+                if current.cancel_requested:
+                    raise TaskCancelledError(
+                        f"任务 {task.id} 在执行期间被取消"
+                    ) from None
+                if current.status in (TaskStatus.COMPLETED, TaskStatus.FAILED):
+                    return current.version
+                task.version = current.version + 1
+                expected = current.version
+        raise ConcurrentTaskUpdateError(
+            f"任务 {task.id} 连续并发冲突，放弃提交"
+        )
 
     def _cancellation_requested(self, task_id: str) -> bool:
         stored = self._tasks.get(task_id)
