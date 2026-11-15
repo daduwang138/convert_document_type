@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import threading
 import webbrowser
 
@@ -9,6 +10,9 @@ from convert_tool.config.settings import Settings
 from convert_tool.infrastructure.concurrency import InstanceAlreadyRunningError
 from convert_tool.infrastructure.observability import configure_logging
 from convert_tool.interfaces.http.app import create_app
+
+
+logger = logging.getLogger(__name__)
 
 
 def _display_host(host: str) -> str:
@@ -21,7 +25,8 @@ def main() -> None:
     try:
         app = create_app(settings)
     except InstanceAlreadyRunningError as error:
-        print(f"启动失败：{error}")
+        logger.error("startup_failed code=instance_already_running error=%s", error)
+        print("启动失败：已有实例正在运行（instance_already_running）")
         return
     if settings.open_browser:
         url = f"http://{_display_host(settings.host)}:{settings.port}/"

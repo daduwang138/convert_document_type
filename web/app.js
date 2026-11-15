@@ -67,6 +67,12 @@ function toast(message, isError = false) {
   node._timer = setTimeout(() => { node.className = 'toast'; }, 3500);
 }
 
+function errorMessage(payload, fallback) {
+  const detail = payload && payload.detail ? payload.detail : fallback;
+  const code = payload && payload.error && payload.error.code;
+  return code ? `${detail}（${code}）` : detail;
+}
+
 function setHint(message, isError = false) {
   hint.textContent = message;
   hint.className = isError ? 'hint error' : 'hint';
@@ -345,7 +351,7 @@ async function startConversion() {
   try {
     const response = await fetch('/api/conversions', { method: 'POST', body: form });
     const payload = await response.json();
-    if (!response.ok) throw new Error(payload.detail || '提交失败');
+    if (!response.ok) throw new Error(errorMessage(payload, '提交失败'));
 
     payload.task_ids.forEach((id, index) => {
       const file = snapshot[index];
@@ -380,7 +386,9 @@ async function downloadArchive() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ task_ids: ids }),
     });
-    if (!response.ok) throw new Error((await response.json()).detail || '打包失败');
+    if (!response.ok) {
+      throw new Error(errorMessage(await response.json().catch(() => ({})), '打包失败'));
+    }
     const url = URL.createObjectURL(await response.blob());
     const link = document.createElement('a');
     link.href = url;
@@ -554,7 +562,7 @@ async function runOperation() {
     const response = await fetch('/api/operations', { method: 'POST', body: form });
     if (!response.ok) {
       const payload = await response.json().catch(() => ({}));
-      throw new Error(payload.detail || `执行失败 (${response.status})`);
+      throw new Error(errorMessage(payload, `执行失败 (${response.status})`));
     }
     const item = state.operations.find((entry) => entry.operation === operation);
     const url = URL.createObjectURL(await response.blob());

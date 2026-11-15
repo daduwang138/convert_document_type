@@ -436,4 +436,17 @@ P1 剩余：接入真实 OCR 运行时（切换 Python 版本或安装 Tesseract
 
 契约测试：新增 `tests/test_blocking_fixes.py`（10 个用例）——一次性执行、pending 撤销、gate 失败不泄漏、关闭超时保留锁、未启动任务撤销后释放锁、lifespan 单一关闭入口、TTL 元数据收敛、未过期结果不受影响、Janitor 走统一用例、`interrupt` 幂等。
 
-**仍未处理**（结构级）：HTTP / 校验 / 非领域异常的统一错误 envelope、同步与流水线 OCR 合并、Container 窄 provider、能力可用性运行时探测、取消语义与前端轮询上限；以及环境侧真实 OCR 运行时、P2 模型部分、P3 AI 解析、P4 格式扩展。
+**仍未处理**（当时）：HTTP / 校验 / 非领域异常的统一错误 envelope、同步与流水线 OCR 合并、Container 窄 provider、能力可用性运行时探测、取消语义与前端轮询上限；以及环境侧真实 OCR 运行时、P2 模型部分、P3 AI 解析、P4 格式扩展。
+
+### 10.18 错误 envelope 全覆盖
+
+| 评审问题 | 本轮处理 |
+|---|---|
+| 结构化错误只覆盖 `DomainError` | 抽出共享 `_error_response()`；为 `StarletteHTTPException`（`http_{status}`）、`RequestValidationError`（`validation_error` + `context.fields`）、`Exception`（`internal_error` 兜底）注册同一 envelope；四类路径共享 request_id 与响应头，按类别记 `request_failed` / `request_rejected` 日志 |
+| 服务端上下文可能泄露 | 领域服务端异常的 `context` 只进日志不回显；HTTP 5xx 与非领域异常同样脱敏，均有回归断言 |
+| 启动失败无错误码 | `main.py` 的 `InstanceAlreadyRunningError` 分支写 `startup_failed code=instance_already_running` 结构化日志并输出稳定码 |
+| 前端错误提示无码 | 新增 `errorMessage(payload, fallback)`，提交 / 打包 / 操作三处失败提示附带 `error.code`，并容忍非 JSON 响应 |
+
+验证：新增 `tests/test_error_envelope.py`（11 个用例）——四类 envelope、脱敏、关联 ID 一致性、限额路由实际抛出的 413 走同一 envelope、handler 注册、启动码、前端接线。
+
+**仍未处理**：同步与流水线 OCR 合并去重、Container 窄 provider 注入、能力可用性运行时探测、取消语义落地与前端轮询上限；以及环境侧真实 OCR 运行时、P2 模型部分（公式/表格识别）、P3 AI 文档解析、P4 格式扩展。

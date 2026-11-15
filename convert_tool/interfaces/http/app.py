@@ -3,10 +3,13 @@ from __future__ import annotations
 import logging
 import time
 from contextlib import asynccontextmanager
+from typing import Any
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from convert_tool.config.settings import Settings
 from convert_tool.domain.exceptions import DomainError
@@ -34,33 +37,117 @@ def _domain_error_types() -> set[type[DomainError]]:
     return found
 
 
-def _domain_error_handler():
-    def handle(request: Request, error: DomainError) -> JSONResponse:
-        request_id = getattr(request.state, "request_id", None) or current_request_id()
-        if error.category == "server":
+def _request_id_of(request: Request) -> str:
+    return getattr(request.state, "request_id", None) or current_request_id()
+
+
+def _error_response(
+    request: Request,
+    *,
+    status_code: int,
+    code: str,
+    category: str,
+    detail: str,
+    context: dict[str, Any] | None = None,
+    log_detail: str | None = None,
+) -> JSONResponse:
+    request_id = _request_id_of(request)
+    if category == "server":
+        if log_detail is None:
+            logger.error(
+                "request_failed code=%s request_id=%s path=%s",
+                code, request_id, request.url.path,
+            )
+        else:
             logger.error(
                 "request_failed code=%s request_id=%s path=%s error=%s",
-                error.code, request_id, request.url.path, error,
+                code, request_id, request.url.path, log_detail,
             )
+    else:
+        logger.info(
+            "request_rejected code=%s request_id=%s path=%s",
+            code, request_id, request.url.path,
+        )
+    error: dict[str, Any] = {
+        "code": code,
+        "category": category,
+        "message": detail,
+        "request_id": request_id,
+    }
+    if context:
+        error["context"] = context
+    return JSONResponse(
+        status_code=status_code,
+        content={"detail": detail, "error": error},
+        headers={"X-Request-ID": request_id},
+    )
+
+
+def _domain_error_handler():
+    def handle(request: Request, error: DomainError) -> JSONResponse:
+        if error.category == "server":
             detail = "服务内部错误，请查看服务端日志"
+            context = None
         else:
-            logger.info(
-                "request_rejected code=%s request_id=%s path=%s",
-                error.code, request_id, request.url.path,
-            )
             detail = str(error) or error.code
-        return JSONResponse(
+            context = dict(error.context) or None
+        return _error_response(
+            request,
             status_code=error.status_code,
-            content={
-                "detail": detail,
-                "error": {
-                    "code": error.code,
-                    "category": error.category,
-                    "message": detail,
-                    "request_id": request_id,
-                },
-            },
-            headers={"X-Request-ID": request_id},
+            code=error.code,
+            category=error.category,
+            detail=detail,
+            context=context,
+            log_detail=str(error) if error.category == "server" else None,
+        )
+
+    return handle
+
+
+def _http_error_handler():
+    def handle(request: Request, error: StarletteHTTPException) -> JSONResponse:
+        status_code = error.status_code
+        category = "server" if status_code >= 500 else "client"
+        detail = str(error.detail) if error.detail else f"HTTP {status_code}"
+        return _error_response(
+            request,
+            status_code=status_code,
+            code=f"http_{status_code}",
+            category=category,
+            detail=detail if category == "client" else "服务内部错误，请查看服务端日志",
+            log_detail=str(error.detail) if category == "server" else None,
+        )
+
+    return handle
+
+
+def _validation_error_handler():
+    def handle(request: Request, error: RequestValidationError) -> JSONResponse:
+        fields = [
+            ".".join(str(part) for part in item.get("loc", ()))
+            for item in error.errors()
+        ]
+        return _error_response(
+            request,
+            status_code=422,
+            code="validation_error",
+            category="client",
+            detail="请求参数校验失败",
+            context={"fields": fields},
+        )
+
+    return handle
+
+
+def _unexpected_error_handler():
+    def handle(request: Request, error: Exception) -> JSONResponse:
+        return _error_response(
+            request,
+            status_code=500,
+            code="internal_error",
+            category="server",
+            detail="服务内部错误，请查看服务端日志",
+            log_detail=f"{type(error).__name__}: {error}",
         )
 
     return handle
@@ -126,9 +213,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(router, prefix="/api")
     app.middleware("http")(observability_middleware)
 
-    handler = _domain_error_handler()
+    domain_handler = _domain_error_handler()
     for error_type in _domain_error_types() | {DomainError}:
-        app.add_exception_handler(error_type, handler)
+        app.add_exception_handler(error_type, domain_handler)
+    app.add_exception_handler(StarletteHTTPException, _http_error_handler())
+    app.add_exception_handler(RequestValidationError, _validation_error_handler())
+    app.add_exception_handler(Exception, _unexpected_error_handler())
 
     if resolved.web_dir.is_dir():
         app.mount("/static", StaticFiles(directory=resolved.web_dir), name="static")

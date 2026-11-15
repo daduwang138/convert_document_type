@@ -100,7 +100,7 @@ OCR 结果带**显式坐标契约**：`OcrGeometry(render_zoom, space)` 声明 b
 
 ## 错误模型与可观测性
 
-所有领域异常携带稳定的 `code` / `category` / `status_code`；HTTP 层自动为 `DomainError` 的全部子类注册同一个处理器，新增异常类型无需再手工改映射表。错误响应除 `detail` 外还返回 `error.code`、`error.category`、`error.request_id`，服务端故障不回显内部路径。任务的 `error_code` 随 `tasks.json` 持久化，前端任务卡片会显示该错误码。
+所有失败路径（领域异常、上传限额与 404 等 `HTTPException`、参数校验 422、未捕获异常、启动期实例冲突）共用同一个错误 envelope：响应体含 `detail` 与 `error.code` / `category` / `message` / `request_id`（校验失败另带 `context.fields`），响应头统一 `X-Request-ID`。`DomainError` 子类由 `create_app` 自动发现注册，新增异常类型无需改映射表；服务端故障与内部上下文只写日志、不回显。前端错误提示附带稳定错误码，任务卡片的 `error_code` 随 `tasks.json` 持久化。
 
 每次请求生成或透传 `X-Request-ID`（请求头传入时复用），写入 contextvars 并出现在响应头与结构化日志中；`main.py` 启动时启用 JSON 日志格式，请求完成记录方法 / 路径 / 状态码 / 耗时。`GET /api/health` 返回任务总数与 `pending` / `running` 计数，可用于存活探测。
 
