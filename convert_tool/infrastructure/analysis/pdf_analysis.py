@@ -11,6 +11,8 @@ from convert_tool.domain.value_objects import (
     TextBlock,
 )
 
+from .formula import to_latex
+
 _MATH_SYMBOLS = frozenset(
     "∑∫√∂∞±≤≥∈∉⊆⊇∀∃→←↔⇒⇔∇∏⊗≠≈≡∝∠⊥ΓΔΘΛΠΣΦΩαβγδεθλμπσφω"
 )
@@ -74,7 +76,7 @@ def _detect_regions(page, page_index: int) -> list[LayoutRegion]:
                     page_index,
                     bbox,
                     confidence=0.6,
-                    note="疑似公式，需人工校对",
+                    note=f"疑似公式，需人工校对；LaTeX 候选: {to_latex(text)}",
                 )
             )
 

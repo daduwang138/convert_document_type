@@ -97,7 +97,7 @@ def build_converter_registry(
     )
     register(
         ("pdf",), "xlsx", PdfToXlsxConverter(), Quality.HIGH,
-        "PDF 线框表格 → Excel（多表分 sheet）",
+        "PDF 表格 → Excel（线框/无框，跨页合并，多表分 sheet）",
         prober=pdf_table,
     )
     register(

@@ -13,27 +13,81 @@ TABLE_CELLS: tuple[tuple[str, ...], ...] = (
 EXPECTED_REGIONS = ("text", "table", "image", "header_footer", "formula")
 
 
-def make_table_pdf(path: Path) -> list[list[str]]:
-    """生成 3×3 线框表格 PDF，返回期望单元格矩阵。"""
-    pymupdf = _pymupdf()
-    document = pymupdf.open()
-    page = document.new_page(width=420, height=300)
-    columns = [50, 160, 270, 380]
-    rows = [60, 100, 140, 180]
+def _draw_grid(page, columns, rows) -> None:
     for x in columns:
         page.draw_line((x, rows[0]), (x, rows[-1]), width=1)
     for y in rows:
         page.draw_line((columns[0], y), (columns[-1], y), width=1)
-    for row_index, row in enumerate(TABLE_CELLS):
+
+
+def _fill_cells(page, columns, rows, cells) -> None:
+    for row_index, row in enumerate(cells):
         for column_index, value in enumerate(row):
             page.insert_text(
                 (columns[column_index] + 5, rows[row_index] + 15),
                 value,
                 fontsize=9,
             )
+
+
+def make_table_pdf(path: Path) -> list[list[str]]:
+    """生成 3×3 线框表格 PDF，返回期望单元格矩阵。"""
+    document = _pymupdf().open()
+    page = document.new_page(width=420, height=300)
+    columns = [50, 160, 270, 380]
+    rows = [60, 100, 140, 180]
+    _draw_grid(page, columns, rows)
+    _fill_cells(page, columns, rows, TABLE_CELLS)
     document.save(path)
     document.close()
     return [list(row) for row in TABLE_CELLS]
+
+
+CROSS_PAGE_FIRST = (
+    ("Name", "Qty", "Price"),
+    ("Apple", "12", "3.5"),
+    ("Pear", "7", "4.2"),
+)
+CROSS_PAGE_SECOND = (
+    ("Name", "Qty", "Price"),
+    ("Grape", "9", "5.1"),
+    ("Melon", "3", "6.8"),
+)
+BORDERLESS_CELLS = TABLE_CELLS
+
+
+def make_cross_page_table_pdf(path: Path) -> list[list[str]]:
+    """两页相同表头的线框表格，期望合并为表头 + 4 个数据行。"""
+    document = _pymupdf().open()
+    for cells in (CROSS_PAGE_FIRST, CROSS_PAGE_SECOND):
+        page = document.new_page(width=420, height=300)
+        columns = [50, 160, 270, 380]
+        rows = [60, 100, 140, 180]
+        _draw_grid(page, columns, rows)
+        _fill_cells(page, columns, rows, cells)
+    document.save(path)
+    document.close()
+    return [
+        list(CROSS_PAGE_FIRST[0]),
+        *[list(row) for row in CROSS_PAGE_FIRST[1:]],
+        *[list(row) for row in CROSS_PAGE_SECOND[1:]],
+    ]
+
+
+def make_borderless_table_pdf(path: Path) -> list[list[str]]:
+    """无框线、按列对齐排布的文本表格，期望由文本对齐策略检出。"""
+    document = _pymupdf().open()
+    page = document.new_page(width=420, height=300)
+    for row_index, row in enumerate(BORDERLESS_CELLS):
+        for column_index, value in enumerate(row):
+            page.insert_text(
+                (60 + column_index * 110, 80 + row_index * 34),
+                value,
+                fontsize=11,
+            )
+    document.save(path)
+    document.close()
+    return [list(row) for row in BORDERLESS_CELLS]
 
 
 def make_mixed_layout_pdf(path: Path) -> tuple[str, ...]:

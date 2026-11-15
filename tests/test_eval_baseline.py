@@ -13,6 +13,8 @@ from convert_tool.infrastructure.converters.table import PdfToXlsxConverter
 
 from tests.fixtures.eval_samples import (
     EXPECTED_REGIONS,
+    make_borderless_table_pdf,
+    make_cross_page_table_pdf,
     make_mixed_layout_pdf,
     make_table_pdf,
 )
@@ -79,6 +81,57 @@ def test_table_cells_match_expected_matrix(tmp_path):
     assert len(workbook.sheetnames) == 1
     assert accuracy >= BASELINE_CELL_ACCURACY - TOLERANCE
     assert precision >= MIN_PRECISION
+    assert len(extracted) == len(expected)
+
+
+def _convert_table(source, target) -> None:
+    PdfToXlsxConverter().convert(
+        ConversionContext(
+            key=ConversionKey(FileFormat("pdf"), FileFormat("xlsx")),
+            source_path=source,
+            target_path=target,
+        )
+    )
+
+
+def test_cross_page_table_merge_baseline(tmp_path):
+    pytest.importorskip("openpyxl")
+    from openpyxl import load_workbook
+
+    source = tmp_path / "cross.pdf"
+    target = tmp_path / "cross.xlsx"
+    expected = make_cross_page_table_pdf(source)
+    _convert_table(source, target)
+
+    workbook = load_workbook(target)
+    extracted = all_sheet_matrix(workbook)
+    accuracy = cell_accuracy(expected, extracted)
+    print(
+        f"EVAL cross_page_accuracy={accuracy:.3f} sheets={len(workbook.sheetnames)} "
+        f"rows={len(extracted)}"
+    )
+
+    assert len(workbook.sheetnames) == 1
+    assert accuracy >= BASELINE_CELL_ACCURACY - TOLERANCE
+    assert value_precision(expected, extracted) >= MIN_PRECISION
+    assert len(extracted) == len(expected)
+
+
+def test_borderless_table_baseline(tmp_path):
+    pytest.importorskip("openpyxl")
+    from openpyxl import load_workbook
+
+    source = tmp_path / "borderless.pdf"
+    target = tmp_path / "borderless.xlsx"
+    expected = make_borderless_table_pdf(source)
+    _convert_table(source, target)
+
+    extracted = all_sheet_matrix(load_workbook(target))
+    accuracy = cell_accuracy(expected, extracted)
+    print(f"EVAL borderless_accuracy={accuracy:.3f} rows={len(extracted)}")
+
+    assert accuracy >= BASELINE_CELL_ACCURACY - TOLERANCE
+    assert value_precision(expected, extracted) >= MIN_PRECISION
     assert len(extracted) == len(expected)
 
 
