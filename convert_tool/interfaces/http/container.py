@@ -33,6 +33,7 @@ from convert_tool.application.use_cases.queries import (
     QueryTasksUseCase,
 )
 from convert_tool.application.use_cases.recovery import RecoverInterruptedTasksUseCase
+from convert_tool.application.use_cases.resume import ResumeTaskUseCase
 from convert_tool.application.use_cases.transformation_sources import (
     ConversionTransformationSource,
     OperationTransformationSource,
@@ -178,8 +179,9 @@ class Container:
             ]
         )
         self.run_operation = RunDocumentOperationUseCase(operations, operations, storage)
-        self.query_tasks = QueryTasksUseCase(tasks)
+        self.query_tasks = QueryTasksUseCase(tasks, storage)
         self.cancel_task = CancelTaskUseCase(tasks, _utc_now)
+        self.resume_task = ResumeTaskUseCase(tasks, storage, _utc_now)
         self.locate_result = LocateResultUseCase(tasks, storage)
         self.build_archive = BuildResultArchiveUseCase(tasks, archive_writer)
         self.upload_policy = UploadPolicy(
@@ -200,6 +202,7 @@ class Container:
             run_operation=self.run_operation,
             query_tasks=self.query_tasks,
             cancel_task=self.cancel_task,
+            resume_task=self.resume_task,
             parse_document=self.parse_document,
             locate_result=self.locate_result,
             build_archive=self.build_archive,

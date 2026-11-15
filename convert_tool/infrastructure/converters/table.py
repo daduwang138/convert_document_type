@@ -1,11 +1,21 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 from convert_tool.domain.exceptions import ConversionError
 
 from .contracts import ConversionContext
 from .pdf import _pymupdf
 
 _DETECTION_ERRORS = (AttributeError, RuntimeError, ValueError, TypeError)
+
+
+@dataclass(frozen=True)
+class TableData:
+    """一张表的值矩阵与合并区（0 基闭区间 r0,c0,r1,c1）。"""
+
+    values: list[list[str]]
+    merges: tuple[tuple[int, int, int, int], ...] = ()
 
 
 def _normalise(rows) -> list[list[str]]:
@@ -15,15 +25,72 @@ def _normalise(rows) -> list[list[str]]:
     return [row for row in normalised if any(cell.strip() for cell in row)]
 
 
-def _detect_tables(page) -> list[list[list[str]]]:
+def _extract_table(table) -> TableData | None:
+    """保留 extract() 的 None 掩码，推断横向/纵向合并区域。
+
+    线框策略把被合并覆盖的格返回 None；文本对齐策略返回空串，因此不会产生
+    误判的合并区。整行全空的行会被剔除，合并坐标随剔除后的行号计算。
+    """
+    raw = table.extract()
+    if not raw:
+        return None
+    width = max((len(row) for row in raw), default=0)
+    if width == 0:
+        return None
+
+    values: list[list[str]] = []
+    mask: list[list[bool]] = []
+    for row in raw:
+        cells = [
+            "" if (column >= len(row) or row[column] is None) else str(row[column])
+            for column in range(width)
+        ]
+        if not any(cell.strip() for cell in cells):
+            continue
+        values.append(cells)
+        mask.append(
+            [column >= len(row) or row[column] is None for column in range(width)]
+        )
+    if not values:
+        return None
+
+    height = len(values)
+    used = [[False] * width for _ in range(height)]
+    merges: list[tuple[int, int, int, int]] = []
+    for r in range(height):
+        for c in range(width):
+            if used[r][c] or mask[r][c]:
+                continue
+            end_c = c
+            while (
+                end_c + 1 < width
+                and mask[r][end_c + 1]
+                and not used[r][end_c + 1]
+            ):
+                end_c += 1
+            end_r = r
+            while end_r + 1 < height and all(
+                mask[end_r + 1][cc] and not used[end_r + 1][cc]
+                for cc in range(c, end_c + 1)
+            ):
+                end_r += 1
+            if end_r > r or end_c > c:
+                merges.append((r, c, end_r, end_c))
+                for rr in range(r, end_r + 1):
+                    for cc in range(c, end_c + 1):
+                        used[rr][cc] = True
+    return TableData(values=values, merges=tuple(merges))
+
+
+def _detect_tables(page) -> list[TableData]:
     """先按线框检测，无结果时回退到文本对齐策略（无线框表格）。"""
     for kwargs in ({}, {"strategy": "text"}):
         try:
             finder = page.find_tables(**kwargs)
-            tables = [_normalise(table.extract()) for table in finder.tables]
+            tables = [_extract_table(table) for table in finder.tables]
         except _DETECTION_ERRORS:
             continue
-        usable = [rows for rows in tables if rows]
+        usable = [table for table in tables if table is not None and table.values]
         if usable:
             return usable
     return []
@@ -33,28 +100,53 @@ def _row_signature(row: list[str]) -> tuple[str, ...]:
     return tuple(cell.strip().lower() for cell in row)
 
 
+def _merge_cross_page_table_data(
+    tables: list[tuple[int, TableData]],
+) -> list[TableData]:
+    """相邻页且重复表头、列数一致的表格合并，合并区随行号偏移。"""
+    merged: list[TableData] = []
+    last_page: int | None = None
+    for page_index, data in tables:
+        if not data.values:
+            continue
+        previous = merged[-1] if merged else None
+        if (
+            previous is not None
+            and last_page is not None
+            and page_index == last_page + 1
+            and len(previous.values[0]) == len(data.values[0])
+            and _row_signature(previous.values[0]) == _row_signature(data.values[0])
+            and len(data.values) > 1
+        ):
+            offset = len(previous.values) - 1
+            shifted = tuple(
+                (r0 + offset, c0, r1 + offset, c1)
+                for r0, c0, r1, c1 in data.merges
+                if r0 > 0
+            )
+            merged[-1] = TableData(
+                values=previous.values + data.values[1:],
+                merges=previous.merges + shifted,
+            )
+        else:
+            merged.append(data)
+        last_page = page_index
+    return merged
+
+
 def _merge_cross_page_tables(
     tables: list[tuple[int, list[list[str]]]],
 ) -> list[list[list[str]]]:
-    """相邻页且重复表头、列数一致的表格合并为一张，去掉续页表头。"""
-    merged: list[list[list[str]]] = []
-    last_page: int | None = None
-    for page_index, rows in tables:
-        if not rows:
-            continue
-        if (
-            merged
-            and last_page is not None
-            and page_index == last_page + 1
-            and len(merged[-1][0]) == len(rows[0])
-            and _row_signature(merged[-1][0]) == _row_signature(rows[0])
-            and len(rows) > 1
-        ):
-            merged[-1].extend(rows[1:])
-        else:
-            merged.append([list(row) for row in rows])
-        last_page = page_index
-    return merged
+    """纯值矩阵便捷接口，供不需要合并区的调用方与契约测试使用。"""
+    return [
+        table.values
+        for table in _merge_cross_page_table_data(
+            [
+                (page_index, TableData(values=rows))
+                for page_index, rows in tables
+            ]
+        )
+    ]
 
 
 class PdfToXlsxConverter:
@@ -62,12 +154,12 @@ class PdfToXlsxConverter:
         from openpyxl import Workbook
 
         document = _pymupdf().open(context.source_path)
-        tables: list[tuple[int, list[list[str]]]] = []
+        tables: list[tuple[int, TableData]] = []
         try:
             for page_index in range(document.page_count):
                 context.abort_if_requested()
-                for rows in _detect_tables(document[page_index]):
-                    tables.append((page_index, rows))
+                for table in _detect_tables(document[page_index]):
+                    tables.append((page_index, table))
         finally:
             document.close()
 
@@ -78,11 +170,21 @@ class PdfToXlsxConverter:
 
         workbook = Workbook()
         workbook.remove(workbook.active)
-        for number, rows in enumerate(_merge_cross_page_tables(tables), start=1):
+        for number, table in enumerate(
+            _merge_cross_page_table_data(tables), start=1
+        ):
             sheet = workbook.create_sheet(title=f"表{number}"[:31])
-            for row in rows:
+            for row in table.values:
                 sheet.append(row)
                 for cell in sheet[sheet.max_row]:
                     if cell.data_type == "f" and isinstance(cell.value, str):
                         cell.data_type = "s"
+            for r0, c0, r1, c1 in table.merges:
+                if r1 < len(table.values) and c1 < len(table.values[0]):
+                    sheet.merge_cells(
+                        start_row=r0 + 1,
+                        start_column=c0 + 1,
+                        end_row=r1 + 1,
+                        end_column=c1 + 1,
+                    )
         workbook.save(context.target_path)

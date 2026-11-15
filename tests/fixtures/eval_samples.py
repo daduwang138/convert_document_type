@@ -90,6 +90,34 @@ def make_borderless_table_pdf(path: Path) -> list[list[str]]:
     return [list(row) for row in BORDERLESS_CELLS]
 
 
+def make_merged_cell_table_pdf(path: Path) -> list[list[str]]:
+    """3×3 线框表，首行前两列横向合并；返回合并后的可见矩阵。"""
+    document = _pymupdf().open()
+    page = document.new_page(width=420, height=300)
+    columns = [50, 160, 270, 380]
+    rows = [60, 100, 140, 180]
+    for x in columns:
+        # 首行跳过中间竖线，形成跨两列的合并单元格
+        y0 = rows[1] if x == columns[1] else rows[0]
+        page.draw_line((x, y0), (x, rows[-1]), width=1)
+    for y in rows:
+        page.draw_line((columns[0], y), (columns[-1], y), width=1)
+    page.insert_text((60, 85), "Merged", fontsize=10)
+    page.insert_text((280, 85), "C", fontsize=10)
+    for row_index, y in enumerate(rows[1:-1], start=1):
+        for column_index, x in enumerate(columns[:-1]):
+            page.insert_text(
+                (x + 5, y + 15), f"r{row_index}c{column_index}", fontsize=8
+            )
+    document.save(path)
+    document.close()
+    return [
+        ["Merged", "", "C"],
+        ["r1c0", "r1c1", "r1c2"],
+        ["r2c0", "r2c1", "r2c2"],
+    ]
+
+
 def make_mixed_layout_pdf(path: Path) -> tuple[str, ...]:
     """生成含页眉、正文、疑似公式、线框表、图片与页脚的混合版面 PDF。"""
     pymupdf = _pymupdf()

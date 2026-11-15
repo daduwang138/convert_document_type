@@ -44,6 +44,7 @@ class TaskSnapshot:
     cancel_requested: bool = False
     artifact_names: tuple[str, ...] = ()
     error_code: Optional[str] = None
+    resumable: bool = False
 
     @classmethod
     def from_task(cls, task: ConversionTask) -> TaskSnapshot:

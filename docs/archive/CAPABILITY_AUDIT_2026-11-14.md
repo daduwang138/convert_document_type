@@ -688,4 +688,16 @@ doctor --smoke → 识别页数: 1 / 识别文本: 'OC R SMOKE 123' / 烟雾测�
 
 验证：新增 `tests/test_p4_formats.py`（10 个用例）、`tests/test_omml.py`（7 个）、`tests/test_http_understanding.py`（8 个），并扩展 `tests/test_frontend_capabilities.py` 与 DOM 沙箱断言。全量 **376 passed**（351 → 376），`compileall` / `node --check` 通过。
 
-**仍未处理**：模型级公式识别、合并单元格 / 嵌套表还原、真实文档样本评测集、断点续传；ASGI 端到端测试与真实 HTTP 端到端测试受当前环境网络/事件循环限制未启用。系统级 Tesseract 与 RapidOCR 仍是可选择备，不再是启用 OCR 的前提。
+**仍未处理**（当时）：模型级公式识别、合并单元格 / 嵌套表还原、真实文档样本评测集、断点续传；ASGI 端到端测试与真实 HTTP 端到端测试受当前环境网络/事件循环限制未启用。
+
+### 10.35 合并单元格还原与断点续传
+
+| 项 | 本轮处理 |
+|---|---|
+| 合并单元格还原 | 实证 PyMuPDF 线框策略：横向合并时 `extract()` 返回 `[['Merged', None, 'C'], ...]`、`cells` 给出跨列 bbox；文本对齐策略返回空串而非 `None`。新增 `TableData(values, merges)` 与 `_extract_table()`：保留 `None` 掩码、剔除全空行后推断横向 / 纵向合并区（0 基闭区间），`_merge_cross_page_table_data()` 在跨页合并时按 `offset=len(previous)-1` 平移合并区并丢弃续页表头的合并；写出时调 `sheet.merge_cells()`。原 `_merge_cross_page_tables()` 保留为纯值便捷接口（内部复用新实现），既有契约测试零改动 |
+| 断点续传 | 新增 `ConversionTask.requeue()` 显式状态迁移（仅 FAILED → PENDING，清错误/结果/产物/取消标记、阶段重置、version+1）与 `ResumeTaskUseCase`（校验原始上传 blob 仍存在，否则明确提示重新提交）；`POST /api/tasks/{id}/resume` 重置后把 `run_batch.execute((id,))` 交给后台任务。`QueryTasksUseCase` 注入 `UploadStore`，按 `status=FAILED && exists(source)` 精确计算 `TaskSnapshot.resumable` / `TaskResponse.resumable`，前端只对可续传任务显示「继续」按钮。重启中断提示文案同步为「可点击继续」 |
+| 装配 | `ApiDependencies` 增加 `resume_task`，新增 `TaskResumeView` typed 窄视图（`resume_task` + `run_batch`），端点数 15→16、视图数 15→16；`validate_endpoints` 启动校验覆盖 |
+
+验证：新增 `tests/test_merged_cells.py`（5 个用例：横向/纵向合并推断、空行剔除、跨页合并区偏移、真实 PDF 写出 `A1:B1` 与矩阵）与 `tests/test_resume.py`（10 个用例：requeue 重置与状态守卫、用例成功/输入过期/未知任务/活动任务、`resumable` 精确判定、路由重置并调度后台执行、OpenAPI、前端接线）；新增第五个合成样本 `make_merged_cell_table_pdf`。同步 2 处端点/视图数量断言。全量 **391 passed**（376 → 391），`compileall` / `node --check` 通过。
+
+**仍未处理**：模型级公式识别、嵌套表还原、真实文档样本评测集；ASGI 端到端测试与真实 HTTP 端到端测试受当前环境网络/事件循环限制未启用。系统级 Tesseract 与 RapidOCR 仍为可选备选，不再是启用 OCR 的前提。

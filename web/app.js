@@ -301,6 +301,14 @@ function renderTasks() {
       cancel.onclick = () => cancelTask(task.id);
       action.appendChild(cancel);
     }
+    if (task.resumable) {
+      const resume = document.createElement('button');
+      resume.className = 'btn btn-ghost btn-small';
+      resume.textContent = '继续';
+      resume.title = '从失败处重新执行该任务';
+      resume.onclick = () => resumeTask(task.id);
+      action.appendChild(resume);
+    }
 
     const progress = document.createElement('div');
     const failedLike = task.status === 'failed' || task.status === 'expired';
@@ -339,6 +347,21 @@ async function cancelTask(id) {
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(errorMessage(payload, '取消失败'));
     state.tasks.set(id, { ...(state.tasks.get(id) || {}), ...payload });
+    renderTasks();
+    state.pollFailures = 0;
+    clearPolling();
+    poll();
+  } catch (error) {
+    toast(error.message, true);
+  }
+}
+
+async function resumeTask(id) {
+  try {
+    const response = await fetch(`/api/tasks/${id}/resume`, { method: 'POST' });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(errorMessage(payload, '续传失败'));
+    state.tasks.set(id, payload);
     renderTasks();
     state.pollFailures = 0;
     clearPolling();

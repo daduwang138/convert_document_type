@@ -181,6 +181,24 @@ class ConversionTask:
         self.cancel_requested = True
         self._touch(now)
 
+    def requeue(self, now: datetime) -> None:
+        """显式状态迁移：把失败任务重置为可重新执行的 PENDING 态。"""
+        if self.status is not TaskStatus.FAILED:
+            raise InvalidTaskStateError(f"任务 {self.id} 不处于失败态，无法续传")
+        self.status = TaskStatus.PENDING
+        self.progress = 0
+        self.result = None
+        self.error = None
+        self.error_code = None
+        self.cancel_requested = False
+        self.current_stage = None
+        self.artifacts = ()
+        self.stages = tuple(
+            replace(stage, status=StageStatus.PENDING, progress=0, message="")
+            for stage in self.stages
+        )
+        self._touch(now)
+
     def interrupt(
         self,
         reason: str,

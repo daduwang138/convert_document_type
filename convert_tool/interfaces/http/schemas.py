@@ -55,6 +55,7 @@ class TaskResponse(BaseModel):
     cancel_requested: bool = False
     artifact_names: list[str] = Field(default_factory=list)
     error_code: str | None = None
+    resumable: bool = False
 
     @classmethod
     def from_snapshot(cls, snapshot: TaskSnapshot) -> TaskResponse:

@@ -23,6 +23,7 @@ from .dependencies import (
     OperationsCatalogDep,
     SyncOcrDep,
     TaskCancelDep,
+    TaskResumeDep,
     TaskResultDep,
     TasksDep,
     TransformationsDep,
@@ -251,6 +252,15 @@ def download_result(task_id: str, container: TaskResultDep):
 @router.post("/tasks/{task_id}/cancel", response_model=TaskResponse)
 def cancel_task(task_id: str, container: TaskCancelDep):
     return TaskResponse.from_snapshot(container.cancel_task.execute(task_id))
+
+
+@router.post("/tasks/{task_id}/resume", response_model=TaskResponse)
+def resume_task(
+    task_id: str, background: BackgroundTasks, container: TaskResumeDep
+):
+    snapshot = container.resume_task.execute(task_id)
+    background.add_task(container.run_batch.execute, (task_id,))
+    return TaskResponse.from_snapshot(snapshot)
 
 
 @router.post("/tasks/archive")

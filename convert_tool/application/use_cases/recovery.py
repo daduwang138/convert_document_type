@@ -10,7 +10,7 @@ from convert_tool.domain.value_objects import TaskStatus
 
 logger = logging.getLogger(__name__)
 
-INTERRUPTION_MESSAGE = "服务重启导致任务中断，请重新提交"
+INTERRUPTION_MESSAGE = "服务重启导致任务中断，原始文件仍有效时可点击「继续」重新执行"
 
 
 class RecoverInterruptedTasksUseCase:

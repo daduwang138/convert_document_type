@@ -22,6 +22,7 @@ from convert_tool.application.use_cases.operations import (
     ListOperationsUseCase,
     RunDocumentOperationUseCase,
 )
+from convert_tool.application.use_cases.resume import ResumeTaskUseCase
 from convert_tool.application.use_cases.queries import (
     BuildResultArchiveUseCase,
     ListCapabilitiesUseCase,
@@ -54,6 +55,7 @@ class ApiDependencies:
     run_operation: RunDocumentOperationUseCase
     query_tasks: QueryTasksUseCase
     cancel_task: CancelTaskUseCase
+    resume_task: ResumeTaskUseCase
     parse_document: ParseDocumentUseCase
     locate_result: LocateResultUseCase
     build_archive: BuildResultArchiveUseCase
@@ -144,6 +146,12 @@ class TaskCancelView:
 
 
 @dataclass(frozen=True)
+class TaskResumeView:
+    resume_task: ResumeTaskUseCase
+    run_batch: RunBatchUseCase
+
+
+@dataclass(frozen=True)
 class ArchiveView:
     build_archive: BuildResultArchiveUseCase
 
@@ -185,6 +193,7 @@ OperationRunDep = endpoint(OperationRunView)
 TasksDep = endpoint(TasksView)
 TaskResultDep = endpoint(TaskResultView)
 TaskCancelDep = endpoint(TaskCancelView)
+TaskResumeDep = endpoint(TaskResumeView)
 ArchiveDep = endpoint(ArchiveView)
 UnderstandDep = endpoint(UnderstandView)
 
@@ -202,6 +211,7 @@ ENDPOINT_VIEWS: tuple[type, ...] = (
     TasksView,
     TaskResultView,
     TaskCancelView,
+    TaskResumeView,
     ArchiveView,
     UnderstandView,
 )

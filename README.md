@@ -85,7 +85,7 @@ OCR 运行时按 `RapidOCR → Tesseract → 明确降级` 顺序探测：Tesser
 
 ## 表格结构还原与 OCR 质量
 
-`pdf→xlsx` 已作为独立转换器接入能力矩阵：先用 PyMuPDF `find_tables()` 的线框策略检测，无结果时回退到文本对齐策略（**无线框表格**）；相邻页且重复表头、列数一致的表格会**跨页合并**为一张 sheet 并去掉续页表头；全空行会被剔除。每张表写入一个 Excel sheet，单元格写入时做公式注入防护。未检测到表格时返回明确错误（扫描件需先 OCR）。合并单元格与嵌套表仍未处理。
+`pdf→xlsx` 已作为独立转换器接入能力矩阵：先用 PyMuPDF `find_tables()` 的线框策略检测，无结果时回退到文本对齐策略（**无线框表格**）；相邻页且重复表头、列数一致的表格会**跨页合并**为一张 sheet 并去掉续页表头；全空行会被剔除。每张表写入一个 Excel sheet，单元格写入时做公式注入防护。线框策略的 `extract()` 会用 `None` 标记被合并覆盖的格子，据此推断横向 / 纵向**合并单元格**并写出 Excel `merge_cells`，跨页合并时合并区随行号偏移；文本对齐策略返回空串，不会产生误判的合并区。未检测到表格时返回明确错误（扫描件需先 OCR）。嵌套表仍未处理。
 
 OCR 流水线支持 `CONVERT_OCR_MIN_CONFIDENCE` 与 `CONVERT_OCR_LANGUAGES`。阈值**只用于标记、不丢弃文本**：识别阶段结束后统计低置信度行，把「N 行低于置信度阈值，建议人工校对」写入阶段 `message`，可通过 `/api/tasks` 的 `stages` 查看；配置语言后 Tesseract 不再自动探测语言包。
 
@@ -94,6 +94,8 @@ OCR 流水线支持 `CONVERT_OCR_MIN_CONFIDENCE` 与 `CONVERT_OCR_LANGUAGES`。�
 任务支持阶段计划、阶段进度、多产物与取消令牌：`/api/tasks` 返回 `stages`、`current_stage`、`artifact_names`、`cancel_requested`，供 OCR / 版面分析 / AI 解析等多阶段流水线使用；现有单阶段转换仍保持原有 4 态与进度语义，阶段状态随 `tasks.json` 持久化。
 
 `POST /api/tasks/{id}/cancel` 是**协作式取消**：只标记 `cancel_requested`，不抢占正在执行的转换。批次转换与 OCR 流水线在每次状态提交前重取任务并检查该标记；`CancellationProbe` 还把取消标记下推到 `ConversionContext`，PDF 转文本、PDF 转图片与表格提取的**页级循环**每页检查一次。命中后收敛为失败态（`error_code=task_cancelled`）、把所有未完成阶段标为失败并回收结果句柄；对终态任务请求取消是幂等空操作。LibreOffice 等外部子进程调用无法中途打断，只能在任务边界生效。前端任务卡片对进行中任务显示「取消」按钮。进度轮询采用 800ms 正常间隔、失败时指数退避（上限 8 秒）、连续 8 次失败后调用 `stopPolling()` 停止并恢复「一键转换」按钮；每次只查询未终态任务 id，用轮询代次丢弃中止后的过期响应，并用 `AbortController` 在页面隐藏或离开时中止请求、重新可见时恢复。
+
+`POST /api/tasks/{id}/resume` 提供**断点续传**：服务重启中断、取消或执行失败的任务，只要原始上传 blob 仍在（TTL 内），就会经 `ConversionTask.requeue()` 重置为 `PENDING`（清错误、结果、产物与阶段状态并递增 `version`），再由后台任务交回 `RunBatchUseCase` 重新执行；输入已过期则返回明确提示要求重新提交。`GET /api/tasks` 的 `resumable` 字段按 `status=FAILED` 且输入 blob 存在精确计算，前端只对可续传任务显示「继续」按钮，不会给出点了必然失败的入口。旧结果 blob 由 TTL 清理。
 
 `GET /api/transformations` 是**唯一能力数据源**，把格式转换、文档操作与 OCR 合并为一张能力表（`kind` 区分 `conversion` / `operation` / `ocr`）。前端只请求这一个接口，`splitCapabilityView()` 从中派生目标格式下拉、操作区与 OCR 状态，能力矩阵按类别分组显示全部三类；加载失败时四个区域同步降级。旧接口 `/api/capabilities`、`/api/operations`、`/api/ocr/status` 仍保留供外部调用，但前端不再依赖它们。应用层通过 `ArchiveWriter` 以及 `UploadStore` / `ResultStore` / `BlobCleaner` 窄端口使用存储能力，不再直接操作文件系统。
 
@@ -133,13 +135,14 @@ HTTP 后端契约：`POST {"filename": str, "content_base64": str}`（可选 `Au
 
 ## 评测基线与合成样本
 
-`tests/fixtures/eval_samples.py` 提供四个可复现的合成 PDF：3×3 线框表格、两页重复表头的跨页表格、无线框对齐文本表格，以及含页眉 / 正文 / 疑似公式 / 线框表 / 图片 / 页脚的混合版面。`tests/test_eval_baseline.py` 把它们作为量化回归：
+`tests/fixtures/eval_samples.py` 提供五个可复现的合成 PDF：3×3 线框表格、两页重复表头的跨页表格、无线框对齐文本表格、首行跨列合并单元格表格，以及含页眉 / 正文 / 疑似公式 / 线框表 / 图片 / 页脚的混合版面。`tests/test_eval_baseline.py` 把它们作为量化回归：
 
 | 指标 | 当前基线 | 回归阈值 |
 |---|---|---|
 | `pdf→xlsx` 有序单元格准确率（行列位置一致，遍历全部 sheet） | 1.000（9/9，1 个 sheet） | ≥ 0.95 |
 | 跨页表格合并准确率 | 1.000（表头 + 4 数据行，1 个 sheet） | ≥ 0.95 |
 | 无线框表格准确率 | 1.000（9/9，无空行） | ≥ 0.95 |
+| 合并单元格还原 | 1.000（`A1:B1` 合并区 + 9 格矩阵） | 精确断言 |
 | 单元格值 precision（三类样本） | 1.000 | ≥ 0.95 |
 | 版面区域类别召回率 | 1.000（5/5 类） | ≥ 0.95 |
 | 版面区域总数 / 单类数量 | ≤ 20 / ≤ 10 | 上界 |
@@ -184,6 +187,7 @@ python -m convert_tool.doctor --smoke
 | POST | `/api/conversions` | 多文件上传 + `target_format`，返回 `task_ids`，后台执行 |
 | GET | `/api/tasks?ids=a,b` | 批量查询进度 |
 | POST | `/api/tasks/{id}/cancel` | 协作式取消进行中的任务 |
+| POST | `/api/tasks/{id}/resume` | 断点续传：失败任务重新入队执行 |
 | GET | `/api/tasks/{id}/result` | 下载单个结果 |
 | POST | `/api/tasks/archive` | 打包下载已完成结果，单次最多 50 个、总计 200 MB |
 | GET | `/api/operations` | 可用文档操作及文件数要求 |
@@ -208,7 +212,7 @@ python -m pytest
 
 ## 已知边界
 
-PDF → Word 属于「尽力还原」，扫描件与复杂表格公式无法保证排版一致；扫描件转纯文本会明确提示缺少文本层并建议 OCR 或图片导出。真实 OCR 已可通过 Windows 内置引擎（`requirements-ocr-windows.txt`）在 Python 3.15 上开箱使用；结构化解析已提供可插拔端口、本地启发式实现与外部 AI 的 HTTP 后端，前端支持校对备注导出。疑似公式行可写成 Word 可编辑的 OMML 公式对象，但**模型级公式识别**仍属后续。任务取消与逐页阶段进度已提供；断点续传、合并单元格 / 嵌套表还原与真实文档样本评测集尚未实现。
+PDF → Word 属于「尽力还原」，扫描件与复杂表格公式无法保证排版一致；扫描件转纯文本会明确提示缺少文本层并建议 OCR 或图片导出。真实 OCR 已可通过 Windows 内置引擎（`requirements-ocr-windows.txt`）在 Python 3.15 上开箱使用；结构化解析已提供可插拔端口、本地启发式实现与外部 AI 的 HTTP 后端，前端支持校对备注导出。疑似公式行可写成 Word 可编辑的 OMML 公式对象，但**模型级公式识别**仍属后续。任务取消、逐页阶段进度、断点续传与合并单元格还原已提供；嵌套表还原与真实文档样本评测集尚未实现。
 
 ## 归档文档
 

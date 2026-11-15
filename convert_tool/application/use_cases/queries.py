@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import BinaryIO, Sequence
 
+from convert_tool.domain.entities import ConversionTask
 from convert_tool.domain.exceptions import (
     DomainError,
     InvalidOperationInputError,
@@ -33,8 +35,18 @@ class ListCapabilitiesUseCase:
 
 
 class QueryTasksUseCase:
-    def __init__(self, tasks: TaskRepository) -> None:
+    def __init__(
+        self, tasks: TaskRepository, storage: UploadStore | None = None
+    ) -> None:
         self._tasks = tasks
+        self._storage = storage
+
+    def _resumable(self, task: ConversionTask) -> bool:
+        return (
+            self._storage is not None
+            and task.status is TaskStatus.FAILED
+            and self._storage.exists(task.source)
+        )
 
     def execute(self, task_ids: Sequence[str] | None = None) -> tuple[TaskSnapshot, ...]:
         selected = None if task_ids is None else set(task_ids)
@@ -43,7 +55,10 @@ class QueryTasksUseCase:
             if selected is None or task.id in selected
         )
         return tuple(
-            TaskSnapshot.from_task(task)
+            replace(
+                TaskSnapshot.from_task(task),
+                resumable=self._resumable(task),
+            )
             for task in sorted(found, key=lambda item: item.created_at, reverse=True)
         )
 
