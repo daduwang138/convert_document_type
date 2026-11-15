@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from importlib.util import find_spec
-
 from convert_tool.domain.value_objects import ConversionKey, FileFormat, Quality
 
 from ..external.libreoffice import LibreOfficeRunner
@@ -9,6 +7,7 @@ from .contracts import Converter
 from .image import ImageToPdfConverter
 from .office import LibreOfficeConverter
 from .pdf import PdfToDocxConverter, PdfToImageConverter, PdfToTextConverter
+from .probers import DependencyProber, LibreOfficeProber, Prober
 from .registry import ConversionRegistration, ConverterRegistry
 from .spreadsheet import (
     CsvToXlsxConverter,
@@ -17,13 +16,6 @@ from .spreadsheet import (
 )
 from .table import PdfToXlsxConverter
 from .text import DocxToTextConverter, TextToDocxConverter
-
-
-def _available(module: str) -> bool:
-    try:
-        return find_spec(module) is not None
-    except (ImportError, ValueError, AttributeError):
-        return False
 
 
 def _missing(package: str, install: str) -> str:
@@ -37,13 +29,25 @@ def build_converter_registry(
     max_pdf_pages: int = 200,
 ) -> ConverterRegistry:
     libreoffice = LibreOfficeRunner(libreoffice_path)
-    pil_ready = _available("PIL")
-    pymupdf_ready = _available("pymupdf") or _available("fitz")
-    docx_ready = _available("docx")
-    openpyxl_ready = _available("openpyxl")
-    pdf2docx_ready = _available("pdf2docx")
+    pil = DependencyProber((("PIL",),), _missing("Pillow", "Pillow"))
+    pymupdf = DependencyProber(
+        (("pymupdf",), ("fitz",)), _missing("PyMuPDF", "PyMuPDF")
+    )
+    pdf_image = DependencyProber(
+        (("pymupdf", "PIL"), ("fitz", "PIL")),
+        _missing("PyMuPDF / Pillow", "PyMuPDF Pillow"),
+    )
+    pdf_table = DependencyProber(
+        (("pymupdf", "openpyxl"), ("fitz", "openpyxl")),
+        _missing("PyMuPDF / openpyxl", "PyMuPDF openpyxl"),
+    )
+    docx = DependencyProber((("docx",),), _missing("python-docx", "python-docx"))
+    openpyxl = DependencyProber((("openpyxl",),), _missing("openpyxl", "openpyxl"))
+    pdf2docx = DependencyProber((("pdf2docx",),), _missing("pdf2docx", "pdf2docx"))
+    soffice = LibreOfficeProber(libreoffice_path)
 
     registrations: list[ConversionRegistration] = []
+    probers: dict[ConversionKey, Prober] = {}
 
     def register(
         sources: tuple[str, ...],
@@ -53,11 +57,16 @@ def build_converter_registry(
         label: str,
         available: bool = True,
         reason: str = "",
+        *,
+        prober: Prober | None = None,
     ) -> None:
+        if prober is not None:
+            available, reason = prober()
         for source in sources:
+            key = ConversionKey(FileFormat(source), FileFormat(target))
             registrations.append(
                 ConversionRegistration(
-                    key=ConversionKey(FileFormat(source), FileFormat(target)),
+                    key=key,
                     converter=converter,
                     quality=quality,
                     label=label,
@@ -65,68 +74,61 @@ def build_converter_registry(
                     reason=reason,
                 )
             )
+            if prober is not None:
+                probers[key] = prober
 
     register(
         ("jpg", "png", "webp", "bmp", "tiff", "gif"), "pdf",
         ImageToPdfConverter(), Quality.HIGH, "图片 → PDF",
-        pil_ready, _missing("Pillow", "Pillow"),
+        prober=pil,
     )
-    pdf_image_ready = pymupdf_ready and pil_ready
-    pdf_image_reason = "" if pdf_image_ready else _missing("PyMuPDF / Pillow", "PyMuPDF Pillow")
     image_converter = PdfToImageConverter(zoom=render_zoom, max_pages=max_pdf_pages)
     register(
         ("pdf",), "png", image_converter, Quality.HIGH, "PDF 首页 → PNG",
-        pdf_image_ready, pdf_image_reason,
+        prober=pdf_image,
     )
     register(
         ("pdf",), "tiff", image_converter, Quality.HIGH, "PDF 全部页 → 多页 TIFF",
-        pdf_image_ready, pdf_image_reason,
+        prober=pdf_image,
     )
     register(
         ("pdf",), "txt", PdfToTextConverter(), Quality.HIGH, "PDF → 纯文本",
-        pymupdf_ready, _missing("PyMuPDF", "PyMuPDF"),
+        prober=pymupdf,
     )
-    pdf_table_ready = pymupdf_ready and openpyxl_ready
     register(
         ("pdf",), "xlsx", PdfToXlsxConverter(), Quality.HIGH,
         "PDF 线框表格 → Excel（多表分 sheet）",
-        pdf_table_ready, _missing("PyMuPDF / openpyxl", "PyMuPDF openpyxl"),
+        prober=pdf_table,
     )
     register(
         ("pdf",), "docx", PdfToDocxConverter(), Quality.BEST_EFFORT,
         "PDF → Word（尽力还原排版，复杂表格/公式可能失真）",
-        pdf2docx_ready, _missing("pdf2docx", "pdf2docx"),
-    )
-    libreoffice_reason = (
-        "配置的 LIBREOFFICE_PATH 无效（文件不存在），请检查路径"
-        if libreoffice.configured_invalid
-        else "未检测到 LibreOffice，请安装后启动，或通过环境变量 LIBREOFFICE_PATH 指定 soffice 路径"
+        prober=pdf2docx,
     )
     register(
         ("doc", "docx", "odt", "rtf", "xls", "xlsx", "ppt", "pptx", "txt", "html"), "pdf",
         LibreOfficeConverter(libreoffice), Quality.HIGH, "Office / 文本 → PDF（LibreOffice）",
-        libreoffice.available,
-        libreoffice_reason,
+        prober=soffice,
     )
     register(
         ("docx",), "txt", DocxToTextConverter(), Quality.HIGH, "Word → 纯文本",
-        docx_ready, _missing("python-docx", "python-docx"),
+        prober=docx,
     )
     register(
         ("txt", "md"), "docx", TextToDocxConverter(), Quality.HIGH, "文本 / Markdown → Word",
-        docx_ready, _missing("python-docx", "python-docx"),
+        prober=docx,
     )
     register(
         ("xlsx",), "csv", SpreadsheetToCsvConverter(), Quality.HIGH, "Excel → CSV",
-        openpyxl_ready, _missing("openpyxl", "openpyxl"),
+        prober=openpyxl,
     )
     register(
         ("xlsx",), "json", SpreadsheetToJsonConverter(), Quality.HIGH, "Excel → JSON",
-        openpyxl_ready, _missing("openpyxl", "openpyxl"),
+        prober=openpyxl,
     )
     register(
         ("csv",), "xlsx", CsvToXlsxConverter(), Quality.HIGH, "CSV → Excel",
-        openpyxl_ready, _missing("openpyxl", "openpyxl"),
+        prober=openpyxl,
     )
 
-    return ConverterRegistry(registrations)
+    return ConverterRegistry(registrations, probers)

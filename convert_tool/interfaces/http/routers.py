@@ -7,7 +7,7 @@ from fastapi.responses import FileResponse, StreamingResponse
 from starlette.background import BackgroundTask
 
 from convert_tool.application.dto import SourceContent
-from convert_tool.config.settings import Settings
+from convert_tool.application.upload import UploadPolicy
 from convert_tool.domain.exceptions import UnsupportedOperationError
 from convert_tool.domain.value_objects import FileFormat, OperationType
 
@@ -49,12 +49,14 @@ def _attachment(filename: str) -> str:
     return f"attachment; filename*=UTF-8''{quote(filename)}"
 
 
-def _collect_sources(files: list[UploadFile], settings: Settings) -> list[SourceContent]:
+def _collect_sources(
+    files: list[UploadFile], policy: UploadPolicy
+) -> list[SourceContent]:
     if not files:
         raise HTTPException(status_code=400, detail="请至少上传一个文件")
 
-    limit = settings.max_upload_mb * 1024 * 1024
-    batch_limit = settings.max_batch_mb * 1024 * 1024
+    limit = policy.single_limit_bytes
+    batch_limit = policy.batch_limit_bytes
     sources: list[SourceContent] = []
     total = 0
     for upload in files:
@@ -62,13 +64,13 @@ def _collect_sources(files: list[UploadFile], settings: Settings) -> list[Source
         if size > limit:
             raise HTTPException(
                 status_code=413,
-                detail=f"文件 {upload.filename} 超过 {settings.max_upload_mb} MB 限制",
+                detail=f"文件 {upload.filename} 超过 {policy.max_upload_mb} MB 限制",
             )
         total += size
         if total > batch_limit:
             raise HTTPException(
                 status_code=413,
-                detail=f"本次上传总量超过 {settings.max_batch_mb} MB 限制",
+                detail=f"本次上传总量超过 {policy.max_batch_mb} MB 限制",
             )
         sources.append(
             SourceContent(name=upload.filename or "unnamed", stream=upload.file, size=size)
@@ -120,7 +122,7 @@ def analyze_document(
     container: ContainerDep,
     files: list[UploadFile] = File(...),
 ):
-    sources = _collect_sources(files, container.settings)
+    sources = _collect_sources(files, container.upload_policy)
     snapshot = container.executor.run(
         lambda: container.analyze_document.execute(sources)
     )
@@ -133,7 +135,7 @@ def run_ocr(
     files: list[UploadFile] = File(...),
     target_format: str = Form("pdf"),
 ):
-    sources = _collect_sources(files, container.settings)
+    sources = _collect_sources(files, container.upload_policy)
     target = FileFormat(target_format)
     ref, filename = container.executor.run(
         lambda: container.run_ocr.execute(sources, target)
@@ -153,7 +155,7 @@ def create_ocr_pipeline(
     files: list[UploadFile] = File(...),
     target_format: str = Form("pdf"),
 ):
-    sources = _collect_sources(files, container.settings)
+    sources = _collect_sources(files, container.upload_policy)
     target = FileFormat(target_format)
     task_id = container.ocr_pipeline.create(sources, target)
     background_tasks.add_task(
@@ -169,7 +171,7 @@ def create_conversions(
     files: list[UploadFile] = File(...),
     target_format: str = Form(...),
 ):
-    sources = _collect_sources(files, container.settings)
+    sources = _collect_sources(files, container.upload_policy)
     target = FileFormat(target_format)
     task_ids = container.create_batch.execute(sources, target)
     background_tasks.add_task(
@@ -189,7 +191,7 @@ def run_operation(
     except ValueError as error:
         raise UnsupportedOperationError(f"未知的文档操作: {operation}") from error
 
-    sources = _collect_sources(files, container.settings)
+    sources = _collect_sources(files, container.upload_policy)
     ref, filename = container.executor.run(
         lambda: container.run_operation.execute(operation_type, sources)
     )

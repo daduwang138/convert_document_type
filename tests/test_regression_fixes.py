@@ -106,10 +106,12 @@ def test_text_with_control_char_is_sanitized(tmp_path):
 
 
 def test_pdf_image_capability_requires_pillow(monkeypatch):
-    original = factory._available
+    import convert_tool.infrastructure.converters.probers as probers
+
+    original = probers._has
     monkeypatch.setattr(
-        factory,
-        "_available",
+        probers,
+        "_has",
         lambda name: False if name == "PIL" else original(name),
     )
     registry = factory.build_converter_registry(libreoffice_path=None)
@@ -118,6 +120,11 @@ def test_pdf_image_capability_requires_pillow(monkeypatch):
         assert found is not None
         assert found.available is False
         assert "Pillow" in found.reason
+
+    monkeypatch.setattr(probers, "_has", original)
+    registry.refresh()
+    restored = registry.find(ConversionKey(FileFormat("pdf"), FileFormat("png")))
+    assert restored.available is True
 
 
 def test_multiframe_image_keeps_all_pages(tmp_path):

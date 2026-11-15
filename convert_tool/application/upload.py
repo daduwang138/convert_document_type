@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Sequence
 
 from convert_tool.domain.exceptions import StorageError
@@ -7,6 +8,20 @@ from convert_tool.domain.ports import UploadStore
 from convert_tool.domain.value_objects import Document
 
 from .dto import SourceContent
+
+
+@dataclass(frozen=True)
+class UploadPolicy:
+    max_upload_mb: int = 100
+    max_batch_mb: int = 500
+
+    @property
+    def single_limit_bytes(self) -> int:
+        return self.max_upload_mb * 1024 * 1024
+
+    @property
+    def batch_limit_bytes(self) -> int:
+        return self.max_batch_mb * 1024 * 1024
 
 
 def store_uploads(

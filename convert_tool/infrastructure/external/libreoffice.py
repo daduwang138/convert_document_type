@@ -19,6 +19,7 @@ class LibreOfficeRunner:
     def __init__(self, configured_path: str | None = None) -> None:
         self.executable: str | None = None
         self.configured_invalid = False
+        self._configured_path = configured_path
         if configured_path:
             if Path(configured_path).is_file():
                 self.executable = configured_path
@@ -48,6 +49,8 @@ class LibreOfficeRunner:
         return None
 
     def convert_to(self, source: Path, target_path: Path, target: FileFormat) -> None:
+        if self.executable is None and self._configured_path is None:
+            self.executable = self._discover()
         if not self.executable:
             raise ConversionError("未检测到 LibreOffice，无法执行 Office 文档转换")
 

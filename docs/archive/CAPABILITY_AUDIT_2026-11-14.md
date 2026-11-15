@@ -462,4 +462,15 @@ P1 剩余：接入真实 OCR 运行时（切换 Python 版本或安装 Tesseract
 
 验证：新增 `tests/test_ocr_shared_kernel.py`（7 个用例）——两条路径共享策略/内核的静态契约、四项校验、阶段序列、空页数拒绝、低置信度文案、同步路径空页数拒绝与清理、同步路径三阶段调用；既有 226 个测试无回归。
 
-**仍未处理**：Container 窄 provider 注入（11 个端点整体注入、5 处直读 `container.settings`）、能力可用性运行时探测（启动期 `find_spec` 快照）、取消语义（`cancel_requested` 无消费者）与前端固定间隔轮询；以及环境侧真实 OCR 运行时、P2 模型部分、P3/P4。
+**仍未处理**（当时）：Container 窄 provider 注入（11 个端点整体注入、5 处直读 `container.settings`）、能力可用性运行时探测（启动期 `find_spec` 快照）、取消语义（`cancel_requested` 无消费者）与前端固定间隔轮询；以及环境侧真实 OCR 运行时、P2 模型部分、P3/P4。
+
+### 10.20 运行时能力探测与接口层窄门面
+
+| 评审问题 | 本轮处理 |
+|---|---|
+| 能力可用性是启动期 `find_spec` 静态快照 | 新增 `DependencyProber`（模块组内 AND、备选组间 OR、5 秒 TTL 缓存）与 `LibreOfficeProber`；`ConverterRegistry` 接受 `probers`，在 `find` / `capabilities` / `resolve` 时按请求刷新，并提供 `refresh()` 显式清缓存；`LibreOfficeRunner.convert_to` 执行前允许重新发现运行期安装的程序。`build_converter_registry` 为全部 27 条转换能力注入探测器，不再固化启动期 `available` |
+| Container 服务定位器、路由直读 `container.settings` | 新增 `ApiDependencies` frozen 门面（只含接口层需要的用例、`TaskExecutor`、`UploadPolicy` 与三个句柄解析回调），`ContainerDep` 改为注入该门面；`UploadPolicy` 把单文件 / 批次限额计算下沉到应用层，5 处 `container.settings` 改为显式策略；另提供 `UploadPolicyDep` 按用途注入 |
+
+验证：新增 `tests/test_runtime_capabilities.py`（7 个用例）——prober 缓存与刷新、注册中心运行时可用性与 `resolve`、工厂为每条能力注册 prober、**端点在依赖缺失 / 恢复后无需重启即改变能力状态**、上传策略字节上限、路由不再读 `container.settings`、窄门面不暴露内部状态；并把既有 `test_pdf_image_capability_requires_pillow` 改为验证「恢复依赖后 refresh 即可用」。
+
+**仍未处理**：文档操作与 OCR 能力仍是构造期状态快照；11 个端点仍以单一 `ContainerDep` 参数取得全部依赖（类型已收窄为 `ApiDependencies`，但尚未按端点拆分注入）；取消语义（`cancel_requested` 无消费者）与前端固定间隔轮询；以及环境侧真实 OCR 运行时、P2 模型部分、P3 AI 解析、P4 格式扩展。

@@ -100,6 +100,8 @@ OCR 流水线支持 `CONVERT_OCR_MIN_CONFIDENCE` 与 `CONVERT_OCR_LANGUAGES`。�
 
 OCR 结果带**显式坐标契约**：`OcrGeometry(render_zoom, space)` 声明 bbox 是图像像素还是 PDF 点坐标，写入器按声明转换；渲染倍率由 `CONVERT_OCR_RENDER_ZOOM` 统一注入引擎，不再散落在适配器常量里。统一能力表改为可插拔来源：`TransformationSource` 端口 + 转换/操作/OCR 三个来源适配器，聚合用例只收集排序、不含任何能力定义；新增能力类型只需在组合根注册一个新来源。
 
+格式转换能力的可用性改为**运行时探测**：`DependencyProber` / `LibreOfficeProber` 带 5 秒缓存，`ConverterRegistry.find` / `capabilities` / `resolve` 每次按当前依赖状态刷新，运行期装好依赖或修正 `LIBREOFFICE_PATH` 后无需重启即可生效（文档操作与 OCR 状态仍为构造期快照）。接口层通过 `ApiDependencies` 窄门面注入依赖，上传限额由 `UploadPolicy` 提供，路由不再读取组合根的 `settings`。
+
 ## 错误模型与可观测性
 
 所有失败路径（领域异常、上传限额与 404 等 `HTTPException`、参数校验 422、未捕获异常、启动期实例冲突）共用同一个错误 envelope：响应体含 `detail` 与 `error.code` / `category` / `message` / `request_id`（校验失败另带 `context.fields`），响应头统一 `X-Request-ID`。`DomainError` 子类由 `create_app` 自动发现注册，新增异常类型无需改映射表；服务端故障与内部上下文只写日志、不回显。前端错误提示附带稳定错误码，任务卡片的 `error_code` 随 `tasks.json` 持久化。

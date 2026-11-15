@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
 
+from convert_tool.application.upload import UploadPolicy
 from convert_tool.application.use_cases.expiration import PurgeExpiredResultsUseCase
 from convert_tool.application.use_cases.conversion import (
     CreateConversionBatchUseCase,
@@ -53,6 +54,8 @@ from convert_tool.infrastructure.persistence.json_task_repository import (
 )
 from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
 from convert_tool.infrastructure.validation import MagicNumberValidator
+
+from .dependencies import ApiDependencies
 
 logger = logging.getLogger(__name__)
 
@@ -142,6 +145,29 @@ class Container:
         self.query_tasks = QueryTasksUseCase(tasks)
         self.locate_result = LocateResultUseCase(tasks, storage)
         self.build_archive = BuildResultArchiveUseCase(tasks, archive_writer)
+        self.upload_policy = UploadPolicy(
+            settings.max_upload_mb, settings.max_batch_mb
+        )
+        self.api = ApiDependencies(
+            upload_policy=self.upload_policy,
+            executor=self.executor,
+            create_batch=self.create_batch,
+            run_batch=self.run_batch,
+            list_capabilities=self.list_capabilities,
+            list_operations=self.list_operations,
+            list_transformations=self.list_transformations,
+            ocr_status=self.ocr_status,
+            analyze_document=self.analyze_document,
+            run_ocr=self.run_ocr,
+            ocr_pipeline=self.ocr_pipeline,
+            run_operation=self.run_operation,
+            query_tasks=self.query_tasks,
+            locate_result=self.locate_result,
+            build_archive=self.build_archive,
+            path_for=self.path_for,
+            path_for_document=self.path_for_document,
+            release_result=self.release_result,
+        )
 
     def _protected_blob_ids(self) -> set[str]:
         protected: set[str] = set()
