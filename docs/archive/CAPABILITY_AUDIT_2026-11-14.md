@@ -575,4 +575,20 @@ P1 剩余：接入真实 OCR 运行时（切换 Python 版本或安装 Tesseract
 
 验证：新增 `tests/test_terminal_and_limits.py`（12 个用例）——EXPIRED 终态与终态集合、终态写入守卫、`updated_at` 不续期与 version 递增、下载提示、打包排除、请求/用例双层任务数限制、总字节限制、日志级别更新、500 双出口同一 envelope、前端 expired/purged 接线、评测包内导入；既有 301 个测试无回归。全量 **313 passed**。
 
-**仍未处理**：ASGI 端到端测试受 Windows + Python 3.15 的 Proactor 事件循环限制（已实证 `asyncio.run` 与 `TestClient` 均挂起）未能启用，用同步中间件契约覆盖；LibreOffice 等外部子进程与 OCR 引擎的一次 `recognize()` 无法从外部打断，取消只在任务/阶段边界生效；同步端点无任务实体因而无取消语义。以及能力与模型建设：环境侧真实 OCR 运行时、P2 公式 LaTeX 识别与 OMML 写回、无线框/跨页表格、真实样本评测集、P3 AI 文档解析、P4 格式扩展与断点续传/预览校对。以上均为环境限制、接口契约取舍或能力建设，非框架/正确性问题。
+**仍未处理**（当时）：ASGI 端到端测试受 Windows + Python 3.15 的 Proactor 事件循环限制未能启用；LibreOffice 等外部子进程与 OCR 引擎的一次 `recognize()` 无法从外部打断；同步端点无取消语义。以及能力与模型建设：环境侧真实 OCR 运行时、P2 公式 LaTeX 识别与 OMML 写回、无线框/跨页表格、真实样本评测集、P3 AI 文档解析、P4 格式扩展与断点续传/预览校对。
+
+### 10.29 OCR 环境诊断与同名包反误导
+
+用户执行 `pip install Tesseract` 后报告「安装完毕」。实证发现该命令安装的是 PyPI 包 `tesseract 0.1.3`（Summary: *Tesselation based Recovery of Amorphous halo Concentrations*，Vanderbilt 大学天文物理工具），**不是 OCR 引擎**：`shutil.which('tesseract') = None`、`C:\Program Files\Tesseract-OCR\tesseract.exe` 不存在、`build_ocr_engine().status` 仍为 `engine=none / available=False`。只读确认系统 `winget` 可用，正确包 ID 为 `UB-Mannheim.TesseractOCR` 5.4.0.20240606。
+
+| 项 | 本轮处理 |
+|---|---|
+| 显式路径 | `Settings` 增加 `CONVERT_TESSERACT_PATH`；`build_ocr_engine` / `build_runtime_ocr_engine` 接受 `tesseract_path`，`_resolve_tesseract()` 校验文件存在，组合根注入。配置无效时 reason 明确回显路径，不再静默回退 |
+| 反误导诊断 | `_has_pypi_tesseract()` 检测同名 PyPI 包，OCR 不可用原因里直接说明「它不是 OCR 引擎；`pip install Tesseract` 无效，可用 `pip uninstall tesseract` 移除」；基础提示补上 `winget` 命令、`CONVERT_TESSERACT_PATH` 与 `chi_sim` 语言包要求 |
+| 自检命令 | 新增 `python -m convert_tool.doctor`：打印 Python 版本、PATH / 显式路径、同名包误装、引擎状态、可用语言（`chi_sim` / `eng`）、LibreOffice 状态与分步安装指引。当前环境实测输出准确复现了误装诊断 |
+
+验证：新增 `tests/test_ocr_environment.py`（7 个用例）——环境变量读取、显式路径被工厂/运行时引擎采用、无效路径提示、同名包反误导文案、安装指引、doctor 子进程输出。全量 **320 passed**。README 新增「OCR 运行时安装与自检」章节与环境变量说明。
+
+**明确边界**：系统级软件安装需用户在本机执行（可能需要管理员权限与 UAC），沙箱不代为安装。装好并配置 PATH 或 `CONVERT_TESSERACT_PATH` 后，因能力为运行时探测，无需重启即可通过 `python -m convert_tool.doctor` 与 `/api/transformations` 验证 OCR 转为可用。
+
+**仍未处理**：ASGI 端到端测试受 Proactor 事件循环限制未能启用，用同步中间件契约覆盖；LibreOffice 等外部子进程与 OCR 引擎的一次 `recognize()` 无法从外部打断，取消只在任务/阶段边界生效；同步端点无任务实体因而无取消语义。以及能力与模型建设：P2 公式 LaTeX 识别与 OMML 写回、无线框/跨页表格、真实样本评测集、P3 AI 文档解析、P4 格式扩展与断点续传/预览校对。以上均为环境限制、接口契约取舍或能力建设，非框架/正确性问题。

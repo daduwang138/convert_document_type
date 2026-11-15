@@ -1,0 +1,99 @@
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+from convert_tool.config.settings import Settings
+from convert_tool.infrastructure.ocr import factory as ocr_factory
+from convert_tool.infrastructure.ocr.engines import TesseractOcrEngine
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def force_no_rapidocr(monkeypatch):
+    def failing_import(name):
+        raise ImportError(name)
+
+    monkeypatch.setattr(ocr_factory.importlib, "import_module", failing_import)
+
+
+def test_settings_reads_tesseract_path(monkeypatch):
+    monkeypatch.setenv("CONVERT_TESSERACT_PATH", r"C:\OCR\tesseract.exe")
+    assert Settings.from_env().tesseract_path == r"C:\OCR\tesseract.exe"
+
+
+def test_explicit_tesseract_path_is_used(tmp_path, monkeypatch):
+    force_no_rapidocr(monkeypatch)
+    executable = tmp_path / "tesseract.bin"
+    executable.write_bytes(b"placeholder")
+
+    engine = ocr_factory.build_ocr_engine(tesseract_path=str(executable))
+
+    assert isinstance(engine, TesseractOcrEngine)
+    assert engine._executable == str(executable)
+    assert engine.status.available is True
+    assert engine.status.engine == "tesseract"
+
+
+def test_runtime_engine_honors_configured_path(tmp_path, monkeypatch):
+    force_no_rapidocr(monkeypatch)
+    executable = tmp_path / "tesseract.bin"
+    executable.write_bytes(b"placeholder")
+
+    engine = ocr_factory.build_runtime_ocr_engine(
+        tesseract_path=str(executable)
+    )
+
+    assert engine.status.available is True
+    assert engine.status.engine == "tesseract"
+
+
+def test_invalid_tesseract_path_is_reported(monkeypatch):
+    force_no_rapidocr(monkeypatch)
+    monkeypatch.setattr(ocr_factory.shutil, "which", lambda name: None)
+    missing = r"C:\definitely\missing\tesseract.exe"
+
+    engine = ocr_factory.build_ocr_engine(tesseract_path=missing)
+
+    assert engine.status.available is False
+    assert "CONVERT_TESSERACT_PATH" in engine.status.reason
+    assert missing in engine.status.reason
+
+
+def test_pypi_tesseract_mismatch_is_called_out(monkeypatch):
+    force_no_rapidocr(monkeypatch)
+    monkeypatch.setattr(ocr_factory.shutil, "which", lambda name: None)
+    monkeypatch.setattr(ocr_factory, "_has_pypi_tesseract", lambda: True)
+
+    reason = ocr_factory.build_ocr_engine().status.reason
+
+    assert "它不是 OCR 引擎" in reason
+    assert "pip install Tesseract" in reason
+    assert "pip uninstall tesseract" in reason
+
+
+def test_unavailable_reason_contains_install_guidance():
+    reason = ocr_factory.UNAVAILABLE_REASON
+    assert "UB-Mannheim.TesseractOCR" in reason
+    assert "CONVERT_TESSERACT_PATH" in reason
+    assert "chi_sim" in reason
+
+
+def test_doctor_diagnoses_current_environment():
+    environment = {**os.environ, "CONVERT_TESSERACT_PATH": ""}
+    result = subprocess.run(
+        [sys.executable, "-m", "convert_tool.doctor"],
+        capture_output=True,
+        text=True,
+        timeout=30,
+        cwd=ROOT,
+        env=environment,
+    )
+
+    assert result.returncode == 0
+    assert "== convert_tool 环境诊断 ==" in result.stdout
+    assert "PyPI 'tesseract' 包" in result.stdout
+    assert "OCR 引擎:" in result.stdout
+    assert "winget install -e --id UB-Mannheim.TesseractOCR" in result.stdout

@@ -112,7 +112,10 @@ class Container:
         )
         operations = build_operation_registry(storage)
         ocr_engine = build_runtime_ocr_engine(
-            settings.ocr_language_list, storage, settings.ocr_render_zoom
+            settings.ocr_language_list,
+            storage,
+            settings.ocr_render_zoom,
+            tesseract_path=settings.tesseract_path,
         )
         analyzer = PyMuPdfDocumentAnalyzer(storage)
         ocr_writer = PyMuPdfSearchableWriter(storage)

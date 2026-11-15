@@ -1,0 +1,75 @@
+from __future__ import annotations
+
+import shutil
+import sys
+from importlib.util import find_spec
+from pathlib import Path
+
+
+def _pypi_tesseract_installed() -> bool:
+    try:
+        return find_spec("tesseract") is not None
+    except (ImportError, ValueError, AttributeError):
+        return False
+
+
+def main() -> int:
+    from convert_tool.config.settings import Settings
+    from convert_tool.infrastructure.ocr.factory import (
+        _tesseract_languages,
+        build_ocr_engine,
+    )
+
+    settings = Settings.from_env()
+    on_path = shutil.which("tesseract")
+    configured = settings.tesseract_path
+
+    print("== convert_tool 环境诊断 ==")
+    print(f"Python: {sys.version.split()[0]}")
+    print(f"tesseract.exe (PATH): {on_path or '未找到'}")
+    print(f"CONVERT_TESSERACT_PATH: {configured or '未配置'}")
+    if configured:
+        print(f"  配置路径存在: {Path(configured).is_file()}")
+    print(
+        "PyPI 'tesseract' 包: "
+        + (
+            "已安装（天文物理工具，非 OCR 引擎）"
+            if _pypi_tesseract_installed()
+            else "未安装"
+        )
+    )
+
+    engine = build_ocr_engine(
+        settings.ocr_language_list, tesseract_path=configured
+    )
+    status = engine.status
+    print(f"OCR 引擎: {status.engine} / available={status.available}")
+    if status.available and status.engine == "tesseract":
+        executable = configured or on_path or ""
+        languages = _tesseract_languages(executable) if executable else ()
+        print(f"可用语言: {', '.join(languages) or '未检测到 chi_sim / eng'}")
+        if "chi_sim" not in languages:
+            print("  提示: 缺 chi_sim.traineddata，中文识别不可用")
+    else:
+        print(f"  原因: {status.reason}")
+        print("")
+        print("安装系统级 Tesseract（Windows）:")
+        print("  winget install -e --id UB-Mannheim.TesseractOCR")
+        print("  安装时勾选 Chinese (Simplified) 语言包；随后二选一：")
+        print("    · 把 C:\\Program Files\\Tesseract-OCR 加入 PATH")
+        print(
+            "    · 或 set CONVERT_TESSERACT_PATH="
+            "C:\\Program Files\\Tesseract-OCR\\tesseract.exe"
+        )
+        print("  验证: python -m convert_tool.doctor")
+        print("  能力为运行时探测，装好后无需重启服务。")
+
+    print(
+        "LibreOffice: "
+        f"{settings.libreoffice_path or shutil.which('soffice') or '未找到'}"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

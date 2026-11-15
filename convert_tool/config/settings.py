@@ -23,6 +23,7 @@ class Settings:
     ocr_min_confidence: float = 0.6
     ocr_render_zoom: float = 2.0
     ocr_languages: str = ""
+    tesseract_path: str | None = None
     libreoffice_path: str | None = None
     open_browser: bool = True
 
@@ -51,6 +52,7 @@ class Settings:
             ocr_min_confidence=float(os.getenv("CONVERT_OCR_MIN_CONFIDENCE", "0.6")),
             ocr_render_zoom=float(os.getenv("CONVERT_OCR_RENDER_ZOOM", "2.0")),
             ocr_languages=os.getenv("CONVERT_OCR_LANGUAGES", ""),
+            tesseract_path=os.getenv("CONVERT_TESSERACT_PATH") or None,
             libreoffice_path=os.getenv("LIBREOFFICE_PATH") or None,
             open_browser=os.getenv("CONVERT_OPEN_BROWSER", "1") != "0",
         )
