@@ -19,9 +19,7 @@ from convert_tool.infrastructure.persistence.local_storage import LocalFileStora
 
 RUNTIME_AVAILABLE, LANGUAGE = windows_ocr_runtime()
 
-pytestmark = pytest.mark.skipif(
-    not RUNTIME_AVAILABLE, reason="本机无 Windows.Media.Ocr 运行时"
-)
+pytestmark = pytest.mark.skipif(not RUNTIME_AVAILABLE, reason="本机无 Windows.Media.Ocr 运行时")
 
 
 def make_pdf(path: Path, text: str = "OCR SMOKE 123") -> bytes:

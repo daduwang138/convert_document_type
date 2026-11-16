@@ -26,8 +26,7 @@ PAYLOAD = {
     "summary": "端到端协议栈验证",
     "insights": [
         {"kind": "title", "text": "Chapter One", "page": 1},
-        {"kind": "key_value", "text": "Author: Ada", "page": 2,
-         "key": "Author", "value": "Ada"},
+        {"kind": "key_value", "text": "Author: Ada", "page": 2, "key": "Author", "value": "Ada"},
     ],
     "warnings": [],
 }
@@ -107,18 +106,16 @@ def stored_document(tmp_path: Path):
     document.close()
     payload = source.read_bytes()
     storage = LocalFileStorage(tmp_path)
-    stored = store_uploads(
-        storage, [SourceContent("doc.pdf", io.BytesIO(payload), len(payload))]
-    )[0]
+    stored = store_uploads(storage, [SourceContent("doc.pdf", io.BytesIO(payload), len(payload))])[
+        0
+    ]
     return storage, stored, payload
 
 
 def test_full_urllib_stack_serializes_request_and_parses_response(tmp_path, transport):
     transport.body = json.dumps(PAYLOAD, ensure_ascii=False).encode("utf-8")
     storage, stored, payload = stored_document(tmp_path)
-    provider = HttpUnderstandingProvider(
-        ENDPOINT, storage, api_key="token-42", timeout=9.0
-    )
+    provider = HttpUnderstandingProvider(ENDPOINT, storage, api_key="token-42", timeout=9.0)
 
     result = provider.parse(stored)
 

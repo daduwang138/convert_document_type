@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from datetime import datetime, timedelta
-from typing import Callable
 
 from convert_tool.domain.exceptions import ConcurrentTaskUpdateError
 from convert_tool.domain.ports import BlobCleaner, TaskRepository, UploadStore
@@ -28,9 +28,7 @@ class PurgeExpiredResultsUseCase:
         self._clock = clock
         self._retention_seconds = retention_seconds
 
-    def purge_stale(
-        self, max_age_seconds: float, protected_ids: set[str] | None = None
-    ) -> int:
+    def purge_stale(self, max_age_seconds: float, protected_ids: set[str] | None = None) -> int:
         removed_blobs = self._cleaner.purge_stale(max_age_seconds, protected_ids)
         now = self._clock()
         cutoff_ts = (now - timedelta(seconds=self._retention_seconds)).timestamp()

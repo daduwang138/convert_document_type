@@ -91,9 +91,7 @@ class WindowsMediaOcrEngine:
         if not self._status.available:
             raise ConversionError(self._status.reason)
         pages: list[OcrPage] = []
-        for index, image in enumerate(
-            render_pages(document, self._storage, self._zoom)
-        ):
+        for index, image in enumerate(render_pages(document, self._storage, self._zoom)):
             result = self._recognize_bitmap(image)
             lines: list[OcrLine] = []
             for recognised_line in result.lines:

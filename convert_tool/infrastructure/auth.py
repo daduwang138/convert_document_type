@@ -27,8 +27,7 @@ def validate_binding(settings: Settings) -> None:
         pass  # 0.0.0.0 / 域名 / 网卡地址等一律要求 token
     if not settings.api_token:
         raise ValueError(
-            "非回环绑定必须设置 CONVERT_API_TOKEN；"
-            "如仅限本机使用，请将 CONVERT_HOST 设为 127.0.0.1"
+            "非回环绑定必须设置 CONVERT_API_TOKEN；如仅限本机使用，请将 CONVERT_HOST 设为 127.0.0.1"
         )
 
 

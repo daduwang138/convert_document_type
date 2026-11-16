@@ -110,9 +110,7 @@ def make_realistic_report_pdf(path: Path) -> dict:
     first.insert_text((50, 40), "Quarterly Report 2026", fontsize=10)
     first.insert_text((50, 95), "Performance Analysis", fontsize=20)
     first.insert_text((50, 135), "1. Methodology", fontsize=14)
-    first.insert_text(
-        (50, 170), "We measured throughput across three regions.", fontsize=10
-    )
+    first.insert_text((50, 170), "We measured throughput across three regions.", fontsize=10)
     first.insert_text((50, 195), "Author: Ada Lovelace", fontsize=10)
     first.insert_text((50, 225), "E = mc^2 ± 2 / x_i = y_1 ± 3", fontsize=11)
     columns = [50, 200, 350, 500]
@@ -121,35 +119,27 @@ def make_realistic_report_pdf(path: Path) -> dict:
     _fill_cells(first, columns, rows, CROSS_PAGE_FIRST)
     colour = pymupdf.Pixmap(pymupdf.csRGB, pymupdf.IRect(0, 0, 90, 36))
     colour.set_rect(colour.irect, (200, 220, 255))
-    first.insert_image(
-        pymupdf.Rect(50, 420, 200, 480), stream=colour.tobytes("png")
-    )
+    first.insert_image(pymupdf.Rect(50, 420, 200, 480), stream=colour.tobytes("png"))
     first.insert_text((50, 800), "Page 1 / Confidential", fontsize=9)
 
     second = document.new_page(width=595, height=842)
     second.insert_text((50, 40), "Quarterly Report 2026", fontsize=10)
     _draw_grid(second, columns, rows)
     _fill_cells(second, columns, rows, CROSS_PAGE_SECOND)
-    second.insert_text(
-        (50, 430), "The second page continues the same header layout.", fontsize=10
-    )
+    second.insert_text((50, 430), "The second page continues the same header layout.", fontsize=10)
     second.insert_text((50, 800), "Page 2 / Confidential", fontsize=9)
 
     document.save(path)
     document.close()
     return {
         "page_count": 2,
-        "expected_regions": (
-            "text", "table", "formula", "image", "header_footer"
-        ),
+        "expected_regions": ("text", "table", "formula", "image", "header_footer"),
         "expected_table": [
             list(CROSS_PAGE_FIRST[0]),
             *[list(row) for row in CROSS_PAGE_FIRST[1:]],
             *[list(row) for row in CROSS_PAGE_SECOND[1:]],
         ],
-        "expected_text_fragments": (
-            "Performance Analysis", "Author: Ada Lovelace", "Methodology"
-        ),
+        "expected_text_fragments": ("Performance Analysis", "Author: Ada Lovelace", "Methodology"),
     }
 
 
@@ -169,9 +159,7 @@ def make_merged_cell_table_pdf(path: Path) -> list[list[str]]:
     page.insert_text((280, 85), "C", fontsize=10)
     for row_index, y in enumerate(rows[1:-1], start=1):
         for column_index, x in enumerate(columns[:-1]):
-            page.insert_text(
-                (x + 5, y + 15), f"r{row_index}c{column_index}", fontsize=8
-            )
+            page.insert_text((x + 5, y + 15), f"r{row_index}c{column_index}", fontsize=8)
     document.save(path)
     document.close()
     return [
@@ -202,8 +190,10 @@ def make_nested_table_pdf(path: Path) -> dict[str, list[list[str]]]:
     for y in ny:
         page.draw_line((nx[0], y), (nx[-1], y), width=1)
     for value, (x, y) in {
-        "n1": (275, 240), "n2": (355, 240),
-        "n3": (275, 300), "n4": (355, 300),
+        "n1": (275, 240),
+        "n2": (355, 240),
+        "n3": (275, 300),
+        "n4": (355, 300),
     }.items():
         page.insert_text((x, y), value, fontsize=8)
     document.save(path)
@@ -229,9 +219,7 @@ def make_mixed_layout_pdf(path: Path) -> tuple[str, ...]:
         "This paragraph describes ordinary business text in the document body.",
         fontsize=11,
     )
-    page.insert_text(
-        (72, 260), "E = mc^2 \u00b1 2 / x_i = y_1 \u00b1 3", fontsize=11
-    )
+    page.insert_text((72, 260), "E = mc^2 \u00b1 2 / x_i = y_1 \u00b1 3", fontsize=11)
     page.insert_text((72, 815), "Footer: Page 1 of 1", fontsize=9)
 
     columns = [72, 200, 330]
@@ -242,17 +230,11 @@ def make_mixed_layout_pdf(path: Path) -> tuple[str, ...]:
         page.draw_line((columns[0], y), (columns[-1], y), width=1)
     for row_index, y in enumerate(rows[:-1]):
         for column_index, x in enumerate(columns[:-1]):
-            page.insert_text(
-                (x + 5, y + 15), f"T{row_index}{column_index}", fontsize=9
-            )
+            page.insert_text((x + 5, y + 15), f"T{row_index}{column_index}", fontsize=9)
 
-    pixmap = pymupdf.Pixmap(
-        pymupdf.csRGB, pymupdf.IRect(0, 0, 40, 40), False
-    )
+    pixmap = pymupdf.Pixmap(pymupdf.csRGB, pymupdf.IRect(0, 0, 40, 40), False)
     pixmap.clear_with(180)
-    page.insert_image(
-        pymupdf.Rect(400, 300, 470, 370), stream=pixmap.tobytes("png")
-    )
+    page.insert_image(pymupdf.Rect(400, 300, 470, 370), stream=pixmap.tobytes("png"))
 
     document.save(path)
     document.close()

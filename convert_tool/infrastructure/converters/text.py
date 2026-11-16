@@ -7,7 +7,8 @@ from .omml import add_formula_paragraph
 
 def _xml_compatible(text: str) -> str:
     return "".join(
-        char for char in text
+        char
+        for char in text
         if char in "\t\n\r"
         or 0x20 <= ord(char) <= 0xD7FF
         or 0xE000 <= ord(char) <= 0xFFFD

@@ -3,7 +3,7 @@ from __future__ import annotations
 import io
 import subprocess
 import zipfile
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -27,6 +27,7 @@ from convert_tool.domain.value_objects import (
     FileFormat,
     TaskStatus,
 )
+from convert_tool.infrastructure.archiving import ZipArchiveWriter
 from convert_tool.infrastructure.converters.contracts import ConversionContext
 from convert_tool.infrastructure.converters.image import ImageToPdfConverter
 from convert_tool.infrastructure.converters.pdf import PdfToImageConverter
@@ -37,15 +38,14 @@ from convert_tool.infrastructure.converters.text import (
 )
 from convert_tool.infrastructure.external import libreoffice as libreoffice_module
 from convert_tool.infrastructure.external.libreoffice import LibreOfficeRunner
+from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
 from tests.fixtures.in_memory_task_repository import (
     InMemoryTaskRepository,
 )
-from convert_tool.infrastructure.archiving import ZipArchiveWriter
-from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
 
 from .conftest import FakeCatalog, FakeRunner, FakeStorage, capability
 
-NOW = datetime(2026, 1, 1, tzinfo=timezone.utc)
+NOW = datetime(2026, 1, 1, tzinfo=UTC)
 
 
 def context(
@@ -224,9 +224,9 @@ def test_archive_names_are_unique():
         storage.blobs[file_id] = f"payload{index}".encode()
         tasks.add(completed_task(f"t{index}", name, file_id))
 
-    stream, _ = BuildResultArchiveUseCase(
-        tasks, ZipArchiveWriter(storage)
-    ).execute(["t1", "t2", "t3"])
+    stream, _ = BuildResultArchiveUseCase(tasks, ZipArchiveWriter(storage)).execute(
+        ["t1", "t2", "t3"]
+    )
     with zipfile.ZipFile(stream) as archive:
         entries = archive.namelist()
     stream.close()
@@ -239,13 +239,14 @@ def test_batch_rolls_back_on_store_failure(clock, ids):
     tasks = InMemoryTaskRepository()
     use_case = CreateConversionBatchUseCase(
         ConversionPolicy(FakeCatalog([capability("txt", "docx")])),
-        storage, tasks, clock, ids,
+        storage,
+        tasks,
+        clock,
+        ids,
     )
 
     with pytest.raises(OSError):
-        use_case.execute(
-            [source("a.txt"), source("b.txt"), source("c.txt")], FileFormat("docx")
-        )
+        use_case.execute([source("a.txt"), source("b.txt"), source("c.txt")], FileFormat("docx"))
 
     assert tasks.list_all() == []
     assert storage.blobs == {}

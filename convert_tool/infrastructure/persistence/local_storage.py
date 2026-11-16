@@ -78,9 +78,7 @@ class LocalFileStorage:
         except OSError as error:
             raise StorageError(f"读取文件失败: {error}") from error
 
-    def purge_stale(
-        self, max_age_seconds: float, protected_ids: set[str] | None = None
-    ) -> int:
+    def purge_stale(self, max_age_seconds: float, protected_ids: set[str] | None = None) -> int:
         cutoff = time.time() - max_age_seconds
         protected = protected_ids or set()
         removed = 0

@@ -3,10 +3,9 @@ from __future__ import annotations
 import io
 import os
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
-import pytest
 from fastapi import UploadFile
 
 from convert_tool.application.dto import SourceContent
@@ -34,7 +33,7 @@ from convert_tool.infrastructure.persistence.local_storage import LocalFileStora
 from convert_tool.interfaces.http.container import Container
 from convert_tool.interfaces.http.routers import run_operation
 
-NOW = datetime(2026, 1, 1, tzinfo=timezone.utc)
+NOW = datetime(2026, 1, 1, tzinfo=UTC)
 
 
 def settings_for(tmp_path: Path) -> Settings:
@@ -76,9 +75,7 @@ class FakeOcrEngine:
 
 
 class ReloadTrackingRepository:
-    def __init__(
-        self, inner: JsonFileTaskRepository, simulate_cancel: bool = False
-    ) -> None:
+    def __init__(self, inner: JsonFileTaskRepository, simulate_cancel: bool = False) -> None:
         self.inner = inner
         self.gets = 0
         self._simulate_cancel = simulate_cancel
@@ -145,9 +142,7 @@ def test_recovery_converges_stages_and_cancel_state(tmp_path):
 def test_pipeline_commits_against_latest_state(tmp_path):
     pdf = tmp_path / "a.pdf"
     make_pdf(pdf)
-    repository = ReloadTrackingRepository(
-        JsonFileTaskRepository(tmp_path / "tasks.json")
-    )
+    repository = ReloadTrackingRepository(JsonFileTaskRepository(tmp_path / "tasks.json"))
     use_case, _ = build_pipeline(tmp_path, repository)
 
     task_id = use_case.create([source_of(pdf)], FileFormat("pdf"))
@@ -269,9 +264,7 @@ def test_sync_result_is_released_after_response(tmp_path):
         assert result_path.exists()
         assert response.background is not None
 
-        response.background.func(
-            *response.background.args, **response.background.kwargs
-        )
+        response.background.func(*response.background.args, **response.background.kwargs)
         assert not result_path.exists()
     finally:
         container.close()

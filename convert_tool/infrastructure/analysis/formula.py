@@ -3,25 +3,56 @@ from __future__ import annotations
 import re
 
 _SYMBOL_LATEX = {
-    "∑": r"\sum", "∫": r"\int", "√": r"\sqrt", "∂": r"\partial",
-    "∞": r"\infty", "±": r"\pm", "≤": r"\leq", "≥": r"\geq",
-    "∈": r"\in", "∉": r"\notin", "⊆": r"\subseteq", "⊇": r"\supseteq",
-    "→": r"\to", "←": r"\leftarrow", "⇒": r"\Rightarrow",
-    "⇔": r"\Leftrightarrow", "∇": r"\nabla", "∏": r"\prod",
-    "⊗": r"\otimes", "≠": r"\neq", "≈": r"\approx", "≡": r"\equiv",
-    "∝": r"\propto", "∠": r"\angle", "⊥": r"\perp",
-    "α": r"\alpha", "β": r"\beta", "γ": r"\gamma", "δ": r"\delta",
-    "ε": r"\epsilon", "θ": r"\theta", "λ": r"\lambda", "μ": r"\mu",
-    "π": r"\pi", "σ": r"\sigma", "φ": r"\phi", "ω": r"\omega",
-    "Γ": r"\Gamma", "Δ": r"\Delta", "Θ": r"\Theta", "Λ": r"\Lambda",
-    "Π": r"\Pi", "Σ": r"\Sigma", "Φ": r"\Phi", "Ω": r"\Omega",
+    "∑": r"\sum",
+    "∫": r"\int",
+    "√": r"\sqrt",
+    "∂": r"\partial",
+    "∞": r"\infty",
+    "±": r"\pm",
+    "≤": r"\leq",
+    "≥": r"\geq",
+    "∈": r"\in",
+    "∉": r"\notin",
+    "⊆": r"\subseteq",
+    "⊇": r"\supseteq",
+    "→": r"\to",
+    "←": r"\leftarrow",
+    "⇒": r"\Rightarrow",
+    "⇔": r"\Leftrightarrow",
+    "∇": r"\nabla",
+    "∏": r"\prod",
+    "⊗": r"\otimes",
+    "≠": r"\neq",
+    "≈": r"\approx",
+    "≡": r"\equiv",
+    "∝": r"\propto",
+    "∠": r"\angle",
+    "⊥": r"\perp",
+    "α": r"\alpha",
+    "β": r"\beta",
+    "γ": r"\gamma",
+    "δ": r"\delta",
+    "ε": r"\epsilon",
+    "θ": r"\theta",
+    "λ": r"\lambda",
+    "μ": r"\mu",
+    "π": r"\pi",
+    "σ": r"\sigma",
+    "φ": r"\phi",
+    "ω": r"\omega",
+    "Γ": r"\Gamma",
+    "Δ": r"\Delta",
+    "Θ": r"\Theta",
+    "Λ": r"\Lambda",
+    "Π": r"\Pi",
+    "Σ": r"\Sigma",
+    "Φ": r"\Phi",
+    "Ω": r"\Omega",
 }
 
 _SUPERSCRIPT_DIGITS = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹", "0123456789")
 
-_MATH_SYMBOLS = frozenset(
-    "∑∫√∂∞±≤≥∈∉⊆⊇∀∃→←↔⇒⇔∇∏⊗≠≈≡∝∠⊥ΓΔΘΛΠΣΦΩαβγδεθλμπσφω"
-)
+_MATH_SYMBOLS = frozenset("∑∫√∂∞±≤≥∈∉⊆⊇∀∃→←↔⇒⇔∇∏⊗≠≈≡∝∠⊥ΓΔΘΛΠΣΦΩαβγδεθλμπσφω")
 _STRONG_STRUCTURAL = frozenset("^_")
 
 

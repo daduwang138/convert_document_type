@@ -1,12 +1,12 @@
 from __future__ import annotations
 
+from convert_tool.domain.value_objects import RegionKind
 from convert_tool.infrastructure.analysis.formula import to_latex
 from convert_tool.infrastructure.analysis.pdf_analysis import PyMuPdfDocumentAnalyzer
 from convert_tool.infrastructure.converters.table import (
     _merge_cross_page_tables,
     _normalise,
 )
-from convert_tool.domain.value_objects import RegionKind
 from tests.fixtures.eval_samples import (
     make_borderless_table_pdf,
     make_cross_page_table_pdf,
@@ -45,9 +45,7 @@ def test_merge_appends_rows_without_duplicate_header():
         ]
     )
 
-    assert merged == [
-        [["Name", "Qty"], ["A", "1"], ["B", "2"], ["C", "3"]]
-    ]
+    assert merged == [[["Name", "Qty"], ["A", "1"], ["B", "2"], ["C", "3"]]]
 
 
 def test_latex_converts_symbols_superscripts_and_subscripts():
@@ -77,10 +75,7 @@ def test_formula_region_carries_latex_candidate(tmp_path):
     make_mixed_layout_pdf(source)
     analysis = PyMuPdfDocumentAnalyzer().analyze(source)
 
-    formulas = [
-        region for region in analysis.regions
-        if region.kind is RegionKind.FORMULA
-    ]
+    formulas = [region for region in analysis.regions if region.kind is RegionKind.FORMULA]
     assert formulas
     assert all("LaTeX 候选" in (region.note or "") for region in formulas)
     assert any(r"\pm" in (region.note or "") for region in formulas)

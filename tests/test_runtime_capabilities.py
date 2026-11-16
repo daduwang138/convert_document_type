@@ -63,11 +63,7 @@ def test_registry_reflects_runtime_availability_without_restart():
     converter = StubConverter()
     prober = StubProber((False, "运行时未就绪"))
     registry = ConverterRegistry(
-        [
-            ConversionRegistration(
-                key=key, converter=converter, quality=Quality.HIGH, label="测试"
-            )
-        ],
+        [ConversionRegistration(key=key, converter=converter, quality=Quality.HIGH, label="测试")],
         {key: prober},
     )
 

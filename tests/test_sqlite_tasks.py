@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 
@@ -13,7 +13,7 @@ from convert_tool.infrastructure.persistence.sqlite_task_repository import (
 
 
 def _task(task_id: str = "t1", version: int = 0) -> ConversionTask:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     return ConversionTask(
         id=task_id,
         source=Document("abc", "a.pdf", FileFormat("pdf"), 10),

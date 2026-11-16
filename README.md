@@ -294,11 +294,19 @@ python -m convert_tool.doctor --smoke
 ## 测试
 
 ```bash
-pip install -e .[dev]
-python -m pytest
+# 必须用 Python 3.12：本机默认 python 是 3.15，直接跑会 collection error
+py -3.12 -m pip install -e .[dev]
+py -3.12 -m pytest
+
+# 静态检查（CI 每次都会跑）
+py -3.12 -m ruff check convert_tool tests tools main.py
+py -3.12 -m ruff format --check convert_tool tests tools main.py
+py -3.12 -m mypy convert_tool
 ```
 
-测试覆盖领域状态机、用例编排、接口层契约、转换适配器与文档操作的真实冒烟测试，以及前三批缺陷修复、统一执行模型与资源生命周期的回归测试。接口层有三层验证：① 同步直调路由函数 + 异常处理器直测（状态码、413 限制、下载头与错误响应）；② 孙进程驱动的**真实 ASGI 端到端测试**（`TestClient` 全栈）；③ 孙进程驱动的**真实 TCP HTTP 端到端测试**（`tests/test_tcp_e2e.py`）：孙进程内用 `uvicorn` 监听回环随机端口、`httpx` 走真实 TCP socket，覆盖健康检查、能力表、版面分析、转换任务与后台执行、结果下载、zip 归档与错误 envelope。本机 3.12 沙箱下 ②③ 自动跳过（见下）。
+Linux / macOS 把 `py -3.12` 换成 `python3.12`。
+
+测试覆盖领域状态机、用例编排、接口层契约、转换适配器与文档操作的真实冒烟测试，以及前三批缺陷修复、统一执行模型与资源生命周期的回归测试。接口层有三层验证：① 同步直调路由函数 + 异常处理器直测（状态码、413 限制、下载头与错误响应）；② 孙进程驱动的**真实 ASGI 端到端测试**（`TestClient` 全栈）；③ 孙进程驱动的**真实 TCP HTTP 端到端测试**（`tests/test_tcp_e2e.py`）：孙进程内用 `uvicorn` 监听回环随机端口、`httpx` 走真实 TCP socket，覆盖健康检查、能力表、版面分析、转换任务与后台执行、结果下载、zip 归档与错误 envelope。允许事件循环与回环连接的机器上 ②③ 正常执行；受限环境下会自动跳过（见下）。
 
 本机工具环境限制网络与事件循环：由工具直接启动的进程无法运行 asyncio；孙进程在 3.12 下连自己的回环端口也 `TimeoutError`，`uvicorn` 无法启动。因此 ASGI / 真实 TCP 端到端用例在本环境自动跳过，不在本环境假装通过；常规机器不受此限制。外部 AI 解析后端另用**内存 socket** 替换最底层 `http.client.HTTPConnection`，让 `urllib.request` / `HTTPHandler` / `HTTPResponse` 完整协议栈真实运行，验证 POST 方法、URL、Host / Content-Type / Authorization / Content-Length 头、base64 请求体、200 / 503 状态行解析与非法 JSON 处理。所有文件写入 pytest 临时目录，不启动 LibreOffice、不联网。
 

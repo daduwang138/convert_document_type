@@ -4,8 +4,8 @@ import json
 import sqlite3
 import threading
 import time
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Sequence
 
 from convert_tool.domain.entities import ConversionTask
 from convert_tool.domain.exceptions import ConcurrentTaskUpdateError
@@ -22,9 +22,7 @@ class SqliteTaskRepository:
 
     def __init__(self, path: Path) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
-        self._connection = sqlite3.connect(
-            path, check_same_thread=False, timeout=10.0
-        )
+        self._connection = sqlite3.connect(path, check_same_thread=False, timeout=10.0)
         self._connection.execute("PRAGMA journal_mode=WAL")
         self._connection.execute("PRAGMA busy_timeout=5000")
         self._connection.execute(
@@ -59,15 +57,12 @@ class SqliteTaskRepository:
             ).fetchone()
         return _task_from_dict(json.loads(row[0])) if row else None
 
-    def update(
-        self, task: ConversionTask, expected_version: int | None = None
-    ) -> None:
+    def update(self, task: ConversionTask, expected_version: int | None = None) -> None:
         payload = self._serialize(task)
         with self._lock:
             if expected_version is None:
                 cursor = self._connection.execute(
-                    "UPDATE tasks SET payload = ?, version = ?, updated_at = ? "
-                    "WHERE id = ?",
+                    "UPDATE tasks SET payload = ?, version = ?, updated_at = ? WHERE id = ?",
                     (payload, task.version, time.time(), task.id),
                 )
             else:
@@ -78,9 +73,7 @@ class SqliteTaskRepository:
                 )
             self._connection.commit()
             if cursor.rowcount != 1:
-                raise ConcurrentTaskUpdateError(
-                    f"任务 {task.id} 已被其他操作更新，请重试"
-                )
+                raise ConcurrentTaskUpdateError(f"任务 {task.id} 已被其他操作更新，请重试")
 
     def purge(self, task_ids: Sequence[str]) -> int:
         unique = set(task_ids)

@@ -124,10 +124,7 @@ def _http_error_handler():
 
 def _validation_error_handler():
     def handle(request: Request, error: RequestValidationError) -> JSONResponse:
-        fields = [
-            ".".join(str(part) for part in item.get("loc", ()))
-            for item in error.errors()
-        ]
+        fields = [".".join(str(part) for part in item.get("loc", ())) for item in error.errors()]
         return _error_response(
             request,
             status_code=422,
@@ -140,9 +137,7 @@ def _validation_error_handler():
     return handle
 
 
-def unexpected_error_response(
-    request: Request, error: Exception
-) -> JSONResponse:
+def unexpected_error_response(request: Request, error: Exception) -> JSONResponse:
     """同步构造 500 envelope，供中间件与 catch-all handler 共用。"""
     return _error_response(
         request,
@@ -165,9 +160,7 @@ def begin_request(request: Request):
     return token, request_id, time.perf_counter()
 
 
-def finish_request(
-    request: Request, response, request_id: str, started: float
-) -> None:
+def finish_request(request: Request, response, request_id: str, started: float) -> None:
     response.headers["X-Request-ID"] = request_id
     duration = time.perf_counter() - started
     logger.info(
@@ -180,9 +173,7 @@ def finish_request(
             "duration_ms": round(duration * 1000, 1),
         },
     )
-    observe_request(
-        request.method, request.url.path, response.status_code, duration
-    )
+    observe_request(request.method, request.url.path, response.status_code, duration)
 
 
 async def observability_middleware(request: Request, call_next):

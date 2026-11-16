@@ -5,8 +5,8 @@ from dataclasses import dataclass, replace
 from convert_tool.domain.exceptions import UnsupportedConversionError
 from convert_tool.domain.value_objects import Capability, ConversionKey, Quality
 
-from .contracts import Converter
 from ..probers import Prober
+from .contracts import Converter
 
 
 @dataclass(frozen=True)
@@ -55,16 +55,11 @@ class ConverterRegistry:
             raise UnsupportedConversionError(f"暂不支持该转换: {key}")
         effective = self._effective(registration)
         if not effective.available:
-            raise UnsupportedConversionError(
-                effective.reason or f"该转换当前不可用: {key}"
-            )
+            raise UnsupportedConversionError(effective.reason or f"该转换当前不可用: {key}")
         return effective.converter
 
     def capabilities(self) -> tuple[Capability, ...]:
-        return tuple(
-            self._to_capability(self._effective(item))
-            for item in self._items.values()
-        )
+        return tuple(self._to_capability(self._effective(item)) for item in self._items.values())
 
     def refresh(self) -> None:
         for prober in set(self._probers.values()):

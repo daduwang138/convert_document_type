@@ -2,8 +2,7 @@ from __future__ import annotations
 
 import threading
 import time
-from datetime import datetime, timedelta, timezone
-from pathlib import Path
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
@@ -15,17 +14,17 @@ from convert_tool.domain.entities import ConversionTask
 from convert_tool.domain.exceptions import ConcurrentTaskUpdateError
 from convert_tool.domain.value_objects import Document, FileFormat, TaskStatus
 from convert_tool.infrastructure.ocr.runtime import RuntimeOcrEngine
-from tests.fixtures.in_memory_task_repository import (
-    InMemoryTaskRepository,
-)
 from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
 from convert_tool.interfaces.http.app import _domain_error_types
 from convert_tool.interfaces.http.dependencies import (
     ApiDependencies,
     validate_endpoints,
 )
+from tests.fixtures.in_memory_task_repository import (
+    InMemoryTaskRepository,
+)
 
-NOW = datetime(2026, 1, 1, tzinfo=timezone.utc)
+NOW = datetime(2026, 1, 1, tzinfo=UTC)
 OLD = NOW - timedelta(hours=100)
 
 
@@ -144,9 +143,7 @@ def test_runtime_probe_does_not_serialize_concurrent_readers():
 
     runtime = RuntimeOcrEngine(factory, ttl_seconds=0.0)
     runtime.snapshot()
-    threads = [
-        threading.Thread(target=lambda: runtime.status) for _ in range(8)
-    ]
+    threads = [threading.Thread(target=lambda: runtime.status) for _ in range(8)]
     started = time.perf_counter()
     for thread in threads:
         thread.start()
@@ -165,8 +162,6 @@ def test_internal_signals_are_not_client_http_errors():
 
 
 def test_validate_endpoints_rejects_wrong_assembly_type():
-    bogus = SimpleNamespace(
-        **{name: object() for name in ApiDependencies.__dataclass_fields__}
-    )
+    bogus = SimpleNamespace(**{name: object() for name in ApiDependencies.__dataclass_fields__})
     with pytest.raises(RuntimeError, match="装配类型错误"):
         validate_endpoints(bogus)

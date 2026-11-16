@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import io
 import tempfile
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -25,21 +25,19 @@ from convert_tool.domain.value_objects import (
     StageStatus,
     TaskStatus,
 )
-from tests.fixtures.in_memory_task_repository import (
-    InMemoryTaskRepository,
-)
 from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
 from convert_tool.interfaces.http.app import create_app
 from convert_tool.interfaces.http.routers import resume_task
+from tests.fixtures.in_memory_task_repository import (
+    InMemoryTaskRepository,
+)
 
-NOW = datetime(2026, 1, 1, tzinfo=timezone.utc)
+NOW = datetime(2026, 1, 1, tzinfo=UTC)
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def failed_task(source: Document, task_id: str = "t1") -> ConversionTask:
-    task = ConversionTask.create(
-        task_id, source, FileFormat("txt"), NOW
-    )
+    task = ConversionTask.create(task_id, source, FileFormat("txt"), NOW)
     task.start(NOW)
     task.set_stages((("detect", "检测"), ("write", "写出")), NOW)
     task.add_artifact(Document("art", "a.txt", FileFormat("txt"), 1), NOW)
@@ -123,9 +121,7 @@ def test_resume_rejects_unknown_and_active_tasks(tmp_path):
     with pytest.raises(TaskNotFoundError):
         use_case.execute("missing")
 
-    tasks.add(
-        ConversionTask.create("t2", stored, FileFormat("txt"), NOW)
-    )
+    tasks.add(ConversionTask.create("t2", stored, FileFormat("txt"), NOW))
     with pytest.raises(InvalidTaskStateError):
         use_case.execute("t2")
 
@@ -134,14 +130,9 @@ def test_query_tasks_marks_resumable_only_when_input_exists(tmp_path):
     storage, stored = store_pdf(tmp_path)
     tasks = InMemoryTaskRepository()
     tasks.add(failed_task(stored, "resumable"))
-    tasks.add(
-        failed_task(Document("gone", "gone.pdf", FileFormat("pdf"), 1), "expired")
-    )
+    tasks.add(failed_task(Document("gone", "gone.pdf", FileFormat("pdf"), 1), "expired"))
 
-    snapshots = {
-        item.id: item.resumable
-        for item in QueryTasksUseCase(tasks, storage).execute()
-    }
+    snapshots = {item.id: item.resumable for item in QueryTasksUseCase(tasks, storage).execute()}
 
     assert snapshots == {"resumable": True, "expired": False}
 
@@ -193,11 +184,7 @@ def test_resume_route_requeues_and_schedules_execution(tmp_path):
 
 def test_openapi_exposes_resume_endpoint():
     with tempfile.TemporaryDirectory() as folder:
-        app = create_app(
-            Settings(
-                Path(folder) / "s", Path(folder) / "w", open_browser=False
-            )
-        )
+        app = create_app(Settings(Path(folder) / "s", Path(folder) / "w", open_browser=False))
         try:
             assert "/api/tasks/{task_id}/resume" in app.openapi()["paths"]
         finally:

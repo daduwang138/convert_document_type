@@ -23,16 +23,12 @@ class InMemoryTaskRepository:
             task = self._items.get(task_id)
             return copy.deepcopy(task) if task else None
 
-    def update(
-        self, task: ConversionTask, expected_version: int | None = None
-    ) -> None:
+    def update(self, task: ConversionTask, expected_version: int | None = None) -> None:
         with self._lock:
             if expected_version is not None:
                 current = self._items.get(task.id)
                 if current is None or current.version != expected_version:
-                    raise ConcurrentTaskUpdateError(
-                        f"任务 {task.id} 已被其他操作更新，请重试"
-                    )
+                    raise ConcurrentTaskUpdateError(f"任务 {task.id} 已被其他操作更新，请重试")
             self._items[task.id] = copy.deepcopy(task)
 
     def purge(self, task_ids) -> int:

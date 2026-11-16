@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import io
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -26,18 +26,18 @@ from convert_tool.domain.value_objects import (
     OperationType,
 )
 from convert_tool.infrastructure.concurrency import SemaphoreGate
-from convert_tool.infrastructure.execution.gated_executor import GatedTaskExecutor
 from convert_tool.infrastructure.converters.contracts import ConversionContext
 from convert_tool.infrastructure.converters.pdf import PdfToImageConverter, _pymupdf
+from convert_tool.infrastructure.execution.gated_executor import GatedTaskExecutor
 from convert_tool.infrastructure.operations.factory import build_operation_registry
+from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
 from tests.fixtures.in_memory_task_repository import (
     InMemoryTaskRepository,
 )
-from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
 
 from .conftest import FakeRunner
 
-NOW = datetime(2026, 1, 1, tzinfo=timezone.utc)
+NOW = datetime(2026, 1, 1, tzinfo=UTC)
 
 
 def context(source: Path, source_format: str, target: Path, target_format: str):
@@ -109,9 +109,7 @@ def test_pdf_page_limit(tmp_path):
     pdf = tmp_path / "multi.pdf"
     make_pdf(pdf, pages=2)
     with pytest.raises(ConversionError, match="超过单任务上限"):
-        PdfToImageConverter(max_pages=1).convert(
-            context(pdf, "pdf", tmp_path / "out.tiff", "tiff")
-        )
+        PdfToImageConverter(max_pages=1).convert(context(pdf, "pdf", tmp_path / "out.tiff", "tiff"))
 
 
 def test_render_zoom_affects_output_size(tmp_path):
@@ -133,8 +131,7 @@ def test_operation_rejects_wrong_input_format(tmp_path):
     registry = build_operation_registry()
     use_case = RunDocumentOperationUseCase(registry, registry, storage)
     sources = [
-        SourceContent(name=f"a{index}.txt", stream=io.BytesIO(b"x"), size=1)
-        for index in range(2)
+        SourceContent(name=f"a{index}.txt", stream=io.BytesIO(b"x"), size=1) for index in range(2)
     ]
 
     with pytest.raises(InvalidOperationInputError, match="只接受"):

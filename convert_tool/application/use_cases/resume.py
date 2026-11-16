@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from datetime import datetime
-from typing import Callable
 
 from convert_tool.application.dto import TaskSnapshot
 from convert_tool.domain.exceptions import (
@@ -24,9 +24,7 @@ class ResumeTaskUseCase:
     只重置状态，不重跑；实际执行由路由通过后台任务交给 `RunBatchUseCase`。
     """
 
-    def __init__(
-        self, tasks: TaskRepository, storage: UploadStore, clock: Clock
-    ) -> None:
+    def __init__(self, tasks: TaskRepository, storage: UploadStore, clock: Clock) -> None:
         self._tasks = tasks
         self._storage = storage
         self._clock = clock
@@ -36,14 +34,10 @@ class ResumeTaskUseCase:
         if task is None:
             raise TaskNotFoundError(f"任务不存在: {task_id}")
         if task.status is not TaskStatus.FAILED:
-            raise InvalidTaskStateError(
-                f"任务 {task_id} 当前状态为 {task.status.value}，无法续传"
-            )
+            raise InvalidTaskStateError(f"任务 {task_id} 当前状态为 {task.status.value}，无法续传")
         if not self._storage.exists(task.source):
             raise DomainError("原始上传文件已过期，无法续传，请重新提交")
-        stale = ([task.result] if task.result is not None else []) + list(
-            task.artifacts
-        )
+        stale = ([task.result] if task.result is not None else []) + list(task.artifacts)
         expected = task.version
         task.requeue(self._clock())
         self._tasks.update(task, expected_version=expected)

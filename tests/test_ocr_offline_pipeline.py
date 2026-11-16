@@ -28,9 +28,11 @@ TSV = (ROOT / "fixtures" / "tesseract_sample.tsv").read_text(encoding="utf-8")
 def pymupdf():
     try:
         import pymupdf
+
         return pymupdf
     except ImportError:
         import fitz
+
         return fitz
 
 
@@ -48,9 +50,7 @@ def stub_tesseract(monkeypatch, stdout: str = TSV, returncode: int = 0):
 
     def fake_run(command, **kwargs):
         calls.append(list(command))
-        return subprocess.CompletedProcess(
-            command, returncode, stdout=stdout, stderr=""
-        )
+        return subprocess.CompletedProcess(command, returncode, stdout=stdout, stderr="")
 
     monkeypatch.setattr(engines.subprocess, "run", fake_run)
     return calls
@@ -72,9 +72,7 @@ def test_tesseract_engine_maps_tsv_to_page_geometry(tmp_path, monkeypatch):
     source = tmp_path / "scan.pdf"
     make_pdf(source)
     calls = stub_tesseract(monkeypatch)
-    engine = TesseractOcrEngine(
-        "tesseract", ("chi_sim", "eng"), render_zoom=2.0
-    )
+    engine = TesseractOcrEngine("tesseract", ("chi_sim", "eng"), render_zoom=2.0)
 
     pages = engine.recognize(source)
 
@@ -89,9 +87,7 @@ def test_tesseract_engine_maps_tsv_to_page_geometry(tmp_path, monkeypatch):
     assert calls[0][2:] == ["stdout", "tsv", "-l", "chi_sim+eng"]
 
 
-def test_kernel_counts_low_confidence_and_writes_searchable_pdf(
-    tmp_path, monkeypatch
-):
+def test_kernel_counts_low_confidence_and_writes_searchable_pdf(tmp_path, monkeypatch):
     source = tmp_path / "scan.pdf"
     target = tmp_path / "searchable.pdf"
     make_pdf(source)
@@ -123,9 +119,7 @@ def test_sync_ocr_use_case_end_to_end_with_real_storage(tmp_path, monkeypatch):
     payload = make_pdf(source_pdf)
     stub_tesseract(monkeypatch)
 
-    engine = TesseractOcrEngine(
-        "tesseract", ("eng",), storage, render_zoom=2.0
-    )
+    engine = TesseractOcrEngine("tesseract", ("eng",), storage, render_zoom=2.0)
     use_case = RunOcrUseCase(
         storage,
         engine,
@@ -149,6 +143,4 @@ def test_sync_ocr_use_case_end_to_end_with_real_storage(tmp_path, monkeypatch):
         opened.close()
     assert "Hello" in text
     assert "中文" in text
-    assert not storage.exists(
-        Document("missing", "input.pdf", FileFormat("pdf"), len(payload))
-    )
+    assert not storage.exists(Document("missing", "input.pdf", FileFormat("pdf"), len(payload)))

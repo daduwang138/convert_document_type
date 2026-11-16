@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import BinaryIO
 
@@ -41,9 +41,7 @@ class FakeStorage:
             raise OSError("模拟写盘失败")
         content.seek(0)
         data = content.read()
-        document = Document(
-            uuid.uuid4().hex, name, FileFormat.from_filename(name), len(data)
-        )
+        document = Document(uuid.uuid4().hex, name, FileFormat.from_filename(name), len(data))
         self.blobs[document.file_id] = data
         return document
 
@@ -61,9 +59,7 @@ class FakeStorage:
         self.discarded.append(document.file_id)
 
     def publish_result(self, task_id: str, source_name: str, target: FileFormat) -> Document:
-        return Document(
-            task_id, f"{Path(source_name).stem}{target.extension}", target, 1
-        )
+        return Document(task_id, f"{Path(source_name).stem}{target.extension}", target, 1)
 
     def validate_result(self, path: Path) -> None:
         return None
@@ -102,7 +98,7 @@ def capability(source: str, target: str, available: bool = True) -> Capability:
 
 @pytest.fixture
 def clock():
-    fixed = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    fixed = datetime(2026, 1, 1, tzinfo=UTC)
     return lambda: fixed
 
 

@@ -5,18 +5,16 @@ import zipfile
 import pytest
 
 from convert_tool.domain.value_objects import ConversionKey, FileFormat
+from convert_tool.infrastructure.analysis.formula import to_latex
 from convert_tool.infrastructure.converters.contracts import ConversionContext
 from convert_tool.infrastructure.converters.omml import latex_to_omml
 from convert_tool.infrastructure.converters.text import TextToDocxConverter
-from convert_tool.infrastructure.analysis.formula import to_latex
 
 MATH_NS = "http://schemas.openxmlformats.org/officeDocument/2006/math"
 
 
 def _tags(element) -> set[str]:
-    return {
-        node.tag.rsplit("}", 1)[-1] for node in element.iter()
-    }
+    return {node.tag.rsplit("}", 1)[-1] for node in element.iter()}
 
 
 def _text(element) -> str:

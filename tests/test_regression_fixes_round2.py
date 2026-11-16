@@ -4,7 +4,7 @@ import io
 import os
 import time
 import zipfile
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -24,19 +24,19 @@ from convert_tool.domain.value_objects import (
     Document,
     FileFormat,
 )
-from convert_tool.infrastructure.external.libreoffice import LibreOfficeRunner
-from tests.fixtures.in_memory_task_repository import (
-    InMemoryTaskRepository,
-)
 from convert_tool.infrastructure.archiving import ZipArchiveWriter
+from convert_tool.infrastructure.external.libreoffice import LibreOfficeRunner
 from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
 from convert_tool.interfaces.http.app import create_app
 from convert_tool.interfaces.http.container import Container
 from convert_tool.interfaces.http.routers import _stream_chunks, create_conversions
+from tests.fixtures.in_memory_task_repository import (
+    InMemoryTaskRepository,
+)
 
 from .conftest import FakeStorage
 
-NOW = datetime(2026, 1, 1, tzinfo=timezone.utc)
+NOW = datetime(2026, 1, 1, tzinfo=UTC)
 
 
 def settings_for(tmp_path: Path, **overrides) -> Settings:
@@ -124,9 +124,7 @@ def test_archive_returns_readable_stream():
     storage.blobs["r1"] = b"payload"
     tasks.add(completed_task("t1", "r1"))
 
-    stream, filename = BuildResultArchiveUseCase(
-        tasks, ZipArchiveWriter(storage)
-    ).execute(["t1"])
+    stream, filename = BuildResultArchiveUseCase(tasks, ZipArchiveWriter(storage)).execute(["t1"])
 
     assert filename.endswith(".zip")
     with zipfile.ZipFile(stream) as archive:
@@ -146,9 +144,7 @@ def test_invalid_libreoffice_path_is_reported(tmp_path):
     assert runner.configured_invalid is True
 
     registry = factory.build_converter_registry(libreoffice_path=invalid)
-    capability = registry.find(
-        ConversionKey(FileFormat("docx"), FileFormat("pdf"))
-    )
+    capability = registry.find(ConversionKey(FileFormat("docx"), FileFormat("pdf")))
     assert capability is not None
     assert "配置" in capability.reason
 

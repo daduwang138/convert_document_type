@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Callable
+from collections.abc import Callable
 
 from convert_tool.domain.entities import ConversionTask
 from convert_tool.domain.exceptions import (
@@ -29,13 +29,14 @@ class LocalConversionRunner:
     def run(self, task: ConversionTask) -> Document:
         key = ConversionKey(task.source.format, task.target_format)
         converter = self._registry.resolve(key)
+        probe = self._probe
         context = ConversionContext(
             key=key,
             source_path=self._storage.path_of(task.source),
             target_path=self._storage.path_of_ref(
                 self._storage.allocate_result(task.id, task.target_format)
             ),
-            should_abort=(lambda: self._probe(task.id)) if self._probe else None,
+            should_abort=(lambda: probe(task.id)) if probe is not None else None,
         )
         try:
             converter.convert(context)

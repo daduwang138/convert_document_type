@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import os
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from threading import Event, Thread
 
@@ -30,7 +30,7 @@ from convert_tool.infrastructure.persistence.local_storage import LocalFileStora
 from convert_tool.interfaces.http.container import Container
 
 ROOT = Path(__file__).resolve().parents[1]
-NOW = datetime(2026, 1, 1, tzinfo=timezone.utc)
+NOW = datetime(2026, 1, 1, tzinfo=UTC)
 
 
 class RecordingGate:
@@ -144,9 +144,7 @@ def test_close_abandons_unstarted_work_and_releases_lock(tmp_path):
 
 
 def test_lifespan_delegates_shutdown_to_container():
-    source = (ROOT / "convert_tool" / "interfaces" / "http" / "app.py").read_text(
-        encoding="utf-8"
-    )
+    source = (ROOT / "convert_tool" / "interfaces" / "http" / "app.py").read_text(encoding="utf-8")
     assert "container.close(timeout=30.0)" in source
     assert "container.executor.drain" not in source
 

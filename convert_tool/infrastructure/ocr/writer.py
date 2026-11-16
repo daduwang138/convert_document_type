@@ -1,7 +1,7 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Sequence
 
 from convert_tool.domain.exceptions import ConversionError
 from convert_tool.domain.value_objects import (

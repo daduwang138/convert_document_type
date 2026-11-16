@@ -1,8 +1,8 @@
 from __future__ import annotations
 
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from pathlib import Path
-from typing import Callable, Sequence
 
 from convert_tool.domain.exceptions import UnsupportedOperationError
 from convert_tool.domain.value_objects import (
@@ -21,9 +21,9 @@ class OperationRegistry:
     def __init__(
         self,
         capabilities: list[OperationCapability],
-        handlers: dict[OperationType, OperationHandler],
+        handlers: Mapping[OperationType, OperationHandler],
         storage=None,
-        probers: dict[OperationType, Prober] | None = None,
+        probers: Mapping[OperationType, Prober] | None = None,
     ) -> None:
         self._capabilities = {item.operation: item for item in capabilities}
         self._handlers = handlers

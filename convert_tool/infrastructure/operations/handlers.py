@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import zipfile
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Sequence
 
 from convert_tool.domain.exceptions import ConversionError
 from convert_tool.infrastructure.pymupdf_compat import load_pymupdf

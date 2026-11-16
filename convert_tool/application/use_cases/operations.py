@@ -1,7 +1,7 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Sequence
 from uuid import uuid4
 
 from convert_tool.domain.exceptions import (
@@ -53,8 +53,7 @@ class ListOperationsUseCase:
 
     def execute(self) -> tuple[OperationSnapshot, ...]:
         return tuple(
-            OperationSnapshot.from_capability(item)
-            for item in self._catalog.capabilities()
+            OperationSnapshot.from_capability(item) for item in self._catalog.capabilities()
         )
 
 

@@ -54,9 +54,7 @@ class PdfToImageConverter:
             for index in indices:
                 context.abort_if_requested()
                 pixmap = document[index].get_pixmap(matrix=matrix, alpha=False)
-                images.append(
-                    Image.frombytes("RGB", (pixmap.width, pixmap.height), pixmap.samples)
-                )
+                images.append(Image.frombytes("RGB", (pixmap.width, pixmap.height), pixmap.samples))
         finally:
             document.close()
 

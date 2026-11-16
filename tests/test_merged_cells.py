@@ -5,8 +5,8 @@ import pytest
 from convert_tool.domain.value_objects import ConversionKey, FileFormat
 from convert_tool.infrastructure.converters.contracts import ConversionContext
 from convert_tool.infrastructure.converters.table import (
-    TableData,
     PdfToXlsxConverter,
+    TableData,
     _extract_table,
     _merge_cross_page_table_data,
 )
@@ -22,9 +22,7 @@ class FakeTable:
 
 
 def test_extract_table_detects_horizontal_merge():
-    data = _extract_table(
-        FakeTable([["Merged", None, "C"], ["a", "b", "c"]])
-    )
+    data = _extract_table(FakeTable([["Merged", None, "C"], ["a", "b", "c"]]))
 
     assert data is not None
     assert data.merges == ((0, 0, 0, 1),)
@@ -84,7 +82,6 @@ def test_merged_cell_pdf_writes_excel_merge(tmp_path):
     assert sheet["A1"].value == "Merged"
     assert sheet["B1"].value is None
     matrix = [
-        ["" if cell.value is None else str(cell.value) for cell in row]
-        for row in sheet.iter_rows()
+        ["" if cell.value is None else str(cell.value) for cell in row] for row in sheet.iter_rows()
     ]
     assert matrix == expected

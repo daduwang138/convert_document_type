@@ -1,7 +1,7 @@
 from __future__ import annotations
 
+from collections.abc import Callable, Sequence
 from datetime import datetime
-from typing import Callable, Sequence
 
 from convert_tool.domain.entities import ConversionTask
 from convert_tool.domain.exceptions import DomainError, TaskNotFoundError
@@ -46,18 +46,14 @@ class OcrPipelineUseCase:
         self._engine = engine
         self._clock = clock
         self._id_generator = id_generator
-        self._kernel = OcrRecognitionKernel(
-            analyzer, engine, writer, min_confidence
-        )
+        self._kernel = OcrRecognitionKernel(analyzer, engine, writer, min_confidence)
 
     def _bind_engine(self) -> OcrEngine:
         snapshot = getattr(self._engine, "snapshot", None)
         return snapshot() if snapshot is not None else self._engine
 
     def create(self, sources: Sequence[SourceContent], target: FileFormat) -> str:
-        OcrRequestPolicy.validate(
-            self._engine.status, sources, target, label="OCR 流水线"
-        )
+        OcrRequestPolicy.validate(self._engine.status, sources, target, label="OCR 流水线")
         documents = store_uploads(self._storage, sources)
         task = ConversionTask.create(
             task_id=self._id_generator(),
@@ -129,9 +125,7 @@ class OcrPipelineUseCase:
             if not published:
                 self._storage.release_result(ref)
             if stored is not None and stored.status not in TaskStatus.terminal():
-                stored.interrupt(
-                    "任务已取消", now(), "用户取消，阶段中断", code="task_cancelled"
-                )
+                stored.interrupt("任务已取消", now(), "用户取消，阶段中断", code="task_cancelled")
                 self._tasks.update(stored, expected_version=expected)
         except Exception as error:
             stored = self._tasks.get(task_id)
@@ -140,11 +134,7 @@ class OcrPipelineUseCase:
             if not published:
                 self._storage.release_result(ref)
             if stored is not None and stored.status not in TaskStatus.terminal():
-                code = (
-                    error.code
-                    if isinstance(error, DomainError)
-                    else type(error).__name__
-                )
+                code = error.code if isinstance(error, DomainError) else type(error).__name__
                 stored.interrupt(
                     f"{type(error).__name__}: {error}",
                     now(),

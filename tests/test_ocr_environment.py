@@ -43,9 +43,7 @@ def test_runtime_engine_honors_configured_path(tmp_path, monkeypatch):
     executable = tmp_path / "tesseract.bin"
     executable.write_bytes(b"placeholder")
 
-    engine = ocr_factory.build_runtime_ocr_engine(
-        tesseract_path=str(executable)
-    )
+    engine = ocr_factory.build_runtime_ocr_engine(tesseract_path=str(executable))
 
     assert engine.status.available is True
     assert engine.status.engine == "tesseract"
@@ -107,9 +105,7 @@ def test_smoke_test_passes_with_available_engine(monkeypatch):
         def recognize(self, document):
             return (page,)
 
-    monkeypatch.setattr(
-        ocr_factory, "build_ocr_engine", lambda *args, **kwargs: StubEngine()
-    )
+    monkeypatch.setattr(ocr_factory, "build_ocr_engine", lambda *args, **kwargs: StubEngine())
 
     assert doctor.smoke_test() == 0
 

@@ -1,13 +1,13 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
 
 from convert_tool.application.use_cases.cancellation import (
-    CancelTaskUseCase,
     CancellationProbe,
+    CancelTaskUseCase,
 )
 from convert_tool.application.use_cases.conversion import ExecuteConversionUseCase
 from convert_tool.domain.entities import ConversionTask
@@ -25,12 +25,12 @@ from convert_tool.infrastructure.converters.registry import (
     ConversionRegistration,
     ConverterRegistry,
 )
+from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
 from tests.fixtures.in_memory_task_repository import (
     InMemoryTaskRepository,
 )
-from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
 
-NOW = datetime(2026, 1, 1, tzinfo=timezone.utc)
+NOW = datetime(2026, 1, 1, tzinfo=UTC)
 KEY = ConversionKey(FileFormat("txt"), FileFormat("pdf"))
 
 
@@ -63,9 +63,7 @@ def registry_with(converter) -> ConverterRegistry:
 
 
 def test_context_abort_if_requested():
-    context = ConversionContext(
-        KEY, Path("a.txt"), Path("out.pdf"), should_abort=lambda: True
-    )
+    context = ConversionContext(KEY, Path("a.txt"), Path("out.pdf"), should_abort=lambda: True)
     with pytest.raises(TaskCancelledError):
         context.abort_if_requested()
 
@@ -118,9 +116,7 @@ def test_page_cancel_converges_to_cancelled_terminal_state(tmp_path):
     storage = LocalFileStorage(tmp_path)
     tasks = InMemoryTaskRepository()
     converter = SelfCancellingConverter(tasks)
-    runner = LocalConversionRunner(
-        storage, registry_with(converter), CancellationProbe(tasks)
-    )
+    runner = LocalConversionRunner(storage, registry_with(converter), CancellationProbe(tasks))
     tasks.add(pending_task())
 
     ExecuteConversionUseCase(tasks, runner, lambda: NOW).execute("t1")

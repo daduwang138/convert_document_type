@@ -103,8 +103,6 @@ def build_runtime_ocr_engine(
 ) -> OcrEngine:
     """组合根使用的入口：状态与执行都随环境变化，无需重启进程。"""
     return RuntimeOcrEngine(
-        lambda: build_ocr_engine(
-            languages, storage, render_zoom, tesseract_path
-        ),
+        lambda: build_ocr_engine(languages, storage, render_zoom, tesseract_path),
         ttl_seconds,
     )

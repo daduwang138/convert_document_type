@@ -88,13 +88,10 @@ def test_transformation_endpoint_carries_operation_result_name(tmp_path):
     finally:
         container.close()
 
-    assert {item.kind for item in items} == {
-        "conversion", "operation", "ocr", "understanding"
-    }
+    assert {item.kind for item in items} == {"conversion", "operation", "ocr", "understanding"}
     operations = [item for item in items if item.kind == "operation"]
     assert operations
     assert all(item.result_name for item in operations)
     merged = next(item for item in operations if item.identifier == "merge_pdf")
     assert merged.result_name == "merged.pdf"
     assert all(item.result_name is None for item in items if item.kind == "conversion")
-

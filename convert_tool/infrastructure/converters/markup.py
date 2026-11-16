@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 from html import escape
 from html.parser import HTMLParser
+from typing import Any
 from urllib.parse import urlparse
 
 from convert_tool.domain.exceptions import ConversionError
@@ -16,7 +17,7 @@ _RULE = re.compile(r"^\s*(?:-{3,}|\*{3,}|_{3,})\s*$")
 _SAFE_LINK_SCHEMES = frozenset({"http", "https", "mailto"})
 
 
-def _render_link(match) -> str:
+def _render_link(match: Any) -> str:
     label, target = match.group(1), match.group(2).strip()
     scheme = urlparse(target).scheme.lower()
     if scheme and scheme not in _SAFE_LINK_SCHEMES:
@@ -101,7 +102,7 @@ def markdown_to_html(source: str) -> str:
     if code is not None:
         out.append(f"<pre><code>{escape(chr(10).join(code))}</code></pre>")
     return (
-        "<!doctype html>\n<html><head><meta charset=\"utf-8\"></head><body>\n"
+        '<!doctype html>\n<html><head><meta charset="utf-8"></head><body>\n'
         + "\n".join(out)
         + "\n</body></html>\n"
     )
@@ -113,19 +114,19 @@ class _TextExtractor(HTMLParser):
         self.parts: list[str] = []
         self._skip = 0
 
-    def handle_starttag(self, tag, attrs) -> None:
+    def handle_starttag(self, tag: str, attrs: Any) -> None:
         if tag in ("script", "style"):
             self._skip += 1
         if tag in ("p", "div", "br", "li", "tr", "h1", "h2", "h3", "h4", "h5", "h6"):
             self.parts.append("\n")
 
-    def handle_endtag(self, tag) -> None:
+    def handle_endtag(self, tag: str) -> None:
         if tag in ("script", "style") and self._skip:
             self._skip -= 1
         if tag in ("p", "div", "li", "tr", "blockquote"):
             self.parts.append("\n")
 
-    def handle_data(self, data) -> None:
+    def handle_data(self, data: str) -> None:
         if not self._skip:
             self.parts.append(data)
 

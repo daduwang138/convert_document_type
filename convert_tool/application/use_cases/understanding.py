@@ -1,24 +1,24 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Sequence
 from dataclasses import replace
-from typing import Sequence
 
 from convert_tool.domain.exceptions import (
     ConversionError,
     DomainError,
     InvalidOperationInputError,
 )
-
-logger = logging.getLogger(__name__)
-
-# 只有「后端故障」才触发回退；业务/编程异常必须原样上抛，不能被静默吞掉。
-_BACKEND_ERRORS = (ConversionError, OSError, TimeoutError)
 from convert_tool.domain.ports import DocumentUnderstandingProvider, UploadStore
 from convert_tool.domain.value_objects import FileFormat
 
 from ..dto import DocumentUnderstandingSnapshot, SourceContent
 from ..upload import store_uploads
+
+logger = logging.getLogger(__name__)
+
+# 只有「后端故障」才触发回退；业务/编程异常必须原样上抛，不能被静默吞掉。
+_BACKEND_ERRORS = (ConversionError, OSError, TimeoutError)
 
 
 class ParseDocumentUseCase:
@@ -32,9 +32,7 @@ class ParseDocumentUseCase:
         self._storage = storage
         self._providers = tuple(providers)
 
-    def execute(
-        self, sources: Sequence[SourceContent]
-    ) -> DocumentUnderstandingSnapshot:
+    def execute(self, sources: Sequence[SourceContent]) -> DocumentUnderstandingSnapshot:
         if len(sources) != 1:
             raise InvalidOperationInputError("文档解析一次只处理一个 PDF 文件")
         if FileFormat.from_filename(sources[0].name).value != "pdf":
@@ -53,7 +51,8 @@ class ParseDocumentUseCase:
                 except _BACKEND_ERRORS as error:
                     last_error = error
                     logger.warning(
-                        "文档解析后端 %s 失败，准备回退", provider.name,
+                        "文档解析后端 %s 失败，准备回退",
+                        provider.name,
                         extra={"code": "understanding_backend_failed"},
                     )
                     continue
@@ -68,9 +67,7 @@ class ParseDocumentUseCase:
                         ),
                     )
                 return snapshot
-            logger.warning(
-                "所有文档解析后端均失败", extra={"code": "understanding_all_failed"}
-            )
+            logger.warning("所有文档解析后端均失败", extra={"code": "understanding_all_failed"})
             raise DomainError("所有文档解析后端均失败，请检查配置或稍后重试")
         finally:
             self._storage.discard(document)

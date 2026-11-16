@@ -7,12 +7,11 @@ from fastapi.responses import FileResponse, Response
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from starlette.background import BackgroundTask
 
-from convert_tool.infrastructure.observability_metrics import REGISTRY
-
 from convert_tool.application.dto import SourceContent
 from convert_tool.application.upload import UploadPolicy
 from convert_tool.domain.exceptions import UnsupportedOperationError
 from convert_tool.domain.value_objects import FileFormat, OperationType
+from convert_tool.infrastructure.observability_metrics import REGISTRY
 
 from .dependencies import (
     AnalyzeDep,
@@ -23,8 +22,8 @@ from .dependencies import (
     OperationRunDep,
     SyncOcrDep,
     TaskCancelDep,
-    TaskResumeDep,
     TaskResultDep,
+    TaskResumeDep,
     TasksDep,
     TransformationsDep,
     UnderstandDep,
@@ -64,9 +63,7 @@ def _attachment(filename: str) -> str:
     return f"attachment; filename*=UTF-8''{quote(filename)}"
 
 
-def _collect_sources(
-    files: list[UploadFile], policy: UploadPolicy
-) -> list[SourceContent]:
+def _collect_sources(files: list[UploadFile], policy: UploadPolicy) -> list[SourceContent]:
     if not files:
         raise HTTPException(status_code=400, detail="请至少上传一个文件")
 
@@ -122,9 +119,7 @@ def analyze_document(
     files: list[UploadFile] = File(...),
 ):
     sources = _collect_sources(files, container.upload_policy)
-    snapshot = container.executor.run(
-        lambda: container.analyze_document.execute(sources)
-    )
+    snapshot = container.executor.run(lambda: container.analyze_document.execute(sources))
     return DocumentAnalysisResponse.from_snapshot(snapshot)
 
 
@@ -134,9 +129,7 @@ def understand_document(
     files: list[UploadFile] = File(...),
 ):
     sources = _collect_sources(files, container.upload_policy)
-    snapshot = container.executor.run(
-        lambda: container.parse_document.execute(sources)
-    )
+    snapshot = container.executor.run(lambda: container.parse_document.execute(sources))
     return DocumentUnderstandingResponse.from_snapshot(snapshot)
 
 
@@ -148,9 +141,7 @@ def run_ocr(
 ):
     sources = _collect_sources(files, container.upload_policy)
     target = FileFormat(target_format)
-    ref, filename = container.executor.run(
-        lambda: container.run_ocr.execute(sources, target)
-    )
+    ref, filename = container.executor.run(lambda: container.run_ocr.execute(sources, target))
     return FileResponse(
         container.path_for(ref),
         filename=filename,
@@ -236,9 +227,7 @@ def cancel_task(task_id: str, container: TaskCancelDep):
 
 
 @router.post("/tasks/{task_id}/resume", response_model=TaskResponse)
-def resume_task(
-    task_id: str, background: BackgroundTasks, container: TaskResumeDep
-):
+def resume_task(task_id: str, background: BackgroundTasks, container: TaskResumeDep):
     snapshot = container.resume_task.execute(task_id)
     background.add_task(container.run_batch.execute, (task_id,))
     return TaskResponse.from_snapshot(snapshot)

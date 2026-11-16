@@ -1,7 +1,8 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import replace
-from typing import BinaryIO, Sequence
+from typing import BinaryIO
 
 from convert_tool.domain.entities import ConversionTask
 from convert_tool.domain.exceptions import (
@@ -12,8 +13,8 @@ from convert_tool.domain.exceptions import (
 from convert_tool.domain.ports import (
     ArchiveWriter,
     CapabilityCatalog,
-    UploadStore,
     TaskRepository,
+    UploadStore,
 )
 from convert_tool.domain.value_objects import Document, TaskStatus
 
@@ -35,9 +36,7 @@ class ListCapabilitiesUseCase:
 
 
 class QueryTasksUseCase:
-    def __init__(
-        self, tasks: TaskRepository, storage: UploadStore | None = None
-    ) -> None:
+    def __init__(self, tasks: TaskRepository, storage: UploadStore | None = None) -> None:
         self._tasks = tasks
         self._storage = storage
 
@@ -50,10 +49,7 @@ class QueryTasksUseCase:
 
     def execute(self, task_ids: Sequence[str] | None = None) -> tuple[TaskSnapshot, ...]:
         selected = None if task_ids is None else set(task_ids)
-        found = (
-            task for task in self._tasks.list_all()
-            if selected is None or task.id in selected
-        )
+        found = (task for task in self._tasks.list_all() if selected is None or task.id in selected)
         return tuple(
             replace(
                 TaskSnapshot.from_task(task),
@@ -99,7 +95,8 @@ class BuildResultArchiveUseCase:
             )
         requested = set(task_ids)
         results = [
-            task.result for task in self._tasks.list_all()
+            task.result
+            for task in self._tasks.list_all()
             if task.id in requested
             and task.status is TaskStatus.COMPLETED
             and task.result is not None

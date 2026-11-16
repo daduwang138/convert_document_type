@@ -32,8 +32,7 @@ from convert_tool.interfaces.http.container import Container
 from convert_tool.interfaces.http.routers import analyze_document
 
 TSV_HEADER = (
-    "level\tpage_num\tblock_num\tpar_num\tline_num\tword_num"
-    "\tleft\ttop\twidth\theight\tconf\ttext"
+    "level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext"
 )
 
 
@@ -204,9 +203,7 @@ def test_detect_regions_marks_formula_and_header_footer():
 def test_detect_regions_marks_tables_and_images():
     image_block = (10.0, 100.0, 200.0, 200.0, b"\x89PNG", 0, 1)
 
-    regions = _detect_regions(
-        _FakePage(blocks=(image_block,), tables=[_FakeTable()]), 0
-    )
+    regions = _detect_regions(_FakePage(blocks=(image_block,), tables=[_FakeTable()]), 0)
     kinds = {region.kind for region in regions}
 
     assert RegionKind.IMAGE in kinds

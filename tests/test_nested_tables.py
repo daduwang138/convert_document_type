@@ -39,9 +39,7 @@ def test_mark_placeholder_replaces_flattened_nested_text():
 
 
 def test_cross_page_merge_preserves_nested_flag():
-    first = TableData(
-        values=[["H"], ["a"]], merges=(), nested=True
-    )
+    first = TableData(values=[["H"], ["a"]], merges=(), nested=True)
     second = TableData(values=[["H"], ["b"]], nested=True)
 
     (merged,) = _merge_cross_page_table_data([(0, first), (1, second)])

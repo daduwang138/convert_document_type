@@ -36,8 +36,12 @@ def main() -> None:
     root = Path(tempfile.mkdtemp())
     app = create_app(Settings(root / "s", root / "w", open_browser=False))
     config = uvicorn.Config(
-        app, host="127.0.0.1", port=0, log_level="error",
-        lifespan="on", access_log=False,
+        app,
+        host="127.0.0.1",
+        port=0,
+        log_level="error",
+        lifespan="on",
+        access_log=False,
     )
     server = uvicorn.Server(config)
     thread = threading.Thread(target=server.run, daemon=True)
@@ -106,9 +110,7 @@ def main() -> None:
                     "content_type": response.headers.get("content-type", ""),
                 }
 
-                response = client.post(
-                    "/api/tasks/archive", json={"task_ids": task_ids}
-                )
+                response = client.post("/api/tasks/archive", json={"task_ids": task_ids})
                 results["archive"] = {
                     "status": response.status_code,
                     "is_zip": response.content[:2] == b"PK",

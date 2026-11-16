@@ -8,9 +8,7 @@ from urllib.parse import urlparse
 
 _PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
-_PRIVATE_HOSTS = frozenset(
-    {"localhost", "metadata", "metadata.google.internal", "metadata.goog"}
-)
+_PRIVATE_HOSTS = frozenset({"localhost", "metadata", "metadata.google.internal", "metadata.goog"})
 
 MAX_CONCURRENT_BATCHES_CAP = 5
 
@@ -33,12 +31,7 @@ def _is_private_host(host: str) -> bool:
         address = ipaddress.ip_address(normalized)
     except ValueError:
         return False
-    return (
-        address.is_private
-        or address.is_loopback
-        or address.is_link_local
-        or address.is_reserved
-    )
+    return address.is_private or address.is_loopback or address.is_link_local or address.is_reserved
 
 
 def validate_external_endpoint(
@@ -59,10 +52,7 @@ def validate_external_endpoint(
     if parsed.scheme.lower() not in ("http", "https") or not parsed.hostname:
         raise ValueError(f"{name} 必须是带主机名的 http/https URL")
     if not allow_private and _is_private_host(parsed.hostname):
-        raise ValueError(
-            f"{name} 指向回环或内网地址；"
-            f"如确需连接本机服务，请设置 {private_flag}=1"
-        )
+        raise ValueError(f"{name} 指向回环或内网地址；如确需连接本机服务，请设置 {private_flag}=1")
     return value
 
 
@@ -97,9 +87,7 @@ class Settings:
 
     @property
     def ocr_language_list(self) -> tuple[str, ...]:
-        return tuple(
-            item.strip() for item in self.ocr_languages.split(",") if item.strip()
-        )
+        return tuple(item.strip() for item in self.ocr_languages.split(",") if item.strip())
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -111,9 +99,7 @@ class Settings:
             max_upload_mb=int(os.getenv("CONVERT_MAX_UPLOAD_MB", "100")),
             max_batch_mb=int(os.getenv("CONVERT_MAX_BATCH_MB", "500")),
             result_ttl_hours=float(os.getenv("CONVERT_RESULT_TTL_HOURS", "24")),
-            task_retention_hours=float(
-                os.getenv("CONVERT_TASK_RETENTION_HOURS", "72")
-            ),
+            task_retention_hours=float(os.getenv("CONVERT_TASK_RETENTION_HOURS", "72")),
             max_pdf_pages=int(os.getenv("CONVERT_MAX_PDF_PAGES", "200")),
             render_zoom=float(os.getenv("CONVERT_RENDER_ZOOM", "1.6")),
             max_concurrent_batches=max(
@@ -137,9 +123,7 @@ class Settings:
                 os.getenv("CONVERT_UNDERSTANDING_ALLOW_PRIVATE", "0") == "1",
             ),
             understanding_api_key=os.getenv("CONVERT_UNDERSTANDING_API_KEY") or None,
-            understanding_timeout=float(
-                os.getenv("CONVERT_UNDERSTANDING_TIMEOUT", "30")
-            ),
+            understanding_timeout=float(os.getenv("CONVERT_UNDERSTANDING_TIMEOUT", "30")),
             understanding_allow_private=(
                 os.getenv("CONVERT_UNDERSTANDING_ALLOW_PRIVATE", "0") == "1"
             ),

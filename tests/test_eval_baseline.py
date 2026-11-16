@@ -10,7 +10,6 @@ from convert_tool.domain.value_objects import (
 from convert_tool.infrastructure.analysis.pdf_analysis import PyMuPdfDocumentAnalyzer
 from convert_tool.infrastructure.converters.contracts import ConversionContext
 from convert_tool.infrastructure.converters.table import PdfToXlsxConverter
-
 from tests.fixtures.eval_samples import (
     EXPECTED_REGIONS,
     make_borderless_table_pdf,

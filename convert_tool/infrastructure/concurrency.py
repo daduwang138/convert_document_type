@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 import threading
 from pathlib import Path
+from typing import Any
 
 
 class InstanceAlreadyRunningError(RuntimeError):
@@ -23,7 +24,7 @@ class SemaphoreGate:
 class SingleInstanceGuard:
     def __init__(self, path: Path) -> None:
         self._path = path
-        self._handle = None
+        self._handle: Any = None
         self._locked = False
 
     @property
@@ -50,7 +51,11 @@ class SingleInstanceGuard:
             else:
                 import fcntl
 
-                fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                # fcntl 仅在非 Windows 分支可用，mypy 在 Windows 上无法解析其属性。
+                fcntl.flock(  # type: ignore[attr-defined]
+                    handle.fileno(),
+                    fcntl.LOCK_EX | fcntl.LOCK_NB,  # type: ignore[attr-defined]
+                )
         except OSError as error:
             handle.close()
             raise InstanceAlreadyRunningError(
@@ -72,7 +77,10 @@ class SingleInstanceGuard:
             else:
                 import fcntl
 
-                fcntl.flock(self._handle.fileno(), fcntl.LOCK_UN)
+                fcntl.flock(  # type: ignore[attr-defined]
+                    self._handle.fileno(),
+                    fcntl.LOCK_UN,  # type: ignore[attr-defined]
+                )
         finally:
             self._handle.close()
             self._handle = None
@@ -82,5 +90,5 @@ class SingleInstanceGuard:
         self.acquire()
         return self
 
-    def __exit__(self, *exc_info) -> None:
+    def __exit__(self, *exc_info: Any) -> None:
         self.release()

@@ -21,9 +21,7 @@ def smoke_test() -> int:
     from convert_tool.infrastructure.ocr.factory import build_ocr_engine
 
     settings = Settings.from_env()
-    engine = build_ocr_engine(
-        settings.ocr_language_list, tesseract_path=settings.tesseract_path
-    )
+    engine = build_ocr_engine(settings.ocr_language_list, tesseract_path=settings.tesseract_path)
     if not engine.status.available:
         print("跳过烟雾测试：OCR 引擎当前不可用")
         return 1
@@ -31,7 +29,7 @@ def smoke_test() -> int:
     try:
         import pymupdf
     except ImportError:
-        import fitz as pymupdf
+        import fitz as pymupdf  # type: ignore[no-redef]
 
     with tempfile.TemporaryDirectory() as folder:
         source = Path(folder) / "smoke.pdf"
@@ -41,7 +39,7 @@ def smoke_test() -> int:
         document.save(source)
         document.close()
 
-        pages = engine.recognize(source)
+        pages = engine.recognize(source)  # type: ignore[arg-type]
         text = " ".join(line for item in pages for line in item.lines)
     print(f"识别页数: {len(pages)}")
     print(f"识别文本: {text[:200]!r}")
@@ -74,16 +72,10 @@ def main() -> int:
         print(f"  配置路径存在: {Path(configured).is_file()}")
     print(
         "PyPI 'tesseract' 包: "
-        + (
-            "已安装（天文物理工具，非 OCR 引擎）"
-            if _pypi_tesseract_installed()
-            else "未安装"
-        )
+        + ("已安装（天文物理工具，非 OCR 引擎）" if _pypi_tesseract_installed() else "未安装")
     )
 
-    engine = build_ocr_engine(
-        settings.ocr_language_list, tesseract_path=configured
-    )
+    engine = build_ocr_engine(settings.ocr_language_list, tesseract_path=configured)
     status = engine.status
     print(f"OCR 引擎: {status.engine} / available={status.available}")
     if status.available and status.engine == "tesseract":
@@ -107,10 +99,7 @@ def main() -> int:
         print("  验证: python -m convert_tool.doctor")
         print("  能力为运行时探测，装好后无需重启服务。")
 
-    print(
-        "LibreOffice: "
-        f"{settings.libreoffice_path or shutil.which('soffice') or '未找到'}"
-    )
+    print(f"LibreOffice: {settings.libreoffice_path or shutil.which('soffice') or '未找到'}")
     return 0
 
 

@@ -52,6 +52,4 @@ class MagicNumberValidator:
             valid = any(header.startswith(signature) for signature in signatures)
 
         if not valid:
-            raise UnsupportedFormatError(
-                f"文件 {name} 的内容与扩展名 .{file_format.value} 不符"
-            )
+            raise UnsupportedFormatError(f"文件 {name} 的内容与扩展名 .{file_format.value} 不符")

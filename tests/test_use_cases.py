@@ -35,9 +35,7 @@ def source(name: str, content: bytes = b"hello") -> SourceContent:
 def test_batch_validates_every_source_before_persisting(clock, ids):
     catalog = FakeCatalog([capability("txt", "docx")])
     storage, tasks = FakeStorage(), InMemoryTaskRepository()
-    use_case = CreateConversionBatchUseCase(
-        ConversionPolicy(catalog), storage, tasks, clock, ids
-    )
+    use_case = CreateConversionBatchUseCase(ConversionPolicy(catalog), storage, tasks, clock, ids)
 
     with pytest.raises(UnsupportedConversionError):
         use_case.execute([source("a.txt"), source("b.pdf")], FileFormat("docx"))
@@ -49,9 +47,7 @@ def test_batch_validates_every_source_before_persisting(clock, ids):
 def test_batch_creates_one_task_per_file(clock, ids):
     catalog = FakeCatalog([capability("txt", "docx")])
     storage, tasks = FakeStorage(), InMemoryTaskRepository()
-    use_case = CreateConversionBatchUseCase(
-        ConversionPolicy(catalog), storage, tasks, clock, ids
-    )
+    use_case = CreateConversionBatchUseCase(ConversionPolicy(catalog), storage, tasks, clock, ids)
 
     task_ids = use_case.execute([source("a.txt"), source("b.txt")], FileFormat("docx"))
 
@@ -62,9 +58,7 @@ def test_batch_creates_one_task_per_file(clock, ids):
 def test_unavailable_capability_is_rejected(clock, ids):
     catalog = FakeCatalog([capability("pdf", "docx", available=False)])
     storage, tasks = FakeStorage(), InMemoryTaskRepository()
-    use_case = CreateConversionBatchUseCase(
-        ConversionPolicy(catalog), storage, tasks, clock, ids
-    )
+    use_case = CreateConversionBatchUseCase(ConversionPolicy(catalog), storage, tasks, clock, ids)
 
     with pytest.raises(UnsupportedConversionError, match="依赖未就绪"):
         use_case.execute([source("a.pdf")], FileFormat("docx"))
@@ -135,8 +129,10 @@ def test_query_tasks_filters_by_ids(clock):
     for name in ("a", "b"):
         tasks.add(
             ConversionTask.create(
-                name, Document("src", f"{name}.txt", FileFormat("txt"), 1),
-                FileFormat("docx"), clock()
+                name,
+                Document("src", f"{name}.txt", FileFormat("txt"), 1),
+                FileFormat("docx"),
+                clock(),
             )
         )
     result = QueryTasksUseCase(tasks).execute(["a"])
@@ -154,14 +150,13 @@ def test_archive_contains_only_completed_results(clock):
     tasks.add(completed)
     tasks.add(
         ConversionTask.create(
-            "task-2", Document("src", "b.txt", FileFormat("txt"), 1),
-            FileFormat("docx"), clock()
+            "task-2", Document("src", "b.txt", FileFormat("txt"), 1), FileFormat("docx"), clock()
         )
     )
 
-    stream, filename = BuildResultArchiveUseCase(
-        tasks, ZipArchiveWriter(storage)
-    ).execute(["task-1", "task-2"])
+    stream, filename = BuildResultArchiveUseCase(tasks, ZipArchiveWriter(storage)).execute(
+        ["task-1", "task-2"]
+    )
 
     assert filename.endswith(".zip")
     with zipfile.ZipFile(stream) as archive:

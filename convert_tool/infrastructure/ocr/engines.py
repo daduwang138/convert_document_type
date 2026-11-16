@@ -20,8 +20,16 @@ OCR_RENDER_ZOOM = 2.0
 _pymupdf = load_pymupdf
 
 _TSV_FIELDS = (
-    "level", "block_num", "par_num", "line_num",
-    "left", "top", "width", "height", "conf", "text",
+    "level",
+    "block_num",
+    "par_num",
+    "line_num",
+    "left",
+    "top",
+    "width",
+    "height",
+    "conf",
+    "text",
 )
 
 
@@ -33,9 +41,7 @@ def _resolve_source(document: Document | Path, storage) -> Path:
     return storage.path_of(document)
 
 
-def render_pages(
-    document: Document, storage=None, zoom: float = OCR_RENDER_ZOOM
-) -> list[bytes]:
+def render_pages(document: Document, storage=None, zoom: float = OCR_RENDER_ZOOM) -> list[bytes]:
     pymupdf = _pymupdf()
     path = _resolve_source(document, storage)
     opened = pymupdf.open(path)
@@ -105,9 +111,7 @@ def parse_tesseract_output(stdout: str) -> tuple[OcrLine, ...]:
                     max(word[3] for word in words),
                 )
                 score = sum(word[5] for word in words) / len(words) / 100.0
-                lines.append(
-                    OcrLine(text=_join_words(words), bbox=bbox, confidence=score)
-                )
+                lines.append(OcrLine(text=_join_words(words), bbox=bbox, confidence=score))
             return tuple(lines)
     return tuple(OcrLine(text=line.strip()) for line in rows if line.strip())
 
@@ -143,14 +147,8 @@ class RapidOcrEngine:
     ) -> None:
         self._storage = storage
         self._zoom = render_zoom
-        note = (
-            f"RapidOCR 使用内置模型，语言配置 {'+'.join(languages)} 不生效"
-            if languages
-            else ""
-        )
-        self._status = OcrStatus(
-            engine="rapidocr-onnxruntime", available=True, reason=note
-        )
+        note = f"RapidOCR 使用内置模型，语言配置 {'+'.join(languages)} 不生效" if languages else ""
+        self._status = OcrStatus(engine="rapidocr-onnxruntime", available=True, reason=note)
 
     @property
     def status(self) -> OcrStatus:

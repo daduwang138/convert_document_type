@@ -88,9 +88,7 @@ def _task_from_dict(data: dict) -> ConversionTask:
         result=_document_from_dict(data["result"]) if data.get("result") else None,
         error=data.get("error"),
         stages=tuple(_stage_from_dict(item) for item in data.get("stages", [])),
-        artifacts=tuple(
-            _document_from_dict(item) for item in data.get("artifacts", [])
-        ),
+        artifacts=tuple(_document_from_dict(item) for item in data.get("artifacts", [])),
         current_stage=data.get("current_stage"),
         cancel_requested=data.get("cancel_requested", False),
         error_code=data.get("error_code"),
@@ -107,9 +105,7 @@ class JsonFileTaskRepository:
         if self._path.exists():
             try:
                 payload = json.loads(self._path.read_text(encoding="utf-8"))
-                self._items = {
-                    item["id"]: _task_from_dict(item) for item in payload
-                }
+                self._items = {item["id"]: _task_from_dict(item) for item in payload}
             except (OSError, ValueError, KeyError, TypeError):
                 self._items = {}
 
@@ -135,16 +131,12 @@ class JsonFileTaskRepository:
             task = self._items.get(task_id)
             return copy.deepcopy(task) if task else None
 
-    def update(
-        self, task: ConversionTask, expected_version: int | None = None
-    ) -> None:
+    def update(self, task: ConversionTask, expected_version: int | None = None) -> None:
         with self._lock:
             if expected_version is not None:
                 current = self._items.get(task.id)
                 if current is None or current.version != expected_version:
-                    raise ConcurrentTaskUpdateError(
-                        f"任务 {task.id} 已被其他操作更新，请重试"
-                    )
+                    raise ConcurrentTaskUpdateError(f"任务 {task.id} 已被其他操作更新，请重试")
             self._items[task.id] = copy.deepcopy(task)
             self._flush()
 

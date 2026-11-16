@@ -21,9 +21,7 @@ class TableData:
 
 
 def _normalise(rows) -> list[list[str]]:
-    normalised = [
-        ["" if cell is None else str(cell) for cell in row] for row in rows
-    ]
+    normalised = [["" if cell is None else str(cell) for cell in row] for row in rows]
     return [row for row in normalised if any(cell.strip() for cell in row)]
 
 
@@ -50,9 +48,7 @@ def _extract_table(table) -> TableData | None:
         if not any(cell.strip() for cell in cells):
             continue
         values.append(cells)
-        mask.append(
-            [column >= len(row) or row[column] is None for column in range(width)]
-        )
+        mask.append([column >= len(row) or row[column] is None for column in range(width)])
     if not values:
         return None
 
@@ -64,16 +60,11 @@ def _extract_table(table) -> TableData | None:
             if used[r][c] or mask[r][c]:
                 continue
             end_c = c
-            while (
-                end_c + 1 < width
-                and mask[r][end_c + 1]
-                and not used[r][end_c + 1]
-            ):
+            while end_c + 1 < width and mask[r][end_c + 1] and not used[r][end_c + 1]:
                 end_c += 1
             end_r = r
             while end_r + 1 < height and all(
-                mask[end_r + 1][cc] and not used[end_r + 1][cc]
-                for cc in range(c, end_c + 1)
+                mask[end_r + 1][cc] and not used[end_r + 1][cc] for cc in range(c, end_c + 1)
             ):
                 end_r += 1
             if end_r > r or end_c > c:
@@ -93,9 +84,7 @@ def _bbox_of(table):
 
 def _contains(outer, inner) -> bool:
     """按外层尺寸取相对容差，避免浮点 bbox 与不同渲染倍率下的边界抖动。"""
-    tolerance = 1.0 + 0.005 * max(
-        outer[2] - outer[0], outer[3] - outer[1]
-    )
+    tolerance = 1.0 + 0.005 * max(outer[2] - outer[0], outer[3] - outer[1])
     return (
         outer[0] <= inner[0] + tolerance
         and outer[1] <= inner[1] + tolerance
@@ -109,9 +98,7 @@ def _area(bbox) -> float:
 
 
 def _flatten(data: TableData) -> str:
-    return " ".join(
-        " ".join(cell for cell in row if cell) for row in data.values
-    )
+    return " ".join(" ".join(cell for cell in row if cell) for row in data.values)
 
 
 def _tokens(text: str) -> tuple[str, ...]:
@@ -125,12 +112,7 @@ def _mark_placeholder(parent: TableData, nested: TableData) -> TableData:
     if not signature:
         return parent
     values = [
-        [
-            "【内嵌表格，已在独立工作表还原】"
-            if _tokens(cell) == signature
-            else cell
-            for cell in row
-        ]
+        ["【内嵌表格，已在独立工作表还原】" if _tokens(cell) == signature else cell for cell in row]
         for row in parent.values
     ]
     return replace(parent, values=values)
@@ -162,18 +144,13 @@ def _detect_tables(page) -> list[TableData]:
             parents = [
                 other
                 for other, outer in enumerate(bboxes)
-                if other != index
-                and outer is not None
-                and outer != bbox
-                and _contains(outer, bbox)
+                if other != index and outer is not None and outer != bbox and _contains(outer, bbox)
             ]
             if not parents:
                 continue
             results[index] = replace(data, nested=True)
             parent_index = min(parents, key=lambda item: _area(bboxes[item]))
-            results[parent_index] = _mark_placeholder(
-                results[parent_index], data
-            )
+            results[parent_index] = _mark_placeholder(results[parent_index], data)
         return results
     return []
 
@@ -203,9 +180,7 @@ def _merge_cross_page_table_data(
         ):
             offset = len(previous.values) - 1
             shifted = tuple(
-                (r0 + offset, c0, r1 + offset, c1)
-                for r0, c0, r1, c1 in data.merges
-                if r0 > 0
+                (r0 + offset, c0, r1 + offset, c1) for r0, c0, r1, c1 in data.merges if r0 > 0
             )
             merged[-1] = TableData(
                 values=previous.values + data.values[1:],
@@ -225,10 +200,7 @@ def _merge_cross_page_tables(
     return [
         table.values
         for table in _merge_cross_page_table_data(
-            [
-                (page_index, TableData(values=rows))
-                for page_index, rows in tables
-            ]
+            [(page_index, TableData(values=rows)) for page_index, rows in tables]
         )
     ]
 
@@ -254,9 +226,7 @@ class PdfToXlsxConverter:
 
         workbook = Workbook()
         workbook.remove(workbook.active)
-        for number, table in enumerate(
-            _merge_cross_page_table_data(tables), start=1
-        ):
+        for number, table in enumerate(_merge_cross_page_table_data(tables), start=1):
             title = f"表{number}_内嵌" if table.nested else f"表{number}"
             sheet = workbook.create_sheet(title=title[:31])
             for row in table.values:

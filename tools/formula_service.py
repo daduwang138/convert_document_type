@@ -31,6 +31,7 @@ import logging
 import sys
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from typing import Any
 
 MAX_BODY_BYTES = 8 * 1024 * 1024
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
@@ -42,7 +43,7 @@ _api_key: str | None = None
 _inference_lock = threading.Lock()
 
 
-def parse_image(model, image: bytes) -> str:
+def parse_image(model: Any, image: bytes) -> str:
     """PNG 字节 → LaTeX；供 Handler 与离线验证共用同一条推理路径。"""
     from PIL import Image
 
@@ -120,14 +121,13 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as error:
             logger.warning(
                 "公式识别失败",
-                extra={"code": "formula_inference_failed",
-                       "error_type": type(error).__name__},
+                extra={"code": "formula_inference_failed", "error_type": type(error).__name__},
             )
             self._send(500, {"error": "inference_failed"})
             return
         self._send(200, {"latex": latex})
 
-    def log_message(self, format: str, *args) -> None:
+    def log_message(self, format: str, *args: Any) -> None:
         logger.info("%s - %s", self.address_string(), format % args)
 
 

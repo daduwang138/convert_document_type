@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import io
 import zipfile
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -34,7 +34,7 @@ from convert_tool.infrastructure.persistence.local_storage import LocalFileStora
 from convert_tool.interfaces.http.container import Container
 from convert_tool.interfaces.http.routers import run_operation
 
-NOW = datetime(2026, 1, 1, tzinfo=timezone.utc)
+NOW = datetime(2026, 1, 1, tzinfo=UTC)
 
 
 def settings_for(tmp_path: Path) -> Settings:
@@ -137,9 +137,7 @@ def test_multiple_images_to_single_pdf(tmp_path):
     Image.new("RGB", (30, 20), "blue").save(second)
     pymupdf = pymupdf_module()
 
-    target, filename = run_case(
-        tmp_path, OperationType.IMAGES_TO_PDF, [first, second]
-    )
+    target, filename = run_case(tmp_path, OperationType.IMAGES_TO_PDF, [first, second])
 
     assert filename == "images.pdf"
     document = pymupdf.open(target)
@@ -168,7 +166,10 @@ def test_operation_capabilities_are_listed(tmp_path):
     items = container.list_operations.execute()
     assert len(items) == 4
     assert {item.operation for item in items} == {
-        "merge_pdf", "split_pdf", "compress_pdf", "images_to_pdf"
+        "merge_pdf",
+        "split_pdf",
+        "compress_pdf",
+        "images_to_pdf",
     }
     assert all(item.available for item in items)
 

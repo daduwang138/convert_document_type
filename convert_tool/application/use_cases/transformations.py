@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import time
-from typing import Sequence
+from collections.abc import Sequence
 
 from .transformation_sources import TransformationSnapshot, TransformationSource
 
@@ -28,9 +28,7 @@ class ListTransformationsUseCase:
         items: list[TransformationSnapshot] = []
         for source in self._sources:
             items.extend(source.transformations())
-        self._cached = tuple(
-            sorted(items, key=lambda item: (item.kind, item.identifier))
-        )
+        self._cached = tuple(sorted(items, key=lambda item: (item.kind, item.identifier)))
         self._cached_at = now
         return self._cached
 

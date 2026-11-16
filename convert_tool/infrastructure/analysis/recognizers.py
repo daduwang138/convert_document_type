@@ -8,7 +8,8 @@ import logging
 import re
 import threading
 import urllib.request
-from typing import Sequence
+from collections.abc import Sequence
+from typing import Any
 
 from convert_tool.domain.ports import FormulaRecognizer
 from convert_tool.infrastructure.resilience import CircuitBreaker
@@ -86,7 +87,7 @@ class WindowsOcrFormulaRecognizer:
     name = "windows-ocr"
     priority = 20
 
-    def __init__(self, engine) -> None:
+    def __init__(self, engine: Any) -> None:
         self._engine = engine
 
     @property
@@ -99,9 +100,7 @@ class WindowsOcrFormulaRecognizer:
         try:
             lines = self._engine.recognize_image(image)
         except Exception as error:
-            logger.info(
-                "公式 OCR 失败", extra={"error_type": type(error).__name__}
-            )
+            logger.info("公式 OCR 失败", extra={"error_type": type(error).__name__})
             return ""
         combined = " ".join(lines).strip()
         if not _looks_like_image_formula(combined):
@@ -194,7 +193,7 @@ class InProcessPix2TexRecognizer:
         except (ImportError, ValueError):
             return False
 
-    def _model_instance(self):
+    def _model_instance(self) -> Any:
         if type(self)._model is None:
             from pix2tex.cli import LatexOCR
 
@@ -227,9 +226,7 @@ class InProcessPix2TexRecognizer:
 class FormulaRecognitionChain:
     """按 priority 依次尝试可用后端；单个后端失败不影响版面分析主链路。"""
 
-    def __init__(
-        self, recognizers: Sequence[FormulaRecognizer] | None = None
-    ) -> None:
+    def __init__(self, recognizers: Sequence[FormulaRecognizer] | None = None) -> None:
         self._all = tuple(recognizers or (HeuristicFormulaRecognizer(),))
 
     @property
@@ -242,9 +239,7 @@ class FormulaRecognitionChain:
             )
         )
 
-    def recognize(
-        self, text: str = "", image: bytes | None = None
-    ) -> tuple[str, str]:
+    def recognize(self, text: str = "", image: bytes | None = None) -> tuple[str, str]:
         for item in sorted(
             (candidate for candidate in self._all if candidate.available),
             key=lambda candidate: candidate.priority,
@@ -253,7 +248,8 @@ class FormulaRecognitionChain:
                 latex = item.recognize(text=text, image=image)
             except Exception as error:
                 logger.info(
-                    "公式识别后端 %s 失败", item.name,
+                    "公式识别后端 %s 失败",
+                    item.name,
                     extra={"error_type": type(error).__name__},
                 )
                 continue

@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable, Sequence
 from datetime import datetime
-from typing import Callable, Sequence
 
 from convert_tool.domain.entities import ConversionTask
 from convert_tool.domain.exceptions import (
@@ -12,11 +12,11 @@ from convert_tool.domain.exceptions import (
 )
 from convert_tool.domain.ports import (
     ConversionRunner,
-    UploadStore,
     TaskRepository,
+    UploadStore,
 )
 from convert_tool.domain.services import ConversionPolicy
-from convert_tool.domain.value_objects import ConversionKey, Document, FileFormat, TaskStatus
+from convert_tool.domain.value_objects import ConversionKey, FileFormat, TaskStatus
 
 from ..dto import SourceContent
 from ..upload import store_uploads
@@ -52,7 +52,7 @@ class CreateConversionBatchUseCase:
 
         documents = store_uploads(self._storage, sources)
         task_ids: list[str] = []
-        for key, document in zip(keys, documents):
+        for key, document in zip(keys, documents, strict=True):
             task = ConversionTask.create(
                 task_id=self._id_generator(),
                 source=document,
@@ -111,16 +111,12 @@ class ExecuteConversionUseCase:
                 if current is None:
                     raise
                 if current.cancel_requested:
-                    raise TaskCancelledError(
-                        f"任务 {task.id} 在执行期间被取消"
-                    ) from None
+                    raise TaskCancelledError(f"任务 {task.id} 在执行期间被取消") from None
                 if current.status in TaskStatus.terminal():
                     return current.version
                 task.version = current.version + 1
                 expected = current.version
-        raise ConcurrentTaskUpdateError(
-            f"任务 {task.id} 连续并发冲突，放弃提交"
-        )
+        raise ConcurrentTaskUpdateError(f"任务 {task.id} 连续并发冲突，放弃提交")
 
     def _cancellation_requested(self, task_id: str) -> bool:
         stored = self._tasks.get(task_id)
@@ -131,9 +127,7 @@ class ExecuteConversionUseCase:
         if stored is None or stored.status in TaskStatus.terminal():
             return
         expected = stored.version
-        stored.interrupt(
-            "任务已取消", self._clock(), "用户取消，阶段中断", code="task_cancelled"
-        )
+        stored.interrupt("任务已取消", self._clock(), "用户取消，阶段中断", code="task_cancelled")
         self._tasks.update(stored, expected_version=expected)
 
     def _mark_failed(self, task_id: str, error: Exception) -> None:

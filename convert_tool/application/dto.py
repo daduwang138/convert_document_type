@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import BinaryIO, Optional
+from typing import BinaryIO
 
 from convert_tool.domain.entities import ConversionTask
 from convert_tool.domain.value_objects import (
@@ -35,15 +35,15 @@ class TaskSnapshot:
     target_format: str
     status: str
     progress: int
-    result_name: Optional[str]
-    error: Optional[str]
+    result_name: str | None
+    error: str | None
     created_at: str
     updated_at: str
     stages: tuple[StageSnapshot, ...] = ()
-    current_stage: Optional[str] = None
+    current_stage: str | None = None
     cancel_requested: bool = False
     artifact_names: tuple[str, ...] = ()
-    error_code: Optional[str] = None
+    error_code: str | None = None
     resumable: bool = False
 
     @classmethod
@@ -103,8 +103,8 @@ class DocumentInsightSnapshot:
     text: str
     page: int
     bbox: tuple[float, float, float, float] | None = None
-    key: Optional[str] = None
-    value: Optional[str] = None
+    key: str | None = None
+    value: str | None = None
     note: str = ""
 
     @classmethod
@@ -129,16 +129,11 @@ class DocumentUnderstandingSnapshot:
     warnings: tuple[str, ...] = ()
 
     @classmethod
-    def from_result(
-        cls, result: DocumentUnderstanding
-    ) -> DocumentUnderstandingSnapshot:
+    def from_result(cls, result: DocumentUnderstanding) -> DocumentUnderstandingSnapshot:
         return cls(
             page_count=result.page_count,
             provider=result.provider,
             summary=result.summary,
-            insights=tuple(
-                DocumentInsightSnapshot.from_insight(item)
-                for item in result.insights
-            ),
+            insights=tuple(DocumentInsightSnapshot.from_insight(item) for item in result.insights),
             warnings=tuple(result.warnings),
         )

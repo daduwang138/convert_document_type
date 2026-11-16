@@ -36,9 +36,7 @@ FORMULAS = (
     r"a^2 + b^2 = c^2",
 )
 
-_FORMAT_COMMANDS = re.compile(
-    r"\\(?:left|right|textstyle|displaystyle|!|,|;|:|quad|qquad)"
-)
+_FORMAT_COMMANDS = re.compile(r"\\(?:left|right|textstyle|displaystyle|!|,|;|:|quad|qquad)")
 _SUPER_SINGLE = re.compile(r"\^\{([^{}])\}")
 _SUB_SINGLE = re.compile(r"_\{([^{}])\}")
 
@@ -71,9 +69,7 @@ def normalise(text: str) -> str:
 
 def similarity(expected: str, got: str) -> float:
     return round(
-        difflib.SequenceMatcher(
-            None, normalise(expected), normalise(got)
-        ).ratio(),
+        difflib.SequenceMatcher(None, normalise(expected), normalise(got)).ratio(),
         3,
     )
 

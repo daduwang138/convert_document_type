@@ -5,8 +5,6 @@ import sys
 import types
 from pathlib import Path
 
-import pytest
-
 from convert_tool.application.use_cases.ocr import OcrStatusSnapshot
 from convert_tool.application.use_cases.transformation_sources import (
     StaticTransformationDescriptor,
@@ -33,8 +31,7 @@ from convert_tool.infrastructure.ocr.factory import build_ocr_engine
 from convert_tool.infrastructure.ocr.writer import PyMuPdfSearchableWriter
 
 TSV_HEADER = (
-    "level\tpage_num\tblock_num\tpar_num\tline_num\tword_num"
-    "\tleft\ttop\twidth\theight\tconf\ttext"
+    "level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext"
 )
 
 
@@ -50,14 +47,20 @@ def make_pdf(path: Path) -> None:
 def test_pdf_point_geometry_is_identity():
     geometry = OcrGeometry(2.0, CoordinateSpace.PDF_POINT)
     assert geometry.to_pdf_point((100.0, 200.0, 180.0, 240.0)) == (
-        100.0, 200.0, 180.0, 240.0,
+        100.0,
+        200.0,
+        180.0,
+        240.0,
     )
 
 
 def test_image_pixel_geometry_scales_by_zoom():
     geometry = OcrGeometry(2.0, CoordinateSpace.IMAGE_PIXEL)
     assert geometry.to_pdf_point((100.0, 200.0, 270.0, 240.0)) == (
-        50.0, 100.0, 135.0, 120.0,
+        50.0,
+        100.0,
+        135.0,
+        120.0,
     )
 
 
@@ -81,13 +84,9 @@ def test_tesseract_engine_declares_image_pixel_geometry(tmp_path, monkeypatch):
     monkeypatch.setattr(
         engines_module.subprocess,
         "run",
-        lambda command, **kwargs: subprocess.CompletedProcess(
-            command, 0, stdout=stdout, stderr=""
-        ),
+        lambda command, **kwargs: subprocess.CompletedProcess(command, 0, stdout=stdout, stderr=""),
     )
-    engine = engines_module.TesseractOcrEngine(
-        "tesseract", ("eng",), render_zoom=1.5
-    )
+    engine = engines_module.TesseractOcrEngine("tesseract", ("eng",), render_zoom=1.5)
 
     pages = engine.recognize(tmp_path / "a.pdf")
 
@@ -119,9 +118,7 @@ def test_writer_scales_image_pixel_bbox(tmp_path):
         OcrGeometry(2.0, CoordinateSpace.IMAGE_PIXEL),
     )
 
-    PyMuPdfSearchableWriter().write(
-        source, [page], target, FileFormat("pdf")
-    )
+    PyMuPdfSearchableWriter().write(source, [page], target, FileFormat("pdf"))
 
     document = _pymupdf().open(target)
     try:
@@ -139,9 +136,7 @@ def test_writer_does_not_scale_pdf_point_bbox(tmp_path):
     line = OcrLine("positioned", (200.0, 200.0, 280.0, 240.0), 0.9)
     page = OcrPage(0, ("positioned",), (line,))
 
-    PyMuPdfSearchableWriter().write(
-        source, [page], target, FileFormat("pdf")
-    )
+    PyMuPdfSearchableWriter().write(source, [page], target, FileFormat("pdf"))
 
     document = _pymupdf().open(target)
     try:
@@ -153,9 +148,7 @@ def test_writer_does_not_scale_pdf_point_bbox(tmp_path):
 
 
 def test_parser_keeps_raw_pixel_coordinates():
-    stdout = "\n".join(
-        (TSV_HEADER, "5\t1\t1\t1\t1\t1\t100\t200\t80\t40\t90.0\thello")
-    )
+    stdout = "\n".join((TSV_HEADER, "5\t1\t1\t1\t1\t1\t100\t200\t80\t40\t90.0\thello"))
     lines = parse_tesseract_output(stdout)
     assert lines[0].bbox == (100.0, 200.0, 180.0, 240.0)
 
@@ -203,9 +196,7 @@ def test_status_backed_source_reflects_runtime_status():
         def execute(self):
             return OcrStatusSnapshot("none", False, "缺少运行时")
 
-    items = StatusBackedTransformationSource(
-        descriptor, OfflineStatus()
-    ).transformations()
+    items = StatusBackedTransformationSource(descriptor, OfflineStatus()).transformations()
 
     assert items[0].available is False
     assert items[0].reason == "缺少运行时"
@@ -234,10 +225,7 @@ def test_container_registers_three_sources(tmp_path):
     )
     try:
         assert len(container.list_transformations._sources) == 4
-        kinds = {
-            item.kind
-            for item in container.list_transformations.execute()
-        }
+        kinds = {item.kind for item in container.list_transformations.execute()}
         assert kinds == {"conversion", "operation", "ocr", "understanding"}
     finally:
         container.close()

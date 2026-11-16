@@ -17,9 +17,7 @@ def test_storage_dir_is_configurable_not_hardcoded(monkeypatch, tmp_path):
 def test_binding_validation_is_platform_independent():
     validate_binding(Settings(Path("/x"), Path("/y"), host="127.0.0.1"))
     validate_binding(Settings(Path("/x"), Path("/y"), host="::1"))
-    validate_binding(
-        Settings(Path("/x"), Path("/y"), host="0.0.0.0", api_token="t")
-    )
+    validate_binding(Settings(Path("/x"), Path("/y"), host="0.0.0.0", api_token="t"))
 
 
 def test_concurrency_varies_with_cpu(monkeypatch):

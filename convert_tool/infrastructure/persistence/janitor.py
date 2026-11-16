@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 import threading
-from typing import Callable
+from collections.abc import Callable
 
 from convert_tool.domain.ports import BlobCleaner
 
@@ -32,9 +32,7 @@ class StorageJanitor:
         if self._thread is not None:
             return
         self._stop.clear()
-        self._thread = threading.Thread(
-            target=self._loop, name="storage-janitor", daemon=True
-        )
+        self._thread = threading.Thread(target=self._loop, name="storage-janitor", daemon=True)
         self._thread.start()
 
     def _loop(self) -> None:

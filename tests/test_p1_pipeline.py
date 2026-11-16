@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import io
 import subprocess
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -33,15 +33,15 @@ from convert_tool.infrastructure.ocr.engines import (
 )
 from convert_tool.infrastructure.ocr.factory import build_ocr_engine
 from convert_tool.infrastructure.ocr.writer import PyMuPdfSearchableWriter
-from tests.fixtures.ocr_stub import disable_windows_ocr
 from convert_tool.infrastructure.persistence.json_task_repository import (
     JsonFileTaskRepository,
 )
 from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
 from convert_tool.interfaces.http.container import Container
 from convert_tool.interfaces.http.routers import create_ocr_pipeline
+from tests.fixtures.ocr_stub import disable_windows_ocr
 
-NOW = datetime(2026, 1, 1, tzinfo=timezone.utc)
+NOW = datetime(2026, 1, 1, tzinfo=UTC)
 
 
 def settings_for(tmp_path: Path) -> Settings:
@@ -116,9 +116,7 @@ def test_tesseract_engine_parses_recognized_lines(tmp_path, monkeypatch):
 
     def fake_run(command, **kwargs):
         assert command[-2:] == ["-l", "chi_sim+eng"]
-        return subprocess.CompletedProcess(
-            command, 0, stdout="你好\nWorld\n", stderr=""
-        )
+        return subprocess.CompletedProcess(command, 0, stdout="你好\nWorld\n", stderr="")
 
     monkeypatch.setattr(engines_module.subprocess, "run", fake_run)
     engine = TesseractOcrEngine("tesseract", ("chi_sim", "eng"))
@@ -142,9 +140,7 @@ def test_factory_prefers_tesseract_when_rapidocr_missing(monkeypatch):
         "which",
         lambda name: "C:/tesseract.exe" if name == "tesseract" else None,
     )
-    monkeypatch.setattr(
-        factory_module, "_tesseract_languages", lambda exe: ("chi_sim", "eng")
-    )
+    monkeypatch.setattr(factory_module, "_tesseract_languages", lambda exe: ("chi_sim", "eng"))
 
     engine = build_ocr_engine()
 
@@ -226,18 +222,14 @@ def test_pipeline_marks_failed_and_cleans_result(tmp_path):
 
     assert task.status is TaskStatus.FAILED
     assert "ocr crashed" in task.error
-    result_path = storage.path_of_ref(
-        storage.allocate_result(task_id, FileFormat("pdf"))
-    )
+    result_path = storage.path_of_ref(storage.allocate_result(task_id, FileFormat("pdf")))
     assert not result_path.exists()
 
 
 def test_pipeline_rejects_when_engine_unavailable(tmp_path):
     pdf = tmp_path / "scan.pdf"
     make_image_pdf(pdf, tmp_path)
-    use_case, _, _ = build_use_case(
-        tmp_path, UnavailableOcrEngine("无可用运行时")
-    )
+    use_case, _, _ = build_use_case(tmp_path, UnavailableOcrEngine("无可用运行时"))
 
     with pytest.raises(OcrUnavailableError, match="无可用运行时"):
         use_case.create([source(pdf)], FileFormat("pdf"))
@@ -261,9 +253,7 @@ def test_pipeline_endpoint_registers_background_task(tmp_path):
     stub = RecordingPipeline()
     container.ocr_pipeline = stub
     try:
-        upload = UploadFile(
-            file=io.BytesIO(b"%PDF-1.4"), filename="a.pdf", size=9
-        )
+        upload = UploadFile(file=io.BytesIO(b"%PDF-1.4"), filename="a.pdf", size=9)
         background = BackgroundTasks()
         response = create_ocr_pipeline(background, container, [upload], "txt")
         for pending in background.tasks:

@@ -120,9 +120,7 @@ def test_spreadsheet_csv_json_roundtrip(tmp_path):
 
 def test_registry_marks_pdf_to_docx_as_best_effort():
     registry = build_converter_registry(libreoffice_path=None)
-    capability = registry.find(
-        ConversionKey(FileFormat("pdf"), FileFormat("docx"))
-    )
+    capability = registry.find(ConversionKey(FileFormat("pdf"), FileFormat("docx")))
     assert capability is not None
     assert capability.quality is Quality.BEST_EFFORT
     assert len(registry.capabilities()) > 10

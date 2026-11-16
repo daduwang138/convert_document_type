@@ -1,15 +1,15 @@
 from __future__ import annotations
 
 import io
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
 
 from convert_tool.application.dto import SourceContent
 from convert_tool.application.upload import store_uploads
-from convert_tool.application.use_cases.understanding import ParseDocumentUseCase
 from convert_tool.application.use_cases.resume import ResumeTaskUseCase
+from convert_tool.application.use_cases.understanding import ParseDocumentUseCase
 from convert_tool.config.settings import Settings, validate_external_endpoint
 from convert_tool.domain.entities import ConversionTask
 from convert_tool.domain.exceptions import (
@@ -17,17 +17,17 @@ from convert_tool.domain.exceptions import (
     DomainError,
     TaskNotFoundError,
 )
-from convert_tool.domain.value_objects import Document, FileFormat, TaskStatus
+from convert_tool.domain.value_objects import FileFormat, TaskStatus
 from convert_tool.infrastructure.analysis.formula import looks_like_formula
+from convert_tool.infrastructure.analysis.pdf_analysis import (
+    PyMuPdfDocumentAnalyzer,
+)
 from convert_tool.infrastructure.converters.markup import markdown_to_html
 from convert_tool.infrastructure.converters.table import (
     TableData,
     _contains,
     _mark_placeholder,
     _merge_cross_page_table_data,
-)
-from tests.fixtures.in_memory_task_repository import (
-    InMemoryTaskRepository,
 )
 from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
 from convert_tool.infrastructure.understanding.heuristic import (
@@ -36,11 +36,11 @@ from convert_tool.infrastructure.understanding.heuristic import (
 from convert_tool.infrastructure.understanding.http_provider import (
     HttpUnderstandingProvider,
 )
-from convert_tool.infrastructure.analysis.pdf_analysis import (
-    PyMuPdfDocumentAnalyzer,
+from tests.fixtures.in_memory_task_repository import (
+    InMemoryTaskRepository,
 )
 
-NOW = datetime(2026, 1, 1, tzinfo=timezone.utc)
+NOW = datetime(2026, 1, 1, tzinfo=UTC)
 ROOT = Path(__file__).resolve().parents[1]
 PLACEHOLDER = "【内嵌表格，已在独立工作表还原】"
 
@@ -171,9 +171,9 @@ def _stored(tmp_path: Path):
     document.close()
     payload = source.read_bytes()
     storage = LocalFileStorage(tmp_path)
-    stored = store_uploads(
-        storage, [SourceContent("doc.pdf", io.BytesIO(payload), len(payload))]
-    )[0]
+    stored = store_uploads(storage, [SourceContent("doc.pdf", io.BytesIO(payload), len(payload))])[
+        0
+    ]
     return storage, stored
 
 
@@ -183,9 +183,7 @@ def _source() -> SourceContent:
 
 def test_resume_releases_stale_artifact_blob(tmp_path):
     storage, stored = _stored(tmp_path)
-    artifact = store_uploads(
-        storage, [SourceContent("art.txt", io.BytesIO(b"artifact"), 8)]
-    )[0]
+    artifact = store_uploads(storage, [SourceContent("art.txt", io.BytesIO(b"artifact"), 8)])[0]
     task = ConversionTask.create("t1", stored, FileFormat("txt"), NOW)
     task.start(NOW)
     task.add_artifact(artifact, NOW)
@@ -233,13 +231,9 @@ def test_response_size_limit_is_enforced(tmp_path, monkeypatch):
         def open(self, request, timeout=None):
             return Huge()
 
-    monkeypatch.setattr(
-        module.urllib.request, "build_opener", lambda *a, **k: Opener()
-    )
+    monkeypatch.setattr(module.urllib.request, "build_opener", lambda *a, **k: Opener())
     with pytest.raises(ConversionError, match="响应过大"):
-        HttpUnderstandingProvider("https://ai.example.com/parse", storage).parse(
-            stored
-        )
+        HttpUnderstandingProvider("https://ai.example.com/parse", storage).parse(stored)
 
 
 def test_request_size_limit_is_enforced(tmp_path, monkeypatch):
@@ -248,9 +242,7 @@ def test_request_size_limit_is_enforced(tmp_path, monkeypatch):
     storage, stored = _stored(tmp_path)
     monkeypatch.setattr(module, "MAX_REQUEST_BYTES", 8)
     with pytest.raises(ConversionError, match="过大"):
-        HttpUnderstandingProvider("https://ai.example.com/parse", storage).parse(
-            stored
-        )
+        HttpUnderstandingProvider("https://ai.example.com/parse", storage).parse(stored)
 
 
 def test_nested_placeholder_matches_normalized_tokens():

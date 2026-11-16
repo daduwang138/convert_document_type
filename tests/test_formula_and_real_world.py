@@ -110,9 +110,7 @@ def test_http_backend_posts_expected_payload(monkeypatch):
             captured.append((request, timeout))
             return Response()
 
-    monkeypatch.setattr(
-        module.urllib.request, "build_opener", lambda *a, **k: Opener()
-    )
+    monkeypatch.setattr(module.urllib.request, "build_opener", lambda *a, **k: Opener())
     backend = HttpFormulaRecognizer(
         "https://formula.example.com/parse", api_key="secret", timeout=4.0
     )
@@ -150,9 +148,7 @@ def test_http_backend_degrades_on_bad_responses(monkeypatch):
             return Response(bodies[len(calls) - 1])
 
     calls: list[int] = []
-    monkeypatch.setattr(
-        module.urllib.request, "build_opener", lambda *a, **k: Opener()
-    )
+    monkeypatch.setattr(module.urllib.request, "build_opener", lambda *a, **k: Opener())
     backend = HttpFormulaRecognizer("https://formula.example.com/parse")
     for index in range(len(bodies)):
         calls.append(index)
@@ -173,9 +169,7 @@ def test_container_wires_formula_backends():
     import tempfile
 
     root = Path(tempfile.mkdtemp())
-    container = Container(
-        Settings(root / "s", root / "w", open_browser=False)
-    )
+    container = Container(Settings(root / "s", root / "w", open_browser=False))
     try:
         names = container.analyze_document._analyzer._formulas.backend_names
         assert "heuristic" in names
@@ -190,9 +184,7 @@ def _formula_image_pdf(path: Path) -> None:
     scratch = pymupdf.open()
     page = scratch.new_page(width=260, height=70)
     page.insert_text((12, 45), "E = mc^2 +/- 2", fontsize=22)
-    image = page.get_pixmap(
-        matrix=pymupdf.Matrix(3, 3), alpha=False
-    ).tobytes("png")
+    image = page.get_pixmap(matrix=pymupdf.Matrix(3, 3), alpha=False).tobytes("png")
     scratch.close()
     document = pymupdf.open()
     target = document.new_page(width=420, height=300)
@@ -202,9 +194,7 @@ def _formula_image_pdf(path: Path) -> None:
     document.close()
 
 
-@pytest.mark.skipif(
-    not windows_ocr_runtime()[0], reason="本机无 Windows OCR 运行时"
-)
+@pytest.mark.skipif(not windows_ocr_runtime()[0], reason="本机无 Windows OCR 运行时")
 def test_real_image_formula_produces_region(tmp_path):
     path = tmp_path / "image_formula.pdf"
     _formula_image_pdf(path)
@@ -215,9 +205,7 @@ def test_real_image_formula_produces_region(tmp_path):
         ]
     )
     analysis = PyMuPdfDocumentAnalyzer(None, chain).analyze(path)
-    formulas = [
-        region for region in analysis.regions if region.kind.value == "formula"
-    ]
+    formulas = [region for region in analysis.regions if region.kind.value == "formula"]
 
     assert len(formulas) == 1
     assert "windows-ocr" in formulas[0].note
@@ -242,9 +230,7 @@ def test_real_pdflatex_sample_is_readable_and_analysed(tmp_path):
     assert len(analysis.blocks) > 0
 
 
-@pytest.mark.skipif(
-    not windows_ocr_runtime()[0], reason="本机无 Windows OCR 运行时"
-)
+@pytest.mark.skipif(not windows_ocr_runtime()[0], reason="本机无 Windows OCR 运行时")
 def test_real_pdflatex_image_is_not_a_false_formula():
     chain = FormulaRecognitionChain(
         [
@@ -254,9 +240,7 @@ def test_real_pdflatex_image_is_not_a_false_formula():
     )
     analysis = PyMuPdfDocumentAnalyzer(None, chain).analyze(REAL_PDF)
 
-    assert all(
-        region.kind.value != "formula" for region in analysis.regions
-    )
+    assert all(region.kind.value != "formula" for region in analysis.regions)
 
 
 def test_realistic_report_baseline(tmp_path):
@@ -306,17 +290,14 @@ def _formula_png() -> bytes:
     document = pymupdf.open()
     page = document.new_page(width=460, height=110)
     page.insert_text((18, 72), "E = mc^2", fontsize=30)
-    payload = page.get_pixmap(
-        matrix=pymupdf.Matrix(2.5, 2.5), alpha=False
-    ).tobytes("png")
+    payload = page.get_pixmap(matrix=pymupdf.Matrix(2.5, 2.5), alpha=False).tobytes("png")
     document.close()
     return payload
 
 
 def test_formula_service_parse_image_returns_latex():
-    from pix2tex.cli import LatexOCR
-
     import formula_service
+    from pix2tex.cli import LatexOCR
 
     latex = formula_service.parse_image(LatexOCR(), _formula_png())
 
@@ -368,9 +349,7 @@ def test_container_wires_in_process_backend():
     import tempfile
 
     root = Path(tempfile.mkdtemp())
-    container = Container(
-        Settings(root / "s", root / "w", open_browser=False)
-    )
+    container = Container(Settings(root / "s", root / "w", open_browser=False))
     try:
         names = container.analyze_document._analyzer._formulas.backend_names
         assert "pix2tex" in names

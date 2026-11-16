@@ -120,9 +120,7 @@ def test_pymupdf_falls_back_to_fitz(monkeypatch):
 
 def test_text_to_docx_quality_is_high():
     registry = build_converter_registry(libreoffice_path=None)
-    capability = registry.find(
-        ConversionKey(FileFormat("txt"), FileFormat("docx"))
-    )
+    capability = registry.find(ConversionKey(FileFormat("txt"), FileFormat("docx")))
     assert capability is not None
     assert capability.quality is Quality.HIGH
 

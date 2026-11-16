@@ -46,9 +46,11 @@ def test_registry_exposes_p4_capabilities():
     keys = {(str(item.key.source), str(item.key.target)) for item in registry.capabilities()}
 
     assert set(NEW_KEYS) <= keys
-    assert all(item.available for item in registry.capabilities() if (
-        str(item.key.source), str(item.key.target)
-    ) in NEW_KEYS)
+    assert all(
+        item.available
+        for item in registry.capabilities()
+        if (str(item.key.source), str(item.key.target)) in NEW_KEYS
+    )
 
 
 def test_json_object_array_to_xlsx(tmp_path):
@@ -69,8 +71,7 @@ def test_json_object_array_to_xlsx(tmp_path):
     from openpyxl import load_workbook
 
     rows = [
-        [cell.value for cell in row]
-        for row in load_workbook(ctx.target_path).active.iter_rows()
+        [cell.value for cell in row] for row in load_workbook(ctx.target_path).active.iter_rows()
     ]
     assert rows[0] == ["name", "score", "extra"]
     assert rows[1] == ["Alice", "90", None]
@@ -117,9 +118,7 @@ def test_invalid_json_shapes_are_rejected(tmp_path):
 
 def test_formula_like_json_values_stay_text(tmp_path):
     ctx = context(tmp_path, "json", "xlsx")
-    ctx.source_path.write_text(
-        '[{"formula": "=SUM(1+1)", "name": "+cmd"}]', encoding="utf-8"
-    )
+    ctx.source_path.write_text('[{"formula": "=SUM(1+1)", "name": "+cmd"}]', encoding="utf-8")
 
     JsonToXlsxConverter().convert(ctx)
 

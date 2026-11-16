@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Annotated, Any, Callable
+from typing import Annotated, Any
 
 from fastapi import Depends, Request
 
@@ -22,13 +23,13 @@ from convert_tool.application.use_cases.operations import (
     ListOperationsUseCase,
     RunDocumentOperationUseCase,
 )
-from convert_tool.application.use_cases.resume import ResumeTaskUseCase
 from convert_tool.application.use_cases.queries import (
     BuildResultArchiveUseCase,
     ListCapabilitiesUseCase,
     LocateResultUseCase,
     QueryTasksUseCase,
 )
+from convert_tool.application.use_cases.resume import ResumeTaskUseCase
 from convert_tool.application.use_cases.transformations import (
     ListTransformationsUseCase,
 )
@@ -154,14 +155,14 @@ def _get_api(request: Request) -> ApiDependencies:
 
 def endpoint(view_type: type) -> Any:
     """按 dataclass 字段生成精确依赖；字段集合由类型定义而非手写字符串决定。"""
-    fields = tuple(view_type.__dataclass_fields__)
+    fields = tuple(view_type.__dataclass_fields__)  # type: ignore[attr-defined]
 
     def getter(request: Request) -> Any:
         api = _get_api(request)
         return view_type(**{name: getattr(api, name) for name in fields})
 
-    setattr(getter, "endpoint_fields", fields)
-    setattr(getter, "endpoint_view", view_type)
+    getter.endpoint_fields = fields  # type: ignore[attr-defined]
+    getter.endpoint_view = view_type  # type: ignore[attr-defined]
     return Annotated[view_type, Depends(getter)]
 
 
@@ -203,17 +204,13 @@ def validate_endpoints(api: ApiDependencies) -> None:
     hints = get_type_hints(ApiDependencies)
     available = set(ApiDependencies.__dataclass_fields__)
     for view_type in ENDPOINT_VIEWS:
-        missing = set(view_type.__dataclass_fields__) - available
+        missing = set(view_type.__dataclass_fields__) - available  # type: ignore[attr-defined]
         if missing:
-            raise RuntimeError(
-                f"{view_type.__name__} 引用了不存在的依赖: {sorted(missing)}"
-            )
-        for name in view_type.__dataclass_fields__:
+            raise RuntimeError(f"{view_type.__name__} 引用了不存在的依赖: {sorted(missing)}")
+        for name in view_type.__dataclass_fields__:  # type: ignore[attr-defined]
             value = getattr(api, name, None)
             if value is None:
-                raise RuntimeError(
-                    f"{view_type.__name__}.{name} 未在组合根中装配"
-                )
+                raise RuntimeError(f"{view_type.__name__}.{name} 未在组合根中装配")
             declared = hints.get(name)
             if isinstance(declared, type):
                 try:

@@ -1,10 +1,11 @@
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from types import MappingProxyType
-from typing import Mapping, Sequence
 from uuid import uuid4
 
+from convert_tool.domain.exceptions import InvalidOperationInputError
 from convert_tool.domain.ports import (
     DocumentAnalyzer,
     FileStorage,
@@ -27,9 +28,7 @@ class DocumentAnalysisSnapshot:
     block_count: int
     needs_ocr: bool
     preview: tuple[str, ...]
-    region_counts: Mapping[str, int] = field(
-        default_factory=lambda: MappingProxyType({})
-    )
+    region_counts: Mapping[str, int] = field(default_factory=lambda: MappingProxyType({}))
     formula_notes: tuple[str, ...] = ()
 
 
@@ -64,9 +63,7 @@ class AnalyzeDocumentUseCase:
         documents = store_uploads(self._storage, sources)
         try:
             analysis = self._analyzer.analyze(documents[0])
-            preview = tuple(
-                block.text[:80] for block in analysis.blocks if block.text
-            )[:5]
+            preview = tuple(block.text[:80] for block in analysis.blocks if block.text)[:5]
             counts: dict[str, int] = {}
             for region in analysis.regions:
                 key = region.kind.value
@@ -102,17 +99,13 @@ class RunOcrUseCase:
     ) -> None:
         self._storage = storage
         self._engine = engine
-        self._kernel = OcrRecognitionKernel(
-            analyzer, engine, writer, min_confidence
-        )
+        self._kernel = OcrRecognitionKernel(analyzer, engine, writer, min_confidence)
 
     def _bind_engine(self) -> OcrEngine:
         snapshot = getattr(self._engine, "snapshot", None)
         return snapshot() if snapshot is not None else self._engine
 
-    def execute(
-        self, sources: Sequence[SourceContent], target: FileFormat
-    ) -> tuple[BlobRef, str]:
+    def execute(self, sources: Sequence[SourceContent], target: FileFormat) -> tuple[BlobRef, str]:
         engine = self._bind_engine()
         OcrRequestPolicy.validate(engine.status, sources, target)
         documents = store_uploads(self._storage, sources)

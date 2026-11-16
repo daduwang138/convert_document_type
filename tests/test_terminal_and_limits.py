@@ -4,7 +4,7 @@ import io
 import json
 import logging
 import tempfile
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -27,9 +27,6 @@ from convert_tool.domain.exceptions import (
 )
 from convert_tool.domain.value_objects import Document, FileFormat, TaskStatus
 from convert_tool.infrastructure.observability import configure_logging
-from tests.fixtures.in_memory_task_repository import (
-    InMemoryTaskRepository,
-)
 from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
 from convert_tool.interfaces.http.app import (
     _unexpected_error_handler,
@@ -37,9 +34,12 @@ from convert_tool.interfaces.http.app import (
     unexpected_error_response,
 )
 from convert_tool.interfaces.http.schemas import ArchiveRequest
+from tests.fixtures.in_memory_task_repository import (
+    InMemoryTaskRepository,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
-NOW = datetime(2026, 1, 1, tzinfo=timezone.utc)
+NOW = datetime(2026, 1, 1, tzinfo=UTC)
 OLD = NOW - timedelta(hours=100)
 
 
@@ -162,9 +162,7 @@ def test_both_500_exits_share_the_same_envelope():
         assert b"secret" not in response.body
 
     with tempfile.TemporaryDirectory() as folder:
-        app = create_app(
-            Settings(Path(folder) / "s", Path(folder) / "w", open_browser=False)
-        )
+        app = create_app(Settings(Path(folder) / "s", Path(folder) / "w", open_browser=False))
         try:
             assert Exception in app.exception_handlers
         finally:

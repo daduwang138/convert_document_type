@@ -16,7 +16,6 @@ from convert_tool.domain.value_objects import (
     BlobRef,
     Document,
     FileFormat,
-    OcrPage,
     OcrStatus,
     OperationType,
 )
@@ -121,9 +120,7 @@ def test_finish_request_emits_structured_fields():
 
 
 def test_json_formatter_serializes_extra_fields():
-    record = logging.LogRecord(
-        "convert_tool.test", logging.INFO, __file__, 1, "probe", (), None
-    )
+    record = logging.LogRecord("convert_tool.test", logging.INFO, __file__, 1, "probe", (), None)
     record.code = "sample_code"
     record.status = 200
     record.method = "GET"
@@ -143,17 +140,13 @@ def test_configure_logging_is_idempotent_and_reaches_current_stderr():
     configure_logging()
     assert len(project.handlers) == count
     assert any(isinstance(handler, CurrentStderrHandler) for handler in project.handlers)
-    source = (
-        ROOT / "convert_tool" / "interfaces" / "http" / "app.py"
-    ).read_text(encoding="utf-8")
+    source = (ROOT / "convert_tool" / "interfaces" / "http" / "app.py").read_text(encoding="utf-8")
     assert "configure_logging()" in source
 
 
 def test_middleware_handles_exception_without_reraise():
-    source = (
-        ROOT / "convert_tool" / "interfaces" / "http" / "app.py"
-    ).read_text(encoding="utf-8")
-    middleware = source[source.index("async def observability_middleware"):]
+    source = (ROOT / "convert_tool" / "interfaces" / "http" / "app.py").read_text(encoding="utf-8")
+    middleware = source[source.index("async def observability_middleware") :]
     middleware = middleware[: middleware.index("def create_app")]
     assert "unexpected_error_response(request, error)" in middleware
     assert "finish_request(request, response" in middleware
@@ -198,9 +191,7 @@ def test_libreoffice_prober_shares_runner_instance(tmp_path):
 def test_operation_run_rechecks_availability(monkeypatch):
     registry = build_operation_registry()
     original = probers._has
-    monkeypatch.setattr(
-        probers, "_has", lambda name: False if name == "PIL" else original(name)
-    )
+    monkeypatch.setattr(probers, "_has", lambda name: False if name == "PIL" else original(name))
     registry.refresh()
 
     with pytest.raises(UnsupportedOperationError, match="Pillow"):
@@ -258,5 +249,5 @@ def test_frontend_polling_hardening():
     ):
         assert needle in source
     marker = "state.pollFailures >= MAX_POLL_FAILURES"
-    branch = source[source.index(marker): source.index(marker) + 320]
+    branch = source[source.index(marker) : source.index(marker) + 320]
     assert "stopPolling()" in branch

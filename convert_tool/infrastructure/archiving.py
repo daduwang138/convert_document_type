@@ -2,8 +2,9 @@ from __future__ import annotations
 
 import tempfile
 import zipfile
+from collections.abc import Sequence
 from pathlib import Path
-from typing import BinaryIO, Sequence
+from typing import BinaryIO
 
 from convert_tool.domain.ports import UploadStore
 from convert_tool.domain.value_objects import Document
@@ -29,7 +30,7 @@ class ZipArchiveWriter:
                     used_names.add(candidate)
                     archive.writestr(candidate, self._storage.read_bytes(document))
             buffer.seek(0)
-            return buffer, "converted_files.zip"
+            return buffer, "converted_files.zip"  # type: ignore[return-value]
         except Exception:
             buffer.close()
             raise

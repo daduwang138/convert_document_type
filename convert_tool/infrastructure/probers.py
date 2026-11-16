@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import time
+from collections.abc import Callable
 from importlib.util import find_spec
 from pathlib import Path
-from typing import Callable
 
 from .external.libreoffice import LibreOfficeRunner
 
@@ -96,7 +96,8 @@ class LibreOfficeProber:
         else:
             ready = LibreOfficeRunner._discover() is not None
         reason = (
-            "" if ready
+            ""
+            if ready
             else "未检测到 LibreOffice，请安装后启动，或通过环境变量 LIBREOFFICE_PATH 指定 soffice 路径"
         )
         return (ready, reason)

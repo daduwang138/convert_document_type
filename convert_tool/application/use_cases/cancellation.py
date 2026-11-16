@@ -1,7 +1,7 @@
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import datetime
-from typing import Callable
 
 from convert_tool.application.dto import TaskSnapshot
 from convert_tool.domain.exceptions import TaskCancelledError, TaskNotFoundError

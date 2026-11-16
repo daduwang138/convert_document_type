@@ -7,13 +7,13 @@ from typing import Any
 
 from convert_tool.domain.exceptions import ConversionError
 from convert_tool.domain.ports import UploadStore
-from convert_tool.infrastructure.resilience import CircuitBreaker
 from convert_tool.domain.value_objects import (
     Document,
     DocumentInsight,
     DocumentUnderstanding,
     InsightKind,
 )
+from convert_tool.infrastructure.resilience import CircuitBreaker
 
 _KINDS = {item.value: item for item in InsightKind}
 
@@ -105,13 +105,12 @@ class HttpUnderstandingProvider:
         )
 
     def parse(self, document: Document) -> DocumentUnderstanding:
-        path = self._storage.path_of(document)
         try:
-            if path.stat().st_size > MAX_REQUEST_BYTES:
-                raise ConversionError("待解析文档过大，无法发送给 AI 解析服务")
-            content = path.read_bytes()
+            content = self._storage.read_bytes(document)
         except OSError as error:
             raise ConversionError("无法读取待解析文档，请重新上传") from error
+        if len(content) > MAX_REQUEST_BYTES:
+            raise ConversionError("待解析文档过大，无法发送给 AI 解析服务")
 
         body = json.dumps(
             {
@@ -122,9 +121,7 @@ class HttpUnderstandingProvider:
         headers = {"Content-Type": "application/json"}
         if self._api_key:
             headers["Authorization"] = f"Bearer {self._api_key}"
-        request = urllib.request.Request(
-            self._endpoint, data=body, headers=headers, method="POST"
-        )
+        request = urllib.request.Request(self._endpoint, data=body, headers=headers, method="POST")
         # 解析端点通常是本机或内网服务，直连避免系统代理拦截回环地址。
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         try:
@@ -135,9 +132,7 @@ class HttpUnderstandingProvider:
                 raw = raw_bytes.decode("utf-8", errors="replace")
         except (OSError, TimeoutError) as error:
             self._breaker.record_failure()
-            raise ConversionError(
-                "AI 解析服务不可用，请检查配置或稍后重试"
-            ) from error
+            raise ConversionError("AI 解析服务不可用，请检查配置或稍后重试") from error
         try:
             payload = json.loads(raw)
         except json.JSONDecodeError as error:

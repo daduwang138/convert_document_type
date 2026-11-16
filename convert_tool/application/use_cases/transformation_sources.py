@@ -1,7 +1,8 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Protocol, Sequence
+from typing import Protocol
 
 from convert_tool.domain.ports import DocumentUnderstandingProvider
 
@@ -114,9 +115,7 @@ class StatusBackedTransformationSource:
 
 
 class UnderstandingTransformationSource:
-    def __init__(
-        self, providers: Sequence[DocumentUnderstandingProvider]
-    ) -> None:
+    def __init__(self, providers: Sequence[DocumentUnderstandingProvider]) -> None:
         self._providers = tuple(providers)
 
     def transformations(self) -> tuple[TransformationSnapshot, ...]:

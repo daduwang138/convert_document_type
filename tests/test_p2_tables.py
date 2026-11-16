@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import io
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -33,7 +33,7 @@ from convert_tool.infrastructure.persistence.json_task_repository import (
 )
 from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
 
-NOW = datetime(2026, 1, 1, tzinfo=timezone.utc)
+NOW = datetime(2026, 1, 1, tzinfo=UTC)
 
 
 def make_table_pdf(path: Path, cells: list[list[str]]) -> None:
@@ -132,9 +132,7 @@ def test_pdf_without_tables_raises_clear_error(tmp_path):
 
 def test_registry_exposes_pdf_to_xlsx():
     registry = build_converter_registry()
-    capability = registry.find(
-        ConversionKey(FileFormat("pdf"), FileFormat("xlsx"))
-    )
+    capability = registry.find(ConversionKey(FileFormat("pdf"), FileFormat("xlsx")))
     assert capability is not None
     assert capability.available is True
     assert "表格" in capability.label
@@ -207,25 +205,19 @@ def test_high_confidence_lines_produce_no_review_note(tmp_path):
     task_id = use_case.create([source_of(pdf)], FileFormat("pdf"))
     use_case.execute(task_id)
 
-    recognize = next(
-        stage for stage in tasks.get(task_id).stages if stage.name == "recognize"
-    )
+    recognize = next(stage for stage in tasks.get(task_id).stages if stage.name == "recognize")
     assert recognize.message == ""
 
 
 def test_custom_confidence_threshold_is_applied(tmp_path):
     pdf = tmp_path / "plain.pdf"
     make_text_pdf(pdf)
-    use_case, tasks = build_pipeline(
-        tmp_path, BoxedOcrEngine(0.7, 0.9), min_confidence=0.8
-    )
+    use_case, tasks = build_pipeline(tmp_path, BoxedOcrEngine(0.7, 0.9), min_confidence=0.8)
 
     task_id = use_case.create([source_of(pdf)], FileFormat("pdf"))
     use_case.execute(task_id)
 
-    recognize = next(
-        stage for stage in tasks.get(task_id).stages if stage.name == "recognize"
-    )
+    recognize = next(stage for stage in tasks.get(task_id).stages if stage.name == "recognize")
     assert "0.80" in recognize.message
 
 

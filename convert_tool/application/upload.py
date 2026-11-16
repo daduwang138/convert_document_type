@@ -1,7 +1,7 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Sequence
 
 from convert_tool.domain.exceptions import StorageError
 from convert_tool.domain.ports import UploadStore
@@ -24,9 +24,7 @@ class UploadPolicy:
         return self.max_batch_mb * 1024 * 1024
 
 
-def store_uploads(
-    storage: UploadStore, sources: Sequence[SourceContent]
-) -> list[Document]:
+def store_uploads(storage: UploadStore, sources: Sequence[SourceContent]) -> list[Document]:
     stored: list[Document] = []
     try:
         for item in sources:

@@ -44,9 +44,7 @@ def test_app_factory_registers_routes(settings):
 
 def test_unknown_conversion_is_rejected(container):
     with pytest.raises(UnsupportedConversionError):
-        create_conversions(
-            BackgroundTasks(), container, [upload("mystery.xyz", b"data")], "pdf"
-        )
+        create_conversions(BackgroundTasks(), container, [upload("mystery.xyz", b"data")], "pdf")
 
 
 def test_tasks_start_empty(container):
@@ -66,8 +64,8 @@ def test_batch_conversion_end_to_end(container):
             background,
             container,
             [
-                upload("note.txt", "你好，世界".encode("utf-8")),
-                upload("memo.md", "# 标题\n正文".encode("utf-8")),
+                upload("note.txt", "你好，世界".encode()),
+                upload("memo.md", "# 标题\n正文".encode()),
             ],
             "docx",
         )

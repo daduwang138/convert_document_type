@@ -77,9 +77,7 @@ def install_fake_http(
                 raise error
             return FakeResponse(body or b"{}")
 
-    monkeypatch.setattr(
-        module.urllib.request, "build_opener", lambda *a, **k: Opener()
-    )
+    monkeypatch.setattr(module.urllib.request, "build_opener", lambda *a, **k: Opener())
     return captured
 
 
@@ -98,9 +96,9 @@ def stored_document(tmp_path: Path):
     storage = LocalFileStorage(tmp_path)
     source = tmp_path / "doc.pdf"
     payload = make_pdf(source)
-    stored = store_uploads(
-        storage, [SourceContent("doc.pdf", io.BytesIO(payload), len(payload))]
-    )[0]
+    stored = store_uploads(storage, [SourceContent("doc.pdf", io.BytesIO(payload), len(payload))])[
+        0
+    ]
     return storage, stored, payload
 
 
@@ -112,13 +110,9 @@ def test_provider_is_available_only_with_endpoint(tmp_path):
 
 
 def test_parse_posts_document_and_maps_response(tmp_path, monkeypatch):
-    captured = install_fake_http(
-        monkeypatch, body=json.dumps(RESPONSE).encode("utf-8")
-    )
+    captured = install_fake_http(monkeypatch, body=json.dumps(RESPONSE).encode("utf-8"))
     storage, stored, payload = stored_document(tmp_path)
-    provider = HttpUnderstandingProvider(
-        ENDPOINT, storage, api_key="secret", timeout=7.0
-    )
+    provider = HttpUnderstandingProvider(ENDPOINT, storage, api_key="secret", timeout=7.0)
 
     result = provider.parse(stored)
 
@@ -149,9 +143,7 @@ def test_malformed_json_is_reported(tmp_path, monkeypatch):
 
 
 def test_service_failure_is_a_conversion_error(tmp_path, monkeypatch):
-    install_fake_http(
-        monkeypatch, error=urllib.error.URLError("service down")
-    )
+    install_fake_http(monkeypatch, error=urllib.error.URLError("service down"))
     storage, stored, _ = stored_document(tmp_path)
 
     with pytest.raises(ConversionError, match="不可用"):
@@ -159,9 +151,7 @@ def test_service_failure_is_a_conversion_error(tmp_path, monkeypatch):
 
 
 def test_use_case_falls_back_to_local_and_records_warning(tmp_path, monkeypatch):
-    install_fake_http(
-        monkeypatch, error=urllib.error.URLError("service down")
-    )
+    install_fake_http(monkeypatch, error=urllib.error.URLError("service down"))
     source = tmp_path / "doc.pdf"
     payload = make_pdf(source)
     storage = LocalFileStorage(tmp_path)
@@ -169,9 +159,7 @@ def test_use_case_falls_back_to_local_and_records_warning(tmp_path, monkeypatch)
     local = HeuristicUnderstandingProvider(PyMuPdfDocumentAnalyzer(storage))
     use_case = ParseDocumentUseCase(storage, [remote, local])
 
-    snapshot = use_case.execute(
-        [SourceContent("doc.pdf", io.BytesIO(payload), len(payload))]
-    )
+    snapshot = use_case.execute([SourceContent("doc.pdf", io.BytesIO(payload), len(payload))])
 
     assert snapshot.provider == "heuristic"
     assert any("回退到 heuristic" in item for item in snapshot.warnings)
@@ -207,7 +195,8 @@ def test_container_prefers_configured_http_backend():
             assert isinstance(providers[0], HttpUnderstandingProvider)
             assert isinstance(providers[-1], HeuristicUnderstandingProvider)
             labels = [
-                item.label for item in container.list_transformations.execute()
+                item.label
+                for item in container.list_transformations.execute()
                 if item.kind == "understanding"
             ]
             assert any("http-ai" in label for label in labels)

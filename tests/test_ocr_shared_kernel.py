@@ -80,9 +80,9 @@ def test_both_paths_use_shared_policy_and_kernel():
     ocr = (ROOT / "convert_tool" / "application" / "use_cases" / "ocr.py").read_text(
         encoding="utf-8"
     )
-    pipeline = (
-        ROOT / "convert_tool" / "application" / "use_cases" / "ocr_pipeline.py"
-    ).read_text(encoding="utf-8")
+    pipeline = (ROOT / "convert_tool" / "application" / "use_cases" / "ocr_pipeline.py").read_text(
+        encoding="utf-8"
+    )
 
     for source in (ocr, pipeline):
         assert "OcrRequestPolicy.validate" in source
@@ -102,21 +102,15 @@ def test_policy_validates_all_four_rules():
     with pytest.raises(InvalidOperationInputError, match="一次只处理"):
         OcrRequestPolicy.validate(available, [], FileFormat("pdf"))
     with pytest.raises(InvalidOperationInputError, match="只接受 PDF"):
-        OcrRequestPolicy.validate(
-            available, [source_of("a.txt")], FileFormat("pdf")
-        )
+        OcrRequestPolicy.validate(available, [source_of("a.txt")], FileFormat("pdf"))
     with pytest.raises(InvalidOperationInputError, match="只支持输出"):
-        OcrRequestPolicy.validate(
-            available, [source_of()], FileFormat("docx")
-        )
+        OcrRequestPolicy.validate(available, [source_of()], FileFormat("docx"))
     OcrRequestPolicy.validate(available, [source_of()], FileFormat("txt"))
 
 
 def test_kernel_reports_stage_sequence():
     events: list[tuple] = []
-    kernel = OcrRecognitionKernel(
-        FakeAnalyzer(), FakeEngine((OcrPage(0, ("x",)),)), FakeWriter()
-    )
+    kernel = OcrRecognitionKernel(FakeAnalyzer(), FakeEngine((OcrPage(0, ("x",)),)), FakeWriter())
 
     outcome = kernel.run(
         doc(),
@@ -127,10 +121,14 @@ def test_kernel_reports_stage_sequence():
     )
 
     assert [event[1] for event in events if event[0] == "start"] == [
-        "detect", "recognize", "write",
+        "detect",
+        "recognize",
+        "write",
     ]
     assert [event[1] for event in events if event[0] == "complete"] == [
-        "detect", "recognize", "write",
+        "detect",
+        "recognize",
+        "write",
     ]
     assert outcome.low_confidence == 0
     assert outcome.review_note == ""
@@ -186,7 +184,14 @@ def test_synchronous_ocr_runs_same_three_stages(tmp_path):
     writer = FakeWriter(storage)
     use_case = RunOcrUseCase(
         storage,
-        FakeEngine((OcrPage(0, ("识别",),),)),
+        FakeEngine(
+            (
+                OcrPage(
+                    0,
+                    ("识别",),
+                ),
+            )
+        ),
         writer,
         analyzer,
     )

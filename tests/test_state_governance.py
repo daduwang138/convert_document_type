@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -15,17 +15,17 @@ from convert_tool.domain.exceptions import (
     InvalidTaskStateError,
 )
 from convert_tool.domain.value_objects import Document, FileFormat, TaskStatus
-from tests.fixtures.in_memory_task_repository import (
-    InMemoryTaskRepository,
-)
 from convert_tool.infrastructure.persistence.json_task_repository import (
     JsonFileTaskRepository,
 )
 from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
 from convert_tool.interfaces.http import dependencies as deps
 from convert_tool.interfaces.http.container import Container
+from tests.fixtures.in_memory_task_repository import (
+    InMemoryTaskRepository,
+)
 
-NOW = datetime(2026, 1, 1, tzinfo=timezone.utc)
+NOW = datetime(2026, 1, 1, tzinfo=UTC)
 OLD = NOW - timedelta(hours=100)
 
 
@@ -217,9 +217,7 @@ def test_validate_endpoints_fails_fast_on_unknown_field(tmp_path, monkeypatch):
     class BrokenView:
         missing_field: object
 
-    monkeypatch.setattr(
-        deps, "ENDPOINT_VIEWS", deps.ENDPOINT_VIEWS + (BrokenView,)
-    )
+    monkeypatch.setattr(deps, "ENDPOINT_VIEWS", deps.ENDPOINT_VIEWS + (BrokenView,))
     container = Container(settings_for(tmp_path))
     try:
         with pytest.raises(RuntimeError, match="missing_field"):

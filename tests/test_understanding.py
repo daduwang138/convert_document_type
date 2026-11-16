@@ -17,7 +17,6 @@ from convert_tool.config.settings import Settings
 from convert_tool.domain.exceptions import InvalidOperationInputError
 from convert_tool.domain.value_objects import (
     Document,
-    FileFormat,
     InsightKind,
 )
 from convert_tool.infrastructure.analysis.pdf_analysis import PyMuPdfDocumentAnalyzer
@@ -98,9 +97,7 @@ def test_heuristic_extracts_structured_text(tmp_path):
     source = tmp_path / "structured.pdf"
     source.write_bytes(payload)
 
-    result = HeuristicUnderstandingProvider(
-        PyMuPdfDocumentAnalyzer()
-    ).parse(source)
+    result = HeuristicUnderstandingProvider(PyMuPdfDocumentAnalyzer()).parse(source)
 
     assert result.provider == "heuristic"
     assert result.page_count == 1
@@ -109,9 +106,7 @@ def test_heuristic_extracts_structured_text(tmp_path):
     assert InsightKind.SECTION in kinds
     assert InsightKind.PARAGRAPH in kinds
     pairs = {
-        (item.key, item.value)
-        for item in result.insights
-        if item.kind is InsightKind.KEY_VALUE
+        (item.key, item.value) for item in result.insights if item.kind is InsightKind.KEY_VALUE
     }
     assert ("Author", "Alice") in pairs
     assert ("Status", "active") in pairs
@@ -122,17 +117,14 @@ def test_heuristic_maps_layout_regions(tmp_path):
     source = tmp_path / "mixed.pdf"
     make_mixed_layout_pdf(source)
 
-    result = HeuristicUnderstandingProvider(
-        PyMuPdfDocumentAnalyzer()
-    ).parse(source)
+    result = HeuristicUnderstandingProvider(PyMuPdfDocumentAnalyzer()).parse(source)
 
     kinds = {item.kind for item in result.insights}
     assert InsightKind.TABLE in kinds
     assert InsightKind.FORMULA in kinds
     assert InsightKind.IMAGE in kinds
     assert any(
-        item.kind is InsightKind.FORMULA and "LaTeX" in item.note
-        for item in result.insights
+        item.kind is InsightKind.FORMULA and "LaTeX" in item.note for item in result.insights
     )
     assert not any("Header:" in item.text for item in result.insights)
 
@@ -141,9 +133,7 @@ def test_heuristic_warns_on_scanned_pages(tmp_path):
     source = tmp_path / "blank.pdf"
     source.write_bytes(blank_pdf(tmp_path))
 
-    result = HeuristicUnderstandingProvider(
-        PyMuPdfDocumentAnalyzer()
-    ).parse(source)
+    result = HeuristicUnderstandingProvider(PyMuPdfDocumentAnalyzer()).parse(source)
 
     assert result.warnings
     assert any("OCR" in item for item in result.warnings)
@@ -163,9 +153,7 @@ def test_parse_use_case_rejects_invalid_input(tmp_path):
             ]
         )
     with pytest.raises(InvalidOperationInputError, match="PDF"):
-        use_case.execute(
-            [SourceContent("a.txt", io.BytesIO(b"plain"), 5)]
-        )
+        use_case.execute([SourceContent("a.txt", io.BytesIO(b"plain"), 5)])
 
 
 def test_parse_use_case_end_to_end_discards_upload(tmp_path):
@@ -174,18 +162,12 @@ def test_parse_use_case_end_to_end_discards_upload(tmp_path):
     use_case = ParseDocumentUseCase(storage, [provider])
     payload = make_pdf(tmp_path, ("Author: Alice", "1. Introduction"))
 
-    snapshot = use_case.execute(
-        [SourceContent("doc.pdf", io.BytesIO(payload), len(payload))]
-    )
+    snapshot = use_case.execute([SourceContent("doc.pdf", io.BytesIO(payload), len(payload))])
 
     assert snapshot.provider == "heuristic"
     assert snapshot.page_count == 1
-    assert any(
-        item.kind == InsightKind.KEY_VALUE.value for item in snapshot.insights
-    )
-    assert not any(
-        (tmp_path / "blobs").glob("*.pdf")
-    )
+    assert any(item.kind == InsightKind.KEY_VALUE.value for item in snapshot.insights)
+    assert not any((tmp_path / "blobs").glob("*.pdf"))
 
 
 def test_understanding_source_reports_active_provider():
@@ -202,9 +184,7 @@ def test_understanding_source_reports_active_provider():
 
 
 def test_understanding_source_handles_no_provider():
-    (item,) = UnderstandingTransformationSource(
-        [StubProvider("offline", False)]
-    ).transformations()
+    (item,) = UnderstandingTransformationSource([StubProvider("offline", False)]).transformations()
 
     assert item.available is False
     assert item.reason == "没有可用的文档解析后端"
@@ -230,11 +210,7 @@ def test_understand_endpoint_returns_structured_response(tmp_path):
 
 def test_container_wires_understanding_provider():
     with tempfile.TemporaryDirectory() as folder:
-        container = Container(
-            Settings(
-                Path(folder) / "s", Path(folder) / "w", open_browser=False
-            )
-        )
+        container = Container(Settings(Path(folder) / "s", Path(folder) / "w", open_browser=False))
         try:
             assert container.api.parse_document is container.parse_document
             items = container.list_transformations.execute()
@@ -245,11 +221,7 @@ def test_container_wires_understanding_provider():
 
 def test_openapi_exposes_understand_endpoint():
     with tempfile.TemporaryDirectory() as folder:
-        app = create_app(
-            Settings(
-                Path(folder) / "s", Path(folder) / "w", open_browser=False
-            )
-        )
+        app = create_app(Settings(Path(folder) / "s", Path(folder) / "w", open_browser=False))
         try:
             assert "/api/understand" in app.openapi()["paths"]
         finally:

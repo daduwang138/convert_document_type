@@ -3,6 +3,13 @@ from __future__ import annotations
 from convert_tool.domain.value_objects import ConversionKey, FileFormat, Quality
 
 from ..external.libreoffice import LibreOfficeRunner
+from ..probers import (
+    AlwaysAvailableProber,
+    DependencyProber,
+    LibreOfficeProber,
+    Prober,
+    missing_dependency_reason,
+)
 from .contracts import Converter
 from .data import CsvToJsonConverter, JsonToCsvConverter, JsonToXlsxConverter
 from .image import ImageToPdfConverter
@@ -13,13 +20,6 @@ from .markup import (
 )
 from .office import LibreOfficeConverter
 from .pdf import PdfToDocxConverter, PdfToImageConverter, PdfToTextConverter
-from ..probers import (
-    AlwaysAvailableProber,
-    DependencyProber,
-    LibreOfficeProber,
-    Prober,
-    missing_dependency_reason,
-)
 from .registry import ConversionRegistration, ConverterRegistry
 from .spreadsheet import (
     CsvToXlsxConverter,
@@ -87,80 +87,148 @@ def build_converter_registry(
                 probers[key] = prober
 
     register(
-        ("jpg", "png", "webp", "bmp", "tiff", "gif"), "pdf",
-        ImageToPdfConverter(), Quality.HIGH, "图片 → PDF",
+        ("jpg", "png", "webp", "bmp", "tiff", "gif"),
+        "pdf",
+        ImageToPdfConverter(),
+        Quality.HIGH,
+        "图片 → PDF",
         prober=pil,
     )
     image_converter = PdfToImageConverter(zoom=render_zoom, max_pages=max_pdf_pages)
     register(
-        ("pdf",), "png", image_converter, Quality.HIGH, "PDF 首页 → PNG",
+        ("pdf",),
+        "png",
+        image_converter,
+        Quality.HIGH,
+        "PDF 首页 → PNG",
         prober=pdf_image,
     )
     register(
-        ("pdf",), "tiff", image_converter, Quality.HIGH, "PDF 全部页 → 多页 TIFF",
+        ("pdf",),
+        "tiff",
+        image_converter,
+        Quality.HIGH,
+        "PDF 全部页 → 多页 TIFF",
         prober=pdf_image,
     )
     register(
-        ("pdf",), "txt", PdfToTextConverter(), Quality.HIGH, "PDF → 纯文本",
+        ("pdf",),
+        "txt",
+        PdfToTextConverter(),
+        Quality.HIGH,
+        "PDF → 纯文本",
         prober=pymupdf,
     )
     register(
-        ("pdf",), "xlsx", PdfToXlsxConverter(), Quality.HIGH,
+        ("pdf",),
+        "xlsx",
+        PdfToXlsxConverter(),
+        Quality.HIGH,
         "PDF 表格 → Excel（线框/无框，跨页合并，多表分 sheet）",
         prober=pdf_table,
     )
     register(
-        ("pdf",), "docx", PdfToDocxConverter(), Quality.BEST_EFFORT,
+        ("pdf",),
+        "docx",
+        PdfToDocxConverter(),
+        Quality.BEST_EFFORT,
         "PDF → Word（尽力还原排版，复杂表格/公式可能失真）",
         prober=pdf2docx,
     )
     register(
-        ("doc", "docx", "odt", "rtf", "xls", "xlsx", "ppt", "pptx", "txt", "html"), "pdf",
-        LibreOfficeConverter(libreoffice), Quality.HIGH, "Office / 文本 → PDF（LibreOffice）",
+        ("doc", "docx", "odt", "rtf", "xls", "xlsx", "ppt", "pptx", "txt", "html"),
+        "pdf",
+        LibreOfficeConverter(libreoffice),
+        Quality.HIGH,
+        "Office / 文本 → PDF（LibreOffice）",
         prober=soffice,
     )
     register(
-        ("docx",), "txt", DocxToTextConverter(), Quality.HIGH, "Word → 纯文本",
+        ("docx",),
+        "txt",
+        DocxToTextConverter(),
+        Quality.HIGH,
+        "Word → 纯文本",
         prober=docx,
     )
     register(
-        ("txt", "md"), "docx", TextToDocxConverter(), Quality.HIGH, "文本 / Markdown → Word",
+        ("txt", "md"),
+        "docx",
+        TextToDocxConverter(),
+        Quality.HIGH,
+        "文本 / Markdown → Word",
         prober=docx,
     )
     register(
-        ("xlsx",), "csv", SpreadsheetToCsvConverter(), Quality.HIGH, "Excel → CSV",
+        ("xlsx",),
+        "csv",
+        SpreadsheetToCsvConverter(),
+        Quality.HIGH,
+        "Excel → CSV",
         prober=openpyxl,
     )
     register(
-        ("xlsx",), "json", SpreadsheetToJsonConverter(), Quality.HIGH, "Excel → JSON",
+        ("xlsx",),
+        "json",
+        SpreadsheetToJsonConverter(),
+        Quality.HIGH,
+        "Excel → JSON",
         prober=openpyxl,
     )
     register(
-        ("csv",), "xlsx", CsvToXlsxConverter(), Quality.HIGH, "CSV → Excel",
+        ("csv",),
+        "xlsx",
+        CsvToXlsxConverter(),
+        Quality.HIGH,
+        "CSV → Excel",
         prober=openpyxl,
     )
     register(
-        ("json",), "xlsx", JsonToXlsxConverter(), Quality.HIGH, "JSON → Excel",
+        ("json",),
+        "xlsx",
+        JsonToXlsxConverter(),
+        Quality.HIGH,
+        "JSON → Excel",
         prober=openpyxl,
     )
     register(
-        ("json",), "csv", JsonToCsvConverter(), Quality.HIGH, "JSON → CSV",
+        ("json",),
+        "csv",
+        JsonToCsvConverter(),
+        Quality.HIGH,
+        "JSON → CSV",
         prober=stdlib,
     )
     register(
-        ("csv",), "json", CsvToJsonConverter(), Quality.HIGH, "CSV → JSON（首行为表头）",
+        ("csv",),
+        "json",
+        CsvToJsonConverter(),
+        Quality.HIGH,
+        "CSV → JSON（首行为表头）",
         prober=stdlib,
     )
     register(
-        ("md",), "html", MarkdownToHtmlConverter(), Quality.HIGH, "Markdown → HTML",
+        ("md",),
+        "html",
+        MarkdownToHtmlConverter(),
+        Quality.HIGH,
+        "Markdown → HTML",
         prober=stdlib,
     )
     register(
-        ("md",), "txt", MarkdownToTextConverter(), Quality.HIGH, "Markdown → 纯文本",
+        ("md",),
+        "txt",
+        MarkdownToTextConverter(),
+        Quality.HIGH,
+        "Markdown → 纯文本",
         prober=stdlib,
     )
     register(
-        ("html",), "txt", HtmlToTextConverter(), Quality.HIGH, "HTML → 纯文本",
+        ("html",),
+        "txt",
+        HtmlToTextConverter(),
+        Quality.HIGH,
+        "HTML → 纯文本",
         prober=stdlib,
     )
 

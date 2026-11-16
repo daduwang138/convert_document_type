@@ -25,6 +25,15 @@ jobs:
       - name: Compile check
         run: python -m compileall -q convert_tool tests tools main.py
 
+      - name: Lint (ruff)
+        run: python -m ruff check convert_tool tests tools main.py
+
+      - name: Format check (black-compatible)
+        run: python -m ruff format --check convert_tool tests tools main.py
+
+      - name: Type check (mypy)
+        run: python -m mypy convert_tool
+
       - name: Test
         run: python -m pytest -q
 

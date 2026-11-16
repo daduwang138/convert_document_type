@@ -11,7 +11,6 @@ from convert_tool.infrastructure.concurrency import InstanceAlreadyRunningError
 from convert_tool.infrastructure.observability import configure_logging
 from convert_tool.interfaces.http.app import create_app
 
-
 logger = logging.getLogger(__name__)
 
 

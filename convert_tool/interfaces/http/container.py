@@ -1,21 +1,21 @@
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from uuid import uuid4
 
 from convert_tool.application.upload import UploadPolicy
-from convert_tool.application.use_cases.expiration import PurgeExpiredResultsUseCase
 from convert_tool.application.use_cases.cancellation import (
-    CancelTaskUseCase,
     CancellationProbe,
+    CancelTaskUseCase,
 )
 from convert_tool.application.use_cases.conversion import (
     CreateConversionBatchUseCase,
     ExecuteConversionUseCase,
     RunBatchUseCase,
 )
+from convert_tool.application.use_cases.expiration import PurgeExpiredResultsUseCase
 from convert_tool.application.use_cases.ocr import (
     AnalyzeDocumentUseCase,
     ListOcrStatusUseCase,
@@ -54,15 +54,15 @@ from convert_tool.infrastructure.analysis.recognizers import (
     InProcessPix2TexRecognizer,
     WindowsOcrFormulaRecognizer,
 )
-from convert_tool.infrastructure.ocr.windows_engine import WindowsMediaOcrEngine
 from convert_tool.infrastructure.archiving import ZipArchiveWriter
 from convert_tool.infrastructure.concurrency import SemaphoreGate, SingleInstanceGuard
 from convert_tool.infrastructure.converters.engine import LocalConversionRunner
 from convert_tool.infrastructure.converters.factory import build_converter_registry
 from convert_tool.infrastructure.execution.gated_executor import GatedTaskExecutor
-from convert_tool.infrastructure.operations.factory import build_operation_registry
 from convert_tool.infrastructure.ocr.factory import build_runtime_ocr_engine
+from convert_tool.infrastructure.ocr.windows_engine import WindowsMediaOcrEngine
 from convert_tool.infrastructure.ocr.writer import PyMuPdfSearchableWriter
+from convert_tool.infrastructure.operations.factory import build_operation_registry
 from convert_tool.infrastructure.persistence.janitor import StorageJanitor
 from convert_tool.infrastructure.persistence.json_task_repository import (
     JsonFileTaskRepository,
@@ -98,7 +98,7 @@ OCR_TRANSFORMATION = StaticTransformationDescriptor(
 
 
 def _utc_now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def _new_id() -> str:
@@ -108,14 +108,14 @@ def _new_id() -> str:
 class Container:
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
+        self._sqlite_tasks: SqliteTaskRepository | None = None
         self._instance_guard = SingleInstanceGuard(settings.storage_dir / "instance.lock")
         self._instance_guard.acquire()
         storage = LocalFileStorage(settings.storage_dir, validator=MagicNumberValidator())
         self._storage = storage
+        tasks: JsonFileTaskRepository | SqliteTaskRepository
         if settings.task_store == "sqlite":
-            tasks = SqliteTaskRepository(
-                settings.storage_dir / "tasks.sqlite3"
-            )
+            tasks = SqliteTaskRepository(settings.storage_dir / "tasks.sqlite3")
             self._sqlite_tasks = tasks
             legacy = settings.storage_dir / "tasks.json"
             if legacy.is_file() and not tasks.list_all():
@@ -151,9 +151,7 @@ class Container:
         )
         formula_backends: list = [HeuristicFormulaRecognizer()]
         formula_backends.append(
-            WindowsOcrFormulaRecognizer(
-                WindowsMediaOcrEngine(storage, settings.ocr_render_zoom)
-            )
+            WindowsOcrFormulaRecognizer(WindowsMediaOcrEngine(storage, settings.ocr_render_zoom))
         )
         if settings.formula_endpoint:
             formula_backends.append(
@@ -164,9 +162,7 @@ class Container:
                 )
             )
         formula_backends.append(InProcessPix2TexRecognizer())
-        analyzer = PyMuPdfDocumentAnalyzer(
-            storage, FormulaRecognitionChain(formula_backends)
-        )
+        analyzer = PyMuPdfDocumentAnalyzer(storage, FormulaRecognitionChain(formula_backends))
         understanding_providers: list = [HeuristicUnderstandingProvider(analyzer)]
         if settings.understanding_endpoint:
             understanding_providers.insert(
@@ -179,9 +175,7 @@ class Container:
                 ),
             )
         ocr_writer = PyMuPdfSearchableWriter(storage)
-        runner = LocalConversionRunner(
-            storage, registry, CancellationProbe(tasks)
-        )
+        runner = LocalConversionRunner(storage, registry, CancellationProbe(tasks))
         policy = ConversionPolicy(registry)
         gate = SemaphoreGate(settings.max_concurrent_batches)
         archive_writer = ZipArchiveWriter(storage)
@@ -204,7 +198,13 @@ class Container:
             storage, ocr_engine, ocr_writer, analyzer, settings.ocr_min_confidence
         )
         self.ocr_pipeline = OcrPipelineUseCase(
-            storage, tasks, analyzer, ocr_engine, ocr_writer, _utc_now, _new_id,
+            storage,
+            tasks,
+            analyzer,
+            ocr_engine,
+            ocr_writer,
+            _utc_now,
+            _new_id,
             settings.ocr_min_confidence,
         )
         self.parse_document = ParseDocumentUseCase(storage, understanding_providers)
@@ -212,9 +212,7 @@ class Container:
             [
                 ConversionTransformationSource(self.list_capabilities),
                 OperationTransformationSource(self.list_operations),
-                StatusBackedTransformationSource(
-                    OCR_TRANSFORMATION, self.ocr_status
-                ),
+                StatusBackedTransformationSource(OCR_TRANSFORMATION, self.ocr_status),
                 UnderstandingTransformationSource(understanding_providers),
             ]
         )
@@ -224,9 +222,7 @@ class Container:
         self.resume_task = ResumeTaskUseCase(tasks, storage, _utc_now)
         self.locate_result = LocateResultUseCase(tasks, storage)
         self.build_archive = BuildResultArchiveUseCase(tasks, archive_writer)
-        self.upload_policy = UploadPolicy(
-            settings.max_upload_mb, settings.max_batch_mb
-        )
+        self.upload_policy = UploadPolicy(settings.max_upload_mb, settings.max_batch_mb)
         self.api = ApiDependencies(
             upload_policy=self.upload_policy,
             executor=self.executor,
@@ -280,7 +276,7 @@ class Container:
             logger.warning("关闭时丢弃 %d 个未启动的后台任务", abandoned)
             drained = self.executor.drain(timeout=0)
         if drained:
-            if getattr(self, "_sqlite_tasks", None) is not None:
+            if self._sqlite_tasks is not None:
                 self._sqlite_tasks.close()
             self._instance_guard.release()
             return True

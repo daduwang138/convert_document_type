@@ -9,7 +9,8 @@ from pathlib import Path
 import pytest
 
 from convert_tool.application.dto import SourceContent
-from convert_tool.application.use_cases import conversion, ocr as ocr_uc, queries
+from convert_tool.application.use_cases import conversion, queries
+from convert_tool.application.use_cases import ocr as ocr_uc
 from convert_tool.application.use_cases.ocr import (
     AnalyzeDocumentUseCase,
     DocumentAnalysisSnapshot,
@@ -47,25 +48,25 @@ def _methods(protocol) -> set[str]:
 
 def test_storage_ports_are_split_by_role():
     assert _methods(UploadStore) == {
-        "store_upload", "read_bytes", "discard", "exists",
+        "store_upload",
+        "read_bytes",
+        "discard",
+        "exists",
     }
     assert _methods(ResultStore) == {
-        "allocate_result", "publish_result", "validate_result", "release_result",
+        "allocate_result",
+        "publish_result",
+        "validate_result",
+        "release_result",
     }
     assert _methods(BlobCleaner) == {"purge_stale"}
     assert _methods(FileStorage) == set()
 
 
 def test_use_cases_declare_narrow_dependencies():
-    assert "UploadStore" in str(
-        inspect.signature(conversion.CreateConversionBatchUseCase.__init__)
-    )
-    assert "UploadStore" in str(
-        inspect.signature(queries.LocateResultUseCase.__init__)
-    )
-    assert "UploadStore" in str(
-        inspect.signature(ocr_uc.AnalyzeDocumentUseCase.__init__)
-    )
+    assert "UploadStore" in str(inspect.signature(conversion.CreateConversionBatchUseCase.__init__))
+    assert "UploadStore" in str(inspect.signature(queries.LocateResultUseCase.__init__))
+    assert "UploadStore" in str(inspect.signature(ocr_uc.AnalyzeDocumentUseCase.__init__))
 
 
 def make_pdf(path: Path) -> None:
@@ -150,9 +151,7 @@ def test_transformation_view_uses_capability_quality():
         def execute(self):
             return OcrStatusSnapshot(engine="none", available=False, reason="")
 
-    items = ListTransformationsUseCase(
-        [OperationTransformationSource(FakeOperations())]
-    ).execute()
+    items = ListTransformationsUseCase([OperationTransformationSource(FakeOperations())]).execute()
 
     assert items[0].kind == "operation"
     assert items[0].quality == "best_effort"

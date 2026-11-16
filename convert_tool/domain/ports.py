@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from typing import BinaryIO, Callable, Protocol, Sequence, TypeVar
+from collections.abc import Callable, Sequence
+from typing import BinaryIO, Protocol, TypeVar
 
 from .entities import ConversionTask
 from .value_objects import (
@@ -43,9 +44,7 @@ class UploadStore(Protocol):
 class ResultStore(Protocol):
     def allocate_result(self, task_id: str, target: FileFormat) -> BlobRef: ...
 
-    def publish_result(
-        self, task_id: str, source_name: str, target: FileFormat
-    ) -> Document: ...
+    def publish_result(self, task_id: str, source_name: str, target: FileFormat) -> Document: ...
 
     def validate_result(self, ref: BlobRef) -> None: ...
 
@@ -53,9 +52,7 @@ class ResultStore(Protocol):
 
 
 class BlobCleaner(Protocol):
-    def purge_stale(
-        self, max_age_seconds: float, protected_ids: set[str] | None = None
-    ) -> int: ...
+    def purge_stale(self, max_age_seconds: float, protected_ids: set[str] | None = None) -> int: ...
 
 
 class FileStorage(UploadStore, ResultStore, BlobCleaner, Protocol):
@@ -71,9 +68,7 @@ class TaskRepository(Protocol):
 
     def get(self, task_id: str) -> ConversionTask | None: ...
 
-    def update(
-        self, task: ConversionTask, expected_version: int | None = None
-    ) -> None: ...
+    def update(self, task: ConversionTask, expected_version: int | None = None) -> None: ...
 
     def purge(self, task_ids: Sequence[str]) -> int: ...
 
@@ -149,9 +144,7 @@ class FormulaRecognizer(Protocol):
     @property
     def priority(self) -> int: ...
 
-    def recognize(
-        self, text: str = "", image: bytes | None = None
-    ) -> str: ...
+    def recognize(self, text: str = "", image: bytes | None = None) -> str: ...
 
 
 class DocumentUnderstandingProvider(Protocol):

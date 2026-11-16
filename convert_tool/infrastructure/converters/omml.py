@@ -7,17 +7,51 @@ from lxml import etree
 _MATH_NS = "http://schemas.openxmlformats.org/officeDocument/2006/math"
 
 _COMMAND_UNICODE = {
-    "sum": "∑", "prod": "∏", "int": "∫", "sqrt": "√", "partial": "∂",
-    "infty": "∞", "pm": "±", "leq": "≤", "geq": "≥", "neq": "≠",
-    "approx": "≈", "equiv": "≡", "propto": "∝", "in": "∈", "notin": "∉",
-    "subseteq": "⊆", "supseteq": "⊇", "to": "→", "leftarrow": "←",
-    "Rightarrow": "⇒", "Leftrightarrow": "⇔", "nabla": "∇",
-    "otimes": "⊗", "angle": "∠", "perp": "⊥",
-    "alpha": "α", "beta": "β", "gamma": "γ", "delta": "δ",
-    "epsilon": "ε", "theta": "θ", "lambda": "λ", "mu": "μ",
-    "pi": "π", "sigma": "σ", "phi": "φ", "omega": "ω",
-    "Gamma": "Γ", "Delta": "Δ", "Theta": "Θ", "Lambda": "Λ",
-    "Pi": "Π", "Sigma": "Σ", "Phi": "Φ", "Omega": "Ω",
+    "sum": "∑",
+    "prod": "∏",
+    "int": "∫",
+    "sqrt": "√",
+    "partial": "∂",
+    "infty": "∞",
+    "pm": "±",
+    "leq": "≤",
+    "geq": "≥",
+    "neq": "≠",
+    "approx": "≈",
+    "equiv": "≡",
+    "propto": "∝",
+    "in": "∈",
+    "notin": "∉",
+    "subseteq": "⊆",
+    "supseteq": "⊇",
+    "to": "→",
+    "leftarrow": "←",
+    "Rightarrow": "⇒",
+    "Leftrightarrow": "⇔",
+    "nabla": "∇",
+    "otimes": "⊗",
+    "angle": "∠",
+    "perp": "⊥",
+    "alpha": "α",
+    "beta": "β",
+    "gamma": "γ",
+    "delta": "δ",
+    "epsilon": "ε",
+    "theta": "θ",
+    "lambda": "λ",
+    "mu": "μ",
+    "pi": "π",
+    "sigma": "σ",
+    "phi": "φ",
+    "omega": "ω",
+    "Gamma": "Γ",
+    "Delta": "Δ",
+    "Theta": "Θ",
+    "Lambda": "Λ",
+    "Pi": "Π",
+    "Sigma": "Σ",
+    "Phi": "Φ",
+    "Omega": "Ω",
 }
 
 _TOKEN = re.compile(
@@ -44,9 +78,7 @@ def _run(text: str):
 def _tokenize(latex: str) -> list[tuple[str, str]]:
     tokens: list[tuple[str, str]] = []
     for match in _TOKEN.finditer(latex):
-        command, sup_group, sup_single, sub_group, sub_single, brace, plain = (
-            match.groups()
-        )
+        command, sup_group, sup_single, sub_group, sub_single, brace, plain = match.groups()
         if command:
             tokens.append(("command", command))
         elif sup_group is not None or sup_single is not None:

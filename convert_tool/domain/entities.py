@@ -1,8 +1,8 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime
-from typing import Optional, Sequence
 
 from .exceptions import DomainError, InvalidTaskStateError
 from .value_objects import (
@@ -23,13 +23,13 @@ class ConversionTask:
     updated_at: datetime
     status: TaskStatus = TaskStatus.PENDING
     progress: int = 0
-    result: Optional[Document] = None
-    error: Optional[str] = None
+    result: Document | None = None
+    error: str | None = None
     stages: tuple[StageProgress, ...] = ()
     artifacts: tuple[Document, ...] = ()
-    current_stage: Optional[str] = None
+    current_stage: str | None = None
     cancel_requested: bool = False
-    error_code: Optional[str] = None
+    error_code: str | None = None
     version: int = 0
 
     @classmethod
@@ -124,9 +124,7 @@ class ConversionTask:
 
     def set_stages(self, stages: Sequence[tuple[str, str]], now: datetime) -> None:
         self._ensure_active("设置阶段")
-        self.stages = tuple(
-            StageProgress(name=name, label=label) for name, label in stages
-        )
+        self.stages = tuple(StageProgress(name=name, label=label) for name, label in stages)
         self.current_stage = None
         self._touch(now)
 
@@ -154,12 +152,8 @@ class ConversionTask:
     def advance_stage(self, name: str, percent: int, now: datetime) -> None:
         self._update_stage(name, StageStatus.RUNNING, int(percent), "", now)
 
-    def complete_stage(
-        self, name: str, now: datetime, message: str | None = None
-    ) -> None:
-        current = next(
-            (stage.message for stage in self.stages if stage.name == name), ""
-        )
+    def complete_stage(self, name: str, now: datetime, message: str | None = None) -> None:
+        current = next((stage.message for stage in self.stages if stage.name == name), "")
         self._update_stage(
             name,
             StageStatus.COMPLETED,
@@ -206,9 +200,7 @@ class ConversionTask:
         stage_reason: str = "服务重启导致阶段中断",
         code: str = "task_interrupted",
     ) -> None:
-        self.converge(
-            reason=reason, code=code, now=now, stage_reason=stage_reason
-        )
+        self.converge(reason=reason, code=code, now=now, stage_reason=stage_reason)
 
     def _ensure_active(self, action: str) -> None:
         if self.status in TaskStatus.terminal():

@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from datetime import datetime
-from typing import Callable
 
 from convert_tool.domain.exceptions import ConcurrentTaskUpdateError
 from convert_tool.domain.ports import TaskRepository
@@ -14,9 +14,7 @@ INTERRUPTION_MESSAGE = "服务重启导致任务中断，原始文件仍有效�
 
 
 class RecoverInterruptedTasksUseCase:
-    def __init__(
-        self, tasks: TaskRepository, clock: Callable[[], datetime]
-    ) -> None:
+    def __init__(self, tasks: TaskRepository, clock: Callable[[], datetime]) -> None:
         self._tasks = tasks
         self._clock = clock
 

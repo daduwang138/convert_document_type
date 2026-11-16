@@ -47,9 +47,7 @@ def dependency_fields(route: APIRoute) -> tuple[str, ...]:
 def resolve_view(annotated, api):
     getter = annotated.__metadata__[0].dependency
     fake_request = SimpleNamespace(
-        app=SimpleNamespace(
-            state=SimpleNamespace(container=SimpleNamespace(api=api))
-        )
+        app=SimpleNamespace(state=SimpleNamespace(container=SimpleNamespace(api=api)))
     )
     return getter(fake_request)
 
@@ -68,21 +66,22 @@ class StubOcrEngine:
 
 def test_each_endpoint_declares_only_its_own_dependencies():
     routes = [route for route in router.routes if isinstance(route, APIRoute)]
-    by_key = {
-        (sorted(route.methods)[0], route.path): dependency_fields(route)
-        for route in routes
-    }
+    by_key = {(sorted(route.methods)[0], route.path): dependency_fields(route) for route in routes}
 
     assert len(by_key) == 14
     assert by_key[("GET", "/metrics")] == ()
     assert by_key[("GET", "/health")] == ("query_tasks",)
     assert by_key[("GET", "/transformations")] == ("list_transformations",)
     assert by_key[("POST", "/conversions")] == (
-        "upload_policy", "executor", "create_batch", "run_batch",
+        "upload_policy",
+        "executor",
+        "create_batch",
+        "run_batch",
     )
     assert by_key[("POST", "/tasks/{task_id}/cancel")] == ("cancel_task",)
     assert by_key[("POST", "/tasks/{task_id}/resume")] == (
-        "resume_task", "run_batch",
+        "resume_task",
+        "run_batch",
     )
     assert by_key[("POST", "/tasks/archive")] == ("build_archive",)
     assert all(fields for key, fields in by_key.items() if key != ("GET", "/metrics"))
@@ -99,7 +98,11 @@ def test_endpoint_view_is_a_narrow_namespace(tmp_path):
 
         ocr_view = resolve_view(SyncOcrDep, api)
         assert set(vars(ocr_view)) == {
-            "upload_policy", "executor", "run_ocr", "path_for", "release_result",
+            "upload_policy",
+            "executor",
+            "run_ocr",
+            "path_for",
+            "release_result",
         }
         assert not hasattr(ocr_view, "list_capabilities")
     finally:
@@ -135,9 +138,7 @@ def test_runtime_engine_reflects_factory_output():
     assert runtime.status.available is False
     current["engine"] = StubOcrEngine(True, "")
     assert runtime.status.available is True
-    assert runtime.recognize(
-        Document("src", "a.pdf", FileFormat("pdf"), 1)
-    ) == ()
+    assert runtime.recognize(Document("src", "a.pdf", FileFormat("pdf"), 1)) == ()
 
 
 def test_runtime_engine_caches_within_ttl_and_refreshes():
@@ -158,9 +159,9 @@ def test_runtime_engine_caches_within_ttl_and_refreshes():
 
 
 def test_composition_root_uses_runtime_engine():
-    source = (
-        ROOT / "convert_tool" / "interfaces" / "http" / "container.py"
-    ).read_text(encoding="utf-8")
+    source = (ROOT / "convert_tool" / "interfaces" / "http" / "container.py").read_text(
+        encoding="utf-8"
+    )
     assert "build_runtime_ocr_engine" in source
     assert "build_ocr_engine(" not in source
 
@@ -181,9 +182,7 @@ def test_operation_factory_registers_prober_for_every_capability():
 def test_operation_registry_reflects_runtime_dependency_change(monkeypatch):
     registry = build_operation_registry()
     original = probers._has
-    monkeypatch.setattr(
-        probers, "_has", lambda name: False if name == "PIL" else original(name)
-    )
+    monkeypatch.setattr(probers, "_has", lambda name: False if name == "PIL" else original(name))
     registry.refresh()
 
     unavailable = registry.require(OperationType.IMAGES_TO_PDF)

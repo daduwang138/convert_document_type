@@ -8,8 +8,8 @@ from fastapi import BackgroundTasks, UploadFile
 
 from convert_tool.config.settings import Settings
 from convert_tool.domain.exceptions import OcrUnavailableError
-from convert_tool.infrastructure.execution.gated_executor import GatedTaskExecutor
 from convert_tool.infrastructure.converters.pdf import _pymupdf
+from convert_tool.infrastructure.execution.gated_executor import GatedTaskExecutor
 from convert_tool.interfaces.http.container import Container
 from convert_tool.interfaces.http.routers import (
     analyze_document,

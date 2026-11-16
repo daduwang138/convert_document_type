@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from typing import Callable, Sequence
 
 from convert_tool.domain.exceptions import (
     ConversionError,
@@ -92,14 +92,10 @@ class OcrRecognitionKernel:
             on_start("recognize")
         pages = (engine or self._engine).recognize(document)
         low_confidence = sum(
-            1
-            for page in pages
-            for line in page.boxes
-            if line.confidence < self._min_confidence
+            1 for page in pages for line in page.boxes if line.confidence < self._min_confidence
         )
         review_note = (
-            f"{low_confidence} 行低于置信度阈值 "
-            f"{self._min_confidence:.2f}，建议人工校对"
+            f"{low_confidence} 行低于置信度阈值 {self._min_confidence:.2f}，建议人工校对"
             if low_confidence
             else ""
         )

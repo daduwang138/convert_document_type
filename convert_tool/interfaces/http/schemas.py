@@ -121,9 +121,7 @@ class DocumentAnalysisResponse(BaseModel):
     formula_notes: list[str] = Field(default_factory=list)
 
     @classmethod
-    def from_snapshot(
-        cls, snapshot: DocumentAnalysisSnapshot
-    ) -> DocumentAnalysisResponse:
+    def from_snapshot(cls, snapshot: DocumentAnalysisSnapshot) -> DocumentAnalysisResponse:
         return cls(
             page_count=snapshot.page_count,
             text_pages=snapshot.text_pages,
@@ -160,9 +158,7 @@ class DocumentInsightResponse(BaseModel):
     note: str = ""
 
     @classmethod
-    def from_snapshot(
-        cls, snapshot: DocumentInsightSnapshot
-    ) -> DocumentInsightResponse:
+    def from_snapshot(cls, snapshot: DocumentInsightSnapshot) -> DocumentInsightResponse:
         return cls(
             kind=snapshot.kind,
             text=snapshot.text,
@@ -189,9 +185,6 @@ class DocumentUnderstandingResponse(BaseModel):
             page_count=snapshot.page_count,
             provider=snapshot.provider,
             summary=snapshot.summary,
-            insights=[
-                DocumentInsightResponse.from_snapshot(item)
-                for item in snapshot.insights
-            ],
+            insights=[DocumentInsightResponse.from_snapshot(item) for item in snapshot.insights],
             warnings=list(snapshot.warnings),
         )

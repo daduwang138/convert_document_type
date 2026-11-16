@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import threading
 import time
-from typing import Callable
+from collections.abc import Callable
 
 from convert_tool.domain.ports import OcrEngine
 from convert_tool.domain.value_objects import Document, OcrPage, OcrStatus
@@ -11,9 +11,7 @@ from convert_tool.domain.value_objects import Document, OcrPage, OcrStatus
 class RuntimeOcrEngine:
     """带 TTL 缓存的引擎代理：探测在锁外单飞执行，避免阻塞并发请求。"""
 
-    def __init__(
-        self, factory: Callable[[], OcrEngine], ttl_seconds: float = 5.0
-    ) -> None:
+    def __init__(self, factory: Callable[[], OcrEngine], ttl_seconds: float = 5.0) -> None:
         self._factory = factory
         self._ttl = ttl_seconds
         self._checked_at = 0.0

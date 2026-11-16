@@ -29,9 +29,7 @@ def _run(cpu: int, storage: Path, host: str = "127.0.0.1") -> dict:
     return json.loads(completed.stdout.strip().splitlines()[-1])
 
 
-@pytest.mark.parametrize(
-    ("cpu", "expected"), [(1, 1), (2, 1), (4, 2), (8, 4), (16, 5), (64, 5)]
-)
+@pytest.mark.parametrize(("cpu", "expected"), [(1, 1), (2, 1), (4, 2), (8, 4), (16, 5), (64, 5)])
 def test_concurrency_adapts_to_each_machine(cpu: int, expected: int) -> None:
     with tempfile.TemporaryDirectory() as tmp:
         result = _run(cpu, Path(tmp) / "storage")

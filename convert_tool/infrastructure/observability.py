@@ -5,12 +5,10 @@ import json
 import logging
 import sys
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
-REQUEST_ID: contextvars.ContextVar[str] = contextvars.ContextVar(
-    "request_id", default=""
-)
+REQUEST_ID: contextvars.ContextVar[str] = contextvars.ContextVar("request_id", default="")
 
 
 def new_request_id() -> str:
@@ -24,9 +22,7 @@ def current_request_id() -> str:
 class JsonLogFormatter(logging.Formatter):
     def format(self, record: logging.LogRecord) -> str:
         payload: dict[str, Any] = {
-            "ts": datetime.fromtimestamp(
-                record.created, tz=timezone.utc
-            ).isoformat(),
+            "ts": datetime.fromtimestamp(record.created, tz=UTC).isoformat(),
             "level": record.levelname,
             "logger": record.name,
             "message": record.getMessage(),
@@ -35,8 +31,15 @@ class JsonLogFormatter(logging.Formatter):
         if record.exc_info:
             payload["exception"] = self.formatException(record.exc_info)
         for key in (
-            "request_id", "method", "path", "status", "code",
-            "duration_ms", "error_detail", "task_id", "stage",
+            "request_id",
+            "method",
+            "path",
+            "status",
+            "code",
+            "duration_ms",
+            "error_detail",
+            "task_id",
+            "stage",
         ):
             if hasattr(record, key):
                 payload[key] = getattr(record, key)
@@ -65,4 +68,4 @@ def configure_logging(level: int = logging.INFO) -> None:
     project_logger.addHandler(handler)
     project_logger.setLevel(level)
     project_logger.propagate = False
-    setattr(project_logger, "_convert_configured", True)
+    project_logger._convert_configured = True  # type: ignore[attr-defined]
