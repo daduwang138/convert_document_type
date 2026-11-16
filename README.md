@@ -45,6 +45,8 @@ python3.12 -m pip install -e . && python3.12 main.py # Linux / macOS / 无 py la
 
 **安全**：默认绑定 `127.0.0.1`，无需认证。若设置 `CONVERT_HOST=0.0.0.0` 或其他非回环地址，**必须**同时设置 `CONVERT_API_TOKEN`，否则启动失败。带 token 时用 `http://host:8000/?token=xxx` 打开一次页面，前端会保存到 sessionStorage 并在后续请求自动携带 `Authorization: Bearer`。`GET /api/health` 与 `GET /api/metrics` 免鉴权。
 
+**是否需要 API key**：本地部署、OCR、文档转换、公式识别默认全部本地运行，**都不需要任何 API key 或外部账号**。`CONVERT_API_TOKEN` 是给别人访问本机服务时设的访问口令（仅非回环绑定必填）；`CONVERT_UNDERSTANDING_API_KEY` / `CONVERT_FORMULA_API_KEY` 只在主动接入外部 AI / 公式 HTTP 服务时才需要。
+
 **任务存储**：默认 `tasks.json`；设置 `CONVERT_TASK_STORE=sqlite` 切换到 `tasks.sqlite3`（写入 O(1)，CAS 由 SQL 保证）。首次切换会自动从 `tasks.json` 迁移；切回 `json` 即可回滚。
 
 浏览器会自动打开 `http://127.0.0.1:8000`。Windows 下也可直接双击 `run.bat`。设置 `CONVERT_HOST=0.0.0.0` 时，浏览器仍会打开 `http://127.0.0.1:<端口>/`。
@@ -206,6 +208,8 @@ pip install pix2tex matplotlib
 
 首次运行会从 HuggingFace 下载 `weights.pth`（97.4 MB）与 `image_resizer.pth`（18.5 MB）到 `%APPDATA%\Python\Python312\site-packages\pix2tex\model\checkpoints`，之后走本地缓存。
 
+**不装也能用 / 如何卸载**：`pix2tex` 是可选 extra，不装时 `InProcessPix2TexRecognizer.available=False`，公式链自动回退到启发式 + Windows OCR（图片公式仍产出带「需人工校对」标记的 LaTeX 候选，只是精度低于模型）。低内存机器可不装，或直接 `pip uninstall pix2tex`；`matplotlib` 只用于评测脚本，卸载模型后可一并卸载。若要保留模型能力但不在本机加载，设置 `CONVERT_FORMULA_ENDPOINT` 指向外部服务即可。
+
 **进程内识别链**：`InProcessPix2TexRecognizer` 延迟加载并复用一个 `LatexOCR` 实例（类级缓存 + 可重入锁），直接在本进程完成 PNG → LaTeX，不再需要子进程、跨版本解释器或固定前缀协议。组合根按优先级装配：外部 HTTP 模型（3，可选）→ 进程内 pix2tex（4，装了即用）→ 文本层启发式（10）→ Windows OCR（20）。`pix2tex` 未安装时该后端 `available=False`，链自动回退，其余能力不受影响。
 
 **识别质量评测**：`tools/eval_pix2tex.py` 用 `matplotlib` mathtext 把 8 条公式按 LaTeX 语义真正排版（上标 / 分式 / 根号 / 求和 / 积分是结构化排版，不是纯文本 `^`），再送进进程内模型。本机基线（严格归一）：平均归一化相似度 **0.765**、精确匹配 1/8、≥0.8 共 4/8；`a^2+b^2=c^2` 完全命中，`\sum_{i=1}^n i=\frac{n(n+1)}{2}` 仅把 `i` 读成 `j`，而 `E=mc^2\pm2` 与含 `\frac+\sqrt` 的复合式误差较大。此前用 PyMuPDF 默认字体画的伪上标图（`mc^2` 中的 `^` 是普通字符）得出「结果不理想」的结论**不成立**——那是测试图问题，不是模型问题。
@@ -216,7 +220,7 @@ python tools\eval_pix2tex.py --output eval.json
 
 `matplotlib` 只用于生成评测图片，不进入项目运行时。
 
-**常驻服务（可选）**：进程内模型已复用实例，单进程批量转换无需额外服务。若要让多个进程或机器共享同一份模型，可用 `tools/formula_service.py`：标准库 `ThreadingHTTPServer` 实现，`POST /parse` 收 `{"text","image_base64"}` + 可选 `Authorization: Bearer`，回 `{"latex"}`；`GET /health` 可探活；请求体与图片各 8 MB 上限。配置 `CONVERT_FORMULA_ENDPOINT` / `CONVERT_FORMULA_ALLOW_PRIVATE=1` 后它进入识别链首位（priority 3），共用 SSRF 校验。本沙箱 3.12 孙进程无法建立回环 TCP，该服务的 HTTP 层未做本机端到端验证，处理链路由 `tests/test_formula_service.py` 覆盖；常规机器无此限制。
+**常驻服务（可选）**：进程内模型已复用实例，单进程批量转换无需额外服务。若要让多个进程或机器共享同一份模型，可用 `tools/formula_service.py`：标准库 `ThreadingHTTPServer` 实现，`POST /parse` 收 `{"text","image_base64"}` + 可选 `Authorization: Bearer`，回 `{"latex"}`；`GET /health` 可探活；请求体与图片各 8 MB 上限。配置 `CONVERT_FORMULA_ENDPOINT` / `CONVERT_FORMULA_ALLOW_PRIVATE=1` 后它进入识别链首位（priority 3），共用 SSRF 校验。本工具链直接启动的进程无法建立回环 TCP，该服务的 HTTP 层未做本机端到端验证，解析逻辑由 `tests/test_formula_and_real_world.py` 覆盖；常规机器无此限制。
 
 ## OCR 运行时安装与自检
 
