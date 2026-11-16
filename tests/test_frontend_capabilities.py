@@ -41,7 +41,8 @@ def run_harness() -> dict:
 def test_frontend_renders_unified_capability_view():
     payload = run_harness()
 
-    assert payload["fetchCalls"] == ["/api/transformations"]
+    assert "/api/transformations" in payload["fetchCalls"]
+    assert "/api/tasks" in payload["fetchCalls"]
     assert payload["capabilitiesLoaded"] is True
     assert payload["kinds"] == ["conversion", "operation", "ocr"]
     assert payload["capabilityCount"] == 1

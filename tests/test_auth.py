@@ -53,3 +53,13 @@ def test_health_and_metrics_are_public():
     settings = _settings(token="secret")
     authenticate(_request("/api/health"), settings)
     authenticate(_request("/api/metrics"), settings)
+
+
+def test_index_and_static_resources_are_public_for_token_bootstrap():
+    settings = _settings(token="secret")
+    authenticate(_request("/"), settings)
+    authenticate(_request("/?token=secret"), settings)
+    authenticate(_request("/static/app.js"), settings)
+    authenticate(_request("/favicon.ico"), settings)
+    with pytest.raises(HTTPException):
+        authenticate(_request("/api/tasks"), settings)

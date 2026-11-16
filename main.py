@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import sys
 import threading
 import webbrowser
 
@@ -25,8 +26,8 @@ def main() -> None:
         app = create_app(settings)
     except InstanceAlreadyRunningError as error:
         logger.error("startup_failed code=instance_already_running error=%s", error)
-        print("启动失败：已有实例正在运行（instance_already_running）")
-        return
+        print("启动失败：已有实例正在运行（instance_already_running）", file=sys.stderr)
+        raise SystemExit(1) from error
     if settings.open_browser:
         url = f"http://{_display_host(settings.host)}:{settings.port}/"
         threading.Timer(1.2, lambda: webbrowser.open(url)).start()

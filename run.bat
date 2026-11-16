@@ -30,6 +30,13 @@ if errorlevel 1 (
     pause
     exit /b 1
 )
+echo.
+echo Optional capabilities are NOT installed by this basic setup:
+echo   !PY! -m pip install -e .[ocr-windows]   Windows OCR
+echo   !PY! -m pip install -e .[pdf2docx]      PDF to Word
+echo   !PY! -m pip install -e .[formula]       local formula model
+echo Check the capability matrix in the web UI to see what is available.
+echo.
 
 set "SHOW_HOST=%CONVERT_HOST%"
 if "%SHOW_HOST%"=="" set "SHOW_HOST=127.0.0.1"

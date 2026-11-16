@@ -43,7 +43,7 @@ python3.12 -m pip install -e . && python3.12 main.py # Linux / macOS / 无 py la
 
 全部依赖只在 `pyproject.toml` 声明，按需追加 extra：`pip install -e .[formula,ocr-windows,pdf2docx]`；开发测试用 `pip install -e .[dev]`。`requirements.lock` 是当前实测环境的完整版本快照，用于复现部署，不作为安装入口。
 
-**安全**：默认绑定 `127.0.0.1`，无需认证。若设置 `CONVERT_HOST=0.0.0.0` 或其他非回环地址，**必须**同时设置 `CONVERT_API_TOKEN`，否则启动失败。带 token 时用 `http://host:8000/?token=xxx` 打开一次页面，前端会保存到 sessionStorage 并在后续请求自动携带 `Authorization: Bearer`。`GET /api/health` 与 `GET /api/metrics` 免鉴权。
+**安全**：默认绑定 `127.0.0.1`，无需认证。若设置 `CONVERT_HOST=0.0.0.0` 或其他非回环地址，**必须**同时设置 `CONVERT_API_TOKEN`，否则启动失败。只保护 `/api/*`，首页与 `/static/*` 免鉴权以便前端加载；带 token 时用 `http://host:8000/?token=xxx` 打开一次页面，前端会保存到 sessionStorage 并在后续请求自动携带 `Authorization: Bearer`。`GET /api/health` 与 `GET /api/metrics` 免鉴权。
 
 **是否需要 API key**：本地部署、OCR、文档转换、公式识别默认全部本地运行，**都不需要任何 API key 或外部账号**。`CONVERT_API_TOKEN` 是给别人访问本机服务时设的访问口令（仅非回环绑定必填）；`CONVERT_UNDERSTANDING_API_KEY` / `CONVERT_FORMULA_API_KEY` 只在主动接入外部 AI / 公式 HTTP 服务时才需要。
 
@@ -89,7 +89,7 @@ infrastructure   →  domain（实现端口）
 
 ## 可靠性
 
-服务按**单进程单实例**运行：启动时对 `storage/instance.lock` 加进程级文件锁，重复启动会打印明确提示并退出，避免多个进程并发写同一份任务状态。任务状态写入 `storage/tasks.json` 采用「临时文件 + 原子替换」，写一半失败不会损坏已有数据。服务重启时会把残留的 `PENDING` / `RUNNING` 任务及其阶段、当前阶段与取消标记一并收敛为失败态，避免任务永久停在「转换中」。需要多实例时，为每个实例配置独立的 `CONVERT_STORAGE_DIR`。
+服务按**单进程单实例**运行：启动时对 `storage/instance.lock` 加进程级文件锁，重复启动会打印明确提示并以非零码退出，避免多个进程并发写同一份任务状态。任务状态写入 `storage/tasks.json` 采用「临时文件 + 原子替换」，写一半失败不会损坏已有数据。服务重启时会把残留的 `PENDING` / `RUNNING` 任务及其阶段、当前阶段与取消标记一并收敛为失败态，避免任务永久停在「转换中」。需要多实例时，为每个实例配置独立的 `CONVERT_STORAGE_DIR`。
 
 所有耗时操作（格式转换、文档操作、同步/流水线 OCR、文档分析）都经统一的 `TaskExecutor` 受并发闸约束；关闭前会等待已提交的后台任务完成，**只有全部结束才释放实例锁**：若超时仍有任务在跑，保留锁并记录错误日志以避免并发写；若只剩未启动的后台任务，则安全撤销后释放。上传与结果 blob 由常驻清理循环按 TTL 回收，进行中任务引用的文件不会被清理；同步下载的结果在响应发出后立即回收。结果 blob 过期时，对应任务会同步收敛为失败态（错误码 `result_expired`），不会停留在「已完成」却指向已删文件。
 
@@ -160,7 +160,7 @@ OCR 结果带**显式坐标契约**：`OcrGeometry(render_zoom, space)` 声明 b
 
 所有失败路径（领域异常、上传限额与 404 等 `HTTPException`、参数校验 422、未捕获异常、启动期实例冲突）共用同一个错误 envelope：响应体含 `detail` 与 `error.code` / `category` / `message` / `request_id`（校验失败另带 `context.fields`），响应头统一 `X-Request-ID`。`DomainError` 子类由 `create_app` 自动发现注册，新增异常类型无需改映射表；服务端故障与内部上下文只写日志、不回显。前端错误提示附带稳定错误码，任务卡片的 `error_code` 随 `tasks.json` 持久化。
 
-每次请求生成或透传 `X-Request-ID`（请求头传入时复用），写入 contextvars 并出现在响应头与结构化日志中。`create_app()` 即启用 JSON 日志（所有入口一致，handler 动态绑定当前 stderr），日志字段走 `extra` 而非拼接进 message。未捕获异常由请求中间件直接生成统一 500 envelope 并记录 `request_completed`（方法 / 路径 / 状态 / 耗时）与异常堆栈，不再向上抛出导致完成日志缺失；`add_exception_handler(Exception, ...)` 保留为中间件自身崩溃时的最后防线，两者共用 `unexpected_error_response()` 生成同一 envelope。打包下载在端点内生成完整响应，异常可在推流前被 envelope 化，同时单次限制 50 个结果 / 总计 200 MB。`GET /api/health` 返回任务总数与 `pending` / `running` 计数，可用于存活探测。
+每次请求生成或透传 `X-Request-ID`（请求头传入时复用），写入 contextvars 并出现在响应头与结构化日志中。`create_app()` 即启用 JSON 日志（所有入口一致，handler 动态绑定当前 stderr），日志字段走 `extra` 而非拼接进 message。未捕获异常由请求中间件直接生成统一 500 envelope 并记录 `request_completed`（方法 / 路径 / 状态 / 耗时）与异常堆栈，不再向上抛出导致完成日志缺失；`add_exception_handler(Exception, ...)` 保留为中间件自身崩溃时的最后防线，两者共用 `unexpected_error_response()` 生成同一 envelope。打包下载在端点内生成完整响应，异常可在推流前被 envelope 化；后端单次限制 50 个结果 / 总计 200 MB，前端对超过 50 个的已完成结果自动分批下载并给出提示。`GET /api/health` 返回任务总数与 `pending` / `running` 计数，可用于存活探测。
 
 测试侧覆盖多线程并发写仓储、跨进程单实例锁与重启阶段收敛。`tests/test_asgi_e2e.py` 由测试进程启动 `tests/fixtures/asgi_e2e_child.py` 孙进程，在其中用真实 `TestClient` 驱动完整 ASGI 栈，覆盖健康检查、能力表、版面分析、文档解析、转换任务、结果下载与错误 envelope；请求中间件另保留同步的 `begin_request` / `finish_request` / `unexpected_error_response` 契约测试。本机沙箱对 Python 3.12 孙进程禁用事件循环（`uvicorn` 无法启动、孙进程超时），该端到端用例在此环境自动 `skip`，常规机器正常执行。
 

@@ -110,6 +110,14 @@ function errorMessage(payload, fallback) {
   return code ? `${detail}（${code}）` : detail;
 }
 
+async function apiErrorMessage(response, fallback) {
+  const payload = await response.json().catch(() => ({}));
+  if (response.status === 401) {
+    return '未授权或 token 已失效，请用 ?token=xxx 重新打开页面';
+  }
+  return errorMessage(payload, fallback);
+}
+
 function setHint(message, isError = false) {
   hint.textContent = message;
   hint.className = isError ? 'hint error' : 'hint';
@@ -418,7 +426,7 @@ async function poll() {
       `/api/tasks?ids=${encodeURIComponent(pendingIds.join(','))}`,
       { signal: controller.signal }
     );
-    if (!response.ok) throw new Error(`查询失败 (${response.status})`);
+    if (!response.ok) throw new Error(await apiErrorMessage(response, '查询失败'));
     const tasks = await response.json();
     if (generation !== state.pollGeneration) return;
 
@@ -503,16 +511,25 @@ async function downloadArchive() {
     .filter((task) => task.status === 'completed')
     .map((task) => task.id);
   if (!ids.length) return;
+  const batchSize = 50;
+  if (ids.length > batchSize) {
+    toast(`共 ${ids.length} 个结果，将分 ${Math.ceil(ids.length / batchSize)} 批下载，请允许浏览器保存多个文件`, false);
+  }
   try {
-    const response = await apiFetch('/api/tasks/archive', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ task_ids: ids }),
-    });
-    if (!response.ok) {
-      throw new Error(errorMessage(await response.json().catch(() => ({})), '打包失败'));
+    for (let offset = 0, batch = 1; offset < ids.length; offset += batchSize, batch += 1) {
+      const response = await apiFetch('/api/tasks/archive', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ task_ids: ids.slice(offset, offset + batchSize) }),
+      });
+      if (!response.ok) {
+        throw new Error(await apiErrorMessage(response, '打包失败'));
+      }
+      const name = ids.length > batchSize
+        ? `converted_files_${batch}.zip`
+        : 'converted_files.zip';
+      downloadBlob(await response.blob(), name);
     }
-    downloadBlob(await response.blob(), 'converted_files.zip');
   } catch (error) {
     toast(error.message, true);
   }
@@ -566,10 +583,27 @@ function renderCapabilityViews() {
   renderOcrStatus();
 }
 
+async function restoreTasks() {
+  try {
+    const response = await apiFetch('/api/tasks');
+    if (!response.ok) {
+      throw new Error(await apiErrorMessage(response, '任务列表加载失败'));
+    }
+    const tasks = await response.json();
+    tasks.forEach((task) => state.tasks.set(task.id, task));
+    renderTasks();
+    if (tasks.some((task) => !isTerminal(task))) poll();
+  } catch (error) {
+    toast(error.message, true);
+  }
+}
+
 async function loadCapabilities() {
   try {
     const response = await apiFetch('/api/transformations');
-    if (!response.ok) throw new Error('能力列表加载失败');
+    if (!response.ok) {
+      throw new Error(await apiErrorMessage(response, '能力列表加载失败'));
+    }
     state.transformations = await response.json();
     const view = splitCapabilityView(state.transformations);
     state.capabilities = view.capabilities;
@@ -778,4 +812,5 @@ document.addEventListener('visibilitychange', () => {
 });
 window.addEventListener('pagehide', clearPolling);
 
+restoreTasks();
 loadCapabilities();

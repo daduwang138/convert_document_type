@@ -14,6 +14,11 @@ _LOOPBACK = frozenset({"127.0.0.1", "localhost", "::1"})
 _PUBLIC_PATHS = frozenset({"/api/health", "/api/metrics"})
 
 
+def _needs_auth(path: str) -> bool:
+    """只保护 API：首页与静态资源必须可匿名加载，否则 ?token= 初始化死锁。"""
+    return path.startswith("/api/") and path not in _PUBLIC_PATHS
+
+
 def validate_binding(settings: Settings) -> None:
     """非回环绑定必须设置 token，避免把工具意外暴露到内网。"""
     host = settings.host.strip().strip("[]")
@@ -34,7 +39,7 @@ def validate_binding(settings: Settings) -> None:
 def authenticate(request: Request, settings: Settings) -> None:
     if not settings.api_token:
         return
-    if request.url.path in _PUBLIC_PATHS:
+    if not _needs_auth(request.url.path):
         return
     header = request.headers.get("Authorization", "")
     supplied = header[7:] if header.startswith("Bearer ") else ""

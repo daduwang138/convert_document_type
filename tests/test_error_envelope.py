@@ -12,6 +12,7 @@ from starlette.requests import Request
 
 from convert_tool.config.settings import Settings
 from convert_tool.domain.exceptions import StorageError, UnsupportedFormatError
+from convert_tool.infrastructure.concurrency import InstanceAlreadyRunningError
 from convert_tool.interfaces.http.app import (
     _http_error_handler,
     _unexpected_error_handler,
@@ -187,6 +188,22 @@ def test_startup_failure_has_stable_code():
     source = (ROOT / "main.py").read_text(encoding="utf-8")
     assert "instance_already_running" in source
     assert "startup_failed" in source
+
+
+def test_startup_failure_exits_nonzero(monkeypatch):
+    import main as entry
+
+    settings = Settings(ROOT / "storage", ROOT / "web", open_browser=False)
+    monkeypatch.setattr(entry.Settings, "from_env", staticmethod(lambda: settings))
+
+    def fail_create_app(_settings):
+        raise InstanceAlreadyRunningError("already running")
+
+    monkeypatch.setattr(entry, "create_app", fail_create_app)
+
+    with pytest.raises(SystemExit) as raised:
+        entry.main()
+    assert raised.value.code == 1
 
 
 def test_frontend_attaches_error_code_to_messages():
