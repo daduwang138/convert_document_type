@@ -191,12 +191,24 @@ class SubprocessFormulaRecognizer:
             return ""
         if completed.returncode != 0:
             return ""
-        try:
-            payload = json.loads(
-                completed.stdout.decode("utf-8", errors="replace")
-            )
-        except (json.JSONDecodeError, UnicodeDecodeError):
-            return ""
+        # 从后往前找第一行含 latex 的 JSON：容忍 worker 在契约行之外
+        # 误打到 stdout 的日志（例如模型下载权重提示）。
+        lines = [
+            line
+            for line in completed.stdout.decode(
+                "utf-8", errors="replace"
+            ).splitlines()
+            if line.strip()
+        ]
+        payload = None
+        for line in reversed(lines):
+            try:
+                candidate = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if isinstance(candidate, dict) and "latex" in candidate:
+                payload = candidate
+                break
         latex = payload.get("latex") if isinstance(payload, dict) else None
         return (
             latex[:MAX_FORMULA_LATEX_CHARS] if isinstance(latex, str) else ""

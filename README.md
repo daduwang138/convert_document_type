@@ -182,6 +182,15 @@ setx CONVERT_FORMULA_PYTHON "E:\zwl\convert\.venv-pix2tex\Scripts\python.exe"
 
 **本机实测配置**：`C:\Program Files\Python312\python.exe`（3.12.10）以 `--user` 方式安装 `pix2tex 0.1.4` + `Pillow 13.0.0`，连同 `torch 2.15.0+cpu` / `transformers 5.23.0` / `tokenizers 0.23.3` 等依赖全部命中预编译 wheel，**无需 MSVC 或 Rust**。因 `Program Files` 不可写，包落在 `%APPDATA%\Python\Python312\site-packages`，该解释器可直接 import。首次运行已下载并缓存 `weights.pth`（97.4 MB）与 `image_resizer.pth`（18.5 MB），后续调用不再联网。`CONVERT_FORMULA_PYTHON` 已持久设置为该解释器，实测公式识别链为 `('pix2tex-worker', 'heuristic', 'windows-ocr')`，图片公式区域 note 标注 `pix2tex-worker`。子进程每次调用都要重新加载模型，单次约数秒，批量场景需权衡。
 
+**识别质量评测**：`tools/eval_pix2tex.py` 用 `matplotlib` mathtext 把 8 条公式按 LaTeX 语义真正排版（上标 / 分式 / 根号 / 求和 / 积分是结构化排版，不是纯文本 `^`），再走同一 worker 识别。本机基线：直连平均归一化相似度 **0.792**、worker 子进程 **0.799**，归一化后精确匹配 2/8、≥0.8 共 5/8；`a^2+b^2=c^2`、`\int_0^1 x^2 dx=\frac{1}{3}` 完全命中，`\sum_{i=1}^n i=\frac{n(n+1)}{2}` 仅把 `i` 读成 `j`，而 `E=mc^2\pm2` 与含 `\frac+\sqrt` 的复合式误差较大。此前用 PyMuPDF 默认字体画的伪上标图（`mc^2` 中的 `^` 是普通字符）得出「结果不理想」的结论**不成立**——那是测试图问题，不是模型问题。
+
+```powershell
+# 在装了 pix2tex 的 Python 3.12 上运行；--worker 走完整子进程契约
+"C:\Program Files\Python312\python.exe" tools\eval_pix2tex.py --worker --output eval.json
+```
+
+评测依赖另装 `matplotlib 3.11.2`（`--user`），只用于生成图片，不进入项目运行时。worker 会把 pix2tex 首次下载权重的 stdout 提示重定向到 stderr，适配器也会从多行输出中提取契约 JSON，避免日志污染。
+
 **另外两条路**（按需）：① 坚持全用 3.15，则需装 [VS C++ 生成工具](https://visualstudio.microsoft.com/visual-cpp-build-tools/) 与 Rust，并设 `PYYAML_FORCE_LIBYAML=0` 让 PyYAML 走纯 Python 安装（已实测可行），但 `tokenizers` 等仍可能编译失败，不保证成功；② 已有公式识别服务时直接用 `CONVERT_FORMULA_ENDPOINT`（契约 `POST {"text","image_base64"}` → `{"latex": str}`，共用 SSRF 校验）。
 
 ## OCR 运行时安装与自检
@@ -247,7 +256,7 @@ python -m pytest
 
 ## 已知边界
 
-PDF → Word 属于「尽力还原」，扫描件与复杂表格公式无法保证排版一致；扫描件转纯文本会明确提示缺少文本层并建议 OCR 或图片导出。真实 OCR 已可通过 Windows 内置引擎（`requirements-ocr-windows.txt`）在 Python 3.15 上开箱使用；结构化解析已提供可插拔端口、本地启发式实现与外部 AI 的 HTTP 后端，前端支持校对备注导出。疑似公式行可写成 Word 可编辑的 OMML 公式对象，图片公式可经 Windows OCR 产出带校对标记的 LaTeX 候选。任务取消、逐页阶段进度、断点续传、合并单元格与嵌套表还原、真实 PDF 样本评测均已提供；**精度更高的模型级公式识别**尚未落地——`pix2tex` 在 Python 3.15 因 `PyYAML` 等依赖缺 wheel 无法安装，端口已就绪，可通过 `CONVERT_FORMULA_ENDPOINT` 接入外部模型服务。
+PDF → Word 属于「尽力还原」，扫描件与复杂表格公式无法保证排版一致；扫描件转纯文本会明确提示缺少文本层并建议 OCR 或图片导出。真实 OCR 已可通过 Windows 内置引擎（`requirements-ocr-windows.txt`）在 Python 3.15 上开箱使用；结构化解析已提供可插拔端口、本地启发式实现与外部 AI 的 HTTP 后端，前端支持校对备注导出。疑似公式行可写成 Word 可编辑的 OMML 公式对象，图片公式可经 Windows OCR 产出带校对标记的 LaTeX 候选。任务取消、逐页阶段进度、断点续传、合并单元格与嵌套表还原、真实 PDF 样本评测均已提供。模型级公式识别已通过**独立 Python 3.12 环境的 pix2tex worker**落地（项目本体仍为 3.15），并进入公式识别链首位；真实排版公式评测基线见上文。剩余限制：pix2tex 在 Python 3.15 因 `PyYAML` 等依赖缺 wheel 不能直接装进项目环境，且每次识别都要加载模型（约数秒），批量场景需权衡；需要更高精度或更低延迟时可通过 `CONVERT_FORMULA_ENDPOINT` 接入常驻外部模型服务。
 
 ## 归档文档
 

@@ -818,4 +818,21 @@ pip: pix2tex-0.1.4-py3-none-any.whl ✓、reportlab-5.1.0-py3-none-any.whl ✓
 
 验证：全局 `CONVERT_FORMULA_PYTHON` 生效后全量仍 **434 passed**（11.23s，与未配置时持平），`doctor --smoke` 退出码 0。README 记录本机实测路径、缓存位置与后端名；临时验证脚本已删除。
 
-**仍未处理**：ASGI 端到端测试（环境无法运行任何事件循环）与基于真实 TCP 的端到端 HTTP 测试（新建回环监听端口被禁）。系统级 Tesseract 与 RapidOCR 仍为可选备选，不再是启用 OCR 的前提。
+**仍未处理**（当时）：ASGI 端到端测试与基于真实 TCP 的端到端 HTTP 测试受环境限制未启用。
+
+### 10.41 真实排版公式评测与 worker stdout 契约加固
+
+用户「继续」，按待办用真实 LaTeX 排版公式重新评估 pix2tex 识别质量——上一轮「结果不理想」的结论来自 PyMuPDF 默认字体画的伪上标图（`mc^2` 中 `^` 是普通字符），必须推翻重测。
+
+| 项 | 实测与处理 |
+|---|---|
+| 渲染环境 | 3.12 / 3.15 均无 matplotlib；在 3.12 用户级装 `matplotlib 3.11.2`（含 contourpy / fonttools / kiwisolver / pyparsing / cycler），仅用于生成评测图片，不进入项目运行时 |
+| 评测工具 | 新增 `tools/eval_pix2tex.py`：8 条公式用 mathtext 真正排版（上标 / 分式 / 根号 / 上下限 / 希腊字母为结构化布局），提供 `--direct`（同进程加载一次模型，快）与 `--worker`（走完整 stdin PNG → stdout JSON 子进程契约）两种模式；`normalise()` 去掉格式命令与花括号、`\equiv` 归一为 `=`，用 `SequenceMatcher` 计算相似度，`--output` 写 JSON |
+| 基线（本机） | direct 平均 **0.792** / worker 平均 **0.799**，归一化后精确匹配 2/8、≥0.8 共 5/8。`a^2+b^2=c^2` 与 `\int_0^1 x^2 dx=\frac{1}{3}` 得 1.000；`\sum_{i=1}^n i=\frac{n(n+1)}{2}` 得 0.958（仅 `i`→`j`）；`x_i+y_j=z_{ij}` 得 0.880（`=`→`\equiv`）；`E=mc^2` 得 0.833（`mc`→`m C`）；`\alpha+\beta=\gamma` 得 0.788（`\gamma`→`y`）；`\frac{a}{b}+\sqrt{c}=d` 得 0.619；`E=mc^2\pm2` 得 0.261（\(\pm\) 导致模型严重误读） |
+| 结论修正 | 模型本身可用，对标准排版公式质量良好；**伪上标测试图不能用于评估模型**。此前 README / 归档中「识别质量不理想」的表述已改为真实基线，并说明误差集中在 `\pm` 与复合分式 + 根号场景 |
+
+**新发现的真实缺陷（已修）**：pix2tex 首次下载权重会 `print("download weights ...")` 到 **stdout**，污染 worker 的单行 JSON 契约；上一轮端到端验证恰好权重已缓存才没暴露。双层加固：① worker 用 `contextlib.redirect_stdout(sys.stderr)` 包住 `LatexOCR()` 与推理；② `SubprocessFormulaRecognizer` 改为从后往前扫描 stdout 各行，取第一行可解析且含 `latex` 的 JSON，容忍其他 worker 实现的日志输出。
+
+验证：新增 `test_subprocess_recognizer_ignores_model_stdout_noise`（假 worker 输出两行，断言仍解析出 LaTeX）。全量 **435 passed**（434 → 435），专项 19 passed，`compileall` 通过。README 同步评测工具用法、基线数据，并修正「已知边界」中仍在说 `pix2tex` 装不上的过时表述。
+
+**仍未处理**：ASGI 端到端测试（环境无法运行任何事件循环）与基于真实 TCP 的端到端 HTTP 测试（新建回环监听端口被禁）。pix2tex 单次调用需加载模型（约数秒），批量场景可改用 `CONVERT_FORMULA_ENDPOINT` 接常驻服务。系统级 Tesseract 与 RapidOCR 仍为可选备选，不再是启用 OCR 的前提。

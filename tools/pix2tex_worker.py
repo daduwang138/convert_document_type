@@ -15,6 +15,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import io
 import json
 import sys
@@ -26,8 +27,11 @@ def recognise(image: bytes) -> str:
     from PIL import Image
     from pix2tex.cli import LatexOCR
 
-    model = LatexOCR()
-    return str(model(Image.open(io.BytesIO(image))))
+    # pix2tex 首次下载权重会 print 到 stdout；重定向到 stderr 保证 stdout
+    # 只有契约 JSON 一行，避免适配器 json.loads 失败。
+    with contextlib.redirect_stdout(sys.stderr):
+        model = LatexOCR()
+        return str(model(Image.open(io.BytesIO(image))))
 
 
 def main() -> int:

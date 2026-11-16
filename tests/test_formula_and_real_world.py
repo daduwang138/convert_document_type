@@ -371,3 +371,18 @@ def test_container_wires_worker_backend():
         assert "pix2tex-worker" in names
     finally:
         container.close()
+
+
+def test_subprocess_recognizer_ignores_model_stdout_noise(tmp_path):
+    """pix2tex 首次下载权重会往 stdout 打印提示，不能污染契约 JSON。"""
+    worker = tmp_path / "worker.py"
+    _write_worker(
+        worker,
+        "import sys, json\n"
+        "sys.stdin.buffer.read()\n"
+        "print('download weights v0.0.1 to path ...')\n"
+        "print(json.dumps({'latex': r'\\beta^{2}'}))\n",
+    )
+    backend = SubprocessFormulaRecognizer(sys.executable, worker, timeout=20)
+
+    assert backend.recognize(image=b"PNG") == r"\beta^{2}"
