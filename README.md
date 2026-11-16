@@ -12,7 +12,11 @@ py -3.12 -m pip install -e .
 py -3.12 main.py
 ```
 
-全部依赖只在 `pyproject.toml` 声明，按需追加 extra：`pip install -e .[formula,ocr-windows,pdf2docx]`；开发测试用 `pip install -e .[dev]`。
+全部依赖只在 `pyproject.toml` 声明，按需追加 extra：`pip install -e .[formula,ocr-windows,pdf2docx]`；开发测试用 `pip install -e .[dev]`。`requirements.lock` 是当前实测环境的完整版本快照，用于复现部署，不作为安装入口。
+
+**安全**：默认绑定 `127.0.0.1`，无需认证。若设置 `CONVERT_HOST=0.0.0.0` 或其他非回环地址，**必须**同时设置 `CONVERT_API_TOKEN`，否则启动失败。带 token 时用 `http://host:8000/?token=xxx` 打开一次页面，前端会保存到 sessionStorage 并在后续请求自动携带 `Authorization: Bearer`。`GET /api/health` 与 `GET /api/metrics` 免鉴权。
+
+**任务存储**：默认 `tasks.json`；设置 `CONVERT_TASK_STORE=sqlite` 切换到 `tasks.sqlite3`（写入 O(1)，CAS 由 SQL 保证）。首次切换会自动从 `tasks.json` 迁移；切回 `json` 即可回滚。
 
 浏览器会自动打开 `http://127.0.0.1:8000`。Windows 下也可直接双击 `run.bat`。设置 `CONVERT_HOST=0.0.0.0` 时，浏览器仍会打开 `http://127.0.0.1:<端口>/`。
 
@@ -25,7 +29,7 @@ py -3.12 main.py
 | `pip install pix2tex matplotlib` 或 `pip install -e .[formula]` | 进程内模型级公式识别 | `pix2tex` 后端 `available=False`，自动回退到 Windows OCR / 启发式 |
 | 系统安装 LibreOffice | Office / 文本 → PDF | 对应能力在界面上标记「不可用」 |
 
-未安装 LibreOffice 时可通过 `LIBREOFFICE_PATH` 指定 `soffice` 可执行文件。其他环境变量：`CONVERT_HOST`、`CONVERT_PORT`、`CONVERT_STORAGE_DIR`、`CONVERT_WEB_DIR`、`CONVERT_MAX_UPLOAD_MB`、`CONVERT_MAX_BATCH_MB`、`CONVERT_RESULT_TTL_HOURS`、`CONVERT_TASK_RETENTION_HOURS`（默认 72 小时）、`CONVERT_MAX_PDF_PAGES`（默认 200）、`CONVERT_RENDER_ZOOM`（默认 1.6）、`CONVERT_MAX_CONCURRENT_BATCHES`（默认 2）、`CONVERT_OCR_MIN_CONFIDENCE`（默认 0.6）、`CONVERT_OCR_RENDER_ZOOM`（默认 2.0）、`CONVERT_OCR_LANGUAGES`（逗号分隔，如 `chi_sim,eng`）、`CONVERT_TESSERACT_PATH`（系统级 `tesseract.exe` 完整路径，未加入 PATH 时使用）、`CONVERT_UNDERSTANDING_ENDPOINT`（外部 AI 解析服务地址）、`CONVERT_UNDERSTANDING_API_KEY`（可选 Bearer Token）、`CONVERT_UNDERSTANDING_TIMEOUT`（默认 30 秒）、`CONVERT_UNDERSTANDING_ALLOW_PRIVATE=1`（显式允许解析端点指向本机 / 内网）、`CONVERT_FORMULA_ENDPOINT`（外部公式识别模型服务）、`CONVERT_FORMULA_API_KEY` / `CONVERT_FORMULA_TIMEOUT`（默认 10 秒）/ `CONVERT_FORMULA_ALLOW_PRIVATE=1`、`CONVERT_OPEN_BROWSER=0`。服务启动时会清理超过 `CONVERT_RESULT_TTL_HOURS`（默认 24 小时）的上传与结果文件。上传文件会校验文件头是否与扩展名一致，文本类格式不校验；PDF 转图片受页数与渲染倍率限制；后台批次受并发上限约束。
+未安装 LibreOffice 时可通过 `LIBREOFFICE_PATH` 指定 `soffice` 可执行文件。其他环境变量：`CONVERT_HOST`、`CONVERT_PORT`、`CONVERT_STORAGE_DIR`、`CONVERT_WEB_DIR`、`CONVERT_MAX_UPLOAD_MB`、`CONVERT_MAX_BATCH_MB`、`CONVERT_RESULT_TTL_HOURS`、`CONVERT_TASK_RETENTION_HOURS`（默认 72 小时）、`CONVERT_MAX_PDF_PAGES`（默认 200）、`CONVERT_RENDER_ZOOM`（默认 1.6）、`CONVERT_MAX_CONCURRENT_BATCHES`（默认 2）、`CONVERT_OCR_MIN_CONFIDENCE`（默认 0.6）、`CONVERT_OCR_RENDER_ZOOM`（默认 2.0）、`CONVERT_OCR_LANGUAGES`（逗号分隔，如 `chi_sim,eng`）、`CONVERT_TESSERACT_PATH`（系统级 `tesseract.exe` 完整路径，未加入 PATH 时使用）、`CONVERT_UNDERSTANDING_ENDPOINT`（外部 AI 解析服务地址）、`CONVERT_UNDERSTANDING_API_KEY`（可选 Bearer Token）、`CONVERT_UNDERSTANDING_TIMEOUT`（默认 30 秒）、`CONVERT_UNDERSTANDING_ALLOW_PRIVATE=1`（显式允许解析端点指向本机 / 内网）、`CONVERT_FORMULA_ENDPOINT`（外部公式识别模型服务）、`CONVERT_FORMULA_API_KEY` / `CONVERT_FORMULA_TIMEOUT`（默认 10 秒）/ `CONVERT_FORMULA_ALLOW_PRIVATE=1`；`CONVERT_TASK_STORE`（`json` 默认 / `sqlite`，灰度开关）、`CONVERT_API_TOKEN`（非回环绑定时必填）、`CONVERT_OPEN_BROWSER=0`。服务启动时会清理超过 `CONVERT_RESULT_TTL_HOURS`（默认 24 小时）的上传与结果文件。上传文件会校验文件头是否与扩展名一致，文本类格式不校验；PDF 转图片受页数与渲染倍率限制；后台批次受并发上限约束。
 
 ## 目录结构与依赖方向
 
@@ -219,6 +223,7 @@ python -m convert_tool.doctor --smoke
 | 方法 | 路径 | 说明 |
 |---|---|---|
 | GET | `/api/health` | 健康检查与任务计数 |
+| GET | `/api/metrics` | Prometheus 指标（免鉴权） |
 | POST | `/api/conversions` | 多文件上传 + `target_format`，返回 `task_ids`，后台执行 |
 | GET | `/api/tasks?ids=a,b` | 批量查询进度 |
 | POST | `/api/tasks/{id}/cancel` | 协作式取消进行中的任务 |
@@ -233,6 +238,12 @@ python -m convert_tool.doctor --smoke
 | POST | `/api/ocr/pipeline` | 阶段化 OCR 流水线，返回 `task_id` 供轮询 |
 
 交互式文档：`/api/docs`。
+
+## 可观测性与稳定性
+
+`GET /api/metrics` 暴露 Prometheus 指标：`convert_requests_total`、`convert_request_duration_seconds`（按 method/path/status）、`convert_active_tasks`、`convert_task_transitions_total`。指标用独立 Registry，不污染全局状态；端点免鉴权但只应在可信网络暴露。
+
+外部 AI 解析与公式模型后端内置轻量熔断：连续 5 次故障后短路 30 秒，期间链自动回退到本地实现；成功一次即重置。熔断状态在进程内，重启清零。
 
 ## 测试
 

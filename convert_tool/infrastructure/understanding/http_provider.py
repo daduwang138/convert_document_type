@@ -7,6 +7,7 @@ from typing import Any
 
 from convert_tool.domain.exceptions import ConversionError
 from convert_tool.domain.ports import UploadStore
+from convert_tool.infrastructure.resilience import CircuitBreaker
 from convert_tool.domain.value_objects import (
     Document,
     DocumentInsight,
@@ -53,10 +54,11 @@ class HttpUnderstandingProvider:
         self._storage = storage
         self._api_key = api_key
         self._timeout = timeout
+        self._breaker = CircuitBreaker()
 
     @property
     def available(self) -> bool:
-        return bool(self._endpoint)
+        return bool(self._endpoint) and not self._breaker.open
 
     @staticmethod
     def _to_result(payload: Any) -> DocumentUnderstanding:
@@ -132,11 +134,15 @@ class HttpUnderstandingProvider:
                     raise ConversionError("AI 解析服务响应过大")
                 raw = raw_bytes.decode("utf-8", errors="replace")
         except (OSError, TimeoutError) as error:
+            self._breaker.record_failure()
             raise ConversionError(
                 "AI 解析服务不可用，请检查配置或稍后重试"
             ) from error
         try:
             payload = json.loads(raw)
         except json.JSONDecodeError as error:
+            self._breaker.record_failure()
             raise ConversionError("AI 解析服务返回非法 JSON") from error
-        return self._to_result(payload)
+        result = self._to_result(payload)
+        self._breaker.record_success()
+        return result

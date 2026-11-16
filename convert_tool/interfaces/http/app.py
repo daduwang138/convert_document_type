@@ -13,12 +13,14 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from convert_tool.config.settings import Settings
 from convert_tool.domain.exceptions import DomainError
+from convert_tool.infrastructure.auth import authenticate, validate_binding
 from convert_tool.infrastructure.observability import (
     REQUEST_ID,
     configure_logging,
     current_request_id,
     new_request_id,
 )
+from convert_tool.infrastructure.observability_metrics import observe_request
 
 from .container import Container
 from .dependencies import validate_endpoints
@@ -167,6 +169,7 @@ def finish_request(
     request: Request, response, request_id: str, started: float
 ) -> None:
     response.headers["X-Request-ID"] = request_id
+    duration = time.perf_counter() - started
     logger.info(
         "request_completed",
         extra={
@@ -174,14 +177,18 @@ def finish_request(
             "method": request.method,
             "path": request.url.path,
             "status": response.status_code,
-            "duration_ms": round((time.perf_counter() - started) * 1000, 1),
+            "duration_ms": round(duration * 1000, 1),
         },
+    )
+    observe_request(
+        request.method, request.url.path, response.status_code, duration
     )
 
 
 async def observability_middleware(request: Request, call_next):
     token, request_id, started = begin_request(request)
     try:
+        authenticate(request, request.app.state.settings)
         response = await call_next(request)
     except Exception as error:
         logger.exception(
@@ -203,6 +210,7 @@ async def observability_middleware(request: Request, call_next):
 def create_app(settings: Settings | None = None) -> FastAPI:
     configure_logging()
     resolved = settings or Settings.from_env()
+    validate_binding(resolved)
     container = Container(resolved)
     validate_endpoints(container.api)
 
@@ -219,6 +227,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     app.state.container = container
+    app.state.settings = resolved
     app.include_router(router, prefix="/api")
     app.middleware("http")(observability_middleware)
 

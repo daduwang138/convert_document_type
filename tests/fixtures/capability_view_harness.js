@@ -4,6 +4,7 @@ const vm = require('vm');
 
 const root = path.resolve(__dirname, '..', '..');
 const source = fs.readFileSync(path.join(root, 'web', 'app.js'), 'utf8');
+const NodeURLSearchParams = URLSearchParams;
 
 const view = [
   {
@@ -86,6 +87,17 @@ class AbortController {
 const context = {
   document,
   window: { addEventListener: () => {}, location: {} },
+  location: { search: '' },
+  sessionStorage: {
+    store: {},
+    getItem(key) { return this.store[key] || null; },
+    setItem(key, value) { this.store[key] = String(value); },
+  },
+  URLSearchParams: NodeURLSearchParams,
+  Headers: class {
+    constructor(init = {}) { this.values = { ...init }; }
+    set(key, value) { this.values[key] = value; }
+  },
   Option,
   AbortController,
   console,

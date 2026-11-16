@@ -20,6 +20,16 @@ const STATUS = {
 const MAX_POLL_FAILURES = 8;
 const MAX_POLL_DELAY = 8000;
 
+// 首次用 ?token=xxx 打开后保存到 sessionStorage，后续请求自动携带。
+const urlToken = new URLSearchParams(location.search).get('token');
+if (urlToken) sessionStorage.setItem('convert_token', urlToken);
+function apiFetch(url, options = {}) {
+  const token = sessionStorage.getItem('convert_token');
+  const headers = new Headers(options.headers || {});
+  if (token) headers.set('Authorization', `Bearer ${token}`);
+  return fetch(url, { ...options, headers });
+}
+
 const state = {
   transformations: [],
   capabilities: [],
@@ -354,7 +364,7 @@ function stopPolling() {
 
 async function cancelTask(id) {
   try {
-    const response = await fetch(`/api/tasks/${id}/cancel`, { method: 'POST' });
+    const response = await apiFetch(`/api/tasks/${id}/cancel`, { method: 'POST' });
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(errorMessage(payload, '取消失败'));
     state.tasks.set(id, { ...(state.tasks.get(id) || {}), ...payload });
@@ -369,7 +379,7 @@ async function cancelTask(id) {
 
 async function resumeTask(id) {
   try {
-    const response = await fetch(`/api/tasks/${id}/resume`, { method: 'POST' });
+    const response = await apiFetch(`/api/tasks/${id}/resume`, { method: 'POST' });
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(errorMessage(payload, '续传失败'));
     state.tasks.set(id, payload);
@@ -391,7 +401,7 @@ async function poll() {
   const controller = new AbortController();
   state.pollController = controller;
   try {
-    const response = await fetch(
+    const response = await apiFetch(
       `/api/tasks?ids=${encodeURIComponent(pendingIds.join(','))}`,
       { signal: controller.signal }
     );
@@ -448,7 +458,7 @@ async function startConversion() {
   convertBtn.disabled = true;
   setHint('正在提交任务…');
   try {
-    const response = await fetch('/api/conversions', { method: 'POST', body: form });
+    const response = await apiFetch('/api/conversions', { method: 'POST', body: form });
     const payload = await response.json();
     if (!response.ok) throw new Error(errorMessage(payload, '提交失败'));
 
@@ -481,7 +491,7 @@ async function downloadArchive() {
     .map((task) => task.id);
   if (!ids.length) return;
   try {
-    const response = await fetch('/api/tasks/archive', {
+    const response = await apiFetch('/api/tasks/archive', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ task_ids: ids }),
@@ -545,7 +555,7 @@ function renderCapabilityViews() {
 
 async function loadCapabilities() {
   try {
-    const response = await fetch('/api/transformations');
+    const response = await apiFetch('/api/transformations');
     if (!response.ok) throw new Error('能力列表加载失败');
     state.transformations = await response.json();
     const view = splitCapabilityView(state.transformations);
@@ -659,7 +669,7 @@ async function understandDocument() {
   understandBtn.disabled = true;
   understandResult.textContent = '正在解析…';
   try {
-    const response = await fetch('/api/understand', { method: 'POST', body: form });
+    const response = await apiFetch('/api/understand', { method: 'POST', body: form });
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(errorMessage(payload, '解析失败'));
     const lines = [
@@ -712,7 +722,7 @@ async function runOperation() {
   operationRun.disabled = true;
 
   try {
-    const response = await fetch('/api/operations', { method: 'POST', body: form });
+    const response = await apiFetch('/api/operations', { method: 'POST', body: form });
     if (!response.ok) {
       const payload = await response.json().catch(() => ({}));
       throw new Error(errorMessage(payload, `执行失败 (${response.status})`));

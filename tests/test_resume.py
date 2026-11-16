@@ -209,5 +209,5 @@ def test_frontend_resume_entry_is_wired():
 
     assert "if (task.resumable)" in source
     assert "resume.onclick = () => resumeTask(task.id)" in source
-    assert "fetch(`/api/tasks/${id}/resume`" in source
+    assert "apiFetch(`/api/tasks/${id}/resume`" in source
     assert "async function resumeTask(id)" in source

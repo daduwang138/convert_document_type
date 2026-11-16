@@ -11,6 +11,7 @@ import urllib.request
 from typing import Sequence
 
 from convert_tool.domain.ports import FormulaRecognizer
+from convert_tool.infrastructure.resilience import CircuitBreaker
 
 from .formula import to_latex
 
@@ -128,10 +129,11 @@ class HttpFormulaRecognizer:
         self._endpoint = endpoint
         self._api_key = api_key
         self._timeout = timeout
+        self._breaker = CircuitBreaker()
 
     @property
     def available(self) -> bool:
-        return bool(self._endpoint)
+        return bool(self._endpoint) and not self._breaker.open
 
     def recognize(self, text: str = "", image: bytes | None = None) -> str:
         if not (text or image):
@@ -155,16 +157,21 @@ class HttpFormulaRecognizer:
             with opener.open(request, timeout=self._timeout) as response:
                 raw = response.read(MAX_FORMULA_RESPONSE_BYTES + 1)
         except (OSError, TimeoutError):
+            self._breaker.record_failure()
             return ""
         if len(raw) > MAX_FORMULA_RESPONSE_BYTES:
+            self._breaker.record_failure()
             return ""
         try:
             body = json.loads(raw.decode("utf-8", errors="replace"))
         except json.JSONDecodeError:
+            self._breaker.record_failure()
             return ""
         if not isinstance(body, dict):
+            self._breaker.record_failure()
             return ""
         latex = body.get("latex")
+        self._breaker.record_success()
         return latex[:MAX_FORMULA_LATEX_CHARS] if isinstance(latex, str) else ""
 
 

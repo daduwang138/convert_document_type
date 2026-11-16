@@ -4,7 +4,10 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse, Response
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from starlette.background import BackgroundTask
+
+from convert_tool.infrastructure.observability_metrics import REGISTRY
 
 from convert_tool.application.dto import SourceContent
 from convert_tool.application.upload import UploadPolicy
@@ -88,6 +91,11 @@ def _collect_sources(
             SourceContent(name=upload.filename or "unnamed", stream=upload.file, size=size)
         )
     return sources
+
+
+@router.get("/metrics", include_in_schema=False)
+def metrics():
+    return Response(generate_latest(REGISTRY), media_type=CONTENT_TYPE_LATEST)
 
 
 @router.get("/health", response_model=HealthResponse)

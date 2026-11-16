@@ -68,6 +68,9 @@ from convert_tool.infrastructure.persistence.json_task_repository import (
     JsonFileTaskRepository,
 )
 from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
+from convert_tool.infrastructure.persistence.sqlite_task_repository import (
+    SqliteTaskRepository,
+)
 from convert_tool.infrastructure.understanding.heuristic import (
     HeuristicUnderstandingProvider,
 )
@@ -109,7 +112,19 @@ class Container:
         self._instance_guard.acquire()
         storage = LocalFileStorage(settings.storage_dir, validator=MagicNumberValidator())
         self._storage = storage
-        tasks = JsonFileTaskRepository(settings.storage_dir / "tasks.json")
+        if settings.task_store == "sqlite":
+            tasks = SqliteTaskRepository(
+                settings.storage_dir / "tasks.sqlite3"
+            )
+            self._sqlite_tasks = tasks
+            legacy = settings.storage_dir / "tasks.json"
+            if legacy.is_file() and not tasks.list_all():
+                for item in JsonFileTaskRepository(legacy).list_all():
+                    tasks.add(item)
+                logger.info("已从 tasks.json 迁移 %d 个任务到 SQLite", len(tasks.list_all()))
+        else:
+            tasks = JsonFileTaskRepository(settings.storage_dir / "tasks.json")
+            self._sqlite_tasks = None
         self._tasks = tasks
         ttl_seconds = settings.result_ttl_hours * 3600
         cleanup = PurgeExpiredResultsUseCase(
@@ -265,6 +280,8 @@ class Container:
             logger.warning("关闭时丢弃 %d 个未启动的后台任务", abandoned)
             drained = self.executor.drain(timeout=0)
         if drained:
+            if getattr(self, "_sqlite_tasks", None) is not None:
+                self._sqlite_tasks.close()
             self._instance_guard.release()
             return True
         logger.error(

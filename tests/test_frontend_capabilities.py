@@ -66,7 +66,7 @@ def test_frontend_renders_unified_capability_view():
 def test_frontend_no_longer_fetches_legacy_capability_endpoints():
     content = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
 
-    assert "fetch('/api/transformations')" in content
+    assert "apiFetch('/api/transformations')" in content
     assert "fetch('/api/capabilities')" not in content
     assert "fetch('/api/ocr/status')" not in content
     assert "state.operations = await response.json()" not in content
