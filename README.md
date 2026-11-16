@@ -123,7 +123,7 @@ OCR 结果带**显式坐标契约**：`OcrGeometry(render_zoom, space)` 声明 b
 
 每次请求生成或透传 `X-Request-ID`（请求头传入时复用），写入 contextvars 并出现在响应头与结构化日志中。`create_app()` 即启用 JSON 日志（所有入口一致，handler 动态绑定当前 stderr），日志字段走 `extra` 而非拼接进 message。未捕获异常由请求中间件直接生成统一 500 envelope 并记录 `request_completed`（方法 / 路径 / 状态 / 耗时）与异常堆栈，不再向上抛出导致完成日志缺失；`add_exception_handler(Exception, ...)` 保留为中间件自身崩溃时的最后防线，两者共用 `unexpected_error_response()` 生成同一 envelope。打包下载在端点内生成完整响应，异常可在推流前被 envelope 化，同时单次限制 50 个结果 / 总计 200 MB。`GET /api/health` 返回任务总数与 `pending` / `running` 计数，可用于存活探测。
 
-测试侧覆盖多线程并发写仓储、跨进程单实例锁与重启阶段收敛；当前环境无法运行任何 asyncio 事件循环（实证 `asyncio.run`、`TestClient`，乃至最小的 `asyncio.SelectorEventLoop().run_until_complete(asyncio.sleep(0))` 均挂起），请求中间件按同步的 `begin_request` / `finish_request` / `unexpected_error_response` 契约验证，未启用 ASGI 端到端测试。
+测试侧覆盖多线程并发写仓储、跨进程单实例锁与重启阶段收敛。事件循环限制已定位为**进程层级**：由执行工具直接启动的进程无法运行任何 asyncio 事件循环（实证 `asyncio.run`、`TestClient`、乃至最小的 `asyncio.SelectorEventLoop().run_until_complete(asyncio.sleep(0))` 均挂起），但同一解释器 spawn 的**孙进程完全正常**（`asyncio.run(asyncio.sleep(0, result=42))` 返回 42）。因此 `tests/test_asgi_e2e.py` 由测试进程启动 `tests/fixtures/asgi_e2e_child.py` 孙进程，在其中用真实 `TestClient` 驱动完整 ASGI 栈，覆盖健康检查、能力表、版面分析、文档解析、转换任务、结果下载与错误 envelope；测试进程本身不接触事件循环。请求中间件仍保留同步的 `begin_request` / `finish_request` / `unexpected_error_response` 契约测试。
 
 ## 文档结构化解析（P3 可插拔端口）
 
@@ -252,7 +252,7 @@ pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-测试覆盖领域状态机、用例编排、接口层契约、转换适配器与文档操作的真实冒烟测试，以及前三批缺陷修复、统一执行模型与资源生命周期的回归测试。接口层采用**同步直调路由函数 + 异常处理器直测**的方式验证状态码、413 限制、下载头与错误响应；受运行环境事件循环限制，未启用需要 ASGI 事件循环的端到端请求测试。该环境同时**禁止新建回环 TCP 监听端口**（复测 7891 / 8080 / 8765 / 11434 / 随机端口均 `TimeoutError`；环境预置的 7890 代理是唯一可达的回环端口），因此外部 AI 解析后端除确定性 opener 契约测试外，还用**内存 socket** 替换最底层 `http.client.HTTPConnection`，让 `urllib.request` / `HTTPHandler` / `HTTPResponse` 完整协议栈真实运行：验证 POST 方法、URL、Host / Content-Type / Authorization / Content-Length 头、base64 请求体、200 / 503 状态行解析与非法 JSON 处理。除 TCP 连接本身外没有 mock。所有文件写入 pytest 临时目录，不启动 LibreOffice、不联网。
+测试覆盖领域状态机、用例编排、接口层契约、转换适配器与文档操作的真实冒烟测试，以及前三批缺陷修复、统一执行模型与资源生命周期的回归测试。接口层既有**同步直调路由函数 + 异常处理器直测**（状态码、413 限制、下载头与错误响应），也有孙进程驱动的**真实 ASGI 端到端测试**。该环境**禁止新建 TCP 连接**：复测 IPv4 回环、IPv6 回环 `::1`、两个本机局域网地址与新监听端口（7891 / 8080 / 8765 / 11434 / 随机）全部 `TimeoutError`；环境预置的 7890 代理是唯一可达端口，Windows 也没有 `AF_UNIX`，所以真实 TCP 客户端测试仍不可行。外部 AI 解析后端因此用**内存 socket** 替换最底层 `http.client.HTTPConnection`，让 `urllib.request` / `HTTPHandler` / `HTTPResponse` 完整协议栈真实运行：验证 POST 方法、URL、Host / Content-Type / Authorization / Content-Length 头、base64 请求体、200 / 503 状态行解析与非法 JSON 处理。除 TCP 连接本身外没有 mock。所有文件写入 pytest 临时目录，不启动 LibreOffice、不联网。
 
 ## 已知边界
 

@@ -835,4 +835,30 @@ pip: pix2tex-0.1.4-py3-none-any.whl ✓、reportlab-5.1.0-py3-none-any.whl ✓
 
 验证：新增 `test_subprocess_recognizer_ignores_model_stdout_noise`（假 worker 输出两行，断言仍解析出 LaTeX）。全量 **435 passed**（434 → 435），专项 19 passed，`compileall` 通过。README 同步评测工具用法、基线数据，并修正「已知边界」中仍在说 `pix2tex` 装不上的过时表述。
 
-**仍未处理**：ASGI 端到端测试（环境无法运行任何事件循环）与基于真实 TCP 的端到端 HTTP 测试（新建回环监听端口被禁）。pix2tex 单次调用需加载模型（约数秒），批量场景可改用 `CONVERT_FORMULA_ENDPOINT` 接常驻服务。系统级 Tesseract 与 RapidOCR 仍为可选备选，不再是启用 OCR 的前提。
+**仍未处理**（当时）：ASGI 端到端测试与基于真实 TCP 的端到端 HTTP 测试受环境限制未启用。pix2tex 单次调用需加载模型（约数秒），批量场景可改用 `CONVERT_FORMULA_ENDPOINT` 接常驻服务。
+
+### 10.42 ASGI 端到端测试启用：事件循环限制是进程层级问题
+
+用户「请继续」。对上一项环境硬限制做最后一轮探测，**推翻了 10.36 的「环境无法运行任何事件循环」结论**。
+
+**探测结果**：
+
+```text
+IPv4_LOOPBACK 127.0.0.1 : CONNECT_FAIL TimeoutError
+IPv6_LOOPBACK ::1       : CONNECT_FAIL TimeoutError
+LAN_192.168.56.1        : CONNECT_FAIL TimeoutError
+LAN_192.168.0.174       : CONNECT_FAIL TimeoutError
+AF_UNIX                 : 本机 Python 3.15 无 socket.AF_UNIX
+SUBPROCESS_ASYNCIO      : rc=0 out='ASYNC_OK 42'
+```
+
+关键区分：**由执行工具直接启动的进程**跑任何 asyncio（含最小 `asyncio.run(asyncio.sleep(0))`）都会挂起，但同一解释器 spawn 出的**孙进程完全正常**。此前所有 ASGI 探测都在第一层进程里跑，才误判为环境级硬限制。真实 TCP 则确认全路径不通，结论不变。
+
+| 项 | 本轮处理 |
+|---|---|
+| ASGI 端到端 | 新增 `tests/fixtures/asgi_e2e_child.py`（孙进程执行器）与 `tests/test_asgi_e2e.py`（父测试）：父测试只做 `subprocess.run`，传 `PYTHONPATH=项目根`，不接触事件循环；孙进程内用真实 `TestClient` 驱动完整 ASGI 栈。覆盖 `GET /api/health`、`/api/capabilities`、`/api/transformations`、`POST /api/ocr/analyze`、`POST /api/understand`、`POST /api/conversions` + 后台任务、`GET /api/tasks`、`GET /api/tasks/{id}/result`、`POST /api/tasks/archive`（zip 魔数）、不存在任务的 404 错误 envelope；lifespan 正常关闭 container |
+| 测试修正 | 孙进程 `sys.path[0]` 是脚本目录，父测试显式传 `PYTHONPATH` 才能 import 项目包；分析响应字段是 `region_counts`（dict）而非 `regions`，断言改为求和 |
+
+验证：新增 4 个端到端用例，专项 **4 passed**；全量 **439 passed**（435 → 439）。README 两处「未启用 ASGI 端到端」的表述已改为准确的进程层级说明，并把真实 TCP 探测范围扩展到 IPv6 与局域网地址。10.36 的定论作为历史记录保留，本轮结论以其为准。
+
+**仍未处理**：基于真实 TCP 的端到端 HTTP 测试——本机 IPv4/IPv6 回环、局域网地址均禁止连接，且 Windows 无 `AF_UNIX`；已用孙进程 ASGI 端到端 + 内存 socket 协议栈测试覆盖到可覆盖的边界。pix2tex 单次调用需加载模型（约数秒），批量场景可改用 `CONVERT_FORMULA_ENDPOINT` 接常驻服务。系统级 Tesseract 与 RapidOCR 仍为可选备选，不再是启用 OCR 的前提。
