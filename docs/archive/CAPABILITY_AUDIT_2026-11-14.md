@@ -231,6 +231,6 @@ python -c "from convert_tool.infrastructure.converters.factory import build_conv
 - **任务**：断点续传、协作式取消、逐页进度、CAS 状态收敛。
 - **API**：`/api/transformations` 是唯一能力数据源，旧的 `/api/capabilities`、`/api/operations`、`/api/ocr/status` 已移除。
 - **工具链**：按 Python backend 规则统一 `ruff check` + `ruff format --check` + `mypy`（84 源文件全绿）；`lock` 含工具链精确版本；测试命令统一 `py -3.12`。
-- **测试**：以文末最新修订为准；当前 471 passed / 9 skipped（孙进程 ASGI 与真实 TCP 端到端已启用；受限环境自动跳过）。
+- **测试**：以每次提交时的实际运行为准（本快照不固定数字）；孙进程 ASGI 与真实 TCP 端到端已启用，受限环境自动跳过。
 
 历史决策细节见 Git 提交记录；本文件不再逐轮追加。

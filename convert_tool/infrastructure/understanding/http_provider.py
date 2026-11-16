@@ -5,7 +5,7 @@ import json
 import urllib.request
 from typing import Any
 
-from convert_tool.domain.exceptions import ConversionError
+from convert_tool.domain.exceptions import ConversionError, StorageError
 from convert_tool.domain.ports import UploadStore
 from convert_tool.domain.value_objects import (
     Document,
@@ -110,7 +110,7 @@ class HttpUnderstandingProvider:
             raise ConversionError("待解析文档过大，无法发送给 AI 解析服务")
         try:
             content = self._storage.read_bytes(document)
-        except OSError as error:
+        except (OSError, StorageError) as error:
             raise ConversionError("无法读取待解析文档，请重新上传") from error
         if len(content) > MAX_REQUEST_BYTES:
             raise ConversionError("待解析文档过大，无法发送给 AI 解析服务")

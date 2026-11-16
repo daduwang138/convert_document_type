@@ -238,3 +238,18 @@ def test_oversized_document_is_rejected_before_read():
         provider.parse(document)
 
     assert storage.reads == 0
+
+
+def test_storage_error_is_wrapped_as_conversion_error():
+    from convert_tool.domain.exceptions import StorageError
+    from convert_tool.domain.value_objects import Document, FileFormat
+
+    class FailingStorage:
+        def read_bytes(self, document):
+            raise StorageError("磁盘读取失败", path="broken.pdf")
+
+    provider = HttpUnderstandingProvider(ENDPOINT, FailingStorage())  # type: ignore[arg-type]
+    document = Document("f" * 32, "ok.pdf", FileFormat("pdf"), 100)
+
+    with pytest.raises(ConversionError, match="无法读取"):
+        provider.parse(document)
