@@ -180,6 +180,8 @@ setx CONVERT_FORMULA_PYTHON "E:\zwl\convert\.venv-pix2tex\Scripts\python.exe"
 
 `SubprocessFormulaRecognizer` 会把公式图片以 PNG 字节写入 worker 的 stdin，worker 用 `LatexOCR` 识别并以 `{"latex": "..."}` 返回；**不监听端口、不装依赖到项目环境、不需要 MSVC/Rust**。装好后组合根自动把它加入公式识别链（priority 4，优先于启发式与 Windows OCR），能力视图里的后端名会显示 `pix2tex-worker`。相关配置：`CONVERT_FORMULA_WORKER`（worker 路径，默认 `tools/pix2tex_worker.py`）、`CONVERT_FORMULA_WORKER_TIMEOUT`（默认 120 秒，覆盖首次权重下载）。未配置时该后端 `available=False`，其余能力不受影响。
 
+**本机实测配置**：`C:\Program Files\Python312\python.exe`（3.12.10）以 `--user` 方式安装 `pix2tex 0.1.4` + `Pillow 13.0.0`，连同 `torch 2.15.0+cpu` / `transformers 5.23.0` / `tokenizers 0.23.3` 等依赖全部命中预编译 wheel，**无需 MSVC 或 Rust**。因 `Program Files` 不可写，包落在 `%APPDATA%\Python\Python312\site-packages`，该解释器可直接 import。首次运行已下载并缓存 `weights.pth`（97.4 MB）与 `image_resizer.pth`（18.5 MB），后续调用不再联网。`CONVERT_FORMULA_PYTHON` 已持久设置为该解释器，实测公式识别链为 `('pix2tex-worker', 'heuristic', 'windows-ocr')`，图片公式区域 note 标注 `pix2tex-worker`。子进程每次调用都要重新加载模型，单次约数秒，批量场景需权衡。
+
 **另外两条路**（按需）：① 坚持全用 3.15，则需装 [VS C++ 生成工具](https://visualstudio.microsoft.com/visual-cpp-build-tools/) 与 Rust，并设 `PYYAML_FORCE_LIBYAML=0` 让 PyYAML 走纯 Python 安装（已实测可行），但 `tokenizers` 等仍可能编译失败，不保证成功；② 已有公式识别服务时直接用 `CONVERT_FORMULA_ENDPOINT`（契约 `POST {"text","image_base64"}` → `{"latex": str}`，共用 SSRF 校验）。
 
 ## OCR 运行时安装与自检

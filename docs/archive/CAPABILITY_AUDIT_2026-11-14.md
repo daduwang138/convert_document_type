@@ -800,4 +800,22 @@ pip: pix2tex-0.1.4-py3-none-any.whl ✓、reportlab-5.1.0-py3-none-any.whl ✓
 
 **明确边界**：本环境并未真正安装或运行 pix2tex，worker 侧用测试替身验证协议；真模型需用户在独立环境手动安装并配置 `CONVERT_FORMULA_PYTHON` 后启用，装好后项目侧零改动。
 
+**仍未处理**（当时）：ASGI 端到端测试与基于真实 TCP 的端到端 HTTP 测试受环境限制未启用。
+
+### 10.40 Python 3.12 实际安装与 pix2tex 端到端打通
+
+用户给出本机 Python 3.12 目录 `C:\Program Files\Python312`，要求把依赖装到该解释器。实测 `Python 3.12.10` / `pip 25.0.1` 可用，当前会话 `IS_ADMIN=False`，`Program Files` 不可写，因此采用 `--user` 用户级安装（该解释器可直接 import，无需 UAC）。
+
+| 项 | 实测结果 |
+|---|---|
+| 依赖解析 | `pip install --dry-run --user pix2tex Pillow` 全部命中 wheel：`torch-2.15.0-cp312`、`tokenizers-0.23.3`、`PyYAML-6.0.3-cp312`、`simsimd-6.5.16`、`stringzilla-5.3.2`、`timm-0.5.4`、`x-transformers-0.15.0`、`transformers-5.23.0` 等，无源码编译 |
+| 实际安装 | `Successfully installed` 47 个包，落点 `%APPDATA%\Python\Python312\site-packages`；import 校验 `pix2tex 0.1.4` / `torch 2.15.0+cpu` / `transformers 5.23.0` / `tokenizers 0.23.3` / `Pillow 13.0.0` 全部通过 |
+| 模型权重 | 首次 `LatexOCR()` 自动下载 `weights.pth`（97.4 MB）与 `image_resizer.pth`（18.5 MB）到 `pix2tex/model/checkpoints`，已缓存，后续调用不再联网 |
+| 配置 | `setx CONVERT_FORMULA_PYTHON "C:\Program Files\Python312\python.exe"` 已持久写入；项目本体仍为 Python 3.15，未切换版本 |
+| 端到端 | 合成图片公式 PDF 经 `PyMuPdfDocumentAnalyzer` 分析，后端链为 `('pix2tex-worker', 'heuristic', 'windows-ocr')`，产出 `图片公式（pix2tex-worker），需人工校对；LaTeX 候选: …` 区域 |
+
+**识别质量边界**：本次测试图是 PyMuPDF 默认字体渲染的纯文本 `E = mc^2 + x_i = y_1`（`^` / `_` 是普通字符而非真正排版上标），pix2tex 输出 `\mathbb{E}=\operatorname*{mc}^{\Lambda}…`，**链路正确但结果不理想**。pix2tex 的训练分布是 LaTeX 排版公式，需用真实排版的公式图片做公平评测；此边界已写入 README。子进程方案每次调用需重新加载模型（约数秒），批量场景要权衡。
+
+验证：全局 `CONVERT_FORMULA_PYTHON` 生效后全量仍 **434 passed**（11.23s，与未配置时持平），`doctor --smoke` 退出码 0。README 记录本机实测路径、缓存位置与后端名；临时验证脚本已删除。
+
 **仍未处理**：ASGI 端到端测试（环境无法运行任何事件循环）与基于真实 TCP 的端到端 HTTP 测试（新建回环监听端口被禁）。系统级 Tesseract 与 RapidOCR 仍为可选备选，不再是启用 OCR 的前提。
