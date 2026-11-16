@@ -136,9 +136,9 @@ OCR 流水线支持 `CONVERT_OCR_MIN_CONFIDENCE` 与 `CONVERT_OCR_LANGUAGES`。�
 
 任务支持阶段计划、阶段进度、多产物与取消令牌：`/api/tasks` 返回 `stages`、`current_stage`、`artifact_names`、`cancel_requested`，供 OCR / 版面分析 / AI 解析等多阶段流水线使用；现有单阶段转换仍保持原有 4 态与进度语义，阶段状态随 `tasks.json` 持久化。
 
-`POST /api/tasks/{id}/cancel` 是**协作式取消**：只标记 `cancel_requested`，不抢占正在执行的转换。批次转换与 OCR 流水线在每次状态提交前重取任务并检查该标记；`CancellationProbe` 还把取消标记下推到 `ConversionContext`，PDF 转文本、PDF 转图片与表格提取的**页级循环**每页检查一次。命中后收敛为失败态（`error_code=task_cancelled`）、把所有未完成阶段标为失败并回收结果句柄；对终态任务请求取消是幂等空操作。LibreOffice 等外部子进程调用无法中途打断，只能在任务边界生效。前端任务卡片对进行中任务显示「取消」按钮。进度轮询采用 800ms 正常间隔、失败时指数退避（上限 8 秒）、连续 8 次失败后调用 `stopPolling()` 停止并恢复「一键转换」按钮；每次只查询未终态任务 id，用轮询代次丢弃中止后的过期响应，并用 `AbortController` 在页面隐藏或离开时中止请求、重新可见时恢复。
+`POST /api/tasks/{task_id}/cancel` 是**协作式取消**：只标记 `cancel_requested`，不抢占正在执行的转换。批次转换与 OCR 流水线在每次状态提交前重取任务并检查该标记；`CancellationProbe` 还把取消标记下推到 `ConversionContext`，PDF 转文本、PDF 转图片与表格提取的**页级循环**每页检查一次。命中后收敛为失败态（`error_code=task_cancelled`）、把所有未完成阶段标为失败并回收结果句柄；对终态任务请求取消是幂等空操作。LibreOffice 等外部子进程调用无法中途打断，只能在任务边界生效。前端任务卡片对进行中任务显示「取消」按钮。进度轮询采用 800ms 正常间隔、失败时指数退避（上限 8 秒）、连续 8 次失败后调用 `stopPolling()` 停止并恢复「一键转换」按钮；每次只查询未终态任务 id，用轮询代次丢弃中止后的过期响应，并用 `AbortController` 在页面隐藏或离开时中止请求、重新可见时恢复。
 
-`POST /api/tasks/{id}/resume` 提供**断点续传**：服务重启中断、取消或执行失败的任务，只要原始上传 blob 仍在（TTL 内），就会经 `ConversionTask.requeue()` 重置为 `PENDING`（清错误、结果、产物与阶段状态并递增 `version`），再由后台任务交回 `RunBatchUseCase` 重新执行；输入已过期则返回明确提示要求重新提交。`GET /api/tasks` 的 `resumable` 字段按 `status=FAILED` 且输入 blob 存在精确计算，前端只对可续传任务显示「继续」按钮，不会给出点了必然失败的入口。续传成功后会立即 `discard` 旧结果与中间产物 blob，避免反复续传堆积孤儿文件。
+`POST /api/tasks/{task_id}/resume` 提供**断点续传**：服务重启中断、取消或执行失败的任务，只要原始上传 blob 仍在（TTL 内），就会经 `ConversionTask.requeue()` 重置为 `PENDING`（清错误、结果、产物与阶段状态并递增 `version`），再由后台任务交回 `RunBatchUseCase` 重新执行；输入已过期则返回明确提示要求重新提交。`GET /api/tasks` 的 `resumable` 字段按 `status=FAILED` 且输入 blob 存在精确计算，前端只对可续传任务显示「继续」按钮，不会给出点了必然失败的入口。续传成功后会立即 `discard` 旧结果与中间产物 blob，避免反复续传堆积孤儿文件。
 
 `GET /api/transformations` 是**唯一能力数据源**，把格式转换、文档操作与 OCR 合并为一张能力表（`kind` 区分 `conversion` / `operation` / `ocr`）。前端只请求这一个接口，`splitCapabilityView()` 从中派生目标格式下拉、操作区与 OCR 状态，能力矩阵按类别分组显示全部三类；加载失败时四个区域同步降级。应用层通过 `ArchiveWriter` 以及 `UploadStore` / `ResultStore` / `BlobCleaner` 窄端口使用存储能力，不再直接操作文件系统。
 
@@ -259,9 +259,9 @@ python -m convert_tool.doctor --smoke
 | GET | `/api/metrics` | Prometheus 指标（免鉴权） |
 | POST | `/api/conversions` | 多文件上传 + `target_format`，返回 `task_ids`，后台执行 |
 | GET | `/api/tasks?ids=a,b` | 批量查询进度 |
-| POST | `/api/tasks/{id}/cancel` | 协作式取消进行中的任务 |
-| POST | `/api/tasks/{id}/resume` | 断点续传：失败任务重新入队执行 |
-| GET | `/api/tasks/{id}/result` | 下载单个结果 |
+| POST | `/api/tasks/{task_id}/cancel` | 协作式取消进行中的任务 |
+| POST | `/api/tasks/{task_id}/resume` | 断点续传：失败任务重新入队执行 |
+| GET | `/api/tasks/{task_id}/result` | 下载单个结果 |
 | POST | `/api/tasks/archive` | 打包下载已完成结果，单次最多 50 个、总计 200 MB |
 | POST | `/api/operations` | 执行文档操作，直接返回结果文件 |
 | GET | `/api/transformations` | 三类能力的统一表，前端唯一数据源 |

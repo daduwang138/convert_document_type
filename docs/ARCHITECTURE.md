@@ -122,9 +122,9 @@ FastAPI middleware（request_id / 认证 / 指标 / 错误 envelope）
 | POST | `/api/understand` | 结构化解析 |
 | POST | `/api/operations` | 页面级操作 |
 | GET | `/api/tasks` | 批量任务查询 |
-| GET | `/api/tasks/{id}/result` | 结果下载 |
-| POST | `/api/tasks/{id}/cancel` | 协作式取消 |
-| POST | `/api/tasks/{id}/resume` | 断点续传 |
+| GET | `/api/tasks/{task_id}/result` | 结果下载 |
+| POST | `/api/tasks/{task_id}/cancel` | 协作式取消 |
+| POST | `/api/tasks/{task_id}/resume` | 断点续传 |
 | POST | `/api/tasks/archive` | 打包下载（≤50 个 / 200MB） |
 
 ## 6. 状态与并发
