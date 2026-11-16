@@ -9,8 +9,8 @@
     py -3.12 -m venv .venv-pix2tex
     .venv-pix2tex\\Scripts\\pip install pix2tex Pillow
 
-调用协议：stdin 为 PNG 字节，stdout 为单行 JSON `{"latex": "..."}`。
-首次运行会从 HuggingFace 下载模型权重，之后走本地缓存。
+调用协议：stdin 为 PNG 字节，stdout 为单行 `PIX2TEX_JSON:{"latex": "..."}`；
+其余诊断输出全部走 stderr。首次运行会从 HuggingFace 下载模型权重，之后走本地缓存。
 """
 
 from __future__ import annotations
@@ -21,35 +21,35 @@ import json
 import sys
 
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
+CONTRACT_PREFIX = "PIX2TEX_JSON:"
+
+
+def _emit(payload: dict) -> None:
+    print(CONTRACT_PREFIX + json.dumps(payload, ensure_ascii=False), flush=True)
 
 
 def recognise(image: bytes) -> str:
     from PIL import Image
     from pix2tex.cli import LatexOCR
 
-    # pix2tex 首次下载权重会 print 到 stdout；重定向到 stderr 保证 stdout
-    # 只有契约 JSON 一行，避免适配器 json.loads 失败。
-    with contextlib.redirect_stdout(sys.stderr):
-        model = LatexOCR()
-        return str(model(Image.open(io.BytesIO(image))))
+    model = LatexOCR()
+    return str(model(Image.open(io.BytesIO(image))))
 
 
 def main() -> int:
     image = sys.stdin.buffer.read(MAX_IMAGE_BYTES + 1)
     if len(image) > MAX_IMAGE_BYTES:
-        print(json.dumps({"latex": "", "error": "image_too_large"}))
+        _emit({"latex": "", "error": "image_too_large"})
         return 1
     try:
-        latex = recognise(image)
-    except Exception as error:  # 进度条与堆栈走 stderr，stdout 只输出契约 JSON
-        print(
-            json.dumps(
-                {"latex": "", "error": type(error).__name__},
-                ensure_ascii=False,
-            )
-        )
+        # 重定向覆盖第三方 import 与权重下载：pix2tex 会把提示 print 到 stdout，
+        # 只在契约行写 stdout，其余诊断全部走 stderr。
+        with contextlib.redirect_stdout(sys.stderr):
+            latex = recognise(image)
+    except Exception as error:
+        _emit({"latex": "", "error": type(error).__name__})
         return 1
-    print(json.dumps({"latex": latex}, ensure_ascii=False))
+    _emit({"latex": latex})
     return 0
 
 

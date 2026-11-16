@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 
 from convert_tool.domain.exceptions import ConversionError
@@ -15,6 +16,8 @@ from .formula import looks_like_formula, to_latex
 from .recognizers import FormulaRecognitionChain
 
 _MAX_IMAGE_FORMULA_REGIONS = 8
+
+logger = logging.getLogger(__name__)
 
 
 def _pymupdf():
@@ -44,7 +47,14 @@ def _region_image(page, bbox, zoom: float = 3.0) -> bytes | None:
             matrix=pymupdf.Matrix(zoom, zoom), clip=clip, alpha=False
         )
         return pixmap.tobytes("png")
-    except (AttributeError, RuntimeError, ValueError, TypeError):
+    except (AttributeError, RuntimeError, ValueError, TypeError) as error:
+        logger.warning(
+            "图片公式区域渲染失败",
+            extra={
+                "code": "region_render_failed",
+                "error_type": type(error).__name__,
+            },
+        )
         return None
 
 
@@ -61,9 +71,15 @@ def _image_bboxes(page) -> tuple[tuple[float, float, float, float], ...]:
 
 
 def _detect_regions(
-    page, page_index: int, formulas: FormulaRecognitionChain | None = None
+    page,
+    page_index: int,
+    formulas: FormulaRecognitionChain | None = None,
+    budget: dict[str, int] | None = None,
 ) -> list[LayoutRegion]:
     chain = formulas or FormulaRecognitionChain()
+    budget = budget if budget is not None else {
+        "image_formulas": _MAX_IMAGE_FORMULA_REGIONS
+    }
     rect = page.rect
     regions: list[LayoutRegion] = []
     for block in page.get_text("blocks", sort=True):
@@ -112,13 +128,15 @@ def _detect_regions(
         if bbox not in known_images:
             regions.append(LayoutRegion(RegionKind.IMAGE, page_index, bbox))
 
+    remaining = max(0, budget["image_formulas"])
     image_regions = [
         region
         for region in regions
         if region.kind is RegionKind.IMAGE
         and _could_be_formula_image(region.bbox)
-    ][:_MAX_IMAGE_FORMULA_REGIONS]
+    ][:remaining]
     for region in image_regions:
+        budget["image_formulas"] -= 1
         image = _region_image(page, region.bbox)
         if image is None:
             continue
@@ -161,6 +179,7 @@ class PyMuPdfDocumentAnalyzer:
             text_pages = 0
             blocks: list[TextBlock] = []
             regions: list[LayoutRegion] = []
+            budget = {"image_formulas": _MAX_IMAGE_FORMULA_REGIONS}
             for index in range(opened.page_count):
                 page = opened[index]
                 if page.get_text("text").strip():
@@ -196,7 +215,9 @@ class PyMuPdfDocumentAnalyzer:
                         blocks.append(
                             TextBlock(page=index, text="", bbox=bbox, kind="image")
                         )
-                regions.extend(_detect_regions(page, index, self._formulas))
+                regions.extend(
+                    _detect_regions(page, index, self._formulas, budget)
+                )
             page_count = opened.page_count
         finally:
             opened.close()

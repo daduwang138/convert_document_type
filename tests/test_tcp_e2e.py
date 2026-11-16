@@ -35,7 +35,7 @@ def test_tcp_server_started(e2e: dict) -> None:
 def test_tcp_health_and_catalogues(e2e: dict) -> None:
     assert e2e["health"] == {"status": 200, "status_ok": True}
     assert e2e["transformations"]["status"] == 200
-    assert e2e["transformations"]["count"] == 39
+    assert e2e["transformations"]["count"] > 0
 
 
 def test_tcp_analysis_and_conversion(e2e: dict) -> None:

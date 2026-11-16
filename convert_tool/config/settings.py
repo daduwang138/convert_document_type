@@ -29,31 +29,35 @@ def _is_private_host(host: str) -> bool:
     )
 
 
-def validate_understanding_endpoint(
-    value: str | None, allow_private: bool = False
+def validate_external_endpoint(
+    value: str | None,
+    allow_private: bool = False,
+    *,
+    name: str = "CONVERT_UNDERSTANDING_ENDPOINT",
+    private_flag: str = "CONVERT_UNDERSTANDING_ALLOW_PRIVATE",
 ) -> str | None:
-    """外部解析端点是唯一会把上传文档发往外部的配置，需显式防 SSRF。
+    """外部端点是唯一会把上传文档发往外部的配置，需显式防 SSRF。
 
-    默认拒绝回环 / 内网 / 元数据地址；连接本机 AI 服务需显式设置
-    ``CONVERT_UNDERSTANDING_ALLOW_PRIVATE=1``。
+    默认拒绝回环 / 内网 / 元数据地址；连接本机服务需显式设置对应的
+    ``*_ALLOW_PRIVATE=1``。错误信息按调用方变量名生成，避免误导排障。
     """
     if not value:
         return None
     parsed = urlparse(value)
     if parsed.scheme.lower() not in ("http", "https") or not parsed.hostname:
-        raise ValueError(
-            "CONVERT_UNDERSTANDING_ENDPOINT 必须是带主机名的 http/https URL"
-        )
+        raise ValueError(f"{name} 必须是带主机名的 http/https URL")
     if not allow_private and _is_private_host(parsed.hostname):
         raise ValueError(
-            "CONVERT_UNDERSTANDING_ENDPOINT 指向回环或内网地址；"
-            "如确需连接本机 AI 服务，请设置 CONVERT_UNDERSTANDING_ALLOW_PRIVATE=1"
+            f"{name} 指向回环或内网地址；"
+            f"如确需连接本机服务，请设置 {private_flag}=1"
         )
     return value
 
 
-# 外部端点统一校验：AI 解析与公式模型共用同一套 SSRF 规则。
-validate_external_endpoint = validate_understanding_endpoint
+def validate_understanding_endpoint(
+    value: str | None, allow_private: bool = False
+) -> str | None:
+    return validate_external_endpoint(value, allow_private)
 
 
 @dataclass(frozen=True)
@@ -126,6 +130,8 @@ class Settings:
             formula_endpoint=validate_external_endpoint(
                 os.getenv("CONVERT_FORMULA_ENDPOINT"),
                 os.getenv("CONVERT_FORMULA_ALLOW_PRIVATE", "0") == "1",
+                name="CONVERT_FORMULA_ENDPOINT",
+                private_flag="CONVERT_FORMULA_ALLOW_PRIVATE",
             ),
             formula_api_key=os.getenv("CONVERT_FORMULA_API_KEY") or None,
             formula_timeout=float(os.getenv("CONVERT_FORMULA_TIMEOUT", "10")),

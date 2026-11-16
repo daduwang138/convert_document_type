@@ -16,7 +16,11 @@ from convert_tool.infrastructure.analysis.recognizers import (
     HeuristicFormulaRecognizer,
     HttpFormulaRecognizer,
     SubprocessFormulaRecognizer,
+    WORKER_CONTRACT_PREFIX,
     WindowsOcrFormulaRecognizer,
+    _looks_like_image_formula,
+    _normalise_ocr_formula,
+    _parse_worker_output,
     _looks_like_image_formula,
     _normalise_ocr_formula,
 )
@@ -386,3 +390,69 @@ def test_subprocess_recognizer_ignores_model_stdout_noise(tmp_path):
     backend = SubprocessFormulaRecognizer(sys.executable, worker, timeout=20)
 
     assert backend.recognize(image=b"PNG") == r"\beta^{2}"
+
+
+def test_worker_output_parsing_ignores_trailing_json():
+    stdout = (
+        f'{WORKER_CONTRACT_PREFIX}{{"latex": "good"}}\n'
+        '{"latex": "BAD_AFTER_CONTRACT"}\n'
+    ).encode()
+
+    assert _parse_worker_output(stdout) == ("good", True)
+
+
+def test_worker_output_parsing_prefers_prefixed_line():
+    stdout = (
+        '{"latex": "OLD"}\n'
+        f'{WORKER_CONTRACT_PREFIX}{{"latex": "NEW"}}\n'
+    ).encode()
+
+    assert _parse_worker_output(stdout) == ("NEW", True)
+    assert _parse_worker_output(b"not json at all") == ("", False)
+
+
+def test_subprocess_backend_circuits_after_repeated_failures(tmp_path):
+    worker = tmp_path / "bad.py"
+    _write_worker(worker, "import sys; sys.exit(1)\n")
+    backend = SubprocessFormulaRecognizer(
+        sys.executable, worker, timeout=10, max_failures=2
+    )
+
+    assert backend.available is True
+    assert backend.recognize(image=b"PNG") == ""
+    assert backend.recognize(image=b"PNG") == ""
+    assert backend.available is False
+    assert backend.recognize(image=b"PNG") == ""
+
+
+def test_subprocess_backend_empty_latex_is_not_a_failure(tmp_path):
+    worker = tmp_path / "empty.py"
+    _write_worker(
+        worker,
+        "import json\n"
+        f"print({WORKER_CONTRACT_PREFIX!r} + json.dumps({{'latex': ''}}))\n",
+    )
+    backend = SubprocessFormulaRecognizer(
+        sys.executable, worker, timeout=10, max_failures=2
+    )
+
+    assert backend.recognize(image=b"PNG") == ""
+    assert backend.available is True
+
+
+def test_formula_endpoint_error_names_its_own_variable(monkeypatch):
+    monkeypatch.setenv("CONVERT_FORMULA_ENDPOINT", "http://127.0.0.1:1234/f")
+
+    with pytest.raises(ValueError, match="CONVERT_FORMULA_ENDPOINT") as raised:
+        Settings.from_env()
+    assert "CONVERT_UNDERSTANDING" not in str(raised.value)
+
+
+def test_image_formula_detection_rejects_plain_caption():
+    assert _looks_like_image_formula("Model A1 = v2 (x2)") is False
+    assert _looks_like_image_formula("E = mcA2 + / · 2") is True
+
+
+def test_ocr_normalise_preserves_english_words():
+    assert _normalise_ocr_formula("BetaA1") == "BetaA1"
+    assert _normalise_ocr_formula("mcA2") == "mc^2"

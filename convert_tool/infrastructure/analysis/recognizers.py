@@ -18,30 +18,79 @@ logger = logging.getLogger(__name__)
 MAX_FORMULA_IMAGE_BYTES = 8 * 1024 * 1024
 MAX_FORMULA_RESPONSE_BYTES = 256 * 1024
 MAX_FORMULA_LATEX_CHARS = 4000
+WORKER_CONTRACT_PREFIX = "PIX2TEX_JSON:"
+
+
+def _parse_worker_output(stdout: bytes) -> tuple[str, bool]:
+    """正向解析契约行；返回 (LaTeX, 是否拿到合法 JSON)。
+
+    只接受带固定前缀的行；为兼容旧 worker，退而取第一条纯 JSON 行。
+    绝不反向盲取——契约行之后的日志/伪造字段不能覆盖真实结果。
+    """
+    lines = [
+        line.strip()
+        for line in stdout.decode("utf-8", errors="replace").splitlines()
+        if line.strip()
+    ]
+    candidates = [
+        line[len(WORKER_CONTRACT_PREFIX) :]
+        for line in lines
+        if line.startswith(WORKER_CONTRACT_PREFIX)
+    ] or lines
+    for candidate in candidates:
+        try:
+            payload = json.loads(candidate)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(payload, dict) and "latex" in payload:
+            latex = payload["latex"]
+            return (
+                (latex[:MAX_FORMULA_LATEX_CHARS], True)
+                if isinstance(latex, str)
+                else ("", True)
+            )
+    return "", False
 
 _OCR_CARET = re.compile(r"(?<=[A-Za-z])A(?=\d)")
+_MATH_OPERATORS = frozenset("=+-*/·×÷")
+_FORMULA_STRUCTURE = frozenset("^_/√∑∫∂∞")
 
 
 def _looks_like_image_formula(text: str) -> bool:
     """OCR 文本专用判定：数学符号常被识别错，改用结构特征而非符号表。
 
-    要求含等号、至少两个字母、数字与多个运算符，避免把普通图片标题
-    （如 "Chapter 1 = Introduction"）误判为公式。
+    括号不算运算符——「Model A1 = v2 (x2)」这类图片标题只有单个等号，
+    不能判为公式；需要显式上下标 / 分式，或至少两个数学运算符。
     """
     compact = "".join(text.split())
     if not compact or len(compact) > 120:
         return False
     if any("\u4e00" <= char <= "\u9fff" for char in compact) or "=" not in compact:
         return False
-    structure = sum(1 for char in compact if char in "=+-/^_()[]{}·")
-    digits = sum(1 for char in compact if char.isdigit())
     letters = sum(1 for char in compact if char.isalpha())
-    return letters >= 2 and digits >= 1 and structure >= 2
+    digits = sum(1 for char in compact if char.isdigit())
+    if letters < 2 or digits < 1:
+        return False
+    operators = sum(1 for char in compact if char in _MATH_OPERATORS)
+    return any(char in compact for char in _FORMULA_STRUCTURE) or operators >= 2
 
 
 def _normalise_ocr_formula(text: str) -> str:
-    """常见混淆：OCR 常把上标符 `^` 读成 `A`（mc^2 → mcA2）。"""
-    return _OCR_CARET.sub("^", text)
+    """OCR 常把 `^` 读成 `A`（mc^2 → mcA2），但完整英文单词（BetaA1）不改。"""
+    pieces: list[str] = []
+    last = 0
+    for match in _OCR_CARET.finditer(text):
+        start = match.start()
+        index = start - 1
+        while index >= 0 and text[index].isalpha():
+            index -= 1
+        if len(text[index + 1 : start]) >= 3:
+            continue
+        pieces.append(text[last:start])
+        pieces.append("^")
+        last = match.end()
+    pieces.append(text[last:])
+    return "".join(pieces)
 
 
 class HeuristicFormulaRecognizer:
@@ -163,13 +212,18 @@ class SubprocessFormulaRecognizer:
         python_executable: str,
         worker_path: str | Path,
         timeout: float = 120.0,
+        max_failures: int = 3,
     ) -> None:
         self._python = str(python_executable)
         self._worker = Path(worker_path)
         self._timeout = timeout
+        self._max_failures = max_failures
+        self._failures = 0
 
     @property
     def available(self) -> bool:
+        if self._failures >= self._max_failures:
+            return False
         return Path(self._python).is_file() and self._worker.is_file()
 
     def recognize(self, text: str = "", image: bytes | None = None) -> str:
@@ -188,31 +242,17 @@ class SubprocessFormulaRecognizer:
                 check=False,
             )
         except (OSError, subprocess.TimeoutExpired, ValueError):
+            self._failures += 1
             return ""
         if completed.returncode != 0:
+            self._failures += 1
             return ""
-        # 从后往前找第一行含 latex 的 JSON：容忍 worker 在契约行之外
-        # 误打到 stdout 的日志（例如模型下载权重提示）。
-        lines = [
-            line
-            for line in completed.stdout.decode(
-                "utf-8", errors="replace"
-            ).splitlines()
-            if line.strip()
-        ]
-        payload = None
-        for line in reversed(lines):
-            try:
-                candidate = json.loads(line)
-            except json.JSONDecodeError:
-                continue
-            if isinstance(candidate, dict) and "latex" in candidate:
-                payload = candidate
-                break
-        latex = payload.get("latex") if isinstance(payload, dict) else None
-        return (
-            latex[:MAX_FORMULA_LATEX_CHARS] if isinstance(latex, str) else ""
-        )
+        latex, parsed = _parse_worker_output(completed.stdout)
+        if not parsed:
+            self._failures += 1
+            return ""
+        self._failures = 0
+        return latex
 
 
 class FormulaRecognitionChain:

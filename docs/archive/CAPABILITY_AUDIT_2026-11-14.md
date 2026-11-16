@@ -881,6 +881,31 @@ SUBPROCESS_ASYNCIO      : rc=0 out='ASYNC_OK 42'
 
 验证：新增 `tests/test_tcp_e2e.py`（5 个用例），专项 5 passed、全量 **444 passed**（439 → 444），`compileall` / `node --check` / lint 0 问题、`doctor --smoke` 通过。README 的测试章节改为三层验证（同步直测 / ASGI 端到端 / 真实 TCP 端到端）并同步进程层级结论。
 
-**原始待办至此全部完成**：P2/P3/P4 能力、五轮修复、Python 3.15 原生 OCR、合并单元格 / 嵌套表 / 断点续传、真实样本评测集、公式识别可插拔链（含独立 3.12 pix2tex worker 与真实排版评测基线）、第六轮安全加固、ASGI 与真实 TCP 双层端到端测试。无剩余代码侧待办。
+**原始待办至此全部完成**：P2/P3/P4 能力、五轮修复、Python 3.15 原生 OCR、合并单元格 / 嵌套表 / 断点续传、真实样本评测集、公式识别可插拔链（含独立 3.12 pix2tex worker 与真实排版评测基线）、第六轮安全加固、ASGI 与真实 TCP 双层端到端测试。
+
+### 10.44 第七轮复核：公式链与测试基建的妥协收口
+
+对最近五个提交（8dc53d0 → aacc7d8）新增代码做第七轮严格只读评审，8 条发现中 5 条做了实证：
+
+```text
+STD_REVERSE            BAD_AFTER_CONTRACT        （契约行之后的 JSON 覆盖真实结果）
+FORMULA_ENDPOINT_ERROR CONVERT_UNDERSTANDING_ENDPOINT ...（公式端点报出理解端点变量名）
+OCR_FALSE_POSITIVE     True                      （Model A1 = v2 (x2) 被判为公式）
+OCR_NORMALISE          Beta^1                    （BetaA1 被误改成 Beta^1）
+NORMALISE              \frac{a}{b} 与 \frac{ab} 相似度 1.0（花括号被整体删除）
+```
+
+| 严重度 | 问题 | 本轮处理 |
+|---|---|---|
+| 高 | pix2tex worker 按区域重载模型（数秒/次）+ 120s 超时，失败后端不熔断；单页 8 区域、跨页再循环，可放大到数十分钟 | `SubprocessFormulaRecognizer` 维护连续故障计数，`available` 在 3 次故障后熔断（正常 JSON 但 `latex=""` 不算故障）；`PyMuPdfDocumentAnalyzer.analyze()` 创建跨页共享预算，`_detect_regions` 按剩余额度取图片区域并递减，避免"单页上限 8"在跨页场景重复生效 |
+| 中 | 反向扫描 stdout 把契约行之后的 JSON 当成功 | worker 输出改为固定前缀 `PIX2TEX_JSON:`，适配器改为**正向**解析：优先取带前缀的第一行，兼容旧 worker 时取第一条纯 JSON 行；`_parse_worker_output()` 返回 `(latex, parsed)` 以区分"无结果"与"协议损坏" |
+| 中 | 公式端点校验报出 `CONVERT_UNDERSTANDING_*` 变量名 | `validate_external_endpoint()` 参数化 `name` / `private_flag`，公式端点传自己的变量名；保留 `validate_understanding_endpoint()` 兼容别名 |
+| 中 | worker 的 stdout 重定向晚于 pix2tex import；eval 端对整段 stdout 做 `json.loads` | 重定向提前覆盖 import 与权重下载，所有诊断走 stderr；eval 的 `--worker` 改为按契约前缀正向解析 |
+| 中低 | 评测归一整体删花括号、`\equiv` 当 `=`，语义不同的式子得 1.0 | 只归一真正的排版差异（`^{2}`→`^2`、`_{i}`→`_i`、去格式命令），保留花括号分组与语义命令。假阳性修复后基线重测：直连 **0.765**、worker **0.724**、精确 1/8、≥0.8 共 4/8；旧值 0.792/0.799、精确 2/8 已作废 |
+| 低 | 图片公式结构判定把括号当运算符，`Model A1 = v2 (x2)` 误判；`BetaA1` 被归一成 `Beta^1` | 括号不再算运算符，要求显式上下标/分式或至少两个数学运算符；归一只在短变量前缀（<3 字母）时触发，完整英文单词保持不变 |
+| 低 | `_region_image()` 静默吞渲染异常；几何阈值漏判无诊断 | 捕获异常时写结构化 warning（`code=region_render_failed`）；阈值本身保留，边界漏判属刻意取舍 |
+| 低 | 端到端测试把能力数量硬编码为 39 | ASGI / TCP 两个用例改为 `> 0`，能力增删不再制造无关失败 |
+
+验证：新增 7 个专项用例（契约解析前置/兼容、3 次故障熔断、空结果不熔断、端点错误变量名、普通标题不误判、英文单词不误归一），专项 26 passed、全量 **451 passed**（444 → 451）。`compileall` / `node --check` / lint 0 问题。README 已同步新基线，并说明旧基线作废原因。
 
 **仅保留产品边界**：pix2tex 单次调用需加载模型（约数秒），批量场景可改用 `CONVERT_FORMULA_ENDPOINT` 接常驻服务；系统级 Tesseract 与 RapidOCR 为可选备选，不再是启用 OCR 的前提。

@@ -46,7 +46,9 @@ FORMULAS = (
 _FORMAT_COMMANDS = re.compile(
     r"\\(?:left|right|textstyle|displaystyle|!|,|;|:|quad|qquad)"
 )
-_EQUIVALENT = {"\\equiv": "=", "\\neq": "!="}
+_SUPER_SINGLE = re.compile(r"\^\{([^{}])\}")
+_SUB_SINGLE = re.compile(r"_\{([^{}])\}")
+CONTRACT_PREFIX = "PIX2TEX_JSON:"
 
 
 def render(latex: str) -> bytes:
@@ -65,10 +67,14 @@ def render(latex: str) -> bytes:
 
 
 def normalise(text: str) -> str:
+    r"""只归一排版差异；保留花括号分组与 `\equiv` 等语义命令。
+
+    否则 `\frac{a}{b}` 与 `\frac{ab}` 会归一成同一个式子，基线出现假阳性。
+    """
     text = _FORMAT_COMMANDS.sub("", text)
-    for source, target in _EQUIVALENT.items():
-        text = text.replace(source, target)
-    return text.replace("{", "").replace("}", "").replace(" ", "")
+    text = _SUPER_SINGLE.sub(r"^\1", text)
+    text = _SUB_SINGLE.sub(r"_\1", text)
+    return text.replace(" ", "")
 
 
 def similarity(expected: str, got: str) -> float:
@@ -103,14 +109,27 @@ def recognize_worker(image: bytes, python: str, worker: Path) -> str:
     )
     if completed.returncode != 0:
         return ""
-    try:
-        payload = json.loads(
-            completed.stdout.decode("utf-8", errors="replace")
-        )
-    except json.JSONDecodeError:
-        return ""
-    latex = payload.get("latex") if isinstance(payload, dict) else None
-    return latex if isinstance(latex, str) else ""
+    lines = [
+        line.strip()
+        for line in completed.stdout.decode(
+            "utf-8", errors="replace"
+        ).splitlines()
+        if line.strip()
+    ]
+    candidates = [
+        line[len(CONTRACT_PREFIX) :]
+        for line in lines
+        if line.startswith(CONTRACT_PREFIX)
+    ] or lines
+    for candidate in candidates:
+        try:
+            payload = json.loads(candidate)
+        except json.JSONDecodeError:
+            continue
+        latex = payload.get("latex") if isinstance(payload, dict) else None
+        if isinstance(latex, str):
+            return latex
+    return ""
 
 
 def main() -> int:

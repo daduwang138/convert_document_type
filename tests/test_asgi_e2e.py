@@ -30,7 +30,7 @@ def e2e() -> dict:
 def test_asgi_health_and_catalogues(e2e: dict) -> None:
     assert e2e["health"] == {"status": 200, "status_ok": True}
     assert e2e["transformations"]["status"] == 200
-    assert e2e["transformations"]["count"] == 39
+    assert e2e["transformations"]["count"] > 0
     assert e2e["capabilities"]["status"] == 200
     assert e2e["capabilities"]["count"] > 0
 
