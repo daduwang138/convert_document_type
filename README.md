@@ -6,6 +6,32 @@
 
 **唯一支持 Python 3.12**（`pyproject.toml` 声明 `requires-python >=3.12,<3.13`）。模型依赖 `pix2tex` 在 Python 3.12 上有 cp312 预编译 wheel，项目不再支持多版本并存。
 
+### 最低运行配置（本机部署）
+
+| 资源 | 最低要求 | 说明 |
+|---|---|---|
+| OS | Windows 10 / 11（64 位）；Linux/macOS 可运行但 Windows OCR 不可用 | 当前仅在本机 Windows + Python 3.12 实测 |
+| CPU | **2 逻辑核** | 转换/PDF 渲染为 CPU 密集；1 核会自动降为并发 1 |
+| 内存 | **4 GB**（不含 pix2tex）；启用公式模型建议 **8 GB 以上** | pix2tex 常驻约 1–2 GB；torch 推理峰值更高 |
+| 磁盘 | **2 GB 可用** + 文档空间 | 依赖约 1.5 GB（torch ≈ 800 MB），模型权重约 116 MB |
+| Python | 3.12.x（已验证 3.12.10） | `py -3.12 --version` 确认 |
+| 网络 | 仅安装依赖与首次下载模型权重时需要；运行期可离线 | 模型权重缓存在 `%APPDATA%\Python\Python312\site-packages\pix2tex\model\checkpoints` |
+
+**当前机器实测基线**（作为容量参照）：16 逻辑核（AMD64）/ 15.3 GB 物理内存 / 132 GB 可用磁盘 / Python 3.12.10。
+
+### 并发配置（自动）
+
+并发批次上限由 CPU 核数自动推导，公式为 `min(5, max(1, CPU逻辑核数 // 2))`——转换、OCR 与公式推理都是 CPU 密集，留一半核给系统与前端响应：
+
+| CPU 逻辑核 | 自动并发上限 |
+|---|---|
+| 2 | 1 |
+| 4 | 2 |
+| 8 | 4 |
+| 16（本机） | **5** |
+
+可用 `CONVERT_MAX_CONCURRENT_BATCHES=N` 覆盖，但**硬上限为 5、下限为 1**（超出自动 clamp），不会因误配打满 CPU。启动时无需手动设置；日志与 `/api/metrics` 不直接暴露该值，可用 `python -c "from convert_tool.config.settings import auto_concurrency; print(auto_concurrency())"` 查看当前推导结果。
+
 ```bash
 # 用 Python 3.12 的解释器
 py -3.12 -m pip install -e .
@@ -29,7 +55,7 @@ py -3.12 main.py
 | `pip install pix2tex matplotlib` 或 `pip install -e .[formula]` | 进程内模型级公式识别 | `pix2tex` 后端 `available=False`，自动回退到 Windows OCR / 启发式 |
 | 系统安装 LibreOffice | Office / 文本 → PDF | 对应能力在界面上标记「不可用」 |
 
-未安装 LibreOffice 时可通过 `LIBREOFFICE_PATH` 指定 `soffice` 可执行文件。其他环境变量：`CONVERT_HOST`、`CONVERT_PORT`、`CONVERT_STORAGE_DIR`、`CONVERT_WEB_DIR`、`CONVERT_MAX_UPLOAD_MB`、`CONVERT_MAX_BATCH_MB`、`CONVERT_RESULT_TTL_HOURS`、`CONVERT_TASK_RETENTION_HOURS`（默认 72 小时）、`CONVERT_MAX_PDF_PAGES`（默认 200）、`CONVERT_RENDER_ZOOM`（默认 1.6）、`CONVERT_MAX_CONCURRENT_BATCHES`（默认 2）、`CONVERT_OCR_MIN_CONFIDENCE`（默认 0.6）、`CONVERT_OCR_RENDER_ZOOM`（默认 2.0）、`CONVERT_OCR_LANGUAGES`（逗号分隔，如 `chi_sim,eng`）、`CONVERT_TESSERACT_PATH`（系统级 `tesseract.exe` 完整路径，未加入 PATH 时使用）、`CONVERT_UNDERSTANDING_ENDPOINT`（外部 AI 解析服务地址）、`CONVERT_UNDERSTANDING_API_KEY`（可选 Bearer Token）、`CONVERT_UNDERSTANDING_TIMEOUT`（默认 30 秒）、`CONVERT_UNDERSTANDING_ALLOW_PRIVATE=1`（显式允许解析端点指向本机 / 内网）、`CONVERT_FORMULA_ENDPOINT`（外部公式识别模型服务）、`CONVERT_FORMULA_API_KEY` / `CONVERT_FORMULA_TIMEOUT`（默认 10 秒）/ `CONVERT_FORMULA_ALLOW_PRIVATE=1`；`CONVERT_TASK_STORE`（`json` 默认 / `sqlite`，灰度开关）、`CONVERT_API_TOKEN`（非回环绑定时必填）、`CONVERT_OPEN_BROWSER=0`。服务启动时会清理超过 `CONVERT_RESULT_TTL_HOURS`（默认 24 小时）的上传与结果文件。上传文件会校验文件头是否与扩展名一致，文本类格式不校验；PDF 转图片受页数与渲染倍率限制；后台批次受并发上限约束。
+未安装 LibreOffice 时可通过 `LIBREOFFICE_PATH` 指定 `soffice` 可执行文件。其他环境变量：`CONVERT_HOST`、`CONVERT_PORT`、`CONVERT_STORAGE_DIR`、`CONVERT_WEB_DIR`、`CONVERT_MAX_UPLOAD_MB`、`CONVERT_MAX_BATCH_MB`、`CONVERT_RESULT_TTL_HOURS`、`CONVERT_TASK_RETENTION_HOURS`（默认 72 小时）、`CONVERT_MAX_PDF_PAGES`（默认 200）、`CONVERT_RENDER_ZOOM`（默认 1.6）、`CONVERT_MAX_CONCURRENT_BATCHES`（默认按 CPU 自动推导，1–5）、`CONVERT_OCR_MIN_CONFIDENCE`（默认 0.6）、`CONVERT_OCR_RENDER_ZOOM`（默认 2.0）、`CONVERT_OCR_LANGUAGES`（逗号分隔，如 `chi_sim,eng`）、`CONVERT_TESSERACT_PATH`（系统级 `tesseract.exe` 完整路径，未加入 PATH 时使用）、`CONVERT_UNDERSTANDING_ENDPOINT`（外部 AI 解析服务地址）、`CONVERT_UNDERSTANDING_API_KEY`（可选 Bearer Token）、`CONVERT_UNDERSTANDING_TIMEOUT`（默认 30 秒）、`CONVERT_UNDERSTANDING_ALLOW_PRIVATE=1`（显式允许解析端点指向本机 / 内网）、`CONVERT_FORMULA_ENDPOINT`（外部公式识别模型服务）、`CONVERT_FORMULA_API_KEY` / `CONVERT_FORMULA_TIMEOUT`（默认 10 秒）/ `CONVERT_FORMULA_ALLOW_PRIVATE=1`；`CONVERT_TASK_STORE`（`json` 默认 / `sqlite`，灰度开关）、`CONVERT_API_TOKEN`（非回环绑定时必填）、`CONVERT_OPEN_BROWSER=0`。服务启动时会清理超过 `CONVERT_RESULT_TTL_HOURS`（默认 24 小时）的上传与结果文件。上传文件会校验文件头是否与扩展名一致，文本类格式不校验；PDF 转图片受页数与渲染倍率限制；后台批次受并发上限约束。
 
 ## 目录结构与依赖方向
 

@@ -185,4 +185,6 @@ def test_settings_expose_new_limits():
     settings = Settings(storage_dir=Path("."), web_dir=Path("."))
     assert settings.max_pdf_pages == 200
     assert settings.render_zoom == 1.6
-    assert settings.max_concurrent_batches == 2
+    from convert_tool.config.settings import auto_concurrency
+
+    assert settings.max_concurrent_batches == auto_concurrency()

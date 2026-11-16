@@ -12,6 +12,18 @@ _PRIVATE_HOSTS = frozenset(
     {"localhost", "metadata", "metadata.google.internal", "metadata.goog"}
 )
 
+MAX_CONCURRENT_BATCHES_CAP = 5
+
+
+def auto_concurrency(cap: int = MAX_CONCURRENT_BATCHES_CAP) -> int:
+    """按 CPU 逻辑核数推导并发批次上限，硬上限 5，最低 1。
+
+    公式为 ``min(cap, max(1, cpu_count // 2))``：转换、OCR、公式推理都是
+    CPU 密集，留一半核给系统与前端响应。可用环境变量覆盖。
+    """
+    cpu = os.cpu_count() or 2
+    return max(1, min(max(1, cap), cpu // 2))
+
 
 def _is_private_host(host: str) -> bool:
     normalized = host.strip().strip("[]").lower()
@@ -66,7 +78,7 @@ class Settings:
     task_retention_hours: float = 72.0
     max_pdf_pages: int = 200
     render_zoom: float = 1.6
-    max_concurrent_batches: int = 2
+    max_concurrent_batches: int = auto_concurrency()
     ocr_min_confidence: float = 0.6
     ocr_render_zoom: float = 2.0
     ocr_languages: str = ""
@@ -104,7 +116,18 @@ class Settings:
             ),
             max_pdf_pages=int(os.getenv("CONVERT_MAX_PDF_PAGES", "200")),
             render_zoom=float(os.getenv("CONVERT_RENDER_ZOOM", "1.6")),
-            max_concurrent_batches=int(os.getenv("CONVERT_MAX_CONCURRENT_BATCHES", "2")),
+            max_concurrent_batches=max(
+                1,
+                min(
+                    MAX_CONCURRENT_BATCHES_CAP,
+                    int(
+                        os.getenv(
+                            "CONVERT_MAX_CONCURRENT_BATCHES",
+                            str(auto_concurrency()),
+                        )
+                    ),
+                ),
+            ),
             ocr_min_confidence=float(os.getenv("CONVERT_OCR_MIN_CONFIDENCE", "0.6")),
             ocr_render_zoom=float(os.getenv("CONVERT_OCR_RENDER_ZOOM", "2.0")),
             ocr_languages=os.getenv("CONVERT_OCR_LANGUAGES", ""),
