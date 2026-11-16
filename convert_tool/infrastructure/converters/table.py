@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from convert_tool.domain.exceptions import ConversionError
 
@@ -16,6 +16,7 @@ class TableData:
 
     values: list[list[str]]
     merges: tuple[tuple[int, int, int, int], ...] = ()
+    nested: bool = False
 
 
 def _normalise(rows) -> list[list[str]]:
@@ -82,17 +83,88 @@ def _extract_table(table) -> TableData | None:
     return TableData(values=values, merges=tuple(merges))
 
 
+def _bbox_of(table):
+    try:
+        return tuple(float(value) for value in table.bbox)
+    except (AttributeError, TypeError, ValueError):
+        return None
+
+
+def _contains(outer, inner) -> bool:
+    return (
+        outer[0] <= inner[0] + 1
+        and outer[1] <= inner[1] + 1
+        and outer[2] >= inner[2] - 1
+        and outer[3] >= inner[3] - 1
+    )
+
+
+def _area(bbox) -> float:
+    return (bbox[2] - bbox[0]) * (bbox[3] - bbox[1])
+
+
+def _flatten(data: TableData) -> str:
+    return " ".join(
+        " ".join(cell for cell in row if cell) for row in data.values
+    )
+
+
+def _mark_placeholder(parent: TableData, nested: TableData) -> TableData:
+    """父表中被压扁的内嵌文本替换为引用，避免与独立 sheet 重复。"""
+    signature = " ".join(_flatten(nested).split())
+    if not signature:
+        return parent
+    values = [
+        [
+            "【内嵌表格，已在独立工作表还原】"
+            if " ".join(cell.split()) == signature
+            else cell
+            for cell in row
+        ]
+        for row in parent.values
+    ]
+    return replace(parent, values=values)
+
+
 def _detect_tables(page) -> list[TableData]:
-    """先按线框检测，无结果时回退到文本对齐策略（无线框表格）。"""
+    """先按线框检测，无结果时回退到文本对齐策略（无线框表格）。
+
+    同页内用 bbox 包含关系识别嵌套表：内层表标 `nested=True`，外层表中被
+    PyMuPDF 压成单个单元格的内嵌文本替换为引用，避免数据重复。
+    """
     for kwargs in ({}, {"strategy": "text"}):
         try:
             finder = page.find_tables(**kwargs)
-            tables = [_extract_table(table) for table in finder.tables]
+            extracted: list[tuple[TableData, tuple | None]] = []
+            for table in finder.tables:
+                data = _extract_table(table)
+                if data is not None and data.values:
+                    extracted.append((data, _bbox_of(table)))
         except _DETECTION_ERRORS:
             continue
-        usable = [table for table in tables if table is not None and table.values]
-        if usable:
-            return usable
+        if not extracted:
+            continue
+        results = [data for data, _ in extracted]
+        bboxes = [bbox for _, bbox in extracted]
+        for index, (data, bbox) in enumerate(extracted):
+            if bbox is None:
+                continue
+            parents = [
+                other
+                for other, outer in enumerate(bboxes)
+                if other != index
+                and outer is not None
+                and outer != bbox
+                and _contains(outer, bbox)
+            ]
+            if not parents:
+                continue
+            results[index] = replace(data, nested=True)
+            parent_index = min(parents, key=lambda item: _area(bboxes[item]))
+            results[parent_index] = _mark_placeholder(
+                results[parent_index], data
+            )
+        return results
     return []
 
 
@@ -127,6 +199,7 @@ def _merge_cross_page_table_data(
             merged[-1] = TableData(
                 values=previous.values + data.values[1:],
                 merges=previous.merges + shifted,
+                nested=previous.nested,
             )
         else:
             merged.append(data)
@@ -173,7 +246,8 @@ class PdfToXlsxConverter:
         for number, table in enumerate(
             _merge_cross_page_table_data(tables), start=1
         ):
-            sheet = workbook.create_sheet(title=f"表{number}"[:31])
+            title = f"表{number}_内嵌" if table.nested else f"表{number}"
+            sheet = workbook.create_sheet(title=title[:31])
             for row in table.values:
                 sheet.append(row)
                 for cell in sheet[sheet.max_row]:

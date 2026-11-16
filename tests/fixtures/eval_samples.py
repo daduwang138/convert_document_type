@@ -118,6 +118,42 @@ def make_merged_cell_table_pdf(path: Path) -> list[list[str]]:
     ]
 
 
+def make_nested_table_pdf(path: Path) -> dict[str, list[list[str]]]:
+    """外层 2×2 表，右下单元格内嵌 2×2 表；返回还原后的期望矩阵。"""
+    document = _pymupdf().open()
+    page = document.new_page(width=500, height=400)
+    ox = [50, 250, 450]
+    oy = [50, 200, 350]
+    for x in ox:
+        page.draw_line((x, oy[0]), (x, oy[-1]), width=1)
+    for y in oy:
+        page.draw_line((ox[0], y), (ox[-1], y), width=1)
+    page.insert_text((60, 70), "outer-a", fontsize=9)
+    page.insert_text((260, 70), "outer-b", fontsize=9)
+    page.insert_text((60, 220), "outer-c", fontsize=9)
+
+    nx = [270, 350, 430]
+    ny = [220, 280, 335]
+    for x in nx:
+        page.draw_line((x, ny[0]), (x, ny[-1]), width=1)
+    for y in ny:
+        page.draw_line((nx[0], y), (nx[-1], y), width=1)
+    for value, (x, y) in {
+        "n1": (275, 240), "n2": (355, 240),
+        "n3": (275, 300), "n4": (355, 300),
+    }.items():
+        page.insert_text((x, y), value, fontsize=8)
+    document.save(path)
+    document.close()
+    return {
+        "outer": [
+            ["outer-a", "outer-b"],
+            ["outer-c", "【内嵌表格，已在独立工作表还原】"],
+        ],
+        "nested": [["n1", "n2"], ["n3", "n4"]],
+    }
+
+
 def make_mixed_layout_pdf(path: Path) -> tuple[str, ...]:
     """生成含页眉、正文、疑似公式、线框表、图片与页脚的混合版面 PDF。"""
     pymupdf = _pymupdf()

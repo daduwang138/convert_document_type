@@ -85,7 +85,7 @@ OCR 运行时按 `RapidOCR → Tesseract → 明确降级` 顺序探测：Tesser
 
 ## 表格结构还原与 OCR 质量
 
-`pdf→xlsx` 已作为独立转换器接入能力矩阵：先用 PyMuPDF `find_tables()` 的线框策略检测，无结果时回退到文本对齐策略（**无线框表格**）；相邻页且重复表头、列数一致的表格会**跨页合并**为一张 sheet 并去掉续页表头；全空行会被剔除。每张表写入一个 Excel sheet，单元格写入时做公式注入防护。线框策略的 `extract()` 会用 `None` 标记被合并覆盖的格子，据此推断横向 / 纵向**合并单元格**并写出 Excel `merge_cells`，跨页合并时合并区随行号偏移；文本对齐策略返回空串，不会产生误判的合并区。未检测到表格时返回明确错误（扫描件需先 OCR）。嵌套表仍未处理。
+`pdf→xlsx` 已作为独立转换器接入能力矩阵：先用 PyMuPDF `find_tables()` 的线框策略检测，无结果时回退到文本对齐策略（**无线框表格**）；相邻页且重复表头、列数一致的表格会**跨页合并**为一张 sheet 并去掉续页表头；全空行会被剔除。每张表写入一个 Excel sheet，单元格写入时做公式注入防护。线框策略的 `extract()` 会用 `None` 标记被合并覆盖的格子，据此推断横向 / 纵向**合并单元格**并写出 Excel `merge_cells`，跨页合并时合并区随行号偏移；文本对齐策略返回空串，不会产生误判的合并区。**嵌套表**通过同页 bbox 包含关系识别：PyMuPDF 会把内嵌表压成父表的一个字符串单元格，实现会把它替换成引用标记，并把内嵌表写到名为 `表N_内嵌` 的独立 sheet，避免数据重复。未检测到表格时返回明确错误（扫描件需先 OCR）。
 
 OCR 流水线支持 `CONVERT_OCR_MIN_CONFIDENCE` 与 `CONVERT_OCR_LANGUAGES`。阈值**只用于标记、不丢弃文本**：识别阶段结束后统计低置信度行，把「N 行低于置信度阈值，建议人工校对」写入阶段 `message`，可通过 `/api/tasks` 的 `stages` 查看；配置语言后 Tesseract 不再自动探测语言包。
 
@@ -119,7 +119,7 @@ OCR 结果带**显式坐标契约**：`OcrGeometry(render_zoom, space)` 声明 b
 
 每次请求生成或透传 `X-Request-ID`（请求头传入时复用），写入 contextvars 并出现在响应头与结构化日志中。`create_app()` 即启用 JSON 日志（所有入口一致，handler 动态绑定当前 stderr），日志字段走 `extra` 而非拼接进 message。未捕获异常由请求中间件直接生成统一 500 envelope 并记录 `request_completed`（方法 / 路径 / 状态 / 耗时）与异常堆栈，不再向上抛出导致完成日志缺失；`add_exception_handler(Exception, ...)` 保留为中间件自身崩溃时的最后防线，两者共用 `unexpected_error_response()` 生成同一 envelope。打包下载在端点内生成完整响应，异常可在推流前被 envelope 化，同时单次限制 50 个结果 / 总计 200 MB。`GET /api/health` 返回任务总数与 `pending` / `running` 计数，可用于存活探测。
 
-测试侧覆盖多线程并发写仓储、跨进程单实例锁与重启阶段收敛；受 Windows + Python 3.15 的 Proactor 事件循环限制（`asyncio.run` 与 `TestClient` 均会挂起），请求中间件按同步的 `begin_request` / `finish_request` / `unexpected_error_response` 契约验证，未启用 ASGI 端到端测试。
+测试侧覆盖多线程并发写仓储、跨进程单实例锁与重启阶段收敛；当前环境无法运行任何 asyncio 事件循环（实证 `asyncio.run`、`TestClient`，乃至最小的 `asyncio.SelectorEventLoop().run_until_complete(asyncio.sleep(0))` 均挂起），请求中间件按同步的 `begin_request` / `finish_request` / `unexpected_error_response` 契约验证，未启用 ASGI 端到端测试。
 
 ## 文档结构化解析（P3 可插拔端口）
 
@@ -135,7 +135,7 @@ HTTP 后端契约：`POST {"filename": str, "content_base64": str}`（可选 `Au
 
 ## 评测基线与合成样本
 
-`tests/fixtures/eval_samples.py` 提供五个可复现的合成 PDF：3×3 线框表格、两页重复表头的跨页表格、无线框对齐文本表格、首行跨列合并单元格表格，以及含页眉 / 正文 / 疑似公式 / 线框表 / 图片 / 页脚的混合版面。`tests/test_eval_baseline.py` 把它们作为量化回归：
+`tests/fixtures/eval_samples.py` 提供六个可复现的合成 PDF：3×3 线框表格、两页重复表头的跨页表格、无线框对齐文本表格、首行跨列合并单元格表格、右下单元格内嵌 2×2 子表的嵌套表，以及含页眉 / 正文 / 疑似公式 / 线框表 / 图片 / 页脚的混合版面。`tests/test_eval_baseline.py` 把它们作为量化回归：
 
 | 指标 | 当前基线 | 回归阈值 |
 |---|---|---|
@@ -143,6 +143,7 @@ HTTP 后端契约：`POST {"filename": str, "content_base64": str}`（可选 `Au
 | 跨页表格合并准确率 | 1.000（表头 + 4 数据行，1 个 sheet） | ≥ 0.95 |
 | 无线框表格准确率 | 1.000（9/9，无空行） | ≥ 0.95 |
 | 合并单元格还原 | 1.000（`A1:B1` 合并区 + 9 格矩阵） | 精确断言 |
+| 嵌套表还原 | 2 张 sheet（外层 + `内嵌`），父表占位替换 | 精确断言 |
 | 单元格值 precision（三类样本） | 1.000 | ≥ 0.95 |
 | 版面区域类别召回率 | 1.000（5/5 类） | ≥ 0.95 |
 | 版面区域总数 / 单类数量 | ≤ 20 / ≤ 10 | 上界 |
@@ -208,11 +209,11 @@ pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-测试覆盖领域状态机、用例编排、接口层契约、转换适配器与文档操作的真实冒烟测试，以及前三批缺陷修复、统一执行模型与资源生命周期的回归测试。接口层采用**同步直调路由函数 + 异常处理器直测**的方式验证状态码、413 限制、下载头与错误响应；受运行环境事件循环限制，未启用需要 ASGI 事件循环的端到端请求测试。该环境同时**禁止回环 TCP 连接**（实证 `socket.create_connection(127.0.0.1)` 超时），因此外部 AI 解析后端用确定性的 opener 契约测试覆盖请求构造、响应映射、非法 JSON、服务失败与回退，未启用真实 HTTP stub 服务。所有文件写入 pytest 临时目录，不启动 LibreOffice、不联网。
+测试覆盖领域状态机、用例编排、接口层契约、转换适配器与文档操作的真实冒烟测试，以及前三批缺陷修复、统一执行模型与资源生命周期的回归测试。接口层采用**同步直调路由函数 + 异常处理器直测**的方式验证状态码、413 限制、下载头与错误响应；受运行环境事件循环限制，未启用需要 ASGI 事件循环的端到端请求测试。该环境同时**禁止回环 TCP 连接**（实证 `socket.create_connection(127.0.0.1)` 超时），因此外部 AI 解析后端除确定性 opener 契约测试外，还用**内存 socket** 替换最底层 `http.client.HTTPConnection`，让 `urllib.request` / `HTTPHandler` / `HTTPResponse` 完整协议栈真实运行：验证 POST 方法、URL、Host / Content-Type / Authorization / Content-Length 头、base64 请求体、200 / 503 状态行解析与非法 JSON 处理。除 TCP 连接本身外没有 mock。所有文件写入 pytest 临时目录，不启动 LibreOffice、不联网。
 
 ## 已知边界
 
-PDF → Word 属于「尽力还原」，扫描件与复杂表格公式无法保证排版一致；扫描件转纯文本会明确提示缺少文本层并建议 OCR 或图片导出。真实 OCR 已可通过 Windows 内置引擎（`requirements-ocr-windows.txt`）在 Python 3.15 上开箱使用；结构化解析已提供可插拔端口、本地启发式实现与外部 AI 的 HTTP 后端，前端支持校对备注导出。疑似公式行可写成 Word 可编辑的 OMML 公式对象，但**模型级公式识别**仍属后续。任务取消、逐页阶段进度、断点续传与合并单元格还原已提供；嵌套表还原与真实文档样本评测集尚未实现。
+PDF → Word 属于「尽力还原」，扫描件与复杂表格公式无法保证排版一致；扫描件转纯文本会明确提示缺少文本层并建议 OCR 或图片导出。真实 OCR 已可通过 Windows 内置引擎（`requirements-ocr-windows.txt`）在 Python 3.15 上开箱使用；结构化解析已提供可插拔端口、本地启发式实现与外部 AI 的 HTTP 后端，前端支持校对备注导出。疑似公式行可写成 Word 可编辑的 OMML 公式对象，但**模型级公式识别**仍属后续。任务取消、逐页阶段进度、断点续传、合并单元格与嵌套表还原已提供；模型级公式识别与真实文档样本评测集尚未实现。
 
 ## 归档文档
 

@@ -700,4 +700,16 @@ doctor --smoke → 识别页数: 1 / 识别文本: 'OC R SMOKE 123' / 烟雾测�
 
 验证：新增 `tests/test_merged_cells.py`（5 个用例：横向/纵向合并推断、空行剔除、跨页合并区偏移、真实 PDF 写出 `A1:B1` 与矩阵）与 `tests/test_resume.py`（10 个用例：requeue 重置与状态守卫、用例成功/输入过期/未知任务/活动任务、`resumable` 精确判定、路由重置并调度后台执行、OpenAPI、前端接线）；新增第五个合成样本 `make_merged_cell_table_pdf`。同步 2 处端点/视图数量断言。全量 **391 passed**（376 → 391），`compileall` / `node --check` 通过。
 
-**仍未处理**：模型级公式识别、嵌套表还原、真实文档样本评测集；ASGI 端到端测试与真实 HTTP 端到端测试受当前环境网络/事件循环限制未启用。系统级 Tesseract 与 RapidOCR 仍为可选备选，不再是启用 OCR 的前提。
+**仍未处理**（当时）：模型级公式识别、嵌套表还原、真实文档样本评测集；ASGI 端到端测试与真实 HTTP 端到端测试受当前环境网络/事件循环限制未启用。
+
+### 10.36 嵌套表还原、协议栈端到端验证与 ASGI 硬限制定论
+
+| 项 | 本轮处理 |
+|---|---|
+| ASGI 边界定论 | 再次实证：不仅 `asyncio.run` / `TestClient` 挂起，连最小的 `asyncio.SelectorEventLoop().run_until_complete(asyncio.sleep(0))` 都无输出挂起；绕开 `BaseHTTPMiddleware` 手动驱动 ASGI 同样挂起。**属环境层面无法运行任何事件循环**，与项目代码无关，ASGI 端到端测试在此环境不可能启用，已写入 README，不再反复尝试 |
+| 嵌套表还原 | 实证 PyMuPDF 对嵌套 PDF 返回 2 个 Table：外层右下单元格被压成 `'n1 n2\nn3 n4'`，内层 bbox 完全被包含。新增 `TableData.nested` 与 `_bbox_of` / `_contains` / `_mark_placeholder`：同页按 bbox 包含关系（取面积最小的父表）标记内嵌表，把父表中被压扁的文本替换为引用标记，内嵌表写入 `表N_内嵌` 独立 sheet；跨页合并保留 `nested` 标记。新增第六个合成样本 `make_nested_table_pdf` |
+| HTTP 协议栈端到端 | 回环 TCP 仍被禁，但新增 `tests/test_http_transport.py` 用**内存 socket 替换最底层 `http.client.HTTPConnection`**，让 `urllib.request.build_opener` / `HTTPHandler.do_open` / `HTTPResponse.begin()` 完整运行：断言 POST 方法、URL、Host / Content-Type / Authorization / Content-Length 请求头、base64 请求体、200 响应映射、503 状态行转 `ConversionError`、非法 JSON 报错。除 TCP 连接本身外无 mock，比上一轮的 opener 契约测试更接近端到端 |
+
+验证：新增 `tests/test_nested_tables.py`（5 个用例）与 `tests/test_http_transport.py`（3 个用例），全量 **399 passed**（391 → 399），`compileall` / `node --check` 通过。
+
+**仍未处理**：模型级公式识别、真实文档样本评测集；ASGI 端到端测试（环境无法运行事件循环）与基于真实 TCP 的端到端 HTTP 测试（回环连接被禁）。系统级 Tesseract 与 RapidOCR 仍为可选备选，不再是启用 OCR 的前提。
