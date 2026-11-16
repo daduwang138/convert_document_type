@@ -21,7 +21,7 @@ python main.py
 | `pip install -r requirements-optional.txt` | PDF → Word | 同上 |
 | `pip install -r requirements-ocr-windows.txt` | Windows 内置 OCR（Python 3.15 原生 wheel） | OCR 能力标记「不可用」 |
 
-未安装 LibreOffice 时可通过 `LIBREOFFICE_PATH` 指定 `soffice` 可执行文件。其他环境变量：`CONVERT_HOST`、`CONVERT_PORT`、`CONVERT_STORAGE_DIR`、`CONVERT_WEB_DIR`、`CONVERT_MAX_UPLOAD_MB`、`CONVERT_MAX_BATCH_MB`、`CONVERT_RESULT_TTL_HOURS`、`CONVERT_TASK_RETENTION_HOURS`（默认 72 小时）、`CONVERT_MAX_PDF_PAGES`（默认 200）、`CONVERT_RENDER_ZOOM`（默认 1.6）、`CONVERT_MAX_CONCURRENT_BATCHES`（默认 2）、`CONVERT_OCR_MIN_CONFIDENCE`（默认 0.6）、`CONVERT_OCR_RENDER_ZOOM`（默认 2.0）、`CONVERT_OCR_LANGUAGES`（逗号分隔，如 `chi_sim,eng`）、`CONVERT_TESSERACT_PATH`（系统级 `tesseract.exe` 完整路径，未加入 PATH 时使用）、`CONVERT_UNDERSTANDING_ENDPOINT`（外部 AI 解析服务地址）、`CONVERT_UNDERSTANDING_API_KEY`（可选 Bearer Token）、`CONVERT_UNDERSTANDING_TIMEOUT`（默认 30 秒）、`CONVERT_UNDERSTANDING_ALLOW_PRIVATE=1`（显式允许解析端点指向本机 / 内网）、`CONVERT_OPEN_BROWSER=0`。服务启动时会清理超过 `CONVERT_RESULT_TTL_HOURS`（默认 24 小时）的上传与结果文件。上传文件会校验文件头是否与扩展名一致，文本类格式不校验；PDF 转图片受页数与渲染倍率限制；后台批次受并发上限约束。
+未安装 LibreOffice 时可通过 `LIBREOFFICE_PATH` 指定 `soffice` 可执行文件。其他环境变量：`CONVERT_HOST`、`CONVERT_PORT`、`CONVERT_STORAGE_DIR`、`CONVERT_WEB_DIR`、`CONVERT_MAX_UPLOAD_MB`、`CONVERT_MAX_BATCH_MB`、`CONVERT_RESULT_TTL_HOURS`、`CONVERT_TASK_RETENTION_HOURS`（默认 72 小时）、`CONVERT_MAX_PDF_PAGES`（默认 200）、`CONVERT_RENDER_ZOOM`（默认 1.6）、`CONVERT_MAX_CONCURRENT_BATCHES`（默认 2）、`CONVERT_OCR_MIN_CONFIDENCE`（默认 0.6）、`CONVERT_OCR_RENDER_ZOOM`（默认 2.0）、`CONVERT_OCR_LANGUAGES`（逗号分隔，如 `chi_sim,eng`）、`CONVERT_TESSERACT_PATH`（系统级 `tesseract.exe` 完整路径，未加入 PATH 时使用）、`CONVERT_UNDERSTANDING_ENDPOINT`（外部 AI 解析服务地址）、`CONVERT_UNDERSTANDING_API_KEY`（可选 Bearer Token）、`CONVERT_UNDERSTANDING_TIMEOUT`（默认 30 秒）、`CONVERT_UNDERSTANDING_ALLOW_PRIVATE=1`（显式允许解析端点指向本机 / 内网）、`CONVERT_FORMULA_ENDPOINT`（外部公式识别模型服务）、`CONVERT_FORMULA_API_KEY` / `CONVERT_FORMULA_TIMEOUT`（默认 10 秒）/ `CONVERT_FORMULA_ALLOW_PRIVATE=1`、`CONVERT_OPEN_BROWSER=0`。服务启动时会清理超过 `CONVERT_RESULT_TTL_HOURS`（默认 24 小时）的上传与结果文件。上传文件会校验文件头是否与扩展名一致，文本类格式不校验；PDF 转图片受页数与渲染倍率限制；后台批次受并发上限约束。
 
 ## 目录结构与依赖方向
 
@@ -79,7 +79,11 @@ OCR 运行时按 `RapidOCR → Tesseract → 明确降级` 顺序探测：Tesser
 | `formula` | 数学符号密度 + 结构符号的保守启发式，标注「疑似公式，需人工校对」并附带**零依赖 LaTeX 候选**（符号映射、上下标、简单分数），**不是公式识别模型** |
 | `header_footer` | 位于页面顶部 / 底部 8% 区域的文本块 |
 
-这一步不依赖任何模型，目的是把「哪里是表格、哪里可能有公式、哪里是页眉页脚」显式化，供后续按区域分流处理。疑似公式区域会附带启发式 LaTeX 候选（如 `mc^2 ± 2 / x_i` → `mc^{2} \pm 2 / x_{i}`），供人工校对；模型级公式识别仍属后续。
+这一步不依赖任何模型，目的是把「哪里是表格、哪里可能有公式、哪里是页眉页脚」显式化，供后续按区域分流处理。疑似公式区域会附带 LaTeX 候选（如 `mc^2 ± 2 / x_i` → `mc^{2} \pm 2 / x_{i}`），并在 note 中标明产出的后端，供人工校对。
+
+**公式识别可插拔链**：领域层 `FormulaRecognizer` 端口（`name` / `available` / `priority` / `recognize(text, image)`），组合根按优先级装配三个后端：外部 HTTP 模型（priority 5，可选）→ 文本层启发式（10，始终可用）→ `WindowsOcrFormulaRecognizer`（20，复用 Windows 内置 OCR）。后者把版面中的**图片区域**裁剪渲染成 PNG 后做 OCR，用结构特征判定（等号 + 变量 + 数字 + 运算符，避免普通插图误报）、归一常见混淆（`mcA2` → `mc^2`），再转成 LaTeX 候选——填补了「公式只存在于图片、PDF 无文本层」的空白。只对宽高比 ≥ 1.5 的宽扁图片送 OCR（正方形/竖版插图跳过）、单页最多 8 个区域，避免无谓开销与误报；单个后端失败只记日志不影响主链路。
+
+**明确边界**：Windows OCR 会把 `^` / `±` 等数学符号读错（实测 `E = mc^2 +/- 2` → `E = mcA2 + / · 2`），所以图片公式结果一律标注「需人工校对」，**不等于公式识别模型**。真正的模型后端可通过 `CONVERT_FORMULA_ENDPOINT` 接入（契约 `POST {"text","image_base64"}` → `{"latex": str}`，同样走 SSRF 校验、失败静默回退）。本环境尝试安装 `pix2tex` 失败：其依赖 `PyYAML` / `simsimd` / `stringzilla` 在 Python 3.15 无 wheel 且源码构建缺 MSVC。
 
 **Word 公式写回**：`txt / md → docx` 会用同一启发式识别疑似公式行，把 LaTeX 候选转成 Word 的 OMML 结构（`m:oMathPara` / `m:sSup` / `m:sSub` / `m:f` / `m:rad`），生成**可在 Word 中继续编辑的公式对象**而非纯文本；普通段落保持不变。这是结构化写回，不代表公式识别模型。
 
@@ -127,7 +131,7 @@ OCR 结果带**显式坐标契约**：`OcrGeometry(render_zoom, space)` 声明 b
 
 HTTP 后端契约：`POST {"filename": str, "content_base64": str}`（可选 `Authorization: Bearer`），响应 `{"page_count", "provider", "summary", "insights": [{"kind","text","page","bbox","key","value","note"}], "warnings": [...]}`。未知 `kind` 降级为 `paragraph`，`insights` / `warnings` 非数组、非法 JSON、服务不可用或响应过大都抛 `ConversionError` 并触发回退；请求 >20 MB、响应 >8 MB、单条文本 >4000 字符、条目 >2000 均有上限，对外错误信息统一脱敏，原文只进日志。回退链只捕获后端故障类型，业务异常原样上抛。
 
-**SSRF 防护**：`CONVERT_UNDERSTANDING_ENDPOINT` 在读取环境变量时经 `urlparse` 校验，必须是带主机名的 `http/https` URL，默认拒绝回环、私有、链路本地与云元数据地址（`file://` 等协议直接拒绝）；连接本机 AI 服务（如 Ollama）需显式设置 `CONVERT_UNDERSTANDING_ALLOW_PRIVATE=1`。该配置是唯一会把上传文档与 Bearer Token 发往外部的路径，故采用 fail-fast。
+**SSRF 防护**：`CONVERT_UNDERSTANDING_ENDPOINT` 在读取环境变量时经 `urlparse` 校验，必须是带主机名的 `http/https` URL，默认拒绝回环、私有、链路本地与云元数据地址（`file://` 等协议直接拒绝）；连接本机 AI 服务（如 Ollama）需显式设置 `CONVERT_UNDERSTANDING_ALLOW_PRIVATE=1`。`CONVERT_FORMULA_ENDPOINT` 共用同一校验（`validate_external_endpoint`）与 `CONVERT_FORMULA_ALLOW_PRIVATE` 开关。这两类配置是仅有的会把文档内容或 Bearer Token 发往外部的路径，故采用 fail-fast。
 
 启发式会过滤页眉页脚区域、识别 `1. 章节` 与 `Author: Alice` 这类结构，并把疑似公式区域的 LaTeX 候选透传；`provider` 字段与摘要前缀标明结果来自哪个后端，避免把启发式输出误认为模型语义理解。能力表新增 `kind=understanding` 条目，前端「文档解析」区可解析首个已选 PDF 并展示前 12 条结果，支持填写**校对备注**并导出 `understanding.json`（含 `review_notes` 与 `reviewed_at`）；导出按钮在解析成功前禁用。
 
@@ -137,7 +141,7 @@ HTTP 后端契约：`POST {"filename": str, "content_base64": str}`（可选 `Au
 
 ## 评测基线与合成样本
 
-`tests/fixtures/eval_samples.py` 提供六个可复现的合成 PDF：3×3 线框表格、两页重复表头的跨页表格、无线框对齐文本表格、首行跨列合并单元格表格、右下单元格内嵌 2×2 子表的嵌套表，以及含页眉 / 正文 / 疑似公式 / 线框表 / 图片 / 页脚的混合版面。`tests/test_eval_baseline.py` 把它们作为量化回归：
+`tests/fixtures/eval_samples.py` 提供七个可复现的合成 PDF：3×3 线框表格、两页重复表头的跨页表格、无线框对齐文本表格、首行跨列合并单元格表格、右下单元格内嵌 2×2 子表的嵌套表、两页准真实报告（页眉页脚 / 标题章节 / 键值 / 公式 / 表格 / 图片 / 跨页表头），以及含页眉 / 正文 / 疑似公式 / 线框表 / 图片 / 页脚的混合版面。另有 `tests/fixtures/real_world/pdflatex-image.pdf`：取自公开测试集 py-pdf/sample-files 的 pdflatex 真实产物（74 KB、1 页含图片），用于验证「非本项目合成」的真实 PDF 不崩、图片不被误判为公式。所有样本离线可用，测试运行时不联网。`tests/test_eval_baseline.py` 与 `tests/test_formula_and_real_world.py` 把它们作为量化回归：
 
 | 指标 | 当前基线 | 回归阈值 |
 |---|---|---|
@@ -146,6 +150,9 @@ HTTP 后端契约：`POST {"filename": str, "content_base64": str}`（可选 `Au
 | 无线框表格准确率 | 1.000（9/9，无空行） | ≥ 0.95 |
 | 合并单元格还原 | 1.000（`A1:B1` 合并区 + 9 格矩阵） | 精确断言 |
 | 嵌套表还原 | 2 张 sheet（外层 + `内嵌`），父表占位替换 | 精确断言 |
+| 两页准真实报告 | 5 类区域齐备、跨页表合并为 1 sheet / 5 行、关键文本片段全命中 | 精确断言 |
+| 真实 pdflatex 样本 | 1 页 / 1 图片 / 有文本层，图片**不**误报公式 | 精确断言 |
+| 图片公式识别 | 1 个 `windows-ocr` FORMULA 区域，`mcA2` → `mc^{2}` | 精确断言（需 Windows OCR） |
 | 单元格值 precision（三类样本） | 1.000 | ≥ 0.95 |
 | 版面区域类别召回率 | 1.000（5/5 类） | ≥ 0.95 |
 | 版面区域总数 / 单类数量 | ≤ 20 / ≤ 10 | 上界 |
@@ -211,11 +218,11 @@ pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-测试覆盖领域状态机、用例编排、接口层契约、转换适配器与文档操作的真实冒烟测试，以及前三批缺陷修复、统一执行模型与资源生命周期的回归测试。接口层采用**同步直调路由函数 + 异常处理器直测**的方式验证状态码、413 限制、下载头与错误响应；受运行环境事件循环限制，未启用需要 ASGI 事件循环的端到端请求测试。该环境同时**禁止回环 TCP 连接**（实证 `socket.create_connection(127.0.0.1)` 超时），因此外部 AI 解析后端除确定性 opener 契约测试外，还用**内存 socket** 替换最底层 `http.client.HTTPConnection`，让 `urllib.request` / `HTTPHandler` / `HTTPResponse` 完整协议栈真实运行：验证 POST 方法、URL、Host / Content-Type / Authorization / Content-Length 头、base64 请求体、200 / 503 状态行解析与非法 JSON 处理。除 TCP 连接本身外没有 mock。所有文件写入 pytest 临时目录，不启动 LibreOffice、不联网。
+测试覆盖领域状态机、用例编排、接口层契约、转换适配器与文档操作的真实冒烟测试，以及前三批缺陷修复、统一执行模型与资源生命周期的回归测试。接口层采用**同步直调路由函数 + 异常处理器直测**的方式验证状态码、413 限制、下载头与错误响应；受运行环境事件循环限制，未启用需要 ASGI 事件循环的端到端请求测试。该环境同时**禁止新建回环 TCP 监听端口**（复测 7891 / 8080 / 8765 / 11434 / 随机端口均 `TimeoutError`；环境预置的 7890 代理是唯一可达的回环端口），因此外部 AI 解析后端除确定性 opener 契约测试外，还用**内存 socket** 替换最底层 `http.client.HTTPConnection`，让 `urllib.request` / `HTTPHandler` / `HTTPResponse` 完整协议栈真实运行：验证 POST 方法、URL、Host / Content-Type / Authorization / Content-Length 头、base64 请求体、200 / 503 状态行解析与非法 JSON 处理。除 TCP 连接本身外没有 mock。所有文件写入 pytest 临时目录，不启动 LibreOffice、不联网。
 
 ## 已知边界
 
-PDF → Word 属于「尽力还原」，扫描件与复杂表格公式无法保证排版一致；扫描件转纯文本会明确提示缺少文本层并建议 OCR 或图片导出。真实 OCR 已可通过 Windows 内置引擎（`requirements-ocr-windows.txt`）在 Python 3.15 上开箱使用；结构化解析已提供可插拔端口、本地启发式实现与外部 AI 的 HTTP 后端，前端支持校对备注导出。疑似公式行可写成 Word 可编辑的 OMML 公式对象，但**模型级公式识别**仍属后续。任务取消、逐页阶段进度、断点续传、合并单元格与嵌套表还原已提供；模型级公式识别与真实文档样本评测集尚未实现。
+PDF → Word 属于「尽力还原」，扫描件与复杂表格公式无法保证排版一致；扫描件转纯文本会明确提示缺少文本层并建议 OCR 或图片导出。真实 OCR 已可通过 Windows 内置引擎（`requirements-ocr-windows.txt`）在 Python 3.15 上开箱使用；结构化解析已提供可插拔端口、本地启发式实现与外部 AI 的 HTTP 后端，前端支持校对备注导出。疑似公式行可写成 Word 可编辑的 OMML 公式对象，图片公式可经 Windows OCR 产出带校对标记的 LaTeX 候选。任务取消、逐页阶段进度、断点续传、合并单元格与嵌套表还原、真实 PDF 样本评测均已提供；**精度更高的模型级公式识别**尚未落地——`pix2tex` 在 Python 3.15 因 `PyYAML` 等依赖缺 wheel 无法安装，端口已就绪，可通过 `CONVERT_FORMULA_ENDPOINT` 接入外部模型服务。
 
 ## 归档文档
 

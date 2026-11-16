@@ -19,6 +19,34 @@ _SYMBOL_LATEX = {
 
 _SUPERSCRIPT_DIGITS = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹", "0123456789")
 
+_MATH_SYMBOLS = frozenset(
+    "∑∫√∂∞±≤≥∈∉⊆⊇∀∃→←↔⇒⇔∇∏⊗≠≈≡∝∠⊥ΓΔΘΛΠΣΦΩαβγδεθλμπσφω"
+)
+_STRONG_STRUCTURAL = frozenset("^_")
+
+
+def looks_like_formula(text: str) -> bool:
+    """保守判定疑似公式：含数学符号 + 上下标/分式结构，且不含中文说明文字。
+
+    txt→docx 会把命中行转成 OMML 公式对象，因此宁可漏判也不能把普通
+    说明句、URL 或代码行误判，否则原本可编辑的文本会丢失。
+    """
+    compact = "".join(text.split())
+    if not compact or len(compact) > 200:
+        return False
+    if any("\u4e00" <= char <= "\u9fff" for char in compact):
+        return False
+    symbols = sum(1 for char in compact if char in _MATH_SYMBOLS)
+    if symbols == 0:
+        return False
+    strong = any(char in compact for char in _STRONG_STRUCTURAL) or any(
+        "\u2070" <= char <= "\u209f" for char in compact
+    )
+    if strong or "/" in compact:
+        return True
+    # 无显式上下标/分式时，要求符号密集且含等号，覆盖「∑∫ α² + β² = γ²」
+    return symbols >= 3 and "=" in compact
+
 
 def to_latex(text: str) -> str:
     """把疑似公式的纯文本启发式转成 LaTeX 片段，供人工校对参考。

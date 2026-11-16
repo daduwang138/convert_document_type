@@ -1,3 +1,10 @@
+"""可复现评测样本（全部离线，运行时不联网）。
+
+`real_world/pdflatex-image.pdf` 取自公开测试集 py-pdf/sample-files 的
+`003-pdflatex-image/pdflatex-image.pdf`（pdflatex 生成，74 KB，1 页含 1 张
+图片），用于验证转换器与版面分析对「非本项目合成」的真实 PDF 不崩、不误报。
+"""
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -88,6 +95,62 @@ def make_borderless_table_pdf(path: Path) -> list[list[str]]:
     document.save(path)
     document.close()
     return [list(row) for row in BORDERLESS_CELLS]
+
+
+def make_realistic_report_pdf(path: Path) -> dict:
+    """两页准真实报告：页眉页脚、标题章节、键值、公式、线框表、图片与跨页表头。
+
+    返回可断言的期望结构；与 `real_world/pdflatex-image.pdf` 一起构成
+    「复杂合成 + 真实工具链产物」双层评测集。
+    """
+    pymupdf = _pymupdf()
+    document = pymupdf.open()
+
+    first = document.new_page(width=595, height=842)
+    first.insert_text((50, 40), "Quarterly Report 2026", fontsize=10)
+    first.insert_text((50, 95), "Performance Analysis", fontsize=20)
+    first.insert_text((50, 135), "1. Methodology", fontsize=14)
+    first.insert_text(
+        (50, 170), "We measured throughput across three regions.", fontsize=10
+    )
+    first.insert_text((50, 195), "Author: Ada Lovelace", fontsize=10)
+    first.insert_text((50, 225), "E = mc^2 ± 2 / x_i = y_1 ± 3", fontsize=11)
+    columns = [50, 200, 350, 500]
+    rows = [265, 300, 335, 370]
+    _draw_grid(first, columns, rows)
+    _fill_cells(first, columns, rows, CROSS_PAGE_FIRST)
+    colour = pymupdf.Pixmap(pymupdf.csRGB, pymupdf.IRect(0, 0, 90, 36))
+    colour.set_rect(colour.irect, (200, 220, 255))
+    first.insert_image(
+        pymupdf.Rect(50, 420, 200, 480), stream=colour.tobytes("png")
+    )
+    first.insert_text((50, 800), "Page 1 / Confidential", fontsize=9)
+
+    second = document.new_page(width=595, height=842)
+    second.insert_text((50, 40), "Quarterly Report 2026", fontsize=10)
+    _draw_grid(second, columns, rows)
+    _fill_cells(second, columns, rows, CROSS_PAGE_SECOND)
+    second.insert_text(
+        (50, 430), "The second page continues the same header layout.", fontsize=10
+    )
+    second.insert_text((50, 800), "Page 2 / Confidential", fontsize=9)
+
+    document.save(path)
+    document.close()
+    return {
+        "page_count": 2,
+        "expected_regions": (
+            "text", "table", "formula", "image", "header_footer"
+        ),
+        "expected_table": [
+            list(CROSS_PAGE_FIRST[0]),
+            *[list(row) for row in CROSS_PAGE_FIRST[1:]],
+            *[list(row) for row in CROSS_PAGE_SECOND[1:]],
+        ],
+        "expected_text_fragments": (
+            "Performance Analysis", "Author: Ada Lovelace", "Methodology"
+        ),
+    }
 
 
 def make_merged_cell_table_pdf(path: Path) -> list[list[str]]:

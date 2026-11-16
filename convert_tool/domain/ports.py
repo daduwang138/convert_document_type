@@ -134,6 +134,26 @@ class SearchableDocumentWriter(Protocol):
     ) -> None: ...
 
 
+class FormulaRecognizer(Protocol):
+    """可插拔公式识别后端：启发式 / OCR / 外部模型实现同一契约。
+
+    `recognize` 返回 LaTeX 片段；无法识别时返回空串，由链继续尝试下一个后端。
+    """
+
+    @property
+    def name(self) -> str: ...
+
+    @property
+    def available(self) -> bool: ...
+
+    @property
+    def priority(self) -> int: ...
+
+    def recognize(
+        self, text: str = "", image: bytes | None = None
+    ) -> str: ...
+
+
 class DocumentUnderstandingProvider(Protocol):
     """可插拔的文档解析后端：本地启发式或外部 AI 模型实现同一契约。"""
 

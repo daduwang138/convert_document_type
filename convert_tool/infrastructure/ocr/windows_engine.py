@@ -54,9 +54,8 @@ class WindowsMediaOcrEngine:
     def status(self) -> OcrStatus:
         return self._status
 
-    def recognize(self, document: Document) -> tuple[OcrPage, ...]:
-        if not self._status.available:
-            raise ConversionError(self._status.reason)
+    def _recognize_bitmap(self, image: bytes):
+        """PNG 字节 → WinRT OcrResult；整页与区域级识别共用同一条链路。"""
         from winrt.windows.graphics.imaging import BitmapDecoder
         from winrt.windows.media.ocr import OcrEngine as WinRTOcrEngine
         from winrt.windows.storage.streams import (
@@ -67,20 +66,35 @@ class WindowsMediaOcrEngine:
         engine = WinRTOcrEngine.try_create_from_user_profile_languages()
         if engine is None:
             raise ConversionError("Windows OCR 引擎当前不可用")
+        stream = InMemoryRandomAccessStream()
+        writer = DataWriter(stream)
+        writer.write_bytes(image)
+        writer.store_async().get()
+        writer.flush_async().get()
+        stream.seek(0)
+        decoder = BitmapDecoder.create_async(stream).get()
+        bitmap = decoder.get_software_bitmap_async().get()
+        return engine.recognize_async(bitmap).get()
+
+    def recognize_image(self, image: bytes) -> tuple[str, ...]:
+        """识别单张 PNG 图片，返回按行聚合的文本；供公式等区域级识别复用。"""
+        if not self._status.available:
+            raise ConversionError(self._status.reason)
+        result = self._recognize_bitmap(image)
+        return tuple(
+            " ".join(word.text for word in line.words)
+            for line in result.lines
+            if len(line.words) > 0
+        )
+
+    def recognize(self, document: Document) -> tuple[OcrPage, ...]:
+        if not self._status.available:
+            raise ConversionError(self._status.reason)
         pages: list[OcrPage] = []
         for index, image in enumerate(
             render_pages(document, self._storage, self._zoom)
         ):
-            stream = InMemoryRandomAccessStream()
-            writer = DataWriter(stream)
-            writer.write_bytes(image)
-            writer.store_async().get()
-            writer.flush_async().get()
-            stream.seek(0)
-            decoder = BitmapDecoder.create_async(stream).get()
-            bitmap = decoder.get_software_bitmap_async().get()
-            result = engine.recognize_async(bitmap).get()
-
+            result = self._recognize_bitmap(image)
             lines: list[OcrLine] = []
             for recognised_line in result.lines:
                 words = list(recognised_line.words)

@@ -1,0 +1,185 @@
+from __future__ import annotations
+
+import base64
+import json
+import logging
+import re
+import urllib.request
+from typing import Sequence
+
+from convert_tool.domain.ports import FormulaRecognizer
+
+from .formula import to_latex
+
+logger = logging.getLogger(__name__)
+
+MAX_FORMULA_IMAGE_BYTES = 8 * 1024 * 1024
+MAX_FORMULA_RESPONSE_BYTES = 256 * 1024
+MAX_FORMULA_LATEX_CHARS = 4000
+
+_OCR_CARET = re.compile(r"(?<=[A-Za-z])A(?=\d)")
+
+
+def _looks_like_image_formula(text: str) -> bool:
+    """OCR 文本专用判定：数学符号常被识别错，改用结构特征而非符号表。
+
+    要求含等号、至少两个字母、数字与多个运算符，避免把普通图片标题
+    （如 "Chapter 1 = Introduction"）误判为公式。
+    """
+    compact = "".join(text.split())
+    if not compact or len(compact) > 120:
+        return False
+    if any("\u4e00" <= char <= "\u9fff" for char in compact) or "=" not in compact:
+        return False
+    structure = sum(1 for char in compact if char in "=+-/^_()[]{}·")
+    digits = sum(1 for char in compact if char.isdigit())
+    letters = sum(1 for char in compact if char.isalpha())
+    return letters >= 2 and digits >= 1 and structure >= 2
+
+
+def _normalise_ocr_formula(text: str) -> str:
+    """常见混淆：OCR 常把上标符 `^` 读成 `A`（mc^2 → mcA2）。"""
+    return _OCR_CARET.sub("^", text)
+
+
+class HeuristicFormulaRecognizer:
+    """文本层公式 → LaTeX 候选，零依赖、始终可用。"""
+
+    name = "heuristic"
+    priority = 10
+
+    @property
+    def available(self) -> bool:
+        return True
+
+    def recognize(self, text: str = "", image: bytes | None = None) -> str:
+        return to_latex(text) if text and text.strip() else ""
+
+
+class WindowsOcrFormulaRecognizer:
+    """图片公式 → Windows 内置 OCR → 公式判定 → LaTeX 候选。
+
+    填补「公式只存在于图片、PDF 无文本层」的空白，不声称是公式识别模型。
+    """
+
+    name = "windows-ocr"
+    priority = 20
+
+    def __init__(self, engine) -> None:
+        self._engine = engine
+
+    @property
+    def available(self) -> bool:
+        return bool(self._engine.status.available)
+
+    def recognize(self, text: str = "", image: bytes | None = None) -> str:
+        if image is None or len(image) > MAX_FORMULA_IMAGE_BYTES:
+            return ""
+        try:
+            lines = self._engine.recognize_image(image)
+        except Exception as error:
+            logger.info(
+                "公式 OCR 失败", extra={"error_type": type(error).__name__}
+            )
+            return ""
+        combined = " ".join(lines).strip()
+        if not _looks_like_image_formula(combined):
+            return ""
+        return to_latex(_normalise_ocr_formula(combined))
+
+
+class HttpFormulaRecognizer:
+    """外部公式识别模型后端（pix2tex / TrOCR / 自部署服务等）。
+
+    契约：`POST {"text", "image_base64"}`，响应 `{"latex": str}`。
+    端点须经 `validate_external_endpoint` 校验，直连不走系统代理。
+    """
+
+    name = "http-model"
+    priority = 5
+
+    def __init__(
+        self,
+        endpoint: str,
+        api_key: str | None = None,
+        timeout: float = 10.0,
+    ) -> None:
+        self._endpoint = endpoint
+        self._api_key = api_key
+        self._timeout = timeout
+
+    @property
+    def available(self) -> bool:
+        return bool(self._endpoint)
+
+    def recognize(self, text: str = "", image: bytes | None = None) -> str:
+        if not (text or image):
+            return ""
+        payload: dict = {"text": text or ""}
+        if image is not None:
+            if len(image) > MAX_FORMULA_IMAGE_BYTES:
+                return ""
+            payload["image_base64"] = base64.b64encode(image).decode("ascii")
+        headers = {"Content-Type": "application/json"}
+        if self._api_key:
+            headers["Authorization"] = f"Bearer {self._api_key}"
+        request = urllib.request.Request(
+            self._endpoint,
+            data=json.dumps(payload).encode("utf-8"),
+            headers=headers,
+            method="POST",
+        )
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        try:
+            with opener.open(request, timeout=self._timeout) as response:
+                raw = response.read(MAX_FORMULA_RESPONSE_BYTES + 1)
+        except (OSError, TimeoutError):
+            return ""
+        if len(raw) > MAX_FORMULA_RESPONSE_BYTES:
+            return ""
+        try:
+            body = json.loads(raw.decode("utf-8", errors="replace"))
+        except json.JSONDecodeError:
+            return ""
+        if not isinstance(body, dict):
+            return ""
+        latex = body.get("latex")
+        return latex[:MAX_FORMULA_LATEX_CHARS] if isinstance(latex, str) else ""
+
+
+class FormulaRecognitionChain:
+    """按 priority 依次尝试可用后端；单个后端失败不影响版面分析主链路。"""
+
+    def __init__(
+        self, recognizers: Sequence[FormulaRecognizer] | None = None
+    ) -> None:
+        self._all = tuple(recognizers or (HeuristicFormulaRecognizer(),))
+
+    @property
+    def backend_names(self) -> tuple[str, ...]:
+        return tuple(
+            item.name
+            for item in sorted(
+                (candidate for candidate in self._all if candidate.available),
+                key=lambda candidate: candidate.priority,
+            )
+        )
+
+    def recognize(
+        self, text: str = "", image: bytes | None = None
+    ) -> tuple[str, str]:
+        for item in sorted(
+            (candidate for candidate in self._all if candidate.available),
+            key=lambda candidate: candidate.priority,
+        ):
+            try:
+                latex = item.recognize(text=text, image=image)
+            except Exception as error:
+                logger.info(
+                    "公式识别后端 %s 失败", item.name,
+                    extra={"error_type": type(error).__name__},
+                )
+                continue
+            if latex and latex.strip():
+                return latex.strip(), item.name
+        return (to_latex(text) if text and text.strip() else ""), "heuristic"

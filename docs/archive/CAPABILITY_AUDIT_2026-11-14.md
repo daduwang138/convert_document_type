@@ -740,4 +740,35 @@ doctor --smoke → 识别页数: 1 / 识别文本: 'OC R SMOKE 123' / 烟雾测�
 
 验证：新增 `tests/test_round6_fixes.py`（17 个用例）覆盖上述 8 条；同步 `test_http_understanding.py` 的响应替身与配置测试。全量 **416 passed**（399 → 416），`compileall` / `node --check` 通过。
 
-**仍未处理**：模型级公式识别、真实文档样本评测集；ASGI 端到端测试（环境无法运行任何事件循环）与基于真实 TCP 的端到端 HTTP 测试（回环连接被禁）。系统级 Tesseract 与 RapidOCR 仍为可选备选，不再是启用 OCR 的前提。
+**仍未处理**（当时）：模型级公式识别、真实文档样本评测集；ASGI 端到端测试与基于真实 TCP 的端到端 HTTP 测试受环境限制未启用。
+
+### 10.38 盘点复核、公式识别端口与真实样本评测集
+
+用户要求「再检查一下需要干啥，继续」。先做完整盘点：`29b0727` / 416 passed / 工作区干净 / `doctor --smoke` 通过 / 39 条能力（28 可用）/ 归档 37 个修订节 / 47 个测试文件。README 与归档一致列出 4 项剩余。
+
+**环境重新实证，两点修正**：
+
+```text
+pip: pix2tex-0.1.4-py3-none-any.whl ✓、reportlab-5.1.0-py3-none-any.whl ✓
+     pix2tex 完整依赖解析：torch-2.15.0 / transformers-5.23.0 / timm-0.5.4 /
+     opencv-python-headless-5.0.0.93 / markupsafe-cp315 … 全部有 wheel
+外网：urllib 经 http://127.0.0.1:7890 代理，huggingface / raw.githubusercontent /
+      github / pypi 全部 HTTP 200
+回环：新监听端口 7891 / 8080 / 8765 / 11434 / 随机端口 → 全部 TimeoutError
+```
+
+① 「外网不可达」不成立，模型权重与公开真实 PDF 都能取到；② 「回环一律不可连」表述过宽——环境预置的 7890 代理可达，但**新建监听端口仍不可连**，故真实 TCP HTTP 与 ASGI 端到端测试仍是硬限制。
+
+**pix2tex 尝试（失败，如实记录）**：`pip install pix2tex` 报 `Failed to build PyYAML, simsimd, stringzilla` — 三者无 cp315 wheel，源码构建需 MSVC 14+ 而本机没有。单独 `pip install PyYAML` 同样失败；`--only-binary=:all:` 解析直接报 `No matching distribution found for pyyaml>=5.1`（`transformers` 硬依赖）。**结论：pix2tex 路线在本环境不可行**，不假装接入。
+
+| 项 | 本轮处理 |
+|---|---|
+| 公式识别可插拔端口 | 领域层 `FormulaRecognizer`（`name` / `available` / `priority` / `recognize(text, image)`）。组合根按优先级装配：外部 HTTP 模型（5，可选）→ 文本层启发式（10，始终可用）→ `WindowsOcrFormulaRecognizer`（20）。`FormulaRecognitionChain` 单后端失败只记日志并继续，不影响版面分析主链路 |
+| 图片公式识别（新能力） | `WindowsMediaOcrEngine` 抽出 `_recognize_bitmap()` / `recognize_image()` 供区域级复用；版面检测对 `IMAGE` 区域裁剪渲染 PNG（单页上限 8 个）→ OCR → **结构特征判定**（等号 + ≥2 字母 + 数字 + ≥2 运算符，避开普通插图）→ 混淆归一（`mcA2` → `mc^2`）→ LaTeX 候选，区域 note 标注后端与「需人工校对」。实测 `E = mc^2 +/- 2` 被 OCR 读成 `E = mcA2 + / · 2`，最终产出 `E = mc^{2} + / · 2`。加几何前置过滤（宽高比 ≥ 1.5、宽 ≥ 40pt、高 8–200pt）后正方形插图不再送 OCR：全量测试耗时从 20.15s 回落到 7.61s，与接入前持平 |
+| 外部模型后端与防护 | `HttpFormulaRecognizer`：`POST {"text","image_base64"}` → `{"latex"}`，请求/响应有上限、失败静默回退；`CONVERT_FORMULA_ENDPOINT` 复用 `validate_external_endpoint` 的 SSRF 校验与 `CONVERT_FORMULA_ALLOW_PRIVATE` 开关。为 pix2tex / TrOCR / 自部署服务留插口 |
+| 真实样本评测集 | 下载公开测试集 py-pdf/sample-files 的 `003-pdflatex-image/pdflatex-image.pdf`（74 KB、1 页、1 图片、pdflatex 真实产物）入库；新增 `make_realistic_report_pdf()`（两页准真实报告：页眉页脚/标题章节/键值/公式/线框表/图片/跨页重复表头）。全部离线，测试运行时不联网 |
+| 边界 | 图片公式一律标注「需人工校对」，Windows OCR 会读错数学符号，**不等于公式识别模型**；模型级精度仍待外部服务 |
+
+验证：新增 `tests/test_formula_and_real_world.py`（13 个用例）——识别链契约与回退、HTTP 后端请求/畸形响应、OCR 容错判定与归一、真实 Windows OCR 产出图片公式区域、真实 pdflatex 样本可读/可分析/**图片不误报公式**、两页报告的五类区域与跨页表格矩阵、公式端点 SSRF、组合根装配。全量 **429 passed**（416 → 429），`compileall` / `node --check` 通过。
+
+**仍未处理**：精度更高的模型级公式识别（pix2tex 本环境装不上，端口已就绪，可经 `CONVERT_FORMULA_ENDPOINT` 接外部服务）；ASGI 端到端测试（环境无法运行任何事件循环）与基于真实 TCP 的端到端 HTTP 测试（新建回环监听端口被禁）。系统级 Tesseract 与 RapidOCR 仍为可选备选，不再是启用 OCR 的前提。

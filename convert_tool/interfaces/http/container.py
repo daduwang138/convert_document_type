@@ -47,6 +47,13 @@ from convert_tool.config.settings import Settings
 from convert_tool.domain.services import ConversionPolicy
 from convert_tool.domain.value_objects import BlobRef, Document, TaskStatus
 from convert_tool.infrastructure.analysis.pdf_analysis import PyMuPdfDocumentAnalyzer
+from convert_tool.infrastructure.analysis.recognizers import (
+    FormulaRecognitionChain,
+    HeuristicFormulaRecognizer,
+    HttpFormulaRecognizer,
+    WindowsOcrFormulaRecognizer,
+)
+from convert_tool.infrastructure.ocr.windows_engine import WindowsMediaOcrEngine
 from convert_tool.infrastructure.archiving import ZipArchiveWriter
 from convert_tool.infrastructure.concurrency import SemaphoreGate, SingleInstanceGuard
 from convert_tool.infrastructure.converters.engine import LocalConversionRunner
@@ -126,7 +133,23 @@ class Container:
             settings.ocr_render_zoom,
             tesseract_path=settings.tesseract_path,
         )
-        analyzer = PyMuPdfDocumentAnalyzer(storage)
+        formula_backends: list = [HeuristicFormulaRecognizer()]
+        formula_backends.append(
+            WindowsOcrFormulaRecognizer(
+                WindowsMediaOcrEngine(storage, settings.ocr_render_zoom)
+            )
+        )
+        if settings.formula_endpoint:
+            formula_backends.append(
+                HttpFormulaRecognizer(
+                    settings.formula_endpoint,
+                    settings.formula_api_key,
+                    settings.formula_timeout,
+                )
+            )
+        analyzer = PyMuPdfDocumentAnalyzer(
+            storage, FormulaRecognitionChain(formula_backends)
+        )
         understanding_providers: list = [HeuristicUnderstandingProvider(analyzer)]
         if settings.understanding_endpoint:
             understanding_providers.insert(

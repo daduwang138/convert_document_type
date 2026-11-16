@@ -11,12 +11,10 @@ from convert_tool.domain.value_objects import (
     TextBlock,
 )
 
-from .formula import to_latex
+from .formula import looks_like_formula, to_latex
+from .recognizers import FormulaRecognitionChain
 
-_MATH_SYMBOLS = frozenset(
-    "∑∫√∂∞±≤≥∈∉⊆⊇∀∃→←↔⇒⇔∇∏⊗≠≈≡∝∠⊥ΓΔΘΛΠΣΦΩαβγδεθλμπσφω"
-)
-_STRONG_STRUCTURAL = frozenset("^_")
+_MAX_IMAGE_FORMULA_REGIONS = 8
 
 
 def _pymupdf():
@@ -28,27 +26,26 @@ def _pymupdf():
         return fitz
 
 
-def looks_like_formula(text: str) -> bool:
-    """保守判定疑似公式：含数学符号 + 上下标/分式结构，且不含中文说明文字。
+def _could_be_formula_image(bbox) -> bool:
+    """公式图片通常宽而扁；正方形/竖版插图不送 OCR，省开销也降误报。"""
+    width = bbox[2] - bbox[0]
+    height = bbox[3] - bbox[1]
+    return width >= 40 and 8 <= height <= 200 and width / max(height, 1) >= 1.5
 
-    txt→docx 会把命中行转成 OMML 公式对象，因此宁可漏判也不能把普通
-    说明句、URL 或代码行误判，否则原本可编辑的文本会丢失。
-    """
-    compact = "".join(text.split())
-    if not compact or len(compact) > 200:
-        return False
-    if any("\u4e00" <= char <= "\u9fff" for char in compact):
-        return False
-    symbols = sum(1 for char in compact if char in _MATH_SYMBOLS)
-    if symbols == 0:
-        return False
-    strong = any(char in compact for char in _STRONG_STRUCTURAL) or any(
-        "\u2070" <= char <= "\u209f" for char in compact
-    )
-    if strong or "/" in compact:
-        return True
-    # 无显式上下标/分式时，要求符号密集且含等号，覆盖「∑∫ α² + β² = γ²」
-    return symbols >= 3 and "=" in compact
+
+def _region_image(page, bbox, zoom: float = 3.0) -> bytes | None:
+    """把版面区域裁剪渲染成 PNG，供图片公式等无文本层区域做 OCR。"""
+    pymupdf = _pymupdf()
+    try:
+        clip = pymupdf.Rect(*bbox)
+        if clip.is_empty or clip.width < 4 or clip.height < 4:
+            return None
+        pixmap = page.get_pixmap(
+            matrix=pymupdf.Matrix(zoom, zoom), clip=clip, alpha=False
+        )
+        return pixmap.tobytes("png")
+    except (AttributeError, RuntimeError, ValueError, TypeError):
+        return None
 
 
 def _image_bboxes(page) -> tuple[tuple[float, float, float, float], ...]:
@@ -63,7 +60,10 @@ def _image_bboxes(page) -> tuple[tuple[float, float, float, float], ...]:
         return ()
 
 
-def _detect_regions(page, page_index: int) -> list[LayoutRegion]:
+def _detect_regions(
+    page, page_index: int, formulas: FormulaRecognitionChain | None = None
+) -> list[LayoutRegion]:
+    chain = formulas or FormulaRecognitionChain()
     rect = page.rect
     regions: list[LayoutRegion] = []
     for block in page.get_text("blocks", sort=True):
@@ -82,13 +82,17 @@ def _detect_regions(page, page_index: int) -> list[LayoutRegion]:
         else:
             regions.append(LayoutRegion(RegionKind.TEXT, page_index, bbox))
         if looks_like_formula(text):
+            latex, provider = chain.recognize(text=text)
             regions.append(
                 LayoutRegion(
                     RegionKind.FORMULA,
                     page_index,
                     bbox,
                     confidence=0.6,
-                    note=f"疑似公式，需人工校对；LaTeX 候选: {to_latex(text)}",
+                    note=(
+                        f"疑似公式（{provider}），需人工校对；"
+                        f"LaTeX 候选: {latex or to_latex(text)}"
+                    ),
                 )
             )
 
@@ -107,12 +111,40 @@ def _detect_regions(page, page_index: int) -> list[LayoutRegion]:
     for bbox in _image_bboxes(page):
         if bbox not in known_images:
             regions.append(LayoutRegion(RegionKind.IMAGE, page_index, bbox))
+
+    image_regions = [
+        region
+        for region in regions
+        if region.kind is RegionKind.IMAGE
+        and _could_be_formula_image(region.bbox)
+    ][:_MAX_IMAGE_FORMULA_REGIONS]
+    for region in image_regions:
+        image = _region_image(page, region.bbox)
+        if image is None:
+            continue
+        latex, provider = chain.recognize(image=image)
+        if not latex or provider in ("heuristic", ""):
+            continue
+        regions.append(
+            LayoutRegion(
+                RegionKind.FORMULA,
+                page_index,
+                region.bbox,
+                confidence=0.5,
+                note=(
+                    f"图片公式（{provider}），需人工校对；LaTeX 候选: {latex}"
+                ),
+            )
+        )
     return regions
 
 
 class PyMuPdfDocumentAnalyzer:
-    def __init__(self, storage=None) -> None:
+    def __init__(
+        self, storage=None, formulas: FormulaRecognitionChain | None = None
+    ) -> None:
         self._storage = storage
+        self._formulas = formulas or FormulaRecognitionChain()
 
     def _resolve(self, document: Document | Path) -> Path:
         if isinstance(document, Path):
@@ -164,7 +196,7 @@ class PyMuPdfDocumentAnalyzer:
                         blocks.append(
                             TextBlock(page=index, text="", bbox=bbox, kind="image")
                         )
-                regions.extend(_detect_regions(page, index))
+                regions.extend(_detect_regions(page, index, self._formulas))
             page_count = opened.page_count
         finally:
             opened.close()

@@ -52,6 +52,10 @@ def validate_understanding_endpoint(
     return value
 
 
+# 外部端点统一校验：AI 解析与公式模型共用同一套 SSRF 规则。
+validate_external_endpoint = validate_understanding_endpoint
+
+
 @dataclass(frozen=True)
 class Settings:
     storage_dir: Path
@@ -73,6 +77,9 @@ class Settings:
     understanding_api_key: str | None = None
     understanding_timeout: float = 30.0
     understanding_allow_private: bool = False
+    formula_endpoint: str | None = None
+    formula_api_key: str | None = None
+    formula_timeout: float = 10.0
     libreoffice_path: str | None = None
     open_browser: bool = True
 
@@ -113,6 +120,12 @@ class Settings:
             understanding_allow_private=(
                 os.getenv("CONVERT_UNDERSTANDING_ALLOW_PRIVATE", "0") == "1"
             ),
+            formula_endpoint=validate_external_endpoint(
+                os.getenv("CONVERT_FORMULA_ENDPOINT"),
+                os.getenv("CONVERT_FORMULA_ALLOW_PRIVATE", "0") == "1",
+            ),
+            formula_api_key=os.getenv("CONVERT_FORMULA_API_KEY") or None,
+            formula_timeout=float(os.getenv("CONVERT_FORMULA_TIMEOUT", "10")),
             libreoffice_path=os.getenv("LIBREOFFICE_PATH") or None,
             open_browser=os.getenv("CONVERT_OPEN_BROWSER", "1") != "0",
         )
