@@ -19,9 +19,9 @@ python main.py
 |---|---|---|
 | LibreOffice | Office / 文本 → PDF | 对应能力在界面上标记「不可用」，其余转换正常 |
 | `pip install -r requirements-optional.txt` | PDF → Word | 同上 |
-| `pip install -r requirements-ocr-windows.txt` | Windows 内置 OCR（Python 3.15 原生 wheel） | OCR 能力标记「不可用」 |
+| `pip install -r requirements-ocr-windows.txt` | Windows 内置 OCR（Python 3.12 原生 wheel） | OCR 能力标记「不可用」 |
 
-未安装 LibreOffice 时可通过 `LIBREOFFICE_PATH` 指定 `soffice` 可执行文件。其他环境变量：`CONVERT_HOST`、`CONVERT_PORT`、`CONVERT_STORAGE_DIR`、`CONVERT_WEB_DIR`、`CONVERT_MAX_UPLOAD_MB`、`CONVERT_MAX_BATCH_MB`、`CONVERT_RESULT_TTL_HOURS`、`CONVERT_TASK_RETENTION_HOURS`（默认 72 小时）、`CONVERT_MAX_PDF_PAGES`（默认 200）、`CONVERT_RENDER_ZOOM`（默认 1.6）、`CONVERT_MAX_CONCURRENT_BATCHES`（默认 2）、`CONVERT_OCR_MIN_CONFIDENCE`（默认 0.6）、`CONVERT_OCR_RENDER_ZOOM`（默认 2.0）、`CONVERT_OCR_LANGUAGES`（逗号分隔，如 `chi_sim,eng`）、`CONVERT_TESSERACT_PATH`（系统级 `tesseract.exe` 完整路径，未加入 PATH 时使用）、`CONVERT_UNDERSTANDING_ENDPOINT`（外部 AI 解析服务地址）、`CONVERT_UNDERSTANDING_API_KEY`（可选 Bearer Token）、`CONVERT_UNDERSTANDING_TIMEOUT`（默认 30 秒）、`CONVERT_UNDERSTANDING_ALLOW_PRIVATE=1`（显式允许解析端点指向本机 / 内网）、`CONVERT_FORMULA_ENDPOINT`（外部公式识别模型服务）、`CONVERT_FORMULA_API_KEY` / `CONVERT_FORMULA_TIMEOUT`（默认 10 秒）/ `CONVERT_FORMULA_ALLOW_PRIVATE=1`；`CONVERT_FORMULA_PYTHON`（独立环境解释器路径）、`CONVERT_FORMULA_WORKER` / `CONVERT_FORMULA_WORKER_TIMEOUT`（默认 120 秒）、`CONVERT_OPEN_BROWSER=0`。服务启动时会清理超过 `CONVERT_RESULT_TTL_HOURS`（默认 24 小时）的上传与结果文件。上传文件会校验文件头是否与扩展名一致，文本类格式不校验；PDF 转图片受页数与渲染倍率限制；后台批次受并发上限约束。
+未安装 LibreOffice 时可通过 `LIBREOFFICE_PATH` 指定 `soffice` 可执行文件。其他环境变量：`CONVERT_HOST`、`CONVERT_PORT`、`CONVERT_STORAGE_DIR`、`CONVERT_WEB_DIR`、`CONVERT_MAX_UPLOAD_MB`、`CONVERT_MAX_BATCH_MB`、`CONVERT_RESULT_TTL_HOURS`、`CONVERT_TASK_RETENTION_HOURS`（默认 72 小时）、`CONVERT_MAX_PDF_PAGES`（默认 200）、`CONVERT_RENDER_ZOOM`（默认 1.6）、`CONVERT_MAX_CONCURRENT_BATCHES`（默认 2）、`CONVERT_OCR_MIN_CONFIDENCE`（默认 0.6）、`CONVERT_OCR_RENDER_ZOOM`（默认 2.0）、`CONVERT_OCR_LANGUAGES`（逗号分隔，如 `chi_sim,eng`）、`CONVERT_TESSERACT_PATH`（系统级 `tesseract.exe` 完整路径，未加入 PATH 时使用）、`CONVERT_UNDERSTANDING_ENDPOINT`（外部 AI 解析服务地址）、`CONVERT_UNDERSTANDING_API_KEY`（可选 Bearer Token）、`CONVERT_UNDERSTANDING_TIMEOUT`（默认 30 秒）、`CONVERT_UNDERSTANDING_ALLOW_PRIVATE=1`（显式允许解析端点指向本机 / 内网）、`CONVERT_FORMULA_ENDPOINT`（外部公式识别模型服务）、`CONVERT_FORMULA_API_KEY` / `CONVERT_FORMULA_TIMEOUT`（默认 10 秒）/ `CONVERT_FORMULA_ALLOW_PRIVATE=1`、`CONVERT_OPEN_BROWSER=0`。服务启动时会清理超过 `CONVERT_RESULT_TTL_HOURS`（默认 24 小时）的上传与结果文件。上传文件会校验文件头是否与扩展名一致，文本类格式不校验；PDF 转图片受页数与渲染倍率限制；后台批次受并发上限约束。
 
 ## 目录结构与依赖方向
 
@@ -58,7 +58,7 @@ infrastructure   →  domain（实现端口）
 
 `POST /api/ocr/analyze` 对上传的 PDF 做**零依赖**分析：逐页文本层检测、按阅读顺序排序的版面块提取，返回 `page_count`、`text_pages`、`scanned_pages`、`needs_ocr` 与文本预览。该能力基于已安装的 PyMuPDF，始终可用。
 
-`GET /api/ocr/status` 返回 OCR 引擎状态；`POST /api/ocr` 把扫描件 PDF 转为可搜索 PDF（隐藏文本层）或 TXT。`OcrEngine` 是可插拔端口：本机评估结果为 Python 3.15 下 `onnxruntime` 与 `paddlepaddle` 均无兼容 wheel、也未安装 Tesseract，因此能力矩阵中 OCR 标记为不可用，接口返回明确原因而非静默失败。启用方式：切换到 Python 3.11–3.12 后 `pip install rapidocr-onnxruntime`（`RapidOcrEngine` 已就绪，依赖可用时自动启用），或安装 Tesseract 后新增适配器。
+`GET /api/ocr/status` 返回 OCR 引擎状态；`POST /api/ocr` 把扫描件 PDF 转为可搜索 PDF（隐藏文本层）或 TXT。`OcrEngine` 是可插拔端口：项目统一 Python 3.12 后，`winrt-runtime` 与各 `winrt-Windows.*` 包可通过 `requirements-ocr-windows.txt` 一条命令安装，Windows 内置 OCR 开箱可用；Tesseract / RapidOCR 仍是可选备选。引擎按运行时探测结果选择，能力矩阵显示实际可用状态与原因，不静默失败。
 
 OCR 运行时按 `RapidOCR → Tesseract → 明确降级` 顺序探测：Tesseract 通过 PATH 自动发现并读取 `--list-langs` 选用 `chi_sim` / `eng`；任一就绪即自动启用，无需改代码。
 
@@ -81,9 +81,9 @@ OCR 运行时按 `RapidOCR → Tesseract → 明确降级` 顺序探测：Tesser
 
 这一步不依赖任何模型，目的是把「哪里是表格、哪里可能有公式、哪里是页眉页脚」显式化，供后续按区域分流处理。疑似公式区域会附带 LaTeX 候选（如 `mc^2 ± 2 / x_i` → `mc^{2} \pm 2 / x_{i}`），并在 note 中标明产出的后端，供人工校对。
 
-**公式识别可插拔链**：领域层 `FormulaRecognizer` 端口（`name` / `available` / `priority` / `recognize(text, image)`），组合根按优先级装配四个后端：独立环境 pix2tex worker（4，可选）→ 外部 HTTP 模型（5，可选）→ 文本层启发式（10，始终可用）→ `WindowsOcrFormulaRecognizer`（20，复用 Windows 内置 OCR）。后者把版面中的**图片区域**裁剪渲染成 PNG 后做 OCR，用结构特征判定（等号 + 变量 + 数字 + 运算符，避免普通插图误报）、归一常见混淆（`mcA2` → `mc^2`），再转成 LaTeX 候选——填补了「公式只存在于图片、PDF 无文本层」的空白。只对宽高比 ≥ 1.5 的宽扁图片送 OCR（正方形/竖版插图跳过）、单页最多 8 个区域，避免无谓开销与误报；单个后端失败只记日志不影响主链路。
+**公式识别可插拔链**：领域层 `FormulaRecognizer` 端口（`name` / `available` / `priority` / `recognize(text, image)`），组合根按优先级装配四个后端：外部 HTTP 模型（3，可选）→ 进程内 pix2tex（4，装了即用）→ 文本层启发式（10，始终可用）→ `WindowsOcrFormulaRecognizer`（20，复用 Windows 内置 OCR）。后者把版面中的**图片区域**裁剪渲染成 PNG 后做 OCR，用结构特征判定（等号 + 变量 + 数字 + 运算符，避免普通插图误报）、归一常见混淆（`mcA2` → `mc^2`），再转成 LaTeX 候选——填补了「公式只存在于图片、PDF 无文本层」的空白。只对宽高比 ≥ 1.5 的宽扁图片送 OCR（正方形/竖版插图跳过）、单页最多 8 个区域，避免无谓开销与误报；单个后端失败只记日志不影响主链路。
 
-**明确边界**：Windows OCR 会把 `^` / `±` 等数学符号读错（实测 `E = mc^2 +/- 2` → `E = mcA2 + / · 2`），所以图片公式结果一律标注「需人工校对」，**不等于公式识别模型**。真正的模型后端可通过 `CONVERT_FORMULA_ENDPOINT` 接入（契约 `POST {"text","image_base64"}` → `{"latex": str}`，同样走 SSRF 校验、失败静默回退）。本环境尝试安装 `pix2tex` 失败：其依赖 `PyYAML` / `simsimd` / `stringzilla` 在 Python 3.15 无 wheel 且源码构建缺 MSVC。
+**明确边界**：Windows OCR 会把 `^` / `±` 等数学符号读错（实测 `E = mc^2 +/- 2` → `E = mcA2 + / · 2`），所以图片公式结果一律标注「需人工校对」，**不等于公式识别模型**。模型级识别由进程内 `pix2tex` 承担（依赖 cp312 wheel，已可用）；也可通过 `CONVERT_FORMULA_ENDPOINT` 接外部模型服务（契约 `POST {"text","image_base64"}` → `{"latex": str}`，同样走 SSRF 校验、失败静默回退）。
 
 **Word 公式写回**：`txt / md → docx` 会用同一启发式识别疑似公式行，把 LaTeX 候选转成 Word 的 OMML 结构（`m:oMathPara` / `m:sSup` / `m:sSub` / `m:f` / `m:rad`），生成**可在 Word 中继续编辑的公式对象**而非纯文本；普通段落保持不变。这是结构化写回，不代表公式识别模型。
 
@@ -123,7 +123,7 @@ OCR 结果带**显式坐标契约**：`OcrGeometry(render_zoom, space)` 声明 b
 
 每次请求生成或透传 `X-Request-ID`（请求头传入时复用），写入 contextvars 并出现在响应头与结构化日志中。`create_app()` 即启用 JSON 日志（所有入口一致，handler 动态绑定当前 stderr），日志字段走 `extra` 而非拼接进 message。未捕获异常由请求中间件直接生成统一 500 envelope 并记录 `request_completed`（方法 / 路径 / 状态 / 耗时）与异常堆栈，不再向上抛出导致完成日志缺失；`add_exception_handler(Exception, ...)` 保留为中间件自身崩溃时的最后防线，两者共用 `unexpected_error_response()` 生成同一 envelope。打包下载在端点内生成完整响应，异常可在推流前被 envelope 化，同时单次限制 50 个结果 / 总计 200 MB。`GET /api/health` 返回任务总数与 `pending` / `running` 计数，可用于存活探测。
 
-测试侧覆盖多线程并发写仓储、跨进程单实例锁与重启阶段收敛。事件循环限制已定位为**进程层级**：由执行工具直接启动的进程无法运行任何 asyncio 事件循环（实证 `asyncio.run`、`TestClient`、乃至最小的 `asyncio.SelectorEventLoop().run_until_complete(asyncio.sleep(0))` 均挂起），但同一解释器 spawn 的**孙进程完全正常**（`asyncio.run(asyncio.sleep(0, result=42))` 返回 42）。因此 `tests/test_asgi_e2e.py` 由测试进程启动 `tests/fixtures/asgi_e2e_child.py` 孙进程，在其中用真实 `TestClient` 驱动完整 ASGI 栈，覆盖健康检查、能力表、版面分析、文档解析、转换任务、结果下载与错误 envelope；测试进程本身不接触事件循环。请求中间件仍保留同步的 `begin_request` / `finish_request` / `unexpected_error_response` 契约测试。
+测试侧覆盖多线程并发写仓储、跨进程单实例锁与重启阶段收敛。`tests/test_asgi_e2e.py` 由测试进程启动 `tests/fixtures/asgi_e2e_child.py` 孙进程，在其中用真实 `TestClient` 驱动完整 ASGI 栈，覆盖健康检查、能力表、版面分析、文档解析、转换任务、结果下载与错误 envelope；请求中间件另保留同步的 `begin_request` / `finish_request` / `unexpected_error_response` 契约测试。本机沙箱对 Python 3.12 孙进程禁用事件循环（`uvicorn` 无法启动、孙进程超时），该端到端用例在此环境自动 `skip`，常规机器正常执行。
 
 ## 文档结构化解析（P3 可插拔端口）
 
@@ -159,62 +159,37 @@ HTTP 后端契约：`POST {"filename": str, "content_base64": str}`（可选 `Au
 
 样本以 `tests.fixtures.eval_samples` 包内相对导入，不使用 `sys.path` hack。样本只覆盖合成表格与基础字体可编码的公式样式文本，不代表真实扫描件的识别率；接入版面/公式模型后应在此基线上扩充真实样本集并做量化验收。
 
-## 模型级公式识别（可选，独立环境）
+## 模型级公式识别
 
-`pix2tex` 是 **pip 安装的 Python 库**（`pix2tex 0.1.4`，纯 Python wheel），不是浏览器/IDE 插件，也不是系统服务。它拖着 `torch` / `transformers` / `tokenizers` / `timm` / `opencv` / `PyYAML` 等重依赖，首次运行还会自动从 HuggingFace 下载模型权重（约 100 MB）。
-
-**不建议装进项目的 Python 3.15 环境**：3.15 太新，`PyYAML` / `tokenizers` / `simsimd` / `stringzilla` 都没有预编译 wheel，需要 MSVC C++ 生成工具与 Rust 工具链现场编译，实测 `pip install pix2tex` 失败。项目本体保持 3.15 不动，改用**独立虚拟环境 + 子进程**：
+项目统一 **Python 3.12**，`pix2tex 0.1.4` 及其依赖（`torch 2.15.0+cpu` / `transformers 5.23.0` / `tokenizers 0.23.3` 等）全部命中 cp312 预编译 wheel，**无需 MSVC、Rust 或独立虚拟环境**。在常规依赖之外再装：
 
 ```powershell
-# 1. 单独建一个 3.11 / 3.12 环境（只给模型用，项目仍是 Python 3.15）
-py -3.12 -m venv .venv-pix2tex
-.\.venv-pix2tex\Scripts\python.exe -m pip install --upgrade pip
-.\.venv-pix2tex\Scripts\python.exe -m pip install pix2tex Pillow
-
-# 2. 预热：首次运行会下载模型权重，之后走本地缓存
-.\.venv-pix2tex\Scripts\python.exe tools\pix2tex_worker.py < some_formula.png
-
-# 3. 告诉项目用哪个解释器
-setx CONVERT_FORMULA_PYTHON "E:\zwl\convert\.venv-pix2tex\Scripts\python.exe"
+pip install pix2tex matplotlib
 ```
 
-`SubprocessFormulaRecognizer` 会把公式图片以 PNG 字节写入 worker 的 stdin，worker 用 `LatexOCR` 识别并以 `{"latex": "..."}` 返回；**不监听端口、不装依赖到项目环境、不需要 MSVC/Rust**。装好后组合根自动把它加入公式识别链（priority 4，优先于启发式 10 与 Windows OCR 20；若同时配置 HTTP 模型服务，后者以 priority 3 优先），能力视图里的后端名会显示 `pix2tex-worker`。相关配置：`CONVERT_FORMULA_WORKER`（worker 路径，默认 `tools/pix2tex_worker.py`）、`CONVERT_FORMULA_WORKER_TIMEOUT`（默认 120 秒，覆盖首次权重下载）。未配置时该后端 `available=False`，其余能力不受影响。
+首次运行会从 HuggingFace 下载 `weights.pth`（97.4 MB）与 `image_resizer.pth`（18.5 MB）到 `%APPDATA%\Python\Python312\site-packages\pix2tex\model\checkpoints`，之后走本地缓存。
 
-**本机实测配置**：`C:\Program Files\Python312\python.exe`（3.12.10）以 `--user` 方式安装 `pix2tex 0.1.4` + `Pillow 13.0.0`，连同 `torch 2.15.0+cpu` / `transformers 5.23.0` / `tokenizers 0.23.3` 等依赖全部命中预编译 wheel，**无需 MSVC 或 Rust**。因 `Program Files` 不可写，包落在 `%APPDATA%\Python\Python312\site-packages`，该解释器可直接 import。首次运行已下载并缓存 `weights.pth`（97.4 MB）与 `image_resizer.pth`（18.5 MB），后续调用不再联网。`CONVERT_FORMULA_PYTHON` 已持久设置为该解释器，实测公式识别链为 `('pix2tex-worker', 'heuristic', 'windows-ocr')`，图片公式区域 note 标注 `pix2tex-worker`。子进程每次调用都要重新加载模型，单次约数秒，批量场景需权衡。
+**进程内识别链**：`InProcessPix2TexRecognizer` 延迟加载并复用一个 `LatexOCR` 实例（类级缓存 + 可重入锁），直接在本进程完成 PNG → LaTeX，不再需要子进程、跨版本解释器或固定前缀协议。组合根按优先级装配：外部 HTTP 模型（3，可选）→ 进程内 pix2tex（4，装了即用）→ 文本层启发式（10）→ Windows OCR（20）。`pix2tex` 未安装时该后端 `available=False`，链自动回退，其余能力不受影响。
 
-**识别质量评测**：`tools/eval_pix2tex.py` 用 `matplotlib` mathtext 把 8 条公式按 LaTeX 语义真正排版（上标 / 分式 / 根号 / 求和 / 积分是结构化排版，不是纯文本 `^`），再走同一 worker 识别。本机基线（严格归一后重测）：直连平均归一化相似度 **0.765**、worker 子进程 **0.724**，归一化后精确匹配 1/8、≥0.8 共 4/8；`a^2+b^2=c^2` 完全命中，`\sum_{i=1}^n i=\frac{n(n+1)}{2}` 仅把 `i` 读成 `j`，而 `E=mc^2\pm2` 与含 `\frac+\sqrt` 的复合式误差较大。旧基线（0.792 / 0.799、精确 2/8）因归一时整体删除花括号、把 `\equiv` 当 `=` 而偏高——`\frac{a}{b}` 与 `\frac{ab}` 曾被算成同一个式子，现已修正为只归一排版差异。此前用 PyMuPDF 默认字体画的伪上标图（`mc^2` 中的 `^` 是普通字符）得出「结果不理想」的结论**不成立**——那是测试图问题，不是模型问题。
+**识别质量评测**：`tools/eval_pix2tex.py` 用 `matplotlib` mathtext 把 8 条公式按 LaTeX 语义真正排版（上标 / 分式 / 根号 / 求和 / 积分是结构化排版，不是纯文本 `^`），再送进进程内模型。本机基线（严格归一）：平均归一化相似度 **0.765**、精确匹配 1/8、≥0.8 共 4/8；`a^2+b^2=c^2` 完全命中，`\sum_{i=1}^n i=\frac{n(n+1)}{2}` 仅把 `i` 读成 `j`，而 `E=mc^2\pm2` 与含 `\frac+\sqrt` 的复合式误差较大。此前用 PyMuPDF 默认字体画的伪上标图（`mc^2` 中的 `^` 是普通字符）得出「结果不理想」的结论**不成立**——那是测试图问题，不是模型问题。
 
 ```powershell
-# 在装了 pix2tex 的 Python 3.12 上运行；--worker 走完整子进程契约
-"C:\Program Files\Python312\python.exe" tools\eval_pix2tex.py --worker --output eval.json
+python tools\eval_pix2tex.py --output eval.json
 ```
 
-评测依赖另装 `matplotlib 3.11.2`（`--user`），只用于生成图片，不进入项目运行时。worker 会把 pix2tex 首次下载权重的 stdout 提示重定向到 stderr，适配器也会从多行输出中提取契约 JSON，避免日志污染。
+`matplotlib` 只用于生成评测图片，不进入项目运行时。
 
-**批量场景：常驻服务**。子进程 worker 每次识别都要加载模型，批量转换时代价过高。`tools/formula_service.py` 是配套的常驻服务：启动时加载一次模型，后续请求常驻内存推理，并用锁串行化避免并发竞态；用标准库 `ThreadingHTTPServer` 实现，3.12 端无需额外 Web 依赖。
-
-```powershell
-# 在 3.12 上启动（默认监听 127.0.0.1:8766）
-"C:\Program Files\Python312\python.exe" tools\formula_service.py --port 8766 --api-key 可选密钥
-# 项目侧（回环端点需显式放行）
-setx CONVERT_FORMULA_ENDPOINT http://127.0.0.1:8766/parse
-setx CONVERT_FORMULA_ALLOW_PRIVATE 1
-setx CONVERT_FORMULA_API_KEY "可选密钥"
-```
-
-契约与 `HttpFormulaRecognizer` 严格对齐：`POST /parse` 收 `{"text","image_base64"}`、可选 `Authorization: Bearer`，回 `{"latex"}`；`GET /health` 可探活。请求体与图片各 8 MB 上限，非法 base64 / JSON 返回 4xx，诊断走 stderr。配置了端点后它进入识别链首位（priority 3），优先于子进程 worker（4）。**注意**：当前工具沙箱按解释器限制回环 TCP——3.15 孙进程可连、3.12 孙进程（服务所在解释器）连自己端口也超时，因此本机的服务验证覆盖「模型加载一次 + 连续推理出 LaTeX」的处理链路（`tests/test_formula_service.py`），真实 TCP 接入需在允许 3.12 建连的正常环境验证；这不影响服务在常规机器上运行。
-
-**另外两条路**（按需）：① 坚持全用 3.15，则需装 [VS C++ 生成工具](https://visualstudio.microsoft.com/visual-cpp-build-tools/) 与 Rust，并设 `PYYAML_FORCE_LIBYAML=0` 让 PyYAML 走纯 Python 安装（已实测可行），但 `tokenizers` 等仍可能编译失败，不保证成功；② 已有其他公式识别服务（TrOCR / 自部署模型）时直接设置 `CONVERT_FORMULA_ENDPOINT`，契约同上，共用 SSRF 校验。
+**常驻服务（可选）**：进程内模型已复用实例，单进程批量转换无需额外服务。若要让多个进程或机器共享同一份模型，可用 `tools/formula_service.py`：标准库 `ThreadingHTTPServer` 实现，`POST /parse` 收 `{"text","image_base64"}` + 可选 `Authorization: Bearer`，回 `{"latex"}`；`GET /health` 可探活；请求体与图片各 8 MB 上限。配置 `CONVERT_FORMULA_ENDPOINT` / `CONVERT_FORMULA_ALLOW_PRIVATE=1` 后它进入识别链首位（priority 3），共用 SSRF 校验。本沙箱 3.12 孙进程无法建立回环 TCP，该服务的 HTTP 层未做本机端到端验证，处理链路由 `tests/test_formula_service.py` 覆盖；常规机器无此限制。
 
 ## OCR 运行时安装与自检
 
-**Windows 10/11 推荐方案（Python 3.15 原生，无需切换版本）**：用系统内置的 `Windows.Media.Ocr`，一条 pip 命令即可，不需要下载模型、不需要管理员权限、不需要系统级安装：
+**Windows 10/11 推荐方案（Python 3.12 原生，无需系统级安装）**：用系统内置的 `Windows.Media.Ocr`，一条 pip 命令即可，不需要下载模型、不需要管理员权限、不需要系统级安装：
 
 ```powershell
 pip install -r requirements-ocr-windows.txt
 ```
 
-`winrt-runtime` 提供 `cp315-cp315-win_amd64` 原生 wheel，识别语言由系统用户语言配置决定（中文需安装简体中文语言包）。`WindowsMediaOcrEngine` 通过 `IAsyncOperation.get()` 同步等待，不依赖 asyncio 事件循环；输出词级 bbox 并按行聚合，走与 Tesseract 相同的 `OcrPage` / `OcrGeometry` 契约。引擎优先级为 `RapidOCR → Tesseract → Windows.Media.Ocr → 不可用`，能力为运行时探测，装好后**无需重启服务**。
+`winrt-runtime` 提供 `cp312-cp312-win_amd64` 原生 wheel，识别语言由系统用户语言配置决定（中文需安装简体中文语言包）。`WindowsMediaOcrEngine` 通过 `IAsyncOperation.get()` 同步等待，不依赖 asyncio 事件循环；输出词级 bbox 并按行聚合，走与 Tesseract 相同的 `OcrPage` / `OcrGeometry` 契约。引擎优先级为 `RapidOCR → Tesseract → Windows.Media.Ocr → 不可用`，能力为运行时探测，装好后**无需重启服务**。
 
 自检与真实识别验收：
 
@@ -265,13 +240,13 @@ pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-测试覆盖领域状态机、用例编排、接口层契约、转换适配器与文档操作的真实冒烟测试，以及前三批缺陷修复、统一执行模型与资源生命周期的回归测试。接口层有三层验证：① 同步直调路由函数 + 异常处理器直测（状态码、413 限制、下载头与错误响应）；② 孙进程驱动的**真实 ASGI 端到端测试**（`TestClient` 全栈）；③ 孙进程驱动的**真实 TCP HTTP 端到端测试**（`tests/test_tcp_e2e.py`）：孙进程内用 `uvicorn` 监听回环随机端口、`httpx` 走真实 TCP socket，覆盖健康检查、能力表、版面分析、转换任务与后台执行、结果下载、zip 归档与错误 envelope。
+测试覆盖领域状态机、用例编排、接口层契约、转换适配器与文档操作的真实冒烟测试，以及前三批缺陷修复、统一执行模型与资源生命周期的回归测试。接口层有三层验证：① 同步直调路由函数 + 异常处理器直测（状态码、413 限制、下载头与错误响应）；② 孙进程驱动的**真实 ASGI 端到端测试**（`TestClient` 全栈）；③ 孙进程驱动的**真实 TCP HTTP 端到端测试**（`tests/test_tcp_e2e.py`）：孙进程内用 `uvicorn` 监听回环随机端口、`httpx` 走真实 TCP socket，覆盖健康检查、能力表、版面分析、转换任务与后台执行、结果下载、zip 归档与错误 envelope。本机 3.12 沙箱下 ②③ 自动跳过（见下）。
 
-TCP 限制同样是**进程层级**的：由工具直接启动的进程新建回环连接全部 `TimeoutError`（复测 IPv4 / IPv6 `::1` / 两个局域网地址 / 多个新端口），但孙进程内 `uvicorn` + `httpx` 完全正常。外部 AI 解析后端另用**内存 socket** 替换最底层 `http.client.HTTPConnection`，让 `urllib.request` / `HTTPHandler` / `HTTPResponse` 完整协议栈真实运行，验证 POST 方法、URL、Host / Content-Type / Authorization / Content-Length 头、base64 请求体、200 / 503 状态行解析与非法 JSON 处理。所有文件写入 pytest 临时目录，不启动 LibreOffice、不联网。
+本机工具环境按解释器限制网络与事件循环：由工具直接启动的进程无法运行 asyncio；3.15 孙进程可建回环 TCP 并运行 `uvicorn`，但项目统一 3.12 后，3.12 孙进程连自己的端口也 `TimeoutError`、事件循环同样不可用。因此 ASGI / 真实 TCP 端到端用例在 3.12 上自动跳过，不在本环境假装通过。外部 AI 解析后端另用**内存 socket** 替换最底层 `http.client.HTTPConnection`，让 `urllib.request` / `HTTPHandler` / `HTTPResponse` 完整协议栈真实运行，验证 POST 方法、URL、Host / Content-Type / Authorization / Content-Length 头、base64 请求体、200 / 503 状态行解析与非法 JSON 处理。所有文件写入 pytest 临时目录，不启动 LibreOffice、不联网。
 
 ## 已知边界
 
-PDF → Word 属于「尽力还原」，扫描件与复杂表格公式无法保证排版一致；扫描件转纯文本会明确提示缺少文本层并建议 OCR 或图片导出。真实 OCR 已可通过 Windows 内置引擎（`requirements-ocr-windows.txt`）在 Python 3.15 上开箱使用；结构化解析已提供可插拔端口、本地启发式实现与外部 AI 的 HTTP 后端，前端支持校对备注导出。疑似公式行可写成 Word 可编辑的 OMML 公式对象，图片公式可经 Windows OCR 产出带校对标记的 LaTeX 候选。任务取消、逐页阶段进度、断点续传、合并单元格与嵌套表还原、真实 PDF 样本评测均已提供。模型级公式识别已通过**独立 Python 3.12 环境的 pix2tex worker**落地（项目本体仍为 3.15），并进入公式识别链首位；真实排版公式评测基线见上文。剩余限制：pix2tex 在 Python 3.15 因 `PyYAML` 等依赖缺 wheel 不能直接装进项目环境，且每次识别都要加载模型（约数秒），批量场景需权衡；需要更高精度或更低延迟时可通过 `CONVERT_FORMULA_ENDPOINT` 接入常驻外部模型服务。
+PDF → Word 属于「尽力还原」，扫描件与复杂表格公式无法保证排版一致；扫描件转纯文本会明确提示缺少文本层并建议 OCR 或图片导出。真实 OCR 已可通过 Windows 内置引擎（`requirements-ocr-windows.txt`）在 Python 3.12 上开箱使用；结构化解析已提供可插拔端口、本地启发式实现与外部 AI 的 HTTP 后端，前端支持校对备注导出。疑似公式行可写成 Word 可编辑的 OMML 公式对象，图片公式可经 Windows OCR 产出带校对标记的 LaTeX 候选。任务取消、逐页阶段进度、断点续传、合并单元格与嵌套表还原、真实 PDF 样本评测均已提供。模型级公式识别由**进程内 pix2tex**承担（项目统一 Python 3.12，模型实例常驻复用），真实排版公式评测基线见上文。剩余限制：当前工具沙箱对 3.12 孙进程禁用事件循环与回环 TCP，ASGI / 真实 TCP 端到端测试在此环境自动跳过；常规机器不受此限制。
 
 ## 归档文档
 

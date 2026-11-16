@@ -115,11 +115,17 @@ def test_smoke_test_passes_with_available_engine(monkeypatch):
 
 
 def test_doctor_smoke_reports_explicit_outcome():
-    environment = {**os.environ, "CONVERT_TESSERACT_PATH": ""}
+    environment = {
+        **os.environ,
+        "CONVERT_TESSERACT_PATH": "",
+        "PYTHONIOENCODING": "utf-8",
+    }
     result = subprocess.run(
         [sys.executable, "-m", "convert_tool.doctor", "--smoke"],
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         timeout=60,
         cwd=ROOT,
         env=environment,
@@ -134,11 +140,17 @@ def test_doctor_smoke_reports_explicit_outcome():
 
 
 def test_doctor_diagnoses_current_environment():
-    environment = {**os.environ, "CONVERT_TESSERACT_PATH": ""}
+    environment = {
+        **os.environ,
+        "CONVERT_TESSERACT_PATH": "",
+        "PYTHONIOENCODING": "utf-8",
+    }
     result = subprocess.run(
         [sys.executable, "-m", "convert_tool.doctor"],
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         timeout=30,
         cwd=ROOT,
         env=environment,

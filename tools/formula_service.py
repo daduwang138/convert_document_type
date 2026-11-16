@@ -1,10 +1,10 @@
-"""常驻 pix2tex 公式识别服务，供批量场景通过 CONVERT_FORMULA_ENDPOINT 调用。
+"""常驻 pix2tex 公式识别服务，供多进程/多机共享模型时通过 CONVERT_FORMULA_ENDPOINT 调用。
 
-与 `tools/pix2tex_worker.py`（每次识别都启动进程并加载模型）不同，本服务在
-启动时只加载一次模型，后续请求常驻内存推理；批量转换时延迟从「每次数秒」
-降为「每次一次推理」，避免子进程反复加载的开销。
+项目已统一 Python 3.12，`InProcessPix2TexRecognizer` 在单进程内已复用模型实例；
+本服务用于让多个进程或机器共享同一份权重，启动时加载一次模型，后续请求常驻
+推理。标准库实现，无需额外 Web 依赖。
 
-在装了 pix2tex 的 Python 3.12 上运行（无需额外 Web 依赖）：
+在项目环境（已装 pix2tex）运行：
 
     "C:\\Program Files\\Python312\\python.exe" tools\\formula_service.py --port 8766
 

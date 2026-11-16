@@ -84,9 +84,6 @@ class Settings:
     formula_endpoint: str | None = None
     formula_api_key: str | None = None
     formula_timeout: float = 10.0
-    formula_python: str | None = None
-    formula_worker: Path = _PROJECT_ROOT / "tools" / "pix2tex_worker.py"
-    formula_worker_timeout: float = 120.0
     libreoffice_path: str | None = None
     open_browser: bool = True
 
@@ -135,16 +132,6 @@ class Settings:
             ),
             formula_api_key=os.getenv("CONVERT_FORMULA_API_KEY") or None,
             formula_timeout=float(os.getenv("CONVERT_FORMULA_TIMEOUT", "10")),
-            formula_python=os.getenv("CONVERT_FORMULA_PYTHON") or None,
-            formula_worker=Path(
-                os.getenv(
-                    "CONVERT_FORMULA_WORKER",
-                    str(_PROJECT_ROOT / "tools" / "pix2tex_worker.py"),
-                )
-            ),
-            formula_worker_timeout=float(
-                os.getenv("CONVERT_FORMULA_WORKER_TIMEOUT", "120")
-            ),
             libreoffice_path=os.getenv("LIBREOFFICE_PATH") or None,
             open_browser=os.getenv("CONVERT_OPEN_BROWSER", "1") != "0",
         )

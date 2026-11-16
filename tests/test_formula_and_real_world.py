@@ -15,12 +15,8 @@ from convert_tool.infrastructure.analysis.recognizers import (
     FormulaRecognitionChain,
     HeuristicFormulaRecognizer,
     HttpFormulaRecognizer,
-    SubprocessFormulaRecognizer,
-    WORKER_CONTRACT_PREFIX,
+    InProcessPix2TexRecognizer,
     WindowsOcrFormulaRecognizer,
-    _looks_like_image_formula,
-    _normalise_ocr_formula,
-    _parse_worker_output,
     _looks_like_image_formula,
     _normalise_ocr_formula,
 )
@@ -307,145 +303,76 @@ def test_formula_heuristic_still_importable_from_original_module():
     assert looks_like_formula("E = mc^2 ± 2 / x_i") is True
 
 
-def _write_worker(path: Path, body: str) -> None:
-    path.write_text(body, encoding="utf-8")
+def _formula_png() -> bytes:
+    import pymupdf
+
+    document = pymupdf.open()
+    page = document.new_page(width=460, height=110)
+    page.insert_text((18, 72), "E = mc^2", fontsize=30)
+    payload = page.get_pixmap(
+        matrix=pymupdf.Matrix(2.5, 2.5), alpha=False
+    ).tobytes("png")
+    document.close()
+    return payload
 
 
-def test_subprocess_recognizer_contract(tmp_path):
-    worker = tmp_path / "worker.py"
-    _write_worker(
-        worker,
-        "import sys, json\n"
-        "data = sys.stdin.buffer.read()\n"
-        "assert data == b'PNG'\n"
-        "print(json.dumps({'latex': r'\\alpha^{2}'}))\n",
-    )
-    backend = SubprocessFormulaRecognizer(sys.executable, worker, timeout=20)
+def test_in_process_backend_available_with_pix2tex():
+    backend = InProcessPix2TexRecognizer()
 
+    assert backend.name == "pix2tex"
     assert backend.available is True
-    assert backend.recognize(image=b"PNG") == r"\alpha^{2}"
     assert backend.recognize(text="x") == ""
 
 
-def test_subprocess_recognizer_unavailable_paths(tmp_path):
-    backend = SubprocessFormulaRecognizer(
-        r"C:\definitely\missing\python.exe", tmp_path / "missing.py"
-    )
+def test_in_process_backend_recognises_formula():
+    backend = InProcessPix2TexRecognizer()
 
-    assert backend.available is False
-    assert backend.recognize(image=b"PNG") == ""
+    latex = backend.recognize(image=_formula_png())
 
-
-def test_subprocess_recognizer_degrades_on_bad_output(tmp_path):
-    worker = tmp_path / "worker.py"
-    cases = (
-        "print('not json')\n",
-        "import sys; sys.exit(1)\n",
-        "import json; print(json.dumps({'latex': 42}))\n",
-    )
-    for body in cases:
-        _write_worker(worker, body)
-        backend = SubprocessFormulaRecognizer(sys.executable, worker, timeout=20)
-        assert backend.recognize(image=b"PNG") == ""
+    assert "E" in latex
 
 
-def test_settings_formula_worker_default(monkeypatch):
-    monkeypatch.delenv("CONVERT_FORMULA_PYTHON", raising=False)
-    monkeypatch.delenv("CONVERT_FORMULA_WORKER", raising=False)
-    settings = Settings.from_env()
+def test_in_process_backend_loads_model_once(monkeypatch):
+    import sys
+    import types
 
-    assert settings.formula_python is None
-    assert settings.formula_worker.name == "pix2tex_worker.py"
-    assert settings.formula_worker.is_file()
-    assert settings.formula_worker_timeout == 120.0
+    calls: list[object] = []
+
+    class Stub:
+        def __call__(self, image):
+            calls.append(image)
+            return r"\alpha^2"
+
+    fake = types.ModuleType("pix2tex.cli")
+    fake.LatexOCR = Stub
+    monkeypatch.setitem(sys.modules, "pix2tex.cli", fake)
+    InProcessPix2TexRecognizer._model = None
+    backend = InProcessPix2TexRecognizer()
+    image = _formula_png()
+
+    assert backend.recognize(image=image) == r"\alpha^2"
+    first = type(backend)._model
+    assert backend.recognize(image=image) == r"\alpha^2"
+    assert type(backend)._model is first
+    assert len(calls) == 2
 
 
-def test_container_wires_worker_backend():
+def test_container_wires_in_process_backend():
     import tempfile
 
     root = Path(tempfile.mkdtemp())
     container = Container(
-        Settings(
-            root / "s", root / "w",
-            open_browser=False, formula_python=sys.executable,
-        )
+        Settings(root / "s", root / "w", open_browser=False)
     )
     try:
         names = container.analyze_document._analyzer._formulas.backend_names
-        assert "pix2tex-worker" in names
+        assert "pix2tex" in names
     finally:
         container.close()
 
 
-def test_subprocess_recognizer_ignores_model_stdout_noise(tmp_path):
-    """pix2tex 首次下载权重会往 stdout 打印提示，不能污染契约 JSON。"""
-    worker = tmp_path / "worker.py"
-    _write_worker(
-        worker,
-        "import sys, json\n"
-        "sys.stdin.buffer.read()\n"
-        "print('download weights v0.0.1 to path ...')\n"
-        "print(json.dumps({'latex': r'\\beta^{2}'}))\n",
-    )
-    backend = SubprocessFormulaRecognizer(sys.executable, worker, timeout=20)
-
-    assert backend.recognize(image=b"PNG") == r"\beta^{2}"
-
-
-def test_worker_output_parsing_ignores_trailing_json():
-    stdout = (
-        f'{WORKER_CONTRACT_PREFIX}{{"latex": "good"}}\n'
-        '{"latex": "BAD_AFTER_CONTRACT"}\n'
-    ).encode()
-
-    assert _parse_worker_output(stdout) == ("good", True)
-
-
-def test_worker_output_parsing_prefers_prefixed_line():
-    stdout = (
-        '{"latex": "OLD"}\n'
-        f'{WORKER_CONTRACT_PREFIX}{{"latex": "NEW"}}\n'
-    ).encode()
-
-    assert _parse_worker_output(stdout) == ("NEW", True)
-    assert _parse_worker_output(b"not json at all") == ("", False)
-
-
-def test_subprocess_backend_circuits_after_repeated_failures(tmp_path):
-    worker = tmp_path / "bad.py"
-    _write_worker(worker, "import sys; sys.exit(1)\n")
-    backend = SubprocessFormulaRecognizer(
-        sys.executable, worker, timeout=10, max_failures=2
-    )
-
-    assert backend.available is True
-    assert backend.recognize(image=b"PNG") == ""
-    assert backend.recognize(image=b"PNG") == ""
-    assert backend.available is False
-    assert backend.recognize(image=b"PNG") == ""
-
-
-def test_subprocess_backend_empty_latex_is_not_a_failure(tmp_path):
-    worker = tmp_path / "empty.py"
-    _write_worker(
-        worker,
-        "import json\n"
-        f"print({WORKER_CONTRACT_PREFIX!r} + json.dumps({{'latex': ''}}))\n",
-    )
-    backend = SubprocessFormulaRecognizer(
-        sys.executable, worker, timeout=10, max_failures=2
-    )
-
-    assert backend.recognize(image=b"PNG") == ""
-    assert backend.available is True
-
-
-def test_http_model_precedes_subprocess_worker():
-    from convert_tool.infrastructure.analysis.recognizers import (
-        HttpFormulaRecognizer,
-    )
-
-    assert HttpFormulaRecognizer.priority < SubprocessFormulaRecognizer.priority
+def test_http_model_precedes_in_process_backend():
+    assert HttpFormulaRecognizer.priority < InProcessPix2TexRecognizer.priority
 
 
 def test_formula_endpoint_error_names_its_own_variable(monkeypatch):

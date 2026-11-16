@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -327,8 +328,11 @@ def test_instance_lock_is_enforced_across_processes(tmp_path):
         completed = subprocess.run(
             [sys.executable, "-c", script],
             cwd=ROOT,
+            env={**os.environ, "PYTHONIOENCODING": "utf-8"},
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=30,
         )
     finally:

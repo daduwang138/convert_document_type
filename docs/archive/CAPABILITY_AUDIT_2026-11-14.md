@@ -922,4 +922,20 @@ NORMALISE              \frac{a}{b} 与 \frac{ab} 相似度 1.0（花括号被整
 
 验证：全量 **453 passed**（451 → 453），`compileall` / lint 0 问题。README 新增常驻服务的启动命令、项目侧配置、契约、优先级与本机限制说明。
 
-**产品边界**：常驻服务需在允许 3.12 建立回环连接的常规机器上运行；本沙箱只验证了服务处理链路。系统级 Tesseract 与 RapidOCR 仍为可选备选，不再是启用 OCR 的前提。
+**产品边界**（当时）：常驻服务需在允许 3.12 建立回环连接的常规机器上运行；本沙箱只验证了服务处理链路。系统级 Tesseract 与 RapidOCR 仍为可选备选，不再是启用 OCR 的前提。
+
+### 10.46 统一 Python 3.12：移除跨版本设计
+
+用户明确要求「全部切到 3.12，不要设计多版本」。此前项目本体跑 3.15、模型通过子进程/HTTP 跨版本调用；本轮把唯一运行时统一为 **Python 3.12.10**，并删掉整套跨版本桥接。
+
+| 项 | 本轮处理 |
+|---|---|
+| 依赖统一 | 3.12 用户级安装 `requirements-dev.txt` + `requirements-ocr-windows.txt`：fastapi / uvicorn / PyMuPDF / python-docx / openpyxl / pytest / winrt-* 全部就位；`Pillow 13.0.0` 降级为 `12.3.0` 满足项目 `<13`（pix2tex 要求 ≥9.1，兼容）。3.12 上 `httpx` 也补齐，供 TCP 端到端测试使用 |
+| 公式识别进程内化 | 新增 `InProcessPix2TexRecognizer`：延迟加载并复用一个 `LatexOCR` 实例（类级缓存 + `RLock`），直接在本进程完成 PNG → LaTeX；`importlib.util.find_spec("pix2tex")` 决定 `available`，未安装时链自动回退。priority 4，外部 HTTP 模型仍为 3 并优先。删除 `SubprocessFormulaRecognizer`、`_parse_worker_output` / `WORKER_CONTRACT_PREFIX`、`tools/pix2tex_worker.py`，以及 `CONVERT_FORMULA_PYTHON` / `CONVERT_FORMULA_WORKER` / `CONVERT_FORMULA_WORKER_TIMEOUT` 三个配置字段与环境变量 |
+| 测试改造 | `tests/test_formula_and_real_world.py` 用进程内后端测试替换 12 个子进程契约用例：真实图片识别、`available`、模型只加载一次（stub 计数）、组合根装配、HTTP 优先顺序；`tests/test_formula_service.py` 不再 spawn 孙进程，直接测 `parse_image()`；删除 `tests/fixtures/formula_service_child.py`；`tools/eval_pix2tex.py` 移除已失效的 `--worker` 模式，只保留进程内评测 |
+| Windows 编码兼容 | 3.12 在 Windows 下子进程 stdout 默认 GBK，按 UTF-8 解码报 `UnicodeDecodeError`。所有孙进程测试统一设 `PYTHONIOENCODING=utf-8` 并显式 `encoding/errors`，6 处 `subprocess.run` 修正；前端 node 沙箱同样按 UTF-8 解码 |
+| 端到端边界 | 本机沙箱对 3.12 孙进程禁用事件循环与回环 TCP：ASGI 孙进程 45s 超时、TCP 孙进程返回 `server_not_started`。两个 fixture 改为优雅 `pytest.skip` 而非 error，常规机器仍执行。README 明确写出此边界，不假装通过 |
+
+验证：3.12 全量 **438 passed / 9 skipped**（36 个用例因沙箱网络限制跳过），`compileall` / `node --check` / `doctor --smoke` 通过。README 与 `requirements-ocr-windows.txt` 中所有 3.15 / cp315 / 跨版本 worker 描述已清除；归档 10.38–10.45 作为历史保留，本轮结论以其为准。
+
+**剩余边界**：本沙箱 3.12 孙进程无法运行事件循环/回环 TCP，ASGI 与真实 TCP 端到端测试自动跳过；常规机器不受影响。pix2tex 模型权重已缓存，进程内复用实例无需每次加载。

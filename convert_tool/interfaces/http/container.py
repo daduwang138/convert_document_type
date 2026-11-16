@@ -51,7 +51,7 @@ from convert_tool.infrastructure.analysis.recognizers import (
     FormulaRecognitionChain,
     HeuristicFormulaRecognizer,
     HttpFormulaRecognizer,
-    SubprocessFormulaRecognizer,
+    InProcessPix2TexRecognizer,
     WindowsOcrFormulaRecognizer,
 )
 from convert_tool.infrastructure.ocr.windows_engine import WindowsMediaOcrEngine
@@ -148,14 +148,7 @@ class Container:
                     settings.formula_timeout,
                 )
             )
-        if settings.formula_python:
-            formula_backends.append(
-                SubprocessFormulaRecognizer(
-                    settings.formula_python,
-                    settings.formula_worker,
-                    settings.formula_worker_timeout,
-                )
-            )
+        formula_backends.append(InProcessPix2TexRecognizer())
         analyzer = PyMuPdfDocumentAnalyzer(
             storage, FormulaRecognitionChain(formula_backends)
         )

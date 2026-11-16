@@ -3,13 +3,11 @@
 与「PyMuPDF 默认字体画 `mc^2`」不同，mathtext 会把上标、分式、根号
 按 LaTeX 语义排版，能公平评估模型；伪上标图片会显著失真，不应用于验收。
 
-用法（在装了 pix2tex 的 Python 3.12 上运行）：
+用法（项目已统一 Python 3.12，直接运行）：
 
-    .\\.venv-pix2tex\\Scripts\\python.exe tools\\eval_pix2tex.py
-    "C:\\Program Files\\Python312\\python.exe" tools\\eval_pix2tex.py --worker
+    python tools\\eval_pix2tex.py --output eval.json
 
-`--worker` 走完整的 `SubprocessFormulaRecognizer` 契约（stdin PNG → stdout JSON），
-默认模式在同进程加载一次模型逐条识别，速度快。输出 JSON 可写 `--output`。
+脚本在同进程加载一次模型逐条识别，输出 JSON 可写 `--output`。
 """
 
 from __future__ import annotations
@@ -19,8 +17,6 @@ import difflib
 import io
 import json
 import re
-import subprocess
-import sys
 from pathlib import Path
 
 import matplotlib
@@ -28,9 +24,6 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from PIL import Image
-
-ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_WORKER = ROOT / "tools" / "pix2tex_worker.py"
 
 FORMULAS = (
     r"E = mc^2",
@@ -48,7 +41,6 @@ _FORMAT_COMMANDS = re.compile(
 )
 _SUPER_SINGLE = re.compile(r"\^\{([^{}])\}")
 _SUB_SINGLE = re.compile(r"_\{([^{}])\}")
-CONTRACT_PREFIX = "PIX2TEX_JSON:"
 
 
 def render(latex: str) -> bytes:
@@ -98,56 +90,15 @@ def recognize_direct(image: bytes) -> str:
     return str(_MODEL(Image.open(io.BytesIO(image))))
 
 
-def recognize_worker(image: bytes, python: str, worker: Path) -> str:
-    completed = subprocess.run(
-        [python, str(worker)],
-        input=image,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.DEVNULL,
-        timeout=300,
-        check=False,
-    )
-    if completed.returncode != 0:
-        return ""
-    lines = [
-        line.strip()
-        for line in completed.stdout.decode(
-            "utf-8", errors="replace"
-        ).splitlines()
-        if line.strip()
-    ]
-    candidates = [
-        line[len(CONTRACT_PREFIX) :]
-        for line in lines
-        if line.startswith(CONTRACT_PREFIX)
-    ] or lines
-    for candidate in candidates:
-        try:
-            payload = json.loads(candidate)
-        except json.JSONDecodeError:
-            continue
-        latex = payload.get("latex") if isinstance(payload, dict) else None
-        if isinstance(latex, str):
-            return latex
-    return ""
-
-
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--worker", action="store_true")
-    parser.add_argument("--python", default=sys.executable)
-    parser.add_argument("--worker-path", type=Path, default=DEFAULT_WORKER)
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
 
     rows = []
     for expected in FORMULAS:
         image = render(expected)
-        got = (
-            recognize_worker(image, args.python, args.worker_path)
-            if args.worker
-            else recognize_direct(image)
-        )
+        got = recognize_direct(image)
         rows.append(
             {
                 "expected": expected,
@@ -158,7 +109,7 @@ def main() -> int:
 
     scores = [row["similarity"] for row in rows]
     payload = {
-        "mode": "worker" if args.worker else "direct",
+        "mode": "direct",
         "formulas": rows,
         "summary": {
             "count": len(scores),

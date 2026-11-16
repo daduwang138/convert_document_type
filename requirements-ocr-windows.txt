@@ -1,5 +1,5 @@
 # Windows 10/11 内置 OCR（Windows.Media.Ocr）
-# 纯 pip、Python 3.15 有 cp315 原生 wheel，无需下载模型或系统级安装/管理员权限。
+# 纯 pip、Python 3.12 有 cp312 原生 wheel，无需下载模型或系统级安装/管理员权限。
 # 识别语言由系统用户语言配置决定（中文需安装简体中文语言包）。
 winrt-runtime>=4.1.0,<5
 winrt-Windows.Media.Ocr

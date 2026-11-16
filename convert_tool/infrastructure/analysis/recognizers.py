@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 import base64
+import importlib.util
+import io
 import json
 import logging
 import re
-import subprocess
+import threading
 import urllib.request
-from pathlib import Path
 from typing import Sequence
 
 from convert_tool.domain.ports import FormulaRecognizer
@@ -18,38 +19,6 @@ logger = logging.getLogger(__name__)
 MAX_FORMULA_IMAGE_BYTES = 8 * 1024 * 1024
 MAX_FORMULA_RESPONSE_BYTES = 256 * 1024
 MAX_FORMULA_LATEX_CHARS = 4000
-WORKER_CONTRACT_PREFIX = "PIX2TEX_JSON:"
-
-
-def _parse_worker_output(stdout: bytes) -> tuple[str, bool]:
-    """正向解析契约行；返回 (LaTeX, 是否拿到合法 JSON)。
-
-    只接受带固定前缀的行；为兼容旧 worker，退而取第一条纯 JSON 行。
-    绝不反向盲取——契约行之后的日志/伪造字段不能覆盖真实结果。
-    """
-    lines = [
-        line.strip()
-        for line in stdout.decode("utf-8", errors="replace").splitlines()
-        if line.strip()
-    ]
-    candidates = [
-        line[len(WORKER_CONTRACT_PREFIX) :]
-        for line in lines
-        if line.startswith(WORKER_CONTRACT_PREFIX)
-    ] or lines
-    for candidate in candidates:
-        try:
-            payload = json.loads(candidate)
-        except json.JSONDecodeError:
-            continue
-        if isinstance(payload, dict) and "latex" in payload:
-            latex = payload["latex"]
-            return (
-                (latex[:MAX_FORMULA_LATEX_CHARS], True)
-                if isinstance(latex, str)
-                else ("", True)
-            )
-    return "", False
 
 _OCR_CARET = re.compile(r"(?<=[A-Za-z])A(?=\d)")
 _MATH_OPERATORS = frozenset("=+-*/·×÷")
@@ -199,61 +168,53 @@ class HttpFormulaRecognizer:
         return latex[:MAX_FORMULA_LATEX_CHARS] if isinstance(latex, str) else ""
 
 
-class SubprocessFormulaRecognizer:
-    """在独立 Python 环境中调用 pix2tex worker，避开 3.15 的依赖冲突与端口限制。
+class InProcessPix2TexRecognizer:
+    """进程内 pix2tex 后端：项目统一 Python 3.12 后可直接 import。
 
-    只处理图片：stdin 传 PNG 字节，worker 以单行 JSON 返回 LaTeX。
+    模型实例延迟加载并在进程内复用，避免每次识别都启动子进程并重新加载权重；
+    `pix2tex` 未安装时 `available=False`，由识别链回退到其他后端。
     """
 
-    name = "pix2tex-worker"
+    name = "pix2tex"
     priority = 4
-
-    def __init__(
-        self,
-        python_executable: str,
-        worker_path: str | Path,
-        timeout: float = 120.0,
-        max_failures: int = 3,
-    ) -> None:
-        self._python = str(python_executable)
-        self._worker = Path(worker_path)
-        self._timeout = timeout
-        self._max_failures = max_failures
-        self._failures = 0
+    _model = None
+    _lock = threading.RLock()
 
     @property
     def available(self) -> bool:
-        if self._failures >= self._max_failures:
+        try:
+            return importlib.util.find_spec("pix2tex") is not None
+        except (ImportError, ValueError):
             return False
-        return Path(self._python).is_file() and self._worker.is_file()
+
+    def _model_instance(self):
+        if type(self)._model is None:
+            from pix2tex.cli import LatexOCR
+
+            type(self)._model = LatexOCR()
+        return type(self)._model
 
     def recognize(self, text: str = "", image: bytes | None = None) -> str:
-        if (
-            image is None
-            or not self.available
-            or len(image) > MAX_FORMULA_IMAGE_BYTES
-        ):
+        if image is None or not self.available:
+            return ""
+        if len(image) > MAX_FORMULA_IMAGE_BYTES:
             return ""
         try:
-            completed = subprocess.run(
-                [self._python, str(self._worker)],
-                input=image,
-                capture_output=True,
-                timeout=self._timeout,
-                check=False,
+            from PIL import Image
+
+            bitmap = Image.open(io.BytesIO(image))
+            with type(self)._lock:
+                latex = str(self._model_instance()(bitmap))
+        except Exception as error:
+            logger.warning(
+                "pix2tex 公式识别失败",
+                extra={
+                    "code": "pix2tex_inference_failed",
+                    "error_type": type(error).__name__,
+                },
             )
-        except (OSError, subprocess.TimeoutExpired, ValueError):
-            self._failures += 1
             return ""
-        if completed.returncode != 0:
-            self._failures += 1
-            return ""
-        latex, parsed = _parse_worker_output(completed.stdout)
-        if not parsed:
-            self._failures += 1
-            return ""
-        self._failures = 0
-        return latex
+        return latex[:MAX_FORMULA_LATEX_CHARS]
 
 
 class FormulaRecognitionChain:
