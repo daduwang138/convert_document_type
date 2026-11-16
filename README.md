@@ -252,7 +252,9 @@ pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-测试覆盖领域状态机、用例编排、接口层契约、转换适配器与文档操作的真实冒烟测试，以及前三批缺陷修复、统一执行模型与资源生命周期的回归测试。接口层既有**同步直调路由函数 + 异常处理器直测**（状态码、413 限制、下载头与错误响应），也有孙进程驱动的**真实 ASGI 端到端测试**。该环境**禁止新建 TCP 连接**：复测 IPv4 回环、IPv6 回环 `::1`、两个本机局域网地址与新监听端口（7891 / 8080 / 8765 / 11434 / 随机）全部 `TimeoutError`；环境预置的 7890 代理是唯一可达端口，Windows 也没有 `AF_UNIX`，所以真实 TCP 客户端测试仍不可行。外部 AI 解析后端因此用**内存 socket** 替换最底层 `http.client.HTTPConnection`，让 `urllib.request` / `HTTPHandler` / `HTTPResponse` 完整协议栈真实运行：验证 POST 方法、URL、Host / Content-Type / Authorization / Content-Length 头、base64 请求体、200 / 503 状态行解析与非法 JSON 处理。除 TCP 连接本身外没有 mock。所有文件写入 pytest 临时目录，不启动 LibreOffice、不联网。
+测试覆盖领域状态机、用例编排、接口层契约、转换适配器与文档操作的真实冒烟测试，以及前三批缺陷修复、统一执行模型与资源生命周期的回归测试。接口层有三层验证：① 同步直调路由函数 + 异常处理器直测（状态码、413 限制、下载头与错误响应）；② 孙进程驱动的**真实 ASGI 端到端测试**（`TestClient` 全栈）；③ 孙进程驱动的**真实 TCP HTTP 端到端测试**（`tests/test_tcp_e2e.py`）：孙进程内用 `uvicorn` 监听回环随机端口、`httpx` 走真实 TCP socket，覆盖健康检查、能力表、版面分析、转换任务与后台执行、结果下载、zip 归档与错误 envelope。
+
+TCP 限制同样是**进程层级**的：由工具直接启动的进程新建回环连接全部 `TimeoutError`（复测 IPv4 / IPv6 `::1` / 两个局域网地址 / 多个新端口），但孙进程内 `uvicorn` + `httpx` 完全正常。外部 AI 解析后端另用**内存 socket** 替换最底层 `http.client.HTTPConnection`，让 `urllib.request` / `HTTPHandler` / `HTTPResponse` 完整协议栈真实运行，验证 POST 方法、URL、Host / Content-Type / Authorization / Content-Length 头、base64 请求体、200 / 503 状态行解析与非法 JSON 处理。所有文件写入 pytest 临时目录，不启动 LibreOffice、不联网。
 
 ## 已知边界
 

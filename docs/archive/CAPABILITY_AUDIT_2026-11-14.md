@@ -861,4 +861,26 @@ SUBPROCESS_ASYNCIO      : rc=0 out='ASYNC_OK 42'
 
 验证：新增 4 个端到端用例，专项 **4 passed**；全量 **439 passed**（435 → 439）。README 两处「未启用 ASGI 端到端」的表述已改为准确的进程层级说明，并把真实 TCP 探测范围扩展到 IPv6 与局域网地址。10.36 的定论作为历史记录保留，本轮结论以其为准。
 
-**仍未处理**：基于真实 TCP 的端到端 HTTP 测试——本机 IPv4/IPv6 回环、局域网地址均禁止连接，且 Windows 无 `AF_UNIX`；已用孙进程 ASGI 端到端 + 内存 socket 协议栈测试覆盖到可覆盖的边界。pix2tex 单次调用需加载模型（约数秒），批量场景可改用 `CONVERT_FORMULA_ENDPOINT` 接常驻服务。系统级 Tesseract 与 RapidOCR 仍为可选备选，不再是启用 OCR 的前提。
+**仍未处理**（当时）：基于真实 TCP 的端到端 HTTP 测试受环境限制未启用。pix2tex 单次调用需加载模型（约数秒），批量场景可改用 `CONVERT_FORMULA_ENDPOINT` 接常驻服务。
+
+### 10.43 真实 TCP HTTP 端到端测试：最后一项环境限制同样被推翻
+
+用户「继续试试」。既然 ASGI 的限制是进程层级的，TCP 探测此前也全在第一层进程跑——补测孙进程：
+
+```text
+孙进程 ThreadingHTTPServer(127.0.0.1:随机端口) + socket.create_connection
+→ {"connect":"ok", "payload":"HTTP/1.0 200 OK ... tcp-ok"}
+```
+
+结论：真实 TCP 在孙进程内完全可用。至此两项「环境硬限制」都定位为同一根因——工具直接启动的进程受限，spawn 的孙进程不受限。
+
+| 项 | 本轮处理 |
+|---|---|
+| 真实 TCP 端到端 | 新增 `tests/fixtures/tcp_e2e_child.py`：孙进程内用 `uvicorn.Config(port=0)` 起真实 ASGI server，轮询 `server.started` 后从 `server.servers[0].sockets[0]` 取实际端口；`httpx.Client(trust_env=False)` 走真实 TCP socket（不经系统代理）发请求。覆盖 `/api/health`、`/api/transformations`、`POST /api/ocr/analyze`、`POST /api/conversions` + 后台任务、`GET /api/tasks`、结果下载头与内容、zip 归档魔数、不存在任务的 404 envelope；finally 中 `should_exit` 并 join 线程 |
+| 断言修正 | 结果下载路由返回 `application/octet-stream`（非 `text/*`），按实际契约修正断言 |
+
+验证：新增 `tests/test_tcp_e2e.py`（5 个用例），专项 5 passed、全量 **444 passed**（439 → 444），`compileall` / `node --check` / lint 0 问题、`doctor --smoke` 通过。README 的测试章节改为三层验证（同步直测 / ASGI 端到端 / 真实 TCP 端到端）并同步进程层级结论。
+
+**原始待办至此全部完成**：P2/P3/P4 能力、五轮修复、Python 3.15 原生 OCR、合并单元格 / 嵌套表 / 断点续传、真实样本评测集、公式识别可插拔链（含独立 3.12 pix2tex worker 与真实排版评测基线）、第六轮安全加固、ASGI 与真实 TCP 双层端到端测试。无剩余代码侧待办。
+
+**仅保留产品边界**：pix2tex 单次调用需加载模型（约数秒），批量场景可改用 `CONVERT_FORMULA_ENDPOINT` 接常驻服务；系统级 Tesseract 与 RapidOCR 为可选备选，不再是启用 OCR 的前提。
