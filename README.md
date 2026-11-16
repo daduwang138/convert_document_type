@@ -21,7 +21,7 @@ python main.py
 | `pip install -r requirements-optional.txt` | PDF → Word | 同上 |
 | `pip install -r requirements-ocr-windows.txt` | Windows 内置 OCR（Python 3.15 原生 wheel） | OCR 能力标记「不可用」 |
 
-未安装 LibreOffice 时可通过 `LIBREOFFICE_PATH` 指定 `soffice` 可执行文件。其他环境变量：`CONVERT_HOST`、`CONVERT_PORT`、`CONVERT_STORAGE_DIR`、`CONVERT_WEB_DIR`、`CONVERT_MAX_UPLOAD_MB`、`CONVERT_MAX_BATCH_MB`、`CONVERT_RESULT_TTL_HOURS`、`CONVERT_TASK_RETENTION_HOURS`（默认 72 小时）、`CONVERT_MAX_PDF_PAGES`（默认 200）、`CONVERT_RENDER_ZOOM`（默认 1.6）、`CONVERT_MAX_CONCURRENT_BATCHES`（默认 2）、`CONVERT_OCR_MIN_CONFIDENCE`（默认 0.6）、`CONVERT_OCR_RENDER_ZOOM`（默认 2.0）、`CONVERT_OCR_LANGUAGES`（逗号分隔，如 `chi_sim,eng`）、`CONVERT_TESSERACT_PATH`（系统级 `tesseract.exe` 完整路径，未加入 PATH 时使用）、`CONVERT_UNDERSTANDING_ENDPOINT`（外部 AI 解析服务地址）、`CONVERT_UNDERSTANDING_API_KEY`（可选 Bearer Token）、`CONVERT_UNDERSTANDING_TIMEOUT`（默认 30 秒）、`CONVERT_UNDERSTANDING_ALLOW_PRIVATE=1`（显式允许解析端点指向本机 / 内网）、`CONVERT_FORMULA_ENDPOINT`（外部公式识别模型服务）、`CONVERT_FORMULA_API_KEY` / `CONVERT_FORMULA_TIMEOUT`（默认 10 秒）/ `CONVERT_FORMULA_ALLOW_PRIVATE=1`、`CONVERT_OPEN_BROWSER=0`。服务启动时会清理超过 `CONVERT_RESULT_TTL_HOURS`（默认 24 小时）的上传与结果文件。上传文件会校验文件头是否与扩展名一致，文本类格式不校验；PDF 转图片受页数与渲染倍率限制；后台批次受并发上限约束。
+未安装 LibreOffice 时可通过 `LIBREOFFICE_PATH` 指定 `soffice` 可执行文件。其他环境变量：`CONVERT_HOST`、`CONVERT_PORT`、`CONVERT_STORAGE_DIR`、`CONVERT_WEB_DIR`、`CONVERT_MAX_UPLOAD_MB`、`CONVERT_MAX_BATCH_MB`、`CONVERT_RESULT_TTL_HOURS`、`CONVERT_TASK_RETENTION_HOURS`（默认 72 小时）、`CONVERT_MAX_PDF_PAGES`（默认 200）、`CONVERT_RENDER_ZOOM`（默认 1.6）、`CONVERT_MAX_CONCURRENT_BATCHES`（默认 2）、`CONVERT_OCR_MIN_CONFIDENCE`（默认 0.6）、`CONVERT_OCR_RENDER_ZOOM`（默认 2.0）、`CONVERT_OCR_LANGUAGES`（逗号分隔，如 `chi_sim,eng`）、`CONVERT_TESSERACT_PATH`（系统级 `tesseract.exe` 完整路径，未加入 PATH 时使用）、`CONVERT_UNDERSTANDING_ENDPOINT`（外部 AI 解析服务地址）、`CONVERT_UNDERSTANDING_API_KEY`（可选 Bearer Token）、`CONVERT_UNDERSTANDING_TIMEOUT`（默认 30 秒）、`CONVERT_UNDERSTANDING_ALLOW_PRIVATE=1`（显式允许解析端点指向本机 / 内网）、`CONVERT_FORMULA_ENDPOINT`（外部公式识别模型服务）、`CONVERT_FORMULA_API_KEY` / `CONVERT_FORMULA_TIMEOUT`（默认 10 秒）/ `CONVERT_FORMULA_ALLOW_PRIVATE=1`；`CONVERT_FORMULA_PYTHON`（独立环境解释器路径）、`CONVERT_FORMULA_WORKER` / `CONVERT_FORMULA_WORKER_TIMEOUT`（默认 120 秒）、`CONVERT_OPEN_BROWSER=0`。服务启动时会清理超过 `CONVERT_RESULT_TTL_HOURS`（默认 24 小时）的上传与结果文件。上传文件会校验文件头是否与扩展名一致，文本类格式不校验；PDF 转图片受页数与渲染倍率限制；后台批次受并发上限约束。
 
 ## 目录结构与依赖方向
 
@@ -81,7 +81,7 @@ OCR 运行时按 `RapidOCR → Tesseract → 明确降级` 顺序探测：Tesser
 
 这一步不依赖任何模型，目的是把「哪里是表格、哪里可能有公式、哪里是页眉页脚」显式化，供后续按区域分流处理。疑似公式区域会附带 LaTeX 候选（如 `mc^2 ± 2 / x_i` → `mc^{2} \pm 2 / x_{i}`），并在 note 中标明产出的后端，供人工校对。
 
-**公式识别可插拔链**：领域层 `FormulaRecognizer` 端口（`name` / `available` / `priority` / `recognize(text, image)`），组合根按优先级装配三个后端：外部 HTTP 模型（priority 5，可选）→ 文本层启发式（10，始终可用）→ `WindowsOcrFormulaRecognizer`（20，复用 Windows 内置 OCR）。后者把版面中的**图片区域**裁剪渲染成 PNG 后做 OCR，用结构特征判定（等号 + 变量 + 数字 + 运算符，避免普通插图误报）、归一常见混淆（`mcA2` → `mc^2`），再转成 LaTeX 候选——填补了「公式只存在于图片、PDF 无文本层」的空白。只对宽高比 ≥ 1.5 的宽扁图片送 OCR（正方形/竖版插图跳过）、单页最多 8 个区域，避免无谓开销与误报；单个后端失败只记日志不影响主链路。
+**公式识别可插拔链**：领域层 `FormulaRecognizer` 端口（`name` / `available` / `priority` / `recognize(text, image)`），组合根按优先级装配四个后端：独立环境 pix2tex worker（4，可选）→ 外部 HTTP 模型（5，可选）→ 文本层启发式（10，始终可用）→ `WindowsOcrFormulaRecognizer`（20，复用 Windows 内置 OCR）。后者把版面中的**图片区域**裁剪渲染成 PNG 后做 OCR，用结构特征判定（等号 + 变量 + 数字 + 运算符，避免普通插图误报）、归一常见混淆（`mcA2` → `mc^2`），再转成 LaTeX 候选——填补了「公式只存在于图片、PDF 无文本层」的空白。只对宽高比 ≥ 1.5 的宽扁图片送 OCR（正方形/竖版插图跳过）、单页最多 8 个区域，避免无谓开销与误报；单个后端失败只记日志不影响主链路。
 
 **明确边界**：Windows OCR 会把 `^` / `±` 等数学符号读错（实测 `E = mc^2 +/- 2` → `E = mcA2 + / · 2`），所以图片公式结果一律标注「需人工校对」，**不等于公式识别模型**。真正的模型后端可通过 `CONVERT_FORMULA_ENDPOINT` 接入（契约 `POST {"text","image_base64"}` → `{"latex": str}`，同样走 SSRF 校验、失败静默回退）。本环境尝试安装 `pix2tex` 失败：其依赖 `PyYAML` / `simsimd` / `stringzilla` 在 Python 3.15 无 wheel 且源码构建缺 MSVC。
 
@@ -158,6 +158,29 @@ HTTP 后端契约：`POST {"filename": str, "content_base64": str}`（可选 `Au
 | 版面区域总数 / 单类数量 | ≤ 20 / ≤ 10 | 上界 |
 
 样本以 `tests.fixtures.eval_samples` 包内相对导入，不使用 `sys.path` hack。样本只覆盖合成表格与基础字体可编码的公式样式文本，不代表真实扫描件的识别率；接入版面/公式模型后应在此基线上扩充真实样本集并做量化验收。
+
+## 模型级公式识别（可选，独立环境）
+
+`pix2tex` 是 **pip 安装的 Python 库**（`pix2tex 0.1.4`，纯 Python wheel），不是浏览器/IDE 插件，也不是系统服务。它拖着 `torch` / `transformers` / `tokenizers` / `timm` / `opencv` / `PyYAML` 等重依赖，首次运行还会自动从 HuggingFace 下载模型权重（约 100 MB）。
+
+**不建议装进项目的 Python 3.15 环境**：3.15 太新，`PyYAML` / `tokenizers` / `simsimd` / `stringzilla` 都没有预编译 wheel，需要 MSVC C++ 生成工具与 Rust 工具链现场编译，实测 `pip install pix2tex` 失败。项目本体保持 3.15 不动，改用**独立虚拟环境 + 子进程**：
+
+```powershell
+# 1. 单独建一个 3.11 / 3.12 环境（只给模型用，项目仍是 Python 3.15）
+py -3.12 -m venv .venv-pix2tex
+.\.venv-pix2tex\Scripts\python.exe -m pip install --upgrade pip
+.\.venv-pix2tex\Scripts\python.exe -m pip install pix2tex Pillow
+
+# 2. 预热：首次运行会下载模型权重，之后走本地缓存
+.\.venv-pix2tex\Scripts\python.exe tools\pix2tex_worker.py < some_formula.png
+
+# 3. 告诉项目用哪个解释器
+setx CONVERT_FORMULA_PYTHON "E:\zwl\convert\.venv-pix2tex\Scripts\python.exe"
+```
+
+`SubprocessFormulaRecognizer` 会把公式图片以 PNG 字节写入 worker 的 stdin，worker 用 `LatexOCR` 识别并以 `{"latex": "..."}` 返回；**不监听端口、不装依赖到项目环境、不需要 MSVC/Rust**。装好后组合根自动把它加入公式识别链（priority 4，优先于启发式与 Windows OCR），能力视图里的后端名会显示 `pix2tex-worker`。相关配置：`CONVERT_FORMULA_WORKER`（worker 路径，默认 `tools/pix2tex_worker.py`）、`CONVERT_FORMULA_WORKER_TIMEOUT`（默认 120 秒，覆盖首次权重下载）。未配置时该后端 `available=False`，其余能力不受影响。
+
+**另外两条路**（按需）：① 坚持全用 3.15，则需装 [VS C++ 生成工具](https://visualstudio.microsoft.com/visual-cpp-build-tools/) 与 Rust，并设 `PYYAML_FORCE_LIBYAML=0` 让 PyYAML 走纯 Python 安装（已实测可行），但 `tokenizers` 等仍可能编译失败，不保证成功；② 已有公式识别服务时直接用 `CONVERT_FORMULA_ENDPOINT`（契约 `POST {"text","image_base64"}` → `{"latex": str}`，共用 SSRF 校验）。
 
 ## OCR 运行时安装与自检
 

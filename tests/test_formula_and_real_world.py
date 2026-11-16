@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -14,6 +15,7 @@ from convert_tool.infrastructure.analysis.recognizers import (
     FormulaRecognitionChain,
     HeuristicFormulaRecognizer,
     HttpFormulaRecognizer,
+    SubprocessFormulaRecognizer,
     WindowsOcrFormulaRecognizer,
     _looks_like_image_formula,
     _normalise_ocr_formula,
@@ -299,3 +301,73 @@ def test_realistic_report_baseline(tmp_path):
 
 def test_formula_heuristic_still_importable_from_original_module():
     assert looks_like_formula("E = mc^2 ± 2 / x_i") is True
+
+
+def _write_worker(path: Path, body: str) -> None:
+    path.write_text(body, encoding="utf-8")
+
+
+def test_subprocess_recognizer_contract(tmp_path):
+    worker = tmp_path / "worker.py"
+    _write_worker(
+        worker,
+        "import sys, json\n"
+        "data = sys.stdin.buffer.read()\n"
+        "assert data == b'PNG'\n"
+        "print(json.dumps({'latex': r'\\alpha^{2}'}))\n",
+    )
+    backend = SubprocessFormulaRecognizer(sys.executable, worker, timeout=20)
+
+    assert backend.available is True
+    assert backend.recognize(image=b"PNG") == r"\alpha^{2}"
+    assert backend.recognize(text="x") == ""
+
+
+def test_subprocess_recognizer_unavailable_paths(tmp_path):
+    backend = SubprocessFormulaRecognizer(
+        r"C:\definitely\missing\python.exe", tmp_path / "missing.py"
+    )
+
+    assert backend.available is False
+    assert backend.recognize(image=b"PNG") == ""
+
+
+def test_subprocess_recognizer_degrades_on_bad_output(tmp_path):
+    worker = tmp_path / "worker.py"
+    cases = (
+        "print('not json')\n",
+        "import sys; sys.exit(1)\n",
+        "import json; print(json.dumps({'latex': 42}))\n",
+    )
+    for body in cases:
+        _write_worker(worker, body)
+        backend = SubprocessFormulaRecognizer(sys.executable, worker, timeout=20)
+        assert backend.recognize(image=b"PNG") == ""
+
+
+def test_settings_formula_worker_default(monkeypatch):
+    monkeypatch.delenv("CONVERT_FORMULA_PYTHON", raising=False)
+    monkeypatch.delenv("CONVERT_FORMULA_WORKER", raising=False)
+    settings = Settings.from_env()
+
+    assert settings.formula_python is None
+    assert settings.formula_worker.name == "pix2tex_worker.py"
+    assert settings.formula_worker.is_file()
+    assert settings.formula_worker_timeout == 120.0
+
+
+def test_container_wires_worker_backend():
+    import tempfile
+
+    root = Path(tempfile.mkdtemp())
+    container = Container(
+        Settings(
+            root / "s", root / "w",
+            open_browser=False, formula_python=sys.executable,
+        )
+    )
+    try:
+        names = container.analyze_document._analyzer._formulas.backend_names
+        assert "pix2tex-worker" in names
+    finally:
+        container.close()

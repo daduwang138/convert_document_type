@@ -4,7 +4,9 @@ import base64
 import json
 import logging
 import re
+import subprocess
 import urllib.request
+from pathlib import Path
 from typing import Sequence
 
 from convert_tool.domain.ports import FormulaRecognizer
@@ -145,6 +147,60 @@ class HttpFormulaRecognizer:
             return ""
         latex = body.get("latex")
         return latex[:MAX_FORMULA_LATEX_CHARS] if isinstance(latex, str) else ""
+
+
+class SubprocessFormulaRecognizer:
+    """在独立 Python 环境中调用 pix2tex worker，避开 3.15 的依赖冲突与端口限制。
+
+    只处理图片：stdin 传 PNG 字节，worker 以单行 JSON 返回 LaTeX。
+    """
+
+    name = "pix2tex-worker"
+    priority = 4
+
+    def __init__(
+        self,
+        python_executable: str,
+        worker_path: str | Path,
+        timeout: float = 120.0,
+    ) -> None:
+        self._python = str(python_executable)
+        self._worker = Path(worker_path)
+        self._timeout = timeout
+
+    @property
+    def available(self) -> bool:
+        return Path(self._python).is_file() and self._worker.is_file()
+
+    def recognize(self, text: str = "", image: bytes | None = None) -> str:
+        if (
+            image is None
+            or not self.available
+            or len(image) > MAX_FORMULA_IMAGE_BYTES
+        ):
+            return ""
+        try:
+            completed = subprocess.run(
+                [self._python, str(self._worker)],
+                input=image,
+                capture_output=True,
+                timeout=self._timeout,
+                check=False,
+            )
+        except (OSError, subprocess.TimeoutExpired, ValueError):
+            return ""
+        if completed.returncode != 0:
+            return ""
+        try:
+            payload = json.loads(
+                completed.stdout.decode("utf-8", errors="replace")
+            )
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            return ""
+        latex = payload.get("latex") if isinstance(payload, dict) else None
+        return (
+            latex[:MAX_FORMULA_LATEX_CHARS] if isinstance(latex, str) else ""
+        )
 
 
 class FormulaRecognitionChain:

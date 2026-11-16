@@ -771,4 +771,33 @@ pip: pix2tex-0.1.4-py3-none-any.whl ✓、reportlab-5.1.0-py3-none-any.whl ✓
 
 验证：新增 `tests/test_formula_and_real_world.py`（13 个用例）——识别链契约与回退、HTTP 后端请求/畸形响应、OCR 容错判定与归一、真实 Windows OCR 产出图片公式区域、真实 pdflatex 样本可读/可分析/**图片不误报公式**、两页报告的五类区域与跨页表格矩阵、公式端点 SSRF、组合根装配。全量 **429 passed**（416 → 429），`compileall` / `node --check` 通过。
 
-**仍未处理**：精度更高的模型级公式识别（pix2tex 本环境装不上，端口已就绪，可经 `CONVERT_FORMULA_ENDPOINT` 接外部服务）；ASGI 端到端测试（环境无法运行任何事件循环）与基于真实 TCP 的端到端 HTTP 测试（新建回环监听端口被禁）。系统级 Tesseract 与 RapidOCR 仍为可选备选，不再是启用 OCR 的前提。
+**仍未处理**（当时）：精度更高的模型级公式识别（pix2tex 本环境装不上，端口已就绪，可经 `CONVERT_FORMULA_ENDPOINT` 接外部服务）；ASGI 端到端测试与基于真实 TCP 的端到端 HTTP 测试受环境限制未启用。
+
+### 10.39 pix2tex 定位查证与独立环境 worker
+
+用户问「pix2tex 是要装 Python 插件还是啥？我来手动安装」。逐项查证后给出准确答复并落地配套代码。
+
+**定位**：`pix2tex` 是 PyPI 上的 **Python 库**（`pix2tex-0.1.4-py3-none-any.whl`，427 KB 纯 Python），不是浏览器/IDE 插件，也不是系统服务。其 `Requires-Dist` 含 `torch>=1.7.1`、`transformers>=4.18`、`tokenizers>=0.13`、`timm==0.5.4`、`x-transformers==0.15.0`、`opencv-python-headless`、`albumentations`、`PyYAML>=5.4.1`、`pandas` 等；推理入口 `pix2tex/cli.py` 用 `transformers.PreTrainedTokenizerFast`，模型定义在 `pix2tex/models.py`（只依赖 `x_transformers`）。首次 `LatexOCR()` 会从 HuggingFace 下载权重（约 100 MB）。
+
+**失败原因精确化**（上一轮只记了「缺 wheel + 无 MSVC」）：
+
+| 包 | 实测 |
+|---|---|
+| `PyYAML` | 无 cp315 wheel，源码构建 `building 'yaml._yaml' extension` 报 MSVC 14 缺失。但源码 `setup.py` 有官方开关 `PYYAML_FORCE_LIBYAML=0`：实测生成 `pyyaml-6.0.3-py3-none-any.whl`（45 KB，`has_cloader=False`），**不需要编译器** |
+| `tokenizers` | pin `transformers==4.46.3` 后其约束 `<0.21` 无 cp315 wheel，pip 走 `maturin pep517 write-dist-info` 源码构建失败（需 Rust） |
+| `simsimd` / `stringzilla` | `transformers 5.x` 链路引入的 C 扩展，无 cp315 wheel，需 MSVC |
+
+**方案：独立 venv + 子进程**（项目本体仍是 Python 3.15，不切版本、不装 MSVC/Rust、不监听端口）：
+
+| 项 | 本轮处理 |
+|---|---|
+| worker | 新增 `tools/pix2tex_worker.py`：stdin 收 PNG 字节 → `LatexOCR` 识别 → stdout 单行 `{"latex": "..."}`；异常只回错误类型名，堆栈走 stderr 不污染契约；8 MB 图片上限 |
+| 适配器 | `SubprocessFormulaRecognizer`（priority 4，优先于 HTTP 模型 / 启发式 / Windows OCR）：`subprocess.run([venv_python, worker], input=image)`，超时 120 秒覆盖首次权重下载；解释器或 worker 不存在时 `available=False`，非零退出/非法 JSON/超时静默返回空串让链回退 |
+| 配置与装配 | `Settings` 增加 `CONVERT_FORMULA_PYTHON` / `CONVERT_FORMULA_WORKER`（默认 `tools/pix2tex_worker.py`）/ `CONVERT_FORMULA_WORKER_TIMEOUT`（默认 120）；组合根在配置了解释器时接入链 |
+| 文档 | README 新增「模型级公式识别（可选，独立环境）」：三步命令（建 3.11/3.12 venv → `pip install pix2tex Pillow` → `setx CONVERT_FORMULA_PYTHON`）、预热说明、以及「坚持全用 3.15 需装 MSVC + Rust，不保证成功」与「已有服务可直接用 HTTP 端点」两条备选 |
+
+验证：新增 5 个用例（worker 契约与 stdin 字节、不可用路径、非法输出/非零退出/非字符串 latex、Settings 默认值与 worker 存在、组合根装配），`tests/test_formula_and_real_world.py` 扩到 18 个。全量 **434 passed**（429 → 434），`compileall`（含 `tools/`）/ `node --check` 通过。
+
+**明确边界**：本环境并未真正安装或运行 pix2tex，worker 侧用测试替身验证协议；真模型需用户在独立环境手动安装并配置 `CONVERT_FORMULA_PYTHON` 后启用，装好后项目侧零改动。
+
+**仍未处理**：ASGI 端到端测试（环境无法运行任何事件循环）与基于真实 TCP 的端到端 HTTP 测试（新建回环监听端口被禁）。系统级 Tesseract 与 RapidOCR 仍为可选备选，不再是启用 OCR 的前提。
