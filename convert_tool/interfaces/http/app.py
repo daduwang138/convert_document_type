@@ -187,6 +187,10 @@ async def observability_middleware(request: Request, call_next):
     try:
         authenticate(request, request.app.state.settings)
         response = await call_next(request)
+    except StarletteHTTPException as error:
+        # 认证等中间件内抛出的 HTTPException 必须保留原状态码/envelope，
+        # 不能被通用 500 兜底吞掉（否则 401 变成 internal_error）。
+        response = _http_error_handler()(request, error)
     except Exception as error:
         logger.exception(
             "unhandled_error",

@@ -83,7 +83,7 @@ infrastructure   →  domain（实现端口）
 
 ## 文档操作
 
-界面第 4 区（或 `POST /api/operations`）提供页面级操作：合并多个 PDF、拆分 PDF 为逐页 ZIP、压缩 PDF、多张图片合并为单个 PDF。操作同步执行并直接下载结果，输入文件在完成后立即清理；可用操作与文件数要求由 `GET /api/operations` 动态返回。任务状态由 `storage/tasks.json` 持久化，服务重启后不丢失。
+界面第 4 区（或 `POST /api/operations`）提供页面级操作：合并多个 PDF、拆分 PDF 为逐页 ZIP、压缩 PDF、多张图片合并为单个 PDF。操作同步执行并直接下载结果，输入文件在完成后立即清理；可用操作与文件数要求由 `GET /api/transformations` 统一返回（`kind=operation`）。任务状态由 `storage/tasks.json` 持久化，服务重启后不丢失。
 
 ## 可靠性
 
@@ -95,7 +95,7 @@ infrastructure   →  domain（实现端口）
 
 `POST /api/ocr/analyze` 对上传的 PDF 做**零依赖**分析：逐页文本层检测、按阅读顺序排序的版面块提取，返回 `page_count`、`text_pages`、`scanned_pages`、`needs_ocr` 与文本预览。该能力基于已安装的 PyMuPDF，始终可用。
 
-`GET /api/ocr/status` 返回 OCR 引擎状态；`POST /api/ocr` 把扫描件 PDF 转为可搜索 PDF（隐藏文本层）或 TXT。`OcrEngine` 是可插拔端口：项目统一 Python 3.12 后，`winrt-runtime` 与各 `winrt-Windows.*` 包可通过 `pip install -e .[ocr-windows]` 一条命令安装，Windows 内置 OCR 开箱可用；Tesseract / RapidOCR 仍是可选备选。引擎按运行时探测结果选择，能力矩阵显示实际可用状态与原因，不静默失败。
+OCR 引擎状态由 `GET /api/transformations` 的 `kind=ocr` 项返回；`POST /api/ocr` 把扫描件 PDF 转为可搜索 PDF（隐藏文本层）或 TXT。`OcrEngine` 是可插拔端口：项目统一 Python 3.12 后，`winrt-runtime` 与各 `winrt-Windows.*` 包可通过 `pip install -e .[ocr-windows]` 一条命令安装，Windows 内置 OCR 开箱可用；Tesseract / RapidOCR 仍是可选备选。引擎按运行时探测结果选择，能力矩阵显示实际可用状态与原因，不静默失败。
 
 OCR 运行时按 `RapidOCR → Tesseract → 明确降级` 顺序探测：Tesseract 通过 PATH 自动发现并读取 `--list-langs` 选用 `chi_sim` / `eng`；任一就绪即自动启用，无需改代码。
 

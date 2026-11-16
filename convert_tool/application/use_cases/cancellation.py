@@ -4,7 +4,11 @@ from collections.abc import Callable
 from datetime import datetime
 
 from convert_tool.application.dto import TaskSnapshot
-from convert_tool.domain.exceptions import TaskCancelledError, TaskNotFoundError
+from convert_tool.domain.exceptions import (
+    ConcurrentTaskUpdateError,
+    TaskCancelledError,
+    TaskNotFoundError,
+)
 from convert_tool.domain.ports import TaskRepository
 from convert_tool.domain.value_objects import TaskStatus
 
@@ -30,12 +34,17 @@ class CancelTaskUseCase:
         self._clock = clock
 
     def execute(self, task_id: str) -> TaskSnapshot:
-        task = self._tasks.get(task_id)
-        if task is None:
-            raise TaskNotFoundError(f"任务不存在: {task_id}")
-        terminal = task.status in TaskStatus.terminal()
-        if not terminal and not task.cancel_requested:
+        for _ in range(3):
+            task = self._tasks.get(task_id)
+            if task is None:
+                raise TaskNotFoundError(f"任务不存在: {task_id}")
+            if task.status in TaskStatus.terminal() or task.cancel_requested:
+                return TaskSnapshot.from_task(task)
             expected = task.version
             task.request_cancel(self._clock())
-            self._tasks.update(task, expected_version=expected)
-        return TaskSnapshot.from_task(task)
+            try:
+                self._tasks.update(task, expected_version=expected)
+                return TaskSnapshot.from_task(task)
+            except ConcurrentTaskUpdateError:
+                continue  # 后台任务推进了版本，重取最新态再标记
+        raise ConcurrentTaskUpdateError(f"任务 {task_id} 连续并发冲突，取消未落库")

@@ -311,7 +311,20 @@ function renderTasks() {
       const button = document.createElement('button');
       button.className = 'btn btn-ghost btn-small';
       button.textContent = '下载';
-      button.onclick = () => { window.location.href = `/api/tasks/${task.id}/result`; };
+      button.onclick = async () => {
+        try {
+          const response = await apiFetch(`/api/tasks/${task.id}/result`);
+          if (!response.ok) {
+            throw new Error(errorMessage(await response.json().catch(() => ({})), '下载失败'));
+          }
+          const disposition = response.headers.get('content-disposition') || '';
+          const match = disposition.match(/filename\*=UTF-8''([^;]+)/i);
+          const name = match ? decodeURIComponent(match[1]) : `result_${task.id}`;
+          downloadBlob(await response.blob(), name);
+        } catch (error) {
+          toast(error.message, true);
+        }
+      };
       action.appendChild(button);
     }
     if (!isTerminal(task) && !task.cancel_requested) {

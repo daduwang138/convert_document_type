@@ -6,6 +6,7 @@ from datetime import datetime
 
 from convert_tool.application.dto import TaskSnapshot
 from convert_tool.domain.exceptions import (
+    ConcurrentTaskUpdateError,
     DomainError,
     InvalidTaskStateError,
     TaskNotFoundError,
@@ -30,17 +31,26 @@ class ResumeTaskUseCase:
         self._clock = clock
 
     def execute(self, task_id: str) -> TaskSnapshot:
-        task = self._tasks.get(task_id)
-        if task is None:
-            raise TaskNotFoundError(f"任务不存在: {task_id}")
-        if task.status is not TaskStatus.FAILED:
-            raise InvalidTaskStateError(f"任务 {task_id} 当前状态为 {task.status.value}，无法续传")
-        if not self._storage.exists(task.source):
-            raise DomainError("原始上传文件已过期，无法续传，请重新提交")
-        stale = ([task.result] if task.result is not None else []) + list(task.artifacts)
-        expected = task.version
-        task.requeue(self._clock())
-        self._tasks.update(task, expected_version=expected)
+        for _ in range(3):
+            task = self._tasks.get(task_id)
+            if task is None:
+                raise TaskNotFoundError(f"任务不存在: {task_id}")
+            if task.status is not TaskStatus.FAILED:
+                raise InvalidTaskStateError(
+                    f"任务 {task_id} 当前状态为 {task.status.value}，无法续传"
+                )
+            if not self._storage.exists(task.source):
+                raise DomainError("原始上传文件已过期，无法续传，请重新提交")
+            stale = ([task.result] if task.result is not None else []) + list(task.artifacts)
+            expected = task.version
+            task.requeue(self._clock())
+            try:
+                self._tasks.update(task, expected_version=expected)
+                break
+            except ConcurrentTaskUpdateError:
+                continue
+        else:
+            raise ConcurrentTaskUpdateError(f"任务 {task_id} 连续并发冲突，续传未落库")
         for document in stale:
             try:
                 self._storage.discard(document)
