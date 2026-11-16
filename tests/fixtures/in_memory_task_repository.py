@@ -8,6 +8,8 @@ from convert_tool.domain.exceptions import ConcurrentTaskUpdateError
 
 
 class InMemoryTaskRepository:
+    """测试替身：带 CAS 版本检查的线程内仓储。"""
+
     def __init__(self) -> None:
         self._items: dict[str, ConversionTask] = {}
         self._lock = threading.RLock()

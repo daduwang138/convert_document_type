@@ -15,7 +15,7 @@ from convert_tool.domain.exceptions import (
     InvalidTaskStateError,
 )
 from convert_tool.domain.value_objects import Document, FileFormat, TaskStatus
-from convert_tool.infrastructure.persistence.in_memory_task_repository import (
+from tests.fixtures.in_memory_task_repository import (
     InMemoryTaskRepository,
 )
 from convert_tool.infrastructure.persistence.json_task_repository import (

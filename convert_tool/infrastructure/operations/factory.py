@@ -1,32 +1,22 @@
 from __future__ import annotations
 
-from importlib.util import find_spec
-
 from convert_tool.domain.value_objects import FileFormat, OperationCapability, OperationType
 
-from ..probers import DependencyProber
+from ..probers import DependencyProber, missing_dependency_reason
 from .handlers import compress_pdf, images_to_pdf, merge_pdfs, split_pdf
 from .registry import OperationRegistry
 
 _IMAGE_FORMATS = ("jpg", "png", "webp", "bmp", "tiff", "gif")
 
 
-def _available(module: str) -> bool:
-    try:
-        return find_spec(module) is not None
-    except (ImportError, ValueError, AttributeError):
-        return False
-
-
-def _missing(package: str, install: str) -> str:
-    return f"缺少依赖 {package}，请执行: pip install {install}"
-
-
 def build_operation_registry(storage=None) -> OperationRegistry:
     pymupdf = DependencyProber(
-        (("pymupdf",), ("fitz",)), _missing("PyMuPDF", "PyMuPDF")
+        (("pymupdf",), ("fitz",)),
+        missing_dependency_reason("PyMuPDF", "PyMuPDF"),
     )
-    pil = DependencyProber((("PIL",),), _missing("Pillow", "Pillow"))
+    pil = DependencyProber(
+        (("PIL",),), missing_dependency_reason("Pillow", "Pillow")
+    )
     pymupdf_ready, pdf_reason = pymupdf()
     pil_ready, image_reason = pil()
     pdf = FileFormat("pdf")

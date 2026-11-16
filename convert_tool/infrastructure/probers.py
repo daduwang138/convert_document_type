@@ -11,11 +11,18 @@ ProbeResult = tuple[bool, str]
 Prober = Callable[[], ProbeResult]
 
 
+def missing_dependency_reason(package: str, install: str) -> str:
+    return f"缺少依赖 {package}，请执行: pip install {install}"
+
+
 def _has(module: str) -> bool:
     try:
         return find_spec(module) is not None
     except (ImportError, ValueError, AttributeError):
         return False
+
+
+module_available = _has
 
 
 class DependencyProber:

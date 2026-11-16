@@ -30,7 +30,7 @@ from convert_tool.infrastructure.execution.gated_executor import GatedTaskExecut
 from convert_tool.infrastructure.converters.contracts import ConversionContext
 from convert_tool.infrastructure.converters.pdf import PdfToImageConverter, _pymupdf
 from convert_tool.infrastructure.operations.factory import build_operation_registry
-from convert_tool.infrastructure.persistence.in_memory_task_repository import (
+from tests.fixtures.in_memory_task_repository import (
     InMemoryTaskRepository,
 )
 from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage

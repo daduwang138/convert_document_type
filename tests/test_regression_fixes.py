@@ -37,7 +37,7 @@ from convert_tool.infrastructure.converters.text import (
 )
 from convert_tool.infrastructure.external import libreoffice as libreoffice_module
 from convert_tool.infrastructure.external.libreoffice import LibreOfficeRunner
-from convert_tool.infrastructure.persistence.in_memory_task_repository import (
+from tests.fixtures.in_memory_task_repository import (
     InMemoryTaskRepository,
 )
 from convert_tool.infrastructure.archiving import ZipArchiveWriter

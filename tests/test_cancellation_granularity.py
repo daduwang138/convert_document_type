@@ -25,7 +25,7 @@ from convert_tool.infrastructure.converters.registry import (
     ConversionRegistration,
     ConverterRegistry,
 )
-from convert_tool.infrastructure.persistence.in_memory_task_repository import (
+from tests.fixtures.in_memory_task_repository import (
     InMemoryTaskRepository,
 )
 from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage

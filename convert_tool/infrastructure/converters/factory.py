@@ -18,6 +18,7 @@ from ..probers import (
     DependencyProber,
     LibreOfficeProber,
     Prober,
+    missing_dependency_reason,
 )
 from .registry import ConversionRegistration, ConverterRegistry
 from .spreadsheet import (
@@ -29,10 +30,6 @@ from .table import PdfToXlsxConverter
 from .text import DocxToTextConverter, TextToDocxConverter
 
 
-def _missing(package: str, install: str) -> str:
-    return f"缺少依赖 {package}，请执行: pip install {install}"
-
-
 def build_converter_registry(
     libreoffice_path: str | None = None,
     *,
@@ -40,21 +37,21 @@ def build_converter_registry(
     max_pdf_pages: int = 200,
 ) -> ConverterRegistry:
     libreoffice = LibreOfficeRunner(libreoffice_path)
-    pil = DependencyProber((("PIL",),), _missing("Pillow", "Pillow"))
+    pil = DependencyProber((("PIL",),), missing_dependency_reason("Pillow", "Pillow"))
     pymupdf = DependencyProber(
-        (("pymupdf",), ("fitz",)), _missing("PyMuPDF", "PyMuPDF")
+        (("pymupdf",), ("fitz",)), missing_dependency_reason("PyMuPDF", "PyMuPDF")
     )
     pdf_image = DependencyProber(
         (("pymupdf", "PIL"), ("fitz", "PIL")),
-        _missing("PyMuPDF / Pillow", "PyMuPDF Pillow"),
+        missing_dependency_reason("PyMuPDF / Pillow", "PyMuPDF Pillow"),
     )
     pdf_table = DependencyProber(
         (("pymupdf", "openpyxl"), ("fitz", "openpyxl")),
-        _missing("PyMuPDF / openpyxl", "PyMuPDF openpyxl"),
+        missing_dependency_reason("PyMuPDF / openpyxl", "PyMuPDF openpyxl"),
     )
-    docx = DependencyProber((("docx",),), _missing("python-docx", "python-docx"))
-    openpyxl = DependencyProber((("openpyxl",),), _missing("openpyxl", "openpyxl"))
-    pdf2docx = DependencyProber((("pdf2docx",),), _missing("pdf2docx", "pdf2docx"))
+    docx = DependencyProber((("docx",),), missing_dependency_reason("python-docx", "python-docx"))
+    openpyxl = DependencyProber((("openpyxl",),), missing_dependency_reason("openpyxl", "openpyxl"))
+    pdf2docx = DependencyProber((("pdf2docx",),), missing_dependency_reason("pdf2docx", "pdf2docx"))
     soffice = LibreOfficeProber(libreoffice)
     stdlib = AlwaysAvailableProber()
 

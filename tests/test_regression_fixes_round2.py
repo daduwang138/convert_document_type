@@ -25,7 +25,7 @@ from convert_tool.domain.value_objects import (
     FileFormat,
 )
 from convert_tool.infrastructure.external.libreoffice import LibreOfficeRunner
-from convert_tool.infrastructure.persistence.in_memory_task_repository import (
+from tests.fixtures.in_memory_task_repository import (
     InMemoryTaskRepository,
 )
 from convert_tool.infrastructure.archiving import ZipArchiveWriter

@@ -25,7 +25,7 @@ from convert_tool.domain.value_objects import (
     StageStatus,
     TaskStatus,
 )
-from convert_tool.infrastructure.persistence.in_memory_task_repository import (
+from tests.fixtures.in_memory_task_repository import (
     InMemoryTaskRepository,
 )
 from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage

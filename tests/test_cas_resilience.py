@@ -15,7 +15,7 @@ from convert_tool.domain.entities import ConversionTask
 from convert_tool.domain.exceptions import ConcurrentTaskUpdateError
 from convert_tool.domain.value_objects import Document, FileFormat, TaskStatus
 from convert_tool.infrastructure.ocr.runtime import RuntimeOcrEngine
-from convert_tool.infrastructure.persistence.in_memory_task_repository import (
+from tests.fixtures.in_memory_task_repository import (
     InMemoryTaskRepository,
 )
 from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage

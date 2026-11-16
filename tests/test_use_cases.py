@@ -21,7 +21,7 @@ from convert_tool.domain.exceptions import TaskNotFoundError, UnsupportedConvers
 from convert_tool.domain.services import ConversionPolicy
 from convert_tool.domain.value_objects import Document, FileFormat, TaskStatus
 from convert_tool.infrastructure.archiving import ZipArchiveWriter
-from convert_tool.infrastructure.persistence.in_memory_task_repository import (
+from tests.fixtures.in_memory_task_repository import (
     InMemoryTaskRepository,
 )
 

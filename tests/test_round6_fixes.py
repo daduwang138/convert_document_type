@@ -26,7 +26,7 @@ from convert_tool.infrastructure.converters.table import (
     _mark_placeholder,
     _merge_cross_page_table_data,
 )
-from convert_tool.infrastructure.persistence.in_memory_task_repository import (
+from tests.fixtures.in_memory_task_repository import (
     InMemoryTaskRepository,
 )
 from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
