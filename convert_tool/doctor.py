@@ -97,14 +97,13 @@ def main() -> int:
     else:
         print(f"  原因: {status.reason}")
         print("")
-        print("安装系统级 Tesseract（Windows）:")
-        print("  winget install -e --id UB-Mannheim.TesseractOCR")
-        print("  安装时勾选 Chinese (Simplified) 语言包；随后二选一：")
-        print("    · 把 C:\\Program Files\\Tesseract-OCR 加入 PATH")
-        print(
-            "    · 或 set CONVERT_TESSERACT_PATH="
-            "C:\\Program Files\\Tesseract-OCR\\tesseract.exe"
-        )
+        print("安装系统级 Tesseract（任选其一，按你的系统选择）:")
+        print("  Windows: winget install -e --id UB-Mannheim.TesseractOCR")
+        print("  macOS:   brew install tesseract tesseract-lang")
+        print("  Linux:   sudo apt install tesseract-ocr tesseract-ocr-chi-sim")
+        print("  安装时确保 chi_sim 语言包存在；随后二选一：")
+        print("    · 把 tesseract 可执行文件所在目录加入 PATH")
+        print("    · 或设置 CONVERT_TESSERACT_PATH 为 tesseract 可执行文件的完整路径")
         print("  验证: python -m convert_tool.doctor")
         print("  能力为运行时探测，装好后无需重启服务。")
 

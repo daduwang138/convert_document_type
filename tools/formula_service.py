@@ -4,9 +4,10 @@
 本服务用于让多个进程或机器共享同一份权重，启动时加载一次模型，后续请求常驻
 推理。标准库实现，无需额外 Web 依赖。
 
-在项目环境（已装 pix2tex）运行：
+在项目环境（已装 pix2tex）运行，用你的 Python 3.12 解释器：
 
-    "C:\\Program Files\\Python312\\python.exe" tools\\formula_service.py --port 8766
+    python tools\\formula_service.py --port 8766
+    # 或：py -3.12 tools\\formula_service.py --port 8766
 
 项目侧配置（回环端点需显式放行，且客户端不走系统代理）：
 

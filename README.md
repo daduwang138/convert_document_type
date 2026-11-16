@@ -17,7 +17,7 @@
 | Python | 3.12.x（已验证 3.12.10） | `py -3.12 --version` 确认 |
 | 网络 | 仅安装依赖与首次下载模型权重时需要；运行期可离线 | 模型权重缓存在 `%APPDATA%\Python\Python312\site-packages\pix2tex\model\checkpoints` |
 
-**当前机器实测基线**（作为容量参照）：16 逻辑核（AMD64）/ 15.3 GB 物理内存 / 132 GB 可用磁盘 / Python 3.12.10。
+**容量参照示例**（仅说明"在哪台机器上测过"，不是硬性要求）：开发机 16 逻辑核 / 15.3 GB 内存 / 132 GB 可用磁盘 / Python 3.12.10。其他电脑只要满足上表最低配置即可运行，并发数会按各自 CPU 自动推导。
 
 ### 并发配置（自动）
 
@@ -33,9 +33,12 @@
 可用 `CONVERT_MAX_CONCURRENT_BATCHES=N` 覆盖，但**硬上限为 5、下限为 1**（超出自动 clamp），不会因误配打满 CPU。启动时无需手动设置；日志与 `/api/metrics` 不直接暴露该值，可用 `python -c "from convert_tool.config.settings import auto_concurrency; print(auto_concurrency())"` 查看当前推导结果。
 
 ```bash
-# 用 Python 3.12 的解释器
-py -3.12 -m pip install -e .
-py -3.12 main.py
+# Windows：直接双击 run.bat，它会自动选择 py -3.12 或 PATH 中的 Python 3.12 并校验版本
+run.bat
+
+# 或手动指定解释器（按你的环境选一种）
+py -3.12 -m pip install -e . && py -3.12 main.py     # Windows，有 py launcher
+python3.12 -m pip install -e . && python3.12 main.py # Linux / macOS / 无 py launcher
 ```
 
 全部依赖只在 `pyproject.toml` 声明，按需追加 extra：`pip install -e .[formula,ocr-windows,pdf2docx]`；开发测试用 `pip install -e .[dev]`。`requirements.lock` 是当前实测环境的完整版本快照，用于复现部署，不作为安装入口。
@@ -264,6 +267,23 @@ python -m convert_tool.doctor --smoke
 | POST | `/api/ocr/pipeline` | 阶段化 OCR 流水线，返回 `task_id` 供轮询 |
 
 交互式文档：`/api/docs`。
+
+## 移植到其他电脑
+
+项目不绑定任何本机路径或硬件参数，**通常什么都不用改**。复制整个项目目录（含 `.` 隐藏文件）到新电脑，装 Python 3.12，双击 `run.bat`（或按上面的命令手动启动）即可。
+
+| 项目 | 是否需改 | 说明 |
+|---|---|---|
+| Python 解释器位置 | 否 | `run.bat` 自动探测 `py -3.12` / PATH 中的 `python` 并校验版本 |
+| 并发数 | 否 | 按新电脑 CPU 核数自动推导（1–5）；可用 `CONVERT_MAX_CONCURRENT_BATCHES` 覆盖 |
+| 存储目录 | 否 | 默认项目内 `storage/`，随项目复制；可用 `CONVERT_STORAGE_DIR` 外置 |
+| 端口 / 绑定地址 | 否 | 默认 `127.0.0.1:8000`；改绑定地址时才需配 token，见"安全"段 |
+| LibreOffice / Tesseract 路径 | 否 | 自动探测 PATH 与各平台常见安装位置；特殊位置用 `LIBREOFFICE_PATH` / `CONVERT_TESSERACT_PATH` |
+| Windows OCR | 否（Windows） | 系统内置，无需模型；**非 Windows 自动不可用**，改用 Tesseract 或 RapidOCR |
+| pix2tex 模型权重 | 否 | 首次运行联网下载并缓存在新电脑的用户目录；可离线复制 `%APPDATA%\Python\Python312\site-packages\pix2tex\model\checkpoints` |
+| 依赖 | 否 | 从 `pyproject.toml` 安装；`requirements.lock` 仅作版本参照 |
+
+**跨平台注意**：非 Windows 系统没有 Windows.Media.Ocr，需装 `tesseract-ocr`（含 `chi_sim`）或 `rapidocr-onnxruntime`；LibreOffice 与 Tesseract 均按 PATH 自动发现。首次安装依赖与下载模型权重需要网络，运行期不需要。
 
 ## 可观测性与稳定性
 
