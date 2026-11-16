@@ -2,24 +2,28 @@
 
 本地运行的文档类格式转换工具：Python 后端 + 单页 Web 界面，文件不上传云端。架构按 DDD 分层，依赖方向由外向内。
 
-## 启动
+## 环境与启动
+
+**唯一支持 Python 3.12**（`pyproject.toml` 声明 `requires-python >=3.12,<3.13`）。模型依赖 `pix2tex` 在 Python 3.12 上有 cp312 预编译 wheel，项目不再支持多版本并存。
 
 ```bash
-pip install -r requirements.txt
-python main.py
+# 用 Python 3.12 的解释器
+py -3.12 -m pip install -r requirements.txt
+py -3.12 main.py
 ```
 
-也可以按标准 Python 项目方式安装：`pip install -e .`（依赖声明在 `pyproject.toml`，与 `requirements.txt` 保持一致）。
+也可以按标准 Python 项目方式安装：`pip install -e .[formula,ocr-windows]`（依赖组声明在 `pyproject.toml`，与 `requirements*.txt` 保持一致）。
 
 浏览器会自动打开 `http://127.0.0.1:8000`。Windows 下也可直接双击 `run.bat`。设置 `CONVERT_HOST=0.0.0.0` 时，浏览器仍会打开 `http://127.0.0.1:<端口>/`。
 
 可选依赖：
 
-| 依赖 | 作用 | 缺失时的表现 |
+| 安装方式 | 作用 | 缺失时的表现 |
 |---|---|---|
-| LibreOffice | Office / 文本 → PDF | 对应能力在界面上标记「不可用」，其余转换正常 |
-| `pip install -r requirements-optional.txt` | PDF → Word | 同上 |
-| `pip install -r requirements-ocr-windows.txt` | Windows 内置 OCR（Python 3.12 原生 wheel） | OCR 能力标记「不可用」 |
+| `pip install -r requirements-optional.txt` | PDF → Word（`pdf2docx`） | 对应能力在界面上标记「不可用」，其余转换正常 |
+| `pip install -r requirements-ocr-windows.txt` 或 `pip install -e .[ocr-windows]` | Windows 内置 OCR（cp312 原生 wheel） | OCR 能力标记「不可用」 |
+| `pip install pix2tex matplotlib` 或 `pip install -e .[formula]` | 进程内模型级公式识别 | `pix2tex` 后端 `available=False`，自动回退到 Windows OCR / 启发式 |
+| 系统安装 LibreOffice | Office / 文本 → PDF | 对应能力在界面上标记「不可用」 |
 
 未安装 LibreOffice 时可通过 `LIBREOFFICE_PATH` 指定 `soffice` 可执行文件。其他环境变量：`CONVERT_HOST`、`CONVERT_PORT`、`CONVERT_STORAGE_DIR`、`CONVERT_WEB_DIR`、`CONVERT_MAX_UPLOAD_MB`、`CONVERT_MAX_BATCH_MB`、`CONVERT_RESULT_TTL_HOURS`、`CONVERT_TASK_RETENTION_HOURS`（默认 72 小时）、`CONVERT_MAX_PDF_PAGES`（默认 200）、`CONVERT_RENDER_ZOOM`（默认 1.6）、`CONVERT_MAX_CONCURRENT_BATCHES`（默认 2）、`CONVERT_OCR_MIN_CONFIDENCE`（默认 0.6）、`CONVERT_OCR_RENDER_ZOOM`（默认 2.0）、`CONVERT_OCR_LANGUAGES`（逗号分隔，如 `chi_sim,eng`）、`CONVERT_TESSERACT_PATH`（系统级 `tesseract.exe` 完整路径，未加入 PATH 时使用）、`CONVERT_UNDERSTANDING_ENDPOINT`（外部 AI 解析服务地址）、`CONVERT_UNDERSTANDING_API_KEY`（可选 Bearer Token）、`CONVERT_UNDERSTANDING_TIMEOUT`（默认 30 秒）、`CONVERT_UNDERSTANDING_ALLOW_PRIVATE=1`（显式允许解析端点指向本机 / 内网）、`CONVERT_FORMULA_ENDPOINT`（外部公式识别模型服务）、`CONVERT_FORMULA_API_KEY` / `CONVERT_FORMULA_TIMEOUT`（默认 10 秒）/ `CONVERT_FORMULA_ALLOW_PRIVATE=1`、`CONVERT_OPEN_BROWSER=0`。服务启动时会清理超过 `CONVERT_RESULT_TTL_HOURS`（默认 24 小时）的上传与结果文件。上传文件会校验文件头是否与扩展名一致，文本类格式不校验；PDF 转图片受页数与渲染倍率限制；后台批次受并发上限约束。
 
@@ -242,7 +246,7 @@ python -m pytest
 
 测试覆盖领域状态机、用例编排、接口层契约、转换适配器与文档操作的真实冒烟测试，以及前三批缺陷修复、统一执行模型与资源生命周期的回归测试。接口层有三层验证：① 同步直调路由函数 + 异常处理器直测（状态码、413 限制、下载头与错误响应）；② 孙进程驱动的**真实 ASGI 端到端测试**（`TestClient` 全栈）；③ 孙进程驱动的**真实 TCP HTTP 端到端测试**（`tests/test_tcp_e2e.py`）：孙进程内用 `uvicorn` 监听回环随机端口、`httpx` 走真实 TCP socket，覆盖健康检查、能力表、版面分析、转换任务与后台执行、结果下载、zip 归档与错误 envelope。本机 3.12 沙箱下 ②③ 自动跳过（见下）。
 
-本机工具环境按解释器限制网络与事件循环：由工具直接启动的进程无法运行 asyncio；3.15 孙进程可建回环 TCP 并运行 `uvicorn`，但项目统一 3.12 后，3.12 孙进程连自己的端口也 `TimeoutError`、事件循环同样不可用。因此 ASGI / 真实 TCP 端到端用例在 3.12 上自动跳过，不在本环境假装通过。外部 AI 解析后端另用**内存 socket** 替换最底层 `http.client.HTTPConnection`，让 `urllib.request` / `HTTPHandler` / `HTTPResponse` 完整协议栈真实运行，验证 POST 方法、URL、Host / Content-Type / Authorization / Content-Length 头、base64 请求体、200 / 503 状态行解析与非法 JSON 处理。所有文件写入 pytest 临时目录，不启动 LibreOffice、不联网。
+本机工具环境限制网络与事件循环：由工具直接启动的进程无法运行 asyncio；孙进程在 3.12 下连自己的回环端口也 `TimeoutError`，`uvicorn` 无法启动。因此 ASGI / 真实 TCP 端到端用例在本环境自动跳过，不在本环境假装通过；常规机器不受此限制。外部 AI 解析后端另用**内存 socket** 替换最底层 `http.client.HTTPConnection`，让 `urllib.request` / `HTTPHandler` / `HTTPResponse` 完整协议栈真实运行，验证 POST 方法、URL、Host / Content-Type / Authorization / Content-Length 头、base64 请求体、200 / 503 状态行解析与非法 JSON 处理。所有文件写入 pytest 临时目录，不启动 LibreOffice、不联网。
 
 ## 已知边界
 

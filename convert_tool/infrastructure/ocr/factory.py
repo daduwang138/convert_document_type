@@ -20,7 +20,7 @@ from .windows_engine import INSTALL_HINT, WindowsMediaOcrEngine
 UNAVAILABLE_REASON = (
     "未检测到可用 OCR 引擎。启用方式（任选其一）："
     "① Windows 10/11 推荐，纯 pip 且无需下载模型："
-    f"{INSTALL_HINT}（需 cp315 兼容的 winrt-runtime）；"
+    f"{INSTALL_HINT}（需 cp312 兼容的 winrt-runtime）；"
     "② 安装系统级 Tesseract（Windows: winget install -e --id UB-Mannheim.TesseractOCR），"
     "把 tesseract.exe 加入 PATH，或用 CONVERT_TESSERACT_PATH 指定完整路径（中文需 chi_sim 语言包）；"
     "③ 在具备 onnxruntime wheel 的 Python 上 pip install rapidocr-onnxruntime。"
