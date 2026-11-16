@@ -650,6 +650,8 @@ async function understandDocument() {
   }
   const form = new FormData();
   form.append('files', file);
+  state.understanding = null;
+  understandExport.disabled = true;
   understandBtn.disabled = true;
   understandResult.textContent = '正在解析…';
   try {
@@ -670,6 +672,8 @@ async function understandDocument() {
     state.understanding = payload;
     understandExport.disabled = false;
   } catch (error) {
+    state.understanding = null;
+    understandExport.disabled = true;
     understandResult.textContent = `解析失败：${error.message}`;
     toast(error.message, true);
   } finally {

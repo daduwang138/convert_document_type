@@ -16,6 +16,15 @@ from convert_tool.domain.value_objects import (
 
 _KINDS = {item.value: item for item in InsightKind}
 
+MAX_REQUEST_BYTES = 20 * 1024 * 1024
+MAX_RESPONSE_BYTES = 8 * 1024 * 1024
+MAX_INSIGHTS = 2000
+MAX_TEXT_CHARS = 4000
+
+
+def _text(value: Any) -> str:
+    return str(value)[:MAX_TEXT_CHARS] if value is not None else ""
+
 
 def _integer(value: Any, default: int = 0) -> int:
     try:
@@ -53,8 +62,16 @@ class HttpUnderstandingProvider:
     def _to_result(payload: Any) -> DocumentUnderstanding:
         if not isinstance(payload, dict):
             raise ConversionError("AI 解析服务响应必须是 JSON 对象")
+        raw_insights = payload.get("insights", [])
+        raw_warnings = payload.get("warnings", [])
+        if not isinstance(raw_insights, list):
+            raise ConversionError("AI 解析服务响应的 insights 必须是数组")
+        if not isinstance(raw_warnings, list):
+            raise ConversionError("AI 解析服务响应的 warnings 必须是数组")
+        if len(raw_insights) > MAX_INSIGHTS:
+            raise ConversionError("AI 解析服务返回的条目过多")
         insights: list[DocumentInsight] = []
-        for item in payload.get("insights", []):
+        for item in raw_insights:
             if not isinstance(item, dict):
                 continue
             kind = _KINDS.get(str(item.get("kind", "")), InsightKind.PARAGRAPH)
@@ -69,28 +86,30 @@ class HttpUnderstandingProvider:
             insights.append(
                 DocumentInsight(
                     kind=kind,
-                    text=str(item.get("text", "")),
+                    text=_text(item.get("text")),
                     page=_integer(item.get("page")),
                     bbox=bbox,
-                    key=item.get("key"),
-                    value=item.get("value"),
-                    note=str(item.get("note", "")),
+                    key=_text(item.get("key")) or None,
+                    value=_text(item.get("value")) or None,
+                    note=_text(item.get("note")),
                 )
             )
         return DocumentUnderstanding(
             page_count=_integer(payload.get("page_count")),
-            provider=str(payload.get("provider") or "http-ai"),
-            summary=str(payload.get("summary", "")),
+            provider=_text(payload.get("provider")) or "http-ai",
+            summary=_text(payload.get("summary")),
             insights=tuple(insights),
-            warnings=tuple(str(item) for item in payload.get("warnings", [])),
+            warnings=tuple(_text(item) for item in raw_warnings),
         )
 
     def parse(self, document: Document) -> DocumentUnderstanding:
         path = self._storage.path_of(document)
         try:
+            if path.stat().st_size > MAX_REQUEST_BYTES:
+                raise ConversionError("待解析文档过大，无法发送给 AI 解析服务")
             content = path.read_bytes()
         except OSError as error:
-            raise ConversionError(f"读取待解析文档失败: {error}") from error
+            raise ConversionError("无法读取待解析文档，请重新上传") from error
 
         body = json.dumps(
             {
@@ -108,11 +127,16 @@ class HttpUnderstandingProvider:
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         try:
             with opener.open(request, timeout=self._timeout) as response:
-                raw = response.read().decode("utf-8")
+                raw_bytes = response.read(MAX_RESPONSE_BYTES + 1)
+                if len(raw_bytes) > MAX_RESPONSE_BYTES:
+                    raise ConversionError("AI 解析服务响应过大")
+                raw = raw_bytes.decode("utf-8", errors="replace")
         except (OSError, TimeoutError) as error:
-            raise ConversionError(f"AI 解析服务不可用: {error}") from error
+            raise ConversionError(
+                "AI 解析服务不可用，请检查配置或稍后重试"
+            ) from error
         try:
             payload = json.loads(raw)
         except json.JSONDecodeError as error:
-            raise ConversionError(f"AI 解析服务返回非法 JSON: {error}") from error
+            raise ConversionError("AI 解析服务返回非法 JSON") from error
         return self._to_result(payload)

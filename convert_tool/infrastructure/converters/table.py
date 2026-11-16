@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, replace
 
 from convert_tool.domain.exceptions import ConversionError
@@ -91,11 +92,15 @@ def _bbox_of(table):
 
 
 def _contains(outer, inner) -> bool:
+    """按外层尺寸取相对容差，避免浮点 bbox 与不同渲染倍率下的边界抖动。"""
+    tolerance = 1.0 + 0.005 * max(
+        outer[2] - outer[0], outer[3] - outer[1]
+    )
     return (
-        outer[0] <= inner[0] + 1
-        and outer[1] <= inner[1] + 1
-        and outer[2] >= inner[2] - 1
-        and outer[3] >= inner[3] - 1
+        outer[0] <= inner[0] + tolerance
+        and outer[1] <= inner[1] + tolerance
+        and outer[2] >= inner[2] - tolerance
+        and outer[3] >= inner[3] - tolerance
     )
 
 
@@ -109,15 +114,20 @@ def _flatten(data: TableData) -> str:
     )
 
 
+def _tokens(text: str) -> tuple[str, ...]:
+    """只比较字母数字 token，忽略空白、换行与标点差异。"""
+    return tuple(re.findall(r"[A-Za-z0-9]+", text))
+
+
 def _mark_placeholder(parent: TableData, nested: TableData) -> TableData:
     """父表中被压扁的内嵌文本替换为引用，避免与独立 sheet 重复。"""
-    signature = " ".join(_flatten(nested).split())
+    signature = _tokens(_flatten(nested))
     if not signature:
         return parent
     values = [
         [
             "【内嵌表格，已在独立工作表还原】"
-            if " ".join(cell.split()) == signature
+            if _tokens(cell) == signature
             else cell
             for cell in row
         ]
@@ -188,6 +198,7 @@ def _merge_cross_page_table_data(
             and page_index == last_page + 1
             and len(previous.values[0]) == len(data.values[0])
             and _row_signature(previous.values[0]) == _row_signature(data.values[0])
+            and previous.nested == data.nested
             and len(data.values) > 1
         ):
             offset = len(previous.values) - 1

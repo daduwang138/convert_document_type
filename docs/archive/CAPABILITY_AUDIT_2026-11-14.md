@@ -712,4 +712,32 @@ doctor --smoke → 识别页数: 1 / 识别文本: 'OC R SMOKE 123' / 烟雾测�
 
 验证：新增 `tests/test_nested_tables.py`（5 个用例）与 `tests/test_http_transport.py`（3 个用例），全量 **399 passed**（391 → 399），`compileall` / `node --check` 通过。
 
-**仍未处理**：模型级公式识别、真实文档样本评测集；ASGI 端到端测试（环境无法运行事件循环）与基于真实 TCP 的端到端 HTTP 测试（回环连接被禁）。系统级 Tesseract 与 RapidOCR 仍为可选备选，不再是启用 OCR 的前提。
+**仍未处理**（当时）：模型级公式识别、真实文档样本评测集；ASGI 端到端测试与真实 TCP 端到端 HTTP 测试受环境限制未启用。
+
+### 10.37 第六轮复核：安全加固与健壮性收口
+
+对当前 HEAD 做第六轮严格只读复核，实证输出：
+
+```text
+1 XSS_HREF_PRESENT= True  → <p><a href="javascript:alert(document.cookie">点我</a>)</p>
+2 FORMULA['误差 ±5% 且 a=b']= True / ['α/β = 1']= True   （普通说明句被判为公式）
+3 MALFORMED insights=None → TypeError；insights='oops' → 静默返回 0 条
+4 file:///etc/passwd、http://169.254.169.254/... 均被 Settings 原样接受
+```
+
+| 严重程度 | 问题 | 本轮处理 |
+|---|---|---|
+| 严重 | Markdown 链接未过滤协议，`md→html` 产物为存储型 XSS | `_inline()` 改用 `_render_link()`，按 `urlparse` 协议白名单（`http/https/mailto` + 相对路径）渲染，`javascript:` / `data:` / `vbscript:` / `file:` 降级为纯文本 |
+| 严重 | 解析端点无 scheme/主机校验且显式绕过代理，形成 SSRF 与文档/Bearer 外泄 | 新增 `validate_understanding_endpoint()`：限定 http/https + 主机名，默认拒绝回环 / 私有 / 链路本地 / 元数据地址；本机 AI 服务需 `CONVERT_UNDERSTANDING_ALLOW_PRIVATE=1` 显式放行，配置失败 fail-fast |
+| 高 | 回退链 `except Exception` 吞业务异常，全失败时把底层错误原文经 client 类 `DomainError` 回显前端 | 只捕获 `(ConversionError, OSError, TimeoutError)`，业务/编程异常原样上抛；全部失败改为脱敏提示 + 日志记录，不再回显路径与 URL |
+| 高 | `looks_like_formula` 低阈值把中文说明句、URL 判为公式，OMML 写回丢失可编辑文本 | 排除含中文的行；要求数学符号 + 上下标/分式结构，或符号 ≥3 且含等号；普通说明句与代码行不再命中，真公式（含 `∑∫ α² + β² = γ²`）仍检出 |
+| 中高 | 解析失败或重新解析不清空 `state.understanding`，可导出上一份文档的结果与本次校对备注拼成张冠李戴文件 | 发起解析与 catch 分支统一清空 `state.understanding` 并禁用导出按钮，仅成功后赋值启用 |
+| 中 | `requeue()` 只清引用不释放磁盘 blob，反复续传堆积孤儿产物 | `ResumeTaskUseCase` 在 CAS 更新成功后逐个 `discard` 旧 result 与 artifacts，回收失败只记日志不阻断续传，源文件保留 |
+| 中 | `_to_result` 对非列表 insights/warnings 抛 `TypeError` 或静默空结果；请求/响应无字节上限；错误信息含路径 | 显式校验数组类型与条目上限（2000），请求 20 MB / 响应 8 MB / 单条文本 4000 字符上限，分块读取，所有对外错误脱敏 |
+| 中 | 嵌套表判定用固定 1pt 容差、全文相等匹配、跨页合并不比较 nested | 改相对容差、规范化 token 匹配、跨页合并增加 `nested` 一致性条件 |
+
+**明确取舍**：`QueryTasksUseCase._resumable()` 对每个 FAILED 任务调一次 `storage.exists()`（单次 stat，O(1)），任务数受 72h 保留窗口约束；未引入缓存，避免 blob 被删后的状态不一致与额外复杂度。
+
+验证：新增 `tests/test_round6_fixes.py`（17 个用例）覆盖上述 8 条；同步 `test_http_understanding.py` 的响应替身与配置测试。全量 **416 passed**（399 → 416），`compileall` / `node --check` 通过。
+
+**仍未处理**：模型级公式识别、真实文档样本评测集；ASGI 端到端测试（环境无法运行任何事件循环）与基于真实 TCP 的端到端 HTTP 测试（回环连接被禁）。系统级 Tesseract 与 RapidOCR 仍为可选备选，不再是启用 OCR 的前提。

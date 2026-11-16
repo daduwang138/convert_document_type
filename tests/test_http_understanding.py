@@ -52,8 +52,8 @@ class FakeResponse:
     def __init__(self, body: bytes) -> None:
         self._body = body
 
-    def read(self) -> bytes:
-        return self._body
+    def read(self, limit: int | None = None) -> bytes:
+        return self._body if limit is None else self._body[:limit]
 
     def __enter__(self):
         return self
@@ -178,15 +178,17 @@ def test_use_case_falls_back_to_local_and_records_warning(tmp_path, monkeypatch)
 
 
 def test_settings_reads_understanding_configuration(monkeypatch):
-    monkeypatch.setenv("CONVERT_UNDERSTANDING_ENDPOINT", ENDPOINT)
+    public = "https://ai.example.com/parse"
+    monkeypatch.setenv("CONVERT_UNDERSTANDING_ENDPOINT", public)
     monkeypatch.setenv("CONVERT_UNDERSTANDING_API_KEY", "key")
     monkeypatch.setenv("CONVERT_UNDERSTANDING_TIMEOUT", "5")
 
     settings = Settings.from_env()
 
-    assert settings.understanding_endpoint == ENDPOINT
+    assert settings.understanding_endpoint == public
     assert settings.understanding_api_key == "key"
     assert settings.understanding_timeout == 5.0
+    assert settings.understanding_allow_private is False
 
 
 def test_container_prefers_configured_http_backend():

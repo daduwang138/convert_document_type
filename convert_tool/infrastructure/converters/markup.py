@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 from html import escape
 from html.parser import HTMLParser
+from urllib.parse import urlparse
 
 from convert_tool.domain.exceptions import ConversionError
 
@@ -12,6 +13,15 @@ _HEADING = re.compile(r"^(#{1,6})\s+(.*)$")
 _BULLET = re.compile(r"^\s*[-*+]\s+(.*)$")
 _ORDERED = re.compile(r"^\s*\d+[.)]\s+(.*)$")
 _RULE = re.compile(r"^\s*(?:-{3,}|\*{3,}|_{3,})\s*$")
+_SAFE_LINK_SCHEMES = frozenset({"http", "https", "mailto"})
+
+
+def _render_link(match) -> str:
+    label, target = match.group(1), match.group(2).strip()
+    scheme = urlparse(target).scheme.lower()
+    if scheme and scheme not in _SAFE_LINK_SCHEMES:
+        return label
+    return f'<a href="{target}">{label}</a>'
 
 
 def _inline(text: str) -> str:
@@ -19,9 +29,7 @@ def _inline(text: str) -> str:
     rendered = re.sub(r"`([^`]+)`", r"<code>\1</code>", rendered)
     rendered = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", rendered)
     rendered = re.sub(r"(?<!\*)\*([^*]+)\*(?!\*)", r"<em>\1</em>", rendered)
-    rendered = re.sub(
-        r"\[([^\]]+)\]\(([^)]+)\)", r'<a href="\2">\1</a>', rendered
-    )
+    rendered = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", _render_link, rendered)
     return rendered
 
 

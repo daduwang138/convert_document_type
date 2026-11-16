@@ -21,7 +21,7 @@ python main.py
 | `pip install -r requirements-optional.txt` | PDF → Word | 同上 |
 | `pip install -r requirements-ocr-windows.txt` | Windows 内置 OCR（Python 3.15 原生 wheel） | OCR 能力标记「不可用」 |
 
-未安装 LibreOffice 时可通过 `LIBREOFFICE_PATH` 指定 `soffice` 可执行文件。其他环境变量：`CONVERT_HOST`、`CONVERT_PORT`、`CONVERT_STORAGE_DIR`、`CONVERT_WEB_DIR`、`CONVERT_MAX_UPLOAD_MB`、`CONVERT_MAX_BATCH_MB`、`CONVERT_RESULT_TTL_HOURS`、`CONVERT_TASK_RETENTION_HOURS`（默认 72 小时）、`CONVERT_MAX_PDF_PAGES`（默认 200）、`CONVERT_RENDER_ZOOM`（默认 1.6）、`CONVERT_MAX_CONCURRENT_BATCHES`（默认 2）、`CONVERT_OCR_MIN_CONFIDENCE`（默认 0.6）、`CONVERT_OCR_RENDER_ZOOM`（默认 2.0）、`CONVERT_OCR_LANGUAGES`（逗号分隔，如 `chi_sim,eng`）、`CONVERT_TESSERACT_PATH`（系统级 `tesseract.exe` 完整路径，未加入 PATH 时使用）、`CONVERT_UNDERSTANDING_ENDPOINT`（外部 AI 解析服务地址）、`CONVERT_UNDERSTANDING_API_KEY`（可选 Bearer Token）、`CONVERT_UNDERSTANDING_TIMEOUT`（默认 30 秒）、`CONVERT_OPEN_BROWSER=0`。服务启动时会清理超过 `CONVERT_RESULT_TTL_HOURS`（默认 24 小时）的上传与结果文件。上传文件会校验文件头是否与扩展名一致，文本类格式不校验；PDF 转图片受页数与渲染倍率限制；后台批次受并发上限约束。
+未安装 LibreOffice 时可通过 `LIBREOFFICE_PATH` 指定 `soffice` 可执行文件。其他环境变量：`CONVERT_HOST`、`CONVERT_PORT`、`CONVERT_STORAGE_DIR`、`CONVERT_WEB_DIR`、`CONVERT_MAX_UPLOAD_MB`、`CONVERT_MAX_BATCH_MB`、`CONVERT_RESULT_TTL_HOURS`、`CONVERT_TASK_RETENTION_HOURS`（默认 72 小时）、`CONVERT_MAX_PDF_PAGES`（默认 200）、`CONVERT_RENDER_ZOOM`（默认 1.6）、`CONVERT_MAX_CONCURRENT_BATCHES`（默认 2）、`CONVERT_OCR_MIN_CONFIDENCE`（默认 0.6）、`CONVERT_OCR_RENDER_ZOOM`（默认 2.0）、`CONVERT_OCR_LANGUAGES`（逗号分隔，如 `chi_sim,eng`）、`CONVERT_TESSERACT_PATH`（系统级 `tesseract.exe` 完整路径，未加入 PATH 时使用）、`CONVERT_UNDERSTANDING_ENDPOINT`（外部 AI 解析服务地址）、`CONVERT_UNDERSTANDING_API_KEY`（可选 Bearer Token）、`CONVERT_UNDERSTANDING_TIMEOUT`（默认 30 秒）、`CONVERT_UNDERSTANDING_ALLOW_PRIVATE=1`（显式允许解析端点指向本机 / 内网）、`CONVERT_OPEN_BROWSER=0`。服务启动时会清理超过 `CONVERT_RESULT_TTL_HOURS`（默认 24 小时）的上传与结果文件。上传文件会校验文件头是否与扩展名一致，文本类格式不校验；PDF 转图片受页数与渲染倍率限制；后台批次受并发上限约束。
 
 ## 目录结构与依赖方向
 
@@ -95,7 +95,7 @@ OCR 流水线支持 `CONVERT_OCR_MIN_CONFIDENCE` 与 `CONVERT_OCR_LANGUAGES`。�
 
 `POST /api/tasks/{id}/cancel` 是**协作式取消**：只标记 `cancel_requested`，不抢占正在执行的转换。批次转换与 OCR 流水线在每次状态提交前重取任务并检查该标记；`CancellationProbe` 还把取消标记下推到 `ConversionContext`，PDF 转文本、PDF 转图片与表格提取的**页级循环**每页检查一次。命中后收敛为失败态（`error_code=task_cancelled`）、把所有未完成阶段标为失败并回收结果句柄；对终态任务请求取消是幂等空操作。LibreOffice 等外部子进程调用无法中途打断，只能在任务边界生效。前端任务卡片对进行中任务显示「取消」按钮。进度轮询采用 800ms 正常间隔、失败时指数退避（上限 8 秒）、连续 8 次失败后调用 `stopPolling()` 停止并恢复「一键转换」按钮；每次只查询未终态任务 id，用轮询代次丢弃中止后的过期响应，并用 `AbortController` 在页面隐藏或离开时中止请求、重新可见时恢复。
 
-`POST /api/tasks/{id}/resume` 提供**断点续传**：服务重启中断、取消或执行失败的任务，只要原始上传 blob 仍在（TTL 内），就会经 `ConversionTask.requeue()` 重置为 `PENDING`（清错误、结果、产物与阶段状态并递增 `version`），再由后台任务交回 `RunBatchUseCase` 重新执行；输入已过期则返回明确提示要求重新提交。`GET /api/tasks` 的 `resumable` 字段按 `status=FAILED` 且输入 blob 存在精确计算，前端只对可续传任务显示「继续」按钮，不会给出点了必然失败的入口。旧结果 blob 由 TTL 清理。
+`POST /api/tasks/{id}/resume` 提供**断点续传**：服务重启中断、取消或执行失败的任务，只要原始上传 blob 仍在（TTL 内），就会经 `ConversionTask.requeue()` 重置为 `PENDING`（清错误、结果、产物与阶段状态并递增 `version`），再由后台任务交回 `RunBatchUseCase` 重新执行；输入已过期则返回明确提示要求重新提交。`GET /api/tasks` 的 `resumable` 字段按 `status=FAILED` 且输入 blob 存在精确计算，前端只对可续传任务显示「继续」按钮，不会给出点了必然失败的入口。续传成功后会立即 `discard` 旧结果与中间产物 blob，避免反复续传堆积孤儿文件。
 
 `GET /api/transformations` 是**唯一能力数据源**，把格式转换、文档操作与 OCR 合并为一张能力表（`kind` 区分 `conversion` / `operation` / `ocr`）。前端只请求这一个接口，`splitCapabilityView()` 从中派生目标格式下拉、操作区与 OCR 状态，能力矩阵按类别分组显示全部三类；加载失败时四个区域同步降级。旧接口 `/api/capabilities`、`/api/operations`、`/api/ocr/status` 仍保留供外部调用，但前端不再依赖它们。应用层通过 `ArchiveWriter` 以及 `UploadStore` / `ResultStore` / `BlobCleaner` 窄端口使用存储能力，不再直接操作文件系统。
 
@@ -125,13 +125,15 @@ OCR 结果带**显式坐标契约**：`OcrGeometry(render_zoom, space)` 声明 b
 
 `POST /api/understand` 对上传的 PDF 返回结构化候选：标题、章节、键值对、段落、表格、公式与图像区域，附摘要、警告与解析后端名。领域层用 `DocumentUnderstandingProvider` 端口定义契约（`name` / `available` / `parse(Document)`），`ParseDocumentUseCase` **按注册顺序尝试可用后端**，某个后端失败自动回退到下一个并在 `warnings` 里记录，统一处理上传校验与 blob 回收。组合根默认注入零依赖的 `HeuristicUnderstandingProvider`；设置 `CONVERT_UNDERSTANDING_ENDPOINT` 后会把 `HttpUnderstandingProvider`（外部 AI 服务）放到链首，**领域层、用例与接口层均无需改动**。
 
-HTTP 后端契约：`POST {"filename": str, "content_base64": str}`（可选 `Authorization: Bearer`），响应 `{"page_count", "provider", "summary", "insights": [{"kind","text","page","bbox","key","value","note"}], "warnings": [...]}`。未知 `kind` 降级为 `paragraph`，非法 JSON 或服务不可用抛 `ConversionError` 并触发回退；端点直连不走系统代理，避免回环 / 内网地址被拦截。
+HTTP 后端契约：`POST {"filename": str, "content_base64": str}`（可选 `Authorization: Bearer`），响应 `{"page_count", "provider", "summary", "insights": [{"kind","text","page","bbox","key","value","note"}], "warnings": [...]}`。未知 `kind` 降级为 `paragraph`，`insights` / `warnings` 非数组、非法 JSON、服务不可用或响应过大都抛 `ConversionError` 并触发回退；请求 >20 MB、响应 >8 MB、单条文本 >4000 字符、条目 >2000 均有上限，对外错误信息统一脱敏，原文只进日志。回退链只捕获后端故障类型，业务异常原样上抛。
+
+**SSRF 防护**：`CONVERT_UNDERSTANDING_ENDPOINT` 在读取环境变量时经 `urlparse` 校验，必须是带主机名的 `http/https` URL，默认拒绝回环、私有、链路本地与云元数据地址（`file://` 等协议直接拒绝）；连接本机 AI 服务（如 Ollama）需显式设置 `CONVERT_UNDERSTANDING_ALLOW_PRIVATE=1`。该配置是唯一会把上传文档与 Bearer Token 发往外部的路径，故采用 fail-fast。
 
 启发式会过滤页眉页脚区域、识别 `1. 章节` 与 `Author: Alice` 这类结构，并把疑似公式区域的 LaTeX 候选透传；`provider` 字段与摘要前缀标明结果来自哪个后端，避免把启发式输出误认为模型语义理解。能力表新增 `kind=understanding` 条目，前端「文档解析」区可解析首个已选 PDF 并展示前 12 条结果，支持填写**校对备注**并导出 `understanding.json`（含 `review_notes` 与 `reviewed_at`）；导出按钮在解析成功前禁用。
 
 ## P4 数据格式互通
 
-新增 6 条零依赖转换能力，全部纳入统一的运行时探测契约（纯标准库能力使用 `AlwaysAvailableProber`）：`JSON → Excel/CSV`、`CSV → JSON`（首行为表头）、`Markdown → HTML/纯文本`、`HTML → 纯文本`。JSON 转换器支持对象数组、二维数组、标量数组与键值对象四种形状，写 Excel 时做公式注入防护；Markdown 渲染支持标题、有序/无序列表、代码块、引用、水平线、粗体/斜体、行内代码与链接，HTML 提取会过滤 `script` / `style` 并保留块级换行。所有新转换器都在逐行循环中检查协作式取消。
+新增 6 条零依赖转换能力，全部纳入统一的运行时探测契约（纯标准库能力使用 `AlwaysAvailableProber`）：`JSON → Excel/CSV`、`CSV → JSON`（首行为表头）、`Markdown → HTML/纯文本`、`HTML → 纯文本`。JSON 转换器支持对象数组、二维数组、标量数组与键值对象四种形状，写 Excel 时做公式注入防护；Markdown 渲染支持标题、有序/无序列表、代码块、引用、水平线、粗体/斜体、行内代码与链接；链接按协议白名单（`http/https/mailto` 与相对路径）渲染，`javascript:` / `data:` / `file:` 等降级为纯文本以防存储型 XSS；HTML 提取会过滤 `script` / `style` 并保留块级换行。所有新转换器都在逐行循环中检查协作式取消。
 
 ## 评测基线与合成样本
 

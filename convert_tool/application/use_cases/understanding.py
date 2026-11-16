@@ -1,12 +1,19 @@
 from __future__ import annotations
 
+import logging
 from dataclasses import replace
 from typing import Sequence
 
 from convert_tool.domain.exceptions import (
+    ConversionError,
     DomainError,
     InvalidOperationInputError,
 )
+
+logger = logging.getLogger(__name__)
+
+# 只有「后端故障」才触发回退；业务/编程异常必须原样上抛，不能被静默吞掉。
+_BACKEND_ERRORS = (ConversionError, OSError, TimeoutError)
 from convert_tool.domain.ports import DocumentUnderstandingProvider, UploadStore
 from convert_tool.domain.value_objects import FileFormat
 
@@ -43,8 +50,12 @@ class ParseDocumentUseCase:
             for provider in active:
                 try:
                     result = provider.parse(document)
-                except Exception as error:
+                except _BACKEND_ERRORS as error:
                     last_error = error
+                    logger.warning(
+                        "文档解析后端 %s 失败，准备回退", provider.name,
+                        extra={"code": "understanding_backend_failed"},
+                    )
                     continue
                 snapshot = DocumentUnderstandingSnapshot.from_result(result)
                 if last_error is not None:
@@ -57,6 +68,9 @@ class ParseDocumentUseCase:
                         ),
                     )
                 return snapshot
-            raise DomainError(f"所有文档解析后端均失败：{last_error}")
+            logger.warning(
+                "所有文档解析后端均失败", extra={"code": "understanding_all_failed"}
+            )
+            raise DomainError("所有文档解析后端均失败，请检查配置或稍后重试")
         finally:
             self._storage.discard(document)

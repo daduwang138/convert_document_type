@@ -1,10 +1,55 @@
 from __future__ import annotations
 
+import ipaddress
 import os
 from dataclasses import dataclass
 from pathlib import Path
+from urllib.parse import urlparse
 
 _PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+_PRIVATE_HOSTS = frozenset(
+    {"localhost", "metadata", "metadata.google.internal", "metadata.goog"}
+)
+
+
+def _is_private_host(host: str) -> bool:
+    normalized = host.strip().strip("[]").lower()
+    if normalized in _PRIVATE_HOSTS:
+        return True
+    try:
+        address = ipaddress.ip_address(normalized)
+    except ValueError:
+        return False
+    return (
+        address.is_private
+        or address.is_loopback
+        or address.is_link_local
+        or address.is_reserved
+    )
+
+
+def validate_understanding_endpoint(
+    value: str | None, allow_private: bool = False
+) -> str | None:
+    """外部解析端点是唯一会把上传文档发往外部的配置，需显式防 SSRF。
+
+    默认拒绝回环 / 内网 / 元数据地址；连接本机 AI 服务需显式设置
+    ``CONVERT_UNDERSTANDING_ALLOW_PRIVATE=1``。
+    """
+    if not value:
+        return None
+    parsed = urlparse(value)
+    if parsed.scheme.lower() not in ("http", "https") or not parsed.hostname:
+        raise ValueError(
+            "CONVERT_UNDERSTANDING_ENDPOINT 必须是带主机名的 http/https URL"
+        )
+    if not allow_private and _is_private_host(parsed.hostname):
+        raise ValueError(
+            "CONVERT_UNDERSTANDING_ENDPOINT 指向回环或内网地址；"
+            "如确需连接本机 AI 服务，请设置 CONVERT_UNDERSTANDING_ALLOW_PRIVATE=1"
+        )
+    return value
 
 
 @dataclass(frozen=True)
@@ -27,6 +72,7 @@ class Settings:
     understanding_endpoint: str | None = None
     understanding_api_key: str | None = None
     understanding_timeout: float = 30.0
+    understanding_allow_private: bool = False
     libreoffice_path: str | None = None
     open_browser: bool = True
 
@@ -56,10 +102,16 @@ class Settings:
             ocr_render_zoom=float(os.getenv("CONVERT_OCR_RENDER_ZOOM", "2.0")),
             ocr_languages=os.getenv("CONVERT_OCR_LANGUAGES", ""),
             tesseract_path=os.getenv("CONVERT_TESSERACT_PATH") or None,
-            understanding_endpoint=os.getenv("CONVERT_UNDERSTANDING_ENDPOINT") or None,
+            understanding_endpoint=validate_understanding_endpoint(
+                os.getenv("CONVERT_UNDERSTANDING_ENDPOINT"),
+                os.getenv("CONVERT_UNDERSTANDING_ALLOW_PRIVATE", "0") == "1",
+            ),
             understanding_api_key=os.getenv("CONVERT_UNDERSTANDING_API_KEY") or None,
             understanding_timeout=float(
                 os.getenv("CONVERT_UNDERSTANDING_TIMEOUT", "30")
+            ),
+            understanding_allow_private=(
+                os.getenv("CONVERT_UNDERSTANDING_ALLOW_PRIVATE", "0") == "1"
             ),
             libreoffice_path=os.getenv("LIBREOFFICE_PATH") or None,
             open_browser=os.getenv("CONVERT_OPEN_BROWSER", "1") != "0",

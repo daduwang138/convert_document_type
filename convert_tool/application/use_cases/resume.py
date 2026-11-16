@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from datetime import datetime
 from typing import Callable
 
@@ -13,6 +14,8 @@ from convert_tool.domain.ports import TaskRepository, UploadStore
 from convert_tool.domain.value_objects import TaskStatus
 
 Clock = Callable[[], datetime]
+
+logger = logging.getLogger(__name__)
 
 
 class ResumeTaskUseCase:
@@ -38,7 +41,21 @@ class ResumeTaskUseCase:
             )
         if not self._storage.exists(task.source):
             raise DomainError("原始上传文件已过期，无法续传，请重新提交")
+        stale = ([task.result] if task.result is not None else []) + list(
+            task.artifacts
+        )
         expected = task.version
         task.requeue(self._clock())
         self._tasks.update(task, expected_version=expected)
+        for document in stale:
+            try:
+                self._storage.discard(document)
+            except Exception as error:
+                logger.warning(
+                    "续传回收旧产物失败",
+                    extra={
+                        "code": "resume_cleanup_failed",
+                        "error_type": type(error).__name__,
+                    },
+                )
         return TaskSnapshot.from_task(task)
