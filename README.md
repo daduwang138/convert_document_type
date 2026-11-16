@@ -178,7 +178,7 @@ py -3.12 -m venv .venv-pix2tex
 setx CONVERT_FORMULA_PYTHON "E:\zwl\convert\.venv-pix2tex\Scripts\python.exe"
 ```
 
-`SubprocessFormulaRecognizer` 会把公式图片以 PNG 字节写入 worker 的 stdin，worker 用 `LatexOCR` 识别并以 `{"latex": "..."}` 返回；**不监听端口、不装依赖到项目环境、不需要 MSVC/Rust**。装好后组合根自动把它加入公式识别链（priority 4，优先于启发式与 Windows OCR），能力视图里的后端名会显示 `pix2tex-worker`。相关配置：`CONVERT_FORMULA_WORKER`（worker 路径，默认 `tools/pix2tex_worker.py`）、`CONVERT_FORMULA_WORKER_TIMEOUT`（默认 120 秒，覆盖首次权重下载）。未配置时该后端 `available=False`，其余能力不受影响。
+`SubprocessFormulaRecognizer` 会把公式图片以 PNG 字节写入 worker 的 stdin，worker 用 `LatexOCR` 识别并以 `{"latex": "..."}` 返回；**不监听端口、不装依赖到项目环境、不需要 MSVC/Rust**。装好后组合根自动把它加入公式识别链（priority 4，优先于启发式 10 与 Windows OCR 20；若同时配置 HTTP 模型服务，后者以 priority 3 优先），能力视图里的后端名会显示 `pix2tex-worker`。相关配置：`CONVERT_FORMULA_WORKER`（worker 路径，默认 `tools/pix2tex_worker.py`）、`CONVERT_FORMULA_WORKER_TIMEOUT`（默认 120 秒，覆盖首次权重下载）。未配置时该后端 `available=False`，其余能力不受影响。
 
 **本机实测配置**：`C:\Program Files\Python312\python.exe`（3.12.10）以 `--user` 方式安装 `pix2tex 0.1.4` + `Pillow 13.0.0`，连同 `torch 2.15.0+cpu` / `transformers 5.23.0` / `tokenizers 0.23.3` 等依赖全部命中预编译 wheel，**无需 MSVC 或 Rust**。因 `Program Files` 不可写，包落在 `%APPDATA%\Python\Python312\site-packages`，该解释器可直接 import。首次运行已下载并缓存 `weights.pth`（97.4 MB）与 `image_resizer.pth`（18.5 MB），后续调用不再联网。`CONVERT_FORMULA_PYTHON` 已持久设置为该解释器，实测公式识别链为 `('pix2tex-worker', 'heuristic', 'windows-ocr')`，图片公式区域 note 标注 `pix2tex-worker`。子进程每次调用都要重新加载模型，单次约数秒，批量场景需权衡。
 
@@ -191,7 +191,20 @@ setx CONVERT_FORMULA_PYTHON "E:\zwl\convert\.venv-pix2tex\Scripts\python.exe"
 
 评测依赖另装 `matplotlib 3.11.2`（`--user`），只用于生成图片，不进入项目运行时。worker 会把 pix2tex 首次下载权重的 stdout 提示重定向到 stderr，适配器也会从多行输出中提取契约 JSON，避免日志污染。
 
-**另外两条路**（按需）：① 坚持全用 3.15，则需装 [VS C++ 生成工具](https://visualstudio.microsoft.com/visual-cpp-build-tools/) 与 Rust，并设 `PYYAML_FORCE_LIBYAML=0` 让 PyYAML 走纯 Python 安装（已实测可行），但 `tokenizers` 等仍可能编译失败，不保证成功；② 已有公式识别服务时直接用 `CONVERT_FORMULA_ENDPOINT`（契约 `POST {"text","image_base64"}` → `{"latex": str}`，共用 SSRF 校验）。
+**批量场景：常驻服务**。子进程 worker 每次识别都要加载模型，批量转换时代价过高。`tools/formula_service.py` 是配套的常驻服务：启动时加载一次模型，后续请求常驻内存推理，并用锁串行化避免并发竞态；用标准库 `ThreadingHTTPServer` 实现，3.12 端无需额外 Web 依赖。
+
+```powershell
+# 在 3.12 上启动（默认监听 127.0.0.1:8766）
+"C:\Program Files\Python312\python.exe" tools\formula_service.py --port 8766 --api-key 可选密钥
+# 项目侧（回环端点需显式放行）
+setx CONVERT_FORMULA_ENDPOINT http://127.0.0.1:8766/parse
+setx CONVERT_FORMULA_ALLOW_PRIVATE 1
+setx CONVERT_FORMULA_API_KEY "可选密钥"
+```
+
+契约与 `HttpFormulaRecognizer` 严格对齐：`POST /parse` 收 `{"text","image_base64"}`、可选 `Authorization: Bearer`，回 `{"latex"}`；`GET /health` 可探活。请求体与图片各 8 MB 上限，非法 base64 / JSON 返回 4xx，诊断走 stderr。配置了端点后它进入识别链首位（priority 3），优先于子进程 worker（4）。**注意**：当前工具沙箱按解释器限制回环 TCP——3.15 孙进程可连、3.12 孙进程（服务所在解释器）连自己端口也超时，因此本机的服务验证覆盖「模型加载一次 + 连续推理出 LaTeX」的处理链路（`tests/test_formula_service.py`），真实 TCP 接入需在允许 3.12 建连的正常环境验证；这不影响服务在常规机器上运行。
+
+**另外两条路**（按需）：① 坚持全用 3.15，则需装 [VS C++ 生成工具](https://visualstudio.microsoft.com/visual-cpp-build-tools/) 与 Rust，并设 `PYYAML_FORCE_LIBYAML=0` 让 PyYAML 走纯 Python 安装（已实测可行），但 `tokenizers` 等仍可能编译失败，不保证成功；② 已有其他公式识别服务（TrOCR / 自部署模型）时直接设置 `CONVERT_FORMULA_ENDPOINT`，契约同上，共用 SSRF 校验。
 
 ## OCR 运行时安装与自检
 

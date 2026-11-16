@@ -440,6 +440,14 @@ def test_subprocess_backend_empty_latex_is_not_a_failure(tmp_path):
     assert backend.available is True
 
 
+def test_http_model_precedes_subprocess_worker():
+    from convert_tool.infrastructure.analysis.recognizers import (
+        HttpFormulaRecognizer,
+    )
+
+    assert HttpFormulaRecognizer.priority < SubprocessFormulaRecognizer.priority
+
+
 def test_formula_endpoint_error_names_its_own_variable(monkeypatch):
     monkeypatch.setenv("CONVERT_FORMULA_ENDPOINT", "http://127.0.0.1:1234/f")
 

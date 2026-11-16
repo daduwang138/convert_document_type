@@ -908,4 +908,18 @@ NORMALISE              \frac{a}{b} 与 \frac{ab} 相似度 1.0（花括号被整
 
 验证：新增 7 个专项用例（契约解析前置/兼容、3 次故障熔断、空结果不熔断、端点错误变量名、普通标题不误判、英文单词不误归一），专项 26 passed、全量 **451 passed**（444 → 451）。`compileall` / `node --check` / lint 0 问题。README 已同步新基线，并说明旧基线作废原因。
 
-**仅保留产品边界**：pix2tex 单次调用需加载模型（约数秒），批量场景可改用 `CONVERT_FORMULA_ENDPOINT` 接常驻服务；系统级 Tesseract 与 RapidOCR 为可选备选，不再是启用 OCR 的前提。
+**仅保留产品边界**（当时）：pix2tex 单次调用需加载模型（约数秒），批量场景可改用 `CONVERT_FORMULA_ENDPOINT` 接常驻服务；系统级 Tesseract 与 RapidOCR 为可选备选，不再是启用 OCR 的前提。
+
+### 10.45 常驻公式识别服务：把批量场景建议变成可运行的东西
+
+用户指出上一轮留下的「批量场景建议走 `CONVERT_FORMULA_ENDPOINT` 接常驻服务」——此前只有客户端 `HttpFormulaRecognizer`，没有配套服务端，用户得自己写契约实现。本轮补齐。
+
+| 项 | 本轮处理 |
+|---|---|
+| 服务端 | 新增 `tools/formula_service.py`：标准库 `ThreadingHTTPServer`（3.12 无 Web 框架，零额外依赖），启动时加载一次 `LatexOCR`，后续请求常驻推理；`_inference_lock` 串行化避免并发竞态。契约对齐客户端：`POST /parse` 收 `{"text","image_base64"}` + 可选 Bearer，回 `{"latex"}`；`GET /health` 探活。请求体/图片各 8 MB 上限，非法 base64/JSON 4xx，诊断走 stderr。抽出 `parse_image(model, image)` 供 Handler 与离线验证共用同一推理路径 |
+| 优先级修复 | 发现 `HttpFormulaRecognizer.priority=5` 而 `SubprocessFormulaRecognizer.priority=4`（数字小者优先）——两者都配置时常驻服务**永远不会被调用**。把 HTTP 模型改为 priority 3，显式配置的服务进入链首；新增断言锁定顺序 |
+| 验证边界 | 实测本机 TCP 限制是**按解释器划分**而非单纯进程层级：3.15 孙进程 `ThreadingHTTPServer` + 裸 socket 返回 200；3.12 孙进程无论是否加载 pix2tex，连自己的端口都 `TimeoutError`。服务必须跑在 3.12，故无法在本沙箱做真实 TCP 端到端。改为在 3.12 孙进程内直接验证共用推理函数：模型加载一次、连续两次识别均产出含 `E` 的 LaTeX，`tests/test_formula_service.py` 2 passed。README 明确写出该边界，不声称做过真实 socket 验证 |
+
+验证：全量 **453 passed**（451 → 453），`compileall` / lint 0 问题。README 新增常驻服务的启动命令、项目侧配置、契约、优先级与本机限制说明。
+
+**产品边界**：常驻服务需在允许 3.12 建立回环连接的常规机器上运行；本沙箱只验证了服务处理链路。系统级 Tesseract 与 RapidOCR 仍为可选备选，不再是启用 OCR 的前提。

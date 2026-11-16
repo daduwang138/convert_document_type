@@ -147,7 +147,8 @@ class HttpFormulaRecognizer:
     """
 
     name = "http-model"
-    priority = 5
+    # 显式配置的常驻服务优先于每次加载模型的子进程 worker。
+    priority = 3
 
     def __init__(
         self,
