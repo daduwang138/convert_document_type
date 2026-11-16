@@ -8,11 +8,11 @@
 
 ```bash
 # 用 Python 3.12 的解释器
-py -3.12 -m pip install -r requirements.txt
+py -3.12 -m pip install -e .
 py -3.12 main.py
 ```
 
-也可以按标准 Python 项目方式安装：`pip install -e .[formula,ocr-windows]`（依赖组声明在 `pyproject.toml`，与 `requirements*.txt` 保持一致）。
+全部依赖只在 `pyproject.toml` 声明，按需追加 extra：`pip install -e .[formula,ocr-windows,pdf2docx]`；开发测试用 `pip install -e .[dev]`。
 
 浏览器会自动打开 `http://127.0.0.1:8000`。Windows 下也可直接双击 `run.bat`。设置 `CONVERT_HOST=0.0.0.0` 时，浏览器仍会打开 `http://127.0.0.1:<端口>/`。
 
@@ -20,8 +20,8 @@ py -3.12 main.py
 
 | 安装方式 | 作用 | 缺失时的表现 |
 |---|---|---|
-| `pip install -r requirements-optional.txt` | PDF → Word（`pdf2docx`） | 对应能力在界面上标记「不可用」，其余转换正常 |
-| `pip install -r requirements-ocr-windows.txt` 或 `pip install -e .[ocr-windows]` | Windows 内置 OCR（cp312 原生 wheel） | OCR 能力标记「不可用」 |
+| `pip install -e .[pdf2docx]` | PDF → Word（`pdf2docx`） | 对应能力在界面上标记「不可用」，其余转换正常 |
+| `pip install -e .[ocr-windows]` | Windows 内置 OCR（cp312 原生 wheel） | OCR 能力标记「不可用」 |
 | `pip install pix2tex matplotlib` 或 `pip install -e .[formula]` | 进程内模型级公式识别 | `pix2tex` 后端 `available=False`，自动回退到 Windows OCR / 启发式 |
 | 系统安装 LibreOffice | Office / 文本 → PDF | 对应能力在界面上标记「不可用」 |
 
@@ -62,7 +62,7 @@ infrastructure   →  domain（实现端口）
 
 `POST /api/ocr/analyze` 对上传的 PDF 做**零依赖**分析：逐页文本层检测、按阅读顺序排序的版面块提取，返回 `page_count`、`text_pages`、`scanned_pages`、`needs_ocr` 与文本预览。该能力基于已安装的 PyMuPDF，始终可用。
 
-`GET /api/ocr/status` 返回 OCR 引擎状态；`POST /api/ocr` 把扫描件 PDF 转为可搜索 PDF（隐藏文本层）或 TXT。`OcrEngine` 是可插拔端口：项目统一 Python 3.12 后，`winrt-runtime` 与各 `winrt-Windows.*` 包可通过 `requirements-ocr-windows.txt` 一条命令安装，Windows 内置 OCR 开箱可用；Tesseract / RapidOCR 仍是可选备选。引擎按运行时探测结果选择，能力矩阵显示实际可用状态与原因，不静默失败。
+`GET /api/ocr/status` 返回 OCR 引擎状态；`POST /api/ocr` 把扫描件 PDF 转为可搜索 PDF（隐藏文本层）或 TXT。`OcrEngine` 是可插拔端口：项目统一 Python 3.12 后，`winrt-runtime` 与各 `winrt-Windows.*` 包可通过 `pip install -e .[ocr-windows]` 一条命令安装，Windows 内置 OCR 开箱可用；Tesseract / RapidOCR 仍是可选备选。引擎按运行时探测结果选择，能力矩阵显示实际可用状态与原因，不静默失败。
 
 OCR 运行时按 `RapidOCR → Tesseract → 明确降级` 顺序探测：Tesseract 通过 PATH 自动发现并读取 `--list-langs` 选用 `chi_sim` / `eng`；任一就绪即自动启用，无需改代码。
 
@@ -105,7 +105,7 @@ OCR 流水线支持 `CONVERT_OCR_MIN_CONFIDENCE` 与 `CONVERT_OCR_LANGUAGES`。�
 
 `POST /api/tasks/{id}/resume` 提供**断点续传**：服务重启中断、取消或执行失败的任务，只要原始上传 blob 仍在（TTL 内），就会经 `ConversionTask.requeue()` 重置为 `PENDING`（清错误、结果、产物与阶段状态并递增 `version`），再由后台任务交回 `RunBatchUseCase` 重新执行；输入已过期则返回明确提示要求重新提交。`GET /api/tasks` 的 `resumable` 字段按 `status=FAILED` 且输入 blob 存在精确计算，前端只对可续传任务显示「继续」按钮，不会给出点了必然失败的入口。续传成功后会立即 `discard` 旧结果与中间产物 blob，避免反复续传堆积孤儿文件。
 
-`GET /api/transformations` 是**唯一能力数据源**，把格式转换、文档操作与 OCR 合并为一张能力表（`kind` 区分 `conversion` / `operation` / `ocr`）。前端只请求这一个接口，`splitCapabilityView()` 从中派生目标格式下拉、操作区与 OCR 状态，能力矩阵按类别分组显示全部三类；加载失败时四个区域同步降级。旧接口 `/api/capabilities`、`/api/operations`、`/api/ocr/status` 仍保留供外部调用，但前端不再依赖它们。应用层通过 `ArchiveWriter` 以及 `UploadStore` / `ResultStore` / `BlobCleaner` 窄端口使用存储能力，不再直接操作文件系统。
+`GET /api/transformations` 是**唯一能力数据源**，把格式转换、文档操作与 OCR 合并为一张能力表（`kind` 区分 `conversion` / `operation` / `ocr`）。前端只请求这一个接口，`splitCapabilityView()` 从中派生目标格式下拉、操作区与 OCR 状态，能力矩阵按类别分组显示全部三类；加载失败时四个区域同步降级。应用层通过 `ArchiveWriter` 以及 `UploadStore` / `ResultStore` / `BlobCleaner` 窄端口使用存储能力，不再直接操作文件系统。
 
 ## 端口与契约治理
 
@@ -190,7 +190,7 @@ python tools\eval_pix2tex.py --output eval.json
 **Windows 10/11 推荐方案（Python 3.12 原生，无需系统级安装）**：用系统内置的 `Windows.Media.Ocr`，一条 pip 命令即可，不需要下载模型、不需要管理员权限、不需要系统级安装：
 
 ```powershell
-pip install -r requirements-ocr-windows.txt
+pip install -e .[ocr-windows]
 ```
 
 `winrt-runtime` 提供 `cp312-cp312-win_amd64` 原生 wheel，识别语言由系统用户语言配置决定（中文需安装简体中文语言包）。`WindowsMediaOcrEngine` 通过 `IAsyncOperation.get()` 同步等待，不依赖 asyncio 事件循环；输出词级 bbox 并按行聚合，走与 Tesseract 相同的 `OcrPage` / `OcrGeometry` 契约。引擎优先级为 `RapidOCR → Tesseract → Windows.Media.Ocr → 不可用`，能力为运行时探测，装好后**无需重启服务**。
@@ -219,17 +219,14 @@ python -m convert_tool.doctor --smoke
 | 方法 | 路径 | 说明 |
 |---|---|---|
 | GET | `/api/health` | 健康检查与任务计数 |
-| GET | `/api/capabilities` | 格式转换能力（旧接口，前端不再依赖） |
 | POST | `/api/conversions` | 多文件上传 + `target_format`，返回 `task_ids`，后台执行 |
 | GET | `/api/tasks?ids=a,b` | 批量查询进度 |
 | POST | `/api/tasks/{id}/cancel` | 协作式取消进行中的任务 |
 | POST | `/api/tasks/{id}/resume` | 断点续传：失败任务重新入队执行 |
 | GET | `/api/tasks/{id}/result` | 下载单个结果 |
 | POST | `/api/tasks/archive` | 打包下载已完成结果，单次最多 50 个、总计 200 MB |
-| GET | `/api/operations` | 可用文档操作及文件数要求 |
 | POST | `/api/operations` | 执行文档操作，直接返回结果文件 |
 | GET | `/api/transformations` | 三类能力的统一表，前端唯一数据源 |
-| GET | `/api/ocr/status` | OCR 引擎可用状态与原因（旧接口） |
 | POST | `/api/ocr/analyze` | 分析 PDF 文本层与版面块 |
 | POST | `/api/understand` | 结构化解析 PDF，返回标题/章节/键值/区域候选 |
 | POST | `/api/ocr` | 扫描件 → 可搜索 PDF 或 TXT（同步） |
@@ -240,7 +237,7 @@ python -m convert_tool.doctor --smoke
 ## 测试
 
 ```bash
-pip install -r requirements-dev.txt
+pip install -e .[dev]
 python -m pytest
 ```
 
@@ -250,7 +247,7 @@ python -m pytest
 
 ## 已知边界
 
-PDF → Word 属于「尽力还原」，扫描件与复杂表格公式无法保证排版一致；扫描件转纯文本会明确提示缺少文本层并建议 OCR 或图片导出。真实 OCR 已可通过 Windows 内置引擎（`requirements-ocr-windows.txt`）在 Python 3.12 上开箱使用；结构化解析已提供可插拔端口、本地启发式实现与外部 AI 的 HTTP 后端，前端支持校对备注导出。疑似公式行可写成 Word 可编辑的 OMML 公式对象，图片公式可经 Windows OCR 产出带校对标记的 LaTeX 候选。任务取消、逐页阶段进度、断点续传、合并单元格与嵌套表还原、真实 PDF 样本评测均已提供。模型级公式识别由**进程内 pix2tex**承担（项目统一 Python 3.12，模型实例常驻复用），真实排版公式评测基线见上文。剩余限制：当前工具沙箱对 3.12 孙进程禁用事件循环与回环 TCP，ASGI / 真实 TCP 端到端测试在此环境自动跳过；常规机器不受此限制。
+PDF → Word 属于「尽力还原」，扫描件与复杂表格公式无法保证排版一致；扫描件转纯文本会明确提示缺少文本层并建议 OCR 或图片导出。真实 OCR 已可通过 Windows 内置引擎（`pip install -e .[ocr-windows]`）在 Python 3.12 上开箱使用；结构化解析已提供可插拔端口、本地启发式实现与外部 AI 的 HTTP 后端，前端支持校对备注导出。疑似公式行可写成 Word 可编辑的 OMML 公式对象，图片公式可经 Windows OCR 产出带校对标记的 LaTeX 候选。任务取消、逐页阶段进度、断点续传、合并单元格与嵌套表还原、真实 PDF 样本评测均已提供。模型级公式识别由**进程内 pix2tex**承担（项目统一 Python 3.12，模型实例常驻复用），真实排版公式评测基线见上文。剩余限制：当前工具沙箱对 3.12 孙进程禁用事件循环与回环 TCP，ASGI / 真实 TCP 端到端测试在此环境自动跳过；常规机器不受此限制。
 
 ## 归档文档
 

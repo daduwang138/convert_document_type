@@ -13,22 +13,16 @@ from convert_tool.domain.value_objects import (
     OcrPage,
     OcrStatus,
 )
+from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
 OCR_RENDER_ZOOM = 2.0
+
+_pymupdf = load_pymupdf
 
 _TSV_FIELDS = (
     "level", "block_num", "par_num", "line_num",
     "left", "top", "width", "height", "conf", "text",
 )
-
-
-def _pymupdf():
-    try:
-        import pymupdf
-        return pymupdf
-    except ImportError:
-        import fitz
-        return fitz
 
 
 def _resolve_source(document: Document | Path, storage) -> Path:

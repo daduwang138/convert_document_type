@@ -70,23 +70,8 @@ class HealthView:
 
 
 @dataclass(frozen=True)
-class CapabilitiesView:
-    list_capabilities: ListCapabilitiesUseCase
-
-
-@dataclass(frozen=True)
-class OperationsCatalogView:
-    list_operations: ListOperationsUseCase
-
-
-@dataclass(frozen=True)
 class TransformationsView:
     list_transformations: ListTransformationsUseCase
-
-
-@dataclass(frozen=True)
-class OcrStatusView:
-    ocr_status: ListOcrStatusUseCase
 
 
 @dataclass(frozen=True)
@@ -181,10 +166,7 @@ def endpoint(view_type: type) -> Any:
 
 
 HealthDep = endpoint(HealthView)
-CapabilitiesDep = endpoint(CapabilitiesView)
-OperationsCatalogDep = endpoint(OperationsCatalogView)
 TransformationsDep = endpoint(TransformationsView)
-OcrStatusDep = endpoint(OcrStatusView)
 AnalyzeDep = endpoint(AnalyzeView)
 SyncOcrDep = endpoint(SyncOcrView)
 OcrPipelineDep = endpoint(OcrPipelineView)
@@ -199,10 +181,7 @@ UnderstandDep = endpoint(UnderstandView)
 
 ENDPOINT_VIEWS: tuple[type, ...] = (
     HealthView,
-    CapabilitiesView,
-    OperationsCatalogView,
     TransformationsView,
-    OcrStatusView,
     AnalyzeView,
     SyncOcrView,
     OcrPipelineView,

@@ -10,15 +10,9 @@ from convert_tool.domain.value_objects import (
     FileFormat,
     OcrPage,
 )
+from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
-
-def _pymupdf():
-    try:
-        import pymupdf
-        return pymupdf
-    except ImportError:
-        import fitz
-        return fitz
+_pymupdf = load_pymupdf
 
 
 class PyMuPdfSearchableWriter:

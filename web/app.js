@@ -75,6 +75,17 @@ function humanSize(bytes) {
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
 function toast(message, isError = false) {
   const node = $('toast');
   node.textContent = message;
@@ -478,14 +489,7 @@ async function downloadArchive() {
     if (!response.ok) {
       throw new Error(errorMessage(await response.json().catch(() => ({})), '打包失败'));
     }
-    const url = URL.createObjectURL(await response.blob());
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'converted_files.zip';
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    downloadBlob(await response.blob(), 'converted_files.zip');
   } catch (error) {
     toast(error.message, true);
   }
@@ -691,16 +695,10 @@ function exportUnderstanding() {
     review_notes: understandNotes.value.trim(),
     reviewed_at: new Date().toISOString(),
   };
-  const url = URL.createObjectURL(
-    new Blob([JSON.stringify(output, null, 2)], { type: 'application/json' })
+  downloadBlob(
+    new Blob([JSON.stringify(output, null, 2)], { type: 'application/json' }),
+    'understanding.json'
   );
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = 'understanding.json';
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
   toast('校对结果已导出');
 }
 
@@ -720,14 +718,10 @@ async function runOperation() {
       throw new Error(errorMessage(payload, `执行失败 (${response.status})`));
     }
     const item = state.operations.find((entry) => entry.operation === operation);
-    const url = URL.createObjectURL(await response.blob());
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = item ? item.result_name : 'result.bin';
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    downloadBlob(
+      await response.blob(),
+      item ? item.result_name : 'result.bin'
+    );
     toast('操作完成，已开始下载');
   } catch (error) {
     operationHint.textContent = error.message;

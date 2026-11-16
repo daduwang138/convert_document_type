@@ -1,17 +1,12 @@
 from __future__ import annotations
 
 from convert_tool.domain.exceptions import ConversionError
+from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
 from .contracts import ConversionContext
 
-
-def _pymupdf():
-    try:
-        import pymupdf
-        return pymupdf
-    except ImportError:
-        import fitz
-        return fitz
+# 兼容既有测试与调用方的导入路径。
+_pymupdf = load_pymupdf
 
 
 class PdfToTextConverter:

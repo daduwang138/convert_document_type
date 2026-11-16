@@ -9,7 +9,6 @@ import pytest
 
 from convert_tool.config.settings import Settings
 from convert_tool.domain.value_objects import ConversionKey, FileFormat
-from convert_tool.infrastructure.analysis.formula import looks_like_formula
 from convert_tool.infrastructure.analysis.pdf_analysis import PyMuPdfDocumentAnalyzer
 from convert_tool.infrastructure.analysis.recognizers import (
     FormulaRecognitionChain,
@@ -32,6 +31,8 @@ from tests.fixtures.eval_samples import make_realistic_report_pdf
 
 ROOT = Path(__file__).resolve().parents[1]
 REAL_PDF = ROOT / "tests" / "fixtures" / "real_world" / "pdflatex-image.pdf"
+if str(ROOT / "tools") not in sys.path:
+    sys.path.insert(0, str(ROOT / "tools"))
 
 
 def test_heuristic_backend_contract():
@@ -299,10 +300,6 @@ def test_realistic_report_baseline(tmp_path):
     assert matrix == expected["expected_table"]
 
 
-def test_formula_heuristic_still_importable_from_original_module():
-    assert looks_like_formula("E = mc^2 ± 2 / x_i") is True
-
-
 def _formula_png() -> bytes:
     import pymupdf
 
@@ -314,6 +311,16 @@ def _formula_png() -> bytes:
     ).tobytes("png")
     document.close()
     return payload
+
+
+def test_formula_service_parse_image_returns_latex():
+    from pix2tex.cli import LatexOCR
+
+    import formula_service
+
+    latex = formula_service.parse_image(LatexOCR(), _formula_png())
+
+    assert "E" in latex
 
 
 def test_in_process_backend_available_with_pix2tex():

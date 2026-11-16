@@ -49,12 +49,6 @@ def main() -> None:
             "count": len(response.json()),
         }
 
-        response = client.get("/api/capabilities")
-        results["capabilities"] = {
-            "status": response.status_code,
-            "count": len(response.json()),
-        }
-
         response = client.post(
             "/api/ocr/analyze",
             files=[("files", ("sample.pdf", pdf, "application/pdf"))],

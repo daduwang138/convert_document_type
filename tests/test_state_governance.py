@@ -201,7 +201,7 @@ def test_endpoint_views_are_typed_not_any():
     assert deps.HealthDep.__args__[0] is deps.HealthView
     assert deps.HealthDep.__args__[0] is not Any
     assert issubclass(deps.HealthView, object)
-    assert len(deps.ENDPOINT_VIEWS) == 16
+    assert len(deps.ENDPOINT_VIEWS) == 13
 
 
 def test_validate_endpoints_passes_for_real_container(tmp_path):

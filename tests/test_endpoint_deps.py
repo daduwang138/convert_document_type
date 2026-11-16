@@ -73,9 +73,8 @@ def test_each_endpoint_declares_only_its_own_dependencies():
         for route in routes
     }
 
-    assert len(by_key) == 16
+    assert len(by_key) == 13
     assert by_key[("GET", "/health")] == ("query_tasks",)
-    assert by_key[("GET", "/capabilities")] == ("list_capabilities",)
     assert by_key[("GET", "/transformations")] == ("list_transformations",)
     assert by_key[("POST", "/conversions")] == (
         "upload_policy", "executor", "create_batch", "run_batch",

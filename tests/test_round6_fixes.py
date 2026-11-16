@@ -10,7 +10,7 @@ from convert_tool.application.dto import SourceContent
 from convert_tool.application.upload import store_uploads
 from convert_tool.application.use_cases.understanding import ParseDocumentUseCase
 from convert_tool.application.use_cases.resume import ResumeTaskUseCase
-from convert_tool.config.settings import Settings, validate_understanding_endpoint
+from convert_tool.config.settings import Settings, validate_external_endpoint
 from convert_tool.domain.entities import ConversionTask
 from convert_tool.domain.exceptions import (
     ConversionError,
@@ -18,7 +18,7 @@ from convert_tool.domain.exceptions import (
     TaskNotFoundError,
 )
 from convert_tool.domain.value_objects import Document, FileFormat, TaskStatus
-from convert_tool.infrastructure.analysis.pdf_analysis import looks_like_formula
+from convert_tool.infrastructure.analysis.formula import looks_like_formula
 from convert_tool.infrastructure.converters.markup import markdown_to_html
 from convert_tool.infrastructure.converters.table import (
     TableData,
@@ -71,7 +71,7 @@ def test_markdown_allows_safe_links():
 def test_endpoint_rejects_non_http_schemes():
     for value in ("file:///etc/passwd", "ftp://example.com/x", "//example.com", "nope"):
         with pytest.raises(ValueError, match="http/https"):
-            validate_understanding_endpoint(value)
+            validate_external_endpoint(value)
 
 
 def test_endpoint_rejects_private_and_metadata_by_default():
@@ -84,14 +84,14 @@ def test_endpoint_rejects_private_and_metadata_by_default():
         "http://metadata.google.internal/parse",
     ):
         with pytest.raises(ValueError, match="回环或内网"):
-            validate_understanding_endpoint(value)
+            validate_external_endpoint(value)
 
 
 def test_endpoint_allows_public_url_and_explicit_private_opt_in(monkeypatch):
     public = "https://ai.example.com/parse"
-    assert validate_understanding_endpoint(public) == public
+    assert validate_external_endpoint(public) == public
     local = "http://127.0.0.1:11434/parse"
-    assert validate_understanding_endpoint(local, allow_private=True) == local
+    assert validate_external_endpoint(local, allow_private=True) == local
     monkeypatch.setenv("CONVERT_UNDERSTANDING_ENDPOINT", local)
     monkeypatch.setenv("CONVERT_UNDERSTANDING_ALLOW_PRIVATE", "1")
     settings = Settings.from_env()

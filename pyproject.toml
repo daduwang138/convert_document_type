@@ -32,6 +32,9 @@ formula = [
     "pix2tex>=0.1.4",
     "matplotlib>=3.11,<4",
 ]
+pdf2docx = [
+    "pdf2docx>=0.5.8",
+]
 dev = [
     "pytest>=8,<10",
 ]

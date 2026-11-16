@@ -1,7 +1,6 @@
 from __future__ import annotations
 
-from ..analysis.formula import to_latex
-from ..analysis.pdf_analysis import looks_like_formula
+from ..analysis.formula import looks_like_formula, to_latex
 from .contracts import ConversionContext
 from .omml import add_formula_paragraph
 

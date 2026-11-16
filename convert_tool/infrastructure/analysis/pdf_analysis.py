@@ -12,21 +12,17 @@ from convert_tool.domain.value_objects import (
     TextBlock,
 )
 
-from .formula import looks_like_formula, to_latex
+from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
+
+from . import formula as _formula
+from .formula import to_latex
 from .recognizers import FormulaRecognitionChain
 
 _MAX_IMAGE_FORMULA_REGIONS = 8
 
 logger = logging.getLogger(__name__)
 
-
-def _pymupdf():
-    try:
-        import pymupdf
-        return pymupdf
-    except ImportError:
-        import fitz
-        return fitz
+_pymupdf = load_pymupdf
 
 
 def _could_be_formula_image(bbox) -> bool:
@@ -97,7 +93,7 @@ def _detect_regions(
             regions.append(LayoutRegion(RegionKind.HEADER_FOOTER, page_index, bbox))
         else:
             regions.append(LayoutRegion(RegionKind.TEXT, page_index, bbox))
-        if looks_like_formula(text):
+        if _formula.looks_like_formula(text):
             latex, provider = chain.recognize(text=text)
             regions.append(
                 LayoutRegion(

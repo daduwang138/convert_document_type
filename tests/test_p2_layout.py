@@ -16,10 +16,10 @@ from convert_tool.domain.value_objects import (
     OcrPage,
     RegionKind,
 )
+from convert_tool.infrastructure.analysis.formula import looks_like_formula
 from convert_tool.infrastructure.analysis.pdf_analysis import (
     PyMuPdfDocumentAnalyzer,
     _detect_regions,
-    looks_like_formula,
 )
 from convert_tool.infrastructure.ocr.engines import (
     OCR_RENDER_ZOOM,

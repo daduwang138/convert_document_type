@@ -1,7 +1,7 @@
 @echo off
 cd /d "%~dp0"
 echo Installing dependencies...
-py -3.12 -m pip install -q -r requirements.txt
+py -3.12 -m pip install -q -e .
 if errorlevel 1 (
     echo Dependency installation failed.
     pause

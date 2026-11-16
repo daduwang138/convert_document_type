@@ -32,7 +32,7 @@ from convert_tool.infrastructure.persistence.json_task_repository import (
 )
 from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
 from convert_tool.interfaces.http.container import Container
-from convert_tool.interfaces.http.routers import list_operations, run_operation
+from convert_tool.interfaces.http.routers import run_operation
 
 NOW = datetime(2026, 1, 1, tzinfo=timezone.utc)
 
@@ -165,7 +165,7 @@ def test_operation_rejects_unknown_type(tmp_path):
 
 def test_operation_capabilities_are_listed(tmp_path):
     container = Container(settings_for(tmp_path))
-    items = list_operations(container)
+    items = container.list_operations.execute()
     assert len(items) == 4
     assert {item.operation for item in items} == {
         "merge_pdf", "split_pdf", "compress_pdf", "images_to_pdf"

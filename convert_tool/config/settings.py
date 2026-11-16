@@ -54,12 +54,6 @@ def validate_external_endpoint(
     return value
 
 
-def validate_understanding_endpoint(
-    value: str | None, allow_private: bool = False
-) -> str | None:
-    return validate_external_endpoint(value, allow_private)
-
-
 @dataclass(frozen=True)
 class Settings:
     storage_dir: Path
@@ -113,7 +107,7 @@ class Settings:
             ocr_render_zoom=float(os.getenv("CONVERT_OCR_RENDER_ZOOM", "2.0")),
             ocr_languages=os.getenv("CONVERT_OCR_LANGUAGES", ""),
             tesseract_path=os.getenv("CONVERT_TESSERACT_PATH") or None,
-            understanding_endpoint=validate_understanding_endpoint(
+            understanding_endpoint=validate_external_endpoint(
                 os.getenv("CONVERT_UNDERSTANDING_ENDPOINT"),
                 os.getenv("CONVERT_UNDERSTANDING_ALLOW_PRIVATE", "0") == "1",
             ),

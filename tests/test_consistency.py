@@ -127,13 +127,9 @@ def test_text_to_docx_quality_is_high():
     assert capability.quality is Quality.HIGH
 
 
-def test_pyproject_dependencies_match_requirements():
+def test_pyproject_is_single_dependency_source():
+    assert not list(ROOT.glob("requirements*.txt"))
     pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
-    requirements = [
-        line.strip()
-        for line in (ROOT / "requirements.txt").read_text(encoding="utf-8").splitlines()
-        if line.strip() and not line.startswith("#")
-    ]
-    assert requirements
-    for requirement in requirements:
-        assert f'"{requirement}"' in pyproject
+    assert 'requires-python = ">=3.12,<3.13"' in pyproject
+    for extra in ("ocr-windows", "formula", "pdf2docx", "dev"):
+        assert f"{extra} = [" in pyproject

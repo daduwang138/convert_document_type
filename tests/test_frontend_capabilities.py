@@ -9,12 +9,7 @@ import pytest
 
 from convert_tool.config.settings import Settings
 from convert_tool.interfaces.http.container import Container
-from convert_tool.interfaces.http.routers import (
-    list_capabilities,
-    list_operations,
-    list_transformations,
-    ocr_status,
-)
+from convert_tool.interfaces.http.routers import list_transformations
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -103,12 +98,3 @@ def test_transformation_endpoint_carries_operation_result_name(tmp_path):
     assert merged.result_name == "merged.pdf"
     assert all(item.result_name is None for item in items if item.kind == "conversion")
 
-
-def test_legacy_capability_endpoints_remain_available(tmp_path):
-    container = Container(settings_for(tmp_path))
-    try:
-        assert list_capabilities(container)
-        assert list_operations(container)
-        assert ocr_status(container).available in (True, False)
-    finally:
-        container.close()

@@ -5,15 +5,9 @@ from pathlib import Path
 from typing import Sequence
 
 from convert_tool.domain.exceptions import ConversionError
+from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
-
-def _pymupdf():
-    try:
-        import pymupdf
-        return pymupdf
-    except ImportError:
-        import fitz
-        return fitz
+_pymupdf = load_pymupdf
 
 
 def merge_pdfs(sources: Sequence[Path], target: Path) -> None:

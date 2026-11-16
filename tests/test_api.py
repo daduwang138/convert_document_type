@@ -14,7 +14,6 @@ from convert_tool.interfaces.http.routers import (
     create_conversions,
     download_archive,
     download_result,
-    list_capabilities,
     query_tasks,
 )
 from convert_tool.interfaces.http.schemas import ArchiveRequest
@@ -40,14 +39,7 @@ def container(settings):
 
 def test_app_factory_registers_routes(settings):
     schema = create_app(settings).openapi()
-    assert {"/api/capabilities", "/api/conversions", "/api/tasks"} <= set(schema["paths"])
-
-
-def test_capabilities_expose_quality_and_availability(container):
-    payload = list_capabilities(container)
-    assert payload
-    assert {"source", "target", "quality", "available"} <= set(payload[0].model_dump())
-    assert any(item.source == "pdf" and item.target == "docx" for item in payload)
+    assert {"/api/transformations", "/api/conversions", "/api/tasks"} <= set(schema["paths"])
 
 
 def test_unknown_conversion_is_rejected(container):

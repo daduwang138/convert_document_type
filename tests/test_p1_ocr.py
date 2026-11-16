@@ -33,7 +33,7 @@ from convert_tool.infrastructure.ocr.factory import build_ocr_engine
 from convert_tool.infrastructure.ocr.writer import PyMuPdfSearchableWriter
 from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
 from convert_tool.interfaces.http.container import Container
-from convert_tool.interfaces.http.routers import analyze_document, ocr_status
+from convert_tool.interfaces.http.routers import analyze_document
 from tests.fixtures.ocr_stub import disable_windows_ocr
 
 
@@ -226,9 +226,6 @@ def test_ocr_status_and_analysis_endpoints(tmp_path):
     make_pdf(pdf)
     container = Container(settings_for(tmp_path))
     try:
-        status = ocr_status(container)
-        assert isinstance(status.available, bool)
-
         upload = UploadFile(
             file=io.BytesIO(pdf.read_bytes()),
             filename="text.pdf",

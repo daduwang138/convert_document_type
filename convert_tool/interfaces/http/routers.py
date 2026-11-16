@@ -14,13 +14,10 @@ from convert_tool.domain.value_objects import FileFormat, OperationType
 from .dependencies import (
     AnalyzeDep,
     ArchiveDep,
-    CapabilitiesDep,
     ConversionsDep,
     HealthDep,
     OcrPipelineDep,
-    OcrStatusDep,
     OperationRunDep,
-    OperationsCatalogDep,
     SyncOcrDep,
     TaskCancelDep,
     TaskResumeDep,
@@ -32,12 +29,9 @@ from .dependencies import (
 from .schemas import (
     ArchiveRequest,
     BatchResponse,
-    CapabilityResponse,
     DocumentAnalysisResponse,
     DocumentUnderstandingResponse,
     HealthResponse,
-    OcrStatusResponse,
-    OperationResponse,
     TaskResponse,
     TransformationResponse,
 )
@@ -106,33 +100,12 @@ def health(container: HealthDep):
     )
 
 
-@router.get("/capabilities", response_model=list[CapabilityResponse])
-def list_capabilities(container: CapabilitiesDep):
-    return [
-        CapabilityResponse.from_snapshot(item)
-        for item in container.list_capabilities.execute()
-    ]
-
-
-@router.get("/operations", response_model=list[OperationResponse])
-def list_operations(container: OperationsCatalogDep):
-    return [
-        OperationResponse.from_snapshot(item)
-        for item in container.list_operations.execute()
-    ]
-
-
 @router.get("/transformations", response_model=list[TransformationResponse])
 def list_transformations(container: TransformationsDep):
     return [
         TransformationResponse.from_snapshot(item)
         for item in container.list_transformations.execute()
     ]
-
-
-@router.get("/ocr/status", response_model=OcrStatusResponse)
-def ocr_status(container: OcrStatusDep):
-    return OcrStatusResponse.from_snapshot(container.ocr_status.execute())
 
 
 @router.post("/ocr/analyze", response_model=DocumentAnalysisResponse)

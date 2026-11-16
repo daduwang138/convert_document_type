@@ -16,7 +16,6 @@ from convert_tool.infrastructure.converters.registry import (
 )
 from convert_tool.interfaces.http.container import Container
 from convert_tool.interfaces.http.dependencies import ApiDependencies
-from convert_tool.interfaces.http.routers import list_capabilities
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -101,7 +100,7 @@ def test_capabilities_endpoint_sees_runtime_dependency_change(monkeypatch, tmp_p
         container.list_capabilities._catalog.refresh()
         unavailable = [
             item
-            for item in list_capabilities(container.api)
+            for item in container.list_capabilities.execute()
             if item.source == "pdf" and item.target == "png"
         ][0]
         assert unavailable.available is False
@@ -111,7 +110,7 @@ def test_capabilities_endpoint_sees_runtime_dependency_change(monkeypatch, tmp_p
         container.list_capabilities._catalog.refresh()
         restored = [
             item
-            for item in list_capabilities(container.api)
+            for item in container.list_capabilities.execute()
             if item.source == "pdf" and item.target == "png"
         ][0]
         assert restored.available is True
