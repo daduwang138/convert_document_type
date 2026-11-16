@@ -95,7 +95,7 @@ def test_interrupt_is_idempotent_on_terminal_task():
     assert task.error is None
 
 
-def test_expire_result_goes_through_converge():
+def test_expire_result_converges_to_expired():
     task = new_task()
     task.start(NOW)
     task.complete(result_for(), NOW)

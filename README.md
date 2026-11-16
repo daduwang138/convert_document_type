@@ -152,7 +152,7 @@ OCR 结果带**显式坐标契约**：`OcrGeometry(render_zoom, space)` 声明 b
 
 接口层按**端点精确注入**依赖：`ApiDependencies` 只是组合根的装配契约，`endpoint(ViewType)` 按 typed dataclass 的字段为每个路由生成窄视图（`/api/health` 只拿 `query_tasks`，最宽的端点 5 个字段），`create_app` 启动时通过 `validate_endpoints` 校验全部视图字段**与装配类型**，拼错或装错依赖会立即失败而非等到首次请求。字段名与组合根一致，因此同步直调仍可传入完整组合根。上传限额由 `UploadPolicy` 提供，路由不再读取组合根的 `settings`。
 
-任务状态治理：终态由 `TaskStatus.terminal()` 统一定义（`completed` / `failed` / `expired`），所有收敛（失败、取消、重启中断、结果过期）走 `ConversionTask.converge()`，终态下的阶段/产物/取消写入会抛 `InvalidTaskStateError`。`expired` 专指「转换曾成功、结果文件已过期」，保留 `progress=100` 表示转换完成、**不刷新 `updated_at`**（避免 72h 保留窗口被续期），前端显示「结果已过期」并把被清理的记录标为 `task_purged`。聚合根每次变更递增 `version`，`TaskRepository.update(task, expected_version=...)` 用 CAS 拒绝旧快照覆写。CAS 冲突**不算业务失败**：执行用例重取最新态，取消优先，否则合并版本后重放终态结果；清理与启动恢复用例对单条冲突跳过并保证 `purge` 必达，不会中断整轮或让服务启动失败。清理循环除淘汰过期 blob 外，还会按 `CONVERT_TASK_RETENTION_HOURS` 删除超过保留窗口的终态任务元数据，避免 `tasks.json` 无界增长。
+任务状态治理：终态由 `TaskStatus.terminal()` 统一定义（`completed` / `failed` / `expired`），所有收敛都通过公开方法 `ConversionTask.fail()` / `expire_result()` / `interrupt()`（内部共用私有原语 `_converge()`），终态下的阶段/产物/取消写入会抛 `InvalidTaskStateError`。`expired` 专指「转换曾成功、结果文件已过期」，保留 `progress=100` 表示转换完成、**不刷新 `updated_at`**（避免 72h 保留窗口被续期），前端显示「结果已过期」并把被清理的记录标为 `task_purged`。聚合根每次变更递增 `version`，`TaskRepository.update(task, expected_version=...)` 用 CAS 拒绝旧快照覆写。CAS 冲突**不算业务失败**：执行用例重取最新态，取消优先，否则合并版本后重放终态结果；清理与启动恢复用例对单条冲突跳过并保证 `purge` 必达，不会中断整轮或让服务启动失败。清理循环除淘汰过期 blob 外，还会按 `CONVERT_TASK_RETENTION_HOURS` 删除超过保留窗口的终态任务元数据，避免 `tasks.json` 无界增长。
 
 ## 错误模型与可观测性
 
