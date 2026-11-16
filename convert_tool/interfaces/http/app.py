@@ -43,6 +43,12 @@ def _domain_error_types() -> set[type[DomainError]]:
     return found
 
 
+def _metric_path(request: Request) -> str:
+    """路由模板路径，避免 task_id 等动态段造成指标 label 基数无界增长。"""
+    route = request.scope.get("route")
+    return getattr(route, "path", None) or "unmatched"
+
+
 def _request_id_of(request: Request) -> str:
     return getattr(request.state, "request_id", None) or current_request_id()
 
@@ -173,7 +179,7 @@ def finish_request(request: Request, response, request_id: str, started: float) 
             "duration_ms": round(duration * 1000, 1),
         },
     )
-    observe_request(request.method, request.url.path, response.status_code, duration)
+    observe_request(request.method, _metric_path(request), response.status_code, duration)
 
 
 async def observability_middleware(request: Request, call_next):

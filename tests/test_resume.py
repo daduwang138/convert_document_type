@@ -167,9 +167,12 @@ def test_resume_route_requeues_and_schedules_execution(tmp_path):
     tasks = InMemoryTaskRepository()
     tasks.add(failed_task(stored))
     batch = RecordingBatch()
+    deferred = []
+    executor = SimpleNamespace(deferred=lambda work: deferred.append(work) or work)
     view = SimpleNamespace(
         resume_task=ResumeTaskUseCase(tasks, storage, lambda: NOW),
         run_batch=batch,
+        executor=executor,
     )
     background = BackgroundTasksStub()
 
@@ -177,6 +180,7 @@ def test_resume_route_requeues_and_schedules_execution(tmp_path):
 
     assert response.status == "pending"
     assert len(background.tasks) == 1
+    assert len(deferred) == 1  # 续传任务必须经 GatedTaskExecutor 登记
     func, args, _ = background.tasks[0]
     func(*args)
     assert batch.calls == [("t1",)]

@@ -229,7 +229,9 @@ def cancel_task(task_id: str, container: TaskCancelDep):
 @router.post("/tasks/{task_id}/resume", response_model=TaskResponse)
 def resume_task(task_id: str, background: BackgroundTasks, container: TaskResumeDep):
     snapshot = container.resume_task.execute(task_id)
-    background.add_task(container.run_batch.execute, (task_id,))
+    background.add_task(
+        container.executor.deferred(lambda: container.run_batch.execute((task_id,)))
+    )
     return TaskResponse.from_snapshot(snapshot)
 
 

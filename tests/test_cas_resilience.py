@@ -154,6 +154,33 @@ def test_runtime_probe_does_not_serialize_concurrent_readers():
     assert elapsed < 1.0
 
 
+def test_runtime_probe_failure_is_shared_not_rebuilt_per_waiter():
+    calls: list[int] = []
+
+    def factory():
+        calls.append(1)
+        time.sleep(0.1)
+        raise RuntimeError("boom")
+
+    runtime = RuntimeOcrEngine(factory, ttl_seconds=60.0)
+    failures: list[str] = []
+
+    def probe():
+        try:
+            runtime.status
+        except RuntimeError as error:
+            failures.append(str(error))
+
+    threads = [threading.Thread(target=probe) for _ in range(6)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+
+    assert len(failures) == 6
+    assert len(calls) == 1  # 所有等待者复用 owner 的失败，不各自重建
+
+
 def test_internal_signals_are_not_client_http_errors():
     names = {error.__name__ for error in _domain_error_types()}
     assert "ConcurrentTaskUpdateError" not in names

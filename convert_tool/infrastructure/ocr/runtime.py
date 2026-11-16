@@ -18,6 +18,7 @@ class RuntimeOcrEngine:
         self._cached: OcrEngine | None = None
         self._lock = threading.Lock()
         self._building: threading.Event | None = None
+        self._build_error: BaseException | None = None
 
     def _current(self) -> OcrEngine:
         now = time.monotonic()
@@ -35,18 +36,25 @@ class RuntimeOcrEngine:
             with self._lock:
                 if self._cached is not None:
                     return self._cached
-            return self._factory()
+                if self._build_error is not None:
+                    raise self._build_error
+                if self._building is event:
+                    # owner 超时仍未完成：重新竞争单飞，而不是各自建引擎。
+                    return self._current()
+            return self._current()
 
         try:
             engine = self._factory()
-        except BaseException:
+        except BaseException as error:
             with self._lock:
+                self._build_error = error
                 self._building = None
                 event.set()
             raise
         with self._lock:
             self._cached = engine
             self._checked_at = time.monotonic()
+            self._build_error = None
             self._building = None
             event.set()
         return engine
@@ -65,3 +73,4 @@ class RuntimeOcrEngine:
     def refresh(self) -> None:
         with self._lock:
             self._cached = None
+            self._build_error = None
