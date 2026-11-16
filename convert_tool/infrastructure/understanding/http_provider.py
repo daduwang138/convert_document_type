@@ -105,6 +105,9 @@ class HttpUnderstandingProvider:
         )
 
     def parse(self, document: Document) -> DocumentUnderstanding:
+        # 先用 Document.size 预判，避免把超大文件整份读进内存再拒绝。
+        if document.size > MAX_REQUEST_BYTES:
+            raise ConversionError("待解析文档过大，无法发送给 AI 解析服务")
         try:
             content = self._storage.read_bytes(document)
         except OSError as error:

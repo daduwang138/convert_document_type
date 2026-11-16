@@ -214,3 +214,27 @@ def test_frontend_review_export_is_wired():
     assert "understandExport.addEventListener('click', exportUnderstanding)" in source
     assert 'id="understand-notes"' in html
     assert 'id="understand-export"' in html
+
+
+def test_oversized_document_is_rejected_before_read():
+    from convert_tool.domain.value_objects import Document, FileFormat
+    from convert_tool.infrastructure.understanding.http_provider import (
+        MAX_REQUEST_BYTES,
+    )
+
+    class CountingStorage:
+        def __init__(self) -> None:
+            self.reads = 0
+
+        def read_bytes(self, document):
+            self.reads += 1
+            return b""
+
+    storage = CountingStorage()
+    provider = HttpUnderstandingProvider(ENDPOINT, storage)  # type: ignore[arg-type]
+    document = Document("f" * 32, "big.pdf", FileFormat("pdf"), MAX_REQUEST_BYTES * 2)
+
+    with pytest.raises(ConversionError, match="过大"):
+        provider.parse(document)
+
+    assert storage.reads == 0
