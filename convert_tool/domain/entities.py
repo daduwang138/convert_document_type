@@ -66,7 +66,7 @@ class ConversionTask:
         self.result = result
         self._touch(now)
 
-    def converge(
+    def _converge(
         self,
         *,
         reason: str,
@@ -78,7 +78,7 @@ class ConversionTask:
         terminal: TaskStatus = TaskStatus.FAILED,
         preserve_updated_at: bool = False,
     ) -> bool:
-        """终态收敛的唯一入口，返回是否真的发生迁移。"""
+        """终态收敛的内部原语，仅供 fail / expire_result / interrupt 调用。"""
         if self.status in TaskStatus.terminal():
             if not (allow_completed and self.status is TaskStatus.COMPLETED):
                 return False
@@ -102,7 +102,7 @@ class ConversionTask:
         return True
 
     def fail(self, reason: str, now: datetime, code: str | None = None) -> None:
-        if not self.converge(reason=reason, code=code or "task_failed", now=now):
+        if not self._converge(reason=reason, code=code or "task_failed", now=now):
             raise InvalidTaskStateError(f"任务 {self.id} 已处于终态，无法重复标记失败")
 
     def fail_with(self, error: Exception, now: datetime) -> None:
@@ -112,7 +112,7 @@ class ConversionTask:
     def expire_result(self, now: datetime) -> bool:
         if self.status is not TaskStatus.COMPLETED or self.result is None:
             return False
-        return self.converge(
+        return self._converge(
             reason="结果文件已过期，请重新转换",
             code="result_expired",
             now=now,
@@ -200,7 +200,7 @@ class ConversionTask:
         stage_reason: str = "服务重启导致阶段中断",
         code: str = "task_interrupted",
     ) -> None:
-        self.converge(reason=reason, code=code, now=now, stage_reason=stage_reason)
+        self._converge(reason=reason, code=code, now=now, stage_reason=stage_reason)
 
     def _ensure_active(self, action: str) -> None:
         if self.status in TaskStatus.terminal():

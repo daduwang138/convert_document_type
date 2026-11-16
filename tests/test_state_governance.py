@@ -50,21 +50,20 @@ def result_for(task_id: str = "t1") -> Document:
     return Document(task_id, "out.docx", FileFormat("docx"), 10)
 
 
-def test_converge_is_the_single_terminal_transition():
+def test_fail_is_the_single_terminal_transition():
     task = new_task()
     task.start(NOW)
     before = task.version
 
-    assert task.converge(reason="失败", code="task_failed", now=NOW) is True
+    task.fail("失败", NOW, code="task_failed")
     assert task.status is TaskStatus.FAILED
     assert task.error_code == "task_failed"
     assert task.version == before + 1
 
-    assert task.converge(reason="再次", code="other", now=NOW) is False
-    assert task.error_code == "task_failed"
-    assert task.version == before + 1
     with pytest.raises(InvalidTaskStateError):
         task.fail("重复", NOW)
+    assert task.error_code == "task_failed"
+    assert task.version == before + 1
 
 
 def test_terminal_guards_reject_stage_and_artifact_writes():

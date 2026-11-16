@@ -19,6 +19,9 @@ from ..dto import SourceContent
 from ..upload import store_uploads
 from .ocr_kernel import OcrRecognitionKernel, OcrRequestPolicy
 
+_PREVIEW_TEXT_CHARS = 80
+_PREVIEW_ITEMS = 5
+
 
 @dataclass(frozen=True)
 class DocumentAnalysisSnapshot:
@@ -63,7 +66,9 @@ class AnalyzeDocumentUseCase:
         documents = store_uploads(self._storage, sources)
         try:
             analysis = self._analyzer.analyze(documents[0])
-            preview = tuple(block.text[:80] for block in analysis.blocks if block.text)[:5]
+            preview = tuple(
+                block.text[:_PREVIEW_TEXT_CHARS] for block in analysis.blocks if block.text
+            )[:_PREVIEW_ITEMS]
             counts: dict[str, int] = {}
             for region in analysis.regions:
                 key = region.kind.value
@@ -72,7 +77,7 @@ class AnalyzeDocumentUseCase:
                 f"第 {region.page + 1} 页 {region.note}"
                 for region in analysis.regions
                 if region.kind is RegionKind.FORMULA
-            )[:5]
+            )[:_PREVIEW_ITEMS]
             return DocumentAnalysisSnapshot(
                 page_count=analysis.page_count,
                 text_pages=analysis.text_pages,
