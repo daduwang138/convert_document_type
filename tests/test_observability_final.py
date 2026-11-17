@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import pytest
 from starlette.requests import Request
-from starlette.responses import Response
+from starlette.responses import Response, StreamingResponse
 
 from convert_tool.domain.exceptions import UnsupportedOperationError
 from convert_tool.domain.value_objects import (
@@ -29,10 +29,16 @@ from convert_tool.infrastructure.observability import (
 from convert_tool.infrastructure.ocr.runtime import RuntimeOcrEngine
 from convert_tool.infrastructure.operations.factory import build_operation_registry
 from convert_tool.interfaces.http import app as app_module
-from convert_tool.interfaces.http.routers import download_archive
+from convert_tool.interfaces.http.routers import _stream_chunks, download_archive
 from convert_tool.interfaces.http.schemas import ArchiveRequest
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+@pytest.fixture(autouse=True)
+def _configured_logging():
+    """本文件的断言依赖 INFO 级别日志，独立运行本文件时也需同样的前提。"""
+    configure_logging()
 
 
 def scope() -> dict:
@@ -153,7 +159,7 @@ def test_middleware_handles_exception_without_reraise():
     assert "        raise\n" not in middleware
 
 
-def test_archive_response_is_complete_before_send():
+def test_archive_response_streams_and_closes_stream():
     stream = io.BytesIO(b"PK\x03\x04archive-payload")
     container = SimpleNamespace(
         build_archive=SimpleNamespace(execute=lambda ids: (stream, "files.zip"))
@@ -161,10 +167,12 @@ def test_archive_response_is_complete_before_send():
 
     response = download_archive(ArchiveRequest(task_ids=["t1"]), container)
 
-    assert response.body == b"PK\x03\x04archive-payload"
+    assert isinstance(response, StreamingResponse)
     assert response.media_type == "application/zip"
-    assert stream.closed
     assert "files.zip" in response.headers["content-disposition"]
+    payload = b"".join(_stream_chunks(stream))
+    assert payload == b"PK\x03\x04archive-payload"
+    assert stream.closed
 
 
 def test_libreoffice_prober_shares_runner_instance(tmp_path):

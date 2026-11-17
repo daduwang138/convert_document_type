@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -75,12 +76,17 @@ def _detect_regions(
     page_index: int,
     formulas: FormulaRecognitionChain | None = None,
     budget: dict[str, int] | None = None,
+    *,
+    blocks: Sequence[Any] | None = None,
+    image_bboxes: tuple[tuple[float, float, float, float], ...] | None = None,
 ) -> list[LayoutRegion]:
+    """布局识别。`blocks` / `image_bboxes` 可由调用方传入已解析结果，避免重复解析同一页。"""
     chain = formulas or FormulaRecognitionChain()
     budget = budget if budget is not None else {"image_formulas": _MAX_IMAGE_FORMULA_REGIONS}
     rect = page.rect
     regions: list[LayoutRegion] = []
-    for block in page.get_text("blocks", sort=True):
+    page_blocks = blocks if blocks is not None else page.get_text("blocks", sort=True)
+    for block in page_blocks:
         x0, y0, x1, y1 = block[:4]
         bbox = (x0, y0, x1, y1)
         content = block[4]
@@ -117,7 +123,8 @@ def _detect_regions(
         pass
 
     known_images = {region.bbox for region in regions if region.kind is RegionKind.IMAGE}
-    for bbox in _image_bboxes(page):
+    page_images = image_bboxes if image_bboxes is not None else _image_bboxes(page)
+    for bbox in page_images:
         if bbox not in known_images:
             regions.append(LayoutRegion(RegionKind.IMAGE, page_index, bbox))
 
@@ -174,18 +181,25 @@ class PyMuPdfDocumentAnalyzer:
             budget = {"image_formulas": _MAX_IMAGE_FORMULA_REGIONS}
             for index in range(opened.page_count):
                 page = opened[index]
-                if page.get_text("text").strip():
+                page_blocks = page.get_text("blocks", sort=True)
+                page_images = _image_bboxes(page)
+                if any(
+                    isinstance(block[4], str) and block[4].strip() for block in page_blocks
+                ):
                     text_pages += 1
-                for block in page.get_text("blocks", sort=True):
+                seen_images: set[tuple[float, float, float, float]] = set()
+                for block in page_blocks:
                     x0, y0, x1, y1 = block[:4]
                     content = block[4]
                     is_image = (len(block) > 6 and block[6] == 1) or isinstance(content, bytes)
                     if is_image:
+                        bbox = (x0, y0, x1, y1)
+                        seen_images.add(bbox)
                         blocks.append(
                             TextBlock(
                                 page=index,
                                 text="",
-                                bbox=(x0, y0, x1, y1),
+                                bbox=bbox,
                                 kind="image",
                             )
                         )
@@ -197,10 +211,20 @@ class PyMuPdfDocumentAnalyzer:
                                 bbox=(x0, y0, x1, y1),
                             )
                         )
-                for bbox in _image_bboxes(page):
-                    if not any(block.kind == "image" and block.bbox == bbox for block in blocks):
+                for bbox in page_images:
+                    if bbox not in seen_images:
+                        seen_images.add(bbox)
                         blocks.append(TextBlock(page=index, text="", bbox=bbox, kind="image"))
-                regions.extend(_detect_regions(page, index, self._formulas, budget))
+                regions.extend(
+                    _detect_regions(
+                        page,
+                        index,
+                        self._formulas,
+                        budget,
+                        blocks=page_blocks,
+                        image_bboxes=page_images,
+                    )
+                )
             page_count = opened.page_count
         finally:
             opened.close()

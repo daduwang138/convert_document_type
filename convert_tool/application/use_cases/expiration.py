@@ -32,14 +32,14 @@ class PurgeExpiredResultsUseCase:
         removed_blobs = self._cleaner.purge_stale(max_age_seconds, protected_ids)
         now = self._clock()
         cutoff_ts = (now - timedelta(seconds=self._retention_seconds)).timestamp()
-        stale_ids: list[str] = []
+        stale: list[tuple[str, int]] = []
 
         try:
             for task in self._tasks.list_all():
                 if task.status not in TaskStatus.terminal():
                     continue
                 if task.updated_at.timestamp() < cutoff_ts:
-                    stale_ids.append(task.id)
+                    stale.append((task.id, task.version))
                     continue
                 if task.status is TaskStatus.COMPLETED and task.result is not None:
                     if self._store.exists(task.result):
@@ -55,7 +55,19 @@ class PurgeExpiredResultsUseCase:
                             )
         finally:
             try:
-                removed_tasks = self._tasks.purge(stale_ids)
+                # 删除前复核：任务可能在遍历到清理之间被「续传」等操作更新，
+                # 此时版本已变化或已回到非终态，必须跳过以免误删。
+                purge_ids = [
+                    task_id
+                    for task_id, version in stale
+                    if (current := self._tasks.get(task_id)) is not None
+                    and current.version == version
+                    and current.status in TaskStatus.terminal()
+                ]
+                skipped = len(stale) - len(purge_ids)
+                if skipped:
+                    logger.info("跳过 %d 条在清理期间被更新的任务元数据", skipped)
+                removed_tasks = self._tasks.purge(purge_ids)
                 if removed_tasks:
                     logger.info("清理 %d 条超过保留窗口的任务元数据", removed_tasks)
             except Exception:

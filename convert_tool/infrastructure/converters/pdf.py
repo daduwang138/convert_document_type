@@ -8,6 +8,10 @@ from .contracts import ConversionContext
 # 兼容既有测试与调用方的导入路径。
 _pymupdf = load_pymupdf
 
+# 多页 TIFF 必须把全部页面位图同时驻留内存（PIL save_all 的约束），
+# 因此使用比通用单任务页数上限更保守的独立上限。
+_MAX_TIFF_PAGES = 50
+
 
 class PdfToTextConverter:
     def convert(self, context: ConversionContext) -> None:
@@ -47,6 +51,11 @@ class PdfToImageConverter:
             if document.page_count > self._max_pages:
                 raise ConversionError(
                     f"PDF 共 {document.page_count} 页，超过单任务上限 {self._max_pages} 页，请先拆分后再转换"
+                )
+            if target == "tiff" and document.page_count > _MAX_TIFF_PAGES:
+                raise ConversionError(
+                    f"多页 TIFF 一次最多导出 {_MAX_TIFF_PAGES} 页"
+                    f"（当前 {document.page_count} 页），请先拆分 PDF 或改用 PNG 导出"
                 )
             indices = (0,) if target == "png" else range(document.page_count)
             matrix = pymupdf.Matrix(self._zoom, self._zoom)

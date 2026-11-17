@@ -40,12 +40,13 @@ class LocalConversionRunner:
         )
         try:
             converter.convert(context)
+            return self._storage.publish_result(task.id, task.source.name, task.target_format)
         except TaskCancelledError:
             context.target_path.unlink(missing_ok=True)
             raise
         except Exception as error:
+            # 发布失败（结果缺失或为空）同样必须回收目标文件，否则残留无效 blob。
             context.target_path.unlink(missing_ok=True)
             if isinstance(error, DomainError):
                 raise
             raise ConversionError(f"{key} 转换失败: {error}") from error
-        return self._storage.publish_result(task.id, task.source.name, task.target_format)

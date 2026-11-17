@@ -9,6 +9,9 @@ from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
 _pymupdf = load_pymupdf
 
+# 多帧图片合并为 PDF 需要全部帧驻留内存（PIL save_all 的约束）。
+_MAX_FRAMES = 200
+
 
 def merge_pdfs(sources: Sequence[Path], target: Path) -> None:
     pymupdf = _pymupdf()
@@ -56,9 +59,12 @@ def compress_pdf(sources: Sequence[Path], target: Path) -> None:
 def images_to_pdf(sources: Sequence[Path], target: Path) -> None:
     from PIL import Image, ImageSequence
 
-    frames = []
+    frames: list[Image.Image] = []
     for path in sources:
         with Image.open(path) as image:
+            frame_count = getattr(image, "n_frames", 1)
+            if len(frames) + frame_count > _MAX_FRAMES:
+                raise ConversionError(f"合并图片总帧数超过 {_MAX_FRAMES} 帧上限")
             for frame in ImageSequence.Iterator(image):
                 frames.append(frame.convert("RGB"))
     if not frames:

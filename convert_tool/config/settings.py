@@ -96,6 +96,10 @@ class Settings:
             "max_concurrent_batches",
             max(1, min(MAX_CONCURRENT_BATCHES_CAP, resolved)),
         )
+        for name in ("render_zoom", "ocr_render_zoom"):
+            value = getattr(self, name)
+            if value <= 0:
+                raise ValueError(f"{name} 必须大于 0，当前为 {value}")
 
     @property
     def ocr_language_list(self) -> tuple[str, ...]:

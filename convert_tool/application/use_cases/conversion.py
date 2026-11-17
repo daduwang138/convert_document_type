@@ -88,20 +88,30 @@ class ExecuteConversionUseCase:
         try:
             expected = task.version
             task.start(self._clock())
-            expected = self._save(task, expected)
+            saved = self._save(task, expected)
+            if saved is None:
+                return
+            expected = saved
             if self._cancellation_requested(task_id):
                 self._mark_cancelled(task_id)
                 return
             task.advance(20, self._clock())
-            expected = self._save(task, expected)
+            saved = self._save(task, expected)
+            if saved is None:
+                return
+            expected = saved
             result = self._runner.run(task)
             task.complete(result, self._clock())
             self._save(task, expected)
         except Exception as error:
             self._mark_failed(task_id, error)
 
-    def _save(self, task: ConversionTask, expected: int) -> int:
-        """CAS 冲突不是业务失败：重取最新态，取消优先，否则合并版本后重放。"""
+    def _save(self, task: ConversionTask, expected: int) -> int | None:
+        """CAS 冲突不是业务失败：重取最新态，取消优先，否则合并版本后重放。
+
+        返回 None 表示任务已被外部收敛到终态（如启动恢复），本地执行结果不得
+        再覆盖存储状态，调用方应立即停止。
+        """
         for _ in range(3):
             try:
                 self._tasks.update(task, expected_version=expected)
@@ -113,7 +123,7 @@ class ExecuteConversionUseCase:
                 if current.cancel_requested:
                     raise TaskCancelledError(f"任务 {task.id} 在执行期间被取消") from None
                 if current.status in TaskStatus.terminal():
-                    return current.version
+                    return None
                 task.version = current.version + 1
                 expected = current.version
         raise ConcurrentTaskUpdateError(f"任务 {task.id} 连续并发冲突，放弃提交")

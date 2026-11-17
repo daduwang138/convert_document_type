@@ -151,7 +151,7 @@ class Container:
         policy = ConversionPolicy(registry)
         # __post_init__ 已保证该字段被解析为 int，Optional 仅为表达"未显式指定"。
         gate = SemaphoreGate(cast(int, settings.max_concurrent_batches))
-        archive_writer = ZipArchiveWriter(storage)
+        archive_writer = ZipArchiveWriter(storage, storage.path_of)
         self.executor = GatedTaskExecutor(gate)
         self._janitor = StorageJanitor(
             cleanup, ttl_seconds, settings.cleanup_interval_seconds, self._protected_blob_ids

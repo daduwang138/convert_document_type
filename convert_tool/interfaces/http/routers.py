@@ -3,7 +3,7 @@ from __future__ import annotations
 from urllib.parse import quote
 
 from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, Query, UploadFile
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse, Response, StreamingResponse
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from starlette.background import BackgroundTask
 
@@ -238,9 +238,8 @@ def resume_task(task_id: str, background: BackgroundTasks, container: TaskResume
 @router.post("/tasks/archive")
 def download_archive(payload: ArchiveRequest, container: ArchiveDep):
     stream, filename = container.build_archive.execute(payload.task_ids)
-    content = b"".join(_stream_chunks(stream))
-    return Response(
-        content=content,
+    return StreamingResponse(
+        _stream_chunks(stream),
         media_type="application/zip",
         headers={"Content-Disposition": _attachment(filename)},
     )

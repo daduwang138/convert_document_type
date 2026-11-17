@@ -42,6 +42,8 @@ class LocalFileStorage:
                 shutil.copyfileobj(content, destination)
             return replace(document, size=path.stat().st_size)
         except OSError as error:
+            # 中途失败会留下部分写入的文件，且上层补偿只回收已返回的文档。
+            path.unlink(missing_ok=True)
             raise StorageError(f"保存上传文件失败: {error}") from error
 
     def allocate_result(self, task_id: str, target: FileFormat) -> BlobRef:
