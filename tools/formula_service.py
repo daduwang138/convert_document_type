@@ -25,6 +25,7 @@ from __future__ import annotations
 import argparse
 import base64
 import binascii
+import hmac
 import io
 import json
 import logging
@@ -33,8 +34,10 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
-MAX_BODY_BYTES = 8 * 1024 * 1024
+# 与客户端 `MAX_FORMULA_IMAGE_BYTES` 对齐；base64 编码会让图片膨胀约 4/3，
+# 请求体上限需为图片上限留出编码余量与 JSON 开销。
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
+MAX_BODY_BYTES = 12 * 1024 * 1024
 
 logger = logging.getLogger("formula_service")
 
@@ -65,7 +68,8 @@ class Handler(BaseHTTPRequestHandler):
     def _authorised(self) -> bool:
         if not _api_key:
             return True
-        return self.headers.get("Authorization") == f"Bearer {_api_key}"
+        supplied = self.headers.get("Authorization") or ""
+        return hmac.compare_digest(supplied, f"Bearer {_api_key}")
 
     def do_GET(self) -> None:
         if self.path != "/health":
@@ -90,9 +94,13 @@ class Handler(BaseHTTPRequestHandler):
         try:
             length = int(self.headers.get("Content-Length", "0"))
         except ValueError:
+            # 长度未知，无法安全定位请求体边界，必须关闭连接。
+            self.close_connection = True
             self._send(400, {"error": "invalid_length"})
             return
         if length <= 0 or length > MAX_BODY_BYTES:
+            # 请求体未消费，keep-alive 下残余字节会被当成下一个请求解析。
+            self.close_connection = True
             self._send(413, {"error": "body_too_large"})
             return
         try:
