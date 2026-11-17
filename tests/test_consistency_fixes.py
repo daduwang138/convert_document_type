@@ -3,7 +3,6 @@ from __future__ import annotations
 import io
 import os
 import time
-from datetime import UTC, datetime
 from pathlib import Path
 
 from fastapi import UploadFile
@@ -11,7 +10,6 @@ from fastapi import UploadFile
 from convert_tool.application.dto import SourceContent
 from convert_tool.application.use_cases.ocr_pipeline import OcrPipelineUseCase
 from convert_tool.application.use_cases.recovery import RecoverInterruptedTasksUseCase
-from convert_tool.config.settings import Settings
 from convert_tool.domain.entities import ConversionTask
 from convert_tool.domain.value_objects import (
     Document,
@@ -32,16 +30,7 @@ from convert_tool.infrastructure.persistence.json_task_repository import (
 from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
 from convert_tool.interfaces.http.container import Container
 from convert_tool.interfaces.http.routers import run_operation
-
-NOW = datetime(2026, 1, 1, tzinfo=UTC)
-
-
-def settings_for(tmp_path: Path) -> Settings:
-    return Settings(
-        storage_dir=tmp_path / "storage",
-        web_dir=tmp_path / "web",
-        open_browser=False,
-    )
+from tests.conftest import NOW, settings_for
 
 
 def make_pdf(path: Path, text: str = "page") -> None:

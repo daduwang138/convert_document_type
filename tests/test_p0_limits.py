@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import io
-from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -35,8 +34,6 @@ from tests.fixtures.in_memory_task_repository import (
 )
 
 from .conftest import FakeRunner
-
-NOW = datetime(2026, 1, 1, tzinfo=UTC)
 
 
 def context(source: Path, source_format: str, target: Path, target_format: str):

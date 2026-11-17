@@ -27,9 +27,9 @@ from convert_tool.infrastructure.ocr.windows_engine import (
     windows_ocr_runtime,
 )
 from convert_tool.interfaces.http.container import Container
+from tests.conftest import ROOT
 from tests.fixtures.eval_samples import make_realistic_report_pdf
 
-ROOT = Path(__file__).resolve().parents[1]
 REAL_PDF = ROOT / "tests" / "fixtures" / "real_world" / "pdflatex-image.pdf"
 if str(ROOT / "tools") not in sys.path:
     sys.path.insert(0, str(ROOT / "tools"))

@@ -3,23 +3,12 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
-from pathlib import Path
 
 import pytest
 
-from convert_tool.config.settings import Settings
 from convert_tool.interfaces.http.container import Container
 from convert_tool.interfaces.http.routers import list_transformations
-
-ROOT = Path(__file__).resolve().parents[1]
-
-
-def settings_for(tmp_path: Path) -> Settings:
-    return Settings(
-        storage_dir=tmp_path / "storage",
-        web_dir=tmp_path / "web",
-        open_browser=False,
-    )
+from tests.conftest import ROOT, settings_for
 
 
 def run_harness() -> dict:

@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import inspect
 import io
-from datetime import UTC, datetime
 from pathlib import Path
 
 from convert_tool.application.use_cases.operations import RunDocumentOperationUseCase
@@ -25,14 +24,12 @@ from convert_tool.domain.value_objects import (
 from convert_tool.infrastructure.converters.pdf import _pymupdf
 from convert_tool.infrastructure.operations.factory import build_operation_registry
 from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
+from tests.conftest import NOW, ROOT
 from tests.fixtures.in_memory_task_repository import (
     InMemoryTaskRepository,
 )
 
 from .conftest import FakeStorage
-
-ROOT = Path(__file__).resolve().parents[1]
-NOW = datetime(2026, 1, 1, tzinfo=UTC)
 
 
 def test_domain_ports_have_no_path_semantics():

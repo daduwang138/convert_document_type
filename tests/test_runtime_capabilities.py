@@ -1,11 +1,8 @@
 from __future__ import annotations
 
-from pathlib import Path
-
 import pytest
 
 from convert_tool.application.upload import UploadPolicy
-from convert_tool.config.settings import Settings
 from convert_tool.domain.exceptions import UnsupportedConversionError
 from convert_tool.domain.value_objects import ConversionKey, FileFormat, Quality
 from convert_tool.infrastructure import probers
@@ -16,8 +13,7 @@ from convert_tool.infrastructure.converters.registry import (
 )
 from convert_tool.interfaces.http.container import Container
 from convert_tool.interfaces.http.dependencies import ApiDependencies
-
-ROOT = Path(__file__).resolve().parents[1]
+from tests.conftest import ROOT, settings_for
 
 
 class StubConverter:
@@ -36,14 +32,6 @@ class StubProber:
     def refresh(self):
         self.refreshed += 1
         return self.result
-
-
-def settings_for(tmp_path: Path) -> Settings:
-    return Settings(
-        storage_dir=tmp_path / "storage",
-        web_dir=tmp_path / "web",
-        open_browser=False,
-    )
 
 
 def test_dependency_prober_cache_and_refresh(monkeypatch):

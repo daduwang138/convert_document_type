@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import io
 import subprocess
-from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -16,7 +15,6 @@ from convert_tool.application.use_cases.ocr_pipeline import (
     OcrPipelineUseCase,
 )
 from convert_tool.application.use_cases.queries import QueryTasksUseCase
-from convert_tool.config.settings import Settings
 from convert_tool.domain.exceptions import OcrUnavailableError
 from convert_tool.domain.value_objects import (
     FileFormat,
@@ -39,17 +37,8 @@ from convert_tool.infrastructure.persistence.json_task_repository import (
 from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
 from convert_tool.interfaces.http.container import Container
 from convert_tool.interfaces.http.routers import create_ocr_pipeline
+from tests.conftest import NOW, settings_for
 from tests.fixtures.ocr_stub import disable_windows_ocr
-
-NOW = datetime(2026, 1, 1, tzinfo=UTC)
-
-
-def settings_for(tmp_path: Path) -> Settings:
-    return Settings(
-        storage_dir=tmp_path / "storage",
-        web_dir=tmp_path / "web",
-        open_browser=False,
-    )
 
 
 def make_image_pdf(path: Path, tmp_path: Path) -> None:

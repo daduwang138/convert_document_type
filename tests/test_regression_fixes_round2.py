@@ -4,7 +4,6 @@ import io
 import os
 import time
 import zipfile
-from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -16,7 +15,6 @@ from convert_tool.application.use_cases.queries import (
     BuildResultArchiveUseCase,
     LocateResultUseCase,
 )
-from convert_tool.config.settings import Settings
 from convert_tool.domain.entities import ConversionTask
 from convert_tool.domain.exceptions import DomainError, StorageError, TaskNotFoundError
 from convert_tool.domain.value_objects import (
@@ -30,22 +28,12 @@ from convert_tool.infrastructure.persistence.local_storage import LocalFileStora
 from convert_tool.interfaces.http.app import create_app
 from convert_tool.interfaces.http.container import Container
 from convert_tool.interfaces.http.routers import _stream_chunks, create_conversions
+from tests.conftest import NOW, settings_for
 from tests.fixtures.in_memory_task_repository import (
     InMemoryTaskRepository,
 )
 
 from .conftest import FakeStorage
-
-NOW = datetime(2026, 1, 1, tzinfo=UTC)
-
-
-def settings_for(tmp_path: Path, **overrides) -> Settings:
-    return Settings(
-        storage_dir=tmp_path / "storage",
-        web_dir=tmp_path / "web",
-        open_browser=False,
-        **overrides,
-    )
 
 
 def completed_task(task_id: str, result_id: str) -> ConversionTask:

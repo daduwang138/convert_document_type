@@ -24,8 +24,8 @@ from convert_tool.infrastructure.understanding.http_provider import (
     HttpUnderstandingProvider,
 )
 from convert_tool.interfaces.http.container import Container
+from tests.conftest import ROOT
 
-ROOT = Path(__file__).resolve().parents[1]
 ENDPOINT = "http://127.0.0.1:9000/parse"
 
 RESPONSE = {

@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import threading
 import time
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 from types import SimpleNamespace
 
 from starlette.requests import Request
@@ -20,11 +20,11 @@ from convert_tool.infrastructure.ocr.runtime import RuntimeOcrEngine
 from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
 from convert_tool.interfaces.http.app import _domain_error_handler
 from convert_tool.interfaces.http.dependencies import ApiDependencies
+from tests.conftest import NOW
 from tests.fixtures.in_memory_task_repository import (
     InMemoryTaskRepository,
 )
 
-NOW = datetime(2026, 1, 1, tzinfo=UTC)
 OLD = NOW - timedelta(hours=100)
 
 

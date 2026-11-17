@@ -35,7 +35,8 @@ _TSV_FIELDS = (
 )
 
 
-def _resolve_source(document: Document | Path, storage) -> Path:
+def resolve_source(document: Document | Path, storage=None) -> Path:
+    """Document 或 Path → 磁盘路径；Document 需要存储解析器。"""
     if isinstance(document, Path):
         return document
     if storage is None:
@@ -48,7 +49,7 @@ def render_pages(
 ) -> list[bytes]:
     zoom = DEFAULT_RENDER_ZOOM if zoom is None else zoom
     pymupdf = _pymupdf()
-    path = _resolve_source(document, storage)
+    path = resolve_source(document, storage)
     opened = pymupdf.open(path)
     try:
         matrix = pymupdf.Matrix(zoom, zoom)

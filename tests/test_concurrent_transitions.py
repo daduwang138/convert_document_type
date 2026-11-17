@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime
 from types import SimpleNamespace
 
 from convert_tool.application.use_cases.cancellation import CancelTaskUseCase
@@ -8,9 +7,8 @@ from convert_tool.application.use_cases.resume import ResumeTaskUseCase
 from convert_tool.domain.entities import ConversionTask
 from convert_tool.domain.exceptions import ConcurrentTaskUpdateError
 from convert_tool.domain.value_objects import Document, FileFormat, TaskStatus
+from tests.conftest import NOW
 from tests.fixtures.in_memory_task_repository import InMemoryTaskRepository
-
-NOW = datetime(2026, 1, 1, tzinfo=UTC)
 
 
 class FlakyRepo(InMemoryTaskRepository):

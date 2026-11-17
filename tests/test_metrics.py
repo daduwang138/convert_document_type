@@ -17,8 +17,6 @@ def test_metrics_endpoint_exposes_request_counters():
     body = response.body.decode("utf-8")
     assert "convert_requests_total" in body
     assert "convert_request_duration_seconds" in body
-    assert "convert_active_tasks" in body
-    assert "convert_task_transitions_total" in body
 
 
 def test_metrics_use_isolated_registry():

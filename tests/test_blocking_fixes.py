@@ -2,15 +2,12 @@ from __future__ import annotations
 
 import os
 import time
-from datetime import UTC, datetime
-from pathlib import Path
 from threading import Event, Thread
 
 import pytest
 
 from convert_tool.application.use_cases.expiration import PurgeExpiredResultsUseCase
 from convert_tool.application.use_cases.queries import LocateResultUseCase
-from convert_tool.config.settings import Settings
 from convert_tool.domain.entities import ConversionTask
 from convert_tool.domain.exceptions import TaskNotFoundError
 from convert_tool.domain.value_objects import (
@@ -28,9 +25,7 @@ from convert_tool.infrastructure.persistence.json_task_repository import (
 )
 from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
 from convert_tool.interfaces.http.container import Container
-
-ROOT = Path(__file__).resolve().parents[1]
-NOW = datetime(2026, 1, 1, tzinfo=UTC)
+from tests.conftest import NOW, ROOT, settings_for
 
 
 class RecordingGate:
@@ -42,14 +37,6 @@ class RecordingGate:
 
     def release(self) -> None:
         self.events.append("release")
-
-
-def settings_for(tmp_path: Path) -> Settings:
-    return Settings(
-        storage_dir=tmp_path / "storage",
-        web_dir=tmp_path / "web",
-        open_browser=False,
-    )
 
 
 def new_task(task_id: str = "t1") -> ConversionTask:

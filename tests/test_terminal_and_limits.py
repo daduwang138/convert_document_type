@@ -4,7 +4,7 @@ import io
 import json
 import logging
 import tempfile
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -34,12 +34,11 @@ from convert_tool.interfaces.http.app import (
     unexpected_error_response,
 )
 from convert_tool.interfaces.http.schemas import ArchiveRequest
+from tests.conftest import NOW, ROOT
 from tests.fixtures.in_memory_task_repository import (
     InMemoryTaskRepository,
 )
 
-ROOT = Path(__file__).resolve().parents[1]
-NOW = datetime(2026, 1, 1, tzinfo=UTC)
 OLD = NOW - timedelta(hours=100)
 
 

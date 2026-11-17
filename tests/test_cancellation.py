@@ -1,8 +1,6 @@
 from __future__ import annotations
 
 import io
-from datetime import UTC, datetime
-from pathlib import Path
 
 import pytest
 
@@ -10,7 +8,6 @@ from convert_tool.application.dto import SourceContent
 from convert_tool.application.use_cases.cancellation import CancelTaskUseCase
 from convert_tool.application.use_cases.conversion import ExecuteConversionUseCase
 from convert_tool.application.use_cases.ocr_pipeline import OcrPipelineUseCase
-from convert_tool.config.settings import Settings
 from convert_tool.domain.entities import ConversionTask
 from convert_tool.domain.exceptions import TaskNotFoundError
 from convert_tool.domain.value_objects import (
@@ -26,17 +23,7 @@ from convert_tool.infrastructure.persistence.local_storage import LocalFileStora
 from convert_tool.interfaces.http.container import Container
 from convert_tool.interfaces.http.dependencies import ApiDependencies
 from convert_tool.interfaces.http.routers import cancel_task
-
-ROOT = Path(__file__).resolve().parents[1]
-NOW = datetime(2026, 1, 1, tzinfo=UTC)
-
-
-def settings_for(tmp_path: Path) -> Settings:
-    return Settings(
-        storage_dir=tmp_path / "storage",
-        web_dir=tmp_path / "web",
-        open_browser=False,
-    )
+from tests.conftest import NOW, ROOT, settings_for
 
 
 def new_task(task_id: str = "t1", target: str = "docx") -> ConversionTask:

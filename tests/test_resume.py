@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import io
 import tempfile
-from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -28,12 +27,10 @@ from convert_tool.domain.value_objects import (
 from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
 from convert_tool.interfaces.http.app import create_app
 from convert_tool.interfaces.http.routers import resume_task
+from tests.conftest import NOW, ROOT
 from tests.fixtures.in_memory_task_repository import (
     InMemoryTaskRepository,
 )
-
-NOW = datetime(2026, 1, 1, tzinfo=UTC)
-ROOT = Path(__file__).resolve().parents[1]
 
 
 def failed_task(source: Document, task_id: str = "t1") -> ConversionTask:

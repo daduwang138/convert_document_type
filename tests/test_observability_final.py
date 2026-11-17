@@ -4,7 +4,6 @@ import io
 import json
 import logging
 import time
-from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -31,8 +30,7 @@ from convert_tool.infrastructure.operations.factory import build_operation_regis
 from convert_tool.interfaces.http import app as app_module
 from convert_tool.interfaces.http.routers import _stream_chunks, download_archive
 from convert_tool.interfaces.http.schemas import ArchiveRequest
-
-ROOT = Path(__file__).resolve().parents[1]
+from tests.conftest import ROOT
 
 
 @pytest.fixture(autouse=True)

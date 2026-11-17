@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import io
 import json
-from pathlib import Path
 
 import pytest
 from fastapi import BackgroundTasks, UploadFile
@@ -25,8 +24,7 @@ from convert_tool.interfaces.http.app import (
 )
 from convert_tool.interfaces.http.container import Container
 from convert_tool.interfaces.http.routers import create_conversions
-
-ROOT = Path(__file__).resolve().parents[1]
+from tests.conftest import ROOT, settings_for
 
 
 def scope() -> dict:
@@ -42,15 +40,6 @@ def scope() -> dict:
         "client": ("127.0.0.1", 12345),
         "server": ("testserver", 80),
     }
-
-
-def settings_for(tmp_path: Path, **overrides) -> Settings:
-    return Settings(
-        storage_dir=tmp_path / "storage",
-        web_dir=tmp_path / "web",
-        open_browser=False,
-        **overrides,
-    )
 
 
 def payload_of(response) -> dict:

@@ -12,19 +12,14 @@ from convert_tool.domain.value_objects import (
 )
 from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
+from .engines import resolve_source
+
 _pymupdf = load_pymupdf
 
 
 class PyMuPdfSearchableWriter:
     def __init__(self, storage=None) -> None:
         self._storage = storage
-
-    def _resolve_source(self, document: Document | Path) -> Path:
-        if isinstance(document, Path):
-            return document
-        if self._storage is None:
-            raise ConversionError("可搜索文档写入缺少存储解析器")
-        return self._storage.path_of(document)
 
     def _resolve_ref(self, ref: BlobRef | Path) -> Path:
         if isinstance(ref, Path):
@@ -40,7 +35,7 @@ class PyMuPdfSearchableWriter:
         ref: BlobRef,
         target_format: FileFormat,
     ) -> None:
-        source = self._resolve_source(document)
+        source = resolve_source(document, self._storage)
         target = self._resolve_ref(ref)
         if target_format.value == "txt":
             target.write_text(

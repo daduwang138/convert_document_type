@@ -1,15 +1,11 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime
-from pathlib import Path
-
 import pytest
 
 from convert_tool.application.use_cases.recovery import (
     INTERRUPTION_MESSAGE,
     RecoverInterruptedTasksUseCase,
 )
-from convert_tool.config.settings import Settings
 from convert_tool.domain.entities import ConversionTask
 from convert_tool.domain.value_objects import Document, FileFormat, TaskStatus
 from convert_tool.infrastructure.concurrency import (
@@ -21,16 +17,7 @@ from convert_tool.infrastructure.persistence.json_task_repository import (
     JsonFileTaskRepository,
 )
 from convert_tool.interfaces.http.container import Container
-
-NOW = datetime(2026, 1, 1, tzinfo=UTC)
-
-
-def settings_for(tmp_path: Path) -> Settings:
-    return Settings(
-        storage_dir=tmp_path / "storage",
-        web_dir=tmp_path / "web",
-        open_browser=False,
-    )
+from tests.conftest import NOW, settings_for
 
 
 def task(task_id: str) -> ConversionTask:

@@ -9,7 +9,8 @@ from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
+from tests.conftest import ROOT
+
 CHILD = ROOT / "tests" / "fixtures" / "portability_child.py"
 
 

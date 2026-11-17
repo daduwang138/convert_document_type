@@ -1,11 +1,9 @@
 from __future__ import annotations
 
-from pathlib import Path
 from types import SimpleNamespace
 
 from fastapi.routing import APIRoute
 
-from convert_tool.config.settings import Settings
 from convert_tool.domain.value_objects import (
     Document,
     FileFormat,
@@ -27,16 +25,7 @@ from convert_tool.interfaces.http.dependencies import (
     WorkView,
 )
 from convert_tool.interfaces.http.routers import router
-
-ROOT = Path(__file__).resolve().parents[1]
-
-
-def settings_for(tmp_path: Path) -> Settings:
-    return Settings(
-        storage_dir=tmp_path / "storage",
-        web_dir=tmp_path / "web",
-        open_browser=False,
-    )
+from tests.conftest import ROOT, settings_for
 
 
 def endpoint_view(route: APIRoute) -> set[type]:

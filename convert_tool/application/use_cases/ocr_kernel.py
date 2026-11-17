@@ -13,6 +13,7 @@ from convert_tool.domain.ports import (
     DocumentAnalyzer,
     OcrEngine,
     SearchableDocumentWriter,
+    SnapshottingOcrEngine,
 )
 from convert_tool.domain.value_objects import (
     BlobRef,
@@ -29,6 +30,13 @@ logger = logging.getLogger(__name__)
 
 StageStart = Callable[[str], None]
 StageComplete = Callable[[str, str], None]
+
+
+def bind_engine(engine: OcrEngine) -> OcrEngine:
+    """把一次业务操作固定到具体引擎实例；支持运行时刷新的引擎返回其快照。"""
+    if isinstance(engine, SnapshottingOcrEngine):
+        return engine.snapshot()
+    return engine
 
 
 class OcrRequestPolicy:

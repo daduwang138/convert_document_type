@@ -12,7 +12,6 @@ from convert_tool.application.use_cases.ocr import (
     ListOcrStatusUseCase,
     RunOcrUseCase,
 )
-from convert_tool.config.settings import Settings
 from convert_tool.domain.exceptions import (
     InvalidOperationInputError,
     OcrUnavailableError,
@@ -32,15 +31,8 @@ from convert_tool.infrastructure.ocr.writer import PyMuPdfSearchableWriter
 from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
 from convert_tool.interfaces.http.container import Container
 from convert_tool.interfaces.http.routers import analyze_document
+from tests.conftest import settings_for
 from tests.fixtures.ocr_stub import disable_windows_ocr
-
-
-def settings_for(tmp_path: Path) -> Settings:
-    return Settings(
-        storage_dir=tmp_path / "storage",
-        web_dir=tmp_path / "web",
-        open_browser=False,
-    )
 
 
 def make_pdf(path: Path, pages: int = 1, text: str = "hello document") -> None:

@@ -8,6 +8,10 @@ from typing import Protocol
 from convert_tool.domain.exceptions import TaskCancelledError
 from convert_tool.domain.value_objects import ConversionKey
 
+# 多帧图片转 PDF 必须全部帧同时驻留内存（PIL save_all 的约束），
+# 转换器与文档操作共用同一上限。
+MAX_IMAGE_FRAMES = 200
+
 
 @dataclass(frozen=True)
 class ConversionContext:

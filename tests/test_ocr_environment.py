@@ -3,14 +3,12 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
-from pathlib import Path
 
 from convert_tool.config.settings import Settings
 from convert_tool.infrastructure.ocr import factory as ocr_factory
 from convert_tool.infrastructure.ocr.engines import TesseractOcrEngine
+from tests.conftest import ROOT
 from tests.fixtures.ocr_stub import disable_windows_ocr
-
-ROOT = Path(__file__).resolve().parents[1]
 
 
 def force_no_rapidocr(monkeypatch):

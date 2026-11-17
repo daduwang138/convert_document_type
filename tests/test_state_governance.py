@@ -1,7 +1,6 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta
-from pathlib import Path
+from datetime import datetime, timedelta
 
 import pytest
 
@@ -19,20 +18,12 @@ from convert_tool.infrastructure.persistence.json_task_repository import (
 from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
 from convert_tool.interfaces.http import dependencies as deps
 from convert_tool.interfaces.http.container import Container
+from tests.conftest import NOW, settings_for
 from tests.fixtures.in_memory_task_repository import (
     InMemoryTaskRepository,
 )
 
-NOW = datetime(2026, 1, 1, tzinfo=UTC)
 OLD = NOW - timedelta(hours=100)
-
-
-def settings_for(tmp_path: Path) -> Settings:
-    return Settings(
-        storage_dir=tmp_path / "storage",
-        web_dir=tmp_path / "web",
-        open_browser=False,
-    )
 
 
 def new_task(task_id: str = "t1", now: datetime = NOW) -> ConversionTask:

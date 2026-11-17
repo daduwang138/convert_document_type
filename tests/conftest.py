@@ -7,6 +7,7 @@ from typing import BinaryIO
 
 import pytest
 
+from convert_tool.config.settings import Settings
 from convert_tool.domain.value_objects import (
     BlobRef,
     Capability,
@@ -15,6 +16,19 @@ from convert_tool.domain.value_objects import (
     FileFormat,
     Quality,
 )
+
+ROOT = Path(__file__).resolve().parents[1]
+NOW = datetime(2026, 1, 1, tzinfo=UTC)
+
+
+def settings_for(tmp_path: Path, **overrides) -> Settings:
+    """测试用配置：临时存储目录 + 关闭浏览器，可按需覆盖任意字段。"""
+    return Settings(
+        storage_dir=tmp_path / "storage",
+        web_dir=tmp_path / "web",
+        open_browser=False,
+        **overrides,
+    )
 
 
 class FakeCatalog:
@@ -98,8 +112,7 @@ def capability(source: str, target: str, available: bool = True) -> Capability:
 
 @pytest.fixture
 def clock():
-    fixed = datetime(2026, 1, 1, tzinfo=UTC)
-    return lambda: fixed
+    return lambda: NOW
 
 
 @pytest.fixture

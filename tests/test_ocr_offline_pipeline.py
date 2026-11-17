@@ -21,8 +21,9 @@ from convert_tool.infrastructure.ocr.engines import (
 from convert_tool.infrastructure.ocr.writer import PyMuPdfSearchableWriter
 from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
 
-ROOT = Path(__file__).resolve().parent
-TSV = (ROOT / "fixtures" / "tesseract_sample.tsv").read_text(encoding="utf-8")
+TSV = (
+    Path(__file__).resolve().parent / "fixtures" / "tesseract_sample.tsv"
+).read_text(encoding="utf-8")
 
 
 def pymupdf():

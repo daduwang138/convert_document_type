@@ -6,7 +6,6 @@ from pathlib import Path
 import pytest
 from fastapi import BackgroundTasks, UploadFile
 
-from convert_tool.config.settings import Settings
 from convert_tool.domain.exceptions import OcrUnavailableError
 from convert_tool.infrastructure.converters.pdf import _pymupdf
 from convert_tool.infrastructure.execution.gated_executor import GatedTaskExecutor
@@ -17,6 +16,7 @@ from convert_tool.interfaces.http.routers import (
     create_ocr_pipeline,
     run_ocr,
 )
+from tests.conftest import settings_for
 
 
 class RecordingGate:
@@ -28,14 +28,6 @@ class RecordingGate:
 
     def release(self) -> None:
         self.events.append("release")
-
-
-def settings_for(tmp_path: Path) -> Settings:
-    return Settings(
-        storage_dir=tmp_path / "storage",
-        web_dir=tmp_path / "web",
-        open_browser=False,
-    )
 
 
 def make_pdf(path: Path) -> None:

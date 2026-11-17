@@ -29,9 +29,8 @@ from convert_tool.infrastructure.understanding.heuristic import (
 from convert_tool.interfaces.http.app import create_app
 from convert_tool.interfaces.http.container import Container
 from convert_tool.interfaces.http.routers import understand_document
+from tests.conftest import ROOT
 from tests.fixtures.eval_samples import make_mixed_layout_pdf
-
-ROOT = Path(__file__).resolve().parents[1]
 
 
 def make_pdf(tmp_path: Path, lines: tuple[str, ...]) -> bytes:

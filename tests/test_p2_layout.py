@@ -7,7 +7,6 @@ import pytest
 from fastapi import UploadFile
 
 from convert_tool.application.use_cases.ocr import AnalyzeDocumentUseCase
-from convert_tool.config.settings import Settings
 from convert_tool.domain.value_objects import (
     CoordinateSpace,
     FileFormat,
@@ -30,18 +29,11 @@ from convert_tool.infrastructure.ocr.writer import PyMuPdfSearchableWriter
 from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
 from convert_tool.interfaces.http.container import Container
 from convert_tool.interfaces.http.routers import analyze_document
+from tests.conftest import settings_for
 
 TSV_HEADER = (
     "level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext"
 )
-
-
-def settings_for(tmp_path: Path) -> Settings:
-    return Settings(
-        storage_dir=tmp_path / "storage",
-        web_dir=tmp_path / "web",
-        open_browser=False,
-    )
 
 
 def make_pdf(path: Path, text: str = "ordinary paragraph") -> None:

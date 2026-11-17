@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import io
-from pathlib import Path
 
 import pytest
 
@@ -26,8 +25,7 @@ from convert_tool.domain.value_objects import (
     OcrStatus,
 )
 from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
-
-ROOT = Path(__file__).resolve().parents[1]
+from tests.conftest import ROOT
 
 
 class FakeAnalyzer:

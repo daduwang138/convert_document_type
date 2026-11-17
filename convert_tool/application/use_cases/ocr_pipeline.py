@@ -10,7 +10,6 @@ from convert_tool.domain.ports import (
     FileStorage,
     OcrEngine,
     SearchableDocumentWriter,
-    SnapshottingOcrEngine,
     TaskRepository,
 )
 from convert_tool.domain.value_objects import FileFormat, TaskStatus
@@ -18,7 +17,7 @@ from convert_tool.domain.value_objects import FileFormat, TaskStatus
 from ..dto import SourceContent
 from ..upload import store_uploads
 from .cancellation import TaskCancelledError
-from .ocr_kernel import OcrRecognitionKernel, OcrRequestPolicy
+from .ocr_kernel import OcrRecognitionKernel, OcrRequestPolicy, bind_engine
 
 Clock = Callable[[], datetime]
 IdGenerator = Callable[[], str]
@@ -48,11 +47,6 @@ class OcrPipelineUseCase:
         self._clock = clock
         self._id_generator = id_generator
         self._kernel = OcrRecognitionKernel(analyzer, engine, writer, min_confidence)
-
-    def _bind_engine(self) -> OcrEngine:
-        if isinstance(self._engine, SnapshottingOcrEngine):
-            return self._engine.snapshot()
-        return self._engine
 
     def create(self, sources: Sequence[SourceContent], target: FileFormat) -> str:
         OcrRequestPolicy.validate(self._engine.status, sources, target, label="OCR 流水线")
@@ -107,7 +101,7 @@ class OcrPipelineUseCase:
                 document,
                 ref,
                 task.target_format,
-                engine=self._bind_engine(),
+                engine=bind_engine(self._engine),
                 on_start=on_start,
                 on_complete=on_complete,
             )

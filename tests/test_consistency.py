@@ -3,14 +3,12 @@ from __future__ import annotations
 import io
 import sys
 import types
-from pathlib import Path
 
 import pytest
 from fastapi import BackgroundTasks, HTTPException, UploadFile
 from starlette.requests import Request
 
 import convert_tool.infrastructure.converters.pdf as pdf_module
-from convert_tool.config.settings import Settings
 from convert_tool.domain.exceptions import (
     ConversionError,
     DomainError,
@@ -24,17 +22,7 @@ from convert_tool.infrastructure.converters.factory import build_converter_regis
 from convert_tool.interfaces.http.app import create_app
 from convert_tool.interfaces.http.container import Container
 from convert_tool.interfaces.http.routers import _attachment, create_conversions
-
-ROOT = Path(__file__).resolve().parents[1]
-
-
-def settings_for(tmp_path: Path, **overrides) -> Settings:
-    return Settings(
-        storage_dir=tmp_path / "storage",
-        web_dir=tmp_path / "web",
-        open_browser=False,
-        **overrides,
-    )
+from tests.conftest import ROOT, settings_for
 
 
 def request_scope() -> dict:

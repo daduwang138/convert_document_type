@@ -3,7 +3,6 @@ from __future__ import annotations
 import io
 import subprocess
 import zipfile
-from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -38,13 +37,12 @@ from convert_tool.infrastructure.converters.text import (
 from convert_tool.infrastructure.external import libreoffice as libreoffice_module
 from convert_tool.infrastructure.external.libreoffice import LibreOfficeRunner
 from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
+from tests.conftest import NOW
 from tests.fixtures.in_memory_task_repository import (
     InMemoryTaskRepository,
 )
 
 from .conftest import FakeCatalog, FakeRunner, FakeStorage, capability
-
-NOW = datetime(2026, 1, 1, tzinfo=UTC)
 
 
 def context(

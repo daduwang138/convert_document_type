@@ -5,8 +5,6 @@ import logging
 import os
 import subprocess
 import sys
-from datetime import UTC, datetime
-from pathlib import Path
 from threading import Thread
 
 from starlette.requests import Request
@@ -14,7 +12,6 @@ from starlette.responses import Response
 
 from convert_tool.application.dto import TaskSnapshot
 from convert_tool.application.use_cases.recovery import RecoverInterruptedTasksUseCase
-from convert_tool.config.settings import Settings
 from convert_tool.domain.entities import ConversionTask
 from convert_tool.domain.exceptions import (
     ConversionError,
@@ -45,17 +42,7 @@ from convert_tool.interfaces.http.app import (
     finish_request,
 )
 from convert_tool.interfaces.http.routers import health
-
-ROOT = Path(__file__).resolve().parents[1]
-NOW = datetime(2026, 1, 1, tzinfo=UTC)
-
-
-def settings_for(tmp_path: Path) -> Settings:
-    return Settings(
-        storage_dir=tmp_path / "storage",
-        web_dir=tmp_path / "web",
-        open_browser=False,
-    )
+from tests.conftest import NOW, ROOT, settings_for
 
 
 def scope(headers=None) -> dict:

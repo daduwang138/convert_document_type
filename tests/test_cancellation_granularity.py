@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -26,11 +25,11 @@ from convert_tool.infrastructure.converters.registry import (
     ConverterRegistry,
 )
 from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
+from tests.conftest import NOW
 from tests.fixtures.in_memory_task_repository import (
     InMemoryTaskRepository,
 )
 
-NOW = datetime(2026, 1, 1, tzinfo=UTC)
 KEY = ConversionKey(FileFormat("txt"), FileFormat("pdf"))
 
 

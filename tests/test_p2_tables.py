@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import io
-from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -32,8 +31,7 @@ from convert_tool.infrastructure.persistence.json_task_repository import (
     JsonFileTaskRepository,
 )
 from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
-
-NOW = datetime(2026, 1, 1, tzinfo=UTC)
+from tests.conftest import NOW
 
 
 def make_table_pdf(path: Path, cells: list[list[str]]) -> None:

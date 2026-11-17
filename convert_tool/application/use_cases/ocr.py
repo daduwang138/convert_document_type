@@ -10,14 +10,13 @@ from convert_tool.domain.ports import (
     FileStorage,
     OcrEngine,
     SearchableDocumentWriter,
-    SnapshottingOcrEngine,
     UploadStore,
 )
 from convert_tool.domain.value_objects import BlobRef, FileFormat, RegionKind
 
 from ..dto import SourceContent
 from ..upload import store_uploads
-from .ocr_kernel import OcrRecognitionKernel, OcrRequestPolicy
+from .ocr_kernel import OcrRecognitionKernel, OcrRequestPolicy, bind_engine
 
 _PREVIEW_TEXT_CHARS = 80
 _PREVIEW_ITEMS = 5
@@ -106,13 +105,8 @@ class RunOcrUseCase:
         self._engine = engine
         self._kernel = OcrRecognitionKernel(analyzer, engine, writer, min_confidence)
 
-    def _bind_engine(self) -> OcrEngine:
-        if isinstance(self._engine, SnapshottingOcrEngine):
-            return self._engine.snapshot()
-        return self._engine
-
     def execute(self, sources: Sequence[SourceContent], target: FileFormat) -> tuple[BlobRef, str]:
-        engine = self._bind_engine()
+        engine = bind_engine(self._engine)
         OcrRequestPolicy.validate(engine.status, sources, target)
         documents = store_uploads(self._storage, sources)
         document = documents[0]
