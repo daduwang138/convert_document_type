@@ -84,12 +84,12 @@ def test_exception_handlers_status_and_message(tmp_path):
         (UnsupportedConversionError, 400, "不支持转换"),
         (DomainError, 400, "通用领域错误"),
     ):
-        response = app.exception_handlers[error_type](request, error_type(message))
+        response = app.exception_handlers[DomainError](request, error_type(message))
         assert response.status_code == status
         assert message in response.body.decode("utf-8")
 
     for error_type in (StorageError, ConversionError):
-        response = app.exception_handlers[error_type](
+        response = app.exception_handlers[DomainError](
             request, error_type("C:\\Users\\secret\\blobs\\a.txt")
         )
         assert response.status_code == 500

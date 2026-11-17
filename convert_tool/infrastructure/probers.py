@@ -1,5 +1,7 @@
+"""运行时能力探测：把"这台机器现在能不能做某件事"收敛为可缓存的判断函数。"""
 from __future__ import annotations
 
+import threading
 import time
 from collections.abc import Callable
 from importlib.util import find_spec
@@ -10,84 +12,86 @@ from .external.libreoffice import LibreOfficeRunner
 ProbeResult = tuple[bool, str]
 Prober = Callable[[], ProbeResult]
 
+_DEFAULT_TTL = 5.0
+
 
 def missing_dependency_reason(package: str, install: str) -> str:
     return f"缺少依赖 {package}，请执行: pip install {install}"
 
 
-def _has(module: str) -> bool:
+def module_available(module: str) -> bool:
     try:
         return find_spec(module) is not None
     except (ImportError, ValueError, AttributeError):
         return False
 
 
-module_available = _has
-
-
-class DependencyProber:
-    def __init__(
-        self,
-        groups: tuple[tuple[str, ...], ...],
-        reason: str,
-        ttl_seconds: float = 5.0,
-    ) -> None:
-        self._groups = groups
-        self._reason = reason
-        self._ttl = ttl_seconds
-        self._checked_at = 0.0
-        self._cached: ProbeResult | None = None
-
-    def __call__(self) -> ProbeResult:
-        now = time.monotonic()
-        if self._cached is not None and now - self._checked_at < self._ttl:
-            return self._cached
-        ready = any(all(_has(module) for module in group) for group in self._groups)
-        self._cached = (ready, "" if ready else self._reason)
-        self._checked_at = now
-        return self._cached
-
-    def refresh(self) -> ProbeResult:
-        self._cached = None
-        return self()
-
-
-class AlwaysAvailableProber:
+def always_available() -> ProbeResult:
     """纯标准库能力无需外部依赖，但仍纳入统一的运行时探测契约。"""
-
-    def __call__(self) -> ProbeResult:
-        return (True, "")
-
-    def refresh(self) -> ProbeResult:
-        return (True, "")
+    return (True, "")
 
 
-class LibreOfficeProber:
+def cached_probe(probe: Prober, ttl_seconds: float = _DEFAULT_TTL) -> Prober:
+    """给探针加 TTL 缓存：命中锁内读取，未命中在锁外执行，慢探测不阻塞并发读者。"""
+    ttl = max(0.0, ttl_seconds)
+    lock = threading.Lock()
+    cached: ProbeResult | None = None
+    checked_at = 0.0
+
+    def wrapped() -> ProbeResult:
+        nonlocal cached, checked_at
+        now = time.monotonic()
+        with lock:
+            if cached is not None and now - checked_at < ttl:
+                return cached
+        result = probe()
+        with lock:
+            cached = result
+            checked_at = time.monotonic()
+        return result
+
+    def refresh() -> ProbeResult:
+        nonlocal cached
+        with lock:
+            cached = None
+        return wrapped()
+
+    setattr(wrapped, "refresh", refresh)  # noqa: B010 - 探针契约中的可选刷新入口
+    return wrapped
+
+
+def dependency_probe(
+    groups: tuple[tuple[str, ...], ...],
+    reason: str,
+    ttl_seconds: float = _DEFAULT_TTL,
+) -> Prober:
+    """任一组依赖全部可用即视为就绪（组间为 or 关系）。"""
+
+    def probe() -> ProbeResult:
+        ready = any(all(module_available(module) for module in group) for group in groups)
+        return (ready, "" if ready else reason)
+
+    return cached_probe(probe, ttl_seconds)
+
+
+def libreoffice_probe(
+    runner: LibreOfficeRunner | None = None,
+    configured_path: str | None = None,
+    ttl_seconds: float = _DEFAULT_TTL,
+) -> Prober:
     """与执行器共用同一个 runner，避免探测与执行各自缓存发现结果。"""
 
-    def __init__(
-        self,
-        runner: LibreOfficeRunner | None = None,
-        configured_path: str | None = None,
-        ttl_seconds: float = 5.0,
-    ) -> None:
-        self._runner = runner
-        self._configured_path = configured_path
-        self._ttl = ttl_seconds
-        self._checked_at = 0.0
-        self._cached: ProbeResult | None = None
-
-    def _probe(self) -> ProbeResult:
-        if self._runner is not None:
-            self._runner.refresh()
-            if self._runner.configured_invalid:
+    def probe() -> ProbeResult:
+        if runner is not None:
+            runner.refresh()
+            if runner.configured_invalid:
                 return (
                     False,
                     "配置的 LIBREOFFICE_PATH 无效（文件不存在），请检查路径",
                 )
-            ready = self._runner.available
-        elif self._configured_path:
-            ready = Path(self._configured_path).is_file()
+            ready = runner.available
+        elif configured_path:
+            ready = Path(configured_path).is_file()
             if not ready:
                 return (
                     False,
@@ -102,14 +106,4 @@ class LibreOfficeProber:
         )
         return (ready, reason)
 
-    def __call__(self) -> ProbeResult:
-        now = time.monotonic()
-        if self._cached is not None and now - self._checked_at < self._ttl:
-            return self._cached
-        self._cached = self._probe()
-        self._checked_at = now
-        return self._cached
-
-    def refresh(self) -> ProbeResult:
-        self._cached = None
-        return self()
+    return cached_probe(probe, ttl_seconds)

@@ -22,7 +22,7 @@ logger = logging.getLogger(__name__)
 class ResumeTaskUseCase:
     """断点续传：失败任务在原始上传仍有效时重新入队。
 
-    只重置状态，不重跑；实际执行由路由通过后台任务交给 `RunBatchUseCase`。
+    只重置状态，不重跑；实际执行由路由通过后台任务交给 `ExecuteConversionUseCase.execute_batch`。
     """
 
     def __init__(self, tasks: TaskRepository, storage: UploadStore, clock: Clock) -> None:

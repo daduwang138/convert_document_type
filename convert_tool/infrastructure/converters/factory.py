@@ -4,10 +4,10 @@ from convert_tool.domain.value_objects import ConversionKey, FileFormat, Quality
 
 from ..external.libreoffice import LibreOfficeRunner
 from ..probers import (
-    AlwaysAvailableProber,
-    DependencyProber,
-    LibreOfficeProber,
     Prober,
+    always_available,
+    dependency_probe,
+    libreoffice_probe,
     missing_dependency_reason,
 )
 from .contracts import Converter
@@ -37,23 +37,23 @@ def build_converter_registry(
     max_pdf_pages: int = 200,
 ) -> ConverterRegistry:
     libreoffice = LibreOfficeRunner(libreoffice_path)
-    pil = DependencyProber((("PIL",),), missing_dependency_reason("Pillow", "Pillow"))
-    pymupdf = DependencyProber(
+    pil = dependency_probe((("PIL",),), missing_dependency_reason("Pillow", "Pillow"))
+    pymupdf = dependency_probe(
         (("pymupdf",), ("fitz",)), missing_dependency_reason("PyMuPDF", "PyMuPDF")
     )
-    pdf_image = DependencyProber(
+    pdf_image = dependency_probe(
         (("pymupdf", "PIL"), ("fitz", "PIL")),
         missing_dependency_reason("PyMuPDF / Pillow", "PyMuPDF Pillow"),
     )
-    pdf_table = DependencyProber(
+    pdf_table = dependency_probe(
         (("pymupdf", "openpyxl"), ("fitz", "openpyxl")),
         missing_dependency_reason("PyMuPDF / openpyxl", "PyMuPDF openpyxl"),
     )
-    docx = DependencyProber((("docx",),), missing_dependency_reason("python-docx", "python-docx"))
-    openpyxl = DependencyProber((("openpyxl",),), missing_dependency_reason("openpyxl", "openpyxl"))
-    pdf2docx = DependencyProber((("pdf2docx",),), missing_dependency_reason("pdf2docx", "pdf2docx"))
-    soffice = LibreOfficeProber(libreoffice)
-    stdlib = AlwaysAvailableProber()
+    docx = dependency_probe((("docx",),), missing_dependency_reason("python-docx", "python-docx"))
+    openpyxl = dependency_probe((("openpyxl",),), missing_dependency_reason("openpyxl", "openpyxl"))
+    pdf2docx = dependency_probe((("pdf2docx",),), missing_dependency_reason("pdf2docx", "pdf2docx"))
+    soffice = libreoffice_probe(libreoffice)
+    stdlib = always_available
 
     registrations: list[ConversionRegistration] = []
     probers: dict[ConversionKey, Prober] = {}

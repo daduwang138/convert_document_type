@@ -1,3 +1,8 @@
+"""端点依赖：组合根装配出的依赖清单，按端点用途切成四个粗粒度视图。
+
+每个视图只声明该用途真正需要的字段，路由函数因此拿不到与它无关的用例。
+字段完整性由 dataclass 构造与 mypy 静态检查保证，不再做运行时反射校验。
+"""
 from __future__ import annotations
 
 from collections.abc import Callable
@@ -11,7 +16,7 @@ from convert_tool.application.upload import UploadPolicy
 from convert_tool.application.use_cases.cancellation import CancelTaskUseCase
 from convert_tool.application.use_cases.conversion import (
     CreateConversionBatchUseCase,
-    RunBatchUseCase,
+    ExecuteConversionUseCase,
 )
 from convert_tool.application.use_cases.ocr import (
     AnalyzeDocumentUseCase,
@@ -40,12 +45,12 @@ from convert_tool.domain.value_objects import BlobRef, Document
 
 @dataclass(frozen=True)
 class ApiDependencies:
-    """组合根的装配契约：接口层可见的全部依赖，端点不应整体注入。"""
+    """组合根的装配契约：接口层可见的全部依赖。"""
 
     upload_policy: UploadPolicy
     executor: TaskExecutor
     create_batch: CreateConversionBatchUseCase
-    run_batch: RunBatchUseCase
+    run_batch: ExecuteConversionUseCase
     list_capabilities: ListCapabilitiesUseCase
     list_operations: ListOperationsUseCase
     list_transformations: ListTransformationsUseCase
@@ -66,95 +71,55 @@ class ApiDependencies:
 
 
 @dataclass(frozen=True)
-class HealthView:
+class ReadView:
+    """只读端点：查询任务与能力，不持有执行器与上传策略。"""
+
     query_tasks: QueryTasksUseCase
-
-
-@dataclass(frozen=True)
-class TransformationsView:
     list_transformations: ListTransformationsUseCase
-
-
-@dataclass(frozen=True)
-class AnalyzeView:
-    upload_policy: UploadPolicy
-    executor: TaskExecutor
-    analyze_document: AnalyzeDocumentUseCase
-
-
-@dataclass(frozen=True)
-class SyncOcrView:
-    upload_policy: UploadPolicy
-    executor: TaskExecutor
-    run_ocr: RunOcrUseCase
-    path_for: Callable[[BlobRef], Path]
-    release_result: Callable[[BlobRef], None]
-
-
-@dataclass(frozen=True)
-class OcrPipelineView:
-    upload_policy: UploadPolicy
-    executor: TaskExecutor
-    ocr_pipeline: OcrPipelineUseCase
-
-
-@dataclass(frozen=True)
-class ConversionsView:
-    upload_policy: UploadPolicy
-    executor: TaskExecutor
-    create_batch: CreateConversionBatchUseCase
-    run_batch: RunBatchUseCase
-
-
-@dataclass(frozen=True)
-class OperationRunView:
-    upload_policy: UploadPolicy
-    executor: TaskExecutor
-    run_operation: RunDocumentOperationUseCase
-    path_for: Callable[[BlobRef], Path]
-    release_result: Callable[[BlobRef], None]
-
-
-@dataclass(frozen=True)
-class TasksView:
-    query_tasks: QueryTasksUseCase
-
-
-@dataclass(frozen=True)
-class TaskResultView:
     locate_result: LocateResultUseCase
     path_for_document: Callable[[Document], Path]
 
 
 @dataclass(frozen=True)
-class TaskCancelView:
-    cancel_task: CancelTaskUseCase
+class WorkView:
+    """会触发工作的端点：接收上传、调度执行、写出结果。"""
+
+    upload_policy: UploadPolicy
+    executor: TaskExecutor
+    create_batch: CreateConversionBatchUseCase
+    run_batch: ExecuteConversionUseCase
+    ocr_pipeline: OcrPipelineUseCase
+    run_operation: RunDocumentOperationUseCase
+    analyze_document: AnalyzeDocumentUseCase
+    run_ocr: RunOcrUseCase
+    parse_document: ParseDocumentUseCase
+    path_for: Callable[[BlobRef], Path]
+    release_result: Callable[[BlobRef], None]
 
 
 @dataclass(frozen=True)
-class TaskResumeView:
+class TaskControlView:
+    """任务生命周期控制：取消与续传。"""
+
+    cancel_task: CancelTaskUseCase
     resume_task: ResumeTaskUseCase
-    run_batch: RunBatchUseCase
+    run_batch: ExecuteConversionUseCase
+    executor: TaskExecutor
 
 
 @dataclass(frozen=True)
 class ArchiveView:
+    """结果打包下载。"""
+
     build_archive: BuildResultArchiveUseCase
-
-
-@dataclass(frozen=True)
-class UnderstandView:
-    upload_policy: UploadPolicy
-    executor: TaskExecutor
-    parse_document: ParseDocumentUseCase
 
 
 def _get_api(request: Request) -> ApiDependencies:
     return request.app.state.container.api
 
 
-def endpoint(view_type: type) -> Any:
-    """按 dataclass 字段生成精确依赖；字段集合由类型定义而非手写字符串决定。"""
+def _view(view_type: type) -> Any:
+    """按 dataclass 字段生成依赖：字段集合由类型定义，而非手写字符串。"""
     fields = tuple(view_type.__dataclass_fields__)  # type: ignore[attr-defined]
 
     def getter(request: Request) -> Any:
@@ -166,59 +131,7 @@ def endpoint(view_type: type) -> Any:
     return Annotated[view_type, Depends(getter)]
 
 
-HealthDep = endpoint(HealthView)
-TransformationsDep = endpoint(TransformationsView)
-AnalyzeDep = endpoint(AnalyzeView)
-SyncOcrDep = endpoint(SyncOcrView)
-OcrPipelineDep = endpoint(OcrPipelineView)
-ConversionsDep = endpoint(ConversionsView)
-OperationRunDep = endpoint(OperationRunView)
-TasksDep = endpoint(TasksView)
-TaskResultDep = endpoint(TaskResultView)
-TaskCancelDep = endpoint(TaskCancelView)
-TaskResumeDep = endpoint(TaskResumeView)
-ArchiveDep = endpoint(ArchiveView)
-UnderstandDep = endpoint(UnderstandView)
-
-ENDPOINT_VIEWS: tuple[type, ...] = (
-    HealthView,
-    TransformationsView,
-    AnalyzeView,
-    SyncOcrView,
-    OcrPipelineView,
-    ConversionsView,
-    OperationRunView,
-    TasksView,
-    TaskResultView,
-    TaskCancelView,
-    TaskResumeView,
-    ArchiveView,
-    UnderstandView,
-)
-
-
-def validate_endpoints(api: ApiDependencies) -> None:
-    """启动时校验所有端点视图的字段与装配类型。"""
-    from typing import get_type_hints
-
-    hints = get_type_hints(ApiDependencies)
-    available = set(ApiDependencies.__dataclass_fields__)
-    for view_type in ENDPOINT_VIEWS:
-        missing = set(view_type.__dataclass_fields__) - available  # type: ignore[attr-defined]
-        if missing:
-            raise RuntimeError(f"{view_type.__name__} 引用了不存在的依赖: {sorted(missing)}")
-        for name in view_type.__dataclass_fields__:  # type: ignore[attr-defined]
-            value = getattr(api, name, None)
-            if value is None:
-                raise RuntimeError(f"{view_type.__name__}.{name} 未在组合根中装配")
-            declared = hints.get(name)
-            if isinstance(declared, type):
-                try:
-                    matches = isinstance(value, declared)
-                except TypeError:
-                    matches = True
-                if not matches:
-                    raise RuntimeError(
-                        f"{view_type.__name__}.{name} 装配类型错误: "
-                        f"期望 {declared.__name__}，实际 {type(value).__name__}"
-                    )
+ReadDep = _view(ReadView)
+WorkDep = _view(WorkView)
+TaskControlDep = _view(TaskControlView)
+ArchiveDep = _view(ArchiveView)

@@ -1,21 +1,18 @@
+"""把各类能力聚合成统一的「可执行转换」视图。
+
+转换、文档操作、OCR 与结构化解析在 UI 上都是"选一个动作"，
+因此这里用一个纯函数把它们投影成同一形状，而不是为每种来源各造一个类。
+"""
 from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Protocol
 
 from convert_tool.domain.ports import DocumentUnderstandingProvider
 
-from ..dto import TransformationSnapshot
-from .ocr import ListOcrStatusUseCase
-from .operations import ListOperationsUseCase
-from .queries import ListCapabilitiesUseCase
-
-
-# 应用层局部端口：返回类型 TransformationSnapshot 是应用层 DTO，
-# 因此本端口不下沉到 domain.ports（domain 不感知应用层 DTO）。
-class TransformationSource(Protocol):
-    def transformations(self) -> Sequence[TransformationSnapshot]: ...
+from ..dto import CapabilitySnapshot, TransformationSnapshot
+from .ocr import OcrStatusSnapshot
+from .operations import OperationSnapshot
 
 
 @dataclass(frozen=True)
@@ -42,96 +39,72 @@ OCR_TRANSFORMATION = StaticTransformationDescriptor(
 )
 
 
-class ConversionTransformationSource:
-    def __init__(self, use_case: ListCapabilitiesUseCase) -> None:
-        self._use_case = use_case
-
-    def transformations(self) -> tuple[TransformationSnapshot, ...]:
-        return tuple(
-            TransformationSnapshot(
-                kind="conversion",
-                source=capability.source,
-                target=capability.target,
-                identifier=f"{capability.source}->{capability.target}",
-                label=capability.label,
-                quality=capability.quality,
-                available=capability.available,
-                reason=capability.reason,
-                min_files=1,
-            )
-            for capability in self._use_case.execute()
+def compose_transformations(
+    conversions: Sequence[CapabilitySnapshot],
+    operations: Sequence[OperationSnapshot],
+    ocr: OcrStatusSnapshot,
+    providers: Sequence[DocumentUnderstandingProvider],
+    descriptor: StaticTransformationDescriptor = OCR_TRANSFORMATION,
+) -> tuple[TransformationSnapshot, ...]:
+    """四类能力 → 统一视图；OCR 与结构化解析的可用性来自运行时状态。"""
+    items = [
+        TransformationSnapshot(
+            kind="conversion",
+            source=capability.source,
+            target=capability.target,
+            identifier=f"{capability.source}->{capability.target}",
+            label=capability.label,
+            quality=capability.quality,
+            available=capability.available,
+            reason=capability.reason,
+            min_files=1,
         )
-
-
-class OperationTransformationSource:
-    def __init__(self, use_case: ListOperationsUseCase) -> None:
-        self._use_case = use_case
-
-    def transformations(self) -> tuple[TransformationSnapshot, ...]:
-        return tuple(
-            TransformationSnapshot(
-                kind="operation",
-                source="",
-                target=operation.result_format,
-                identifier=operation.operation,
-                label=operation.label,
-                quality=operation.quality,
-                available=operation.available,
-                reason=operation.reason,
-                min_files=operation.min_files,
-                max_files=operation.max_files,
-                result_name=operation.result_name,
-            )
-            for operation in self._use_case.execute()
+        for capability in conversions
+    ]
+    items.extend(
+        TransformationSnapshot(
+            kind="operation",
+            source="",
+            target=operation.result_format,
+            identifier=operation.operation,
+            label=operation.label,
+            quality=operation.quality,
+            available=operation.available,
+            reason=operation.reason,
+            min_files=operation.min_files,
+            max_files=operation.max_files,
+            result_name=operation.result_name,
         )
-
-
-class StatusBackedTransformationSource:
-    def __init__(
-        self,
-        descriptor: StaticTransformationDescriptor,
-        status: ListOcrStatusUseCase,
-    ) -> None:
-        self._descriptor = descriptor
-        self._status = status
-
-    def transformations(self) -> tuple[TransformationSnapshot, ...]:
-        status = self._status.execute()
-        descriptor = self._descriptor
-        return (
-            TransformationSnapshot(
-                kind=descriptor.kind,
-                source=descriptor.source,
-                target=descriptor.target,
-                identifier=descriptor.identifier,
-                label=descriptor.label,
-                quality=descriptor.quality,
-                available=status.available,
-                reason=status.reason,
-                min_files=descriptor.min_files,
-                max_files=descriptor.max_files,
-            ),
+        for operation in operations
+    )
+    items.append(
+        TransformationSnapshot(
+            kind=descriptor.kind,
+            source=descriptor.source,
+            target=descriptor.target,
+            identifier=descriptor.identifier,
+            label=descriptor.label,
+            quality=descriptor.quality,
+            available=ocr.available,
+            reason=ocr.reason,
+            min_files=descriptor.min_files,
+            max_files=descriptor.max_files,
         )
-
-
-class UnderstandingTransformationSource:
-    def __init__(self, providers: Sequence[DocumentUnderstandingProvider]) -> None:
-        self._providers = tuple(providers)
-
-    def transformations(self) -> tuple[TransformationSnapshot, ...]:
-        active = next((item for item in self._providers if item.available), None)
-        return (
-            TransformationSnapshot(
-                kind="understanding",
-                source="pdf",
-                target="json",
-                identifier="document_understanding",
-                label=f"文档结构化解析（{active.name if active else '无可用后端'}）",
-                quality="best_effort",
-                available=active is not None,
-                reason="" if active else "没有可用的文档解析后端",
-                min_files=1,
-                max_files=1,
-                result_name="understanding.json",
-            ),
+    )
+    active = next((provider for provider in providers if provider.available), None)
+    items.append(
+        TransformationSnapshot(
+            kind="understanding",
+            source="pdf",
+            target="json",
+            identifier="document_understanding",
+            label=f"文档结构化解析（{active.name if active else '无可用后端'}）",
+            quality="best_effort",
+            available=active is not None,
+            reason="" if active else "没有可用的文档解析后端",
+            min_files=1,
+            max_files=1,
+            result_name="understanding.json",
         )
+    )
+    return tuple(items)

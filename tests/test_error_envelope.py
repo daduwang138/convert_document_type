@@ -11,7 +11,11 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.requests import Request
 
 from convert_tool.config.settings import Settings
-from convert_tool.domain.exceptions import StorageError, UnsupportedFormatError
+from convert_tool.domain.exceptions import (
+    DomainError,
+    StorageError,
+    UnsupportedFormatError,
+)
 from convert_tool.infrastructure.concurrency import InstanceAlreadyRunningError
 from convert_tool.interfaces.http.app import (
     _http_error_handler,
@@ -119,7 +123,7 @@ def test_unexpected_exception_uses_catch_all_envelope():
 def test_server_domain_error_does_not_expose_internal_context(tmp_path):
     app = create_app(settings_for(tmp_path))
     try:
-        response = app.exception_handlers[StorageError](
+        response = app.exception_handlers[DomainError](
             Request(scope()),
             StorageError("保存失败", path="C:\\Users\\secret\\blobs\\a.txt"),
         )
@@ -134,7 +138,7 @@ def test_server_domain_error_does_not_expose_internal_context(tmp_path):
 def test_client_domain_error_exposes_context(tmp_path):
     app = create_app(settings_for(tmp_path))
     try:
-        response = app.exception_handlers[UnsupportedFormatError](
+        response = app.exception_handlers[DomainError](
             Request(scope()), UnsupportedFormatError("格式错误", extension="xyz")
         )
     finally:
@@ -179,7 +183,7 @@ def test_app_registers_all_four_envelope_handlers(tmp_path):
         assert RequestValidationError in handlers
         assert Exception in handlers
         assert handlers[StarletteHTTPException] is not handlers[RequestValidationError]
-        assert StorageError in handlers
+        assert DomainError in handlers
     finally:
         app.state.container.close()
 

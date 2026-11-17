@@ -8,11 +8,7 @@ from pathlib import Path
 from convert_tool.application.use_cases.ocr import OcrStatusSnapshot
 from convert_tool.application.use_cases.transformation_sources import (
     StaticTransformationDescriptor,
-    StatusBackedTransformationSource,
-    TransformationSnapshot,
-)
-from convert_tool.application.use_cases.transformations import (
-    ListTransformationsUseCase,
+    compose_transformations,
 )
 from convert_tool.domain.value_objects import (
     CoordinateSpace,
@@ -153,34 +149,13 @@ def test_parser_keeps_raw_pixel_coordinates():
     assert lines[0].bbox == (100.0, 200.0, 180.0, 240.0)
 
 
-def test_transformations_use_case_has_no_builtin_entries():
-    assert ListTransformationsUseCase([]).execute() == ()
+def test_compose_transformations_without_capabilities():
+    items = compose_transformations((), (), OcrStatusSnapshot("none", False, ""), ())
+
+    assert [item.kind for item in items] == ["ocr", "understanding"]
 
 
-def test_new_transformation_source_is_pluggable():
-    class CustomSource:
-        def transformations(self):
-            return (
-                TransformationSnapshot(
-                    kind="custom",
-                    source="a",
-                    target="b",
-                    identifier="a->b",
-                    label="custom",
-                    quality="high",
-                    available=True,
-                    reason="",
-                    min_files=1,
-                ),
-            )
-
-    items = ListTransformationsUseCase([CustomSource()]).execute()
-
-    assert len(items) == 1
-    assert items[0].kind == "custom"
-
-
-def test_status_backed_source_reflects_runtime_status():
+def test_ocr_transformation_reflects_runtime_status():
     descriptor = StaticTransformationDescriptor(
         kind="ocr",
         source="pdf",
@@ -192,27 +167,26 @@ def test_status_backed_source_reflects_runtime_status():
         max_files=1,
     )
 
-    class OfflineStatus:
-        def execute(self):
-            return OcrStatusSnapshot("none", False, "缺少运行时")
+    items = compose_transformations(
+        (), (), OcrStatusSnapshot("none", False, "缺少运行时"), (), descriptor
+    )
+    ocr_item = next(item for item in items if item.kind == "ocr")
 
-    items = StatusBackedTransformationSource(descriptor, OfflineStatus()).transformations()
-
-    assert items[0].available is False
-    assert items[0].reason == "缺少运行时"
-    assert items[0].quality == "best_effort"
+    assert ocr_item.available is False
+    assert ocr_item.reason == "缺少运行时"
+    assert ocr_item.quality == "best_effort"
 
 
 def test_aggregate_case_has_no_hardcoded_metadata():
     from convert_tool.application.use_cases import transformations as module
 
     source = Path(module.__file__).read_text(encoding="utf-8")
-    assert "ocr" not in source
     assert "merge_pdf" not in source
     assert "pdf->" not in source
+    assert "扫描件" not in source
 
 
-def test_container_registers_three_sources(tmp_path):
+def test_container_aggregates_four_capability_kinds(tmp_path):
     from convert_tool.config.settings import Settings
     from convert_tool.interfaces.http.container import Container
 
@@ -224,7 +198,6 @@ def test_container_registers_three_sources(tmp_path):
         )
     )
     try:
-        assert len(container.list_transformations._sources) == 4
         kinds = {item.kind for item in container.list_transformations.execute()}
         assert kinds == {"conversion", "operation", "ocr", "understanding"}
     finally:

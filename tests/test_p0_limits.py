@@ -9,7 +9,6 @@ import pytest
 from convert_tool.application.dto import SourceContent
 from convert_tool.application.use_cases.conversion import (
     ExecuteConversionUseCase,
-    RunBatchUseCase,
 )
 from convert_tool.application.use_cases.operations import RunDocumentOperationUseCase
 from convert_tool.config.settings import Settings
@@ -150,9 +149,9 @@ def test_executor_gate_acquires_and_releases(clock):
     )
     gate = RecordingGate()
     executor = GatedTaskExecutor(gate)
-    batch = RunBatchUseCase(ExecuteConversionUseCase(tasks, FakeRunner(), clock))
+    batch = ExecuteConversionUseCase(tasks, FakeRunner(), clock)
 
-    executor.run(lambda: batch.execute(["t1"]))
+    executor.run(lambda: batch.execute_batch(["t1"]))
 
     assert gate.events == ["acquire", "release"]
 

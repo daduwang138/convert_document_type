@@ -6,8 +6,6 @@ import sys
 import types
 from pathlib import Path
 
-import pytest
-
 from convert_tool.application.dto import SourceContent
 from convert_tool.application.use_cases import conversion, queries
 from convert_tool.application.use_cases import ocr as ocr_uc
@@ -17,9 +15,6 @@ from convert_tool.application.use_cases.ocr import (
     OcrStatusSnapshot,
 )
 from convert_tool.application.use_cases.operations import OperationSnapshot
-from convert_tool.application.use_cases.transformation_sources import (
-    OperationTransformationSource,
-)
 from convert_tool.application.use_cases.transformations import (
     ListTransformationsUseCase,
 )
@@ -36,10 +31,6 @@ from convert_tool.infrastructure.ocr.engines import RapidOcrEngine
 from convert_tool.infrastructure.ocr.factory import build_ocr_engine
 from convert_tool.infrastructure.operations.factory import build_operation_registry
 from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
-from convert_tool.interfaces.http.schemas import (
-    DocumentAnalysisResponse,
-    OperationResponse,
-)
 
 
 def _methods(protocol) -> set[str]:
@@ -78,7 +69,7 @@ def make_pdf(path: Path) -> None:
     document.close()
 
 
-def test_analysis_snapshot_region_counts_are_readonly(tmp_path):
+def test_analysis_snapshot_region_counts_are_plain_dict(tmp_path):
     pdf = tmp_path / "a.pdf"
     make_pdf(pdf)
     storage = LocalFileStorage(tmp_path / "blobs")
@@ -95,11 +86,11 @@ def test_analysis_snapshot_region_counts_are_readonly(tmp_path):
     )
 
     assert snapshot.region_counts.get("text", 0) > 0
-    with pytest.raises(TypeError):
-        snapshot.region_counts["text"] = 999
+    assert isinstance(snapshot.region_counts, dict)
 
 
-def test_response_projects_readonly_mapping_into_isolated_dict():
+def test_analysis_snapshot_owns_its_region_counts_dict():
+    source = {"text": 1}
     snapshot = DocumentAnalysisSnapshot(
         page_count=1,
         text_pages=1,
@@ -107,13 +98,11 @@ def test_response_projects_readonly_mapping_into_isolated_dict():
         block_count=1,
         needs_ocr=False,
         preview=(),
+        region_counts=dict(source),
     )
 
-    response = DocumentAnalysisResponse.from_snapshot(snapshot)
-
-    assert isinstance(response.region_counts, dict)
-    response.region_counts["injected"] = 1
-    assert "injected" not in snapshot.region_counts
+    snapshot.region_counts["injected"] = 1
+    assert "injected" not in source
 
 
 def test_operation_capability_declares_quality():
@@ -123,7 +112,6 @@ def test_operation_capability_declares_quality():
     assert capability.quality is Quality.HIGH
     snapshot = OperationSnapshot.from_capability(capability)
     assert snapshot.quality == "high"
-    assert OperationResponse.from_snapshot(snapshot).quality == "high"
 
 
 def test_transformation_view_uses_capability_quality():
@@ -151,10 +139,12 @@ def test_transformation_view_uses_capability_quality():
         def execute(self):
             return OcrStatusSnapshot(engine="none", available=False, reason="")
 
-    items = ListTransformationsUseCase([OperationTransformationSource(FakeOperations())]).execute()
+    items = ListTransformationsUseCase(
+        FakeConversions(), FakeOperations(), FakeStatus(), ()
+    ).execute()
 
-    assert items[0].kind == "operation"
-    assert items[0].quality == "best_effort"
+    operation_item = next(item for item in items if item.kind == "operation")
+    assert operation_item.quality == "best_effort"
 
 
 def test_rapidocr_branch_reports_ignored_languages(monkeypatch):

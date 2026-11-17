@@ -1,25 +1,25 @@
 from __future__ import annotations
 
+import json
 import threading
 import time
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
-import pytest
+from starlette.requests import Request
 
-from convert_tool.application.use_cases.conversion import ExecuteConversionUseCase
+from convert_tool.application.use_cases.conversion import (
+    ExecuteConversionUseCase,
+)
 from convert_tool.application.use_cases.expiration import PurgeExpiredResultsUseCase
 from convert_tool.application.use_cases.recovery import RecoverInterruptedTasksUseCase
 from convert_tool.domain.entities import ConversionTask
-from convert_tool.domain.exceptions import ConcurrentTaskUpdateError
+from convert_tool.domain.exceptions import ConcurrentTaskUpdateError, TaskCancelledError
 from convert_tool.domain.value_objects import Document, FileFormat, TaskStatus
 from convert_tool.infrastructure.ocr.runtime import RuntimeOcrEngine
 from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
-from convert_tool.interfaces.http.app import _domain_error_types
-from convert_tool.interfaces.http.dependencies import (
-    ApiDependencies,
-    validate_endpoints,
-)
+from convert_tool.interfaces.http.app import _domain_error_handler
+from convert_tool.interfaces.http.dependencies import ApiDependencies
 from tests.fixtures.in_memory_task_repository import (
     InMemoryTaskRepository,
 )
@@ -182,13 +182,30 @@ def test_runtime_probe_failure_is_shared_not_rebuilt_per_waiter():
 
 
 def test_internal_signals_are_not_client_http_errors():
-    names = {error.__name__ for error in _domain_error_types()}
-    assert "ConcurrentTaskUpdateError" not in names
-    assert "TaskCancelledError" not in names
-    assert "TaskNotFoundError" in names
+    handler = _domain_error_handler()
+    request = Request(
+        {
+            "type": "http",
+            "method": "GET",
+            "path": "/api/health",
+            "raw_path": b"/api/health",
+            "query_string": b"",
+            "headers": [],
+            "root_path": "",
+            "scheme": "http",
+            "server": ("testserver", 80),
+            "client": ("127.0.0.1", 1),
+        }
+    )
+
+    for error in (TaskCancelledError("cancelled"), ConcurrentTaskUpdateError("conflict")):
+        response = handler(request, error)
+        assert response.status_code == 500
+        assert json.loads(response.body)["error"]["code"] == "internal_error"
 
 
-def test_validate_endpoints_rejects_wrong_assembly_type():
-    bogus = SimpleNamespace(**{name: object() for name in ApiDependencies.__dataclass_fields__})
-    with pytest.raises(RuntimeError, match="装配类型错误"):
-        validate_endpoints(bogus)
+def test_api_dependencies_is_a_plain_dataclass_contract():
+    fields = ApiDependencies.__dataclass_fields__
+    # 字段类型在 `from __future__ import annotations` 下以字符串形式保存。
+    assert fields["create_batch"].type == "CreateConversionBatchUseCase"
+    assert fields["run_batch"].type == "ExecuteConversionUseCase"

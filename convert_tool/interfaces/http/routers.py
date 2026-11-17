@@ -7,36 +7,25 @@ from fastapi.responses import FileResponse, Response, StreamingResponse
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from starlette.background import BackgroundTask
 
-from convert_tool.application.dto import SourceContent
+from convert_tool.application.dto import (
+    DocumentUnderstandingSnapshot,
+    SourceContent,
+    TaskSnapshot,
+    TransformationSnapshot,
+)
 from convert_tool.application.upload import UploadPolicy
+from convert_tool.application.use_cases.ocr import DocumentAnalysisSnapshot
 from convert_tool.domain.exceptions import UnsupportedOperationError
 from convert_tool.domain.value_objects import FileFormat, OperationType
 from convert_tool.infrastructure.observability_metrics import REGISTRY
 
 from .dependencies import (
-    AnalyzeDep,
     ArchiveDep,
-    ConversionsDep,
-    HealthDep,
-    OcrPipelineDep,
-    OperationRunDep,
-    SyncOcrDep,
-    TaskCancelDep,
-    TaskResultDep,
-    TaskResumeDep,
-    TasksDep,
-    TransformationsDep,
-    UnderstandDep,
+    ReadDep,
+    TaskControlDep,
+    WorkDep,
 )
-from .schemas import (
-    ArchiveRequest,
-    BatchResponse,
-    DocumentAnalysisResponse,
-    DocumentUnderstandingResponse,
-    HealthResponse,
-    TaskResponse,
-    TransformationResponse,
-)
+from .schemas import ArchiveRequest, BatchResponse, HealthResponse
 
 router = APIRouter()
 
@@ -96,7 +85,7 @@ def metrics():
 
 
 @router.get("/health", response_model=HealthResponse)
-def health(container: HealthDep):
+def health(container: ReadDep):
     snapshots = container.query_tasks.execute(None)
     return HealthResponse(
         tasks=len(snapshots),
@@ -105,37 +94,32 @@ def health(container: HealthDep):
     )
 
 
-@router.get("/transformations", response_model=list[TransformationResponse])
-def list_transformations(container: TransformationsDep):
-    return [
-        TransformationResponse.from_snapshot(item)
-        for item in container.list_transformations.execute()
-    ]
+@router.get("/transformations", response_model=list[TransformationSnapshot])
+def list_transformations(container: ReadDep):
+    return list(container.list_transformations.execute())
 
 
-@router.post("/ocr/analyze", response_model=DocumentAnalysisResponse)
+@router.post("/ocr/analyze", response_model=DocumentAnalysisSnapshot)
 def analyze_document(
-    container: AnalyzeDep,
+    container: WorkDep,
     files: list[UploadFile] = File(...),
 ):
     sources = _collect_sources(files, container.upload_policy)
-    snapshot = container.executor.run(lambda: container.analyze_document.execute(sources))
-    return DocumentAnalysisResponse.from_snapshot(snapshot)
+    return container.executor.run(lambda: container.analyze_document.execute(sources))
 
 
-@router.post("/understand", response_model=DocumentUnderstandingResponse)
+@router.post("/understand", response_model=DocumentUnderstandingSnapshot)
 def understand_document(
-    container: UnderstandDep,
+    container: WorkDep,
     files: list[UploadFile] = File(...),
 ):
     sources = _collect_sources(files, container.upload_policy)
-    snapshot = container.executor.run(lambda: container.parse_document.execute(sources))
-    return DocumentUnderstandingResponse.from_snapshot(snapshot)
+    return container.executor.run(lambda: container.parse_document.execute(sources))
 
 
 @router.post("/ocr")
 def run_ocr(
-    container: SyncOcrDep,
+    container: WorkDep,
     files: list[UploadFile] = File(...),
     target_format: str = Form("pdf"),
 ):
@@ -153,7 +137,7 @@ def run_ocr(
 @router.post("/ocr/pipeline", response_model=BatchResponse)
 def create_ocr_pipeline(
     background_tasks: BackgroundTasks,
-    container: OcrPipelineDep,
+    container: WorkDep,
     files: list[UploadFile] = File(...),
     target_format: str = Form("pdf"),
 ):
@@ -169,7 +153,7 @@ def create_ocr_pipeline(
 @router.post("/conversions", response_model=BatchResponse)
 def create_conversions(
     background_tasks: BackgroundTasks,
-    container: ConversionsDep,
+    container: WorkDep,
     files: list[UploadFile] = File(...),
     target_format: str = Form(...),
 ):
@@ -177,14 +161,14 @@ def create_conversions(
     target = FileFormat(target_format)
     task_ids = container.create_batch.execute(sources, target)
     background_tasks.add_task(
-        container.executor.deferred(lambda: container.run_batch.execute(task_ids))
+        container.executor.deferred(lambda: container.run_batch.execute_batch(task_ids))
     )
     return BatchResponse(task_ids=list(task_ids))
 
 
 @router.post("/operations")
 def run_operation(
-    container: OperationRunDep,
+    container: WorkDep,
     files: list[UploadFile] = File(...),
     operation: str = Form(...),
 ):
@@ -205,14 +189,14 @@ def run_operation(
     )
 
 
-@router.get("/tasks", response_model=list[TaskResponse])
-def query_tasks(container: TasksDep, ids: str | None = Query(default=None)):
+@router.get("/tasks", response_model=list[TaskSnapshot])
+def query_tasks(container: ReadDep, ids: str | None = Query(default=None)):
     task_ids = [item for item in ids.split(",") if item] if ids else None
-    return [TaskResponse.from_snapshot(item) for item in container.query_tasks.execute(task_ids)]
+    return list(container.query_tasks.execute(task_ids))
 
 
 @router.get("/tasks/{task_id}/result")
-def download_result(task_id: str, container: TaskResultDep):
+def download_result(task_id: str, container: ReadDep):
     document, filename = container.locate_result.execute(task_id)
     return FileResponse(
         container.path_for_document(document),
@@ -221,18 +205,18 @@ def download_result(task_id: str, container: TaskResultDep):
     )
 
 
-@router.post("/tasks/{task_id}/cancel", response_model=TaskResponse)
-def cancel_task(task_id: str, container: TaskCancelDep):
-    return TaskResponse.from_snapshot(container.cancel_task.execute(task_id))
+@router.post("/tasks/{task_id}/cancel", response_model=TaskSnapshot)
+def cancel_task(task_id: str, container: TaskControlDep):
+    return container.cancel_task.execute(task_id)
 
 
-@router.post("/tasks/{task_id}/resume", response_model=TaskResponse)
-def resume_task(task_id: str, background: BackgroundTasks, container: TaskResumeDep):
+@router.post("/tasks/{task_id}/resume", response_model=TaskSnapshot)
+def resume_task(task_id: str, background: BackgroundTasks, container: TaskControlDep):
     snapshot = container.resume_task.execute(task_id)
     background.add_task(
-        container.executor.deferred(lambda: container.run_batch.execute((task_id,)))
+        container.executor.deferred(lambda: container.run_batch.execute_batch((task_id,)))
     )
-    return TaskResponse.from_snapshot(snapshot)
+    return snapshot
 
 
 @router.post("/tasks/archive")

@@ -1,8 +1,7 @@
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass, field
-from types import MappingProxyType
 from uuid import uuid4
 
 from convert_tool.domain.exceptions import InvalidOperationInputError
@@ -11,6 +10,7 @@ from convert_tool.domain.ports import (
     FileStorage,
     OcrEngine,
     SearchableDocumentWriter,
+    SnapshottingOcrEngine,
     UploadStore,
 )
 from convert_tool.domain.value_objects import BlobRef, FileFormat, RegionKind
@@ -31,7 +31,7 @@ class DocumentAnalysisSnapshot:
     block_count: int
     needs_ocr: bool
     preview: tuple[str, ...]
-    region_counts: Mapping[str, int] = field(default_factory=lambda: MappingProxyType({}))
+    region_counts: dict[str, int] = field(default_factory=dict)
     formula_notes: tuple[str, ...] = ()
 
 
@@ -85,7 +85,7 @@ class AnalyzeDocumentUseCase:
                 block_count=len(analysis.blocks),
                 needs_ocr=analysis.needs_ocr,
                 preview=preview,
-                region_counts=MappingProxyType(dict(counts)),
+                region_counts=dict(counts),
                 formula_notes=formula_notes,
             )
         finally:
@@ -107,8 +107,9 @@ class RunOcrUseCase:
         self._kernel = OcrRecognitionKernel(analyzer, engine, writer, min_confidence)
 
     def _bind_engine(self) -> OcrEngine:
-        snapshot = getattr(self._engine, "snapshot", None)
-        return snapshot() if snapshot is not None else self._engine
+        if isinstance(self._engine, SnapshottingOcrEngine):
+            return self._engine.snapshot()
+        return self._engine
 
     def execute(self, sources: Sequence[SourceContent], target: FileFormat) -> tuple[BlobRef, str]:
         engine = self._bind_engine()

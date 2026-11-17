@@ -1,9 +1,7 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any
 
 import pytest
 
@@ -196,30 +194,25 @@ def test_retention_setting_defaults_and_env(monkeypatch):
     assert settings.task_retention_hours == 12.0
 
 
-def test_endpoint_views_are_typed_not_any():
-    assert deps.HealthDep.__args__[0] is deps.HealthView
-    assert deps.HealthDep.__args__[0] is not Any
-    assert issubclass(deps.HealthView, object)
-    assert len(deps.ENDPOINT_VIEWS) == 13
+def test_endpoint_views_are_coarse_grained_and_typed():
+    assert deps.ReadDep.__args__[0] is deps.ReadView
+    assert deps.WorkDep.__args__[0] is deps.WorkView
+    assert deps.TaskControlDep.__args__[0] is deps.TaskControlView
+    assert deps.ArchiveDep.__args__[0] is deps.ArchiveView
+    assert not hasattr(deps, "ENDPOINT_VIEWS")
+    assert not hasattr(deps, "validate_endpoints")
+
+    assert "executor" not in deps.ReadView.__dataclass_fields__
+    assert "create_batch" not in deps.ReadView.__dataclass_fields__
+    assert "executor" in deps.WorkView.__dataclass_fields__
 
 
-def test_validate_endpoints_passes_for_real_container(tmp_path):
+def test_api_dependencies_cover_every_view_field(tmp_path):
     container = Container(settings_for(tmp_path))
     try:
-        deps.validate_endpoints(container.api)
-    finally:
-        container.close()
-
-
-def test_validate_endpoints_fails_fast_on_unknown_field(tmp_path, monkeypatch):
-    @dataclass(frozen=True)
-    class BrokenView:
-        missing_field: object
-
-    monkeypatch.setattr(deps, "ENDPOINT_VIEWS", deps.ENDPOINT_VIEWS + (BrokenView,))
-    container = Container(settings_for(tmp_path))
-    try:
-        with pytest.raises(RuntimeError, match="missing_field"):
-            deps.validate_endpoints(container.api)
+        api = container.api
+        for view in (deps.ReadView, deps.WorkView, deps.TaskControlView, deps.ArchiveView):
+            for name in view.__dataclass_fields__:
+                assert getattr(api, name, None) is not None
     finally:
         container.close()

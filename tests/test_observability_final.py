@@ -178,7 +178,7 @@ def test_archive_response_streams_and_closes_stream():
 def test_libreoffice_prober_shares_runner_instance(tmp_path):
     missing = tmp_path / "missing" / "soffice.exe"
     runner = LibreOfficeRunner(str(missing))
-    prober = probers.LibreOfficeProber(runner, ttl_seconds=60.0)
+    prober = probers.libreoffice_probe(runner, ttl_seconds=60.0)
 
     ready, reason = prober()
     assert ready is False
@@ -198,8 +198,10 @@ def test_libreoffice_prober_shares_runner_instance(tmp_path):
 
 def test_operation_run_rechecks_availability(monkeypatch):
     registry = build_operation_registry()
-    original = probers._has
-    monkeypatch.setattr(probers, "_has", lambda name: False if name == "PIL" else original(name))
+    original = probers.module_available
+    monkeypatch.setattr(
+        probers, "module_available", lambda name: False if name == "PIL" else original(name)
+    )
     registry.refresh()
 
     with pytest.raises(UnsupportedOperationError, match="Pillow"):

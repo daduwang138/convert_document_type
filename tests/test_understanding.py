@@ -7,10 +7,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from convert_tool.application.dto import SourceContent
+from convert_tool.application.dto import DocumentUnderstandingSnapshot, SourceContent
 from convert_tool.application.upload import UploadPolicy
+from convert_tool.application.use_cases.ocr import OcrStatusSnapshot
 from convert_tool.application.use_cases.transformation_sources import (
-    UnderstandingTransformationSource,
+    compose_transformations,
 )
 from convert_tool.application.use_cases.understanding import ParseDocumentUseCase
 from convert_tool.config.settings import Settings
@@ -28,7 +29,6 @@ from convert_tool.infrastructure.understanding.heuristic import (
 from convert_tool.interfaces.http.app import create_app
 from convert_tool.interfaces.http.container import Container
 from convert_tool.interfaces.http.routers import understand_document
-from convert_tool.interfaces.http.schemas import DocumentUnderstandingResponse
 from tests.fixtures.eval_samples import make_mixed_layout_pdf
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -170,21 +170,25 @@ def test_parse_use_case_end_to_end_discards_upload(tmp_path):
     assert not any((tmp_path / "blobs").glob("*.pdf"))
 
 
-def test_understanding_source_reports_active_provider():
-    source = UnderstandingTransformationSource(
-        [StubProvider("unavailable", False), StubProvider("ai-model", True)]
+def test_understanding_transformation_reports_active_provider():
+    items = compose_transformations(
+        (),
+        (),
+        OcrStatusSnapshot("none", False, ""),
+        [StubProvider("unavailable", False), StubProvider("ai-model", True)],
     )
+    item = next(entry for entry in items if entry.kind == "understanding")
 
-    (item,) = source.transformations()
-
-    assert item.kind == "understanding"
     assert item.available is True
     assert "ai-model" in item.label
     assert item.result_name == "understanding.json"
 
 
-def test_understanding_source_handles_no_provider():
-    (item,) = UnderstandingTransformationSource([StubProvider("offline", False)]).transformations()
+def test_understanding_transformation_handles_no_provider():
+    items = compose_transformations(
+        (), (), OcrStatusSnapshot("none", False, ""), [StubProvider("offline", False)]
+    )
+    item = next(entry for entry in items if entry.kind == "understanding")
 
     assert item.available is False
     assert item.reason == "没有可用的文档解析后端"
@@ -203,7 +207,7 @@ def test_understand_endpoint_returns_structured_response(tmp_path):
 
     response = understand_document(container, [FakeUpload(payload)])
 
-    assert isinstance(response, DocumentUnderstandingResponse)
+    assert isinstance(response, DocumentUnderstandingSnapshot)
     assert response.provider == "heuristic"
     assert response.insights
 

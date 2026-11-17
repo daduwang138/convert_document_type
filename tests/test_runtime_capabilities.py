@@ -47,11 +47,11 @@ def settings_for(tmp_path: Path) -> Settings:
 
 
 def test_dependency_prober_cache_and_refresh(monkeypatch):
-    prober = probers.DependencyProber((("fake_module",),), "缺少 fake")
-    monkeypatch.setattr(probers, "_has", lambda name: False)
+    prober = probers.dependency_probe((("fake_module",),), "缺少 fake")
+    monkeypatch.setattr(probers, "module_available", lambda name: False)
     assert prober() == (False, "缺少 fake")
 
-    monkeypatch.setattr(probers, "_has", lambda name: True)
+    monkeypatch.setattr(probers, "module_available", lambda name: True)
     assert prober() == (False, "缺少 fake")
 
     assert prober.refresh() == (True, "")
@@ -89,9 +89,9 @@ def test_factory_registers_prober_for_every_capability():
 def test_capabilities_endpoint_sees_runtime_dependency_change(monkeypatch, tmp_path):
     container = Container(settings_for(tmp_path))
     try:
-        original = probers._has
+        original = probers.module_available
         monkeypatch.setattr(
-            probers, "_has", lambda name: False if name == "PIL" else original(name)
+            probers, "module_available", lambda name: False if name == "PIL" else original(name)
         )
         container.list_capabilities._catalog.refresh()
         unavailable = [
@@ -102,7 +102,7 @@ def test_capabilities_endpoint_sees_runtime_dependency_change(monkeypatch, tmp_p
         assert unavailable.available is False
         assert "Pillow" in unavailable.reason
 
-        monkeypatch.setattr(probers, "_has", original)
+        monkeypatch.setattr(probers, "module_available", original)
         container.list_capabilities._catalog.refresh()
         restored = [
             item

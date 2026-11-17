@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from convert_tool.domain.value_objects import FileFormat, OperationCapability, OperationType
 
-from ..probers import DependencyProber, missing_dependency_reason
+from ..probers import dependency_probe, missing_dependency_reason
 from .handlers import compress_pdf, images_to_pdf, merge_pdfs, split_pdf
 from .registry import OperationRegistry
 
@@ -10,11 +10,11 @@ _IMAGE_FORMATS = ("jpg", "png", "webp", "bmp", "tiff", "gif")
 
 
 def build_operation_registry(storage=None) -> OperationRegistry:
-    pymupdf = DependencyProber(
+    pymupdf = dependency_probe(
         (("pymupdf",), ("fitz",)),
         missing_dependency_reason("PyMuPDF", "PyMuPDF"),
     )
-    pil = DependencyProber((("PIL",),), missing_dependency_reason("Pillow", "Pillow"))
+    pil = dependency_probe((("PIL",),), missing_dependency_reason("Pillow", "Pillow"))
     pymupdf_ready, pdf_reason = pymupdf()
     pil_ready, image_reason = pil()
     pdf = FileFormat("pdf")

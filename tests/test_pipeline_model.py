@@ -25,7 +25,6 @@ from convert_tool.infrastructure.persistence.json_task_repository import (
 from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
 from convert_tool.interfaces.http.container import Container
 from convert_tool.interfaces.http.routers import list_transformations
-from convert_tool.interfaces.http.schemas import TaskResponse
 from tests.fixtures.in_memory_task_repository import (
     InMemoryTaskRepository,
 )
@@ -101,10 +100,9 @@ def test_task_snapshot_exposes_stages():
     assert snapshot.stages[0].progress == 35
     assert snapshot.cancel_requested is False
 
-    response = TaskResponse.from_snapshot(snapshot)
-    assert response.stages[0].name == "ocr"
-    assert response.stages[0].progress == 35
-    assert response.artifact_names == []
+    assert snapshot.stages[0].name == "ocr"
+    assert snapshot.stages[0].progress == 35
+    assert snapshot.artifact_names == ()
 
 
 def test_stage_state_survives_persistence(tmp_path):

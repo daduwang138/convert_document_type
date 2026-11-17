@@ -10,6 +10,7 @@ from convert_tool.domain.ports import (
     FileStorage,
     OcrEngine,
     SearchableDocumentWriter,
+    SnapshottingOcrEngine,
     TaskRepository,
 )
 from convert_tool.domain.value_objects import FileFormat, TaskStatus
@@ -49,8 +50,9 @@ class OcrPipelineUseCase:
         self._kernel = OcrRecognitionKernel(analyzer, engine, writer, min_confidence)
 
     def _bind_engine(self) -> OcrEngine:
-        snapshot = getattr(self._engine, "snapshot", None)
-        return snapshot() if snapshot is not None else self._engine
+        if isinstance(self._engine, SnapshottingOcrEngine):
+            return self._engine.snapshot()
+        return self._engine
 
     def create(self, sources: Sequence[SourceContent], target: FileFormat) -> str:
         OcrRequestPolicy.validate(self._engine.status, sources, target, label="OCR 流水线")

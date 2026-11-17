@@ -13,7 +13,6 @@ from convert_tool.application.dto import SourceContent
 from convert_tool.application.use_cases.conversion import (
     CreateConversionBatchUseCase,
     ExecuteConversionUseCase,
-    RunBatchUseCase,
 )
 from convert_tool.application.use_cases.queries import (
     BuildResultArchiveUseCase,
@@ -108,10 +107,10 @@ def test_text_with_control_char_is_sanitized(tmp_path):
 def test_pdf_image_capability_requires_pillow(monkeypatch):
     import convert_tool.infrastructure.probers as probers
 
-    original = probers._has
+    original = probers.module_available
     monkeypatch.setattr(
         probers,
-        "_has",
+        "module_available",
         lambda name: False if name == "PIL" else original(name),
     )
     registry = factory.build_converter_registry(libreoffice_path=None)
@@ -121,7 +120,7 @@ def test_pdf_image_capability_requires_pillow(monkeypatch):
         assert found.available is False
         assert "Pillow" in found.reason
 
-    monkeypatch.setattr(probers, "_has", original)
+    monkeypatch.setattr(probers, "module_available", original)
     registry.refresh()
     restored = registry.find(ConversionKey(FileFormat("pdf"), FileFormat("png")))
     assert restored.available is True
@@ -271,9 +270,9 @@ def test_batch_continues_after_persistence_failure(clock):
             )
         )
     runner = FakeRunner()
-    batch = RunBatchUseCase(ExecuteConversionUseCase(tasks, runner, clock))
+    batch = ExecuteConversionUseCase(tasks, runner, clock)
 
-    batch.execute(["t1", "t2"])
+    batch.execute_batch(["t1", "t2"])
 
     assert runner.calls == ["t1", "t2"]
     assert tasks.get("t1").status is TaskStatus.FAILED

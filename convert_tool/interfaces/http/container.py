@@ -14,7 +14,6 @@ from convert_tool.application.use_cases.cancellation import (
 from convert_tool.application.use_cases.conversion import (
     CreateConversionBatchUseCase,
     ExecuteConversionUseCase,
-    RunBatchUseCase,
 )
 from convert_tool.application.use_cases.expiration import PurgeExpiredResultsUseCase
 from convert_tool.application.use_cases.ocr import (
@@ -35,13 +34,6 @@ from convert_tool.application.use_cases.queries import (
 )
 from convert_tool.application.use_cases.recovery import RecoverInterruptedTasksUseCase
 from convert_tool.application.use_cases.resume import ResumeTaskUseCase
-from convert_tool.application.use_cases.transformation_sources import (
-    OCR_TRANSFORMATION,
-    ConversionTransformationSource,
-    OperationTransformationSource,
-    StatusBackedTransformationSource,
-    UnderstandingTransformationSource,
-)
 from convert_tool.application.use_cases.transformations import ListTransformationsUseCase
 from convert_tool.application.use_cases.understanding import ParseDocumentUseCase
 from convert_tool.config.settings import Settings
@@ -161,7 +153,7 @@ class Container:
             policy=policy, storage=storage, tasks=tasks, clock=_utc_now, id_generator=_new_id
         )
         single = ExecuteConversionUseCase(tasks=tasks, runner=runner, clock=_utc_now)
-        self.run_batch = RunBatchUseCase(single)
+        self.run_batch = single
         self.list_capabilities = ListCapabilitiesUseCase(registry)
         self.list_operations = ListOperationsUseCase(operations)
         self.ocr_status = ListOcrStatusUseCase(ocr_engine)
@@ -181,12 +173,10 @@ class Container:
         )
         self.parse_document = ParseDocumentUseCase(storage, understanding_providers)
         self.list_transformations = ListTransformationsUseCase(
-            [
-                ConversionTransformationSource(self.list_capabilities),
-                OperationTransformationSource(self.list_operations),
-                StatusBackedTransformationSource(OCR_TRANSFORMATION, self.ocr_status),
-                UnderstandingTransformationSource(understanding_providers),
-            ]
+            self.list_capabilities,
+            self.list_operations,
+            self.ocr_status,
+            understanding_providers,
         )
         self.run_operation = RunDocumentOperationUseCase(operations, operations, storage)
         self.query_tasks = QueryTasksUseCase(tasks, storage)

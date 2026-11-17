@@ -23,24 +23,9 @@ from convert_tool.infrastructure.observability import (
 from convert_tool.infrastructure.observability_metrics import observe_request
 
 from .container import Container
-from .dependencies import validate_endpoints
 from .routers import router
 
 logger = logging.getLogger(__name__)
-
-
-def _domain_error_types() -> set[type[DomainError]]:
-    found: set[type[DomainError]] = set()
-    pending = [DomainError]
-    while pending:
-        parent = pending.pop()
-        for child in parent.__subclasses__():
-            if getattr(child, "internal_signal", False):
-                continue
-            if child not in found:
-                found.add(child)
-                pending.append(child)
-    return found
 
 
 def _metric_path(request: Request) -> str:
@@ -92,6 +77,9 @@ def _error_response(
 
 def _domain_error_handler():
     def handle(request: Request, error: DomainError) -> JSONResponse:
+        if getattr(type(error), "internal_signal", False):
+            # 内部信号（取消、CAS 冲突）不该被映射成客户端错误，按服务端异常兜底。
+            return unexpected_error_response(request, error)
         if error.category == "server":
             detail = "服务内部错误，请查看服务端日志"
             context = None
@@ -218,7 +206,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     except Exception:
         container.close()
         raise
-    validate_endpoints(container.api)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -237,9 +224,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(router, prefix="/api")
     app.middleware("http")(observability_middleware)
 
-    domain_handler = _domain_error_handler()
-    for error_type in _domain_error_types() | {DomainError}:
-        app.add_exception_handler(error_type, domain_handler)
+    # Starlette 沿 type(exc).__mro__ 查找处理器，注册基类即可覆盖全部子类。
+    app.add_exception_handler(DomainError, _domain_error_handler())
     app.add_exception_handler(StarletteHTTPException, _http_error_handler())
     app.add_exception_handler(RequestValidationError, _validation_error_handler())
     app.add_exception_handler(Exception, _unexpected_error_handler())

@@ -19,9 +19,12 @@ from convert_tool.infrastructure.operations.factory import build_operation_regis
 from convert_tool.interfaces.http.app import create_app
 from convert_tool.interfaces.http.container import Container
 from convert_tool.interfaces.http.dependencies import (
-    ConversionsDep,
-    HealthDep,
-    SyncOcrDep,
+    ArchiveView,
+    ReadDep,
+    ReadView,
+    TaskControlView,
+    WorkDep,
+    WorkView,
 )
 from convert_tool.interfaces.http.routers import router
 
@@ -36,12 +39,12 @@ def settings_for(tmp_path: Path) -> Settings:
     )
 
 
-def dependency_fields(route: APIRoute) -> tuple[str, ...]:
-    return tuple(
-        name
+def endpoint_view(route: APIRoute) -> set[type]:
+    return {
+        view
         for dep in route.dependant.dependencies
-        for name in getattr(dep.call, "endpoint_fields", ())
-    )
+        if (view := getattr(dep.call, "endpoint_view", None)) is not None
+    }
 
 
 def resolve_view(annotated, api):
@@ -64,58 +67,59 @@ class StubOcrEngine:
         return ()
 
 
-def test_each_endpoint_declares_only_its_own_dependencies():
+def test_endpoints_use_coarse_grained_views():
     routes = [route for route in router.routes if isinstance(route, APIRoute)]
-    by_key = {(sorted(route.methods)[0], route.path): dependency_fields(route) for route in routes}
+    by_key = {(sorted(route.methods)[0], route.path): route for route in routes}
 
     assert len(by_key) == 14
-    assert by_key[("GET", "/metrics")] == ()
-    assert by_key[("GET", "/health")] == ("query_tasks",)
-    assert by_key[("GET", "/transformations")] == ("list_transformations",)
-    assert by_key[("POST", "/conversions")] == (
-        "upload_policy",
-        "executor",
-        "create_batch",
-        "run_batch",
+    assert endpoint_view(by_key[("GET", "/metrics")]) == set()
+
+    read_only = (
+        ("GET", "/health"),
+        ("GET", "/transformations"),
+        ("GET", "/tasks"),
+        ("GET", "/tasks/{task_id}/result"),
     )
-    assert by_key[("POST", "/tasks/{task_id}/cancel")] == ("cancel_task",)
-    assert by_key[("POST", "/tasks/{task_id}/resume")] == (
-        "resume_task",
-        "run_batch",
+    for key in read_only:
+        assert endpoint_view(by_key[key]) == {ReadView}
+
+    workers = (
+        ("POST", "/conversions"),
+        ("POST", "/ocr"),
+        ("POST", "/ocr/analyze"),
+        ("POST", "/ocr/pipeline"),
+        ("POST", "/understand"),
+        ("POST", "/operations"),
     )
-    assert by_key[("POST", "/tasks/archive")] == ("build_archive",)
-    assert all(fields for key, fields in by_key.items() if key != ("GET", "/metrics"))
-    assert all(len(fields) <= 5 for fields in by_key.values())
+    for key in workers:
+        assert endpoint_view(by_key[key]) == {WorkView}
+
+    controls = (("POST", "/tasks/{task_id}/cancel"), ("POST", "/tasks/{task_id}/resume"))
+    for key in controls:
+        assert endpoint_view(by_key[key]) == {TaskControlView}
+
+    assert endpoint_view(by_key[("POST", "/tasks/archive")]) == {ArchiveView}
 
 
-def test_endpoint_view_is_a_narrow_namespace(tmp_path):
+def test_read_view_excludes_write_dependencies(tmp_path):
     container = Container(settings_for(tmp_path))
     try:
         api = container.api
-        health_view = resolve_view(HealthDep, api)
-        assert vars(health_view) == {"query_tasks": api.query_tasks}
-        assert not hasattr(health_view, "create_batch")
-
-        ocr_view = resolve_view(SyncOcrDep, api)
-        assert set(vars(ocr_view)) == {
-            "upload_policy",
-            "executor",
-            "run_ocr",
-            "path_for",
-            "release_result",
+        read_view = resolve_view(ReadDep, api)
+        assert set(vars(read_view)) == {
+            "query_tasks",
+            "list_transformations",
+            "locate_result",
+            "path_for_document",
         }
-        assert not hasattr(ocr_view, "list_capabilities")
-    finally:
-        container.close()
+        assert not hasattr(read_view, "create_batch")
+        assert not hasattr(read_view, "executor")
 
-
-def test_conversions_dep_keeps_direct_call_compatibility(tmp_path):
-    container = Container(settings_for(tmp_path))
-    try:
-        view = resolve_view(ConversionsDep, container.api)
-        assert view.create_batch is container.create_batch
-        assert view.executor is container.executor
-        assert view.upload_policy is container.upload_policy
+        work_view = resolve_view(WorkDep, api)
+        assert work_view.create_batch is api.create_batch
+        assert work_view.executor is api.executor
+        assert work_view.upload_policy is api.upload_policy
+        assert not hasattr(work_view, "build_archive")
     finally:
         container.close()
 
@@ -181,15 +185,17 @@ def test_operation_factory_registers_prober_for_every_capability():
 
 def test_operation_registry_reflects_runtime_dependency_change(monkeypatch):
     registry = build_operation_registry()
-    original = probers._has
-    monkeypatch.setattr(probers, "_has", lambda name: False if name == "PIL" else original(name))
+    original = probers.module_available
+    monkeypatch.setattr(
+        probers, "module_available", lambda name: False if name == "PIL" else original(name)
+    )
     registry.refresh()
 
     unavailable = registry.require(OperationType.IMAGES_TO_PDF)
     assert unavailable.available is False
     assert "Pillow" in unavailable.reason
 
-    monkeypatch.setattr(probers, "_has", original)
+    monkeypatch.setattr(probers, "module_available", original)
     registry.refresh()
     restored = registry.require(OperationType.IMAGES_TO_PDF)
     assert restored.available is True

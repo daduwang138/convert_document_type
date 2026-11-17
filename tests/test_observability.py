@@ -40,13 +40,11 @@ from convert_tool.infrastructure.persistence.json_task_repository import (
     JsonFileTaskRepository,
 )
 from convert_tool.interfaces.http.app import (
-    _domain_error_types,
     begin_request,
     create_app,
     finish_request,
 )
 from convert_tool.interfaces.http.routers import health
-from convert_tool.interfaces.http.schemas import TaskResponse
 
 ROOT = Path(__file__).resolve().parents[1]
 NOW = datetime(2026, 1, 1, tzinfo=UTC)
@@ -84,8 +82,20 @@ def new_task(task_id: str = "t1") -> ConversionTask:
     )
 
 
+def _all_domain_errors() -> set[type[DomainError]]:
+    found: set[type[DomainError]] = {DomainError}
+    pending = [DomainError]
+    while pending:
+        parent = pending.pop()
+        for child in parent.__subclasses__():
+            if child not in found:
+                found.add(child)
+                pending.append(child)
+    return found
+
+
 def test_domain_errors_have_unique_codes_and_valid_categories():
-    types = _domain_error_types() | {DomainError}
+    types = _all_domain_errors()
     codes = [error_type.code for error_type in types]
     assert len(codes) == len(set(codes))
     for error_type in types:
@@ -113,23 +123,29 @@ def test_error_describe_carries_context():
     }
 
 
-def test_app_registers_every_domain_error_subclass(tmp_path):
+def test_app_registers_single_base_domain_error_handler(tmp_path):
     app = create_app(settings_for(tmp_path))
     try:
-        for error_type in _domain_error_types() | {DomainError}:
-            assert error_type in app.exception_handlers
+        assert DomainError in app.exception_handlers
+        domain_handlers = [
+            key
+            for key in app.exception_handlers
+            if isinstance(key, type) and issubclass(key, DomainError)
+        ]
+        assert domain_handlers == [DomainError]
     finally:
         app.state.container.close()
 
 
-def test_new_domain_error_subclass_is_registered_automatically(tmp_path):
+def test_new_domain_error_subclass_reuses_base_handler(tmp_path):
     class FutureCapabilityError(DomainError):
         code = "future_capability_error"
 
     app = create_app(settings_for(tmp_path))
     try:
-        assert FutureCapabilityError in app.exception_handlers
-        response = app.exception_handlers[FutureCapabilityError](
+        assert FutureCapabilityError not in app.exception_handlers
+        assert DomainError in app.exception_handlers
+        response = app.exception_handlers[DomainError](
             Request(scope()), FutureCapabilityError("尚未支持")
         )
         assert response.status_code == 400
@@ -141,7 +157,7 @@ def test_new_domain_error_subclass_is_registered_automatically(tmp_path):
 def test_client_error_response_contains_code_and_request_id(tmp_path):
     app = create_app(settings_for(tmp_path))
     try:
-        response = app.exception_handlers[UnsupportedFormatError](
+        response = app.exception_handlers[DomainError](
             Request(scope()), UnsupportedFormatError("格式错误")
         )
     finally:
@@ -159,7 +175,7 @@ def test_client_error_response_contains_code_and_request_id(tmp_path):
 def test_server_error_response_is_sanitized_with_code(tmp_path):
     app = create_app(settings_for(tmp_path))
     try:
-        response = app.exception_handlers[StorageError](
+        response = app.exception_handlers[DomainError](
             Request(scope()), StorageError("保存失败 C:\\Users\\secret\\blobs\\a.txt")
         )
     finally:
@@ -223,7 +239,6 @@ def test_task_failure_records_stable_error_code():
     assert "磁盘已满" in task.error
     snapshot = TaskSnapshot.from_task(task)
     assert snapshot.error_code == "storage_failed"
-    assert TaskResponse.from_snapshot(snapshot).error_code == "storage_failed"
 
 
 def test_non_domain_failure_uses_exception_class_name():

@@ -258,6 +258,6 @@ def test_analysis_endpoint_exposes_region_contract(tmp_path):
         )
         response = analyze_document(container, [upload])
         assert response.region_counts.get("text", 0) > 0
-        assert response.formula_notes == []
+        assert response.formula_notes == ()
     finally:
         container.close()

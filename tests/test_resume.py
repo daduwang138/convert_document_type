@@ -150,7 +150,7 @@ class RecordingBatch:
     def __init__(self) -> None:
         self.calls: list[tuple] = []
 
-    def execute(self, task_ids):
+    def execute_batch(self, task_ids):
         self.calls.append(tuple(task_ids))
 
 

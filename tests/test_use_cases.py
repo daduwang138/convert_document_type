@@ -9,7 +9,6 @@ from convert_tool.application.dto import SourceContent
 from convert_tool.application.use_cases.conversion import (
     CreateConversionBatchUseCase,
     ExecuteConversionUseCase,
-    RunBatchUseCase,
 )
 from convert_tool.application.use_cases.queries import (
     BuildResultArchiveUseCase,
@@ -102,9 +101,9 @@ def test_run_batch_is_idempotent(clock):
     )
     tasks.add(task)
     runner = FakeRunner()
-    batch = RunBatchUseCase(ExecuteConversionUseCase(tasks, runner, clock))
+    batch = ExecuteConversionUseCase(tasks, runner, clock)
 
-    batch.execute(["task-1", "task-1"])
+    batch.execute_batch(["task-1", "task-1"])
 
     assert runner.calls == ["task-1"]
 

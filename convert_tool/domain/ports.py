@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from typing import BinaryIO, Protocol, TypeVar
+from typing import BinaryIO, Protocol, TypeVar, runtime_checkable
 
 from .entities import ConversionTask
 from .value_objects import (
@@ -117,6 +117,14 @@ class OcrEngine(Protocol):
     def status(self) -> OcrStatus: ...
 
     def recognize(self, document: Document) -> tuple[OcrPage, ...]: ...
+
+
+@runtime_checkable
+class SnapshottingOcrEngine(OcrEngine, Protocol):
+    """支持运行时刷新的引擎：可固定一次业务操作使用的具体实例，
+    避免校验与执行落到不同引擎（实现由 RuntimeOcrEngine 提供）。"""
+
+    def snapshot(self) -> OcrEngine: ...
 
 
 class SearchableDocumentWriter(Protocol):

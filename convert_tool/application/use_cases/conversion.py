@@ -106,6 +106,14 @@ class ExecuteConversionUseCase:
         except Exception as error:
             self._mark_failed(task_id, error)
 
+    def execute_batch(self, task_ids: Sequence[str]) -> None:
+        """顺序执行一批任务；单个任务失败只记录日志，不中断其余任务。"""
+        for task_id in task_ids:
+            try:
+                self.execute(task_id)
+            except Exception:
+                logger.exception("批处理任务执行异常: %s", task_id)
+
     def _save(self, task: ConversionTask, expected: int) -> int | None:
         """CAS 冲突不是业务失败：重取最新态，取消优先，否则合并版本后重放。
 
@@ -150,15 +158,3 @@ class ExecuteConversionUseCase:
         expected = stored.version
         stored.fail_with(error, self._clock())
         self._tasks.update(stored, expected_version=expected)
-
-
-class RunBatchUseCase:
-    def __init__(self, single: ExecuteConversionUseCase) -> None:
-        self._single = single
-
-    def execute(self, task_ids: Sequence[str]) -> None:
-        for task_id in task_ids:
-            try:
-                self._single.execute(task_id)
-            except Exception:
-                logger.exception("批处理任务执行异常: %s", task_id)

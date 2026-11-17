@@ -18,7 +18,7 @@ from convert_tool.application.use_cases.queries import (
 )
 from convert_tool.config.settings import Settings
 from convert_tool.domain.entities import ConversionTask
-from convert_tool.domain.exceptions import StorageError, TaskNotFoundError
+from convert_tool.domain.exceptions import DomainError, StorageError, TaskNotFoundError
 from convert_tool.domain.value_objects import (
     ConversionKey,
     Document,
@@ -108,7 +108,7 @@ def test_server_errors_do_not_leak_local_paths(tmp_path):
         "client": ("127.0.0.1", 12345),
         "server": ("testserver", 80),
     }
-    handler = app.exception_handlers[StorageError]
+    handler = app.exception_handlers[DomainError]
     response = handler(
         Request(scope),
         StorageError("保存失败: C:\\Users\\secret\\blobs\\a.txt"),
