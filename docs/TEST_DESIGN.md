@@ -1,0 +1,126 @@
+# 文档转换工具 · MFQ 测试设计
+
+本文件是测试设计的**唯一权威来源**。用例按设计节点命名（`test_md_*` / `test_fi_*` / `test_qc_*`），覆盖追踪表建立"设计节点 → 用例"的映射。
+
+MFQ（邰晓梅提出的结构化测试分析方法）分三阶段：**KYM**（Know Your Mission，理解测试对象）→ **MD/FI/QC** 三个维度的测试分析与设计 → 用例设计。流程为「需求/规格 → 测试分析 → 测试设计 → 用例设计」，本文件覆盖前两步，用例由 `tests/test_mfq_*.py` 承接。
+
+## 1. KYM — 理解测试对象
+
+按 CIDTESTD 引导词记录：
+
+| 维度 | 内容 |
+|---|---|
+| **C**ustomer | 本地桌面用户，核心动作是上传文档、选能力、拿结果/打包下载；痛点是"格式不支持""扫描件没文本""任务卡住""结果莫名消失" |
+| **I**nfo | 转换能力由 `converters/factory.py` 注册表驱动（20+ 映射）；文档操作 4 种；OCR 与结构化解析两条旁路；外部依赖 LibreOffice / Tesseract / pix2tex / HTTP 模型均可在运行时缺失 |
+| **T**ask | 验证「上传 → 转换/OCR/操作 → 下载/归档」主链路及异常路径；不验证第三方库自身的正确性，只验证本工具对它的适配与降级 |
+| **C**onstraint | Python 3.12；本地文件系统；单实例（文件锁）；浏览器可匿名加载首页，API 可选 Bearer token |
+| **T**est Environment | Windows / Linux 双平台；依赖可装可不装，能力矩阵随环境变化；测试用临时目录隔离 |
+| **D**ev & Quality | 领域状态机、CAS 乐观并发、TTL 清理、进程互斥、SSRF 防护、路径穿越防护是历史高危区 |
+| **D**amage / 风险 | 已修复缺陷集中在：终态被并发覆盖、取消后仍执行转换、清理误删续传任务、归档全量内存、上传失败残留 blob、持久化与恢复竞态 |
+
+**测试边界**：不含前端渲染细节（仅验证接口契约与关键 DOM 锚点）、不含第三方转换结果的像素级正确性（仅验证流程与不变量）。
+
+## 2. MD — 单功能建模（Model-Based Discrete Function）
+
+### 2.1 核心模型：任务状态机
+
+状态：`PENDING` / `RUNNING` / `COMPLETED` / `FAILED` / `EXPIRED`。终态集合由 `TaskStatus.terminal()` 统一派生。
+
+事件与守卫（`domain/entities.py`、`application/use_cases/`）：
+
+| 编号 | 当前状态 | 事件 | 守卫 | 期望结果 |
+|---|---|---|---|---|
+| MD-01 | PENDING | start | 状态为 PENDING | → RUNNING，progress=5，version+1 |
+| MD-02 | RUNNING | advance(percent) | 状态为 RUNNING | progress 单调不减且 ≤ 99 |
+| MD-03 | RUNNING | complete | 状态为 RUNNING | → COMPLETED，progress=100，result 写入 |
+| MD-04 | PENDING/RUNNING | fail | 非终态 | → FAILED，error_code 置位，version+1 |
+| MD-05 | RUNNING | request_cancel | 非终态 | 状态**不变**，cancel_requested=true |
+| MD-06 | 任意 | request_cancel | 终态 | 幂等返回，不修改状态 |
+| MD-07 | RUNNING/PENDING | interrupt | 非终态 | → FAILED(code=task_interrupted)，阶段置 FAILED |
+| MD-08 | FAILED | requeue | 仅 FAILED | → PENDING，stages 重置、artifacts 清空、source 保留 |
+| MD-09 | 非 FAILED | requeue | 非 FAILED | 抛 InvalidTaskStateError |
+| MD-10 | COMPLETED + result 存在 | expire_result | 仅 COMPLETED | → EXPIRED，result 清空，updated_at 保持 |
+| MD-11 | 任意终态 | fail/interrupt | 终态 | 幂等，不覆盖已有终态与 error_code |
+| MD-12 | PENDING 且 cancel_requested | execute | 取消标记 | 不调用 runner，→ FAILED(code=task_cancelled) |
+| MD-13 | RUNNING | CAS 冲突且存储已终态 | 版本冲突 | 本地执行结果**不得**覆盖终态（单次写保护） |
+
+### 2.2 辅助模型
+
+- **Upload 模型**：`validate → 落盘(uuid 文件名) → 返回 Document`；任一环节失败不留残片。
+- **归档模型**：`请求 task_ids → 过滤 COMPLETED → 总量/数量上限 → 流式 zip`；重复文件名加 `(n)` 后缀。
+- **能力模型**：`注册表 + 探针(TTL 缓存) → Capability(available, reason)`；`refresh()` 使缓存失效后重新探测。
+
+### 2.3 基础用例覆盖策略
+
+状态机采用「状态覆盖 + 迁移覆盖 + 关键迁移对」：每个状态至少进入一次，每条迁移至少执行一次，重点迁移对（start→cancel→fail、start→complete→expire、fail→requeue→start）必须成组测试。非法迁移验证守卫生效。
+
+## 3. FI — 功能交互测试分析与设计
+
+单功能正确不代表组合正确。以下五组交互是设计重点：
+
+| 编号 | 交互对象 | 风险 | 设计要点 |
+|---|---|---|---|
+| FI-01 | 上传 → 转换 → 下载结果 | 结果发布失败残留空 blob | runner 产出空文件时，目标 blob 被清理，任务转 FAILED |
+| FI-02 | 上传 → 归档 → 下载 | 归档期间结果被 TTL 清理 / 重复文件名 | 归档基于任务快照筛选 COMPLETED；同名结果加序号；流式响应关闭后释放临时流 |
+| FI-03 | 取消 × 恢复 × 续传 | 恢复把用户已取消任务复活；续传后源文件过期 | 启动恢复只处理 PENDING/RUNNING；续传校验源文件存在；终态不被覆盖 |
+| FI-04 | 执行 × TTL 清理 × 并发闸门 | 清理删掉正在执行任务的 blob；满载时清理阻塞 | 受保护 blob 集合覆盖所有非终态任务的 source/result/artifacts；清理按版本复核后再删 |
+| FI-05 | 能力探测 × 执行 | 运行中依赖状态翻转导致校验与执行落到不同引擎 | 一次业务操作绑定同一引擎快照；refresh 后新操作才看到新状态 |
+| FI-06 | 单实例锁 × 关闭失败 | 后台任务未 drain 完时释放锁导致并发写 | close 返回 False 时保留锁；第二次实例启动被拒 |
+| FI-07 | 鉴权 × 路由 | 静态资源/首页被误保护导致前端死锁；API 未保护 | `/api/health`、`/api/metrics` 公开；其余 API 需 Bearer；非回环绑定强制 token |
+
+## 4. QC — 质量属性测试分析与设计
+
+| 编号 | 属性 | 设计要点 | 关键用例 |
+|---|---|---|---|
+| QC-01 | 安全性 | 非回环绑定必须 token；Bearer 恒定时间比较；外部端点 SSRF 白名单；magic number 校验；zip 条目名无路径穿越 | `test_qc_auth_*`、`test_qc_endpoint_*` |
+| QC-02 | 并发一致性 | 版本号 CAS；有限重试；终态保护；单实例互斥；后台任务闸门 | `test_qc_cas_*`、`test_qc_single_instance_*` |
+| QC-03 | 可靠性 | 异常路径文件回收；启动恢复；续传；过期收敛；关闭排空 | `test_qc_cleanup_*`、`test_qc_close_*` |
+| QC-04 | 性能边界 | 归档数量/字节上限；TIFF 页数上限；图片帧数上限；探测不阻塞并发读者 | `test_qc_limits_*` |
+| QC-05 | 可观测性 | 请求计数器与耗时直方图；request_id 贯穿日志与错误响应；错误分类不泄露内部上下文 | `test_qc_metrics_*` |
+
+## 5. 测试数据设计
+
+- **文档样本**：最小 PDF（1 页文本层）、扫描件模拟（图片页）、带表格/公式的 PDF、多帧 TIFF、非法扩展名但合法内容、合法扩展名但内容不符。
+- **任务样本**：五状态各一；带 artifacts/stages 的失败任务；超保留窗口的终态任务；被并发更新的任务（版本号错配）。
+- **依赖样本**：PIL/PyMuPDF/LibreOffice 可用与不可用两种；HTTP 后端在线/离线/慢响应/响应超大。
+- **并发样本**：8 线程同时读引擎状态；两线程同时取消/完成同一任务；清理与执行交叉。
+
+## 6. 覆盖追踪表
+
+> 状态：`已覆盖`=存在可运行用例；`待补`=本设计新增用例尚未编写；`部分`=有单点用例但缺组合。
+
+| 节点 | 现有覆盖 | 用例 |
+|---|---|---|
+| MD-01/02/03 | 已覆盖 | `tests/test_domain.py::test_task_lifecycle` |
+| MD-04 | 已覆盖 | `tests/test_domain.py::test_failed_task_is_terminal` |
+| MD-05/06 | 已覆盖 | `tests/test_cancellation.py::test_cancel_marks_pending_task_only_once`、`test_cancel_is_noop_for_terminal_task` |
+| MD-07 | 待补 | `test_md_interrupt_*` |
+| MD-08/09 | 已覆盖 | `tests/test_resume.py::test_requeue_resets_failed_task_to_pending`、`test_requeue_rejects_non_failed_states` |
+| MD-10 | 部分 | `tests/test_terminal_and_limits.py` 有过期收敛，缺 updated_at 保持断言 |
+| MD-11 | 部分 | `tests/test_cas_resilience.py` 有终态保护，缺全状态矩阵 |
+| MD-12 | 已覆盖 | `tests/test_cancellation.py::test_conversion_skips_runner_when_cancelled` |
+| MD-13 | 已覆盖 | `tests/test_cas_resilience.py::test_cas_conflict_replays_completed_result` |
+| FI-01 | 部分 | `tests/test_cas_resilience.py` 有发布失败场景，缺空文件断言 |
+| FI-02 | 部分 | `tests/test_use_cases.py` 有归档交集，缺流式释放与同名 |
+| FI-03 | 待补 | `test_fi_recovery_vs_cancel_*`、`test_fi_resume_missing_source_*` |
+| FI-04 | 部分 | `tests/test_cas_resilience.py::test_cleanup_skips_conflicting_task_but_still_purges` |
+| FI-05 | 已覆盖 | `tests/test_endpoint_deps.py::test_runtime_engine_reflects_factory_output` |
+| FI-06 | 已覆盖 | `tests/test_reliability.py::test_close_keeps_lock_when_background_is_still_running` |
+| FI-07 | 已覆盖 | `tests/test_auth.py`、`tests/test_endpoint_deps.py` |
+| QC-01 | 部分 | `tests/test_auth.py` 有绑定校验，缺 SSRF/路径穿越组合 |
+| QC-02 | 已覆盖 | `tests/test_cas_resilience.py`、`tests/test_concurrent_transitions.py` |
+| QC-03 | 已覆盖 | `tests/test_reliability.py`、`tests/test_blocking_fixes.py` |
+| QC-04 | 已覆盖 | `tests/test_p0_limits.py`、`tests/test_terminal_and_limits.py` |
+| QC-05 | 已覆盖 | `tests/test_metrics.py`、`tests/test_observability.py` |
+
+## 7. 用例命名规范
+
+新增用例统一放在 `tests/test_mfq_*.py`，函数名携带设计节点编号：
+
+```
+test_md_<节点号>_<场景>_<期望>
+test_fi_<节点号>_<交互>_<期望>
+test_qc_<节点号>_<属性>_<期望>
+```
+
+这样每行测试都能反向追到本设计文档的节点，覆盖完整性可审计。
