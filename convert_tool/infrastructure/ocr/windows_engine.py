@@ -10,7 +10,7 @@ from convert_tool.domain.value_objects import (
     OcrStatus,
 )
 
-from .engines import OCR_RENDER_ZOOM, render_pages
+from .engines import DEFAULT_RENDER_ZOOM, render_pages
 
 INSTALL_HINT = (
     "pip install winrt-Windows.Media.Ocr winrt-Windows.Graphics.Imaging "
@@ -40,9 +40,9 @@ class WindowsMediaOcrEngine:
     不依赖 asyncio 事件循环；识别语言由系统用户语言配置决定。
     """
 
-    def __init__(self, storage=None, render_zoom: float = OCR_RENDER_ZOOM) -> None:
+    def __init__(self, storage=None, render_zoom: float | None = None) -> None:
         self._storage = storage
-        self._zoom = render_zoom
+        self._zoom = DEFAULT_RENDER_ZOOM if render_zoom is None else render_zoom
         available, reason = windows_ocr_runtime()
         self._status = OcrStatus(
             engine="windows-media-ocr",

@@ -22,7 +22,7 @@ from convert_tool.infrastructure.analysis.pdf_analysis import (
     _detect_regions,
 )
 from convert_tool.infrastructure.ocr.engines import (
-    OCR_RENDER_ZOOM,
+    DEFAULT_RENDER_ZOOM,
     _pymupdf,
     parse_tesseract_output,
 )
@@ -111,7 +111,7 @@ def test_parse_tsv_scales_bbox_and_aggregates_confidence():
     assert lines[0].text == "hello world"
     assert lines[0].bbox == (100.0, 200.0, 270.0, 240.0)
     assert abs(lines[0].confidence - 0.85) < 1e-6
-    geometry = OcrGeometry(OCR_RENDER_ZOOM, CoordinateSpace.IMAGE_PIXEL)
+    geometry = OcrGeometry(DEFAULT_RENDER_ZOOM, CoordinateSpace.IMAGE_PIXEL)
     assert geometry.to_pdf_point(lines[0].bbox) == (50.0, 100.0, 135.0, 120.0)
 
 

@@ -10,14 +10,14 @@ from pathlib import Path
 from convert_tool.domain.entities import ConversionTask
 from convert_tool.domain.exceptions import ConcurrentTaskUpdateError
 
-from .json_task_repository import _task_from_dict, _task_to_dict
+from .serialization import task_from_dict, task_to_dict
 
 
 class SqliteTaskRepository:
     """SQLite 任务仓储：写入 O(1)，CAS 由 UPDATE ... WHERE version 保证。
 
     与 `JsonFileTaskRepository` 实现同一 `TaskRepository` 端口，payload 沿用
-    JSON 序列化格式，便于灰度期双向校验与回滚。
+    `serialization` 模块定义的 JSON 格式，便于灰度期双向校验与回滚。
     """
 
     def __init__(self, path: Path) -> None:
@@ -39,7 +39,7 @@ class SqliteTaskRepository:
         self._lock = threading.RLock()
 
     def _serialize(self, task: ConversionTask) -> str:
-        return json.dumps(_task_to_dict(task), ensure_ascii=False)
+        return json.dumps(task_to_dict(task), ensure_ascii=False)
 
     def add(self, task: ConversionTask) -> None:
         with self._lock:
@@ -55,7 +55,7 @@ class SqliteTaskRepository:
             row = self._connection.execute(
                 "SELECT payload FROM tasks WHERE id = ?", (task_id,)
             ).fetchone()
-        return _task_from_dict(json.loads(row[0])) if row else None
+        return task_from_dict(json.loads(row[0])) if row else None
 
     def update(self, task: ConversionTask, expected_version: int | None = None) -> None:
         payload = self._serialize(task)
@@ -92,7 +92,7 @@ class SqliteTaskRepository:
             rows = self._connection.execute(
                 "SELECT payload FROM tasks ORDER BY updated_at DESC"
             ).fetchall()
-        return [_task_from_dict(json.loads(row[0])) for row in rows]
+        return [task_from_dict(json.loads(row[0])) for row in rows]
 
     def close(self) -> None:
         with self._lock:

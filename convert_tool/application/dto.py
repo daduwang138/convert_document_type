@@ -77,6 +77,23 @@ class TaskSnapshot:
 
 
 @dataclass(frozen=True)
+class TransformationSnapshot:
+    """统一「可执行转换」视图：转换 / 文档操作 / OCR / 结构化解析的公共投影。"""
+
+    kind: str
+    source: str
+    target: str
+    identifier: str
+    label: str
+    quality: str
+    available: bool
+    reason: str
+    min_files: int
+    max_files: int | None = None
+    result_name: str | None = None
+
+
+@dataclass(frozen=True)
 class CapabilitySnapshot:
     source: str
     target: str

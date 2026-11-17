@@ -109,6 +109,7 @@ def test_failed_gate_acquire_does_not_leak_counts():
 
 def test_close_keeps_lock_when_background_is_still_running(tmp_path):
     container = Container(settings_for(tmp_path))
+    container.start()
     started = Event()
     release = Event()
 
@@ -133,6 +134,7 @@ def test_close_keeps_lock_when_background_is_still_running(tmp_path):
 
 def test_close_abandons_unstarted_work_and_releases_lock(tmp_path):
     container = Container(settings_for(tmp_path))
+    container.start()
     work = container.executor.deferred(lambda: None)
 
     assert container.close(timeout=0.01) is True

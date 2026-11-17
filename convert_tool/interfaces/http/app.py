@@ -213,6 +213,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     resolved = settings or Settings.from_env()
     validate_binding(resolved)
     container = Container(resolved)
+    try:
+        container.start()
+    except Exception:
+        container.close()
+        raise
     validate_endpoints(container.api)
 
     @asynccontextmanager

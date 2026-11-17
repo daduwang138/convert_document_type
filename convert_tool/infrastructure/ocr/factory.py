@@ -9,7 +9,6 @@ from pathlib import Path
 from convert_tool.domain.ports import OcrEngine
 
 from .engines import (
-    OCR_RENDER_ZOOM,
     RapidOcrEngine,
     TesseractOcrEngine,
     UnavailableOcrEngine,
@@ -27,7 +26,7 @@ UNAVAILABLE_REASON = (
 )
 
 
-def _has_pypi_tesseract() -> bool:
+def pypi_tesseract_installed() -> bool:
     """PyPI 的 `tesseract` 是天文物理工具，与 OCR 引擎同名但无关。"""
     try:
         return find_spec("tesseract") is not None
@@ -39,7 +38,7 @@ def _unavailable_reason(configured: str | None = None) -> str:
     prefix = ""
     if configured:
         prefix = f"配置的 CONVERT_TESSERACT_PATH 无效（文件不存在）：{configured}。"
-    if _has_pypi_tesseract():
+    if pypi_tesseract_installed():
         prefix += (
             "检测到 Python 包 `tesseract`（Tesselation based Recovery of Amorphous halo "
             "Concentrations，天文物理工具），它不是 OCR 引擎；`pip install Tesseract` 无效，"
@@ -55,7 +54,7 @@ def _resolve_tesseract(configured: str | None) -> str | None:
     return shutil.which("tesseract")
 
 
-def _tesseract_languages(executable: str) -> tuple[str, ...]:
+def tesseract_languages(executable: str) -> tuple[str, ...]:
     try:
         completed = subprocess.run(
             [executable, "--list-langs"],
@@ -74,7 +73,7 @@ def _tesseract_languages(executable: str) -> tuple[str, ...]:
 def build_ocr_engine(
     languages: tuple[str, ...] = (),
     storage=None,
-    render_zoom: float = OCR_RENDER_ZOOM,
+    render_zoom: float | None = None,
     tesseract_path: str | None = None,
 ) -> OcrEngine:
     try:
@@ -86,7 +85,7 @@ def build_ocr_engine(
 
     executable = _resolve_tesseract(tesseract_path)
     if executable:
-        selected = languages or _tesseract_languages(executable)
+        selected = languages or tesseract_languages(executable)
         return TesseractOcrEngine(executable, selected, storage, render_zoom)
     windows = WindowsMediaOcrEngine(storage, render_zoom)
     if windows.status.available:
@@ -97,7 +96,7 @@ def build_ocr_engine(
 def build_runtime_ocr_engine(
     languages: tuple[str, ...] = (),
     storage=None,
-    render_zoom: float = OCR_RENDER_ZOOM,
+    render_zoom: float | None = None,
     ttl_seconds: float = 5.0,
     tesseract_path: str | None = None,
 ) -> OcrEngine:

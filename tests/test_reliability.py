@@ -118,6 +118,7 @@ def test_container_recovers_interrupted_tasks_on_startup(tmp_path):
     repository.add(running)
 
     container = Container(settings)
+    container.start()
     try:
         snapshot = container.query_tasks.execute(["t1"])[0]
         assert snapshot.status == "failed"
@@ -129,9 +130,10 @@ def test_container_recovers_interrupted_tasks_on_startup(tmp_path):
 def test_second_container_with_same_storage_is_rejected(tmp_path):
     settings = settings_for(tmp_path)
     first = Container(settings)
+    first.start()
     try:
         with pytest.raises(InstanceAlreadyRunningError):
-            Container(settings)
+            Container(settings).start()
     finally:
         first.close()
 
@@ -139,6 +141,8 @@ def test_second_container_with_same_storage_is_rejected(tmp_path):
 def test_container_close_releases_instance_lock(tmp_path):
     settings = settings_for(tmp_path)
     first = Container(settings)
+    first.start()
     first.close()
     second = Container(settings)
+    second.start()
     second.close()

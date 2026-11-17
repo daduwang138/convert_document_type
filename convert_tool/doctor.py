@@ -2,15 +2,7 @@ from __future__ import annotations
 
 import shutil
 import sys
-from importlib.util import find_spec
 from pathlib import Path
-
-
-def _pypi_tesseract_installed() -> bool:
-    try:
-        return find_spec("tesseract") is not None
-    except (ImportError, ValueError, AttributeError):
-        return False
 
 
 def smoke_test() -> int:
@@ -21,7 +13,11 @@ def smoke_test() -> int:
     from convert_tool.infrastructure.ocr.factory import build_ocr_engine
 
     settings = Settings.from_env()
-    engine = build_ocr_engine(settings.ocr_language_list, tesseract_path=settings.tesseract_path)
+    engine = build_ocr_engine(
+        settings.ocr_language_list,
+        render_zoom=settings.ocr_render_zoom,
+        tesseract_path=settings.tesseract_path,
+    )
     if not engine.status.available:
         print("跳过烟雾测试：OCR 引擎当前不可用")
         return 1
@@ -56,8 +52,9 @@ def main() -> int:
 
     from convert_tool.config.settings import Settings
     from convert_tool.infrastructure.ocr.factory import (
-        _tesseract_languages,
         build_ocr_engine,
+        pypi_tesseract_installed,
+        tesseract_languages,
     )
 
     settings = Settings.from_env()
@@ -72,15 +69,19 @@ def main() -> int:
         print(f"  配置路径存在: {Path(configured).is_file()}")
     print(
         "PyPI 'tesseract' 包: "
-        + ("已安装（天文物理工具，非 OCR 引擎）" if _pypi_tesseract_installed() else "未安装")
+        + ("已安装（天文物理工具，非 OCR 引擎）" if pypi_tesseract_installed() else "未安装")
     )
 
-    engine = build_ocr_engine(settings.ocr_language_list, tesseract_path=configured)
+    engine = build_ocr_engine(
+        settings.ocr_language_list,
+        render_zoom=settings.ocr_render_zoom,
+        tesseract_path=configured,
+    )
     status = engine.status
     print(f"OCR 引擎: {status.engine} / available={status.available}")
     if status.available and status.engine == "tesseract":
         executable = configured or on_path or ""
-        languages = _tesseract_languages(executable) if executable else ()
+        languages = tesseract_languages(executable) if executable else ()
         print(f"可用语言: {', '.join(languages) or '未检测到 chi_sim / eng'}")
         if "chi_sim" not in languages:
             print("  提示: 缺 chi_sim.traineddata，中文识别不可用")

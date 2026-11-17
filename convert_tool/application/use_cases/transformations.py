@@ -3,7 +3,8 @@ from __future__ import annotations
 import time
 from collections.abc import Sequence
 
-from .transformation_sources import TransformationSnapshot, TransformationSource
+from ..dto import TransformationSnapshot
+from .transformation_sources import TransformationSource
 
 __all__ = ["ListTransformationsUseCase", "TransformationSnapshot"]
 

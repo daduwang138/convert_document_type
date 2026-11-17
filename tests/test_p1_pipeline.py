@@ -140,7 +140,7 @@ def test_factory_prefers_tesseract_when_rapidocr_missing(monkeypatch):
         "which",
         lambda name: "C:/tesseract.exe" if name == "tesseract" else None,
     )
-    monkeypatch.setattr(factory_module, "_tesseract_languages", lambda exe: ("chi_sim", "eng"))
+    monkeypatch.setattr(factory_module, "tesseract_languages", lambda exe: ("chi_sim", "eng"))
 
     engine = build_ocr_engine()
 

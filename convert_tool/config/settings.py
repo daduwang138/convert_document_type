@@ -68,7 +68,10 @@ class Settings:
     task_retention_hours: float = 72.0
     max_pdf_pages: int = 200
     render_zoom: float = 1.6
-    max_concurrent_batches: int = auto_concurrency()
+    # None 表示未显式指定，由 __post_init__ 按 CPU 核数推导；避免默认值在
+    # 模块导入时被固化（直接实例化与 from_env 走同一条解析路径）。
+    max_concurrent_batches: int | None = None
+    cleanup_interval_seconds: float = 3600.0
     ocr_min_confidence: float = 0.6
     ocr_render_zoom: float = 2.0
     ocr_languages: str = ""
@@ -84,6 +87,15 @@ class Settings:
     task_store: str = "json"
     api_token: str | None = None
     open_browser: bool = True
+
+    def __post_init__(self) -> None:
+        requested = self.max_concurrent_batches
+        resolved = auto_concurrency() if requested is None else requested
+        object.__setattr__(
+            self,
+            "max_concurrent_batches",
+            max(1, min(MAX_CONCURRENT_BATCHES_CAP, resolved)),
+        )
 
     @property
     def ocr_language_list(self) -> tuple[str, ...]:
@@ -102,17 +114,13 @@ class Settings:
             task_retention_hours=float(os.getenv("CONVERT_TASK_RETENTION_HOURS", "72")),
             max_pdf_pages=int(os.getenv("CONVERT_MAX_PDF_PAGES", "200")),
             render_zoom=float(os.getenv("CONVERT_RENDER_ZOOM", "1.6")),
-            max_concurrent_batches=max(
-                1,
-                min(
-                    MAX_CONCURRENT_BATCHES_CAP,
-                    int(
-                        os.getenv(
-                            "CONVERT_MAX_CONCURRENT_BATCHES",
-                            str(auto_concurrency()),
-                        )
-                    ),
-                ),
+            max_concurrent_batches=(
+                int(os.environ["CONVERT_MAX_CONCURRENT_BATCHES"])
+                if os.getenv("CONVERT_MAX_CONCURRENT_BATCHES")
+                else None
+            ),
+            cleanup_interval_seconds=float(
+                os.getenv("CONVERT_CLEANUP_INTERVAL_SECONDS", "3600")
             ),
             ocr_min_confidence=float(os.getenv("CONVERT_OCR_MIN_CONFIDENCE", "0.6")),
             ocr_render_zoom=float(os.getenv("CONVERT_OCR_RENDER_ZOOM", "2.0")),

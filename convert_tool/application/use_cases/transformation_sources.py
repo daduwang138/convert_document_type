@@ -6,26 +6,14 @@ from typing import Protocol
 
 from convert_tool.domain.ports import DocumentUnderstandingProvider
 
+from ..dto import TransformationSnapshot
 from .ocr import ListOcrStatusUseCase
 from .operations import ListOperationsUseCase
 from .queries import ListCapabilitiesUseCase
 
 
-@dataclass(frozen=True)
-class TransformationSnapshot:
-    kind: str
-    source: str
-    target: str
-    identifier: str
-    label: str
-    quality: str
-    available: bool
-    reason: str
-    min_files: int
-    max_files: int | None = None
-    result_name: str | None = None
-
-
+# 应用层局部端口：返回类型 TransformationSnapshot 是应用层 DTO，
+# 因此本端口不下沉到 domain.ports（domain 不感知应用层 DTO）。
 class TransformationSource(Protocol):
     def transformations(self) -> Sequence[TransformationSnapshot]: ...
 
@@ -40,6 +28,18 @@ class StaticTransformationDescriptor:
     quality: str
     min_files: int
     max_files: int | None = None
+
+
+OCR_TRANSFORMATION = StaticTransformationDescriptor(
+    kind="ocr",
+    source="pdf",
+    target="pdf/txt",
+    identifier="ocr",
+    label="扫描件 OCR → 可搜索 PDF / TXT",
+    quality="best_effort",
+    min_files=1,
+    max_files=1,
+)
 
 
 class ConversionTransformationSource:

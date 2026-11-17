@@ -15,6 +15,7 @@ from convert_tool.application.use_cases.ocr import (
     OcrStatusSnapshot,
 )
 from convert_tool.application.use_cases.operations import OperationSnapshot
+from convert_tool.application.use_cases.queries import MAX_ARCHIVE_TASKS
 from convert_tool.application.use_cases.transformations import TransformationSnapshot
 
 
@@ -139,9 +140,6 @@ class HealthResponse(BaseModel):
     tasks: int = 0
     pending: int = 0
     running: int = 0
-
-
-MAX_ARCHIVE_TASKS = 50
 
 
 class ArchiveRequest(BaseModel):

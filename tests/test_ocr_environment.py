@@ -65,7 +65,7 @@ def test_invalid_tesseract_path_is_reported(monkeypatch):
 def test_pypi_tesseract_mismatch_is_called_out(monkeypatch):
     force_no_rapidocr(monkeypatch)
     monkeypatch.setattr(ocr_factory.shutil, "which", lambda name: None)
-    monkeypatch.setattr(ocr_factory, "_has_pypi_tesseract", lambda: True)
+    monkeypatch.setattr(ocr_factory, "pypi_tesseract_installed", lambda: True)
     disable_windows_ocr(monkeypatch, ocr_factory)
 
     reason = ocr_factory.build_ocr_engine().status.reason

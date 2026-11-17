@@ -226,6 +226,7 @@ def test_janitor_runs_periodically_and_stops():
 
 def test_container_close_stops_janitor(tmp_path):
     container = Container(settings_for(tmp_path))
+    container.start()
     try:
         assert container._janitor.running is True
     finally:

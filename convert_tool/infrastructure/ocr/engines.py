@@ -15,7 +15,9 @@ from convert_tool.domain.value_objects import (
 )
 from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
-OCR_RENDER_ZOOM = 2.0
+# 引擎内部兜底倍率：配置的唯一权威来源是 Settings.ocr_render_zoom，
+# 仅在调用方未显式指定时（如离线脚本）使用。
+DEFAULT_RENDER_ZOOM = 2.0
 
 _pymupdf = load_pymupdf
 
@@ -41,7 +43,10 @@ def _resolve_source(document: Document | Path, storage) -> Path:
     return storage.path_of(document)
 
 
-def render_pages(document: Document, storage=None, zoom: float = OCR_RENDER_ZOOM) -> list[bytes]:
+def render_pages(
+    document: Document, storage=None, zoom: float | None = None
+) -> list[bytes]:
+    zoom = DEFAULT_RENDER_ZOOM if zoom is None else zoom
     pymupdf = _pymupdf()
     path = _resolve_source(document, storage)
     opened = pymupdf.open(path)
@@ -143,10 +148,10 @@ class RapidOcrEngine:
         self,
         storage=None,
         languages: tuple[str, ...] = (),
-        render_zoom: float = OCR_RENDER_ZOOM,
+        render_zoom: float | None = None,
     ) -> None:
         self._storage = storage
-        self._zoom = render_zoom
+        self._zoom = DEFAULT_RENDER_ZOOM if render_zoom is None else render_zoom
         note = f"RapidOCR 使用内置模型，语言配置 {'+'.join(languages)} 不生效" if languages else ""
         self._status = OcrStatus(engine="rapidocr-onnxruntime", available=True, reason=note)
 
@@ -183,12 +188,12 @@ class TesseractOcrEngine:
         executable: str,
         languages: tuple[str, ...] = (),
         storage=None,
-        render_zoom: float = OCR_RENDER_ZOOM,
+        render_zoom: float | None = None,
     ) -> None:
         self._executable = executable
         self._languages = languages
         self._storage = storage
-        self._zoom = render_zoom
+        self._zoom = DEFAULT_RENDER_ZOOM if render_zoom is None else render_zoom
         self._status = OcrStatus(
             engine="tesseract",
             available=True,

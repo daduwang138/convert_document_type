@@ -246,7 +246,7 @@ def test_configured_languages_bypass_auto_detection(monkeypatch):
     monkeypatch.setattr(
         ocr_factory.shutil, "which", lambda name: "tesseract" if name == "tesseract" else None
     )
-    monkeypatch.setattr(ocr_factory, "_tesseract_languages", should_not_run)
+    monkeypatch.setattr(ocr_factory, "tesseract_languages", should_not_run)
 
     engine = build_ocr_engine(("chi_sim", "eng"))
 

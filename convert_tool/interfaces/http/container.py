@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import cast
 from uuid import uuid4
 
 from convert_tool.application.upload import UploadPolicy
@@ -35,9 +36,9 @@ from convert_tool.application.use_cases.queries import (
 from convert_tool.application.use_cases.recovery import RecoverInterruptedTasksUseCase
 from convert_tool.application.use_cases.resume import ResumeTaskUseCase
 from convert_tool.application.use_cases.transformation_sources import (
+    OCR_TRANSFORMATION,
     ConversionTransformationSource,
     OperationTransformationSource,
-    StaticTransformationDescriptor,
     StatusBackedTransformationSource,
     UnderstandingTransformationSource,
 )
@@ -46,21 +47,14 @@ from convert_tool.application.use_cases.understanding import ParseDocumentUseCas
 from convert_tool.config.settings import Settings
 from convert_tool.domain.services import ConversionPolicy
 from convert_tool.domain.value_objects import BlobRef, Document, TaskStatus
+from convert_tool.infrastructure.analysis.factory import build_formula_chain
 from convert_tool.infrastructure.analysis.pdf_analysis import PyMuPdfDocumentAnalyzer
-from convert_tool.infrastructure.analysis.recognizers import (
-    FormulaRecognitionChain,
-    HeuristicFormulaRecognizer,
-    HttpFormulaRecognizer,
-    InProcessPix2TexRecognizer,
-    WindowsOcrFormulaRecognizer,
-)
 from convert_tool.infrastructure.archiving import ZipArchiveWriter
 from convert_tool.infrastructure.concurrency import SemaphoreGate, SingleInstanceGuard
 from convert_tool.infrastructure.converters.engine import LocalConversionRunner
 from convert_tool.infrastructure.converters.factory import build_converter_registry
 from convert_tool.infrastructure.execution.gated_executor import GatedTaskExecutor
 from convert_tool.infrastructure.ocr.factory import build_runtime_ocr_engine
-from convert_tool.infrastructure.ocr.windows_engine import WindowsMediaOcrEngine
 from convert_tool.infrastructure.ocr.writer import PyMuPdfSearchableWriter
 from convert_tool.infrastructure.operations.factory import build_operation_registry
 from convert_tool.infrastructure.persistence.janitor import StorageJanitor
@@ -83,19 +77,6 @@ from .dependencies import ApiDependencies
 
 logger = logging.getLogger(__name__)
 
-CLEANUP_INTERVAL_SECONDS = 3600.0
-
-OCR_TRANSFORMATION = StaticTransformationDescriptor(
-    kind="ocr",
-    source="pdf",
-    target="pdf/txt",
-    identifier="ocr",
-    label="扫描件 OCR → 可搜索 PDF / TXT",
-    quality="best_effort",
-    min_files=1,
-    max_files=1,
-)
-
 
 def _utc_now() -> datetime:
     return datetime.now(UTC)
@@ -107,24 +88,21 @@ def _new_id() -> str:
 
 class Container:
     def __init__(self, settings: Settings) -> None:
+        """纯装配：只构建对象图。锁、迁移、清理与后台线程等运行期副作用
+        集中在 `start()`，测试可构造"空转"容器做窄验证。"""
         self.settings = settings
+        self._started = False
+        self._closed = False
         self._sqlite_tasks: SqliteTaskRepository | None = None
         self._instance_guard = SingleInstanceGuard(settings.storage_dir / "instance.lock")
-        self._instance_guard.acquire()
         storage = LocalFileStorage(settings.storage_dir, validator=MagicNumberValidator())
         self._storage = storage
         tasks: JsonFileTaskRepository | SqliteTaskRepository
         if settings.task_store == "sqlite":
             tasks = SqliteTaskRepository(settings.storage_dir / "tasks.sqlite3")
             self._sqlite_tasks = tasks
-            legacy = settings.storage_dir / "tasks.json"
-            if legacy.is_file() and not tasks.list_all():
-                for item in JsonFileTaskRepository(legacy).list_all():
-                    tasks.add(item)
-                logger.info("已从 tasks.json 迁移 %d 个任务到 SQLite", len(tasks.list_all()))
         else:
             tasks = JsonFileTaskRepository(settings.storage_dir / "tasks.json")
-            self._sqlite_tasks = None
         self._tasks = tasks
         ttl_seconds = settings.result_ttl_hours * 3600
         cleanup = PurgeExpiredResultsUseCase(
@@ -135,8 +113,6 @@ class Container:
             settings.task_retention_hours * 3600,
         )
         self.cleanup = cleanup
-        cleanup.purge_stale(ttl_seconds, self._protected_blob_ids())
-        RecoverInterruptedTasksUseCase(tasks, _utc_now).execute()
         registry = build_converter_registry(
             settings.libreoffice_path,
             render_zoom=settings.render_zoom,
@@ -149,20 +125,16 @@ class Container:
             settings.ocr_render_zoom,
             tesseract_path=settings.tesseract_path,
         )
-        formula_backends: list = [HeuristicFormulaRecognizer()]
-        formula_backends.append(
-            WindowsOcrFormulaRecognizer(WindowsMediaOcrEngine(storage, settings.ocr_render_zoom))
+        analyzer = PyMuPdfDocumentAnalyzer(
+            storage,
+            build_formula_chain(
+                storage,
+                settings.ocr_render_zoom,
+                settings.formula_endpoint,
+                settings.formula_api_key,
+                settings.formula_timeout,
+            ),
         )
-        if settings.formula_endpoint:
-            formula_backends.append(
-                HttpFormulaRecognizer(
-                    settings.formula_endpoint,
-                    settings.formula_api_key,
-                    settings.formula_timeout,
-                )
-            )
-        formula_backends.append(InProcessPix2TexRecognizer())
-        analyzer = PyMuPdfDocumentAnalyzer(storage, FormulaRecognitionChain(formula_backends))
         understanding_providers: list = [HeuristicUnderstandingProvider(analyzer)]
         if settings.understanding_endpoint:
             understanding_providers.insert(
@@ -177,13 +149,13 @@ class Container:
         ocr_writer = PyMuPdfSearchableWriter(storage)
         runner = LocalConversionRunner(storage, registry, CancellationProbe(tasks))
         policy = ConversionPolicy(registry)
-        gate = SemaphoreGate(settings.max_concurrent_batches)
+        # __post_init__ 已保证该字段被解析为 int，Optional 仅为表达"未显式指定"。
+        gate = SemaphoreGate(cast(int, settings.max_concurrent_batches))
         archive_writer = ZipArchiveWriter(storage)
         self.executor = GatedTaskExecutor(gate)
         self._janitor = StorageJanitor(
-            cleanup, ttl_seconds, CLEANUP_INTERVAL_SECONDS, self._protected_blob_ids
+            cleanup, ttl_seconds, settings.cleanup_interval_seconds, self._protected_blob_ids
         )
-        self._janitor.start()
 
         self.create_batch = CreateConversionBatchUseCase(
             policy=policy, storage=storage, tasks=tasks, clock=_utc_now, id_generator=_new_id
@@ -247,6 +219,35 @@ class Container:
             release_result=self.release_result,
         )
 
+    def start(self) -> None:
+        """启动运行期副作用：实例锁、存量数据迁移、过期清理、中断恢复与后台清理线程。
+
+        与 `__init__` 的纯装配分离；重复调用安全。启动失败时释放已持有的锁。
+        """
+        if self._started:
+            return
+        self._instance_guard.acquire()
+        try:
+            self._migrate_legacy_tasks()
+            ttl_seconds = self.settings.result_ttl_hours * 3600
+            self.cleanup.purge_stale(ttl_seconds, self._protected_blob_ids())
+            RecoverInterruptedTasksUseCase(self._tasks, _utc_now).execute()
+        except Exception:
+            self._instance_guard.release()
+            raise
+        self._janitor.start()
+        self._started = True
+
+    def _migrate_legacy_tasks(self) -> None:
+        if self._sqlite_tasks is None:
+            return
+        legacy = self.settings.storage_dir / "tasks.json"
+        if legacy.is_file() and not self._sqlite_tasks.list_all():
+            items = JsonFileTaskRepository(legacy).list_all()
+            for item in items:
+                self._sqlite_tasks.add(item)
+            logger.info("已从 tasks.json 迁移 %d 个任务到 SQLite", len(items))
+
     def _protected_blob_ids(self) -> set[str]:
         protected: set[str] = set()
         for task in self._tasks.list_all():
@@ -269,6 +270,8 @@ class Container:
         self._storage.release_result(ref)
 
     def close(self, timeout: float = 5.0) -> bool:
+        if self._closed:
+            return True
         self._janitor.stop()
         drained = self.executor.drain(timeout=timeout)
         if not drained and self.executor.running == 0:
@@ -279,6 +282,7 @@ class Container:
             if self._sqlite_tasks is not None:
                 self._sqlite_tasks.close()
             self._instance_guard.release()
+            self._closed = True
             return True
         logger.error(
             "仍有 %d 个后台任务运行中，保留实例锁以避免并发写入",
