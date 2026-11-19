@@ -113,6 +113,14 @@ def build_converter_registry(
     )
     register(
         ("pdf",),
+        "zip",
+        image_converter,
+        Quality.HIGH,
+        "PDF 全部页 → PNG（每页一张，ZIP 打包）",
+        prober=pymupdf,
+    )
+    register(
+        ("pdf",),
         "txt",
         PdfToTextConverter(),
         Quality.HIGH,

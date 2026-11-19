@@ -49,6 +49,7 @@ MFQ（邰晓梅提出的结构化测试分析方法）分三阶段：**KYM**（K
 - **Upload 模型**：`validate → 落盘(uuid 文件名) → 返回 Document`；任一环节失败不留残片。
 - **归档模型**：`请求 task_ids → 过滤 COMPLETED → 总量/数量上限 → 流式 zip`；重复文件名加 `(n)` 后缀。
 - **能力模型**：`注册表 + 探针(TTL 缓存) → Capability(available, reason)`；`refresh()` 使缓存失效后重新探测。
+- **图片导出模型**：PDF → 单页 PNG / 多页 TIFF / 每页一张 PNG 打包 ZIP；三者共用「页数校验 → 逐页渲染 PNG 字节 → 按格式写出」管线，写出器由目标格式分派表选择。
 
 ### 2.3 基础用例覆盖策略
 
@@ -102,6 +103,7 @@ MFQ（邰晓梅提出的结构化测试分析方法）分三阶段：**KYM**（K
 | MD-13 | 已覆盖 | `tests/test_cas_resilience.py::test_cas_conflict_replays_completed_result` |
 | FI-01 | 部分 | `tests/test_cas_resilience.py` 有发布失败场景，缺空文件断言 |
 | FI-02 | 部分 | `tests/test_use_cases.py` 有归档交集，缺流式释放与同名 |
+| MD-图片导出 | 已覆盖 | `tests/test_converters.py::test_pdf_to_png_and_tiff`、`test_pdf_all_pages_to_png_zip` |
 | FI-03 | 待补 | `test_fi_recovery_vs_cancel_*`、`test_fi_resume_missing_source_*` |
 | FI-04 | 部分 | `tests/test_cas_resilience.py::test_cleanup_skips_conflicting_task_but_still_purges` |
 | FI-05 | 已覆盖 | `tests/test_endpoint_deps.py::test_runtime_engine_reflects_factory_output` |

@@ -95,6 +95,23 @@ def test_pdf_to_png_and_tiff(tmp_path, sample_pdf):
     assert tiff.read_bytes()[:2] in (b"II", b"MM")
 
 
+def test_pdf_all_pages_to_png_zip(tmp_path, sample_pdf):
+    import zipfile
+
+    from convert_tool.infrastructure.converters.pdf import _pymupdf
+
+    expected = _pymupdf().open(sample_pdf).page_count
+    archive_path = tmp_path / "pages.zip"
+
+    PdfToImageConverter().convert(context(sample_pdf, "pdf", archive_path, "zip"))
+
+    with zipfile.ZipFile(archive_path) as archive:
+        names = archive.namelist()
+        assert len(names) == expected
+        assert names == [f"page_{i:03d}.png" for i in range(1, expected + 1)]
+        assert all(archive.read(name).startswith(b"\x89PNG\r\n\x1a\n") for name in names)
+
+
 def test_spreadsheet_csv_json_roundtrip(tmp_path):
     pytest.importorskip("openpyxl")
     from openpyxl import Workbook

@@ -158,23 +158,27 @@ def test_pdf_to_png_renders_only_first_page(tmp_path, monkeypatch):
 
     pdf_path = tmp_path / "three.pdf"
     document = pymupdf.open()
-    for _ in range(3):
-        document.new_page()
+    for index in range(3):
+        page = document.new_page()
+        page.insert_text((72, 72), f"page {index + 1}")
     document.save(pdf_path)
     document.close()
 
     png_path = tmp_path / "three.png"
-    original = Image.frombytes
+    original_get_pixmap = pymupdf.Page.get_pixmap
     counter = {"calls": 0}
 
-    def counting(*args, **kwargs):
+    def counting(self, *args, **kwargs):
         counter["calls"] += 1
-        return original(*args, **kwargs)
+        return original_get_pixmap(self, *args, **kwargs)
 
-    monkeypatch.setattr(Image, "frombytes", counting)
+    monkeypatch.setattr(pymupdf.Page, "get_pixmap", counting)
     PdfToImageConverter().convert(context(pdf_path, "pdf", png_path, "png"))
+
     assert counter["calls"] == 1
     assert png_path.read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+    with Image.open(png_path) as rendered:
+        assert rendered.size[0] > 0 and rendered.size[1] > 0
 
 
 def test_libreoffice_isolates_user_profile(tmp_path, monkeypatch):

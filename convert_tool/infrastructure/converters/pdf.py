@@ -1,5 +1,10 @@
 from __future__ import annotations
 
+import io
+import zipfile
+from collections.abc import Callable, Iterator
+from pathlib import Path
+
 from convert_tool.domain.exceptions import ConversionError
 from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
@@ -12,11 +17,72 @@ _pymupdf = load_pymupdf
 # 因此使用比通用单任务页数上限更保守的独立上限。
 _MAX_TIFF_PAGES = 50
 
+PngPages = Iterator[bytes]
+
+
+def _page_count(document, target: str, max_pages: int) -> int:
+    count = document.page_count
+    if count == 0:
+        raise ConversionError("PDF 中没有可导出的页面")
+    if count > max_pages:
+        raise ConversionError(
+            f"PDF 共 {count} 页，超过单任务上限 {max_pages} 页，请先拆分后再转换"
+        )
+    if target == "png":
+        return 1
+    if target == "tiff" and count > _MAX_TIFF_PAGES:
+        raise ConversionError(
+            f"多页 TIFF 一次最多导出 {_MAX_TIFF_PAGES} 页"
+            f"（当前 {count} 页），请改用「PDF 全部页 → PNG（ZIP）」"
+        )
+    return count
+
+
+def _render_pages(
+    document, zoom: float, count: int, abort: Callable[[], None]
+) -> PngPages:
+    matrix = _pymupdf().Matrix(zoom, zoom)
+    for index in range(count):
+        abort()
+        pixmap = document[index].get_pixmap(matrix=matrix, alpha=False)
+        yield pixmap.tobytes("png")
+
+
+def _write_png(pages: PngPages, target: Path) -> None:
+    first = next(pages, None)
+    if first is None:
+        raise ConversionError("PDF 中没有可导出的页面")
+    target.write_bytes(first)
+
+
+def _write_tiff(pages: PngPages, target: Path) -> None:
+    from PIL import Image
+
+    images = []
+    for data in pages:
+        with io.BytesIO(data) as stream:
+            images.append(Image.open(stream).convert("RGB"))
+    images[0].save(
+        target,
+        format="TIFF",
+        save_all=True,
+        append_images=images[1:],
+        compression="tiff_lzw",
+    )
+
+
+def _write_zip(pages: PngPages, target: Path) -> None:
+    with zipfile.ZipFile(target, "w", zipfile.ZIP_STORED) as archive:
+        for index, data in enumerate(pages, start=1):
+            archive.writestr(f"page_{index:03d}.png", data)
+
+
+_WRITERS = {"png": _write_png, "tiff": _write_tiff, "zip": _write_zip}
+
 
 class PdfToTextConverter:
     def convert(self, context: ConversionContext) -> None:
-        pymupdf = _pymupdf()
-        document = pymupdf.open(context.source_path)
+        document = _pymupdf().open(context.source_path)
         try:
             pages = []
             for page in document:
@@ -26,7 +92,7 @@ class PdfToTextConverter:
             document.close()
         if not any(page.strip() for page in pages):
             raise ConversionError(
-                "该 PDF 没有文本层（疑似扫描件或纯图片），请先进行 OCR，或改用 PNG / TIFF 导出"
+                "该 PDF 没有文本层（疑似扫描件或纯图片），请先进行 OCR，或改用 PNG / TIFF / ZIP 导出"
             )
         context.target_path.write_text("\n\n".join(pages), encoding="utf-8")
 
@@ -37,46 +103,20 @@ class PdfToImageConverter:
         self._max_pages = max_pages
 
     def convert(self, context: ConversionContext) -> None:
-        from PIL import Image
-
-        pymupdf = _pymupdf()
         target = context.key.target.value
-        if target not in ("png", "tiff"):
+        write = _WRITERS.get(target)
+        if write is None:
             raise ConversionError(f"不支持的图片目标格式: {target}")
 
-        document = pymupdf.open(context.source_path)
+        document = _pymupdf().open(context.source_path)
         try:
-            if document.page_count == 0:
-                raise ConversionError("PDF 中没有可导出的页面")
-            if document.page_count > self._max_pages:
-                raise ConversionError(
-                    f"PDF 共 {document.page_count} 页，超过单任务上限 {self._max_pages} 页，请先拆分后再转换"
-                )
-            if target == "tiff" and document.page_count > _MAX_TIFF_PAGES:
-                raise ConversionError(
-                    f"多页 TIFF 一次最多导出 {_MAX_TIFF_PAGES} 页"
-                    f"（当前 {document.page_count} 页），请先拆分 PDF 或改用 PNG 导出"
-                )
-            indices = (0,) if target == "png" else range(document.page_count)
-            matrix = pymupdf.Matrix(self._zoom, self._zoom)
-            images = []
-            for index in indices:
-                context.abort_if_requested()
-                pixmap = document[index].get_pixmap(matrix=matrix, alpha=False)
-                images.append(Image.frombytes("RGB", (pixmap.width, pixmap.height), pixmap.samples))
+            count = _page_count(document, target, self._max_pages)
+            pages = _render_pages(
+                document, self._zoom, count, context.abort_if_requested
+            )
+            write(pages, context.target_path)
         finally:
             document.close()
-
-        if target == "png":
-            images[0].save(context.target_path, format="PNG")
-        else:
-            images[0].save(
-                context.target_path,
-                format="TIFF",
-                save_all=True,
-                append_images=images[1:],
-                compression="tiff_lzw",
-            )
 
 
 class PdfToDocxConverter:
