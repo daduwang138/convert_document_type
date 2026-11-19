@@ -19,7 +19,7 @@ const STATUS = {
 };
 const MAX_POLL_FAILURES = 8;
 const MAX_POLL_DELAY = 8000;
-const TASK_PAGE_SIZE = 20;
+const TASK_PAGE_SIZE = 5;
 
 // 首次用 ?token=xxx 打开后保存到 sessionStorage，后续请求自动携带。
 const urlToken = new URLSearchParams(location.search).get('token');
@@ -40,10 +40,11 @@ const state = {
   operations: [],
   operationFiles: [],
   files: [],
+  target: '',
   tasks: new Map(),
   selected: new Set(),
   taskFilter: 'all',
-  showAllTasks: false,
+  taskPage: 1,
   timer: null,
   pollFailures: 0,
   pollController: null,
@@ -56,6 +57,7 @@ const dropzone = $('dropzone');
 const fileInput = $('file-input');
 const fileList = $('file-list');
 const targetSelect = $('target-select');
+const targetInfo = $('target-info');
 const convertBtn = $('convert-btn');
 const taskList = $('task-list');
 const taskCount = $('task-count');
@@ -67,7 +69,10 @@ const batchDelete = $('batch-delete');
 const batchClear = $('batch-clear');
 const selectAll = $('select-all');
 const clearCompleted = $('clear-completed');
-const showMore = $('show-more');
+const taskPager = $('task-pager');
+const pageInfo = $('page-info');
+const pagePrev = $('page-prev');
+const pageNext = $('page-next');
 const downloadAll = $('download-all');
 const hint = $('hint');
 const operationSelect = $('operation-select');
@@ -203,62 +208,99 @@ function targetsFor(files) {
 function renderTargets() {
   targetSelect.innerHTML = '';
 
-  if (!state.capabilitiesLoaded) {
-    targetSelect.appendChild(new Option('能力列表尚未加载', ''));
+  const showPlaceholder = (message) => {
+    targetSelect.appendChild(new Option(message, ''));
     targetSelect.disabled = true;
+    state.target = '';
     convertBtn.disabled = true;
+    targetInfo.hidden = true;
+  };
+
+  if (!state.capabilitiesLoaded) {
+    showPlaceholder(state.capabilitiesError || '正在加载转换能力…');
     setHint(state.capabilitiesError || '正在加载转换能力…', Boolean(state.capabilitiesError));
     return;
   }
-
-  const targets = targetsFor(state.files);
-
   if (!state.files.length) {
-    targetSelect.appendChild(new Option('请先添加文件', ''));
-    targetSelect.disabled = true;
-    convertBtn.disabled = true;
+    showPlaceholder('请先添加文件');
     setHint('尚未添加文件');
     return;
   }
 
+  const sources = [...new Set(state.files.map((file) => formatOf(file.name)))];
   const unsupported = state.files
     .map((file) => file.name)
     .filter((name) => !state.capabilities.some((item) => item.source === formatOf(name)));
+  const targets = targetsFor(state.files);
 
   if (!targets.length) {
-    targetSelect.appendChild(new Option('所选文件暂无共同的目标格式', ''));
-    targetSelect.disabled = true;
-    convertBtn.disabled = true;
+    showPlaceholder('所选文件暂无共同的目标格式');
     setHint(unsupported.length ? `暂不支持这些文件：${unsupported.join('、')}` : '所选文件组合暂无共同目标格式', true);
     return;
   }
 
+  const previous = state.target;
+  let firstEnabled = null;
   for (const target of targets) {
-    const related = state.capabilities.filter(
-      (item) => item.target === target
-        && state.files.some((file) => item.source === formatOf(file.name))
+    const rows = state.capabilities.filter(
+      (item) => item.target === target && sources.includes(item.source)
     );
-    const enabled = state.files.every((file) =>
-      state.capabilities.some((item) =>
-        item.source === formatOf(file.name) && item.target === target && item.available)
+    const enabled = sources.every((source) =>
+      rows.some((item) => item.source === source && item.available)
     );
-    const label = related[0]?.label || `转换为 ${target.toUpperCase()}`;
-    const suffix = enabled ? ` · ${QUALITY[related[0]?.quality] || ''}` : ' · 当前不可用';
-    const option = new Option(`${target.toUpperCase()} — ${label}${suffix}`, target);
+    const primary = rows.find((item) => item.source === sources[0] && item.available)
+      || rows.find((item) => item.source === sources[0])
+      || rows.find((item) => item.available)
+      || rows[0];
+    if (enabled && !firstEnabled) firstEnabled = target;
+
+    const option = new Option(enabled ? target.toUpperCase() : `${target.toUpperCase()}（不可用）`, target);
     option.disabled = !enabled;
     targetSelect.appendChild(option);
   }
 
-  const firstEnabled = [...targetSelect.options].find((option) => !option.disabled && option.value);
-  if (firstEnabled) targetSelect.value = firstEnabled.value;
+  const availableTargets = new Set(targets.filter((t) =>
+    sources.every((src) => state.capabilities.some((c) =>
+      c.target === t && c.source === src && c.available))
+  ));
+  state.target = availableTargets.has(previous) ? previous : (firstEnabled || '');
+  targetSelect.value = state.target;
   targetSelect.disabled = !firstEnabled;
-  convertBtn.disabled = !firstEnabled || unsupported.length > 0;
-  setHint(firstEnabled ? '' : '当前环境缺少所需依赖，请查看下方能力说明', !firstEnabled);
-
-  if (unsupported.length) {
-    setHint(`请先移除暂不支持的文件：${unsupported.join('、')}`, true);
-  }
+  convertBtn.disabled = !state.target || unsupported.length > 0;
+  setHint(unsupported.length ? `请先移除暂不支持的文件：${unsupported.join('、')}` : '',
+    Boolean(unsupported.length) || !firstEnabled);
+  renderTargetInfo();
 }
+
+function renderTargetInfo() {
+  const target = state.target;
+  const sources = [...new Set(state.files.map((file) => formatOf(file.name)))];
+  const item = state.capabilities.find(
+    (cap) => cap.target === target && sources.includes(cap.source)
+  );
+  if (!target || !item) {
+    targetInfo.hidden = true;
+    return;
+  }
+  targetInfo.hidden = false;
+  $('ti-source').textContent = sources.join(', ');
+  $('ti-target').textContent = target;
+  $('ti-quality').textContent = QUALITY[item.quality] || item.quality || '';
+  const available = sources.every((source) =>
+    state.capabilities.some((cap) =>
+      cap.target === target && cap.source === source && cap.available)
+  );
+  const stateNode = $('ti-state');
+  stateNode.textContent = available ? '可用' : (item.reason || '当前不可用');
+  stateNode.className = available ? 'state-ok' : 'state-off';
+  $('ti-desc').textContent = item.label;
+}
+
+targetSelect.addEventListener('change', () => {
+  state.target = targetSelect.value;
+  renderTargetInfo();
+  setHint('');
+});
 
 function renderMatrix() {
   const body = $('matrix-body');
@@ -294,7 +336,10 @@ function filteredTasks() {
 function renderTasks() {
   const allTasks = [...state.tasks.values()];
   const tasks = filteredTasks();
-  const visible = state.showAllTasks ? tasks : tasks.slice(-TASK_PAGE_SIZE);
+  const pageCount = Math.max(1, Math.ceil(tasks.length / TASK_PAGE_SIZE));
+  state.taskPage = Math.min(Math.max(1, state.taskPage), pageCount);
+  const start = (state.taskPage - 1) * TASK_PAGE_SIZE;
+  const visible = tasks.slice(start, start + TASK_PAGE_SIZE);
   taskCount.textContent = allTasks.length ? `(${allTasks.length})` : '';
   clearCompleted.disabled = !allTasks.some((task) => task.status === 'completed');
   downloadAll.disabled = !allTasks.some((task) => task.status === 'completed');
@@ -314,10 +359,10 @@ function renderTasks() {
     empty.textContent = '没有符合条件的任务';
     taskList.appendChild(empty);
   }
-  showMore.hidden = tasks.length <= TASK_PAGE_SIZE;
-  showMore.textContent = state.showAllTasks
-    ? '收起（仅显示最近任务）'
-    : `显示更多任务（还有 ${tasks.length - visible.length} 条）`;
+  taskPager.hidden = pageCount <= 1;
+  pageInfo.textContent = `第 ${state.taskPage} / ${pageCount} 页 · 共 ${tasks.length} 条`;
+  pagePrev.disabled = state.taskPage <= 1;
+  pageNext.disabled = state.taskPage >= pageCount;
 
   for (const task of visible) {
     const card = document.createElement('div');
@@ -435,11 +480,7 @@ function clearPolling() {
 
 function stopPolling() {
   clearPolling();
-  const selected = targetSelect.value;
-  renderTargets();
-  if ([...targetSelect.options].some((option) => option.value === selected && !option.disabled)) {
-    targetSelect.value = selected;
-  }
+  renderTargets();  // renderTargets 内部用 state.target 恢复选中
 }
 
 async function cancelTask(id) {
@@ -584,7 +625,7 @@ async function poll() {
 }
 
 async function startConversion() {
-  const target = targetSelect.value;
+  const target = state.target;
   if (!target || !state.files.length) return;
 
   const snapshot = [...state.files];
@@ -656,6 +697,7 @@ function splitCapabilityView(items) {
     capabilities: items
       .filter((item) => item.kind === 'conversion')
       .map((item) => ({
+        kind: item.kind,
         source: item.source,
         target: item.target,
         label: item.label,
@@ -764,21 +806,19 @@ taskFilter.addEventListener('click', (event) => {
   const button = event.target.closest('.filter-btn');
   if (!button) return;
   state.taskFilter = button.dataset.filter;
-  state.showAllTasks = false;
+  state.taskPage = 1;
   taskFilter.querySelectorAll('.filter-btn').forEach((item) => {
     item.classList.toggle('active', item === button);
   });
   renderTasks();
 });
-showMore.addEventListener('click', () => {
-  state.showAllTasks = !state.showAllTasks;
+pagePrev.addEventListener('click', () => {
+  if (state.taskPage > 1) { state.taskPage -= 1; renderTasks(); }
+});
+pageNext.addEventListener('click', () => {
+  state.taskPage += 1;
   renderTasks();
 });
-targetSelect.addEventListener('change', () => {
-  const selected = state.capabilities.find((item) => item.target === targetSelect.value);
-  setHint(selected ? selected.label : '');
-});
-
 function renderOperations() {
   operationSelect.innerHTML = '';
   if (!state.operations.length) {

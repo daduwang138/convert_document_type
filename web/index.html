@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>文档格式转换器</title>
-  <link rel="stylesheet" href="/static/style.css?v=4" />
+  <link rel="stylesheet" href="/static/style.css?v=11" />
 </head>
 <body>
   <header class="topbar">
@@ -31,10 +31,17 @@
 
       <div class="step-title step-gap"><span class="step-no">2</span> 选择目标格式</div>
       <div class="control-row">
-        <select id="target-select" class="select" disabled>
-          <option value="">请先添加文件</option>
-        </select>
+        <div class="select-wrap">
+          <select id="target-select" class="select" disabled>
+            <option value="">请先添加文件</option>
+          </select>
+        </div>
         <button id="convert-btn" class="btn btn-primary" disabled>一键转换</button>
+      </div>
+      <div id="target-info" class="target-info" hidden>
+        <div class="ti-flow"><span id="ti-source"></span><span class="ti-arrow">→</span><span id="ti-target"></span></div>
+        <div class="ti-meta"><span id="ti-quality"></span><span id="ti-state"></span></div>
+        <div id="ti-desc" class="ti-desc"></div>
       </div>
       <p id="hint" class="hint">尚未添加文件</p>
     </section>
@@ -65,7 +72,11 @@
       <div id="task-list" class="task-list">
         <div class="empty-state">任务完成后可在这里下载结果</div>
       </div>
-      <button id="show-more" class="btn btn-ghost show-more" hidden>显示更多任务</button>
+      <div id="task-pager" class="task-pager" hidden>
+        <button id="page-prev" class="btn btn-ghost btn-small">上一页</button>
+        <span id="page-info" class="page-info"></span>
+        <button id="page-next" class="btn btn-ghost btn-small">下一页</button>
+      </div>
     </section>
 
     <section class="card">
@@ -113,6 +124,6 @@
   </main>
 
   <div id="toast" class="toast" role="status"></div>
-  <script src="/static/app.js?v=4"></script>
+  <script src="/static/app.js?v=11"></script>
 </body>
 </html>

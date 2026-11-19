@@ -35,7 +35,8 @@ class El {
     this.style = {};
     this.title = '';
     this._innerHTML = '';
-    this.classList = { add() {}, remove() {} };
+    this.dataset = {};
+    this.classList = { add() {}, remove() {}, toggle() {} };
   }
   appendChild(child) { this.children.push(child); return child; }
   append(...items) { this.children.push(...items); }
@@ -70,6 +71,7 @@ const fetchCalls = [];
 const document = {
   getElementById: node,
   createElement: (tag) => new El(tag),
+  querySelectorAll: () => [],
   body: new El('body'),
   addEventListener: () => {},
   hidden: false,
@@ -120,12 +122,26 @@ vm.runInContext(
   `${source}\n;globalThis.__state = state; globalThis.__pollDelay = pollDelay;`
   + ` globalThis.__renderTasks = renderTasks; globalThis.__MAX = MAX_POLL_FAILURES;`
   + ` globalThis.__filteredTasks = filteredTasks;`
-  + ` globalThis.__toggleSelectAll = toggleSelectAll; globalThis.__downloadArchive = downloadArchive;`,
+  + ` globalThis.__toggleSelectAll = toggleSelectAll; globalThis.__downloadArchive = downloadArchive;`
+  + ` globalThis.__renderTargets = renderTargets;`,
   context
 );
 
 setImmediate(() => {
   const state = context.__state;
+  state.files = [{ name: 'source.txt', size: 10 }];
+  context.__renderTargets();
+  const targetOptions = node('target-select').children.map((option) => option.textContent);
+  const targetInfoParts = {
+    source: node('ti-source').textContent,
+    target: node('ti-target').textContent,
+    quality: node('ti-quality').textContent,
+    state: node('ti-state').textContent,
+    desc: node('ti-desc').textContent,
+  };
+  state.files = [];
+  context.__renderTargets();
+
   const rows = node('matrix-body').children.map(
     (row) => row.children.map((cell) => cell.textContent)
   );
@@ -166,8 +182,24 @@ setImmediate(() => {
   const batchVisible = !node('batch-bar').hidden;
   const countText = node('selected-count').textContent;
   const downloadEnabled = !node('batch-download').disabled;
+  const taskCountText = node('task-count').textContent;
   state.selected.clear();
   context.__renderTasks();
+
+  // 分页：补足任务到 8 条，验证每页 5 条与翻页
+  for (let index = 0; index < 6; index += 1) {
+    state.tasks.set(`pg-${index}`, {
+      id: `pg-${index}`, source_name: `p${index}.pdf`, status: 'completed', progress: 100,
+    });
+  }
+  state.taskPage = 1;
+  context.__renderTasks();
+  const page1Count = node('task-list').children.length;
+  const pagerVisible = !node('task-pager').hidden;
+  const pagerText = node('page-info').textContent;
+  state.taskPage = 2;
+  context.__renderTasks();
+  const page2Count = node('task-list').children.length;
 
   process.stdout.write(JSON.stringify({
     fetchCalls,
@@ -184,13 +216,19 @@ setImmediate(() => {
     maxPollFailures: context.__MAX,
     pollFailures: state.pollFailures,
     taskButtons: buttons,
+    targetOptions,
+    targetInfoParts,
     terminalTaskButtons: completedButtons,
     filterGroups: filters,
-    taskCountText: node('task-count').textContent,
+    taskCountText,
     selectedAfterAll,
     batchVisible,
     batchCountText: countText,
     batchDownloadEnabled: downloadEnabled,
+    page1Count,
+    page2Count,
+    pagerVisible,
+    pagerText,
     understandingInitial: state.understanding,
     exportDisabled: node('understand-export').disabled,
   }));

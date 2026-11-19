@@ -48,6 +48,13 @@ def test_frontend_renders_unified_capability_view():
     assert payload["pollDelays"] == [800, 1600, 3200, 6400, 8000, 8000]
     assert payload["maxPollFailures"] == 8
     assert payload["pollFailures"] == 0
+    assert payload["targetOptions"] == ["DOCX"]  # 选项只显示目标格式名
+    info = payload["targetInfoParts"]
+    assert info["source"] == "txt"
+    assert info["target"] == "docx"
+    assert info["quality"] == "高保真"
+    assert info["state"] == "可用"
+    assert info["desc"] == "文本 → Word"  # 说明移到下方
     assert payload["taskButtons"] == ["×", "取消"]
     assert any(button["text"] == "×" and not button["disabled"]
                for button in payload["terminalTaskButtons"])
@@ -57,6 +64,10 @@ def test_frontend_renders_unified_capability_view():
     assert payload["batchVisible"] is True
     assert payload["batchCountText"] == "已选 1 项"
     assert payload["batchDownloadEnabled"] is True
+    assert payload["page1Count"] == 5  # 每页 5 条
+    assert payload["page2Count"] == 3  # 8 条任务，第 2 页剩 3 条
+    assert payload["pagerVisible"] is True
+    assert payload["pagerText"].startswith("第 1 / 2 页")
     assert payload["understandingInitial"] is None
     assert payload["exportDisabled"] is True
 
