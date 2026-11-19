@@ -10,7 +10,7 @@ from ..probers import (
     libreoffice_probe,
     missing_dependency_reason,
 )
-from .contracts import Converter
+from .contracts import Converter, ScannedPdfFallback
 from .data import CsvToJsonConverter, JsonToCsvConverter, JsonToXlsxConverter
 from .image import ImageToPdfConverter
 from .markup import (
@@ -35,6 +35,7 @@ def build_converter_registry(
     *,
     render_zoom: float = 1.6,
     max_pdf_pages: int = 200,
+    scanned_fallback: ScannedPdfFallback | None = None,
 ) -> ConverterRegistry:
     libreoffice = LibreOfficeRunner(libreoffice_path)
     pil = dependency_probe((("PIL",),), missing_dependency_reason("Pillow", "Pillow"))
@@ -138,7 +139,7 @@ def build_converter_registry(
     register(
         ("pdf",),
         "docx",
-        PdfToDocxConverter(),
+        PdfToDocxConverter(scanned_fallback),
         Quality.BEST_EFFORT,
         "PDF → Word（尽力还原排版，复杂表格/公式可能失真）",
         prober=pdf2docx,

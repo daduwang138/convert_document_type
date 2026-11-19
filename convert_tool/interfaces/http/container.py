@@ -46,6 +46,7 @@ from convert_tool.infrastructure.archiving import ZipArchiveWriter
 from convert_tool.infrastructure.concurrency import SemaphoreGate, SingleInstanceGuard
 from convert_tool.infrastructure.converters.engine import LocalConversionRunner
 from convert_tool.infrastructure.converters.factory import build_converter_registry
+from convert_tool.infrastructure.converters.scanned_pdf import OcrEditableDocxFallback
 from convert_tool.infrastructure.execution.gated_executor import GatedTaskExecutor
 from convert_tool.infrastructure.ocr.factory import build_runtime_ocr_engine
 from convert_tool.infrastructure.ocr.writer import PyMuPdfSearchableWriter
@@ -106,18 +107,20 @@ class Container:
             settings.task_retention_hours * 3600,
         )
         self.cleanup = cleanup
-        registry = build_converter_registry(
-            settings.libreoffice_path,
-            render_zoom=settings.render_zoom,
-            max_pdf_pages=settings.max_pdf_pages,
-        )
-        operations = build_operation_registry(storage)
         ocr_engine = build_runtime_ocr_engine(
             settings.ocr_language_list,
             storage,
             settings.ocr_render_zoom,
             tesseract_path=settings.tesseract_path,
         )
+        scanned_fallback = OcrEditableDocxFallback(ocr_engine, storage)
+        registry = build_converter_registry(
+            settings.libreoffice_path,
+            render_zoom=settings.render_zoom,
+            max_pdf_pages=settings.max_pdf_pages,
+            scanned_fallback=scanned_fallback,
+        )
+        operations = build_operation_registry(storage)
         analyzer = PyMuPdfDocumentAnalyzer(
             storage,
             build_formula_chain(

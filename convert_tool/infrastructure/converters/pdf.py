@@ -8,7 +8,7 @@ from pathlib import Path
 from convert_tool.domain.exceptions import ConversionError
 from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
-from .contracts import ConversionContext
+from .contracts import ConversionContext, ScannedPdfFallback
 
 # 兼容既有测试与调用方的导入路径。
 _pymupdf = load_pymupdf
@@ -120,7 +120,18 @@ class PdfToImageConverter:
 
 
 class PdfToDocxConverter:
+    def __init__(self, scanned_fallback: ScannedPdfFallback | None = None) -> None:
+        self._scanned_fallback = scanned_fallback
+
     def convert(self, context: ConversionContext) -> None:
+        if not self._has_text_layer(context.source_path):
+            if self._scanned_fallback is None:
+                raise ConversionError(
+                    "该 PDF 是扫描件（无文本层），无法转为可编辑 Word；"
+                    "请先用 OCR 或改用图片导出"
+                )
+            self._scanned_fallback.convert(context)
+            return
         from pdf2docx import Converter
 
         converter = Converter(str(context.source_path))
@@ -128,3 +139,12 @@ class PdfToDocxConverter:
             converter.convert(str(context.target_path), start=0, end=None)
         finally:
             converter.close()
+
+    @staticmethod
+    def _has_text_layer(path: Path) -> bool:
+        pymupdf = _pymupdf()
+        document = pymupdf.open(path)
+        try:
+            return any(page.get_text("text").strip() for page in document)
+        finally:
+            document.close()

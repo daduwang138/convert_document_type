@@ -27,3 +27,12 @@ class ConversionContext:
 
 class Converter(Protocol):
     def convert(self, context: ConversionContext) -> None: ...
+
+
+class ScannedPdfFallback(Protocol):
+    """扫描件 PDF（无文本层）转可编辑 DOCX 的回退处理器。
+
+    由组合根注入，转换器只判断"是否需要回退"，不关心 OCR 如何装配。
+    """
+
+    def convert(self, context: ConversionContext) -> None: ...
