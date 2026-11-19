@@ -95,8 +95,16 @@ def main() -> None:
                 "task_ids": task_ids,
             }
 
-            response = client.get("/api/tasks")
-            tasks = response.json() if response.status_code == 200 else []
+            # 后台任务异步执行，轮询等待终态后再取结果，避免测试竞态。
+            deadline = time.monotonic() + 10
+            while time.monotonic() < deadline:
+                response = client.get("/api/tasks")
+                tasks = response.json() if response.status_code == 200 else []
+                if tasks and all(
+                    item.get("status") in ("completed", "failed", "expired") for item in tasks
+                ):
+                    break
+                time.sleep(0.05)
             results["tasks"] = {
                 "status": response.status_code,
                 "statuses": [item.get("status") for item in tasks],

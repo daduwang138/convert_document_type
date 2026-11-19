@@ -119,7 +119,8 @@ vm.createContext(context);
 vm.runInContext(
   `${source}\n;globalThis.__state = state; globalThis.__pollDelay = pollDelay;`
   + ` globalThis.__renderTasks = renderTasks; globalThis.__MAX = MAX_POLL_FAILURES;`
-  + ` globalThis.__filteredTasks = filteredTasks;`,
+  + ` globalThis.__filteredTasks = filteredTasks;`
+  + ` globalThis.__toggleSelectAll = toggleSelectAll; globalThis.__downloadArchive = downloadArchive;`,
   context
 );
 
@@ -160,6 +161,14 @@ setImmediate(() => {
   const completedButtons = collectButtons(node('task-list').children)
     .map((element) => ({ text: element.textContent, disabled: element.disabled }));
 
+  context.__toggleSelectAll();
+  const selectedAfterAll = [...state.selected];
+  const batchVisible = !node('batch-bar').hidden;
+  const countText = node('selected-count').textContent;
+  const downloadEnabled = !node('batch-download').disabled;
+  state.selected.clear();
+  context.__renderTasks();
+
   process.stdout.write(JSON.stringify({
     fetchCalls,
     kinds: state.transformations.map((item) => item.kind),
@@ -178,6 +187,10 @@ setImmediate(() => {
     terminalTaskButtons: completedButtons,
     filterGroups: filters,
     taskCountText: node('task-count').textContent,
+    selectedAfterAll,
+    batchVisible,
+    batchCountText: countText,
+    batchDownloadEnabled: downloadEnabled,
     understandingInitial: state.understanding,
     exportDisabled: node('understand-export').disabled,
   }));

@@ -41,6 +41,7 @@ const state = {
   operationFiles: [],
   files: [],
   tasks: new Map(),
+  selected: new Set(),
   taskFilter: 'all',
   showAllTasks: false,
   timer: null,
@@ -59,6 +60,12 @@ const convertBtn = $('convert-btn');
 const taskList = $('task-list');
 const taskCount = $('task-count');
 const taskFilter = $('task-filter');
+const batchBar = $('batch-bar');
+const selectedCount = $('selected-count');
+const batchDownload = $('batch-download');
+const batchDelete = $('batch-delete');
+const batchClear = $('batch-clear');
+const selectAll = $('select-all');
 const clearCompleted = $('clear-completed');
 const showMore = $('show-more');
 const downloadAll = $('download-all');
@@ -291,6 +298,14 @@ function renderTasks() {
   taskCount.textContent = allTasks.length ? `(${allTasks.length})` : '';
   clearCompleted.disabled = !allTasks.some((task) => task.status === 'completed');
   downloadAll.disabled = !allTasks.some((task) => task.status === 'completed');
+  const selected = [...state.selected].filter((id) => state.tasks.has(id));
+  state.selected = new Set(selected);
+  selectedCount.textContent = `已选 ${selected.length} 项`;
+  batchBar.hidden = selected.length === 0;
+  batchDownload.disabled = !selected.some((id) => state.tasks.get(id).status === 'completed');
+  const selectable = visible.filter((task) => isTerminal(task));
+  selectAll.checked = selectable.length > 0 && selectable.every((task) => state.selected.has(task.id));
+  selectAll.indeterminate = !selectAll.checked && selectable.some((task) => state.selected.has(task.id));
 
   taskList.innerHTML = '';
   if (!tasks.length) {
@@ -307,6 +322,20 @@ function renderTasks() {
   for (const task of visible) {
     const card = document.createElement('div');
     card.className = 'task';
+
+    if (isTerminal(task)) {
+      const check = document.createElement('input');
+      check.type = 'checkbox';
+      check.className = 'task-check';
+      check.checked = state.selected.has(task.id);
+      check.title = '选中以批量操作';
+      check.onchange = () => {
+        if (check.checked) state.selected.add(task.id);
+        else state.selected.delete(task.id);
+        renderTasks();
+      };
+      card.appendChild(check);
+    }
 
     const remove = document.createElement('button');
     remove.className = 'task-remove';
@@ -450,7 +479,10 @@ async function deleteTasks(ids, message) {
     });
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(errorMessage(payload, message));
-    ids.forEach((id) => state.tasks.delete(id));
+    ids.forEach((id) => {
+      state.tasks.delete(id);
+      state.selected.delete(id);
+    });
     renderTasks();
     toast(`已删除 ${payload.deleted} 个任务`);
     state.pollFailures = 0;
@@ -473,6 +505,28 @@ function clearCompletedTasks() {
   if (!ids.length) return;
   if (!confirm(`清空 ${ids.length} 个已完成任务？结果文件也会被删除。`)) return;
   deleteTasks(ids, '清空失败');
+}
+
+function batchDeleteSelected() {
+  const ids = [...state.selected];
+  if (!ids.length) return;
+  if (!confirm(`删除选中的 ${ids.length} 个任务？结果文件也会被删除。`)) return;
+  deleteTasks(ids, '批量删除失败');
+}
+
+function batchDownloadSelected() {
+  const ids = [...state.selected].filter((id) => state.tasks.get(id)?.status === 'completed');
+  if (ids.length) downloadArchive(ids);
+}
+
+function toggleSelectAll() {
+  const selectable = filteredTasks().filter((task) => isTerminal(task));
+  const allSelected = selectable.every((task) => state.selected.has(task.id));
+  selectable.forEach((task) => {
+    if (allSelected) state.selected.delete(task.id);
+    else state.selected.add(task.id);
+  });
+  renderTasks();
 }
 
 async function poll() {
@@ -568,8 +622,8 @@ async function startConversion() {
   }
 }
 
-async function downloadArchive() {
-  const ids = [...state.tasks.values()]
+async function downloadArchive(onlyIds = null) {
+  const ids = onlyIds || [...state.tasks.values()]
     .filter((task) => task.status === 'completed')
     .map((task) => task.id);
   if (!ids.length) return;
@@ -700,8 +754,12 @@ fileInput.addEventListener('change', () => {
 );
 dropzone.addEventListener('drop', (e) => addFiles([...e.dataTransfer.files]));
 convertBtn.addEventListener('click', startConversion);
-downloadAll.addEventListener('click', downloadArchive);
+downloadAll.addEventListener('click', () => downloadArchive());
 clearCompleted.addEventListener('click', clearCompletedTasks);
+batchDelete.addEventListener('click', batchDeleteSelected);
+batchDownload.addEventListener('click', batchDownloadSelected);
+batchClear.addEventListener('click', () => { state.selected.clear(); renderTasks(); });
+selectAll.addEventListener('change', toggleSelectAll);
 taskFilter.addEventListener('click', (event) => {
   const button = event.target.closest('.filter-btn');
   if (!button) return;

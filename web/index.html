@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>文档格式转换器</title>
-  <link rel="stylesheet" href="/static/style.css?v=3" />
+  <link rel="stylesheet" href="/static/style.css?v=4" />
 </head>
 <body>
   <header class="topbar">
@@ -46,6 +46,15 @@
           <button id="clear-completed" class="btn btn-ghost" disabled>清空已完成</button>
           <button id="download-all" class="btn btn-ghost" disabled>打包下载全部</button>
         </div>
+      </div>
+      <div id="batch-bar" class="batch-bar" hidden>
+        <span id="selected-count" class="selected-count">已选 0 项</span>
+        <button id="batch-download" class="btn btn-ghost btn-small">打包下载选中</button>
+        <button id="batch-delete" class="btn btn-danger-solid btn-small">删除选中</button>
+        <button id="batch-clear" class="btn btn-ghost btn-small">取消选择</button>
+      </div>
+      <div class="task-filter-row">
+        <label class="select-all"><input type="checkbox" id="select-all" /> 全选当前页</label>
       </div>
       <div id="task-filter" class="task-filter">
         <button class="filter-btn active" data-filter="all">全部</button>
@@ -104,6 +113,6 @@
   </main>
 
   <div id="toast" class="toast" role="status"></div>
-  <script src="/static/app.js?v=3"></script>
+  <script src="/static/app.js?v=4"></script>
 </body>
 </html>

@@ -53,6 +53,10 @@ def test_frontend_renders_unified_capability_view():
                for button in payload["terminalTaskButtons"])
     assert payload["filterGroups"] == [["pending-task"], [], []]
     assert payload["taskCountText"] == "(2)"
+    assert payload["selectedAfterAll"] == ["done-task"]  # 非终态任务不可选
+    assert payload["batchVisible"] is True
+    assert payload["batchCountText"] == "已选 1 项"
+    assert payload["batchDownloadEnabled"] is True
     assert payload["understandingInitial"] is None
     assert payload["exportDisabled"] is True
 
