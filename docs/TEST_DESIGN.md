@@ -101,6 +101,7 @@ MFQ（邰晓梅提出的结构化测试分析方法）分三阶段：**KYM**（K
 | MD-11 | 部分 | `tests/test_cas_resilience.py` 有终态保护，缺全状态矩阵 |
 | MD-12 | 已覆盖 | `tests/test_cancellation.py::test_conversion_skips_runner_when_cancelled` |
 | MD-13 | 已覆盖 | `tests/test_cas_resilience.py::test_cas_conflict_replays_completed_result` |
+| MD-删除 | 已覆盖 | `tests/test_deletion.py` 全组：终态校验、blob 回收、整批原子性、路由接线 |
 | FI-01 | 部分 | `tests/test_cas_resilience.py` 有发布失败场景，缺空文件断言 |
 | FI-02 | 部分 | `tests/test_use_cases.py` 有归档交集，缺流式释放与同名 |
 | MD-图片导出 | 已覆盖 | `tests/test_converters.py::test_pdf_to_png_and_tiff`、`test_pdf_all_pages_to_png_zip` |

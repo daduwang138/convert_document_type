@@ -39,7 +39,10 @@ def container(settings):
 
 def test_app_factory_registers_routes(settings):
     schema = create_app(settings).openapi()
-    assert {"/api/transformations", "/api/conversions", "/api/tasks"} <= set(schema["paths"])
+    paths = schema["paths"]
+    assert {"/api/transformations", "/api/conversions", "/api/tasks"} <= set(paths)
+    assert "delete" in paths["/api/tasks/{task_id}"]
+    assert "delete" in paths["/api/tasks"]
 
 
 def test_unknown_conversion_is_rejected(container):

@@ -118,7 +118,8 @@ context.globalThis = context;
 vm.createContext(context);
 vm.runInContext(
   `${source}\n;globalThis.__state = state; globalThis.__pollDelay = pollDelay;`
-  + ` globalThis.__renderTasks = renderTasks; globalThis.__MAX = MAX_POLL_FAILURES;`,
+  + ` globalThis.__renderTasks = renderTasks; globalThis.__MAX = MAX_POLL_FAILURES;`
+  + ` globalThis.__filteredTasks = filteredTasks;`,
   context
 );
 
@@ -143,6 +144,22 @@ setImmediate(() => {
     .filter((element) => element.tagName === 'button')
     .map((element) => element.textContent);
 
+  const filters = ['active', 'completed', 'failed'].map((name) => {
+    state.taskFilter = name;
+    const ids = context.__filteredTasks().map((task) => task.id);
+    state.taskFilter = 'all';
+    return ids;
+  });
+  state.tasks.set('done-task', {
+    id: 'done-task', source_name: 'b.pdf', status: 'completed', progress: 100,
+  });
+  context.__renderTasks();
+  const completedButtons = node('task-list').children
+    .flatMap((card) => card.children)
+    .flatMap((section) => section.children || [])
+    .filter((element) => element.tagName === 'button')
+    .map((element) => ({ text: element.textContent, disabled: element.disabled }));
+
   process.stdout.write(JSON.stringify({
     fetchCalls,
     kinds: state.transformations.map((item) => item.kind),
@@ -158,6 +175,9 @@ setImmediate(() => {
     maxPollFailures: context.__MAX,
     pollFailures: state.pollFailures,
     taskButtons: buttons,
+    terminalTaskButtons: completedButtons,
+    filterGroups: filters,
+    taskCountText: node('task-count').textContent,
     understandingInitial: state.understanding,
     exportDisabled: node('understand-export').disabled,
   }));

@@ -14,6 +14,10 @@ class BatchResponse(BaseModel):
     task_ids: list[str]
 
 
+class DeleteResponse(BaseModel):
+    deleted: int
+
+
 class HealthResponse(BaseModel):
     status: str = "ok"
     tasks: int = 0

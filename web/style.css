@@ -167,8 +167,18 @@ body {
 .hint.error { color: var(--danger); }
 
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.task-count { color: var(--muted); font-size: 13px; font-weight: 400; margin-left: 6px; }
+.task-tools { display: flex; gap: 8px; }
+.task-filter { display: flex; gap: 6px; margin-top: 12px; }
+.filter-btn { border: 1px solid var(--line); background: #fff; color: var(--muted); font-size: 12px; padding: 5px 12px; border-radius: 999px; cursor: pointer; }
+.filter-btn:hover { color: var(--primary); border-color: var(--primary); }
+.filter-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 .task-list { margin-top: 16px; display: grid; gap: 10px; }
 .empty-state { padding: 26px; text-align: center; color: var(--muted); font-size: 13px; background: #fafbff; border-radius: 10px; }
+.show-more { display: block; width: 100%; margin-top: 10px; }
+.btn-danger { color: var(--danger); }
+.btn-danger:hover { background: #fde9ea; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
 
 .task {
   display: grid;

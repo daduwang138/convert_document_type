@@ -19,6 +19,7 @@ const STATUS = {
 };
 const MAX_POLL_FAILURES = 8;
 const MAX_POLL_DELAY = 8000;
+const TASK_PAGE_SIZE = 20;
 
 // 首次用 ?token=xxx 打开后保存到 sessionStorage，后续请求自动携带。
 const urlToken = new URLSearchParams(location.search).get('token');
@@ -40,6 +41,8 @@ const state = {
   operationFiles: [],
   files: [],
   tasks: new Map(),
+  taskFilter: 'all',
+  showAllTasks: false,
   timer: null,
   pollFailures: 0,
   pollController: null,
@@ -54,6 +57,10 @@ const fileList = $('file-list');
 const targetSelect = $('target-select');
 const convertBtn = $('convert-btn');
 const taskList = $('task-list');
+const taskCount = $('task-count');
+const taskFilter = $('task-filter');
+const clearCompleted = $('clear-completed');
+const showMore = $('show-more');
 const downloadAll = $('download-all');
 const hint = $('hint');
 const operationSelect = $('operation-select');
@@ -269,17 +276,35 @@ function renderMatrix() {
   }
 }
 
+function filteredTasks() {
+  const all = [...state.tasks.values()];
+  if (state.taskFilter === 'active') return all.filter((task) => !isTerminal(task));
+  if (state.taskFilter === 'completed') return all.filter((task) => task.status === 'completed');
+  if (state.taskFilter === 'failed') return all.filter((task) => task.status === 'failed' || task.status === 'expired');
+  return all;
+}
+
 function renderTasks() {
-  const tasks = [...state.tasks.values()];
+  const allTasks = [...state.tasks.values()];
+  const tasks = filteredTasks();
+  const visible = state.showAllTasks ? tasks : tasks.slice(-TASK_PAGE_SIZE);
+  taskCount.textContent = allTasks.length ? `(${allTasks.length})` : '';
+  clearCompleted.disabled = !allTasks.some((task) => task.status === 'completed');
+  downloadAll.disabled = !allTasks.some((task) => task.status === 'completed');
+
   taskList.innerHTML = '';
   if (!tasks.length) {
     const empty = document.createElement('div');
     empty.className = 'empty-state';
-    empty.textContent = '任务完成后可在这里下载结果';
+    empty.textContent = '没有符合条件的任务';
     taskList.appendChild(empty);
   }
+  showMore.hidden = tasks.length <= TASK_PAGE_SIZE;
+  showMore.textContent = state.showAllTasks
+    ? '收起（仅显示最近任务）'
+    : `显示更多任务（还有 ${tasks.length - visible.length} 条）`;
 
-  for (const task of tasks) {
+  for (const task of visible) {
     const card = document.createElement('div');
     card.className = 'task';
 
@@ -351,6 +376,13 @@ function renderTasks() {
       resume.onclick = () => resumeTask(task.id);
       action.appendChild(resume);
     }
+    const remove = document.createElement('button');
+    remove.className = 'btn btn-ghost btn-small btn-danger';
+    remove.textContent = '删除';
+    remove.title = isTerminal(task) ? '删除该任务并回收文件' : '请先取消任务再删除';
+    remove.disabled = !isTerminal(task);
+    remove.onclick = () => deleteTask(task.id);
+    action.appendChild(remove);
 
     const progress = document.createElement('div');
     const failedLike = task.status === 'failed' || task.status === 'expired';
@@ -362,8 +394,6 @@ function renderTasks() {
     card.append(info, action, progress);
     taskList.appendChild(card);
   }
-
-  downloadAll.disabled = !tasks.some((task) => task.status === 'completed');
 }
 
 function clearPolling() {
@@ -411,6 +441,38 @@ async function resumeTask(id) {
   } catch (error) {
     toast(error.message, true);
   }
+}
+
+async function deleteTasks(ids, message) {
+  try {
+    const response = await apiFetch(`/api/tasks?ids=${encodeURIComponent(ids.join(','))}`, {
+      method: 'DELETE',
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(errorMessage(payload, message));
+    ids.forEach((id) => state.tasks.delete(id));
+    renderTasks();
+    toast(`已删除 ${payload.deleted} 个任务`);
+    state.pollFailures = 0;
+  } catch (error) {
+    toast(error.message, true);
+  }
+}
+
+function deleteTask(id) {
+  const task = state.tasks.get(id);
+  if (!task || !isTerminal(task)) return;
+  if (!confirm(`删除任务「${task.source_name}」并回收其文件？`)) return;
+  deleteTasks([id], '删除失败');
+}
+
+function clearCompletedTasks() {
+  const ids = [...state.tasks.entries()]
+    .filter(([, task]) => task.status === 'completed')
+    .map(([id]) => id);
+  if (!ids.length) return;
+  if (!confirm(`清空 ${ids.length} 个已完成任务？结果文件也会被删除。`)) return;
+  deleteTasks(ids, '清空失败');
 }
 
 async function poll() {
@@ -639,6 +701,21 @@ fileInput.addEventListener('change', () => {
 dropzone.addEventListener('drop', (e) => addFiles([...e.dataTransfer.files]));
 convertBtn.addEventListener('click', startConversion);
 downloadAll.addEventListener('click', downloadArchive);
+clearCompleted.addEventListener('click', clearCompletedTasks);
+taskFilter.addEventListener('click', (event) => {
+  const button = event.target.closest('.filter-btn');
+  if (!button) return;
+  state.taskFilter = button.dataset.filter;
+  state.showAllTasks = false;
+  taskFilter.querySelectorAll('.filter-btn').forEach((item) => {
+    item.classList.toggle('active', item === button);
+  });
+  renderTasks();
+});
+showMore.addEventListener('click', () => {
+  state.showAllTasks = !state.showAllTasks;
+  renderTasks();
+});
 targetSelect.addEventListener('change', () => {
   const selected = state.capabilities.find((item) => item.target === targetSelect.value);
   setHint(selected ? selected.label : '');

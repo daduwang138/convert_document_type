@@ -25,7 +25,7 @@ from .dependencies import (
     TaskControlDep,
     WorkDep,
 )
-from .schemas import ArchiveRequest, BatchResponse, HealthResponse
+from .schemas import ArchiveRequest, BatchResponse, DeleteResponse, HealthResponse
 
 router = APIRouter()
 
@@ -217,6 +217,19 @@ def resume_task(task_id: str, background: BackgroundTasks, container: TaskContro
         container.executor.deferred(lambda: container.run_batch.execute_batch((task_id,)))
     )
     return snapshot
+
+
+@router.delete("/tasks/{task_id}", response_model=DeleteResponse)
+def delete_task(task_id: str, container: TaskControlDep) -> DeleteResponse:
+    return DeleteResponse(deleted=container.delete_tasks.execute((task_id,)))
+
+
+@router.delete("/tasks", response_model=DeleteResponse)
+def delete_tasks(container: TaskControlDep, ids: str = Query(default="")) -> DeleteResponse:
+    task_ids = tuple(item for item in ids.split(",") if item)
+    if not task_ids:
+        raise HTTPException(status_code=400, detail="缺少要删除的任务 ID")
+    return DeleteResponse(deleted=container.delete_tasks.execute(task_ids))
 
 
 @router.post("/tasks/archive")

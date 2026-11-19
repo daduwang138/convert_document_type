@@ -18,6 +18,7 @@ from convert_tool.application.use_cases.conversion import (
     CreateConversionBatchUseCase,
     ExecuteConversionUseCase,
 )
+from convert_tool.application.use_cases.deletion import DeleteTasksUseCase
 from convert_tool.application.use_cases.ocr import (
     AnalyzeDocumentUseCase,
     ListOcrStatusUseCase,
@@ -62,6 +63,7 @@ class ApiDependencies:
     query_tasks: QueryTasksUseCase
     cancel_task: CancelTaskUseCase
     resume_task: ResumeTaskUseCase
+    delete_tasks: DeleteTasksUseCase
     parse_document: ParseDocumentUseCase
     locate_result: LocateResultUseCase
     build_archive: BuildResultArchiveUseCase
@@ -99,10 +101,11 @@ class WorkView:
 
 @dataclass(frozen=True)
 class TaskControlView:
-    """任务生命周期控制：取消与续传。"""
+    """任务生命周期控制：取消、续传与删除。"""
 
     cancel_task: CancelTaskUseCase
     resume_task: ResumeTaskUseCase
+    delete_tasks: DeleteTasksUseCase
     run_batch: ExecuteConversionUseCase
     executor: TaskExecutor
 

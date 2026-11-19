@@ -41,12 +41,22 @@
 
     <section class="card">
       <div class="card-head">
-        <div class="step-title"><span class="step-no">3</span> 转换任务</div>
-        <button id="download-all" class="btn btn-ghost" disabled>打包下载全部</button>
+        <div class="step-title"><span class="step-no">3</span> 转换任务 <span id="task-count" class="task-count"></span></div>
+        <div class="task-tools">
+          <button id="clear-completed" class="btn btn-ghost" disabled>清空已完成</button>
+          <button id="download-all" class="btn btn-ghost" disabled>打包下载全部</button>
+        </div>
+      </div>
+      <div id="task-filter" class="task-filter">
+        <button class="filter-btn active" data-filter="all">全部</button>
+        <button class="filter-btn" data-filter="active">进行中</button>
+        <button class="filter-btn" data-filter="completed">已完成</button>
+        <button class="filter-btn" data-filter="failed">失败/过期</button>
       </div>
       <div id="task-list" class="task-list">
         <div class="empty-state">任务完成后可在这里下载结果</div>
       </div>
+      <button id="show-more" class="btn btn-ghost show-more" hidden>显示更多任务</button>
     </section>
 
     <section class="card">

@@ -15,6 +15,7 @@ from convert_tool.application.use_cases.conversion import (
     CreateConversionBatchUseCase,
     ExecuteConversionUseCase,
 )
+from convert_tool.application.use_cases.deletion import DeleteTasksUseCase
 from convert_tool.application.use_cases.expiration import PurgeExpiredResultsUseCase
 from convert_tool.application.use_cases.ocr import (
     AnalyzeDocumentUseCase,
@@ -182,6 +183,7 @@ class Container:
         self.query_tasks = QueryTasksUseCase(tasks, storage)
         self.cancel_task = CancelTaskUseCase(tasks, _utc_now)
         self.resume_task = ResumeTaskUseCase(tasks, storage, _utc_now)
+        self.delete_tasks = DeleteTasksUseCase(tasks, storage)
         self.locate_result = LocateResultUseCase(tasks, storage)
         self.build_archive = BuildResultArchiveUseCase(tasks, archive_writer)
         self.upload_policy = UploadPolicy(settings.max_upload_mb, settings.max_batch_mb)
@@ -201,6 +203,7 @@ class Container:
             query_tasks=self.query_tasks,
             cancel_task=self.cancel_task,
             resume_task=self.resume_task,
+            delete_tasks=self.delete_tasks,
             parse_document=self.parse_document,
             locate_result=self.locate_result,
             build_archive=self.build_archive,

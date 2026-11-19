@@ -60,7 +60,7 @@ def test_endpoints_use_coarse_grained_views():
     routes = [route for route in router.routes if isinstance(route, APIRoute)]
     by_key = {(sorted(route.methods)[0], route.path): route for route in routes}
 
-    assert len(by_key) == 14
+    assert len(by_key) == 16
     assert endpoint_view(by_key[("GET", "/metrics")]) == set()
 
     read_only = (
@@ -83,7 +83,12 @@ def test_endpoints_use_coarse_grained_views():
     for key in workers:
         assert endpoint_view(by_key[key]) == {WorkView}
 
-    controls = (("POST", "/tasks/{task_id}/cancel"), ("POST", "/tasks/{task_id}/resume"))
+    controls = (
+        ("POST", "/tasks/{task_id}/cancel"),
+        ("POST", "/tasks/{task_id}/resume"),
+        ("DELETE", "/tasks/{task_id}"),
+        ("DELETE", "/tasks"),
+    )
     for key in controls:
         assert endpoint_view(by_key[key]) == {TaskControlView}
 
