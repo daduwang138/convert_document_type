@@ -138,10 +138,13 @@ setImmediate(() => {
     progress: 0,
   });
   context.__renderTasks();
-  const buttons = node('task-list').children
-    .flatMap((card) => card.children)
-    .flatMap((section) => section.children || [])
-    .filter((element) => element.tagName === 'button')
+  const collectButtons = (cards) => cards.flatMap((card) => [
+    ...card.children.filter((element) => element.tagName === 'button'),
+    ...card.children.flatMap((section) => (section.children || []).filter(
+      (element) => element.tagName === 'button'
+    )),
+  ]);
+  const buttons = collectButtons(node('task-list').children)
     .map((element) => element.textContent);
 
   const filters = ['active', 'completed', 'failed'].map((name) => {
@@ -154,10 +157,7 @@ setImmediate(() => {
     id: 'done-task', source_name: 'b.pdf', status: 'completed', progress: 100,
   });
   context.__renderTasks();
-  const completedButtons = node('task-list').children
-    .flatMap((card) => card.children)
-    .flatMap((section) => section.children || [])
-    .filter((element) => element.tagName === 'button')
+  const completedButtons = collectButtons(node('task-list').children)
     .map((element) => ({ text: element.textContent, disabled: element.disabled }));
 
   process.stdout.write(JSON.stringify({

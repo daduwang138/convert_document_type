@@ -48,8 +48,8 @@ def test_frontend_renders_unified_capability_view():
     assert payload["pollDelays"] == [800, 1600, 3200, 6400, 8000, 8000]
     assert payload["maxPollFailures"] == 8
     assert payload["pollFailures"] == 0
-    assert payload["taskButtons"] == ["取消", "删除"]
-    assert any(button["text"] == "删除" and not button["disabled"]
+    assert payload["taskButtons"] == ["×", "取消"]
+    assert any(button["text"] == "×" and not button["disabled"]
                for button in payload["terminalTaskButtons"])
     assert payload["filterGroups"] == [["pending-task"], [], []]
     assert payload["taskCountText"] == "(2)"

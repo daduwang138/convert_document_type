@@ -308,6 +308,14 @@ function renderTasks() {
     const card = document.createElement('div');
     card.className = 'task';
 
+    const remove = document.createElement('button');
+    remove.className = 'task-remove';
+    remove.textContent = '×';
+    remove.title = isTerminal(task) ? '删除任务并回收文件' : '请先取消任务再删除';
+    remove.disabled = !isTerminal(task);
+    remove.onclick = () => deleteTask(task.id);
+    card.appendChild(remove);
+
     const info = document.createElement('div');
     const name = document.createElement('div');
     name.className = 'task-name';
@@ -376,14 +384,6 @@ function renderTasks() {
       resume.onclick = () => resumeTask(task.id);
       action.appendChild(resume);
     }
-    const remove = document.createElement('button');
-    remove.className = 'btn btn-ghost btn-small btn-danger';
-    remove.textContent = '删除';
-    remove.title = isTerminal(task) ? '删除该任务并回收文件' : '请先取消任务再删除';
-    remove.disabled = !isTerminal(task);
-    remove.onclick = () => deleteTask(task.id);
-    action.appendChild(remove);
-
     const progress = document.createElement('div');
     const failedLike = task.status === 'failed' || task.status === 'expired';
     progress.className = `progress ${task.status === 'completed' ? 'done' : failedLike ? 'fail' : ''}`;
