@@ -104,6 +104,7 @@ class OperationType(str, Enum):
     ENHANCE_SCAN = "enhance_scan"
     PDF_TO_PDFA = "pdf_to_pdfa"
     REMOVE_WATERMARK = "remove_watermark"
+    EDIT_PAGES = "edit_pages"
 
 
 @dataclass(frozen=True)

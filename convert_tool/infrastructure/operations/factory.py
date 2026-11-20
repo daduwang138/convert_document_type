@@ -11,6 +11,7 @@ from .handlers import (
     compress_pdf,
     crop_pdf,
     decrypt_pdf,
+    edit_pages,
     encrypt_pdf,
     enhance_scan,
     fill_pdf_form,
@@ -230,6 +231,17 @@ def build_operation_registry(storage=None) -> OperationRegistry:
             pdf_reason,
             ("pdf",),
         ),
+        OperationCapability(
+            OperationType.EDIT_PAGES,
+            "页面管理（删除/提取/重排页面）",
+            "edited.pdf",
+            pdf,
+            1,
+            1,
+            pymupdf_ready,
+            pdf_reason,
+            ("pdf",),
+        ),
     ]
     handlers = {
         OperationType.MERGE_PDF: merge_pdfs,
@@ -251,6 +263,7 @@ def build_operation_registry(storage=None) -> OperationRegistry:
             sources, target, params, ghostscript
         ),
         OperationType.REMOVE_WATERMARK: remove_watermark,
+        OperationType.EDIT_PAGES: edit_pages,
     }
     probers: dict[OperationType, Prober] = {
         OperationType.MERGE_PDF: pymupdf,
@@ -270,5 +283,6 @@ def build_operation_registry(storage=None) -> OperationRegistry:
         OperationType.ENHANCE_SCAN: pil,
         OperationType.PDF_TO_PDFA: gs_prober,
         OperationType.REMOVE_WATERMARK: pymupdf,
+        OperationType.EDIT_PAGES: pymupdf,
     }
     return OperationRegistry(capabilities, handlers, storage, probers)

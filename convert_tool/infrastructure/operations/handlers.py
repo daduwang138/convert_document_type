@@ -337,6 +337,64 @@ def pdf_to_pdfa(
     runner.to_pdfa(sources[0], target)
 
 
+def _parse_page_selection(expression: str, total: int) -> list[int]:
+    """解析 1-based 页码表达式（如 1-3,5 / 2- / -3），返回 0-based 有序去重列表。"""
+    if not expression.strip():
+        raise InvalidOperationInputError("需要 pages 参数，例如 1-3,5")
+    if total <= 0:
+        raise InvalidOperationInputError("PDF 中没有可编辑的页面")
+    selected: list[int] = []
+    for chunk in expression.split(","):
+        item = chunk.strip()
+        if not item:
+            continue
+        if "-" in item:
+            left, _, right = item.partition("-")
+            start = int(left) if left.strip() else 1
+            end = int(right) if right.strip() else total
+        else:
+            start = end = int(item)
+        if start < 1 or end > total or start > end:
+            raise InvalidOperationInputError(f"页码 {item} 超出范围 1-{total} 或起止颠倒")
+        selected.extend(range(start - 1, end))
+    if not selected:
+        raise InvalidOperationInputError("pages 未选中任何页面")
+    deduped: list[int] = []
+    for index in selected:
+        if index not in deduped:
+            deduped.append(index)
+    return deduped
+
+
+def edit_pages(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:
+    """页面管理：删除 / 提取 / 重排。params: action=delete|extract|reorder, pages=页码表达式。"""
+    action = _param(params, "action", "")
+    if action not in ("delete", "extract", "reorder"):
+        raise InvalidOperationInputError("action 只能是 delete / extract / reorder")
+    pymupdf = _pymupdf()
+    document = pymupdf.open(str(sources[0]))
+    try:
+        total = document.page_count
+        selected = _parse_page_selection(_param(params, "pages", ""), total)
+        if action == "delete":
+            removed = set(selected)
+            keep = [index for index in range(total) if index not in removed]
+            if not keep:
+                raise InvalidOperationInputError("不能删除全部页面")
+        elif action == "extract":
+            keep = sorted(selected)
+        else:
+            if len(selected) != total or set(selected) != set(range(total)):
+                raise InvalidOperationInputError(
+                    f"重排需要给出 1-{total} 的全部页面各一次，收到 {len(selected)} 个"
+                )
+            keep = selected
+        document.select(keep)
+        document.save(str(target), garbage=4, deflate=True)
+    finally:
+        document.close()
+
+
 def compare_pdf(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:
     """逐页文本比较，生成 Markdown 差异报告。params: context_lines=上下文行数。"""
     import difflib

@@ -88,7 +88,7 @@ FastAPI middleware（request_id / 认证 / 指标 / 错误 envelope）
 | json → xlsx | `JsonToXlsxConverter` | `converters/data.py` | openpyxl | ✓ |
 | json ↔ csv | `JsonToCsvConverter` / `CsvToJsonConverter` | `converters/data.py` | stdlib | ✓ |
 
-### 4.5 页面级操作（17 项）
+### 4.5 页面级操作（18 项）
 
 注册于 `infrastructure/operations/factory.py`，实现在 `infrastructure/operations/handlers.py`。签名统一为 `handler(sources, target, params)`，带参操作从表单读取 `params`。
 
@@ -111,6 +111,7 @@ FastAPI middleware（request_id / 认证 / 指标 / 错误 envelope）
 | `compare_pdf` | `compare_pdf` | 两 PDF 文本 diff → Markdown 报告 |
 | `enhance_scan` | `enhance_scan` | 扫描件灰度 / 对比度 / 二值化 |
 | `pdf_to_pdfa` | `pdf_to_pdfa` | PDF/A-2 归档（需 Ghostscript） |
+| `edit_pages` | `edit_pages` | 页面删除 / 提取 / 重排（`1-3,5` 语法） |
 
 ### 4.6 OCR 与公式识别
 
@@ -165,7 +166,7 @@ FastAPI middleware（request_id / 认证 / 指标 / 错误 envelope）
 - 三层接口验证：同步直调路由 → 孙进程 ASGI `TestClient` 全栈 → 孙进程 `uvicorn` + `httpx` 真实 TCP。
 - 移植矩阵：用孙进程模拟 1/2/4/8/16/64 核、自定义存储路径与绑定地址，剔除宿主 `CONVERT_*` 变量。
 - 静态检查：`ruff check` + `ruff format --check` + `mypy`（93 源文件），三项均通过。
-- 当前基线：567 passed。
+- 当前基线：575 passed。
 
 ## 9. 已知边界
 

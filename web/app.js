@@ -127,6 +127,10 @@ const OPERATION_FIELDS = {
   remove_watermark: [
     { key: 'text', label: '水印文字（逗号分隔多个）', type: 'text', default: '' },
   ],
+  edit_pages: [
+    { key: 'action', label: '操作', type: 'select', options: [['delete', '删除这些页'], ['extract', '仅保留这些页'], ['reorder', '按此顺序重排']], default: 'extract' },
+    { key: 'pages', label: '页码（如 1-3,5）', type: 'text', default: '' },
+  ],
 };
 const ocrStatusNode = $('ocr-status');
 const understandBtn = $('understand-btn');

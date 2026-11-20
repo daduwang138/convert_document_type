@@ -108,7 +108,7 @@ MFQ（邰晓梅提出的结构化测试分析方法）分三阶段：**KYM**（K
 | FI-01 | 已覆盖 | `tests/test_mfq_fi.py::test_fi01_empty_result_is_removed_and_task_failed` |
 | FI-02 | 已覆盖 | `tests/test_mfq_fi.py::test_fi02_archive_dedupes_duplicate_result_names`、`tests/test_observability_final.py::test_archive_response_streams_and_closes_stream` |
 | MD-图片导出 | 已覆盖 | `tests/test_converters.py::test_pdf_to_png_and_tiff`、`test_pdf_single_page_png_returns_png`、`test_pdf_all_pages_to_png_zip`、`test_runner_renames_multi_page_png_result_to_zip` |
-| MD-页面操作 | 已覆盖 | `tests/test_pdf_operations.py`：页码（含位置校验）、旋转（含非法角度）、裁剪、水印（含中文）、去水印（含多词与缺参） |
+| MD-页面操作 | 已覆盖 | `tests/test_pdf_operations.py`：页码（含位置校验）、旋转（含非法角度）、裁剪、水印（含中文）、去水印（含多词与缺参）、页面删除/提取/重排（含全删拒绝与重排非全排列） |
 | MD-安全操作 | 已覆盖 | `tests/test_pdf_security.py`：加解密往返与错密码、密文底层删除、表单填写与字段提示、精细压缩、缺参校验 |
 | MD-扩展操作 | 已覆盖 | `tests/test_pdf_extras.py`：Markdown 结构、比较（相同/差异/单文件）、增强（含非法阈值）、PDF/A 缺依赖提示 |
 | MD-扫描件PPT | 已覆盖 | `tests/test_pdf_pptx.py`：文本层按坐标还原、扫描件 OCR 回退、无回退报错 |

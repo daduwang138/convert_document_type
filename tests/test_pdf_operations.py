@@ -11,6 +11,7 @@ from convert_tool.infrastructure.operations.handlers import (
     add_page_numbers,
     add_watermark,
     crop_pdf,
+    edit_pages,
     remove_watermark,
     rotate_pdf,
 )
@@ -118,6 +119,95 @@ def test_add_watermark_embeds_text(tmp_path):
     assert "CONFIDENTIAL" in _extract(out)
 
 
+def test_parse_page_selection_supports_ranges():
+    from convert_tool.infrastructure.operations.handlers import _parse_page_selection
+
+    assert _parse_page_selection("1-3,5", 5) == [0, 1, 2, 4]
+    assert _parse_page_selection("2-", 5) == [1, 2, 3, 4]
+    assert _parse_page_selection("-2", 5) == [0, 1]
+    assert _parse_page_selection("3,3,1", 5) == [2, 0]  # 去重保序
+
+
+def test_parse_page_selection_rejects_out_of_range():
+    from convert_tool.infrastructure.operations.handlers import _parse_page_selection
+
+    with pytest.raises(InvalidOperationInputError, match="超出范围"):
+        _parse_page_selection("9", 5)
+    with pytest.raises(InvalidOperationInputError, match="pages"):
+        _parse_page_selection("", 5)
+
+
+def _page_texts(path) -> list[str]:
+    import pymupdf
+
+    document = pymupdf.open(path)
+    try:
+        return [page.get_text().strip() for page in document]
+    finally:
+        document.close()
+
+
+def _make_numbered_pdf(path, pages: int = 5):
+    import pymupdf
+
+    document = pymupdf.open()
+    for index in range(pages):
+        document.new_page().insert_text((72, 72), f"P{index + 1}")
+    document.save(path)
+    document.close()
+
+
+def test_edit_pages_delete_keeps_others(tmp_path):
+    pdf = tmp_path / "in.pdf"
+    _make_numbered_pdf(pdf)
+    out = tmp_path / "out.pdf"
+
+    edit_pages([pdf], out, {"action": "delete", "pages": "2,4"})
+
+    assert _page_texts(out) == ["P1", "P3", "P5"]
+
+
+def test_edit_pages_delete_all_is_rejected(tmp_path):
+    pdf = tmp_path / "in.pdf"
+    _make_numbered_pdf(pdf, 2)
+    with pytest.raises(InvalidOperationInputError, match="不能删除全部页面"):
+        edit_pages([pdf], tmp_path / "out.pdf", {"action": "delete", "pages": "1-2"})
+
+
+def test_edit_pages_extract_keeps_selected(tmp_path):
+    pdf = tmp_path / "in.pdf"
+    _make_numbered_pdf(pdf)
+    out = tmp_path / "out.pdf"
+
+    edit_pages([pdf], out, {"action": "extract", "pages": "3,5"})
+
+    assert _page_texts(out) == ["P3", "P5"]
+
+
+def test_edit_pages_reorder_follows_given_order(tmp_path):
+    pdf = tmp_path / "in.pdf"
+    _make_numbered_pdf(pdf, 3)
+    out = tmp_path / "out.pdf"
+
+    edit_pages([pdf], out, {"action": "reorder", "pages": "3,1,2"})
+
+    assert _page_texts(out) == ["P3", "P1", "P2"]
+
+
+def test_edit_pages_reorder_requires_full_permutation(tmp_path):
+    pdf = tmp_path / "in.pdf"
+    _make_numbered_pdf(pdf, 3)
+    with pytest.raises(InvalidOperationInputError, match="全部页面"):
+        edit_pages([pdf], tmp_path / "out.pdf", {"action": "reorder", "pages": "1,2"})
+
+
+def test_edit_pages_rejects_unknown_action(tmp_path):
+    pdf = tmp_path / "in.pdf"
+    _make_numbered_pdf(pdf, 2)
+    with pytest.raises(InvalidOperationInputError, match="action"):
+        edit_pages([pdf], tmp_path / "out.pdf", {"action": "shuffle", "pages": "1"})
+
+
 def test_remove_text_watermark_keeps_body_text(tmp_path):
     """斜向文字水印可被 search_for 命中并底层删除，正文保留。"""
     import pymupdf
@@ -196,4 +286,5 @@ def test_new_operations_are_registered_and_available():
         OperationType.CROP_PDF,
         OperationType.ADD_WATERMARK,
         OperationType.REMOVE_WATERMARK,
+        OperationType.EDIT_PAGES,
     } <= operations
