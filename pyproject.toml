@@ -36,6 +36,9 @@ formula = [
 pdf2docx = [
     "pdf2docx>=0.5.8",
 ]
+pptx = [
+    "python-pptx>=1.0",
+]
 dev = [
     "pytest>=8,<10",
     "ruff>=0.9,<1",

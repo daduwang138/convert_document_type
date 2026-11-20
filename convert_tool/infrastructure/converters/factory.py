@@ -20,6 +20,7 @@ from .markup import (
 )
 from .office import LibreOfficeConverter
 from .pdf import PdfToDocxConverter, PdfToImageConverter, PdfToTextConverter
+from .pdf_pptx import PdfToPptxConverter
 from .registry import ConversionRegistration, ConverterRegistry
 from .spreadsheet import (
     CsvToXlsxConverter,
@@ -36,6 +37,7 @@ def build_converter_registry(
     render_zoom: float = 1.6,
     max_pdf_pages: int = 200,
     scanned_fallback: ScannedPdfFallback | None = None,
+    scanned_pptx_fallback: ScannedPdfFallback | None = None,
 ) -> ConverterRegistry:
     libreoffice = LibreOfficeRunner(libreoffice_path)
     pil = dependency_probe((("PIL",),), missing_dependency_reason("Pillow", "Pillow"))
@@ -53,6 +55,7 @@ def build_converter_registry(
     docx = dependency_probe((("docx",),), missing_dependency_reason("python-docx", "python-docx"))
     openpyxl = dependency_probe((("openpyxl",),), missing_dependency_reason("openpyxl", "openpyxl"))
     pdf2docx = dependency_probe((("pdf2docx",),), missing_dependency_reason("pdf2docx", "pdf2docx"))
+    pptx = dependency_probe((("pptx",),), missing_dependency_reason("python-pptx", "python-pptx"))
     soffice = libreoffice_probe(libreoffice)
     stdlib = always_available
 
@@ -143,6 +146,14 @@ def build_converter_registry(
         Quality.BEST_EFFORT,
         "PDF → Word（尽力还原排版，复杂表格/公式可能失真）",
         prober=pdf2docx,
+    )
+    register(
+        ("pdf",),
+        "pptx",
+        PdfToPptxConverter(scanned_pptx_fallback, max_pages=max_pdf_pages),
+        Quality.BEST_EFFORT,
+        "PDF → PPT（每页文本还原为可编辑文本框）",
+        prober=pptx,
     )
     register(
         ("doc", "docx", "odt", "rtf", "xls", "xlsx", "ppt", "pptx", "txt", "html"),
