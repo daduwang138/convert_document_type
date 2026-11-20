@@ -1,4 +1,5 @@
 """PDF→Markdown、比较、扫描件增强、PDF/A。"""
+
 from __future__ import annotations
 
 import pytest

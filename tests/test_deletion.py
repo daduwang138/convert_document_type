@@ -1,4 +1,5 @@
 """MFQ · 任务删除：终态校验、blob 回收与批量整批语义。"""
+
 from __future__ import annotations
 
 import pytest
@@ -27,9 +28,7 @@ def completed(task_id: str, result_id: str | None = None) -> object:
 
     task = ConversionTask.create(task_id, source(task_id), FileFormat("pdf"), NOW)
     task.start(NOW)
-    task.complete(
-        Document(result_id or task_id, "out.pdf", FileFormat("pdf"), 2), NOW
-    )
+    task.complete(Document(result_id or task_id, "out.pdf", FileFormat("pdf"), 2), NOW)
     return task
 
 

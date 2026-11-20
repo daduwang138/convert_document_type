@@ -41,11 +41,11 @@ class ParseDocumentUseCase:
         file_format = FileFormat.from_filename(sources[0].name).value
         if file_format not in _SUPPORTED_FORMATS:
             accepted = " / ".join(sorted(_SUPPORTED_FORMATS))
-            raise InvalidOperationInputError(f"文档解析只接受 {accepted} 文件，收到 {sources[0].name}")
+            raise InvalidOperationInputError(
+                f"文档解析只接受 {accepted} 文件，收到 {sources[0].name}"
+            )
         active = [
-            item
-            for item in self._providers
-            if item.available and file_format in item.formats
+            item for item in self._providers if item.available and file_format in item.formats
         ]
         if not active:
             raise DomainError(f"当前没有可用的 {file_format.upper()} 解析后端")

@@ -44,9 +44,7 @@ def resolve_source(document: Document | Path, storage=None) -> Path:
     return storage.path_of(document)
 
 
-def render_pages(
-    document: Document, storage=None, zoom: float | None = None
-) -> list[bytes]:
+def render_pages(document: Document, storage=None, zoom: float | None = None) -> list[bytes]:
     zoom = DEFAULT_RENDER_ZOOM if zoom is None else zoom
     pymupdf = _pymupdf()
     path = resolve_source(document, storage)

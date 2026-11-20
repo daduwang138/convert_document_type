@@ -1,4 +1,5 @@
 """PDF → 可编辑 PPT：文本层按坐标重建，扫描件走 OCR 回退。"""
+
 from __future__ import annotations
 
 import pytest
@@ -55,9 +56,7 @@ def test_scanned_pdf_falls_back_to_editable_ocr_slides(tmp_path):
     document.close()
     out = tmp_path / "out.pptx"
 
-    registry = build_converter_registry(
-        scanned_pptx_fallback=OcrEditablePptxFallback(ocr, storage)
-    )
+    registry = build_converter_registry(scanned_pptx_fallback=OcrEditablePptxFallback(ocr, storage))
     registry.resolve(KEY).convert(ConversionContext(KEY, pdf, out))
 
     assert ocr.calls == 1

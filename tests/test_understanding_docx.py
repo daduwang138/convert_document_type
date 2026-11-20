@@ -1,4 +1,5 @@
 """DOCX 结构化解析：样式层级、键值与表格。"""
+
 from __future__ import annotations
 
 import io

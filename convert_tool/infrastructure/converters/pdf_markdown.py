@@ -1,4 +1,5 @@
 """PDF → Markdown：按阅读顺序输出段落，尽量保留标题、列表与表格结构。"""
+
 from __future__ import annotations
 
 from collections import Counter
@@ -71,7 +72,7 @@ def _format_line(text: str) -> str:
         return ""
     if stripped.startswith(_BULLET_PREFIXES):
         mark = stripped[0]
-        return f"- {stripped[len(mark):].strip()}"
+        return f"- {stripped[len(mark) :].strip()}"
     return stripped
 
 
@@ -141,7 +142,5 @@ class PdfToMarkdownConverter:
         finally:
             document.close()
         if not any(page.strip() for page in pages):
-            raise ConversionError(
-                "该 PDF 没有文本层（疑似扫描件），请先进行 OCR 或改用图片导出"
-            )
+            raise ConversionError("该 PDF 没有文本层（疑似扫描件），请先进行 OCR 或改用图片导出")
         context.target_path.write_text("\n\n---\n\n".join(pages), encoding="utf-8")

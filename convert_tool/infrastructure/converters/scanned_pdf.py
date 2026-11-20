@@ -1,4 +1,5 @@
 """扫描件 PDF 的 OCR 回退：把识别出的逐页文本交给具体写出器。"""
+
 from __future__ import annotations
 
 from convert_tool.domain.ports import OcrEngine
@@ -21,10 +22,7 @@ def recognize_lines(
         storage.discard(source)
 
     context.abort_if_requested()
-    return tuple(
-        tuple(line for line in page.lines if line.strip())
-        for page in pages
-    )
+    return tuple(tuple(line for line in page.lines if line.strip()) for page in pages)
 
 
 class OcrEditableDocxFallback:
@@ -63,9 +61,7 @@ class OcrEditablePptxFallback:
             slide = presentation.slides.add_slide(blank)
             if not lines:
                 continue
-            box = slide.shapes.add_textbox(
-                Inches(0.8), Inches(0.6), Inches(11.7), Inches(6.2)
-            )
+            box = slide.shapes.add_textbox(Inches(0.8), Inches(0.6), Inches(11.7), Inches(6.2))
             frame = box.text_frame
             frame.word_wrap = True
             for index, line in enumerate(lines):

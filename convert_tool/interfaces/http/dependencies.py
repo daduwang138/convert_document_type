@@ -3,6 +3,7 @@
 每个视图只声明该用途真正需要的字段，路由函数因此拿不到与它无关的用例。
 字段完整性由 dataclass 构造与 mypy 静态检查保证，不再做运行时反射校验。
 """
+
 from __future__ import annotations
 
 from collections.abc import Callable

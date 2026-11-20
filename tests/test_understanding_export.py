@@ -1,4 +1,5 @@
 """解析结果导出为可编辑 Word。"""
+
 from __future__ import annotations
 
 import io

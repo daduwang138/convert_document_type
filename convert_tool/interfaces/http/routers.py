@@ -127,14 +127,9 @@ def understand_document(
 
 
 @router.post("/understand/export")
-def export_understanding(
-    container: WorkDep, payload: UnderstandingExportRequestSchema
-):
+def export_understanding(container: WorkDep, payload: UnderstandingExportRequestSchema):
     request = UnderstandingExportRequest(
-        insights=tuple(
-            DocumentInsightSnapshot(**item.model_dump())
-            for item in payload.insights
-        ),
+        insights=tuple(DocumentInsightSnapshot(**item.model_dump()) for item in payload.insights),
         review_notes=payload.review_notes,
         source_name=payload.source_name,
     )
@@ -142,11 +137,7 @@ def export_understanding(
     return Response(
         content=content,
         media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        headers={
-            "Content-Disposition": _attachment(
-                f"{Path(payload.source_name).stem}_解析.docx"
-            )
-        },
+        headers={"Content-Disposition": _attachment(f"{Path(payload.source_name).stem}_解析.docx")},
     )
 
 
@@ -229,12 +220,22 @@ def run_operation(
     params = {
         key: value
         for key, value in {
-            "position": position, "start": start, "angle": angle,
-            "left": left, "right": right, "top": top, "bottom": bottom,
-            "text": text, "opacity": opacity,
-            "user_pw": user_pw, "owner_pw": owner_pw,
-            "password": password, "fields": fields, "level": level,
-            "context_lines": context_lines, "threshold": threshold,
+            "position": position,
+            "start": start,
+            "angle": angle,
+            "left": left,
+            "right": right,
+            "top": top,
+            "bottom": bottom,
+            "text": text,
+            "opacity": opacity,
+            "user_pw": user_pw,
+            "owner_pw": owner_pw,
+            "password": password,
+            "fields": fields,
+            "level": level,
+            "context_lines": context_lines,
+            "threshold": threshold,
         }.items()
         if value is not None
     }

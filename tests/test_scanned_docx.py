@@ -1,4 +1,5 @@
 """扫描件 PDF → 可编辑 DOCX 的自动回退（设计节点见 docs/TEST_DESIGN.md）。"""
+
 from __future__ import annotations
 
 import zipfile

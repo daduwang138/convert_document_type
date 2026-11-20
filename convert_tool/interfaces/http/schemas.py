@@ -3,6 +3,7 @@
 应用层的 frozen dataclass 读模型直接作为 FastAPI 的 response_model，
 不再为每个读模型复制一份等价的 Pydantic 模型。
 """
+
 from __future__ import annotations
 
 from pydantic import BaseModel, Field

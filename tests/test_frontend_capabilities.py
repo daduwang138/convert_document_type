@@ -60,8 +60,10 @@ def test_frontend_renders_unified_capability_view():
     assert info["state"] == "可用"
     assert info["desc"] == "文本 → Word"  # 说明移到下方
     assert payload["taskButtons"] == ["×", "取消"]
-    assert any(button["text"] == "×" and not button["disabled"]
-               for button in payload["terminalTaskButtons"])
+    assert any(
+        button["text"] == "×" and not button["disabled"]
+        for button in payload["terminalTaskButtons"]
+    )
     assert payload["filterGroups"] == [["pending-task"], [], []]
     assert payload["taskCountText"] == "(2)"
     assert payload["selectedAfterAll"] == ["done-task"]  # 非终态任务不可选

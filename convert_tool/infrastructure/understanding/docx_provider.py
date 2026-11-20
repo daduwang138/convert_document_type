@@ -1,4 +1,5 @@
 """DOCX 结构化解析：直接读取 Word 的样式层级与表格，精度高于 PDF 版启发式。"""
+
 from __future__ import annotations
 
 import re

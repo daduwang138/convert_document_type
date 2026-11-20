@@ -1,4 +1,5 @@
 """MFQ · FI：功能交互用例（设计节点见 docs/TEST_DESIGN.md §3）。"""
+
 from __future__ import annotations
 
 import zipfile

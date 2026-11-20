@@ -1,4 +1,5 @@
 """把已校对的解析条目导出为可编辑 Word。"""
+
 from __future__ import annotations
 
 from convert_tool.application.dto import UnderstandingExportRequest
@@ -24,7 +25,11 @@ class ExportUnderstandingDocxUseCase:
         document.add_heading(request.source_name, level=0)
 
         for insight in request.insights:
-            kind = InsightKind(insight.kind) if insight.kind in InsightKind._value2member_map_ else None
+            kind = (
+                InsightKind(insight.kind)
+                if insight.kind in InsightKind._value2member_map_
+                else None
+            )
             text = insight.text.strip()
             if insight.key and insight.value:
                 paragraph = document.add_paragraph()

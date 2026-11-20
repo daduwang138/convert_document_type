@@ -1,4 +1,5 @@
 """PDF → 可编辑 PPT：有文本层时按坐标重建文本，扫描件交给 OCR 回退。"""
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -28,8 +29,7 @@ class PdfToPptxConverter:
         if not self._has_text_layer(context.source_path):
             if self._scanned_fallback is None:
                 raise ConversionError(
-                    "该 PDF 是扫描件（无文本层），无法转为可编辑 PPT；"
-                    "请先用 OCR 或改用图片导出"
+                    "该 PDF 是扫描件（无文本层），无法转为可编辑 PPT；请先用 OCR 或改用图片导出"
                 )
             self._scanned_fallback.convert(context)
             return

@@ -1,4 +1,5 @@
 """MFQ · MD：任务状态机的模型驱动用例（设计节点见 docs/TEST_DESIGN.md §2.1）。"""
+
 from __future__ import annotations
 
 import pytest
@@ -97,7 +98,13 @@ def test_md11_interrupt_is_noop_on_terminal(kind):
 
 def test_md11_expire_result_only_applies_to_completed():
     for kind in (TaskStatus.PENDING, TaskStatus.RUNNING, TaskStatus.FAILED, TaskStatus.EXPIRED):
-        task = pending() if kind is TaskStatus.PENDING else running() if kind is TaskStatus.RUNNING else terminal(kind)
+        task = (
+            pending()
+            if kind is TaskStatus.PENDING
+            else running()
+            if kind is TaskStatus.RUNNING
+            else terminal(kind)
+        )
         assert task.expire_result(NOW) is False
 
 

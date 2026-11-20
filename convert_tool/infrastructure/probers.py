@@ -1,4 +1,5 @@
 """运行时能力探测：把"这台机器现在能不能做某件事"收敛为可缓存的判断函数。"""
+
 from __future__ import annotations
 
 import threading

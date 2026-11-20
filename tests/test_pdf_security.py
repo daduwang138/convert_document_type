@@ -1,4 +1,5 @@
 """第一梯队高精度操作：加密、解锁、密文删除、表单填写、精细压缩。"""
+
 from __future__ import annotations
 
 import pytest

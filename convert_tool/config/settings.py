@@ -123,9 +123,7 @@ class Settings:
                 if os.getenv("CONVERT_MAX_CONCURRENT_BATCHES")
                 else None
             ),
-            cleanup_interval_seconds=float(
-                os.getenv("CONVERT_CLEANUP_INTERVAL_SECONDS", "3600")
-            ),
+            cleanup_interval_seconds=float(os.getenv("CONVERT_CLEANUP_INTERVAL_SECONDS", "3600")),
             ocr_min_confidence=float(os.getenv("CONVERT_OCR_MIN_CONFIDENCE", "0.6")),
             ocr_render_zoom=float(os.getenv("CONVERT_OCR_RENDER_ZOOM", "2.0")),
             ocr_languages=os.getenv("CONVERT_OCR_LANGUAGES", ""),

@@ -183,9 +183,7 @@ class PyMuPdfDocumentAnalyzer:
                 page = opened[index]
                 page_blocks = page.get_text("blocks", sort=True)
                 page_images = _image_bboxes(page)
-                if any(
-                    isinstance(block[4], str) and block[4].strip() for block in page_blocks
-                ):
+                if any(isinstance(block[4], str) and block[4].strip() for block in page_blocks):
                     text_pages += 1
                 seen_images: set[tuple[float, float, float, float]] = set()
                 for block in page_blocks:

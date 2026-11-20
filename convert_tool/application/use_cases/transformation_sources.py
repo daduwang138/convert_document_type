@@ -3,6 +3,7 @@
 转换、文档操作、OCR 与结构化解析在 UI 上都是"选一个动作"，
 因此这里用一个纯函数把它们投影成同一形状，而不是为每种来源各造一个类。
 """
+
 from __future__ import annotations
 
 from collections.abc import Sequence

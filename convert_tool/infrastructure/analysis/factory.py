@@ -1,4 +1,5 @@
 """公式识别链的装配工厂：按配置组合启发式 / Windows OCR / HTTP 模型 / pix2tex 后端。"""
+
 from __future__ import annotations
 
 from convert_tool.domain.ports import FormulaRecognizer

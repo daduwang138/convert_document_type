@@ -25,9 +25,7 @@ def _page_count(document, target: str, max_pages: int) -> int:
     if count == 0:
         raise ConversionError("PDF 中没有可导出的页面")
     if count > max_pages:
-        raise ConversionError(
-            f"PDF 共 {count} 页，超过单任务上限 {max_pages} 页，请先拆分后再转换"
-        )
+        raise ConversionError(f"PDF 共 {count} 页，超过单任务上限 {max_pages} 页，请先拆分后再转换")
     if target == "tiff" and count > _MAX_TIFF_PAGES:
         raise ConversionError(
             f"多页 TIFF 一次最多导出 {_MAX_TIFF_PAGES} 页"
@@ -36,9 +34,7 @@ def _page_count(document, target: str, max_pages: int) -> int:
     return count
 
 
-def _render_pages(
-    document, zoom: float, count: int, abort: Callable[[], None]
-) -> PngPages:
+def _render_pages(document, zoom: float, count: int, abort: Callable[[], None]) -> PngPages:
     matrix = _pymupdf().Matrix(zoom, zoom)
     for index in range(count):
         abort()
@@ -108,9 +104,7 @@ class PdfToImageConverter:
         document = _pymupdf().open(context.source_path)
         try:
             count = _page_count(document, target, self._max_pages)
-            pages = _render_pages(
-                document, self._zoom, count, context.abort_if_requested
-            )
+            pages = _render_pages(document, self._zoom, count, context.abort_if_requested)
             if target == "png":
                 if count == 1:
                     _write_png(pages, context.target_path)
@@ -132,8 +126,7 @@ class PdfToDocxConverter:
         if not self._has_text_layer(context.source_path):
             if self._scanned_fallback is None:
                 raise ConversionError(
-                    "该 PDF 是扫描件（无文本层），无法转为可编辑 Word；"
-                    "请先用 OCR 或改用图片导出"
+                    "该 PDF 是扫描件（无文本层），无法转为可编辑 Word；请先用 OCR 或改用图片导出"
                 )
             self._scanned_fallback.convert(context)
             return

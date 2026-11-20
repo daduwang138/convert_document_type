@@ -1,4 +1,5 @@
 """任务删除：移除任务元数据并回收其持有的 blob。"""
+
 from __future__ import annotations
 
 from collections.abc import Sequence
@@ -24,9 +25,7 @@ class DeleteTasksUseCase:
             if task is None:
                 raise TaskNotFoundError(f"任务不存在: {task_id}")
             if task.status not in TaskStatus.terminal():
-                raise InvalidTaskStateError(
-                    f"任务 {task_id} 仍在运行，请先取消再删除"
-                )
+                raise InvalidTaskStateError(f"任务 {task_id} 仍在运行，请先取消再删除")
             documents.append(task.source)
             if task.result is not None:
                 documents.append(task.result)

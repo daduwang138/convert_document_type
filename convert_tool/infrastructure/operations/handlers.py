@@ -12,7 +12,9 @@ from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 _pymupdf = load_pymupdf
 
 
-def merge_pdfs(sources: Sequence[Path], target: Path, params: Mapping[str, str] | None = None) -> None:
+def merge_pdfs(
+    sources: Sequence[Path], target: Path, params: Mapping[str, str] | None = None
+) -> None:
     pymupdf = _pymupdf()
     merged = pymupdf.open()
     try:
@@ -27,7 +29,9 @@ def merge_pdfs(sources: Sequence[Path], target: Path, params: Mapping[str, str] 
         merged.close()
 
 
-def split_pdf(sources: Sequence[Path], target: Path, params: Mapping[str, str] | None = None) -> None:
+def split_pdf(
+    sources: Sequence[Path], target: Path, params: Mapping[str, str] | None = None
+) -> None:
     pymupdf = _pymupdf()
     document = pymupdf.open(str(sources[0]))
     try:
@@ -46,7 +50,9 @@ def split_pdf(sources: Sequence[Path], target: Path, params: Mapping[str, str] |
         document.close()
 
 
-def compress_pdf(sources: Sequence[Path], target: Path, params: Mapping[str, str] | None = None) -> None:
+def compress_pdf(
+    sources: Sequence[Path], target: Path, params: Mapping[str, str] | None = None
+) -> None:
     pymupdf = _pymupdf()
     document = pymupdf.open(str(sources[0]))
     try:
@@ -55,7 +61,9 @@ def compress_pdf(sources: Sequence[Path], target: Path, params: Mapping[str, str
         document.close()
 
 
-def images_to_pdf(sources: Sequence[Path], target: Path, params: Mapping[str, str] | None = None) -> None:
+def images_to_pdf(
+    sources: Sequence[Path], target: Path, params: Mapping[str, str] | None = None
+) -> None:
     from PIL import Image, ImageSequence
 
     frames: list[Image.Image] = []
@@ -128,8 +136,7 @@ def rotate_pdf(sources: Sequence[Path], target: Path, params: Mapping[str, str])
 def crop_pdf(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:
     """按比例裁剪每页四周。params: left/right/top/bottom=裁掉百分比(0-40)。"""
     edges = {
-        name: _int_param(params, name, 0, 0, 40)
-        for name in ("left", "right", "top", "bottom")
+        name: _int_param(params, name, 0, 0, 40) for name in ("left", "right", "top", "bottom")
     }
     pymupdf = _pymupdf()
     document = pymupdf.open(str(sources[0]))
@@ -367,8 +374,12 @@ def compare_pdf(sources: Sequence[Path], target: Path, params: Mapping[str, str]
             continue
         changed_pages += 1
         diff = difflib.unified_diff(
-            left, right, fromfile=f"A 第 {index + 1} 页", tofile=f"B 第 {index + 1} 页",
-            lineterm="", n=context,
+            left,
+            right,
+            fromfile=f"A 第 {index + 1} 页",
+            tofile=f"B 第 {index + 1} 页",
+            lineterm="",
+            n=context,
         )
         report.append(f"## 第 {index + 1} 页")
         report.append("")

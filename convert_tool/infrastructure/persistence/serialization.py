@@ -2,6 +2,7 @@
 
 格式一旦变更需同时考虑两个后端的存量数据兼容，因此集中定义、公开维护。
 """
+
 from __future__ import annotations
 
 from datetime import datetime

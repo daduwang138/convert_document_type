@@ -1,4 +1,5 @@
 """Ghostscript 适配：PDF/A 归档格式转换。"""
+
 from __future__ import annotations
 
 import os

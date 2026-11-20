@@ -17,6 +17,8 @@ REQUEST_DURATION = Histogram(
     buckets=(0.01, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30, float("inf")),
     registry=REGISTRY,
 )
+
+
 def observe_request(method: str, path: str, status: int, seconds: float) -> None:
     REQUESTS.labels(method, path, str(status)).inc()
     REQUEST_DURATION.labels(method, path).observe(seconds)

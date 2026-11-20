@@ -1,4 +1,5 @@
 """MFQ · QC：质量属性用例（设计节点见 docs/TEST_DESIGN.md §4）。"""
+
 from __future__ import annotations
 
 import io
