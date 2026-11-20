@@ -95,6 +95,11 @@ class OperationType(str, Enum):
     ROTATE_PDF = "rotate_pdf"
     CROP_PDF = "crop_pdf"
     ADD_WATERMARK = "add_watermark"
+    ENCRYPT_PDF = "encrypt_pdf"
+    DECRYPT_PDF = "decrypt_pdf"
+    REDACT_PDF = "redact_pdf"
+    FILL_PDF_FORM = "fill_pdf_form"
+    OPTIMIZE_PDF = "optimize_pdf"
 
 
 @dataclass(frozen=True)

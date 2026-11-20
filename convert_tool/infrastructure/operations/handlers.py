@@ -147,6 +147,124 @@ def crop_pdf(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -
         document.close()
 
 
+def encrypt_pdf(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:
+    """AES-256 加密。params: user_pw=必需, owner_pw=可选（默认同 user_pw）。"""
+    user_pw = params.get("user_pw") or ""
+    if not user_pw:
+        raise InvalidOperationInputError("加密需要 user_pw 参数")
+    owner_pw = params.get("owner_pw") or user_pw
+    pymupdf = _pymupdf()
+    document = pymupdf.open(str(sources[0]))
+    try:
+        document.save(
+            str(target),
+            garbage=4,
+            deflate=True,
+            encryption=pymupdf.PDF_ENCRYPT_AES_256,
+            user_pw=user_pw,
+            owner_pw=owner_pw,
+        )
+    finally:
+        document.close()
+
+
+def decrypt_pdf(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:
+    """用密码解锁并保存为无密码副本。params: password=必需。"""
+    password = params.get("password") or ""
+    if not password:
+        raise InvalidOperationInputError("解锁需要 password 参数")
+    pymupdf = _pymupdf()
+    document = pymupdf.open(str(sources[0]))
+    try:
+        if document.needs_pass and not document.authenticate(password):
+            raise InvalidOperationInputError("密码错误，无法解锁该 PDF")
+        document.save(str(target), garbage=4, deflate=True, encryption=pymupdf.PDF_ENCRYPT_NONE)
+    finally:
+        document.close()
+
+
+def redact_pdf(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:
+    """从内容层彻底删除指定文本。params: text=逗号分隔的敏感词列表。"""
+    raw = params.get("text") or ""
+    needles = [item.strip() for item in raw.split(",") if item.strip()]
+    if not needles:
+        raise InvalidOperationInputError("标记密文需要 text 参数（逗号分隔多个词）")
+    pymupdf = _pymupdf()
+    document = pymupdf.open(str(sources[0]))
+    try:
+        hits = 0
+        for page in document:
+            for needle in needles:
+                for rect in page.search_for(needle):
+                    page.add_redact_annot(rect)
+                    hits += 1
+            if hits:
+                page.apply_redactions()
+        if not hits:
+            raise InvalidOperationInputError("未在文档中找到待删除的文本")
+        document.save(str(target), garbage=4, deflate=True)
+    finally:
+        document.close()
+
+
+def fill_pdf_form(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:
+    """填写 AcroForm 字段。params: fields=JSON 对象（字段名 → 值）。"""
+    import json
+
+    raw = params.get("fields") or ""
+    if not raw.strip():
+        raise InvalidOperationInputError("填写表单需要 fields 参数（JSON 对象）")
+    try:
+        values = {str(key): str(value) for key, value in json.loads(raw).items()}
+    except ValueError as error:
+        raise InvalidOperationInputError(f"fields 不是合法 JSON: {error}") from error
+
+    pymupdf = _pymupdf()
+    document = pymupdf.open(str(sources[0]))
+    try:
+        matched = 0
+        known: set[str] = set()
+        for page in document:
+            for widget in page.widgets():
+                name = str(widget.field_name)
+                known.add(name)
+                if name in values:
+                    widget.field_value = values[name]
+                    widget.update()
+                    matched += 1
+        if not matched:
+            raise InvalidOperationInputError(f"字段名不匹配，可用字段：{', '.join(sorted(known))}")
+        document.save(str(target), garbage=4, deflate=True)
+    finally:
+        document.close()
+
+
+def optimize_pdf(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:
+    """精细压缩：清理冗余 + 按档位重采样内嵌图片。params: level=low|medium|high。"""
+    level = _param(params, "level", "medium")
+    image_params = {
+        "low": {"dpi_threshold": 300, "dpi_target": 150, "quality": 85},
+        "medium": {"dpi_threshold": 200, "dpi_target": 110, "quality": 70},
+        "high": {"dpi_threshold": 150, "dpi_target": 96, "quality": 55},
+    }
+    if level not in image_params:
+        raise InvalidOperationInputError("level 只能是 low / medium / high")
+    pymupdf = _pymupdf()
+    document = pymupdf.open(str(sources[0]))
+    try:
+        document.rewrite_images(**image_params[level])
+        document.save(
+            str(target),
+            garbage=4,
+            clean=True,
+            deflate=True,
+            deflate_images=True,
+            deflate_fonts=True,
+        )
+    finally:
+        document.close()
+
+
 def add_watermark(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:
     """每页叠加文字水印。params: text=水印文字, opacity=透明度百分比。"""
     text = _param(params, "text", "")

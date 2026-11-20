@@ -180,6 +180,11 @@ def run_operation(
     bottom: str | None = Form(None),
     text: str | None = Form(None),
     opacity: str | None = Form(None),
+    user_pw: str | None = Form(None),
+    owner_pw: str | None = Form(None),
+    password: str | None = Form(None),
+    fields: str | None = Form(None),
+    level: str | None = Form(None),
 ):
     try:
         operation_type = OperationType(operation)
@@ -192,6 +197,8 @@ def run_operation(
             "position": position, "start": start, "angle": angle,
             "left": left, "right": right, "top": top, "bottom": bottom,
             "text": text, "opacity": opacity,
+            "user_pw": user_pw, "owner_pw": owner_pw,
+            "password": password, "fields": fields, "level": level,
         }.items()
         if value is not None
     }

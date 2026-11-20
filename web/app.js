@@ -101,6 +101,22 @@ const OPERATION_FIELDS = {
     { key: 'text', label: '水印文字', type: 'text', default: '内部资料' },
     { key: 'opacity', label: '透明度 %', type: 'number', default: '15', min: 1, max: 100 },
   ],
+  encrypt_pdf: [
+    { key: 'user_pw', label: '打开密码', type: 'text', default: '' },
+    { key: 'owner_pw', label: '权限密码（可选）', type: 'text', default: '' },
+  ],
+  decrypt_pdf: [
+    { key: 'password', label: 'PDF 密码', type: 'text', default: '' },
+  ],
+  redact_pdf: [
+    { key: 'text', label: '要删除的文本（逗号分隔）', type: 'text', default: '' },
+  ],
+  fill_pdf_form: [
+    { key: 'fields', label: '字段 JSON（如 {"姓名":"张三"}）', type: 'text', default: '' },
+  ],
+  optimize_pdf: [
+    { key: 'level', label: '压缩档位', type: 'select', options: [['low', '轻度（画质优先）'], ['medium', '均衡'], ['high', '强力（体积优先）']], default: 'medium' },
+  ],
 };
 const ocrStatusNode = $('ocr-status');
 const understandBtn = $('understand-btn');

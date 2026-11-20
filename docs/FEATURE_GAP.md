@@ -41,9 +41,13 @@
 | ~~PDF 旋转~~ | ✅ 已做：`OperationType.ROTATE_PDF` | 完成 |
 | ~~裁剪 PDF~~ | ✅ 已做：`OperationType.CROP_PDF`（按百分比裁四边） | 完成 |
 | 扫描为 PDF | 图片→PDF 已有；可加扫描件增强（去噪/二值化） | 低 |
-| PDF 转 PDF/A | pymupdf 不支持，需 Ghostscript | 中 |
-| 修复 PDF | 重新保存 sanitize | 中 |
-| PDF 表单 | 读取/填写 AcroForm 字段 | 中 |
+| ~~PDF 加密~~ | ✅ 已做：AES-256，`OperationType.ENCRYPT_PDF` | 完成 |
+| ~~PDF 解锁~~ | ✅ 已做：凭密码移除密码，`OperationType.DECRYPT_PDF` | 完成 |
+| ~~PDF 标记密文~~ | ✅ 已做：底层内容删除（非遮挡），`OperationType.REDACT_PDF` | 完成 |
+| ~~PDF 表单~~ | ✅ 已做：AcroForm 字段填写，`OperationType.FILL_PDF_FORM` | 完成 |
+| ~~修复 PDF~~ | ✅ 并入精细压缩（`garbage=4, clean=True` sanitize） | 完成 |
+| ~~PDF 精细压缩~~ | ✅ 已做：三档位图片重采样+冗余清理，`OperationType.OPTIMIZE_PDF` | 完成 |
+| PDF 转 PDF/A | 需 Ghostscript，暂缓 | 中 |
 
 ### 高难度（需新依赖/新领域，不推荐本地自动化）
 
