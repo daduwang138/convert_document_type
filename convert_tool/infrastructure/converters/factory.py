@@ -20,6 +20,7 @@ from .markup import (
 )
 from .office import LibreOfficeConverter
 from .pdf import PdfToDocxConverter, PdfToImageConverter, PdfToTextConverter
+from .pdf_markdown import PdfToMarkdownConverter
 from .pdf_pptx import PdfToPptxConverter
 from .registry import ConversionRegistration, ConverterRegistry
 from .spreadsheet import (
@@ -121,6 +122,14 @@ def build_converter_registry(
         PdfToTextConverter(),
         Quality.HIGH,
         "PDF → 纯文本",
+        prober=pymupdf,
+    )
+    register(
+        ("pdf",),
+        "md",
+        PdfToMarkdownConverter(),
+        Quality.BEST_EFFORT,
+        "PDF → Markdown（保留标题、列表与表格结构）",
         prober=pymupdf,
     )
     register(

@@ -100,6 +100,9 @@ class OperationType(str, Enum):
     REDACT_PDF = "redact_pdf"
     FILL_PDF_FORM = "fill_pdf_form"
     OPTIMIZE_PDF = "optimize_pdf"
+    COMPARE_PDF = "compare_pdf"
+    ENHANCE_SCAN = "enhance_scan"
+    PDF_TO_PDFA = "pdf_to_pdfa"
 
 
 @dataclass(frozen=True)

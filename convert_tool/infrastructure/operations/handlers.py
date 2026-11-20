@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import io
 import zipfile
 from collections.abc import Mapping, Sequence
 from pathlib import Path
@@ -263,6 +264,103 @@ def optimize_pdf(sources: Sequence[Path], target: Path, params: Mapping[str, str
         )
     finally:
         document.close()
+
+
+def enhance_scan(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:
+    """扫描件增强：灰度 → 自动对比度 → 二值化，输出更清晰的 PDF。
+
+    params: threshold=二值化阈值(0 表示不二值化，仅增强对比度)。
+    """
+    from PIL import Image, ImageOps
+
+    threshold = _int_param(params, "threshold", 180, 0, 255)
+    pymupdf = _pymupdf()
+    document = pymupdf.open(str(sources[0]))
+    try:
+        if document.page_count == 0:
+            raise InvalidOperationInputError("PDF 中没有可增强的页面")
+        images: list[Image.Image] = []
+        for index in range(document.page_count):
+            pixmap = document[index].get_pixmap(matrix=pymupdf.Matrix(2, 2), alpha=False)
+            with Image.open(io.BytesIO(pixmap.tobytes("png"))) as raw:
+                gray = ImageOps.autocontrast(raw.convert("L"), cutoff=1)
+                if threshold:
+                    gray = gray.point(lambda value: 255 if value > threshold else 0, mode="L")
+                images.append(gray.convert("RGB"))
+    finally:
+        document.close()
+    images[0].save(
+        target,
+        format="PDF",
+        resolution=200.0,
+        save_all=True,
+        append_images=images[1:],
+    )
+
+
+def pdf_to_pdfa(
+    sources: Sequence[Path],
+    target: Path,
+    params: Mapping[str, str],
+    runner,
+) -> None:
+    """转换为 PDF/A-2 归档格式（依赖 Ghostscript）。"""
+    if not runner.available:
+        raise InvalidOperationInputError("需要安装 Ghostscript（gswin64c / gs）才能导出 PDF/A")
+    runner.to_pdfa(sources[0], target)
+
+
+def compare_pdf(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:
+    """逐页文本比较，生成 Markdown 差异报告。params: context_lines=上下文行数。"""
+    import difflib
+
+    if len(sources) != 2:
+        raise InvalidOperationInputError("比较 PDF 需要恰好 2 个文件")
+    context = _int_param(params, "context_lines", 3, 0, 20)
+    pymupdf = _pymupdf()
+
+    def page_texts(path: Path) -> list[str]:
+        document = pymupdf.open(str(path))
+        try:
+            if document.page_count == 0:
+                raise InvalidOperationInputError(f"{path.name} 没有可比较的页面")
+            return [page.get_text("text") for page in document]
+        finally:
+            document.close()
+
+    left_pages = page_texts(sources[0])
+    right_pages = page_texts(sources[1])
+    total = max(len(left_pages), len(right_pages))
+    report = [
+        "# PDF 比较报告",
+        "",
+        f"- 文件 A：`{sources[0].name}`（{len(left_pages)} 页）",
+        f"- 文件 B：`{sources[1].name}`（{len(right_pages)} 页）",
+        f"- 页数差异：{len(right_pages) - len(left_pages):+d}",
+        "",
+    ]
+    changed_pages = 0
+    for index in range(total):
+        left = left_pages[index].splitlines() if index < len(left_pages) else []
+        right = right_pages[index].splitlines() if index < len(right_pages) else []
+        if left == right:
+            continue
+        changed_pages += 1
+        diff = difflib.unified_diff(
+            left, right, fromfile=f"A 第 {index + 1} 页", tofile=f"B 第 {index + 1} 页",
+            lineterm="", n=context,
+        )
+        report.append(f"## 第 {index + 1} 页")
+        report.append("")
+        report.append("```diff")
+        report.extend(diff)
+        report.append("```")
+        report.append("")
+    if changed_pages == 0:
+        report.append("两个 PDF 的文本内容完全一致。")
+    else:
+        report.insert(4, f"- 有差异的页数：{changed_pages} / {total}")
+    target.write_text("\n".join(report), encoding="utf-8")
 
 
 def add_watermark(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:

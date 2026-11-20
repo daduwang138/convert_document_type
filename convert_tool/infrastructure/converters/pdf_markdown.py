@@ -1,0 +1,147 @@
+"""PDF → Markdown：按阅读顺序输出段落，尽量保留标题、列表与表格结构。"""
+from __future__ import annotations
+
+from collections import Counter
+
+from convert_tool.domain.exceptions import ConversionError
+from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
+
+from .contracts import ConversionContext
+
+_pymupdf = load_pymupdf
+
+# 标题判定：字号达到正文的相应倍数即视为对应级别。
+_H1_RATIO = 1.5
+_H2_RATIO = 1.25
+_H3_RATIO = 1.1
+
+_BULLET_PREFIXES = ("•", "·", "▪", "◦", "-", "—", "*")
+
+
+def _escape_cell(value: str | None) -> str:
+    text = (value or "").replace("\n", " ").strip()
+    return text.replace("|", "\\|")
+
+
+def _table_to_markdown(rows: list[list[str | None]]) -> str:
+    if not rows:
+        return ""
+    width = max(len(row) for row in rows)
+    cells = [[_escape_cell(cell) for cell in row] + [""] * (width - len(row)) for row in rows]
+    header, *body = cells
+    lines = [
+        "| " + " | ".join(header) + " |",
+        "| " + " | ".join("---" for _ in range(width)) + " |",
+    ]
+    lines.extend("| " + " | ".join(row) + " |" for row in body)
+    return "\n".join(lines)
+
+
+def _body_font_size(document) -> float:
+    sizes: Counter[float] = Counter()
+    for page in document:
+        for block in page.get_text("dict")["blocks"]:
+            if block.get("type") != 0:
+                continue
+            for line in block["lines"]:
+                for span in line["spans"]:
+                    if span["text"].strip():
+                        sizes[round(span["size"], 1)] += len(span["text"])
+    if not sizes:
+        return 12.0
+    return sizes.most_common(1)[0][0]
+
+
+def _heading_level(size: float, body: float) -> int:
+    if body <= 0:
+        return 0
+    ratio = size / body
+    if ratio >= _H1_RATIO:
+        return 1
+    if ratio >= _H2_RATIO:
+        return 2
+    if ratio >= _H3_RATIO:
+        return 3
+    return 0
+
+
+def _format_line(text: str) -> str:
+    stripped = text.strip()
+    if not stripped:
+        return ""
+    if stripped.startswith(_BULLET_PREFIXES):
+        mark = stripped[0]
+        return f"- {stripped[len(mark):].strip()}"
+    return stripped
+
+
+def _overlaps(bbox, others) -> bool:
+    x0, y0, x1, y1 = bbox
+    for ox0, oy0, ox1, oy1 in others:
+        if x0 < ox1 and ox0 < x1 and y0 < oy1 and oy0 < y1:
+            return True
+    return False
+
+
+def _page_to_markdown(page, body: float) -> str:
+    parts: list[str] = []
+    tables = page.find_tables()
+    table_rects = [table.bbox for table in tables.tables]
+    for table in tables.tables:
+        markdown = _table_to_markdown(table.extract())
+        if markdown:
+            parts.append(markdown)
+
+    blocks = [
+        block
+        for block in page.get_text("dict")["blocks"]
+        if block.get("type") == 0 and not _overlaps(block["bbox"], table_rects)
+    ]
+    blocks.sort(key=lambda block: (round(block["bbox"][1], 1), block["bbox"][0]))
+    for block in blocks:
+        lines: list[str] = []
+        level = 0
+        for line in block["lines"]:
+            text = "".join(span["text"] for span in line["spans"])
+            if not text.strip():
+                continue
+            span_size = max((span["size"] for span in line["spans"]), default=body)
+            level = max(level, _heading_level(span_size, body))
+            lines.append(_format_line(text))
+        content = "\n".join(item for item in lines if item)
+        if not content:
+            continue
+        parts.append(f"{'#' * level} {content}" if level else content)
+    return "\n\n".join(_merge_list_items(parts))
+
+
+def _merge_list_items(parts: list[str]) -> list[str]:
+    """相邻的列表项合成紧凑列表，避免被空行拆成松散列表。"""
+    merged: list[str] = []
+    for part in parts:
+        if merged and part.startswith("- ") and merged[-1].startswith("- "):
+            merged[-1] = f"{merged[-1]}\n{part}"
+        else:
+            merged.append(part)
+    return merged
+
+
+class PdfToMarkdownConverter:
+    def convert(self, context: ConversionContext) -> None:
+        pymupdf = _pymupdf()
+        document = pymupdf.open(context.source_path)
+        try:
+            if document.page_count == 0:
+                raise ConversionError("PDF 中没有可导出的页面")
+            body = _body_font_size(document)
+            pages: list[str] = []
+            for page in document:
+                context.abort_if_requested()
+                pages.append(_page_to_markdown(page, body))
+        finally:
+            document.close()
+        if not any(page.strip() for page in pages):
+            raise ConversionError(
+                "该 PDF 没有文本层（疑似扫描件），请先进行 OCR 或改用图片导出"
+            )
+        context.target_path.write_text("\n\n---\n\n".join(pages), encoding="utf-8")

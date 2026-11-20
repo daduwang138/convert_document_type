@@ -185,6 +185,8 @@ def run_operation(
     password: str | None = Form(None),
     fields: str | None = Form(None),
     level: str | None = Form(None),
+    context_lines: str | None = Form(None),
+    threshold: str | None = Form(None),
 ):
     try:
         operation_type = OperationType(operation)
@@ -199,6 +201,7 @@ def run_operation(
             "text": text, "opacity": opacity,
             "user_pw": user_pw, "owner_pw": owner_pw,
             "password": password, "fields": fields, "level": level,
+            "context_lines": context_lines, "threshold": threshold,
         }.items()
         if value is not None
     }

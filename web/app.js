@@ -117,6 +117,12 @@ const OPERATION_FIELDS = {
   optimize_pdf: [
     { key: 'level', label: '压缩档位', type: 'select', options: [['low', '轻度（画质优先）'], ['medium', '均衡'], ['high', '强力（体积优先）']], default: 'medium' },
   ],
+  compare_pdf: [
+    { key: 'context_lines', label: '差异上下文行数', type: 'number', default: '3', min: 0, max: 20 },
+  ],
+  enhance_scan: [
+    { key: 'threshold', label: '二值化阈值（0=只增强对比度）', type: 'number', default: '180', min: 0, max: 255 },
+  ],
 };
 const ocrStatusNode = $('ocr-status');
 const understandBtn = $('understand-btn');

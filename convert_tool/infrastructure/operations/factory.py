@@ -2,18 +2,22 @@ from __future__ import annotations
 
 from convert_tool.domain.value_objects import FileFormat, OperationCapability, OperationType
 
-from ..probers import dependency_probe, missing_dependency_reason
+from ..external.ghostscript import GhostscriptProber, GhostscriptRunner
+from ..probers import Prober, dependency_probe, missing_dependency_reason
 from .handlers import (
     add_page_numbers,
     add_watermark,
+    compare_pdf,
     compress_pdf,
     crop_pdf,
     decrypt_pdf,
     encrypt_pdf,
+    enhance_scan,
     fill_pdf_form,
     images_to_pdf,
     merge_pdfs,
     optimize_pdf,
+    pdf_to_pdfa,
     redact_pdf,
     rotate_pdf,
     split_pdf,
@@ -31,8 +35,11 @@ def build_operation_registry(storage=None) -> OperationRegistry:
     pil = dependency_probe((("PIL",),), missing_dependency_reason("Pillow", "Pillow"))
     pymupdf_ready, pdf_reason = pymupdf()
     pil_ready, image_reason = pil()
+    ghostscript = GhostscriptRunner()
+    gs_prober = GhostscriptProber(ghostscript)
     pdf = FileFormat("pdf")
     archive = FileFormat("zip")
+    markdown = FileFormat("md")
 
     capabilities = [
         OperationCapability(
@@ -178,6 +185,39 @@ def build_operation_registry(storage=None) -> OperationRegistry:
             pdf_reason,
             ("pdf",),
         ),
+        OperationCapability(
+            OperationType.COMPARE_PDF,
+            "比较两个 PDF（文本差异报告）",
+            "compare_report.md",
+            markdown,
+            2,
+            2,
+            pymupdf_ready,
+            pdf_reason,
+            ("pdf",),
+        ),
+        OperationCapability(
+            OperationType.ENHANCE_SCAN,
+            "扫描件增强（去灰底/锐化文字）",
+            "enhanced.pdf",
+            pdf,
+            1,
+            1,
+            pil_ready,
+            image_reason,
+            ("pdf",),
+        ),
+        OperationCapability(
+            OperationType.PDF_TO_PDFA,
+            "PDF 转 PDF/A-2 归档格式",
+            "archived_pdfa.pdf",
+            pdf,
+            1,
+            1,
+            False,
+            "需要安装 Ghostscript（gswin64c / gs）",
+            ("pdf",),
+        ),
     ]
     handlers = {
         OperationType.MERGE_PDF: merge_pdfs,
@@ -193,8 +233,13 @@ def build_operation_registry(storage=None) -> OperationRegistry:
         OperationType.REDACT_PDF: redact_pdf,
         OperationType.FILL_PDF_FORM: fill_pdf_form,
         OperationType.OPTIMIZE_PDF: optimize_pdf,
+        OperationType.COMPARE_PDF: compare_pdf,
+        OperationType.ENHANCE_SCAN: enhance_scan,
+        OperationType.PDF_TO_PDFA: lambda sources, target, params: pdf_to_pdfa(
+            sources, target, params, ghostscript
+        ),
     }
-    probers = {
+    probers: dict[OperationType, Prober] = {
         OperationType.MERGE_PDF: pymupdf,
         OperationType.SPLIT_PDF: pymupdf,
         OperationType.COMPRESS_PDF: pymupdf,
@@ -208,5 +253,8 @@ def build_operation_registry(storage=None) -> OperationRegistry:
         OperationType.REDACT_PDF: pymupdf,
         OperationType.FILL_PDF_FORM: pymupdf,
         OperationType.OPTIMIZE_PDF: pymupdf,
+        OperationType.COMPARE_PDF: pymupdf,
+        OperationType.ENHANCE_SCAN: pil,
+        OperationType.PDF_TO_PDFA: gs_prober,
     }
     return OperationRegistry(capabilities, handlers, storage, probers)
