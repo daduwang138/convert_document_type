@@ -104,7 +104,7 @@ def build_converter_registry(
         "png",
         image_converter,
         Quality.HIGH,
-        "PDF 首页 → PNG",
+        "PDF → PNG 图片（单页得 PNG，多页自动打包 ZIP）",
         prober=pdf_image,
     )
     register(
@@ -114,14 +114,6 @@ def build_converter_registry(
         Quality.HIGH,
         "PDF 全部页 → 多页 TIFF",
         prober=pdf_image,
-    )
-    register(
-        ("pdf",),
-        "zip",
-        image_converter,
-        Quality.HIGH,
-        "PDF 全部页 → PNG（每页一张，ZIP 打包）",
-        prober=pymupdf,
     )
     register(
         ("pdf",),

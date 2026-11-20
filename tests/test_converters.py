@@ -95,21 +95,72 @@ def test_pdf_to_png_and_tiff(tmp_path, sample_pdf):
     assert tiff.read_bytes()[:2] in (b"II", b"MM")
 
 
-def test_pdf_all_pages_to_png_zip(tmp_path, sample_pdf):
-    import zipfile
-
+def _make_multi_page_pdf(path, pages: int) -> None:
     from convert_tool.infrastructure.converters.pdf import _pymupdf
 
-    expected = _pymupdf().open(sample_pdf).page_count
-    archive_path = tmp_path / "pages.zip"
+    document = _pymupdf().open()
+    for index in range(pages):
+        page = document.new_page()
+        page.insert_text((72, 72), f"page {index + 1}")
+    document.save(path)
+    document.close()
 
-    PdfToImageConverter().convert(context(sample_pdf, "pdf", archive_path, "zip"))
+
+def test_pdf_all_pages_to_png_zip(tmp_path):
+    import zipfile
+
+    pdf = tmp_path / "multi.pdf"
+    _make_multi_page_pdf(pdf, 3)
+    archive_path = tmp_path / "pages.png"
+
+    actual = PdfToImageConverter().convert(context(pdf, "pdf", archive_path, "png"))
+    assert actual == ".zip"  # 多页 PNG 自动打包
 
     with zipfile.ZipFile(archive_path) as archive:
         names = archive.namelist()
-        assert len(names) == expected
-        assert names == [f"page_{i:03d}.png" for i in range(1, expected + 1)]
+        assert len(names) == 3
+        assert names == [f"page_{i:03d}.png" for i in range(1, 4)]
         assert all(archive.read(name).startswith(b"\x89PNG\r\n\x1a\n") for name in names)
+
+
+def test_pdf_single_page_png_returns_png(tmp_path):
+    single = tmp_path / "single.pdf"
+    _make_multi_page_pdf(single, 1)
+
+    out = tmp_path / "out.png"
+    actual = PdfToImageConverter().convert(context(single, "pdf", out, "png"))
+
+    assert actual is None  # 单页仍是纯 PNG
+    assert out.read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+
+
+def test_runner_renames_multi_page_png_result_to_zip(tmp_path):
+    import io
+    import zipfile
+
+    from convert_tool.domain.entities import ConversionTask
+    from convert_tool.domain.value_objects import FileFormat
+    from convert_tool.infrastructure.converters.engine import LocalConversionRunner
+    from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
+    from tests.conftest import NOW
+    from tests.fixtures.in_memory_task_repository import InMemoryTaskRepository
+
+    storage = LocalFileStorage(tmp_path)
+    tasks = InMemoryTaskRepository()
+    registry = build_converter_registry()
+    multi = tmp_path / "report.pdf"
+    _make_multi_page_pdf(multi, 3)
+    with open(multi, "rb") as stream:
+        source = storage.store_upload("report.pdf", io.BytesIO(stream.read()))
+    task = ConversionTask.create("t1", source, FileFormat("png"), NOW)
+    tasks.add(task)
+
+    runner = LocalConversionRunner(storage, registry)
+    result = runner.run(tasks.get("t1"))
+
+    assert result.name.endswith(".zip")  # 多页结果自动改为 ZIP 扩展名
+    assert result.file_id == "t1"
+    assert zipfile.is_zipfile(storage.path_of(result))
 
 
 def test_spreadsheet_csv_json_roundtrip(tmp_path):

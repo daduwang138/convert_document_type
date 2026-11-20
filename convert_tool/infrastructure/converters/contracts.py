@@ -26,7 +26,13 @@ class ConversionContext:
 
 
 class Converter(Protocol):
-    def convert(self, context: ConversionContext) -> None: ...
+    """执行转换。
+
+    返回实际结果的扩展名（带点，如 ".zip"）；与目标格式一致时返回 None。
+    用于输出格式随内容变化的转换（例：PDF 多页转 PNG 时自动打包为 ZIP）。
+    """
+
+    def convert(self, context: ConversionContext) -> str | None: ...
 
 
 class ScannedPdfFallback(Protocol):

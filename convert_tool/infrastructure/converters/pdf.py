@@ -28,12 +28,10 @@ def _page_count(document, target: str, max_pages: int) -> int:
         raise ConversionError(
             f"PDF 共 {count} 页，超过单任务上限 {max_pages} 页，请先拆分后再转换"
         )
-    if target == "png":
-        return 1
     if target == "tiff" and count > _MAX_TIFF_PAGES:
         raise ConversionError(
             f"多页 TIFF 一次最多导出 {_MAX_TIFF_PAGES} 页"
-            f"（当前 {count} 页），请改用「PDF 全部页 → PNG（ZIP）」"
+            f"（当前 {count} 页），请改用「PDF → PNG（多页自动打包 ZIP）」"
         )
     return count
 
@@ -102,10 +100,9 @@ class PdfToImageConverter:
         self._zoom = zoom
         self._max_pages = max_pages
 
-    def convert(self, context: ConversionContext) -> None:
+    def convert(self, context: ConversionContext) -> str | None:
         target = context.key.target.value
-        write = _WRITERS.get(target)
-        if write is None:
+        if target not in ("png", "tiff"):
             raise ConversionError(f"不支持的图片目标格式: {target}")
 
         document = _pymupdf().open(context.source_path)
@@ -114,7 +111,15 @@ class PdfToImageConverter:
             pages = _render_pages(
                 document, self._zoom, count, context.abort_if_requested
             )
-            write(pages, context.target_path)
+            if target == "png":
+                if count == 1:
+                    _write_png(pages, context.target_path)
+                    return None
+                # 多页 PNG 无法放进单张图片，自动打包为 ZIP。
+                _write_zip(pages, context.target_path)
+                return ".zip"
+            _write_tiff(pages, context.target_path)
+            return None
         finally:
             document.close()
 

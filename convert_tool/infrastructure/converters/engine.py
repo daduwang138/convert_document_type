@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from pathlib import Path
 
 from convert_tool.domain.entities import ConversionTask
 from convert_tool.domain.exceptions import (
@@ -8,7 +9,7 @@ from convert_tool.domain.exceptions import (
     DomainError,
     TaskCancelledError,
 )
-from convert_tool.domain.value_objects import ConversionKey, Document
+from convert_tool.domain.value_objects import ConversionKey, Document, FileFormat
 
 from ..persistence.local_storage import LocalFileStorage
 from .contracts import ConversionContext
@@ -30,16 +31,18 @@ class LocalConversionRunner:
         key = ConversionKey(task.source.format, task.target_format)
         converter = self._registry.resolve(key)
         probe = self._probe
+        allocated = self._storage.allocate_result(task.id, task.target_format)
         context = ConversionContext(
             key=key,
             source_path=self._storage.path_of(task.source),
-            target_path=self._storage.path_of_ref(
-                self._storage.allocate_result(task.id, task.target_format)
-            ),
+            target_path=self._storage.path_of_ref(allocated),
             should_abort=(lambda: probe(task.id)) if probe is not None else None,
         )
         try:
-            converter.convert(context)
+            actual_extension = converter.convert(context)
+            self._storage.validate_result(allocated)
+            if actual_extension and actual_extension != task.target_format.extension:
+                return self._publish_renamed(task, context, allocated, actual_extension)
             return self._storage.publish_result(task.id, task.source.name, task.target_format)
         except TaskCancelledError:
             context.target_path.unlink(missing_ok=True)
@@ -50,3 +53,23 @@ class LocalConversionRunner:
             if isinstance(error, DomainError):
                 raise
             raise ConversionError(f"{key} 转换失败: {error}") from error
+
+    def _publish_renamed(
+        self,
+        task: ConversionTask,
+        context: ConversionContext,
+        allocated,
+        extension: str,
+    ) -> Document:
+        """转换器报告了不同的实际格式：重命名 blob 并按新扩展名发布。"""
+        from convert_tool.domain.value_objects import BlobRef
+
+        final_ref = BlobRef(f"{task.id}{extension}")
+        final_path = self._storage.path_of_ref(final_ref)
+        context.target_path.rename(final_path)
+        return Document(
+            file_id=task.id,
+            name=f"{Path(task.source.name).stem}{extension}",
+            format=FileFormat(extension.removeprefix(".")),
+            size=final_path.stat().st_size,
+        )

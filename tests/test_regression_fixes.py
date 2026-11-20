@@ -151,10 +151,11 @@ def test_store_upload_resets_cursor(tmp_path):
     assert storage.read_bytes(document) == b"abcdef"
 
 
-def test_pdf_to_png_renders_only_first_page(tmp_path, monkeypatch):
+def test_pdf_to_png_renders_every_page_and_packs_zip(tmp_path, monkeypatch):
+    """PNG 输出覆盖全部页面：单页得 PNG，多页自动打包 ZIP。"""
     pytest.importorskip("PIL")
     pymupdf = pytest.importorskip("pymupdf")
-    from PIL import Image
+    import zipfile
 
     pdf_path = tmp_path / "three.pdf"
     document = pymupdf.open()
@@ -175,10 +176,9 @@ def test_pdf_to_png_renders_only_first_page(tmp_path, monkeypatch):
     monkeypatch.setattr(pymupdf.Page, "get_pixmap", counting)
     PdfToImageConverter().convert(context(pdf_path, "pdf", png_path, "png"))
 
-    assert counter["calls"] == 1
-    assert png_path.read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
-    with Image.open(png_path) as rendered:
-        assert rendered.size[0] > 0 and rendered.size[1] > 0
+    assert counter["calls"] == 3  # 每页都渲染
+    with zipfile.ZipFile(png_path) as archive:
+        assert archive.namelist() == ["page_001.png", "page_002.png", "page_003.png"]
 
 
 def test_libreoffice_isolates_user_profile(tmp_path, monkeypatch):

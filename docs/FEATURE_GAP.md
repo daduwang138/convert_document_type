@@ -16,7 +16,7 @@
 | PowerPoint 转 PDF | `LibreOfficeConverter`（ppt/pptx → pdf） |
 | Excel 转 PDF | `LibreOfficeConverter`（xls/xlsx → pdf） |
 | HTML 转 PDF | `LibreOfficeConverter`（html → pdf） |
-| PDF 转 JPG | `PdfToImageConverter`（导出 PNG；jpg 走别名，实际是 PNG） |
+| PDF 转 JPG | `PdfToImageConverter`（选 PNG：单页得 PNG，**多页自动打包 ZIP**；jpg 走别名） |
 | JPG 转 PDF | `ImageToPdfConverter` |
 | 合并 PDF | `OperationType.MERGE_PDF` |
 | 拆分 PDF | `OperationType.SPLIT_PDF`（逐页 ZIP） |
