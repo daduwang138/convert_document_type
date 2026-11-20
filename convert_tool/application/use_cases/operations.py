@@ -31,6 +31,7 @@ class OperationSnapshot:
     available: bool
     reason: str
     quality: str = "high"
+    category: str = "其他"
 
     @classmethod
     def from_capability(cls, capability: OperationCapability) -> OperationSnapshot:
@@ -44,6 +45,7 @@ class OperationSnapshot:
             available=capability.available,
             reason=capability.reason,
             quality=capability.quality.value,
+            category=capability.category,
         )
 
 

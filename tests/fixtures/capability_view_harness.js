@@ -45,7 +45,11 @@ class El {
   click() {}
   get innerHTML() { return this._innerHTML; }
   set innerHTML(value) { this._innerHTML = value; this.children = []; }
-  get options() { return this.children; }
+  get options() {
+    return this.children.flatMap((child) =>
+      child.tagName === 'optgroup' ? child.children : [child]
+    );
+  }
 }
 
 class Option {
@@ -220,6 +224,9 @@ setImmediate(() => {
     ocrText: node('ocr-status').textContent,
     matrixRows: rows,
     operationOptions: node('operation-select').options.map((option) => option.value),
+    operationGroups: node('operation-select').children
+      .filter((child) => child.tagName === 'optgroup')
+      .map((group) => group.label),
     capabilitiesLoaded: state.capabilitiesLoaded,
     pollDelays: [0, 1, 2, 3, 4, 10].map((n) => context.__pollDelay(n)),
     maxPollFailures: context.__MAX,

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from dataclasses import replace
+
 from convert_tool.domain.value_objects import FileFormat, OperationCapability, OperationType
 
 from ..external.ghostscript import GhostscriptProber, GhostscriptRunner
@@ -27,6 +29,28 @@ from .handlers import (
 from .registry import OperationRegistry
 
 _IMAGE_FORMATS = ("jpg", "png", "webp", "bmp", "tiff", "gif")
+
+# 界面下拉框的分组依据；未列出的归入"其他"。
+_OPERATION_CATEGORIES: dict[OperationType, str] = {
+    OperationType.MERGE_PDF: "页面与版面",
+    OperationType.SPLIT_PDF: "页面与版面",
+    OperationType.EDIT_PAGES: "页面与版面",
+    OperationType.ROTATE_PDF: "页面与版面",
+    OperationType.CROP_PDF: "页面与版面",
+    OperationType.ADD_PAGE_NUMBERS: "页面与版面",
+    OperationType.ADD_WATERMARK: "页面与版面",
+    OperationType.REMOVE_WATERMARK: "页面与版面",
+    OperationType.IMAGES_TO_PDF: "页面与版面",
+    OperationType.ENHANCE_SCAN: "页面与版面",
+    OperationType.COMPRESS_PDF: "压缩与归档",
+    OperationType.OPTIMIZE_PDF: "压缩与归档",
+    OperationType.PDF_TO_PDFA: "压缩与归档",
+    OperationType.ENCRYPT_PDF: "安全与表单",
+    OperationType.DECRYPT_PDF: "安全与表单",
+    OperationType.REDACT_PDF: "安全与表单",
+    OperationType.FILL_PDF_FORM: "安全与表单",
+    OperationType.COMPARE_PDF: "比较与分析",
+}
 
 
 def build_operation_registry(storage=None) -> OperationRegistry:
@@ -285,4 +309,8 @@ def build_operation_registry(storage=None) -> OperationRegistry:
         OperationType.REMOVE_WATERMARK: pymupdf,
         OperationType.EDIT_PAGES: pymupdf,
     }
-    return OperationRegistry(capabilities, handlers, storage, probers)
+    categorised = [
+        replace(item, category=_OPERATION_CATEGORIES.get(item.operation, "其他"))
+        for item in capabilities
+    ]
+    return OperationRegistry(categorised, handlers, storage, probers)

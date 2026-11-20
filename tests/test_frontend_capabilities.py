@@ -38,6 +38,7 @@ def test_frontend_renders_unified_capability_view():
     assert payload["operationCount"] == 1
     assert payload["resultName"] == "merged.pdf"
     assert payload["operationOptions"] == ["merge_pdf"]
+    assert payload["operationGroups"] == ["其他"]  # 无分类时归入"其他"
     assert "缺少运行时" in payload["ocrText"]
 
     rows = payload["matrixRows"]

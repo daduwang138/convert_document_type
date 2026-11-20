@@ -894,11 +894,25 @@ function renderOperations() {
     updateOperationHint();
     return;
   }
+  const order = ['页面与版面', '压缩与归档', '安全与表单', '比较与分析', '其他'];
+  const groups = new Map();
   for (const item of state.operations) {
-    const range = item.max_files ? `${item.min_files}–${item.max_files}` : `${item.min_files}+`;
-    const option = new Option(`${item.label}（${range} 个文件）`, item.operation);
-    option.disabled = !item.available;
-    operationSelect.appendChild(option);
+    const key = item.category || '其他';
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(item);
+  }
+  const names = [...order.filter((name) => groups.has(name)),
+    ...[...groups.keys()].filter((name) => !order.includes(name))];
+  for (const name of names) {
+    const group = document.createElement('optgroup');
+    group.label = name;
+    for (const item of groups.get(name)) {
+      const range = item.max_files ? `${item.min_files}–${item.max_files}` : `${item.min_files}+`;
+      const option = new Option(`${item.label}（${range} 个文件）`, item.operation);
+      option.disabled = !item.available;
+      group.appendChild(option);
+    }
+    operationSelect.appendChild(group);
   }
   const first = [...operationSelect.options].find((option) => !option.disabled && option.value);
   if (first) operationSelect.value = first.value;

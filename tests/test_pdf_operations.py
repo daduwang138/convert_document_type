@@ -277,6 +277,19 @@ def test_add_watermark_requires_text(tmp_path):
         add_watermark([pdf], tmp_path / "out.pdf", {})
 
 
+def test_operations_have_ui_categories():
+    """界面按分类分组展示，所有操作都必须有明确分类（不能落到"其他"）。"""
+    registry = build_operation_registry()
+    items = registry.capabilities()
+    assert all(item.category and item.category != "其他" for item in items)
+    assert {item.category for item in items} == {
+        "页面与版面",
+        "压缩与归档",
+        "安全与表单",
+        "比较与分析",
+    }
+
+
 def test_new_operations_are_registered_and_available():
     registry = build_operation_registry()
     operations = {item.operation for item in registry.capabilities()}

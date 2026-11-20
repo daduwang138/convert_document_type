@@ -119,6 +119,8 @@ class OperationCapability:
     reason: str = ""
     accepted_formats: tuple[str, ...] = ()
     quality: Quality = Quality.HIGH
+    # 界面分组用；由注册表赋值，前端据此渲染 optgroup。
+    category: str = "其他"
 
 
 class StageStatus(str, Enum):
