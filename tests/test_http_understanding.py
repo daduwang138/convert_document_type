@@ -193,7 +193,9 @@ def test_container_prefers_configured_http_backend():
         try:
             providers = container.parse_document._providers
             assert isinstance(providers[0], HttpUnderstandingProvider)
-            assert isinstance(providers[-1], HeuristicUnderstandingProvider)
+            # PDF 链：外部 AI → 启发式；DOCX 由独立后端处理，追加在末尾。
+            assert isinstance(providers[1], HeuristicUnderstandingProvider)
+            assert providers[-1].formats == ("docx",)
             labels = [
                 item.label
                 for item in container.list_transformations.execute()

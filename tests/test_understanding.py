@@ -151,7 +151,7 @@ def test_parse_use_case_rejects_invalid_input(tmp_path):
                 SourceContent("b.pdf", io.BytesIO(payload), len(payload)),
             ]
         )
-    with pytest.raises(InvalidOperationInputError, match="PDF"):
+    with pytest.raises(InvalidOperationInputError, match="只接受"):
         use_case.execute([SourceContent("a.txt", io.BytesIO(b"plain"), 5)])
 
 

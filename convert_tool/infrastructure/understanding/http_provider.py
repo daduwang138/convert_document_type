@@ -60,6 +60,10 @@ class HttpUnderstandingProvider:
     def available(self) -> bool:
         return bool(self._endpoint) and not self._breaker.open
 
+    @property
+    def formats(self) -> tuple[str, ...]:
+        return ("pdf",)
+
     @staticmethod
     def _to_result(payload: Any) -> DocumentUnderstanding:
         if not isinstance(payload, dict):

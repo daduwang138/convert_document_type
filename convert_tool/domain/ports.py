@@ -165,4 +165,9 @@ class DocumentUnderstandingProvider(Protocol):
     @property
     def available(self) -> bool: ...
 
+    @property
+    def formats(self) -> tuple[str, ...]:
+        """该后端支持的源格式（小写扩展名，如 ("pdf",)）。"""
+        ...
+
     def parse(self, document: Document) -> DocumentUnderstanding: ...

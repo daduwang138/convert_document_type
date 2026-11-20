@@ -81,11 +81,11 @@ infrastructure   →  domain（实现端口）
 
 ## 已支持的转换
 
-图片 → PDF；PDF → PNG(首页)/TIFF(全部页)/TXT/DOCX/Excel(表格)；Office、文本 → PDF（LibreOffice）；Word ↔ 纯文本；Excel / CSV / JSON 三向互通；Markdown → HTML/纯文本/Word；HTML → 纯文本。每条能力都带保真度标签（高保真 / 尽力还原），界面底部的能力矩阵可查看可用状态与原因。
+图片 → PDF；PDF → PNG（单页得 PNG，多页自动打包 ZIP）、TIFF(全部页)、TXT、Markdown、DOCX、PPTX、Excel(表格)；Office、文本 → PDF（LibreOffice）；Word ↔ 纯文本；Excel / CSV / JSON 三向互通；Markdown → HTML/纯文本/Word；HTML → 纯文本。扫描件 PDF 转 DOCX/PPTX 会自动走 OCR 重建为可编辑文本。每条能力都带保真度标签（高保真 / 尽力还原），「能力说明」页可查看可用状态与原因。
 
 ## 文档操作
 
-界面第 4 区（或 `POST /api/operations`）提供页面级操作：合并多个 PDF、拆分 PDF 为逐页 ZIP、压缩 PDF、多张图片合并为单个 PDF。操作同步执行并直接下载结果，输入文件在完成后立即清理；可用操作与文件数要求由 `GET /api/transformations` 统一返回（`kind=operation`）。任务状态由 `storage/tasks.json` 持久化，服务重启后不丢失。
+「文档操作」页（或 `POST /api/operations`）提供 17 项页面级操作：合并 / 拆分 / 压缩 PDF、多图合成 PDF、添加页码、旋转、裁剪、加水印、去文字水印、加密、解锁、标记密文、填写表单、精细压缩、比较两个 PDF、扫描件增强、转 PDF/A（需 Ghostscript）。需要参数的操作用表单提交（如页码位置、旋转角度、水印文字、PDF 密码、表单字段 JSON），前端按操作类型动态渲染输入控件。操作同步执行并直接下载结果，输入文件在完成后立即清理；可用操作与文件数要求由 `GET /api/transformations` 统一返回（`kind=operation`）。任务状态由 `storage/tasks.json` 持久化，服务重启后不丢失。
 
 ## 可靠性
 
@@ -166,7 +166,7 @@ OCR 结果带**显式坐标契约**：`OcrGeometry(render_zoom, space)` 声明 b
 
 ## 文档结构化解析（P3 可插拔端口）
 
-`POST /api/understand` 对上传的 PDF 返回结构化候选：标题、章节、键值对、段落、表格、公式与图像区域，附摘要、警告与解析后端名。领域层用 `DocumentUnderstandingProvider` 端口定义契约（`name` / `available` / `parse(Document)`），`ParseDocumentUseCase` **按注册顺序尝试可用后端**，某个后端失败自动回退到下一个并在 `warnings` 里记录，统一处理上传校验与 blob 回收。组合根默认注入零依赖的 `HeuristicUnderstandingProvider`；设置 `CONVERT_UNDERSTANDING_ENDPOINT` 后会把 `HttpUnderstandingProvider`（外部 AI 服务）放到链首，**领域层、用例与接口层均无需改动**。
+`POST /api/understand` 对上传的 PDF 或 DOCX 返回结构化候选：标题、章节、键值对、段落、表格、公式与图像区域，附摘要、警告与解析后端名。领域层用 `DocumentUnderstandingProvider` 端口定义契约（`name` / `available` / `parse(Document)`），`ParseDocumentUseCase` **按注册顺序尝试可用后端**，某个后端失败自动回退到下一个并在 `warnings` 里记录，统一处理上传校验与 blob 回收。组合根默认注入零依赖的 `HeuristicUnderstandingProvider`；设置 `CONVERT_UNDERSTANDING_ENDPOINT` 后会把 `HttpUnderstandingProvider`（外部 AI 服务）放到链首，**领域层、用例与接口层均无需改动**。
 
 HTTP 后端契约：`POST {"filename": str, "content_base64": str}`（可选 `Authorization: Bearer`），响应 `{"page_count", "provider", "summary", "insights": [{"kind","text","page","bbox","key","value","note"}], "warnings": [...]}`。未知 `kind` 降级为 `paragraph`，`insights` / `warnings` 非数组、非法 JSON、服务不可用或响应过大都抛 `ConversionError` 并触发回退；请求 >20 MB、响应 >8 MB、单条文本 >4000 字符、条目 >2000 均有上限，对外错误信息统一脱敏，原文只进日志。回退链只捕获后端故障类型，业务异常原样上抛。
 
@@ -263,10 +263,13 @@ python -m convert_tool.doctor --smoke
 | POST | `/api/tasks/{task_id}/resume` | 断点续传：失败任务重新入队执行 |
 | GET | `/api/tasks/{task_id}/result` | 下载单个结果 |
 | POST | `/api/tasks/archive` | 打包下载已完成结果，单次最多 50 个、总计 200 MB |
+| DELETE | `/api/tasks/{task_id}` | 删除单个任务并回收其文件 |
+| DELETE | `/api/tasks?ids=a,b` | 批量删除任务（含"清空已完成"） |
 | POST | `/api/operations` | 执行文档操作，直接返回结果文件 |
 | GET | `/api/transformations` | 三类能力的统一表，前端唯一数据源 |
 | POST | `/api/ocr/analyze` | 分析 PDF 文本层与版面块 |
 | POST | `/api/understand` | 结构化解析 PDF，返回标题/章节/键值/区域候选 |
+| POST | `/api/understand/export` | 把已校对的解析条目导出为可编辑 Word（.docx） |
 | POST | `/api/ocr` | 扫描件 → 可搜索 PDF 或 TXT（同步） |
 | POST | `/api/ocr/pipeline` | 阶段化 OCR 流水线，返回 `task_id` 供轮询 |
 

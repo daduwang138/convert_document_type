@@ -101,6 +101,7 @@ def test_fallback_does_not_swallow_business_exceptions(tmp_path):
     class Broken:
         name = "broken"
         available = True
+        formats = ("pdf",)
 
         def parse(self, document):
             raise TaskNotFoundError("业务异常不应被吞掉")
@@ -121,6 +122,7 @@ def test_all_backend_failures_are_sanitized(tmp_path):
     class Broken:
         name = "broken"
         available = True
+        formats = ("pdf",)
 
         def parse(self, document):
             raise ConversionError("/secret/blob/path and internal-url")

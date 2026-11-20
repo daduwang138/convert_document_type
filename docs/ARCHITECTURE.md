@@ -46,7 +46,7 @@ FastAPI middleware（request_id / 认证 / 指标 / 错误 envelope）
 
 任务状态：`pending → running → completed / failed / expired`，终态不可回退（`resume` 显式从 `failed` 重置为 `pending`）。取消是协作式：写 `cancel_requested` 标记，执行器在任务边界与页级循环检查。
 
-## 4. 格式化能力 → 实现文件映射（事实：33 条转换 / 22 条当前可用）
+## 4. 格式化能力 → 实现文件映射（事实：35 条转换能力 / 17 项文档操作）
 
 所有注册集中在 `convert_tool/infrastructure/converters/factory.py`（`build_converter_registry`），探测由 `infrastructure/probers.py` 提供。可用性按运行时探测，未安装依赖的能力自动标记不可用，不阻塞其余能力。
 
@@ -55,10 +55,12 @@ FastAPI middleware（request_id / 认证 / 指标 / 错误 envelope）
 | 转换 | 实现类 | 实现文件 | 依赖探测 | 当前可用 |
 |---|---|---|---|---|
 | jpg/png/webp/bmp/tiff/gif → pdf | `ImageToPdfConverter` | `converters/image.py` | PIL | ✓ |
-| pdf → png / tiff | `PdfToImageConverter` | `converters/pdf.py` | PyMuPDF+PIL | ✓ |
+| pdf → png（单页 PNG / 多页自动 ZIP） / tiff | `PdfToImageConverter` | `converters/pdf.py` | PyMuPDF+PIL | ✓ |
 | pdf → txt | `PdfToTextConverter` | `converters/pdf.py` | PyMuPDF | ✓ |
+| pdf → md（标题/列表/表格） | `PdfToMarkdownConverter` | `converters/pdf_markdown.py` | PyMuPDF | ✓ |
 | pdf → xlsx（表格） | `PdfToXlsxConverter` | `converters/table.py` | PyMuPDF+openpyxl | ✓ |
-| pdf → docx（尽力还原） | `PdfToDocxConverter` | `converters/pdf.py` | pdf2docx | ✗（未装 extra） |
+| pdf → docx（扫描件自动 OCR 回退） | `PdfToDocxConverter` | `converters/pdf.py` | pdf2docx | ✗（未装 extra） |
+| pdf → pptx（扫描件自动 OCR 回退） | `PdfToPptxConverter` | `converters/pdf_pptx.py` | python-pptx | ✓ |
 
 ### 4.2 Office / 文本（LibreOffice）
 
@@ -86,16 +88,29 @@ FastAPI middleware（request_id / 认证 / 指标 / 错误 envelope）
 | json → xlsx | `JsonToXlsxConverter` | `converters/data.py` | openpyxl | ✓ |
 | json ↔ csv | `JsonToCsvConverter` / `CsvToJsonConverter` | `converters/data.py` | stdlib | ✓ |
 
-### 4.5 页面级操作（4 项，均可用）
+### 4.5 页面级操作（17 项）
 
-注册于 `infrastructure/operations/factory.py`，实现在 `infrastructure/operations/handlers.py`：
+注册于 `infrastructure/operations/factory.py`，实现在 `infrastructure/operations/handlers.py`。签名统一为 `handler(sources, target, params)`，带参操作从表单读取 `params`。
 
 | 操作 | 实现函数 | 说明 |
 |---|---|---|
 | `merge_pdf` | `merge_pdfs` | 合并多个 PDF |
 | `split_pdf` | `split_pdf` | 逐页拆分为 ZIP |
-| `compress_pdf` | `compress_pdf` | 压缩 PDF |
+| `compress_pdf` | `compress_pdf` | 基础压缩 |
 | `images_to_pdf` | `images_to_pdf` | 多图合并为 PDF |
+| `add_page_numbers` | `add_page_numbers` | 页码（位置 / 起始页） |
+| `rotate_pdf` | `rotate_pdf` | 旋转 90/180/270 |
+| `crop_pdf` | `crop_pdf` | 四边按百分比裁剪 |
+| `add_watermark` | `add_watermark` | 45° 斜向水印，支持中文 |
+| `remove_watermark` | `remove_watermark` | 文字水印删除（需人工输入） |
+| `encrypt_pdf` | `encrypt_pdf` | AES-256 加密 |
+| `decrypt_pdf` | `decrypt_pdf` | 凭密码移除加密 |
+| `redact_pdf` | `redact_pdf` | 标记密文（底层删除） |
+| `fill_pdf_form` | `fill_pdf_form` | 填写 AcroForm 字段 |
+| `optimize_pdf` | `optimize_pdf` | 精细压缩（图片重采样 + sanitize） |
+| `compare_pdf` | `compare_pdf` | 两 PDF 文本 diff → Markdown 报告 |
+| `enhance_scan` | `enhance_scan` | 扫描件灰度 / 对比度 / 二值化 |
+| `pdf_to_pdfa` | `pdf_to_pdfa` | PDF/A-2 归档（需 Ghostscript） |
 
 ### 4.6 OCR 与公式识别
 
@@ -106,9 +121,9 @@ FastAPI middleware（request_id / 认证 / 指标 / 错误 envelope）
 
 ### 4.7 文档解析（结构化理解）
 
-`infrastructure/understanding/`：`heuristic.py` 为本地启发式实现，`http_provider.py` 为外部 AI HTTP 后端（契约 `POST {"filename","content_base64"}` → `{"page_count","provider","summary","insights","warnings"}`）。统一入口 `application/use_cases/understanding.py`，后端故障自动回退。
+`infrastructure/understanding/`：`heuristic.py` 为 PDF 本地启发式实现，`http_provider.py` 为外部 AI HTTP 后端（契约 `POST {"filename","content_base64"}` → `{"page_count","provider","summary","insights","warnings"}`），`docx_provider.py` 直接读取 DOCX 的 Heading 样式与表格（精度高于 PDF 启发式）。后端通过 `formats` 声明支持的源格式，`ParseDocumentUseCase` 按文件格式路由可用后端，同格式内按注册顺序失败回退。当前支持 `pdf` / `docx`。
 
-## 5. API 端点（14 个）
+## 5. API 端点（17 个）
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
@@ -126,6 +141,9 @@ FastAPI middleware（request_id / 认证 / 指标 / 错误 envelope）
 | POST | `/api/tasks/{task_id}/cancel` | 协作式取消 |
 | POST | `/api/tasks/{task_id}/resume` | 断点续传 |
 | POST | `/api/tasks/archive` | 打包下载（≤50 个 / 200MB） |
+| DELETE | `/api/tasks/{task_id}` | 删除任务并回收文件 |
+| DELETE | `/api/tasks` | 批量删除（`?ids=a,b`） |
+| POST | `/api/understand/export` | 解析条目导出为可编辑 Word |
 
 ## 6. 状态与并发
 
@@ -146,8 +164,8 @@ FastAPI middleware（request_id / 认证 / 指标 / 错误 envelope）
 - 单元 / 契约：领域状态机、用例编排、适配器、错误 envelope。
 - 三层接口验证：同步直调路由 → 孙进程 ASGI `TestClient` 全栈 → 孙进程 `uvicorn` + `httpx` 真实 TCP。
 - 移植矩阵：用孙进程模拟 1/2/4/8/16/64 核、自定义存储路径与绑定地址，剔除宿主 `CONVERT_*` 变量。
-- 静态检查：ruff check + ruff format --check + mypy（84 源文件），CI 每次执行。
-- 当前基线：478 passed / 9 skipped。
+- 静态检查：ruff check + mypy（92 源文件）。`ruff format --check` 尚未全绿，不作为门禁。
+- 当前基线：563 passed。
 
 ## 9. 已知边界
 

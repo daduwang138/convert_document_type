@@ -38,6 +38,10 @@ class HeuristicUnderstandingProvider:
     def available(self) -> bool:
         return True
 
+    @property
+    def formats(self) -> tuple[str, ...]:
+        return ("pdf",)
+
     def parse(self, document: Document) -> DocumentUnderstanding:
         analysis = self._analyzer.analyze(document)
         insights: list[DocumentInsight] = []

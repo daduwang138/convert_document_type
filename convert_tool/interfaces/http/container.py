@@ -63,6 +63,9 @@ from convert_tool.infrastructure.persistence.local_storage import LocalFileStora
 from convert_tool.infrastructure.persistence.sqlite_task_repository import (
     SqliteTaskRepository,
 )
+from convert_tool.infrastructure.understanding.docx_provider import (
+    DocxUnderstandingProvider,
+)
 from convert_tool.infrastructure.understanding.heuristic import (
     HeuristicUnderstandingProvider,
 )
@@ -181,7 +184,9 @@ class Container:
             _new_id,
             settings.ocr_min_confidence,
         )
-        self.parse_document = ParseDocumentUseCase(storage, understanding_providers)
+        self.parse_document = ParseDocumentUseCase(
+            storage, [*understanding_providers, DocxUnderstandingProvider(storage)]
+        )
         self.export_understanding = ExportUnderstandingDocxUseCase()
         self.list_transformations = ListTransformationsUseCase(
             self.list_capabilities,

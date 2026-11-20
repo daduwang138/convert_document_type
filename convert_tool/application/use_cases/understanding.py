@@ -20,6 +20,9 @@ logger = logging.getLogger(__name__)
 # 只有「后端故障」才触发回退；业务/编程异常必须原样上抛，不能被静默吞掉。
 _BACKEND_ERRORS = (ConversionError, OSError, TimeoutError)
 
+# 结构化解析支持的源格式；后端通过 `formats` 声明各自处理范围。
+_SUPPORTED_FORMATS = frozenset({"pdf", "docx"})
+
 
 class ParseDocumentUseCase:
     """按注册顺序尝试可插拔解析后端，失败自动回退并保留回退提示。"""
@@ -34,12 +37,18 @@ class ParseDocumentUseCase:
 
     def execute(self, sources: Sequence[SourceContent]) -> DocumentUnderstandingSnapshot:
         if len(sources) != 1:
-            raise InvalidOperationInputError("文档解析一次只处理一个 PDF 文件")
-        if FileFormat.from_filename(sources[0].name).value != "pdf":
-            raise InvalidOperationInputError("文档解析目前只接受 PDF 文件")
-        active = [item for item in self._providers if item.available]
+            raise InvalidOperationInputError("文档解析一次只处理一个文件")
+        file_format = FileFormat.from_filename(sources[0].name).value
+        if file_format not in _SUPPORTED_FORMATS:
+            accepted = " / ".join(sorted(_SUPPORTED_FORMATS))
+            raise InvalidOperationInputError(f"文档解析只接受 {accepted} 文件，收到 {sources[0].name}")
+        active = [
+            item
+            for item in self._providers
+            if item.available and file_format in item.formats
+        ]
         if not active:
-            raise DomainError("当前没有可用的文档解析后端")
+            raise DomainError(f"当前没有可用的 {file_format.upper()} 解析后端")
 
         documents = store_uploads(self._storage, sources)
         document = documents[0]

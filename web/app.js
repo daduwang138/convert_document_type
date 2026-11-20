@@ -972,8 +972,8 @@ async function understandDocument() {
     toast('请先选择文件', true);
     return;
   }
-  if (formatOf(file.name) !== 'pdf') {
-    toast('文档解析目前只接受 PDF', true);
+  if (!['pdf', 'docx'].includes(formatOf(file.name))) {
+    toast('文档解析支持 PDF 与 DOCX', true);
     return;
   }
   const form = new FormData();
