@@ -40,6 +40,7 @@ from convert_tool.application.use_cases.transformations import (
     ListTransformationsUseCase,
 )
 from convert_tool.application.use_cases.understanding import ParseDocumentUseCase
+from convert_tool.application.use_cases.understanding_export import ExportUnderstandingDocxUseCase
 from convert_tool.domain.ports import TaskExecutor
 from convert_tool.domain.value_objects import BlobRef, Document
 
@@ -65,6 +66,7 @@ class ApiDependencies:
     resume_task: ResumeTaskUseCase
     delete_tasks: DeleteTasksUseCase
     parse_document: ParseDocumentUseCase
+    export_understanding: ExportUnderstandingDocxUseCase
     locate_result: LocateResultUseCase
     build_archive: BuildResultArchiveUseCase
     path_for: Callable[[BlobRef], Path]
@@ -95,6 +97,7 @@ class WorkView:
     analyze_document: AnalyzeDocumentUseCase
     run_ocr: RunOcrUseCase
     parse_document: ParseDocumentUseCase
+    export_understanding: ExportUnderstandingDocxUseCase
     path_for: Callable[[BlobRef], Path]
     release_result: Callable[[BlobRef], None]
 

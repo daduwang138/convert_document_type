@@ -154,3 +154,12 @@ class DocumentUnderstandingSnapshot:
             insights=tuple(DocumentInsightSnapshot.from_insight(item) for item in result.insights),
             warnings=tuple(result.warnings),
         )
+
+
+@dataclass(frozen=True)
+class UnderstandingExportRequest:
+    """解析结果导出请求：由前端回传已校对的 insights。"""
+
+    insights: tuple[DocumentInsightSnapshot, ...] = ()
+    review_notes: str = ""
+    source_name: str = "解析结果"

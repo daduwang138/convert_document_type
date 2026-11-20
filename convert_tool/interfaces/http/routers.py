@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from pathlib import Path
 from urllib.parse import quote
 
 from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, Query, UploadFile
@@ -8,10 +9,12 @@ from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from starlette.background import BackgroundTask
 
 from convert_tool.application.dto import (
+    DocumentInsightSnapshot,
     DocumentUnderstandingSnapshot,
     SourceContent,
     TaskSnapshot,
     TransformationSnapshot,
+    UnderstandingExportRequest,
 )
 from convert_tool.application.upload import UploadPolicy
 from convert_tool.application.use_cases.ocr import DocumentAnalysisSnapshot
@@ -25,7 +28,13 @@ from .dependencies import (
     TaskControlDep,
     WorkDep,
 )
-from .schemas import ArchiveRequest, BatchResponse, DeleteResponse, HealthResponse
+from .schemas import (
+    ArchiveRequest,
+    BatchResponse,
+    DeleteResponse,
+    HealthResponse,
+    UnderstandingExportRequestSchema,
+)
 
 router = APIRouter()
 
@@ -115,6 +124,30 @@ def understand_document(
 ):
     sources = _collect_sources(files, container.upload_policy)
     return container.executor.run(lambda: container.parse_document.execute(sources))
+
+
+@router.post("/understand/export")
+def export_understanding(
+    container: WorkDep, payload: UnderstandingExportRequestSchema
+):
+    request = UnderstandingExportRequest(
+        insights=tuple(
+            DocumentInsightSnapshot(**item.model_dump())
+            for item in payload.insights
+        ),
+        review_notes=payload.review_notes,
+        source_name=payload.source_name,
+    )
+    content = container.export_understanding.execute(request)
+    return Response(
+        content=content,
+        media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        headers={
+            "Content-Disposition": _attachment(
+                f"{Path(payload.source_name).stem}_解析.docx"
+            )
+        },
+    )
 
 
 @router.post("/ocr")

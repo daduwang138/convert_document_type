@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>文档格式转换器</title>
-  <link rel="stylesheet" href="/static/style.css?v=14" />
+  <link rel="stylesheet" href="/static/style.css?v=15" />
 </head>
 <body>
   <header class="topbar">
@@ -105,7 +105,9 @@
       <pre id="understand-result" class="hint">尚未解析</pre>
       <textarea id="understand-notes" class="hint" rows="3" placeholder="校对备注（导出时写入 review_notes）"></textarea>
       <div class="control-row">
-        <button id="understand-export" class="btn btn-ghost" type="button" disabled>导出校对结果</button>
+        <button id="understand-export-md" class="btn btn-ghost" type="button" disabled>导出 Markdown</button>
+        <button id="understand-export-docx" class="btn btn-ghost" type="button" disabled>导出 Word</button>
+        <button id="understand-export" class="btn btn-ghost" type="button" disabled>导出 JSON</button>
       </div>
     </section>
 
@@ -125,6 +127,6 @@
   </main>
 
   <div id="toast" class="toast" role="status"></div>
-  <script src="/static/app.js?v=14"></script>
+  <script src="/static/app.js?v=15"></script>
 </body>
 </html>

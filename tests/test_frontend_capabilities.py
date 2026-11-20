@@ -48,6 +48,10 @@ def test_frontend_renders_unified_capability_view():
     assert payload["pollDelays"] == [800, 1600, 3200, 6400, 8000, 8000]
     assert payload["maxPollFailures"] == 8
     assert payload["pollFailures"] == 0
+    md = payload["understandingMarkdown"]
+    assert md.startswith("# sample.pdf")
+    assert "## Sample Title" in md
+    assert "- **A**：B" in md
     assert payload["targetOptions"] == ["DOCX"]  # 选项只显示目标格式名
     info = payload["targetInfoParts"]
     assert info["source"] == "txt"

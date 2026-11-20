@@ -37,6 +37,7 @@ from convert_tool.application.use_cases.recovery import RecoverInterruptedTasksU
 from convert_tool.application.use_cases.resume import ResumeTaskUseCase
 from convert_tool.application.use_cases.transformations import ListTransformationsUseCase
 from convert_tool.application.use_cases.understanding import ParseDocumentUseCase
+from convert_tool.application.use_cases.understanding_export import ExportUnderstandingDocxUseCase
 from convert_tool.config.settings import Settings
 from convert_tool.domain.services import ConversionPolicy
 from convert_tool.domain.value_objects import BlobRef, Document, TaskStatus
@@ -181,6 +182,7 @@ class Container:
             settings.ocr_min_confidence,
         )
         self.parse_document = ParseDocumentUseCase(storage, understanding_providers)
+        self.export_understanding = ExportUnderstandingDocxUseCase()
         self.list_transformations = ListTransformationsUseCase(
             self.list_capabilities,
             self.list_operations,
@@ -213,6 +215,7 @@ class Container:
             resume_task=self.resume_task,
             delete_tasks=self.delete_tasks,
             parse_document=self.parse_document,
+            export_understanding=self.export_understanding,
             locate_result=self.locate_result,
             build_archive=self.build_archive,
             path_for=self.path_for,

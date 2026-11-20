@@ -132,6 +132,8 @@ const understandBtn = $('understand-btn');
 const understandResult = $('understand-result');
 const understandNotes = $('understand-notes');
 const understandExport = $('understand-export');
+const understandExportMd = $('understand-export-md');
+const understandExportDocx = $('understand-export-docx');
 
 const isTerminal = (task) => ['completed', 'failed', 'expired'].includes(task.status);
 
@@ -963,6 +965,8 @@ async function understandDocument() {
   form.append('files', file);
   state.understanding = null;
   understandExport.disabled = true;
+  understandExportMd.disabled = true;
+  understandExportDocx.disabled = true;
   understandBtn.disabled = true;
   understandResult.textContent = '正在解析…';
   try {
@@ -980,15 +984,84 @@ async function understandDocument() {
       }),
     ];
     understandResult.textContent = lines.join('\n');
-    state.understanding = payload;
+    state.understanding = { ...payload, source_name: file.name };
     understandExport.disabled = false;
+    understandExportMd.disabled = false;
+    understandExportDocx.disabled = false;
   } catch (error) {
     state.understanding = null;
     understandExport.disabled = true;
+    understandExportMd.disabled = true;
+    understandExportDocx.disabled = true;
     understandResult.textContent = `解析失败：${error.message}`;
     toast(error.message, true);
   } finally {
     understandBtn.disabled = false;
+  }
+}
+
+function insightLabel(kind) {
+  return { table: '表格区域', formula: '疑似公式', image: '图像区域' }[kind] || kind;
+}
+
+function insightsToMarkdown() {
+  const payload = state.understanding;
+  const notes = understandNotes.value.trim();
+  const lines = [`# ${payload.source_name || '文档解析结果'}`, ''];
+  lines.push(`> 解析后端：${payload.provider} · ${payload.summary}`, '');
+  for (const item of payload.insights || []) {
+    const page = `第 ${item.page + 1} 页`;
+    if (item.key && item.value) {
+      lines.push(`- **${item.key}**：${item.value}（${page}）`);
+    } else if (item.kind === 'title') {
+      lines.push(`## ${item.text}`);
+    } else if (item.kind === 'section') {
+      lines.push(`### ${item.text}`);
+    } else if (['table', 'formula', 'image'].includes(item.kind)) {
+      lines.push(`> [${insightLabel(item.kind)}] ${item.text}（${page}）${item.note ? ` — ${item.note}` : ''}`);
+    } else if (item.text) {
+      lines.push(`${item.text}（${page}）`);
+    }
+  }
+  if ((payload.warnings || []).length) {
+    lines.push('', '## 提示', ...payload.warnings.map((item) => `- ${item}`));
+  }
+  if (notes) {
+    lines.push('', '## 校对备注', ...notes.split('\n'));
+  }
+  return lines.join('\n') + '\n';
+}
+
+function exportUnderstandingMarkdown() {
+  if (!state.understanding) { toast('请先解析文档', true); return; }
+  const name = `${state.understanding.source_name || '文档解析'}_解析.md`;
+  downloadBlob(new Blob([insightsToMarkdown()], { type: 'text/markdown;charset=utf-8' }), name);
+  toast('Markdown 已导出');
+}
+
+async function exportUnderstandingDocx() {
+  if (!state.understanding) { toast('请先解析文档', true); return; }
+  understandExportDocx.disabled = true;
+  try {
+    const response = await apiFetch('/api/understand/export', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        insights: state.understanding.insights || [],
+        review_notes: understandNotes.value.trim(),
+        source_name: state.understanding.source_name || '文档解析',
+      }),
+    });
+    if (!response.ok) throw new Error(await apiErrorMessage(response, '导出 Word 失败'));
+    const disposition = response.headers.get('content-disposition') || '';
+    const match = disposition.match(/filename\*=UTF-8''([^;]+)/i);
+    const name = match ? decodeURIComponent(match[1]) : '解析结果.docx';
+    downloadBlob(await response.blob(), name);
+    toast('Word 已导出');
+  } catch (error) {
+    toast(error.message, true);
+  } finally {
+    understandExportDocx.disabled = false;
   }
 }
 
@@ -1051,6 +1124,8 @@ operationSelect.addEventListener('change', updateOperationHint);
 operationRun.addEventListener('click', runOperation);
 understandBtn.addEventListener('click', understandDocument);
 understandExport.addEventListener('click', exportUnderstanding);
+understandExportMd.addEventListener('click', exportUnderstandingMarkdown);
+understandExportDocx.addEventListener('click', exportUnderstandingDocx);
 
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {

@@ -42,6 +42,15 @@
   - 限制：仅文字水印；图片/底纹水印无法去除；正文中相同的词会一并删除
   - 测试：`tests/test_pdf_operations.py::test_remove_*`（3 例，含加水印→去水印往返）
 
+## 追加完成
+
+- [x] **6. 文档解析结果导出为 Markdown / Word**
+  - 解析后新增「导出 Markdown」「导出 Word」「导出 JSON」三个按钮
+  - Markdown：前端按页码与类型把 insights 渲染为标题/章节/键值/表格与公式标注 + 校对备注
+  - Word：新增 `POST /api/understand/export`，`ExportUnderstandingDocxUseCase` 用 python-docx 生成真 .docx（可编辑），非图片拼接
+  - 解析结果记录源文件名用于导出命名
+  - 测试：后端 DOCX 结构断言 + 前端 harness Markdown 采样
+
 ## 不实施（技术或合规原因）
 
 - [x] ~~**PDF 签名**~~ — 需 CA 证书与信任链，自签证书无法律效力，本地工具不应替代

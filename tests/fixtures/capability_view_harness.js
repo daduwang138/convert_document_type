@@ -123,12 +123,21 @@ vm.runInContext(
   + ` globalThis.__renderTasks = renderTasks; globalThis.__MAX = MAX_POLL_FAILURES;`
   + ` globalThis.__filteredTasks = filteredTasks;`
   + ` globalThis.__toggleSelectAll = toggleSelectAll; globalThis.__downloadArchive = downloadArchive;`
-  + ` globalThis.__renderTargets = renderTargets;`,
+  + ` globalThis.__renderTargets = renderTargets; globalThis.__insightsToMarkdown = insightsToMarkdown;`,
   context
 );
 
 setImmediate(() => {
   const state = context.__state;
+  state.understanding = {
+    provider: 'heuristic', summary: '1 页，2 条', source_name: 'sample.pdf',
+    insights: [
+      { kind: 'title', text: 'Sample Title', page: 0 },
+      { kind: 'key_value', text: 'A: B', key: 'A', value: 'B', page: 0 },
+    ],
+  };
+  const understandingMarkdown = context.__insightsToMarkdown();
+  state.understanding = null;
   state.files = [{ name: 'source.txt', size: 10 }];
   context.__renderTargets();
   const targetOptions = node('target-select').children.map((option) => option.textContent);
@@ -216,6 +225,7 @@ setImmediate(() => {
     maxPollFailures: context.__MAX,
     pollFailures: state.pollFailures,
     taskButtons: buttons,
+    understandingMarkdown,
     targetOptions,
     targetInfoParts,
     terminalTaskButtons: completedButtons,

@@ -27,3 +27,18 @@ class HealthResponse(BaseModel):
 
 class ArchiveRequest(BaseModel):
     task_ids: list[str] = Field(min_length=1, max_length=MAX_ARCHIVE_TASKS)
+
+
+class InsightSchema(BaseModel):
+    kind: str
+    text: str
+    page: int = 0
+    key: str | None = None
+    value: str | None = None
+    note: str = ""
+
+
+class UnderstandingExportRequestSchema(BaseModel):
+    insights: list[InsightSchema] = Field(default_factory=list)
+    review_notes: str = ""
+    source_name: str = "解析结果"

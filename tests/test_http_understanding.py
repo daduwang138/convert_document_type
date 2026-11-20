@@ -208,12 +208,16 @@ def test_frontend_review_export_is_wired():
     source = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
     html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
 
-    assert "state.understanding = payload" in source
+    assert "state.understanding = { ...payload, source_name: file.name }" in source
     assert "review_notes: understandNotes.value.trim()" in source
     assert "understanding.json" in source
     assert "understandExport.addEventListener('click', exportUnderstanding)" in source
+    assert "insightsToMarkdown" in source
+    assert "/api/understand/export" in source
     assert 'id="understand-notes"' in html
     assert 'id="understand-export"' in html
+    assert 'id="understand-export-md"' in html
+    assert 'id="understand-export-docx"' in html
 
 
 def test_oversized_document_is_rejected_before_read():
