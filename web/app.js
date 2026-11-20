@@ -81,6 +81,27 @@ const operationPick = $('operation-pick');
 const operationRun = $('operation-run');
 const operationFilesLabel = $('operation-files-label');
 const operationHint = $('operation-hint');
+const operationParams = $('operation-params');
+
+const OPERATION_FIELDS = {
+  add_page_numbers: [
+    { key: 'position', label: '位置', type: 'select', options: [['bottom', '底部'], ['top', '顶部']], default: 'bottom' },
+    { key: 'start', label: '起始页码', type: 'number', default: '1', min: 0, max: 99999 },
+  ],
+  rotate_pdf: [
+    { key: 'angle', label: '旋转角度', type: 'select', options: [['90', '顺时针 90°'], ['180', '180°'], ['270', '顺时针 270°']], default: '90' },
+  ],
+  crop_pdf: [
+    { key: 'left', label: '左 %', type: 'number', default: '0', min: 0, max: 40 },
+    { key: 'right', label: '右 %', type: 'number', default: '0', min: 0, max: 40 },
+    { key: 'top', label: '上 %', type: 'number', default: '0', min: 0, max: 40 },
+    { key: 'bottom', label: '下 %', type: 'number', default: '0', min: 0, max: 40 },
+  ],
+  add_watermark: [
+    { key: 'text', label: '水印文字', type: 'text', default: '内部资料' },
+    { key: 'opacity', label: '透明度 %', type: 'number', default: '15', min: 1, max: 100 },
+  ],
+};
 const ocrStatusNode = $('ocr-status');
 const understandBtn = $('understand-btn');
 const understandResult = $('understand-result');
@@ -839,7 +860,36 @@ function renderOperations() {
   updateOperationHint();
 }
 
+function renderOperationParams() {
+  operationParams.innerHTML = '';
+  const fields = OPERATION_FIELDS[operationSelect.value] || [];
+  operationParams.hidden = fields.length === 0;
+  for (const field of fields) {
+    const label = document.createElement('label');
+    label.className = 'param-field';
+    label.append(document.createTextNode(field.label));
+    let input;
+    if (field.type === 'select') {
+      input = document.createElement('select');
+      for (const [value, text] of field.options) {
+        input.appendChild(new Option(text, value));
+      }
+      input.value = field.default;
+    } else {
+      input = document.createElement('input');
+      input.type = field.type;
+      input.value = field.default;
+      if (field.min !== undefined) input.min = field.min;
+      if (field.max !== undefined) input.max = field.max;
+    }
+    input.dataset.key = field.key;
+    label.appendChild(input);
+    operationParams.appendChild(label);
+  }
+}
+
 function updateOperationHint() {
+  renderOperationParams();
   const item = state.operations.find((entry) => entry.operation === operationSelect.value);
   if (!item) {
     operationHint.textContent = state.operations.length
@@ -941,6 +991,9 @@ async function runOperation() {
   const form = new FormData();
   state.operationFiles.forEach((file) => form.append('files', file));
   form.append('operation', operation);
+  operationParams.querySelectorAll('input, select').forEach((input) => {
+    form.append(input.dataset.key, input.value);
+  });
   operationRun.disabled = true;
 
   try {

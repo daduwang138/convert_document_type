@@ -36,10 +36,10 @@
 
 | 功能 | 实现思路 | 难度 |
 |---|---|---|
-| PDF 添加页码 | 每页底部插入页码文本 | 低 |
-| PDF 加水印 | 叠文字/图片层 | 低 |
-| PDF 旋转 | `set_rotation` | 低 |
-| 裁剪 PDF | `set_cropbox` | 低 |
+| ~~PDF 添加页码~~ | ✅ 已做：`OperationType.ADD_PAGE_NUMBERS` | 完成 |
+| ~~PDF 加水印~~ | ✅ 已做：`OperationType.ADD_WATERMARK`（含中文 CJK 字体） | 完成 |
+| ~~PDF 旋转~~ | ✅ 已做：`OperationType.ROTATE_PDF` | 完成 |
+| ~~裁剪 PDF~~ | ✅ 已做：`OperationType.CROP_PDF`（按百分比裁四边） | 完成 |
 | 扫描为 PDF | 图片→PDF 已有；可加扫描件增强（去噪/二值化） | 低 |
 | PDF 转 PDF/A | pymupdf 不支持，需 Ghostscript | 中 |
 | 修复 PDF | 重新保存 sanitize | 中 |

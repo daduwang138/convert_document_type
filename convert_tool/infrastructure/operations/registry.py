@@ -14,7 +14,7 @@ from convert_tool.domain.value_objects import (
 
 from ..probers import Prober
 
-OperationHandler = Callable[[Sequence[Path], Path], None]
+OperationHandler = Callable[[Sequence[Path], Path, Mapping[str, str]], None]
 
 
 class OperationRegistry:
@@ -51,6 +51,7 @@ class OperationRegistry:
         operation: OperationType,
         documents: Sequence[Document],
         ref: BlobRef,
+        params: Mapping[str, str] | None = None,
     ) -> None:
         capability = self.require(operation)
         if not capability.available:
@@ -61,7 +62,7 @@ class OperationRegistry:
         if self._storage is None:
             raise UnsupportedOperationError("文档操作缺少存储解析器")
         source_paths = [self._storage.path_of(document) for document in documents]
-        handler(source_paths, self._storage.path_of_ref(ref))
+        handler(source_paths, self._storage.path_of_ref(ref), dict(params or {}))
 
     def refresh(self) -> None:
         for prober in set(self._probers.values()):

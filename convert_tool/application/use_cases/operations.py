@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from uuid import uuid4
 
@@ -69,7 +69,10 @@ class RunDocumentOperationUseCase:
         self._storage = storage
 
     def execute(
-        self, operation: OperationType, sources: Sequence[SourceContent]
+        self,
+        operation: OperationType,
+        sources: Sequence[SourceContent],
+        params: Mapping[str, str] | None = None,
     ) -> tuple[BlobRef, str]:
         capability = self._catalog.require(operation)
         if not capability.available:
@@ -96,7 +99,7 @@ class RunDocumentOperationUseCase:
         documents = store_uploads(self._storage, sources)
         ref = self._storage.allocate_result(uuid4().hex, capability.result_format)
         try:
-            self._runner.run(operation, documents, ref)
+            self._runner.run(operation, documents, ref, params)
             self._storage.validate_result(ref)
         except Exception:
             self._storage.release_result(ref)

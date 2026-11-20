@@ -91,6 +91,10 @@ class OperationType(str, Enum):
     SPLIT_PDF = "split_pdf"
     COMPRESS_PDF = "compress_pdf"
     IMAGES_TO_PDF = "images_to_pdf"
+    ADD_PAGE_NUMBERS = "add_page_numbers"
+    ROTATE_PDF = "rotate_pdf"
+    CROP_PDF = "crop_pdf"
+    ADD_WATERMARK = "add_watermark"
 
 
 @dataclass(frozen=True)

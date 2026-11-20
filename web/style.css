@@ -276,6 +276,18 @@ body {
 .progress.done > i { background: var(--success); }
 .progress.fail > i { background: var(--danger); }
 
+.operation-params {
+  display: flex; flex-wrap: wrap; gap: 10px 16px; margin-top: 10px;
+  padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: #fafbff;
+}
+.operation-params[hidden] { display: none; }
+.param-field { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.param-field input, .param-field select {
+  padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px;
+  font: inherit; font-size: 12px; background: #fff; color: var(--ink);
+}
+.param-field input[type='number'] { width: 72px; }
+
 .matrix-summary { cursor: pointer; font-weight: 600; font-size: 14px; }
 .table-wrap { overflow-x: auto; margin-top: 16px; }
 .matrix-table { width: 100%; border-collapse: collapse; font-size: 12px; }

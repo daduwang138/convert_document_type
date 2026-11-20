@@ -171,15 +171,33 @@ def run_operation(
     container: WorkDep,
     files: list[UploadFile] = File(...),
     operation: str = Form(...),
+    position: str | None = Form(None),
+    start: str | None = Form(None),
+    angle: str | None = Form(None),
+    left: str | None = Form(None),
+    right: str | None = Form(None),
+    top: str | None = Form(None),
+    bottom: str | None = Form(None),
+    text: str | None = Form(None),
+    opacity: str | None = Form(None),
 ):
     try:
         operation_type = OperationType(operation)
     except ValueError as error:
         raise UnsupportedOperationError(f"未知的文档操作: {operation}") from error
 
+    params = {
+        key: value
+        for key, value in {
+            "position": position, "start": start, "angle": angle,
+            "left": left, "right": right, "top": top, "bottom": bottom,
+            "text": text, "opacity": opacity,
+        }.items()
+        if value is not None
+    }
     sources = _collect_sources(files, container.upload_policy)
     ref, filename = container.executor.run(
-        lambda: container.run_operation.execute(operation_type, sources)
+        lambda: container.run_operation.execute(operation_type, sources, params)
     )
     return FileResponse(
         container.path_for(ref),

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from typing import BinaryIO, Protocol, TypeVar, runtime_checkable
 
 from .entities import ConversionTask
@@ -87,6 +87,7 @@ class OperationRunner(Protocol):
         operation: OperationType,
         documents: Sequence[Document],
         ref: BlobRef,
+        params: Mapping[str, str] | None = None,
     ) -> None: ...
 
 
