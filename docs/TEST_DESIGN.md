@@ -11,7 +11,7 @@ MFQ（邰晓梅提出的结构化测试分析方法）分三阶段：**KYM**（K
 | 维度 | 内容 |
 |---|---|
 | **C**ustomer | 本地桌面用户，核心动作是上传文档、选能力、拿结果/打包下载；痛点是"格式不支持""扫描件没文本""任务卡住""结果莫名消失" |
-| **I**nfo | 转换能力由 `converters/factory.py` 注册表驱动（20+ 映射）；文档操作 4 种；OCR 与结构化解析两条旁路；外部依赖 LibreOffice / Tesseract / pix2tex / HTTP 模型均可在运行时缺失 |
+| **I**nfo | 转换能力由 `converters/factory.py` 注册表驱动（35 条能力）；文档操作 17 项（部分带参数）；OCR、结构化解析（PDF/DOCX）两条旁路；外部依赖 LibreOffice / Tesseract / pix2tex / Ghostscript / HTTP 模型均可在运行时缺失 |
 | **T**ask | 验证「上传 → 转换/OCR/操作 → 下载/归档」主链路及异常路径；不验证第三方库自身的正确性，只验证本工具对它的适配与降级 |
 | **C**onstraint | Python 3.12；本地文件系统；单实例（文件锁）；浏览器可匿名加载首页，API 可选 Bearer token |
 | **T**est Environment | Windows / Linux 双平台；依赖可装可不装，能力矩阵随环境变化；测试用临时目录隔离 |
@@ -49,7 +49,8 @@ MFQ（邰晓梅提出的结构化测试分析方法）分三阶段：**KYM**（K
 - **Upload 模型**：`validate → 落盘(uuid 文件名) → 返回 Document`；任一环节失败不留残片。
 - **归档模型**：`请求 task_ids → 过滤 COMPLETED → 总量/数量上限 → 流式 zip`；重复文件名加 `(n)` 后缀。
 - **能力模型**：`注册表 + 探针(TTL 缓存) → Capability(available, reason)`；`refresh()` 使缓存失效后重新探测。
-- **图片导出模型**：PDF → 单页 PNG / 多页 TIFF / 每页一张 PNG 打包 ZIP；三者共用「页数校验 → 逐页渲染 PNG 字节 → 按格式写出」管线，写出器由目标格式分派表选择。
+- **图片导出模型**：PDF → PNG（单页得 PNG，多页自动打包 ZIP）/ 多页 TIFF；共用「页数校验 → 逐页渲染 PNG 字节 → 按格式写出」管线，写出器由目标格式分派表选择。输出格式随页数变化时，`Converter.convert` 返回实际扩展名，由 runner 重命名 blob 并按新扩展名发布。
+- **操作参数模型**：操作处理器签名为 `(sources, target, params)`；参数从表单显式提取，缺失或越界抛 `InvalidOperationInputError`。带参能力：页码（位置/起始页）、旋转（角度）、裁剪（四边比例）、水印（文字/透明度）、加密/解锁（密码）、密文/去水印（文本）、表单（JSON 字段）、压缩（档位）、比较（上下文行数）、增强（阈值）。
 
 ### 2.3 基础用例覆盖策略
 
@@ -68,6 +69,7 @@ MFQ（邰晓梅提出的结构化测试分析方法）分三阶段：**KYM**（K
 | FI-05 | 能力探测 × 执行 | 运行中依赖状态翻转导致校验与执行落到不同引擎 | 一次业务操作绑定同一引擎快照；refresh 后新操作才看到新状态 |
 | FI-06 | 单实例锁 × 关闭失败 | 后台任务未 drain 完时释放锁导致并发写 | close 返回 False 时保留锁；第二次实例启动被拒 |
 | FI-07 | 鉴权 × 路由 | 静态资源/首页被误保护导致前端死锁；API 未保护 | `/api/health`、`/api/metrics` 公开；其余 API 需 Bearer；非回环绑定强制 token |
+| FI-08 | 删除 × 运行中任务 × 批量 | 删除运行中任务导致执行器写回幽灵记录；批删部分成功留下不一致 | 非终态任务整批拒绝删除（提示先取消），校验先于任何副作用；批删去重；删除同时回收 source/result/artifacts |
 
 ## 4. QC — 质量属性测试分析与设计
 
@@ -95,27 +97,37 @@ MFQ（邰晓梅提出的结构化测试分析方法）分三阶段：**KYM**（K
 | MD-01/02/03 | 已覆盖 | `tests/test_domain.py::test_task_lifecycle` |
 | MD-04 | 已覆盖 | `tests/test_domain.py::test_failed_task_is_terminal` |
 | MD-05/06 | 已覆盖 | `tests/test_cancellation.py::test_cancel_marks_pending_task_only_once`、`test_cancel_is_noop_for_terminal_task` |
-| MD-07 | 待补 | `test_md_interrupt_*` |
+| MD-07 | 已覆盖 | `tests/test_mfq_md.py::test_md07_interrupt_marks_running_failed_and_fails_active_stages` |
 | MD-08/09 | 已覆盖 | `tests/test_resume.py::test_requeue_resets_failed_task_to_pending`、`test_requeue_rejects_non_failed_states` |
-| MD-10 | 部分 | `tests/test_terminal_and_limits.py` 有过期收敛，缺 updated_at 保持断言 |
-| MD-11 | 部分 | `tests/test_cas_resilience.py` 有终态保护，缺全状态矩阵 |
+| MD-10 | 已覆盖 | `tests/test_mfq_md.py::test_md10_expire_result_keeps_updated_at_for_retention` |
+| MD-11 | 已覆盖 | `tests/test_mfq_md.py::test_md11_*`（fail/interrupt/expire 三类终态矩阵） |
 | MD-12 | 已覆盖 | `tests/test_cancellation.py::test_conversion_skips_runner_when_cancelled` |
 | MD-13 | 已覆盖 | `tests/test_cas_resilience.py::test_cas_conflict_replays_completed_result` |
 | MD-删除 | 已覆盖 | `tests/test_deletion.py` 全组：终态校验、blob 回收、整批原子性、路由接线 |
 | MD-扫描件DOCX | 已覆盖 | `tests/test_scanned_docx.py`：有文本层走 pdf2docx、扫描件回退可编辑 OCR、无回退报错 |
-| FI-01 | 部分 | `tests/test_cas_resilience.py` 有发布失败场景，缺空文件断言 |
-| FI-02 | 部分 | `tests/test_use_cases.py` 有归档交集，缺流式释放与同名 |
-| MD-图片导出 | 已覆盖 | `tests/test_converters.py::test_pdf_to_png_and_tiff`、`test_pdf_all_pages_to_png_zip` |
-| FI-03 | 待补 | `test_fi_recovery_vs_cancel_*`、`test_fi_resume_missing_source_*` |
-| FI-04 | 部分 | `tests/test_cas_resilience.py::test_cleanup_skips_conflicting_task_but_still_purges` |
+| FI-01 | 已覆盖 | `tests/test_mfq_fi.py::test_fi01_empty_result_is_removed_and_task_failed` |
+| FI-02 | 已覆盖 | `tests/test_mfq_fi.py::test_fi02_archive_dedupes_duplicate_result_names`、`tests/test_observability_final.py::test_archive_response_streams_and_closes_stream` |
+| MD-图片导出 | 已覆盖 | `tests/test_converters.py::test_pdf_to_png_and_tiff`、`test_pdf_single_page_png_returns_png`、`test_pdf_all_pages_to_png_zip`、`test_runner_renames_multi_page_png_result_to_zip` |
+| MD-页面操作 | 已覆盖 | `tests/test_pdf_operations.py`：页码（含位置校验）、旋转（含非法角度）、裁剪、水印（含中文）、去水印（含多词与缺参） |
+| MD-安全操作 | 已覆盖 | `tests/test_pdf_security.py`：加解密往返与错密码、密文底层删除、表单填写与字段提示、精细压缩、缺参校验 |
+| MD-扩展操作 | 已覆盖 | `tests/test_pdf_extras.py`：Markdown 结构、比较（相同/差异/单文件）、增强（含非法阈值）、PDF/A 缺依赖提示 |
+| MD-扫描件PPT | 已覆盖 | `tests/test_pdf_pptx.py`：文本层按坐标还原、扫描件 OCR 回退、无回退报错 |
+| MD-DOCX解析 | 已覆盖 | `tests/test_understanding_docx.py`：样式层级/键值/表格、按格式路由、非法格式与缺后端 |
+| MD-解析导出 | 已覆盖 | `tests/test_understanding_export.py`：结构化 DOCX 内容、空条目仍有效 |
+| MD-操作注册完整性 | 已覆盖 | `tests/test_p0_operations.py::test_operation_capabilities_are_listed`（数量与集合断言） |
+| FI-03 | 已覆盖 | `tests/test_mfq_fi.py::test_fi03_recovery_does_not_revive_terminal_tasks`、`test_fi03_recovery_clears_stale_cancel_marker` |
+| FI-04 | 已覆盖 | `tests/test_mfq_fi.py::test_fi04_protected_blobs_cover_nonterminal_tasks`、`test_fi04_purge_skips_tasks_updated_after_snapshot` |
 | FI-05 | 已覆盖 | `tests/test_endpoint_deps.py::test_runtime_engine_reflects_factory_output` |
 | FI-06 | 已覆盖 | `tests/test_reliability.py::test_close_keeps_lock_when_background_is_still_running` |
 | FI-07 | 已覆盖 | `tests/test_auth.py`、`tests/test_endpoint_deps.py` |
-| QC-01 | 部分 | `tests/test_auth.py` 有绑定校验，缺 SSRF/路径穿越组合 |
+| QC-01 | 已覆盖 | `tests/test_auth.py`、`tests/test_mfq_qc.py::test_qc01_*`（SSRF 私有地址、magic number、路径穿越） |
 | QC-02 | 已覆盖 | `tests/test_cas_resilience.py`、`tests/test_concurrent_transitions.py` |
 | QC-03 | 已覆盖 | `tests/test_reliability.py`、`tests/test_blocking_fixes.py` |
 | QC-04 | 已覆盖 | `tests/test_p0_limits.py`、`tests/test_terminal_and_limits.py` |
 | QC-05 | 已覆盖 | `tests/test_metrics.py`、`tests/test_observability.py` |
+| FI-08 | 已覆盖 | `tests/test_deletion.py::test_delete_rejects_running_task_without_side_effects`、`test_delete_batch_deduplicates_ids`、`test_deletion.py::test_delete_routes_delegate_to_use_case` |
+| 前端-目标格式过滤 | 已覆盖 | `tests/test_frontend_capabilities.py`：上传 txt 时下拉仅有其支持的目标、说明区字段随选中项更新 |
+| 前端-任务列表 | 已覆盖 | `tests/test_frontend_capabilities.py`：每页 5 条分页、筛选分组、批量选中、删除按钮状态 |
 
 ## 7. 用例命名规范
 
