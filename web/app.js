@@ -73,6 +73,7 @@ const taskPager = $('task-pager');
 const pageInfo = $('page-info');
 const pagePrev = $('page-prev');
 const pageNext = $('page-next');
+const tabTaskCount = $('tab-task-count');
 const downloadAll = $('download-all');
 const hint = $('hint');
 const operationSelect = $('operation-select');
@@ -389,6 +390,9 @@ function renderTasks() {
   const start = (state.taskPage - 1) * TASK_PAGE_SIZE;
   const visible = tasks.slice(start, start + TASK_PAGE_SIZE);
   taskCount.textContent = allTasks.length ? `(${allTasks.length})` : '';
+  const running = allTasks.filter((task) => !isTerminal(task)).length;
+  tabTaskCount.textContent = running ? String(running) : '';
+  tabTaskCount.hidden = running === 0;
   clearCompleted.disabled = !allTasks.some((task) => task.status === 'completed');
   downloadAll.disabled = !allTasks.some((task) => task.status === 'completed');
   const selected = [...state.selected].filter((id) => state.tasks.has(id));
@@ -830,6 +834,17 @@ async function loadCapabilities() {
     renderCapabilityViews();
   }
 }
+
+document.querySelectorAll('.tab-btn').forEach((button) => {
+  button.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach((item) => {
+      item.classList.toggle('active', item === button);
+    });
+    document.querySelectorAll('.tab-panel').forEach((panel) => {
+      panel.classList.toggle('active', panel.dataset.tab === button.dataset.tab);
+    });
+  });
+});
 
 dropzone.addEventListener('click', () => fileInput.click());
 fileInput.addEventListener('change', () => {
