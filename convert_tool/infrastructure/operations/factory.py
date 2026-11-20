@@ -19,6 +19,7 @@ from .handlers import (
     optimize_pdf,
     pdf_to_pdfa,
     redact_pdf,
+    remove_watermark,
     rotate_pdf,
     split_pdf,
 )
@@ -218,6 +219,17 @@ def build_operation_registry(storage=None) -> OperationRegistry:
             "需要安装 Ghostscript（gswin64c / gs）",
             ("pdf",),
         ),
+        OperationCapability(
+            OperationType.REMOVE_WATERMARK,
+            "去除文字水印（需输入水印文字）",
+            "unwatermarked.pdf",
+            pdf,
+            1,
+            1,
+            pymupdf_ready,
+            pdf_reason,
+            ("pdf",),
+        ),
     ]
     handlers = {
         OperationType.MERGE_PDF: merge_pdfs,
@@ -238,6 +250,7 @@ def build_operation_registry(storage=None) -> OperationRegistry:
         OperationType.PDF_TO_PDFA: lambda sources, target, params: pdf_to_pdfa(
             sources, target, params, ghostscript
         ),
+        OperationType.REMOVE_WATERMARK: remove_watermark,
     }
     probers: dict[OperationType, Prober] = {
         OperationType.MERGE_PDF: pymupdf,
@@ -256,5 +269,6 @@ def build_operation_registry(storage=None) -> OperationRegistry:
         OperationType.COMPARE_PDF: pymupdf,
         OperationType.ENHANCE_SCAN: pil,
         OperationType.PDF_TO_PDFA: gs_prober,
+        OperationType.REMOVE_WATERMARK: pymupdf,
     }
     return OperationRegistry(capabilities, handlers, storage, probers)

@@ -153,7 +153,7 @@ def test_operation_rejects_unknown_type(tmp_path):
 def test_operation_capabilities_are_listed(tmp_path):
     container = Container(settings_for(tmp_path))
     items = container.list_operations.execute()
-    assert len(items) == 16
+    assert len(items) == 17
     assert {item.operation for item in items} == {
         "merge_pdf",
         "split_pdf",
@@ -171,6 +171,7 @@ def test_operation_capabilities_are_listed(tmp_path):
         "compare_pdf",
         "enhance_scan",
         "pdf_to_pdfa",
+        "remove_watermark",
     }
     # PDF/A 依赖外部 Ghostscript，未安装时应给出明确原因而非静默失败。
     pdfa = next(item for item in items if item.operation == "pdf_to_pdfa")

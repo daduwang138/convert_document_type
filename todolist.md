@@ -34,6 +34,14 @@
   - 精度：转换本身确定性；严格合规仍需 ICC 色彩配置（当前以 RGB 尽力兼容）
   - 测试：`tests/test_pdf_extras.py::test_pdfa_without_ghostscript_reports_clear_error`
 
+## 追加完成
+
+- [x] **5. 去除文字水印**（`REMOVE_WATERMARK`）
+  - 人工输入水印文字（逗号分隔多个），逐页 `search_for` → redaction 底层删除
+  - 与「标记密文」共用 `_remove_texts`；45° 斜向水印也能命中（按文本层匹配，不看渲染角度）
+  - 限制：仅文字水印；图片/底纹水印无法去除；正文中相同的词会一并删除
+  - 测试：`tests/test_pdf_operations.py::test_remove_*`（3 例，含加水印→去水印往返）
+
 ## 不实施（技术或合规原因）
 
 - [x] ~~**PDF 签名**~~ — 需 CA 证书与信任链，自签证书无法律效力，本地工具不应替代

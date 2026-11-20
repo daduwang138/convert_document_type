@@ -123,6 +123,9 @@ const OPERATION_FIELDS = {
   enhance_scan: [
     { key: 'threshold', label: '二值化阈值（0=只增强对比度）', type: 'number', default: '180', min: 0, max: 255 },
   ],
+  remove_watermark: [
+    { key: 'text', label: '水印文字（逗号分隔多个）', type: 'text', default: '' },
+  ],
 };
 const ocrStatusNode = $('ocr-status');
 const understandBtn = $('understand-btn');

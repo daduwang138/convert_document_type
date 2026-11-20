@@ -184,28 +184,48 @@ def decrypt_pdf(sources: Sequence[Path], target: Path, params: Mapping[str, str]
         document.close()
 
 
+def _remove_texts(sources: Sequence[Path], target: Path, needles: list[str], action: str) -> None:
+    """从内容层彻底删除指定文本（文字水印与密文共用）。"""
+    pymupdf = _pymupdf()
+    document = pymupdf.open(str(sources[0]))
+    try:
+        hits = 0
+        for page in document:
+            page_hits = 0
+            for needle in needles:
+                for rect in page.search_for(needle):
+                    page.add_redact_annot(rect)
+                    page_hits += 1
+            if page_hits:
+                page.apply_redactions()
+                hits += page_hits
+        if not hits:
+            raise InvalidOperationInputError(f"未在文档中找到待删除的文本（{action}）")
+        document.save(str(target), garbage=4, deflate=True)
+    finally:
+        document.close()
+
+
 def redact_pdf(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:
     """从内容层彻底删除指定文本。params: text=逗号分隔的敏感词列表。"""
     raw = params.get("text") or ""
     needles = [item.strip() for item in raw.split(",") if item.strip()]
     if not needles:
         raise InvalidOperationInputError("标记密文需要 text 参数（逗号分隔多个词）")
-    pymupdf = _pymupdf()
-    document = pymupdf.open(str(sources[0]))
-    try:
-        hits = 0
-        for page in document:
-            for needle in needles:
-                for rect in page.search_for(needle):
-                    page.add_redact_annot(rect)
-                    hits += 1
-            if hits:
-                page.apply_redactions()
-        if not hits:
-            raise InvalidOperationInputError("未在文档中找到待删除的文本")
-        document.save(str(target), garbage=4, deflate=True)
-    finally:
-        document.close()
+    _remove_texts(sources, target, needles, "标记密文")
+
+
+def remove_watermark(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:
+    """删除文字水印（需人工给出水印文字）。
+
+    params: text=逗号分隔的水印文字。按文本层匹配，正文中相同的词也会一并删除。
+    图片水印 / 底纹类水印无法用本方式去除。
+    """
+    raw = params.get("text") or ""
+    needles = [item.strip() for item in raw.split(",") if item.strip()]
+    if not needles:
+        raise InvalidOperationInputError("去水印需要 text 参数，请人工输入水印文字（逗号分隔多个）")
+    _remove_texts(sources, target, needles, "去水印")
 
 
 def fill_pdf_form(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:

@@ -10,6 +10,7 @@ from convert_tool.infrastructure.operations.handlers import (
     add_page_numbers,
     add_watermark,
     crop_pdf,
+    remove_watermark,
     rotate_pdf,
 )
 
@@ -116,6 +117,58 @@ def test_add_watermark_embeds_text(tmp_path):
     assert "CONFIDENTIAL" in _extract(out)
 
 
+def test_remove_text_watermark_keeps_body_text(tmp_path):
+    """斜向文字水印可被 search_for 命中并底层删除，正文保留。"""
+    import pymupdf
+
+    pdf = tmp_path / "in.pdf"
+    doc = pymupdf.open()
+    doc.new_page().insert_text((72, 72), "BODY CONTENT", fontsize=14)
+    doc.save(pdf)
+    doc.close()
+    with_watermark = tmp_path / "wm.pdf"
+    add_watermark([pdf], with_watermark, {"text": "内部资料", "opacity": "20"})
+
+    out = tmp_path / "clean.pdf"
+    remove_watermark([with_watermark], out, {"text": "内部资料"})
+
+    opened = pymupdf.open(out)
+    try:
+        text = opened[0].get_text()
+        assert "内部资料" not in text
+        assert "BODY CONTENT" in text
+    finally:
+        opened.close()
+
+
+def test_remove_watermark_removes_multiple_needles(tmp_path):
+    import pymupdf
+
+    pdf = tmp_path / "in.pdf"
+    _make_pdf(pdf, 1)
+    marked = tmp_path / "marked.pdf"
+    doc = pymupdf.open(pdf)
+    page = doc[0]
+    page.insert_text((72, 150), "WATERMARK_A", fontsize=20, fill_opacity=0.3)
+    page.insert_text((72, 200), "WATERMARK_B", fontsize=20, fill_opacity=0.3)
+    doc.save(marked)
+    doc.close()
+
+    out = tmp_path / "clean.pdf"
+    remove_watermark([marked], out, {"text": "WATERMARK_A, WATERMARK_B"})
+
+    text = pymupdf.open(out)[0].get_text()
+    assert "WATERMARK_A" not in text and "WATERMARK_B" not in text
+    assert "content" in text
+
+
+def test_remove_watermark_requires_manual_text(tmp_path):
+    pdf = tmp_path / "in.pdf"
+    _make_pdf(pdf)
+    with pytest.raises(InvalidOperationInputError, match="人工输入水印文字"):
+        remove_watermark([pdf], tmp_path / "out.pdf", {})
+
+
 def test_add_watermark_supports_chinese(tmp_path):
     pdf = tmp_path / "in.pdf"
     _make_pdf(pdf)
@@ -141,4 +194,5 @@ def test_new_operations_are_registered_and_available():
         OperationType.ROTATE_PDF,
         OperationType.CROP_PDF,
         OperationType.ADD_WATERMARK,
+        OperationType.REMOVE_WATERMARK,
     } <= operations

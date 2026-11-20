@@ -103,6 +103,7 @@ class OperationType(str, Enum):
     COMPARE_PDF = "compare_pdf"
     ENHANCE_SCAN = "enhance_scan"
     PDF_TO_PDFA = "pdf_to_pdfa"
+    REMOVE_WATERMARK = "remove_watermark"
 
 
 @dataclass(frozen=True)
