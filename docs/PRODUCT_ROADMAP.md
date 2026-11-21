@@ -41,7 +41,7 @@
 | A1 | ◐ **双层 PDF**（可搜索文本层 + 保留原扫描图 + PDF/A） | 高 | 低 | **能力已具备**：`/api/ocr` 用 `render_mode=3` 写隐藏文本层并保留原图（实测文本可提取、渲染不可见），`pdf_to_pdfa` 提供归档。缺的只是"一条龙"编排——operation 层只拿到 `Path`、拿不到 `Document`，无法调 OCR 引擎；需扩展注册表签名，暂缓 | 已具备 |
 | A2 | ✅ **自动脱敏**（身份证/手机号/银行卡/邮箱识别并打码） | 高 | 低 | **已实现**：`SMART_REDACT` + `sensitive.py`（身份证 MOD 11-2、银行卡 Luhn 校验降低误报） | 完成 |
 | A3 | ✅ **转换质量评分**（文本召回 + 逐页渲染相似度） | 高 | 中低 | **已实现**：`QUALITY_REPORT`，3-gram 召回率 + PIL 灰度像素差 + 缺页/空页/丢字检测，输出 Markdown 报告 | 完成 |
-| A4 | **电子发票批量 → Excel 台账** | 高 | 中 | `pdf→xlsx` 表格提取与 `PdfToTextConverter` 已有；加票面字段规则（发票号/金额/税额） | 2–3 周 |
+| A4 | ✅ **电子发票批量 → Excel 台账** | 高 | 中 | **已实现**：`INVOICE_LEDGER` + `ledger.py`，复用发票抽取规则，金额列写数值 + SUM 合计行，未识别文件单列 sheet | 完成 |
 | A5 | ✅ **模板化批量处理**（一套规则套用 N 份） | 中高 | 低 | **已实现**：`convert-tool batch --template rules.json`，规则为 JSON 数组（避免分隔符歧义），逐文件隔离失败 | 完成 |
 | A6 | ✅ **CLI + Python 包分发** | 中高 | 低 | **已实现**：`convert_tool/cli.py`（`info` / `convert` / `ops` 三个子命令，argparse 零依赖），`pyproject` 注册 `convert-tool` 入口 | 完成 |
 | A7 | ✅ **结构化抽取（约束 JSON Schema）** | 高 | 中 | **已实现**：`EXTRACT_FIELDS` + `extraction.py`，内置发票/合同/简历三套模板，输出 `{template, fields, missing, coverage}` 稳定结构 | 完成 |

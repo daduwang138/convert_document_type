@@ -476,6 +476,13 @@ def extract_fields(sources: Sequence[Path], target: Path, params: Mapping[str, s
     target.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
+def invoice_ledger(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:
+    """批量发票 → Excel 台账（每行一张发票，金额列带合计公式）。"""
+    from .ledger import build_ledger
+
+    build_ledger(sources, target)
+
+
 def compare_quality(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:
     """对比原文件与转换结果的质量：页面完整性、文本召回率、逐页渲染相似度。
 

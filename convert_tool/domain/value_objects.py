@@ -108,6 +108,7 @@ class OperationType(str, Enum):
     SMART_REDACT = "smart_redact"
     QUALITY_REPORT = "quality_report"
     EXTRACT_FIELDS = "extract_fields"
+    INVOICE_LEDGER = "invoice_ledger"
 
 
 @dataclass(frozen=True)

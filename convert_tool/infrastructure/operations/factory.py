@@ -20,6 +20,7 @@ from .handlers import (
     extract_fields,
     fill_pdf_form,
     images_to_pdf,
+    invoice_ledger,
     merge_pdfs,
     optimize_pdf,
     pdf_to_pdfa,
@@ -56,6 +57,7 @@ _OPERATION_CATEGORIES: dict[OperationType, str] = {
     OperationType.COMPARE_PDF: "比较与分析",
     OperationType.QUALITY_REPORT: "比较与分析",
     OperationType.EXTRACT_FIELDS: "数据抽取",
+    OperationType.INVOICE_LEDGER: "数据抽取",
 }
 
 
@@ -65,14 +67,19 @@ def build_operation_registry(storage=None) -> OperationRegistry:
         missing_dependency_reason("PyMuPDF", "PyMuPDF"),
     )
     pil = dependency_probe((("PIL",),), missing_dependency_reason("Pillow", "Pillow"))
+    openpyxl_probe = dependency_probe(
+        (("openpyxl",),), missing_dependency_reason("openpyxl", "openpyxl")
+    )
     pymupdf_ready, pdf_reason = pymupdf()
     pil_ready, image_reason = pil()
+    xlsx_ready, xlsx_reason = openpyxl_probe()
     ghostscript = GhostscriptRunner()
     gs_prober = GhostscriptProber(ghostscript)
     pdf = FileFormat("pdf")
     archive = FileFormat("zip")
     markdown = FileFormat("md")
     json_format = FileFormat("json")
+    spreadsheet = FileFormat("xlsx")
 
     capabilities = [
         OperationCapability(
@@ -306,6 +313,17 @@ def build_operation_registry(storage=None) -> OperationRegistry:
             pdf_reason,
             ("pdf",),
         ),
+        OperationCapability(
+            OperationType.INVOICE_LEDGER,
+            "批量发票台账（多份发票 → Excel）",
+            "invoice_ledger.xlsx",
+            spreadsheet,
+            1,
+            None,
+            xlsx_ready,
+            xlsx_reason,
+            ("pdf",),
+        ),
     ]
     handlers = {
         OperationType.MERGE_PDF: merge_pdfs,
@@ -331,6 +349,7 @@ def build_operation_registry(storage=None) -> OperationRegistry:
         OperationType.SMART_REDACT: smart_redact,
         OperationType.QUALITY_REPORT: compare_quality,
         OperationType.EXTRACT_FIELDS: extract_fields,
+        OperationType.INVOICE_LEDGER: invoice_ledger,
     }
     probers: dict[OperationType, Prober] = {
         OperationType.MERGE_PDF: pymupdf,
@@ -354,6 +373,7 @@ def build_operation_registry(storage=None) -> OperationRegistry:
         OperationType.SMART_REDACT: pymupdf,
         OperationType.QUALITY_REPORT: pymupdf,
         OperationType.EXTRACT_FIELDS: pymupdf,
+        OperationType.INVOICE_LEDGER: openpyxl_probe,
     }
     categorised = [
         replace(item, category=_OPERATION_CATEGORIES.get(item.operation, "其他"))
