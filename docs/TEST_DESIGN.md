@@ -113,6 +113,14 @@ MFQ（邰晓梅提出的结构化测试分析方法）分三阶段：**KYM**（K
 | MD-扩展操作 | 已覆盖 | `tests/test_pdf_extras.py`：Markdown 结构、比较（相同/差异/单文件）、增强（含非法阈值）、PDF/A 缺依赖提示 |
 | MD-扫描件PPT | 已覆盖 | `tests/test_pdf_pptx.py`：文本层按坐标还原、扫描件 OCR 回退、无回退报错 |
 | MD-DOCX解析 | 已覆盖 | `tests/test_understanding_docx.py`：样式层级/键值/表格、按格式路由、非法格式与缺后端 |
+| MD-自动脱敏 | 已覆盖 | `tests/test_smart_redact.py`：身份证 MOD 11-2、银行卡 Luhn、类型过滤、误报防护（订单号）、底层删除 |
+| MD-质量评分 | 已覆盖 | `tests/test_quality_report.py`：同文件满分、丢字降召回、缺页/空页标记、参数校验 |
+| MD-字段抽取 | 已覆盖 | `tests/test_extraction.py`：发票/合同/简历模板全字段、部分命中 missing、模板不匹配、扫描件提示 |
+| MD-发票台账 | 已覆盖 | `tests/test_invoice_ledger.py`：多发票汇总、SUM 公式、未识别 sheet、公式注入防护、金额解析 |
+| MD-分类归档 | 已覆盖 | `tests/test_classify_archive.py`：三类识别、阈值调节、扫描件标记、同名去重、清单 JSON |
+| MD-页面管理 | 已覆盖 | `tests/test_pdf_operations.py`：页码表达式、删除/提取/重排、全删拒绝、重排非全排列 |
+| QC-CLI | 已覆盖 | `tests/test_cli.py`：info/convert/ops/batch 四命令、退出码语义、模板校验、单文件失败隔离、损坏文件兜底 |
+| FI-批量模板 | 已覆盖 | `tests/test_cli.py::test_batch_*`：规则套用到多文件、含逗号参数值、部分失败继续、多输入操作禁止 |
 | MD-解析导出 | 已覆盖 | `tests/test_understanding_export.py`：结构化 DOCX 内容、空条目仍有效 |
 | MD-操作注册完整性 | 已覆盖 | `tests/test_p0_operations.py::test_operation_capabilities_are_listed`（数量与集合断言） |
 | FI-03 | 已覆盖 | `tests/test_mfq_fi.py::test_fi03_recovery_does_not_revive_terminal_tasks`、`test_fi03_recovery_clears_stale_cancel_marker` |
