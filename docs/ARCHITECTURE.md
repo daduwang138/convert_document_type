@@ -171,7 +171,7 @@ FastAPI middleware（request_id / 认证 / 指标 / 错误 envelope）
 - 三层接口验证：同步直调路由 → 孙进程 ASGI `TestClient` 全栈 → 孙进程 `uvicorn` + `httpx` 真实 TCP。
 - 移植矩阵：用孙进程模拟 1/2/4/8/16/64 核、自定义存储路径与绑定地址，剔除宿主 `CONVERT_*` 变量。
 - 静态检查：`ruff check` + `ruff format --check` + `mypy`（93 源文件），三项均通过。
-- 当前基线：637 passed。
+- 当前基线：645 passed。
 
 ## 9. 已知边界
 

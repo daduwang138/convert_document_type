@@ -8,6 +8,7 @@ from convert_tool.domain.exceptions import ConversionError
 from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
 from .contracts import ConversionContext
+from .reading_order import order_blocks
 
 _pymupdf = load_pymupdf
 
@@ -98,21 +99,26 @@ def _page_to_markdown(page, body: float) -> str:
         for block in page.get_text("dict")["blocks"]
         if block.get("type") == 0 and not _overlaps(block["bbox"], table_rects)
     ]
-    blocks.sort(key=lambda block: (round(block["bbox"][1], 1), block["bbox"][0]))
-    for block in blocks:
-        lines: list[str] = []
-        level = 0
-        for line in block["lines"]:
-            text = "".join(span["text"] for span in line["spans"])
-            if not text.strip():
-                continue
-            span_size = max((span["size"] for span in line["spans"]), default=body)
-            level = max(level, _heading_level(span_size, body))
-            lines.append(_format_line(text))
-        content = "\n".join(item for item in lines if item)
-        if not content:
+    # 同一行可能把左右栏合成一个 block，因此降到 line 级做阅读顺序排序。
+    elements = [
+        {
+            "bbox": line["bbox"],
+            "spans": line["spans"],
+            # 大字号行（通常是标题）按跨栏处理，避免被归入某一栏中间。
+            "spanning": any(span["size"] >= body * 1.5 for span in line["spans"]),
+        }
+        for block in blocks
+        for line in block["lines"]
+    ]
+    for element in order_blocks(elements):
+        text = "".join(span["text"] for span in element["spans"])
+        if not text.strip():
             continue
-        parts.append(f"{'#' * level} {content}" if level else content)
+        span_size = max((span["size"] for span in element["spans"]), default=body)
+        level = _heading_level(span_size, body)
+        formatted = _format_line(text)
+        if formatted:
+            parts.append(f"{'#' * level} {formatted}" if level else formatted)
     return "\n\n".join(_merge_list_items(parts))
 
 

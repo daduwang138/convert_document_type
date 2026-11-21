@@ -63,6 +63,25 @@ page.get_text()  →  RIGHT-1 | LEFT-1 | RIGHT-2 | LEFT-2
 
 **已卸载 `pymupdf_layout`，项目依赖未变；PyMuPDF 保持 1.28.2。**
 
+### 后续落地（已完成）
+
+`infrastructure/converters/reading_order.py` 实现了零依赖两阶段排序：
+
+1. x 投影合并区间 → 找显著栏间隙（≥ 页宽 5%）
+2. 跨栏元素（宽 block 或大字号标题）单独识别 → 上半页排最前、下半页排最后
+3. 栏内按 (y, x) 排序，栏间按从左到右定序
+4. **降到 line 级排序**——关键：PyMuPDF 会把同一行左右栏合成一个 block，但每个 line 有独立 bbox，块级排序无法拆开
+5. 检测不到栏结构时退化为原 `(y, x)` 排序，单栏文档不受影响
+
+已接入 `PdfToMarkdownConverter`。合成双栏实测：
+
+```
+原始（交错写入）：TITLE, RIGHT-1, LEFT-1, RIGHT-2, LEFT-2, ...
+输出：           # TITLE, LEFT-1..4, RIGHT-1..4
+```
+
+测试：`tests/test_reading_order.py`（8 例）。
+
 ## 5. 调整后的 B2 方案
 
 分两步，先做零依赖部分：

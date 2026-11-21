@@ -118,6 +118,7 @@ MFQ（邰晓梅提出的结构化测试分析方法）分三阶段：**KYM**（K
 | MD-字段抽取 | 已覆盖 | `tests/test_extraction.py`：发票/合同/简历模板全字段、部分命中 missing、模板不匹配、扫描件提示 |
 | MD-发票台账 | 已覆盖 | `tests/test_invoice_ledger.py`：多发票汇总、SUM 公式、未识别 sheet、公式注入防护、金额解析 |
 | MD-分类归档 | 已覆盖 | `tests/test_classify_archive.py`：三类识别、阈值调节、扫描件标记、同名去重、清单 JSON |
+| QC-栏级阅读顺序 | 已覆盖 | `tests/test_reading_order.py`：双栏重排、标题/页脚跨栏定位、单栏退化、PDF→MD 集成 |
 | MD-页面管理 | 已覆盖 | `tests/test_pdf_operations.py`：页码表达式、删除/提取/重排、全删拒绝、重排非全排列 |
 | QC-CLI | 已覆盖 | `tests/test_cli.py`：info/convert/ops/batch 四命令、退出码语义、模板校验、单文件失败隔离、损坏文件兜底 |
 | FI-批量模板 | 已覆盖 | `tests/test_cli.py::test_batch_*`：规则套用到多文件、含逗号参数值、部分失败继续、多输入操作禁止 |
