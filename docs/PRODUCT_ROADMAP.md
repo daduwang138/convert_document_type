@@ -45,7 +45,7 @@
 | A5 | ✅ **模板化批量处理**（一套规则套用 N 份） | 中高 | 低 | **已实现**：`convert-tool batch --template rules.json`，规则为 JSON 数组（避免分隔符歧义），逐文件隔离失败 | 完成 |
 | A6 | ✅ **CLI + Python 包分发** | 中高 | 低 | **已实现**：`convert_tool/cli.py`（`info` / `convert` / `ops` 三个子命令，argparse 零依赖），`pyproject` 注册 `convert-tool` 入口 | 完成 |
 | A7 | ✅ **结构化抽取（约束 JSON Schema）** | 高 | 中 | **已实现**：`EXTRACT_FIELDS` + `extraction.py`，内置发票/合同/简历三套模板，输出 `{template, fields, missing, coverage}` 稳定结构 | 完成 |
-| A8 | **智能分类归档**（多文件自动分到发票/合同/简历/报表） | 中高 | 中 | 解析能力已有；先用规则打分（关键词 + 版式特征），后续可换模型 | 2–3 周 |
+| A8 | ✅ **智能分类归档**（多文件自动分到发票/合同/简历） | 中高 | 中 | **已实现**：`CLASSIFY_ARCHIVE` + `classify.py`，按模板命中字段数打分，输出分类目录 ZIP + 清单 JSON | 完成 |
 
 **小计：约 11–16 周**，可拆成 4 个里程碑分别交付。
 

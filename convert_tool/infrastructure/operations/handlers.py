@@ -483,6 +483,14 @@ def invoice_ledger(sources: Sequence[Path], target: Path, params: Mapping[str, s
     build_ledger(sources, target)
 
 
+def classify_archive(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:
+    """按领域模板命中数分类并打包 ZIP。params: min_fields=判定阈值（默认 2）。"""
+    from .classify import build_archive
+
+    min_fields = _int_param(params, "min_fields", 2, 1, 10)
+    build_archive(sources, target, min_fields)
+
+
 def compare_quality(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:
     """对比原文件与转换结果的质量：页面完整性、文本召回率、逐页渲染相似度。
 

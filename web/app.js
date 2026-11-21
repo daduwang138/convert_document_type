@@ -140,6 +140,9 @@ const OPERATION_FIELDS = {
   extract_fields: [
     { key: 'template', label: '领域模板', type: 'select', options: [['invoice', '发票'], ['contract', '合同'], ['resume', '简历']], default: 'invoice' },
   ],
+  classify_archive: [
+    { key: 'min_fields', label: '判定阈值（命中字段数）', type: 'number', default: '2', min: 1, max: 10 },
+  ],
 };
 const ocrStatusNode = $('ocr-status');
 const understandBtn = $('understand-btn');

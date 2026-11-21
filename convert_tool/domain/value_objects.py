@@ -109,6 +109,7 @@ class OperationType(str, Enum):
     QUALITY_REPORT = "quality_report"
     EXTRACT_FIELDS = "extract_fields"
     INVOICE_LEDGER = "invoice_ledger"
+    CLASSIFY_ARCHIVE = "classify_archive"
 
 
 @dataclass(frozen=True)

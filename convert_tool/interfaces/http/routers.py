@@ -216,6 +216,7 @@ def run_operation(
     types: str | None = Form(None),
     dpi: str | None = Form(None),
     template: str | None = Form(None),
+    min_fields: str | None = Form(None),
 ):
     try:
         operation_type = OperationType(operation)
@@ -246,6 +247,7 @@ def run_operation(
             "types": types,
             "dpi": dpi,
             "template": template,
+            "min_fields": min_fields,
         }.items()
         if value is not None
     }

@@ -9,6 +9,7 @@ from ..probers import Prober, dependency_probe, missing_dependency_reason
 from .handlers import (
     add_page_numbers,
     add_watermark,
+    classify_archive,
     compare_pdf,
     compare_quality,
     compress_pdf,
@@ -58,6 +59,7 @@ _OPERATION_CATEGORIES: dict[OperationType, str] = {
     OperationType.QUALITY_REPORT: "比较与分析",
     OperationType.EXTRACT_FIELDS: "数据抽取",
     OperationType.INVOICE_LEDGER: "数据抽取",
+    OperationType.CLASSIFY_ARCHIVE: "数据抽取",
 }
 
 
@@ -324,6 +326,17 @@ def build_operation_registry(storage=None) -> OperationRegistry:
             xlsx_reason,
             ("pdf",),
         ),
+        OperationCapability(
+            OperationType.CLASSIFY_ARCHIVE,
+            "智能分类归档（自动分到发票/合同/简历）",
+            "classified.zip",
+            archive,
+            1,
+            None,
+            pymupdf_ready,
+            pdf_reason,
+            ("pdf",),
+        ),
     ]
     handlers = {
         OperationType.MERGE_PDF: merge_pdfs,
@@ -350,6 +363,7 @@ def build_operation_registry(storage=None) -> OperationRegistry:
         OperationType.QUALITY_REPORT: compare_quality,
         OperationType.EXTRACT_FIELDS: extract_fields,
         OperationType.INVOICE_LEDGER: invoice_ledger,
+        OperationType.CLASSIFY_ARCHIVE: classify_archive,
     }
     probers: dict[OperationType, Prober] = {
         OperationType.MERGE_PDF: pymupdf,
@@ -374,6 +388,7 @@ def build_operation_registry(storage=None) -> OperationRegistry:
         OperationType.QUALITY_REPORT: pymupdf,
         OperationType.EXTRACT_FIELDS: pymupdf,
         OperationType.INVOICE_LEDGER: openpyxl_probe,
+        OperationType.CLASSIFY_ARCHIVE: pymupdf,
     }
     categorised = [
         replace(item, category=_OPERATION_CATEGORIES.get(item.operation, "其他"))
