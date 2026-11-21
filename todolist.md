@@ -1,66 +1,89 @@
 # 待办清单
 
-对标 `docs/FEATURE_GAP.md` 中尚未实现的功能，按「高精度优先 + 用户价值」排序。
+对标 `docs/FEATURE_GAP.md`（30 项）与 `docs/PRODUCT_ROADMAP.md`（产品路线图）的执行记录。
+状态：已完成项均已测试验证并提交推送；遗留项均已做可行性验证，写清了启动条件与方案。
 
-## ✅ 已完成
+## ✅ 已完成（对标清单 28 项 + 路线图 P0 八项）
 
-- [x] **1. PDF 转 Markdown**（补全部分项）
-  - `PdfToMarkdownConverter`，注册 `pdf → md`
-  - 文本按页输出，页间 `---` 分隔
-  - 标题按字号相对正文识别 `#` / `##` / `###`
-  - `page.find_tables()` 转 Markdown 管道表格
-  - 行首符号识别为列表，相邻列表项合并为紧凑列表
-  - 精度：纯文本/单栏精度高；多栏与复杂表格会退化（Markdown 表达力限制）
-  - 测试：`tests/test_pdf_extras.py::test_pdf_to_markdown_*`（3 例）
+### 对标清单补齐
 
-- [x] **2. 比较 PDF**（新增能力）
-  - `OperationType.COMPARE_PDF`，输入 2 个 PDF，输出 Markdown 报告
-  - 逐页 `difflib.unified_diff`，含页数差异、有差异页数、逐页 diff 块
-  - 完全相同内容时给出一致结论
-  - 精度：文本层 diff 高精度；扫描件需先 OCR
-  - 测试：`tests/test_pdf_extras.py::test_compare_pdf_*`（3 例）
+- [x] PDF 转 Markdown：`PdfToMarkdownConverter`（标题/列表/表格 + 栏级阅读顺序）
+- [x] PDF 转 PowerPoint：`PdfToPptxConverter`（文本层按坐标还原 + 扫描件 OCR 回退）
+- [x] 扫描件 → 可编辑 Word：`OcrEditableDocxFallback`
+- [x] 目标格式按上传类型动态过滤 + 说明区（UI 多轮迭代定稿）
+- [x] 任务列表分页（每页 5 条）+ 删除 + 批量选中/删除/下载
+- [x] 页面管理：`EDIT_PAGES`（删除 / 提取 / 重排，`1-3,5` 语法）
+- [x] 加水印 / 去文字水印 / 加密 / 解锁 / 标记密文 / 填写表单
+- [x] 精细压缩 / PDF/A 归档（Ghostscript，未安装时能力标不可用）
+- [x] 扫描件增强 / 比较两个 PDF / 文档解析 + MD/Word/JSON 导出
+- [x] 静态资源缓存破坏（`?v=N`）+ Tab 分区 UI 重构
 
-- [x] **3. 扫描件增强**（新增能力）
-  - `OperationType.ENHANCE_SCAN`
-  - 2 倍渲染 → 灰度 → 自动对比度 → 可选二值化 → 输出 PDF
-  - `threshold=0` 时只增强对比度不二值化
-  - 精度：印刷体效果好；手写/低质量原件需调阈值
-  - 测试：`tests/test_pdf_extras.py::test_enhance_scan_*`（2 例）
+### 产品路线图 P0（M1–M3 全部完成）
 
-- [x] **4. PDF 转 PDF/A**（依赖外部工具）
-  - `GhostscriptRunner` + `GhostscriptProber`（`infrastructure/external/ghostscript.py`）
-  - 命令参数：`-dPDFA=2 -dPDFACompatibilityPolicy=1 -sColorConversionStrategy=RGB`
-  - 未安装时能力置为不可用，并提示「需要安装 Ghostscript（gswin64c / gs）」
-  - 精度：转换本身确定性；严格合规仍需 ICC 色彩配置（当前以 RGB 尽力兼容）
-  - 测试：`tests/test_pdf_extras.py::test_pdfa_without_ghostscript_reports_clear_error`
+- [x] **A1 双层 PDF** — 核实已具备（OCR 写 `render_mode=3` 隐藏文本层 + 保留原图），无需重复开发
+- [x] **A2 自动脱敏** — `SMART_REDACT`，身份证 MOD 11-2 / 银行卡 Luhn 校验防误报，黑条底层删除
+- [x] **A3 质量评分** — `QUALITY_REPORT`，3-gram 文本召回 + 逐页渲染相似度 + 缺页/丢字检测
+- [x] **A4 发票台账** — `INVOICE_LEDGER`，批量发票 → Excel（数值金额 + SUM 合计 + 未识别 sheet）
+- [x] **A5 批量模板** — CLI `batch --template rules.json`，JSON 规则避免分隔符歧义
+- [x] **A6 CLI** — `info` / `convert` / `ops` / `batch` 四命令，注册 `convert-tool` 入口
+- [x] **A7 结构化抽取** — `EXTRACT_FIELDS`，发票/合同/简历模板 → 稳定 JSON（含 `missing`/`coverage`）
+- [x] **A8 分类归档** — `CLASSIFY_ARCHIVE`，按模板命中数分类打包 ZIP + 清单 JSON
+- [x] **B2 栏级阅读顺序** — `reading_order.py` 零依赖两阶段排序，已接入 PDF→Markdown
 
-## 追加完成
+## ⏸ 遗留：待材料 / 待决策后启动
 
-- [x] **5. 去除文字水印**（`REMOVE_WATERMARK`）
-  - 人工输入水印文字（逗号分隔多个），逐页 `search_for` → redaction 底层删除
-  - 与「标记密文」共用 `_remove_texts`；45° 斜向水印也能命中（按文本层匹配，不看渲染角度）
-  - 限制：仅文字水印；图片/底纹水印无法去除；正文中相同的词会一并删除
-  - 测试：`tests/test_pdf_operations.py::test_remove_*`（3 例，含加水印→去水印往返）
+> 每项都已做可行性验证，**不是没做，是缺启动条件**。拿到材料后按下面方案直接开发。
 
-## 追加完成
+### L1. OFD 支持（需真实样本）
 
-- [x] **6. 文档解析结果导出为 Markdown / Word**
-  - 解析后新增「导出 Markdown」「导出 Word」「导出 JSON」三个按钮
-  - Markdown：前端按页码与类型把 insights 渲染为标题/章节/键值/表格与公式标注 + 校对备注
-  - Word：新增 `POST /api/understand/export`，`ExportUnderstandingDocxUseCase` 用 python-docx 生成真 .docx（可编辑），非图片拼接
-  - 解析结果记录源文件名用于导出命名
-  - 测试：后端 DOCX 结构断言 + 前端 harness Markdown 采样
+- **现状**：库方案已验证不可行（`docs/OFD_FEASIBILITY.md`）
+  - `easyofd` 默认输出图片型 OFD（文本不可编辑）；开文本模式后库自己解析崩溃（`KeyError: '@Size'`）；硬编码 `./test` 临时目录，并发与二次调用必崩
+  - 已卸载，未进入项目依赖
+- **启动条件**：收集 ≥3 类真实 OFD 样本 —— ① 电子发票 OFD ② 带图片的政务公文 OFD ③ 多页 OFD
+- **方案**：自研只读解析（OFD → PDF / TXT）
+  1. `zipfile` 解容器，`xml.etree.ElementTree` 解析 `OFD.xml` / `Doc_0/Document.xml` / `Pages/*/Content.xml`
+  2. `ofd:TextObject` / `ofd:ImageObject` 按 Boundary 坐标复用 PyMuPDF 重绘
+  3. 写方向（PDF→OFD）需求弱、成本高，暂不做
+- **预估**：4–6 周（字体映射与坐标换算为主要难点）
+- **相关**：`docs/PRODUCT_ROADMAP.md` B1
 
-## 不实施（技术或合规原因）
+### L2. 版式还原剩余部分（浮动图 / 公式定位，需真实复杂版面样本）
 
-- [x] ~~**PDF 签名**~~ — 需 CA 证书与信任链，自签证书无法律效力，本地工具不应替代
-- [x] ~~**PDF 翻译**~~ — 依赖翻译引擎 + 版面重排，语义精度无法保证
+- **现状**：栏级阅读顺序**已完成**（`docs/LAYOUT_FEASIBILITY.md`）
+  - 验证结论：`pymupdf_layout` 只给区域不给栏级顺序，且须锁 `PyMuPDF==1.28.2` + 93MB 依赖 → 未引入
+  - 自研 `reading_order.py` 已解决双栏顺序（line 级分栏 + 跨栏元素定位）
+- **启动条件**：真实复杂版面样本 —— 含浮动图环绕文字、跨页表格、行间公式的 PDF ≥5 份
+- **方案**：
+  1. 先扩展现有启发式（图片区域 bbox + 文本绕排判定），零依赖
+  2. 若样本证明不足，再评估引入 `pymupdf_layout==1.28.2`（需同时锁定 `PyMuPDF==1.28.2`，README 注明版本耦合）
+- **预估**：启发式 2–3 周；模型增强另评估
+- **相关**：`docs/LAYOUT_FEASIBILITY.md`、`docs/PRODUCT_ROADMAP.md` B2
 
-## 结论
+### L3. PDF 原地文字编辑（需明确产品边界）
 
-对标清单 30 项已全部处理完毕：**28 项已实现**（含 4 项本批新增），**2 项明确不实施**（签名、翻译，属合规/精度限制）。
+- **现状**：页面级编辑已完成（删除/提取/重排）；文字/图片的原地改排未做
+- **原因**：PDF 是绝对定位的绘制指令流，改字需擦除原内容 + 重建版面，实为自研排版引擎
+- **启动条件**：明确哪些场景必须原地编辑（若只是"改内容"，现有替代路径已可用）
+- **现有替代路径**：① 扫描件 → 可编辑 Word/PPT → 再转 PDF ② 标记密文/去水印删除旧内容 → 叠加新内容
+- **预估**：完整编辑器 >16 周，不建议立项
+
+### L4. PDF 签名 / 翻译（已决定不实施）
+
+- [x] ~~**PDF 签名**~~ — 需 CA 证书与信任链，自签证书无法律效力；本地工具不应承担合规责任
+- [x] ~~**PDF 翻译**~~ — 依赖翻译引擎 + 版面重排，语义精度无法保证；且"翻译保留版式"（路线图 B4）依赖 L2 完成
+- **若未来重启**：签名走"对接签章服务"而非本地自签；翻译先做 L2 再评估
+
+## 最终状态
+
+```
+对标清单 30 项：28 已实现 · 2 不实施（签名/翻译）
+产品路线图：M1–M3 全完成 · M4/M5 前置验证完成，待材料
+质量基线：645 passed · ruff/mypy/format 全绿
+Git：origin/main 同步，工作区干净
+```
 
 ## 备注
 
 - 每项完成后：补测试 → 全量 `pytest` + `mypy` + `ruff` → 更新本文件状态 → 提交
 - 提交信息控制在 20 字以内
+- 遗留项启动前先确认"启动条件"已满足，避免无样本开发导致返工
