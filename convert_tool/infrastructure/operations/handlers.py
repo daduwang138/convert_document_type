@@ -366,6 +366,46 @@ def _parse_page_selection(expression: str, total: int) -> list[int]:
     return deduped
 
 
+def smart_redact(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:
+    """自动脱敏：识别身份证/手机号/银行卡/邮箱并底层删除。
+
+    params: types=逗号分隔的类型（留空=全部）。仅处理有文本层的页面；
+    扫描件请先用 OCR 生成隐藏文本层再脱敏。
+    """
+    from .sensitive import find_sensitive, parse_types
+
+    try:
+        types = parse_types(params.get("types") or "")
+    except ValueError as error:
+        raise InvalidOperationInputError(str(error)) from error
+
+    pymupdf = _pymupdf()
+    document = pymupdf.open(str(sources[0]))
+    try:
+        hits: dict[str, int] = {}
+        for page in document:
+            text = page.get_text("text")
+            if not text.strip():
+                continue
+            page_hits = 0
+            for kind, value in find_sensitive(text, types):
+                for rect in page.search_for(value):
+                    # 黑条填充：让"已脱敏"在视觉上可辨（默认白色会像空白）。
+                    page.add_redact_annot(rect, fill=(0, 0, 0))
+                    hits[kind] = hits.get(kind, 0) + 1
+                    page_hits += 1
+            if page_hits:
+                page.apply_redactions()
+        if not hits:
+            raise InvalidOperationInputError(
+                "未检测到可脱敏的敏感信息（若为扫描件，请先 OCR 生成文本层）"
+            )
+        document.set_metadata({**document.metadata, "producer": "convert_tool smart_redact"})
+        document.save(str(target), garbage=4, deflate=True)
+    finally:
+        document.close()
+
+
 def edit_pages(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:
     """页面管理：删除 / 提取 / 重排。params: action=delete|extract|reorder, pages=页码表达式。"""
     action = _param(params, "action", "")

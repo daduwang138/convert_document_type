@@ -213,6 +213,7 @@ def run_operation(
     threshold: str | None = Form(None),
     action: str | None = Form(None),
     pages: str | None = Form(None),
+    types: str | None = Form(None),
 ):
     try:
         operation_type = OperationType(operation)
@@ -240,6 +241,7 @@ def run_operation(
             "threshold": threshold,
             "action": action,
             "pages": pages,
+            "types": types,
         }.items()
         if value is not None
     }

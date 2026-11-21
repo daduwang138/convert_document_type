@@ -24,6 +24,7 @@ from .handlers import (
     redact_pdf,
     remove_watermark,
     rotate_pdf,
+    smart_redact,
     split_pdf,
 )
 from .registry import OperationRegistry
@@ -48,6 +49,7 @@ _OPERATION_CATEGORIES: dict[OperationType, str] = {
     OperationType.ENCRYPT_PDF: "安全与表单",
     OperationType.DECRYPT_PDF: "安全与表单",
     OperationType.REDACT_PDF: "安全与表单",
+    OperationType.SMART_REDACT: "安全与表单",
     OperationType.FILL_PDF_FORM: "安全与表单",
     OperationType.COMPARE_PDF: "比较与分析",
 }
@@ -266,6 +268,17 @@ def build_operation_registry(storage=None) -> OperationRegistry:
             pdf_reason,
             ("pdf",),
         ),
+        OperationCapability(
+            OperationType.SMART_REDACT,
+            "自动脱敏（证件/手机/卡号/邮箱）",
+            "redacted_auto.pdf",
+            pdf,
+            1,
+            1,
+            pymupdf_ready,
+            pdf_reason,
+            ("pdf",),
+        ),
     ]
     handlers = {
         OperationType.MERGE_PDF: merge_pdfs,
@@ -288,6 +301,7 @@ def build_operation_registry(storage=None) -> OperationRegistry:
         ),
         OperationType.REMOVE_WATERMARK: remove_watermark,
         OperationType.EDIT_PAGES: edit_pages,
+        OperationType.SMART_REDACT: smart_redact,
     }
     probers: dict[OperationType, Prober] = {
         OperationType.MERGE_PDF: pymupdf,
@@ -308,6 +322,7 @@ def build_operation_registry(storage=None) -> OperationRegistry:
         OperationType.PDF_TO_PDFA: gs_prober,
         OperationType.REMOVE_WATERMARK: pymupdf,
         OperationType.EDIT_PAGES: pymupdf,
+        OperationType.SMART_REDACT: pymupdf,
     }
     categorised = [
         replace(item, category=_OPERATION_CATEGORIES.get(item.operation, "其他"))

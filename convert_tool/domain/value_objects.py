@@ -105,6 +105,7 @@ class OperationType(str, Enum):
     PDF_TO_PDFA = "pdf_to_pdfa"
     REMOVE_WATERMARK = "remove_watermark"
     EDIT_PAGES = "edit_pages"
+    SMART_REDACT = "smart_redact"
 
 
 @dataclass(frozen=True)
