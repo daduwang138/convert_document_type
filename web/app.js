@@ -137,6 +137,9 @@ const OPERATION_FIELDS = {
   quality_report: [
     { key: 'dpi', label: '渲染倍率（1-3，越大越准）', type: 'number', default: '1', min: 1, max: 3 },
   ],
+  extract_fields: [
+    { key: 'template', label: '领域模板', type: 'select', options: [['invoice', '发票'], ['contract', '合同'], ['resume', '简历']], default: 'invoice' },
+  ],
 };
 const ocrStatusNode = $('ocr-status');
 const understandBtn = $('understand-btn');
@@ -900,7 +903,7 @@ function renderOperations() {
     updateOperationHint();
     return;
   }
-  const order = ['页面与版面', '压缩与归档', '安全与表单', '比较与分析', '其他'];
+  const order = ['页面与版面', '压缩与归档', '安全与表单', '数据抽取', '比较与分析', '其他'];
   const groups = new Map();
   for (const item of state.operations) {
     const key = item.category || '其他';

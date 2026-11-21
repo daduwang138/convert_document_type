@@ -17,6 +17,7 @@ from .handlers import (
     edit_pages,
     encrypt_pdf,
     enhance_scan,
+    extract_fields,
     fill_pdf_form,
     images_to_pdf,
     merge_pdfs,
@@ -54,6 +55,7 @@ _OPERATION_CATEGORIES: dict[OperationType, str] = {
     OperationType.FILL_PDF_FORM: "安全与表单",
     OperationType.COMPARE_PDF: "比较与分析",
     OperationType.QUALITY_REPORT: "比较与分析",
+    OperationType.EXTRACT_FIELDS: "数据抽取",
 }
 
 
@@ -70,6 +72,7 @@ def build_operation_registry(storage=None) -> OperationRegistry:
     pdf = FileFormat("pdf")
     archive = FileFormat("zip")
     markdown = FileFormat("md")
+    json_format = FileFormat("json")
 
     capabilities = [
         OperationCapability(
@@ -292,6 +295,17 @@ def build_operation_registry(storage=None) -> OperationRegistry:
             pdf_reason,
             ("pdf",),
         ),
+        OperationCapability(
+            OperationType.EXTRACT_FIELDS,
+            "字段抽取（发票/合同/简历 → JSON）",
+            "extracted.json",
+            json_format,
+            1,
+            1,
+            pymupdf_ready,
+            pdf_reason,
+            ("pdf",),
+        ),
     ]
     handlers = {
         OperationType.MERGE_PDF: merge_pdfs,
@@ -316,6 +330,7 @@ def build_operation_registry(storage=None) -> OperationRegistry:
         OperationType.EDIT_PAGES: edit_pages,
         OperationType.SMART_REDACT: smart_redact,
         OperationType.QUALITY_REPORT: compare_quality,
+        OperationType.EXTRACT_FIELDS: extract_fields,
     }
     probers: dict[OperationType, Prober] = {
         OperationType.MERGE_PDF: pymupdf,
@@ -338,6 +353,7 @@ def build_operation_registry(storage=None) -> OperationRegistry:
         OperationType.EDIT_PAGES: pymupdf,
         OperationType.SMART_REDACT: pymupdf,
         OperationType.QUALITY_REPORT: pymupdf,
+        OperationType.EXTRACT_FIELDS: pymupdf,
     }
     categorised = [
         replace(item, category=_OPERATION_CATEGORIES.get(item.operation, "其他"))

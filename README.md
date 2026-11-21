@@ -109,7 +109,9 @@ convert-tool batch a.pdf b.pdf --template rules.json -o out   # 一套规则套�
 
 ## 文档操作
 
-「文档操作」页（或 `POST /api/operations`）提供 20 项页面级操作：合并 / 拆分 / 压缩 PDF、多图合成 PDF、添加页码、旋转、裁剪、加水印、去文字水印、加密、解锁、标记密文、自动脱敏、填写表单、精细压缩、比较两个 PDF、转换质量评分、扫描件增强、页面管理（删除/提取/重排）、转 PDF/A（需 Ghostscript）。需要参数的操作用表单提交（如页码位置、旋转角度、水印文字、PDF 密码、表单字段 JSON），前端按操作类型动态渲染输入控件。操作同步执行并直接下载结果，输入文件在完成后立即清理；可用操作与文件数要求由 `GET /api/transformations` 统一返回（`kind=operation`）。任务状态由 `storage/tasks.json` 持久化，服务重启后不丢失。
+「文档操作」页（或 `POST /api/operations`）提供 21 项页面级操作：合并 / 拆分 / 压缩 PDF、多图合成 PDF、添加页码、旋转、裁剪、加水印、去文字水印、加密、解锁、标记密文、自动脱敏、填写表单、精细压缩、比较两个 PDF、转换质量评分、字段抽取、扫描件增强、页面管理（删除/提取/重排）、转 PDF/A（需 Ghostscript）。
+
+**字段抽取**内置发票 / 合同 / 简历三套模板，输出结构稳定的 JSON（`template` / `fields` / `missing` / `coverage`），未命中的字段进入 `missing` 而不是静默缺席，便于下游判断数据完整性；扫描件需先 OCR 生成文本层。需要参数的操作用表单提交（如页码位置、旋转角度、水印文字、PDF 密码、表单字段 JSON），前端按操作类型动态渲染输入控件。操作同步执行并直接下载结果，输入文件在完成后立即清理；可用操作与文件数要求由 `GET /api/transformations` 统一返回（`kind=operation`）。任务状态由 `storage/tasks.json` 持久化，服务重启后不丢失。
 
 ## 可靠性
 

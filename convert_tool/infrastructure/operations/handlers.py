@@ -435,6 +435,47 @@ def edit_pages(sources: Sequence[Path], target: Path, params: Mapping[str, str])
         document.close()
 
 
+def extract_fields(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:
+    """按领域模板抽取字段，输出结构稳定的 JSON。params: template=invoice|contract|resume。"""
+    import json
+
+    from .extraction import extract, parse_template
+
+    try:
+        template = parse_template(params.get("template") or "")
+    except ValueError as error:
+        raise InvalidOperationInputError(str(error)) from error
+
+    pymupdf = _pymupdf()
+    document = pymupdf.open(str(sources[0]))
+    try:
+        if document.page_count == 0:
+            raise InvalidOperationInputError("PDF 中没有可抽取的页面")
+        text = "\n".join(page.get_text("text") for page in document)
+    finally:
+        document.close()
+    if not text.strip():
+        raise InvalidOperationInputError(
+            "该 PDF 没有文本层（疑似扫描件），请先 OCR 生成文本层后再抽取"
+        )
+
+    values = extract(text, template)
+    if not values:
+        raise InvalidOperationInputError(
+            f"未按「{template.label}」模板提取到任何字段，请确认模板与文档类型匹配"
+        )
+    expected = [rule.name for rule in template.fields]
+    payload = {
+        "template": template.key,
+        "template_label": template.label,
+        "source": sources[0].name,
+        "fields": values,
+        "missing": [name for name in expected if name not in values],
+        "coverage": f"{len(values)}/{len(expected)}",
+    }
+    target.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
 def compare_quality(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:
     """对比原文件与转换结果的质量：页面完整性、文本召回率、逐页渲染相似度。
 
