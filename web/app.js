@@ -134,6 +134,9 @@ const OPERATION_FIELDS = {
   smart_redact: [
     { key: 'types', label: '脱敏类型（留空=全部）', type: 'text', default: '' },
   ],
+  quality_report: [
+    { key: 'dpi', label: '渲染倍率（1-3，越大越准）', type: 'number', default: '1', min: 1, max: 3 },
+  ],
 };
 const ocrStatusNode = $('ocr-status');
 const understandBtn = $('understand-btn');

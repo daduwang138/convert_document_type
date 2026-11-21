@@ -106,6 +106,7 @@ class OperationType(str, Enum):
     REMOVE_WATERMARK = "remove_watermark"
     EDIT_PAGES = "edit_pages"
     SMART_REDACT = "smart_redact"
+    QUALITY_REPORT = "quality_report"
 
 
 @dataclass(frozen=True)

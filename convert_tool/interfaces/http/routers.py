@@ -214,6 +214,7 @@ def run_operation(
     action: str | None = Form(None),
     pages: str | None = Form(None),
     types: str | None = Form(None),
+    dpi: str | None = Form(None),
 ):
     try:
         operation_type = OperationType(operation)
@@ -242,6 +243,7 @@ def run_operation(
             "action": action,
             "pages": pages,
             "types": types,
+            "dpi": dpi,
         }.items()
         if value is not None
     }

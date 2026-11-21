@@ -10,6 +10,7 @@ from .handlers import (
     add_page_numbers,
     add_watermark,
     compare_pdf,
+    compare_quality,
     compress_pdf,
     crop_pdf,
     decrypt_pdf,
@@ -52,6 +53,7 @@ _OPERATION_CATEGORIES: dict[OperationType, str] = {
     OperationType.SMART_REDACT: "安全与表单",
     OperationType.FILL_PDF_FORM: "安全与表单",
     OperationType.COMPARE_PDF: "比较与分析",
+    OperationType.QUALITY_REPORT: "比较与分析",
 }
 
 
@@ -279,6 +281,17 @@ def build_operation_registry(storage=None) -> OperationRegistry:
             pdf_reason,
             ("pdf",),
         ),
+        OperationCapability(
+            OperationType.QUALITY_REPORT,
+            "转换质量评分（原文 vs 结果）",
+            "quality_report.md",
+            markdown,
+            2,
+            2,
+            pymupdf_ready,
+            pdf_reason,
+            ("pdf",),
+        ),
     ]
     handlers = {
         OperationType.MERGE_PDF: merge_pdfs,
@@ -302,6 +315,7 @@ def build_operation_registry(storage=None) -> OperationRegistry:
         OperationType.REMOVE_WATERMARK: remove_watermark,
         OperationType.EDIT_PAGES: edit_pages,
         OperationType.SMART_REDACT: smart_redact,
+        OperationType.QUALITY_REPORT: compare_quality,
     }
     probers: dict[OperationType, Prober] = {
         OperationType.MERGE_PDF: pymupdf,
@@ -323,6 +337,7 @@ def build_operation_registry(storage=None) -> OperationRegistry:
         OperationType.REMOVE_WATERMARK: pymupdf,
         OperationType.EDIT_PAGES: pymupdf,
         OperationType.SMART_REDACT: pymupdf,
+        OperationType.QUALITY_REPORT: pymupdf,
     }
     categorised = [
         replace(item, category=_OPERATION_CATEGORIES.get(item.operation, "其他"))
