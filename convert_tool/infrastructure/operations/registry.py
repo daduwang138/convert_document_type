@@ -64,6 +64,22 @@ class OperationRegistry:
         source_paths = [self._storage.path_of(document) for document in documents]
         handler(source_paths, self._storage.path_of_ref(ref), dict(params or {}))
 
+    def run_paths(
+        self,
+        operation: OperationType,
+        sources: Sequence[Path],
+        target: Path,
+        params: Mapping[str, str] | None = None,
+    ) -> None:
+        """直接以磁盘路径执行，跳过 blob 分配（供 CLI 与脚本调用）。"""
+        capability = self.require(operation)
+        if not capability.available:
+            raise UnsupportedOperationError(capability.reason or "该操作当前不可用")
+        handler = self._handlers.get(operation)
+        if handler is None:
+            raise UnsupportedOperationError(f"暂不支持该文档操作: {operation.value}")
+        handler(sources, target, dict(params or {}))
+
     def refresh(self) -> None:
         for prober in set(self._probers.values()):
             refresher = getattr(prober, "refresh", None)

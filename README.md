@@ -79,6 +79,19 @@ infrastructure   →  domain（实现端口）
 
 关键约束：领域层不依赖 FastAPI/Pydantic/任何转换库；第三方库在适配器的 `convert()` 内延迟导入，因此缺少某个可选依赖时服务仍能启动，只是把对应能力如实标为不可用。
 
+## 命令行（无需启动服务）
+
+安装后可直接使用 `convert-tool`（未安装时用 `py -3.12 -m convert_tool.cli`）：
+
+```powershell
+convert-tool info                                  # 列出当前环境可用的转换与操作
+convert-tool convert a.pdf --to md -o out          # 格式转换（批量可传多个文件）
+convert-tool ops add_page_numbers a.pdf -p start=1 # 文档操作，参数用 -p KEY=VALUE
+convert-tool ops smart_redact a.pdf -p types=phone,email -o clean.pdf
+```
+
+退出码：`0` 成功、`1` 执行失败（含能力不可用）、`2` 参数或操作名错误。CLI 与 Web 共用同一套能力注册表与运行时探测，因此可用性判断完全一致。
+
 ## 已支持的转换
 
 图片 → PDF；PDF → PNG（单页得 PNG，多页自动打包 ZIP）、TIFF(全部页)、TXT、Markdown、DOCX、PPTX、Excel(表格)；Office、文本 → PDF（LibreOffice）；Word ↔ 纯文本；Excel / CSV / JSON 三向互通；Markdown → HTML/纯文本/Word；HTML → 纯文本。扫描件 PDF 转 DOCX/PPTX 会自动走 OCR 重建为可编辑文本。每条能力都带保真度标签（高保真 / 尽力还原），「能力说明」页可查看可用状态与原因。

@@ -45,6 +45,9 @@ dev = [
     "mypy>=1.10,<3",
 ]
 
+[project.scripts]
+convert-tool = "convert_tool.cli:main"
+
 [tool.ruff]
 line-length = 100
 target-version = "py312"
