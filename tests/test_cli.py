@@ -125,6 +125,107 @@ def test_ops_propagates_domain_error_as_exit_1(tmp_path, capsys):
     assert "未检测到" in capsys.readouterr().err
 
 
+def _template(path, steps) -> None:
+    import json
+
+    path.write_text(json.dumps(steps, ensure_ascii=False), encoding="utf-8")
+
+
+def test_batch_applies_pipeline_to_each_file(tmp_path, capsys):
+    sources = []
+    for name in ("a", "b"):
+        pdf = tmp_path / f"{name}.pdf"
+        _pdf(pdf)
+        sources.append(pdf)
+    tpl = tmp_path / "rules.json"
+    _template(
+        tpl,
+        [
+            {"operation": "add_page_numbers", "params": {"start": "1"}},
+            # 值里带逗号，验证 JSON 模板不受分隔符歧义影响
+            {"operation": "add_watermark", "params": {"text": "内部,资料", "opacity": "15"}},
+        ],
+    )
+    out = tmp_path / "out"
+
+    code = main(["batch", *map(str, sources), "--template", str(tpl), "-o", str(out)])
+
+    assert code == 0
+    import pymupdf
+
+    for name in ("a.pdf", "b.pdf"):
+        opened = pymupdf.open(out / name)
+        try:
+            text = opened[0].get_text()
+            assert "1" in text
+            assert "内部,资料" in text
+        finally:
+            opened.close()
+
+
+def test_batch_rejects_missing_template(tmp_path, capsys):
+    pdf = tmp_path / "a.pdf"
+    _pdf(pdf)
+
+    assert main(["batch", str(pdf), "--template", str(tmp_path / "nope.json")]) == 2
+    assert "不存在" in capsys.readouterr().err
+
+
+def test_batch_rejects_invalid_json(tmp_path, capsys):
+    pdf = tmp_path / "a.pdf"
+    _pdf(pdf)
+    tpl = tmp_path / "rules.json"
+    tpl.write_text("{not json", encoding="utf-8")
+
+    assert main(["batch", str(pdf), "--template", str(tpl)]) == 2
+    assert "合法 JSON" in capsys.readouterr().err
+
+
+def test_batch_rejects_empty_rules(tmp_path, capsys):
+    pdf = tmp_path / "a.pdf"
+    _pdf(pdf)
+    tpl = tmp_path / "rules.json"
+    _template(tpl, [])
+
+    assert main(["batch", str(pdf), "--template", str(tpl)]) == 2
+    assert "非空数组" in capsys.readouterr().err
+
+
+def test_batch_rejects_unknown_operation(tmp_path, capsys):
+    pdf = tmp_path / "a.pdf"
+    _pdf(pdf)
+    tpl = tmp_path / "rules.json"
+    _template(tpl, [{"operation": "not_exist"}])
+
+    assert main(["batch", str(pdf), "--template", str(tpl)]) == 2
+    assert "无效" in capsys.readouterr().err
+
+
+def test_batch_rejects_multi_input_operation(tmp_path, capsys):
+    pdf = tmp_path / "a.pdf"
+    _pdf(pdf)
+    tpl = tmp_path / "rules.json"
+    _template(tpl, [{"operation": "merge_pdf"}])
+
+    assert main(["batch", str(pdf), "--template", str(tpl)]) == 2
+    assert "多个输入" in capsys.readouterr().err
+
+
+def test_batch_continues_after_one_file_fails(tmp_path, capsys):
+    good = tmp_path / "good.pdf"
+    _pdf(good)
+    bad = tmp_path / "bad.pdf"
+    bad.write_bytes(b"%PDF-1.4 broken")  # 无法解析
+    tpl = tmp_path / "rules.json"
+    _template(tpl, [{"operation": "compress_pdf"}])
+    out = tmp_path / "out"
+
+    code = main(["batch", str(bad), str(good), "--template", str(tpl), "-o", str(out)])
+
+    assert code == 1  # 有失败
+    assert (out / "good.pdf").is_file()  # 但好的文件仍被处理
+
+
 def test_registry_run_paths_available(tmp_path):
     from convert_tool.domain.value_objects import OperationType
     from convert_tool.infrastructure.operations.factory import build_operation_registry

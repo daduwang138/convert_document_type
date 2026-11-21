@@ -45,6 +45,16 @@ def _build_parser() -> argparse.ArgumentParser:
         "-o", "--output", type=Path, default=None, help="输出文件（默认用能力自带文件名）"
     )
 
+    batch = sub.add_parser("batch", help="按模板对多个文件批量套用一组操作")
+    batch.add_argument("inputs", nargs="+", type=Path, help="输入文件（PDF）")
+    batch.add_argument(
+        "--template",
+        required=True,
+        type=Path,
+        help='规则文件（JSON 数组），如 [{"operation":"add_page_numbers","params":{"start":"1"}}]',
+    )
+    batch.add_argument("-o", "--output", type=Path, default=Path("."), help="输出目录")
+
     sub.add_parser("info", help="列出当前环境可用的转换与操作")
     return parser
 
@@ -88,8 +98,8 @@ def _cmd_convert(args: argparse.Namespace) -> int:
         destination = args.output / f"{source.stem}{target.extension}"
         try:
             extension = registry.resolve(key).convert(ConversionContext(key, source, destination))
-        except DomainError as error:
-            print(f"失败：{source.name}（{error}）", file=sys.stderr)
+        except Exception as error:  # 第三方库对损坏文件抛的异常类型不可枚举
+            print(f"失败：{source.name}（{type(error).__name__}: {error}）", file=sys.stderr)
             failures += 1
             continue
         if extension and extension != target.extension:
@@ -142,11 +152,95 @@ def _cmd_ops(args: argparse.Namespace) -> int:
 
     try:
         registry.run_paths(operation, list(args.inputs), destination, params)
-    except DomainError as error:
-        print(f"失败：{error}", file=sys.stderr)
+    except Exception as error:
+        print(f"失败：{type(error).__name__}: {error}", file=sys.stderr)
         return 1
     print(f"完成：{destination}")
     return 0
+
+
+def _load_template(path: Path) -> list[tuple[OperationType, dict[str, str]]]:
+    import json
+
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError as error:
+        raise ValueError(f"规则文件不存在：{path}") from error
+    except ValueError as error:
+        raise ValueError(f"规则文件不是合法 JSON：{error}") from error
+    if not isinstance(payload, list) or not payload:
+        raise ValueError('规则文件应为非空数组，每项形如 {"operation": ..., "params": {...}}')
+
+    steps: list[tuple[OperationType, dict[str, str]]] = []
+    for index, item in enumerate(payload, start=1):
+        if not isinstance(item, dict) or "operation" not in item:
+            raise ValueError(f"第 {index} 条规则缺少 operation 字段")
+        try:
+            operation = OperationType(str(item["operation"]))
+        except ValueError as error:
+            raise ValueError(f"第 {index} 条规则的操作名无效：{item['operation']}") from error
+        raw_params = item.get("params") or {}
+        if not isinstance(raw_params, dict):
+            raise ValueError(f"第 {index} 条规则的 params 必须是对象")
+        steps.append((operation, {str(k): str(v) for k, v in raw_params.items()}))
+    return steps
+
+
+def _cmd_batch(args: argparse.Namespace) -> int:
+    import shutil
+    import tempfile
+
+    try:
+        steps = _load_template(args.template)
+    except ValueError as error:
+        print(str(error), file=sys.stderr)
+        return 2
+
+    registry = build_operation_registry()
+    # 先整体校验：避免跑到一半才发现某步不可用或需要多文件。
+    for operation, _ in steps:
+        capability = registry.require(operation)
+        if not capability.available:
+            print(
+                f"不可用：{capability.label}（{capability.reason or '缺少依赖'}）",
+                file=sys.stderr,
+            )
+            return 1
+        if capability.min_files != 1 or capability.max_files != 1:
+            print(
+                f"{capability.label} 需要多个输入，不能放进批量模板",
+                file=sys.stderr,
+            )
+            return 2
+
+    args.output.mkdir(parents=True, exist_ok=True)
+    final_suffix = registry.require(steps[-1][0]).result_name.rsplit(".", 1)[-1]
+    failures = 0
+    for source in args.inputs:
+        if not source.is_file():
+            print(f"跳过（文件不存在）：{source}", file=sys.stderr)
+            failures += 1
+            continue
+        with tempfile.TemporaryDirectory() as workspace:
+            current = source
+            failed = False
+            for index, (operation, params) in enumerate(steps):
+                intermediate = Path(workspace) / f"step{index}.pdf"
+                try:
+                    registry.run_paths(operation, [current], intermediate, params)
+                except Exception as error:
+                    detail = f"{type(error).__name__}: {error}"
+                    print(f"失败：{source.name} 第 {index + 1} 步（{detail}）", file=sys.stderr)
+                    failures += 1
+                    failed = True
+                    break
+                current = intermediate
+            if failed:
+                continue
+            destination = args.output / f"{source.stem}.{final_suffix}"
+            shutil.copyfile(current, destination)
+            print(f"完成：{source.name} → {destination}")
+    return 1 if failures else 0
 
 
 def _cmd_info(_: argparse.Namespace) -> int:
@@ -168,7 +262,12 @@ def _cmd_info(_: argparse.Namespace) -> int:
     return 0
 
 
-_COMMANDS = {"convert": _cmd_convert, "ops": _cmd_ops, "info": _cmd_info}
+_COMMANDS = {
+    "convert": _cmd_convert,
+    "ops": _cmd_ops,
+    "batch": _cmd_batch,
+    "info": _cmd_info,
+}
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -178,6 +277,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _COMMANDS[args.command](args)
     except DomainError as error:
         print(f"错误：{error}", file=sys.stderr)
+        return 1
+    except Exception as error:  # CLI 面向终端用户：兜底为退出码，不抛栈
+        print(f"错误：{type(error).__name__}: {error}", file=sys.stderr)
         return 1
 
 

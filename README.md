@@ -88,6 +88,17 @@ convert-tool info                                  # 列出当前环境可用的
 convert-tool convert a.pdf --to md -o out          # 格式转换（批量可传多个文件）
 convert-tool ops add_page_numbers a.pdf -p start=1 # 文档操作，参数用 -p KEY=VALUE
 convert-tool ops smart_redact a.pdf -p types=phone,email -o clean.pdf
+convert-tool batch a.pdf b.pdf --template rules.json -o out   # 一套规则套用多个文件
+```
+
+批量模板是 JSON 数组（值里可含逗号等特殊字符，无分隔符歧义）：
+
+```json
+[
+  {"operation": "add_page_numbers", "params": {"start": "1"}},
+  {"operation": "add_watermark", "params": {"text": "内部资料", "opacity": "20"}},
+  {"operation": "encrypt_pdf", "params": {"user_pw": "secret"}}
+]
 ```
 
 退出码：`0` 成功、`1` 执行失败（含能力不可用）、`2` 参数或操作名错误。CLI 与 Web 共用同一套能力注册表与运行时探测，因此可用性判断完全一致。
