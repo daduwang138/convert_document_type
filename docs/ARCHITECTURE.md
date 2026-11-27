@@ -46,7 +46,7 @@ FastAPI middleware（request_id / 认证 / 指标 / 错误 envelope）
 
 任务状态：`pending → running → completed / failed / expired`，终态不可回退（`resume` 显式从 `failed` 重置为 `pending`）。取消是协作式：写 `cancel_requested` 标记，执行器在任务边界与页级循环检查。
 
-## 4. 格式化能力 → 实现文件映射（事实：35 条转换能力 / 17 项文档操作）
+## 4. 格式化能力 → 实现文件映射（事实：35 条转换能力 / 23 项文档操作）
 
 所有注册集中在 `convert_tool/infrastructure/converters/factory.py`（`build_converter_registry`），探测由 `infrastructure/probers.py` 提供。可用性按运行时探测，未安装依赖的能力自动标记不可用，不阻塞其余能力。
 
@@ -90,7 +90,7 @@ FastAPI middleware（request_id / 认证 / 指标 / 错误 envelope）
 
 ### 4.5 页面级操作（23 项）
 
-注册于 `infrastructure/operations/factory.py`，实现在 `infrastructure/operations/handlers.py`。签名统一为 `handler(sources, target, params)`，带参操作从表单读取 `params`。
+注册于 `infrastructure/operations/factory.py`，实现在 `infrastructure/operations/handlers.py`。签名统一为 `handler(sources, target, params)`，带参操作从表单读取 `params`。界面参数定义集中在 `web/operation-fields.js`，网页版（`app.js`）与桌面版（`desktop.js`）共用同一份，`tests/test_operation_fields_shared.py` 断言其与路由 `Form` 字段一致。
 
 | 操作 | 实现函数 | 说明 |
 |---|---|---|
@@ -171,7 +171,7 @@ FastAPI middleware（request_id / 认证 / 指标 / 错误 envelope）
 - 三层接口验证：同步直调路由 → 孙进程 ASGI `TestClient` 全栈 → 孙进程 `uvicorn` + `httpx` 真实 TCP。
 - 移植矩阵：用孙进程模拟 1/2/4/8/16/64 核、自定义存储路径与绑定地址，剔除宿主 `CONVERT_*` 变量。
 - 静态检查：`ruff check` + `ruff format --check` + `mypy`（93 源文件），三项均通过。
-- 当前基线：645 passed。
+- 当前基线：670 passed。
 
 ## 9. 已知边界
 

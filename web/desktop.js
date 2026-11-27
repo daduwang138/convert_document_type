@@ -4,24 +4,6 @@ const TASK_PAGE_SIZE = 5;
 const TERMINAL = ['completed', 'failed', 'expired'];
 const STATUS_TEXT = { pending: '等待中', running: '转换中', completed: '已完成', failed: '失败', expired: '已过期' };
 const QUALITY_TEXT = { lossless: '无损', high: '高保真', best_effort: '尽力还原' };
-const OP_FIELDS = {
-  add_page_numbers: [{ key: 'position', label: '位置', options: [['bottom', '底部'], ['top', '顶部']], default: 'bottom' }, { key: 'start', label: '起始页', default: '1' }],
-  rotate_pdf: [{ key: 'angle', label: '角度', options: [['90', '90°'], ['180', '180°'], ['270', '270°']], default: '90' }],
-  crop_pdf: ['left', 'right', 'top', 'bottom'].map((k) => ({ key: k, label: `${k} %`, default: '0' })),
-  add_watermark: [{ key: 'text', label: '水印文字', default: '' }, { key: 'opacity', label: '透明度', default: '15' }],
-  remove_watermark: [{ key: 'text', label: '水印文字（留空自动）', default: '' }],
-  encrypt_pdf: [{ key: 'user_pw', label: '打开密码', default: '' }, { key: 'owner_pw', label: '权限密码', default: '' }],
-  decrypt_pdf: [{ key: 'password', label: 'PDF 密码', default: '' }],
-  redact_pdf: [{ key: 'text', label: '敏感文字', default: '' }],
-  smart_redact: [{ key: 'types', label: '类型', default: '' }],
-  fill_pdf_form: [{ key: 'fields', label: '字段 JSON', default: '' }],
-  optimize_pdf: [{ key: 'level', label: '压缩档位', options: [['low', '轻度'], ['medium', '均衡'], ['high', '强力']], default: 'medium' }],
-  compare_pdf: [{ key: 'context_lines', label: '上下文行', default: '3' }],
-  enhance_scan: [{ key: 'threshold', label: '阈值', default: '180' }],
-  edit_pages: [{ key: 'action', label: '操作', options: [['delete', '删除'], ['extract', '提取'], ['reorder', '重排']], default: 'extract' }, { key: 'pages', label: '页码', default: '' }],
-  extract_fields: [{ key: 'template', label: '模板', options: [['invoice', '发票'], ['contract', '合同'], ['resume', '简历']], default: 'invoice' }],
-  classify_archive: [{ key: 'min_fields', label: '判定阈值', default: '2' }],
-};
 
 const state = {
   capabilities: [], files: [], target: '', tasks: new Map(),
@@ -236,17 +218,38 @@ async function downloadAll() {
 function renderOps() {
   const select = $('ops-select'); select.innerHTML = '';
   const available = state.ops.filter((op) => op.available);
+  if (!available.length) select.appendChild(new Option('暂无可用操作', ''));
   for (const op of available) select.appendChild(new Option(`${op.label}（${op.min_files}–${op.max_files || '∞'}）`, op.identifier));
   renderOpsParams();
 }
+function updateOpsHint() {
+  const op = state.ops.find((item) => item.identifier === $('ops-select').value);
+  if (!op) { $('ops-hint').textContent = '—'; return; }
+  const upper = op.max_files === null ? '∞' : op.max_files;
+  $('ops-hint').textContent = `${op.label}：需要 ${op.min_files}–${upper} 个文件，当前 ${state.opFiles.length} 个`;
+}
 function renderOpsParams() {
+  updateOpsHint();
   const box = $('ops-params'); box.innerHTML = '';
-  const fields = OP_FIELDS[$('ops-select').value] || [];
+  const fields = OPERATION_FIELDS[$('ops-select').value] || [];
+  if (!fields.length) {
+    const hint = document.createElement('span');
+    hint.textContent = $('ops-select').value ? '该操作无需额外参数' : '';
+    hint.style.cssText = 'font-size:11.5px;color:var(--muted)';
+    box.appendChild(hint);
+    return;
+  }
   for (const field of fields) {
     const label = document.createElement('label'); label.textContent = `${field.label} `; label.style.fontSize = '11.5px'; label.style.color = 'var(--muted)';
     let input;
-    if (field.options) { input = document.createElement('select'); for (const [v, t] of field.options) input.appendChild(new Option(t, v)); input.value = field.default; }
-    else { input = document.createElement('input'); input.value = field.default || ''; }
+    if (field.type === 'select') { input = document.createElement('select'); for (const [v, t] of field.options) input.appendChild(new Option(t, v)); input.value = field.default; }
+    else {
+      input = document.createElement('input');
+      input.type = field.type || 'text';
+      input.value = field.default ?? '';
+      if (field.min !== undefined) input.min = field.min;
+      if (field.max !== undefined) input.max = field.max;
+    }
     input.dataset.key = field.key;
     input.style.cssText = 'padding:5px 8px;border:1px solid var(--border-strong);border-radius:5px;font:inherit;font-size:11.5px';
     label.appendChild(input); box.appendChild(label);
@@ -333,7 +336,7 @@ function init() {
   $('ops-pick').addEventListener('click', () => $('ops-files').click());
   $('ops-files').addEventListener('change', (event) => {
     state.opFiles = [...event.target.files];
-    $('ops-hint').textContent = `已选择 ${state.opFiles.length} 个文件`;
+    updateOpsHint();
     $('ops-run').disabled = state.opFiles.length === 0;
   });
   $('ops-run').addEventListener('click', runOps);
