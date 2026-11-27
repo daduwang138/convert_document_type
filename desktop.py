@@ -30,7 +30,11 @@ def _port_open(host: str, port: int, timeout: float = 0.3) -> bool:
         return sock.connect_ex((probe_host, port)) == 0
 
 
-def _wait_ready(host: str, port: int, timeout: float = 15.0) -> bool:
+STARTUP_TIMEOUT = float(os.environ.get("CONVERT_STARTUP_TIMEOUT", "60"))
+
+
+def _wait_ready(host: str, port: int, timeout: float | None = None) -> bool:
+    timeout = STARTUP_TIMEOUT if timeout is None else timeout
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         if _port_open(host, port):
