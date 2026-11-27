@@ -17,6 +17,7 @@ from convert_tool.infrastructure.auth import authenticate, validate_binding
 from convert_tool.infrastructure.observability import (
     REQUEST_ID,
     configure_logging,
+    current_log_file,
     current_request_id,
     new_request_id,
 )
@@ -206,6 +207,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     except Exception:
         container.close()
         raise
+
+    logger.info(
+        "service_ready host=%s port=%s storage=%s web_dir=%s task_store=%s "
+        "concurrency=%s log_file=%s",
+        resolved.host,
+        resolved.port,
+        resolved.storage_dir,
+        resolved.web_dir,
+        resolved.task_store,
+        resolved.max_concurrent_batches,
+        current_log_file() or "-",
+    )
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):

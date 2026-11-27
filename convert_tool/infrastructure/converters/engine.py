@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import logging
+import time
 from collections.abc import Callable
 from pathlib import Path
 
@@ -14,6 +16,8 @@ from convert_tool.domain.value_objects import ConversionKey, Document, FileForma
 from ..persistence.local_storage import LocalFileStorage
 from .contracts import ConversionContext
 from .registry import ConverterRegistry
+
+logger = logging.getLogger(__name__)
 
 
 class LocalConversionRunner:
@@ -38,18 +42,40 @@ class LocalConversionRunner:
             target_path=self._storage.path_of_ref(allocated),
             should_abort=(lambda: probe(task.id)) if probe is not None else None,
         )
+        started = time.perf_counter()
+        logger.debug(
+            "conversion_start task_id=%s key=%s converter=%s",
+            task.id,
+            key,
+            type(converter).__name__,
+        )
         try:
             actual_extension = converter.convert(context)
             self._storage.validate_result(allocated)
+            logger.debug(
+                "conversion_done task_id=%s key=%s elapsed_ms=%.1f result_ext=%s",
+                task.id,
+                key,
+                (time.perf_counter() - started) * 1000,
+                actual_extension or task.target_format.extension,
+            )
             if actual_extension and actual_extension != task.target_format.extension:
                 return self._publish_renamed(task, context, allocated, actual_extension)
             return self._storage.publish_result(task.id, task.source.name, task.target_format)
         except TaskCancelledError:
             context.target_path.unlink(missing_ok=True)
+            logger.debug("conversion_cancelled task_id=%s key=%s", task.id, key)
             raise
         except Exception as error:
             # 发布失败（结果缺失或为空）同样必须回收目标文件，否则残留无效 blob。
             context.target_path.unlink(missing_ok=True)
+            logger.warning(
+                "conversion_failed task_id=%s key=%s error_type=%s error=%s",
+                task.id,
+                key,
+                type(error).__name__,
+                error,
+            )
             if isinstance(error, DomainError):
                 raise
             raise ConversionError(f"{key} 转换失败: {error}") from error

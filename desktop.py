@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import logging
 import os
 import socket
 import sys
@@ -21,8 +22,10 @@ import uvicorn
 
 from convert_tool.config.settings import Settings
 from convert_tool.infrastructure.concurrency import InstanceAlreadyRunningError
-from convert_tool.infrastructure.observability import configure_logging
+from convert_tool.infrastructure.observability import configure_logging, current_log_file
 from convert_tool.interfaces.http.app import create_app
+
+logger = logging.getLogger("convert_tool.desktop")
 
 
 def _port_open(host: str, port: int, timeout: float = 0.3) -> bool:
@@ -63,7 +66,7 @@ def _serve(server: uvicorn.Server, failures: list[BaseException]) -> None:
 
 
 def _report_startup_failure(host: str, port: int, failures: list[BaseException]) -> None:
-    """启动超时/失败时把原因写到 stderr 与 storage/startup-error.log。"""
+    """启动超时/失败时把原因写到 stderr、日志文件与 storage/startup-error.log。"""
     detail = (
         f"{type(failures[0]).__name__}: {failures[0]}"
         if failures
@@ -71,8 +74,9 @@ def _report_startup_failure(host: str, port: int, failures: list[BaseException])
     )
     message = f"本地服务启动失败（{host}:{port}）：{detail}"
     print(message, file=sys.stderr)
+    logger.error("desktop_startup_failed host=%s port=%s detail=%s", host, port, detail)
     log_path = Path(os.environ.get("CONVERT_STORAGE_DIR", "storage")) / "startup-error.log"
-    body = [message, ""]
+    body = [message, "", f"日志文件：{current_log_file() or '-'}"]
     if failures:
         body.append("".join(traceback.format_exception(failures[0])))
     try:
@@ -88,6 +92,15 @@ def main() -> None:
     settings = Settings.from_env()
     host = "127.0.0.1" if settings.host in ("", "0.0.0.0", "::") else settings.host
     url = f"http://{host}:{settings.port}/desktop"
+    logger.info(
+        "desktop_startup host=%s port=%s storage=%s log_file=%s timeout=%ss frozen=%s",
+        settings.host,
+        settings.port,
+        settings.storage_dir,
+        current_log_file() or "-",
+        STARTUP_TIMEOUT,
+        getattr(sys, "frozen", False),
+    )
 
     server: uvicorn.Server | None = None
     worker: threading.Thread | None = None
@@ -126,6 +139,7 @@ def main() -> None:
             server.should_exit = True
         if worker is not None:
             worker.join(timeout=30.0)
+        logger.info("desktop_exit")
 
 
 if __name__ == "__main__":

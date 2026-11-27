@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from dataclasses import replace
 
 from convert_tool.domain.value_objects import FileFormat, OperationCapability, OperationType
@@ -32,6 +33,8 @@ from .handlers import (
     split_pdf,
 )
 from .registry import OperationRegistry
+
+logger = logging.getLogger(__name__)
 
 _IMAGE_FORMATS = ("jpg", "png", "webp", "bmp", "tiff", "gif")
 
@@ -394,4 +397,5 @@ def build_operation_registry(storage=None) -> OperationRegistry:
         replace(item, category=_OPERATION_CATEGORIES.get(item.operation, "其他"))
         for item in capabilities
     ]
+    logger.debug("operation_registry_built operations=%d", len(categorised))
     return OperationRegistry(categorised, handlers, storage, probers)

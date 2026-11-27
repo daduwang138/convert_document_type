@@ -160,7 +160,7 @@ FastAPI middleware（request_id / 认证 / 指标 / 错误 envelope）
 
 ## 7. 可观测性与稳定性
 
-- 结构化 JSON 日志（`infrastructure/observability.py`）+ `X-Request-ID`。
+- 结构化 JSON 日志（`infrastructure/observability.py`）+ `X-Request-ID`；每次启动在 `storage/logs/` 新建 `app-<时间>-<pid>.log`（`CONVERT_LOG_LEVEL=DEBUG` 打开调试日志，`CONVERT_LOG_FILE=0` 只走 stderr，`CONVERT_LOG_KEEP` 控制保留份数）。
 - Prometheus 指标（`observability_metrics.py`）：请求数 / 耗时直方图 / 活跃任务 / 状态迁移；label 使用路由模板避免无界基数。
 - 外部 HTTP 后端（AI 解析 / 公式模型）内置轻量熔断（`infrastructure/resilience.py`）：连续 5 次失败短路 30 秒，失败时回退本地。
 - 认证：默认回环无需 token；非回环绑定强制 `CONVERT_API_TOKEN`，401 保持原 envelope（不被 500 吞）。前端 token 通过 `?token=` 初始化到 sessionStorage，所有 API 请求与结果下载均走 `apiFetch`。

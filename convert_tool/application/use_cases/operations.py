@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from uuid import uuid4
@@ -18,6 +19,8 @@ from convert_tool.domain.value_objects import (
 
 from ..dto import SourceContent
 from ..upload import store_uploads
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -100,6 +103,12 @@ class RunDocumentOperationUseCase:
 
         documents = store_uploads(self._storage, sources)
         ref = self._storage.allocate_result(uuid4().hex, capability.result_format)
+        logger.debug(
+            "operation_start operation=%s files=%d params=%s",
+            operation.value,
+            count,
+            ",".join(sorted((params or {}).keys())) or "-",
+        )
         try:
             self._runner.run(operation, documents, ref, params)
             self._storage.validate_result(ref)
@@ -109,4 +118,5 @@ class RunDocumentOperationUseCase:
         finally:
             for document in documents:
                 self._storage.discard(document)
+        logger.debug("operation_done operation=%s files=%d", operation.value, count)
         return ref, capability.result_name

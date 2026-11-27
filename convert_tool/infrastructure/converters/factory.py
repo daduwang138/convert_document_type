@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import logging
+
 from convert_tool.domain.value_objects import ConversionKey, FileFormat, Quality
 
 from ..external.libreoffice import LibreOfficeRunner
@@ -30,6 +32,8 @@ from .spreadsheet import (
 )
 from .table import PdfToXlsxConverter
 from .text import DocxToTextConverter, TextToDocxConverter
+
+logger = logging.getLogger(__name__)
 
 
 def build_converter_registry(
@@ -253,4 +257,5 @@ def build_converter_registry(
         prober=stdlib,
     )
 
+    logger.debug("converter_registry_built converters=%d", len(registrations))
     return ConverterRegistry(registrations, probers)

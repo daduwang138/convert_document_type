@@ -94,7 +94,7 @@ py -3.12 build_desktop.py
 | `pip install pix2tex matplotlib` 或 `pip install -e .[formula]` | 进程内模型级公式识别 | `pix2tex` 后端 `available=False`，自动回退到 Windows OCR / 启发式 |
 | 系统安装 LibreOffice | Office / 文本 → PDF | 对应能力在界面上标记「不可用」 |
 
-未安装 LibreOffice 时可通过 `LIBREOFFICE_PATH` 指定 `soffice` 可执行文件。其他环境变量：`CONVERT_HOST`、`CONVERT_PORT`、`CONVERT_STORAGE_DIR`、`CONVERT_WEB_DIR`、`CONVERT_MAX_UPLOAD_MB`、`CONVERT_MAX_BATCH_MB`、`CONVERT_RESULT_TTL_HOURS`、`CONVERT_TASK_RETENTION_HOURS`（默认 72 小时）、`CONVERT_MAX_PDF_PAGES`（默认 200）、`CONVERT_RENDER_ZOOM`（默认 1.6）、`CONVERT_MAX_CONCURRENT_BATCHES`（默认按 CPU 自动推导，1–5）、`CONVERT_OCR_MIN_CONFIDENCE`（默认 0.6）、`CONVERT_OCR_RENDER_ZOOM`（默认 2.0）、`CONVERT_OCR_LANGUAGES`（逗号分隔，如 `chi_sim,eng`）、`CONVERT_TESSERACT_PATH`（系统级 `tesseract.exe` 完整路径，未加入 PATH 时使用）、`CONVERT_UNDERSTANDING_ENDPOINT`（外部 AI 解析服务地址）、`CONVERT_UNDERSTANDING_API_KEY`（可选 Bearer Token）、`CONVERT_UNDERSTANDING_TIMEOUT`（默认 30 秒）、`CONVERT_UNDERSTANDING_ALLOW_PRIVATE=1`（显式允许解析端点指向本机 / 内网）、`CONVERT_FORMULA_ENDPOINT`（外部公式识别模型服务）、`CONVERT_FORMULA_API_KEY` / `CONVERT_FORMULA_TIMEOUT`（默认 10 秒）/ `CONVERT_FORMULA_ALLOW_PRIVATE=1`；`CONVERT_TASK_STORE`（`json` 默认 / `sqlite`，灰度开关）、`CONVERT_API_TOKEN`（非回环绑定时必填）、`CONVERT_OPEN_BROWSER=0`。服务启动时会清理超过 `CONVERT_RESULT_TTL_HOURS`（默认 24 小时）的上传与结果文件。上传文件会校验文件头是否与扩展名一致，文本类格式不校验；PDF 转图片受页数与渲染倍率限制；后台批次受并发上限约束。
+未安装 LibreOffice 时可通过 `LIBREOFFICE_PATH` 指定 `soffice` 可执行文件。其他环境变量：`CONVERT_HOST`、`CONVERT_PORT`、`CONVERT_LOG_LEVEL`（`INFO` 默认 / `DEBUG`）、`CONVERT_LOG_DIR`、`CONVERT_LOG_FILE=0`、`CONVERT_LOG_KEEP`、`CONVERT_STORAGE_DIR`、`CONVERT_WEB_DIR`、`CONVERT_MAX_UPLOAD_MB`、`CONVERT_MAX_BATCH_MB`、`CONVERT_RESULT_TTL_HOURS`、`CONVERT_TASK_RETENTION_HOURS`（默认 72 小时）、`CONVERT_MAX_PDF_PAGES`（默认 200）、`CONVERT_RENDER_ZOOM`（默认 1.6）、`CONVERT_MAX_CONCURRENT_BATCHES`（默认按 CPU 自动推导，1–5）、`CONVERT_OCR_MIN_CONFIDENCE`（默认 0.6）、`CONVERT_OCR_RENDER_ZOOM`（默认 2.0）、`CONVERT_OCR_LANGUAGES`（逗号分隔，如 `chi_sim,eng`）、`CONVERT_TESSERACT_PATH`（系统级 `tesseract.exe` 完整路径，未加入 PATH 时使用）、`CONVERT_UNDERSTANDING_ENDPOINT`（外部 AI 解析服务地址）、`CONVERT_UNDERSTANDING_API_KEY`（可选 Bearer Token）、`CONVERT_UNDERSTANDING_TIMEOUT`（默认 30 秒）、`CONVERT_UNDERSTANDING_ALLOW_PRIVATE=1`（显式允许解析端点指向本机 / 内网）、`CONVERT_FORMULA_ENDPOINT`（外部公式识别模型服务）、`CONVERT_FORMULA_API_KEY` / `CONVERT_FORMULA_TIMEOUT`（默认 10 秒）/ `CONVERT_FORMULA_ALLOW_PRIVATE=1`；`CONVERT_TASK_STORE`（`json` 默认 / `sqlite`，灰度开关）、`CONVERT_API_TOKEN`（非回环绑定时必填）、`CONVERT_OPEN_BROWSER=0`。服务启动时会清理超过 `CONVERT_RESULT_TTL_HOURS`（默认 24 小时）的上传与结果文件。上传文件会校验文件头是否与扩展名一致，文本类格式不校验；PDF 转图片受页数与渲染倍率限制；后台批次受并发上限约束。
 
 ## 目录结构与依赖方向
 
@@ -226,7 +226,7 @@ OCR 结果带**显式坐标契约**：`OcrGeometry(render_zoom, space)` 声明 b
 
 所有失败路径（领域异常、上传限额与 404 等 `HTTPException`、参数校验 422、未捕获异常、启动期实例冲突）共用同一个错误 envelope：响应体含 `detail` 与 `error.code` / `category` / `message` / `request_id`（校验失败另带 `context.fields`），响应头统一 `X-Request-ID`。`DomainError` 子类由 `create_app` 自动发现注册，新增异常类型无需改映射表；服务端故障与内部上下文只写日志、不回显。前端错误提示附带稳定错误码，任务卡片的 `error_code` 随 `tasks.json` 持久化。
 
-每次请求生成或透传 `X-Request-ID`（请求头传入时复用），写入 contextvars 并出现在响应头与结构化日志中。`create_app()` 即启用 JSON 日志（所有入口一致，handler 动态绑定当前 stderr），日志字段走 `extra` 而非拼接进 message。未捕获异常由请求中间件直接生成统一 500 envelope 并记录 `request_completed`（方法 / 路径 / 状态 / 耗时）与异常堆栈，不再向上抛出导致完成日志缺失；`add_exception_handler(Exception, ...)` 保留为中间件自身崩溃时的最后防线，两者共用 `unexpected_error_response()` 生成同一 envelope。打包下载在端点内生成完整响应，异常可在推流前被 envelope 化；后端单次限制 50 个结果 / 总计 200 MB，前端对超过 50 个的已完成结果自动分批下载并给出提示。`GET /api/health` 返回任务总数与 `pending` / `running` 计数，可用于存活探测。
+每次请求生成或透传 `X-Request-ID`（请求头传入时复用），写入 contextvars 并出现在响应头与结构化日志中。`create_app()` 即启用 JSON 日志（所有入口一致，handler 动态绑定当前 stderr，同时写一份启动日志文件），日志字段走 `extra` 而非拼接进 message。未捕获异常由请求中间件直接生成统一 500 envelope 并记录 `request_completed`（方法 / 路径 / 状态 / 耗时）与异常堆栈，不再向上抛出导致完成日志缺失；`add_exception_handler(Exception, ...)` 保留为中间件自身崩溃时的最后防线，两者共用 `unexpected_error_response()` 生成同一 envelope。打包下载在端点内生成完整响应，异常可在推流前被 envelope 化；后端单次限制 50 个结果 / 总计 200 MB，前端对超过 50 个的已完成结果自动分批下载并给出提示。`GET /api/health` 返回任务总数与 `pending` / `running` 计数，可用于存活探测。
 
 测试侧覆盖多线程并发写仓储、跨进程单实例锁与重启阶段收敛。`tests/test_asgi_e2e.py` 由测试进程启动 `tests/fixtures/asgi_e2e_child.py` 孙进程，在其中用真实 `TestClient` 驱动完整 ASGI 栈，覆盖健康检查、能力表、版面分析、文档解析、转换任务、结果下载与错误 envelope；请求中间件另保留同步的 `begin_request` / `finish_request` / `unexpected_error_response` 契约测试。本机沙箱对 Python 3.12 孙进程禁用事件循环（`uvicorn` 无法启动、孙进程超时），该端到端用例在此环境自动 `skip`，常规机器正常执行。
 
@@ -359,6 +359,15 @@ python -m convert_tool.doctor --smoke
 **跨平台注意**：非 Windows 系统没有 Windows.Media.Ocr，需装 `tesseract-ocr`（含 `chi_sim`）或 `rapidocr-onnxruntime`；LibreOffice 与 Tesseract 均按 PATH 自动发现。首次安装依赖与下载模型权重需要网络，运行期不需要。
 
 ## 可观测性与稳定性
+
+**日志**：每次启动在 `storage/logs/` 新建一份按启动时间命名的文件（`app-YYYYMMDD-HHMMSS-<pid>.log`），互不覆盖，同日多次启动也不会写进同一份；打包版写到 exe 同级 `storage/logs/`。stderr 与文件同为 JSON 行（`ts` / `level` / `logger` / `message` / `request_id`，请求日志另带 method / path / status / duration_ms）。启动记 `logging_ready` 与 `startup`（host、port、存储目录、任务存储、并发上限、日志路径）、就绪记 `service_ready`、退出记 `service_exit`；桌面版失败时除日志外另写 `storage/startup-error.log` 便于窗口模式直接查看。
+
+| 环境变量 | 默认 | 说明 |
+|---|---|---|
+| `CONVERT_LOG_LEVEL` | `INFO` | 设 `DEBUG` 打开细粒度日志（能力注册、转换器选择与耗时、操作参数名、任务阶段） |
+| `CONVERT_LOG_DIR` | `storage/logs` | 日志目录；打包版默认 exe 同级 |
+| `CONVERT_LOG_FILE` | `1` | 设 `0` 只输出 stderr、不落文件 |
+| `CONVERT_LOG_KEEP` | `30` | 只保留最近 N 份启动日志，`0` 表示不清理 |
 
 `GET /api/metrics` 暴露 Prometheus 指标：`convert_requests_total`、`convert_request_duration_seconds`（按 method/path/status）、`convert_active_tasks`、`convert_task_transitions_total`。指标用独立 Registry，不污染全局状态；端点免鉴权但只应在可信网络暴露。
 
