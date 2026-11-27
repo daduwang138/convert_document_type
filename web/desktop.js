@@ -9,12 +9,7 @@ const OP_FIELDS = {
   rotate_pdf: [{ key: 'angle', label: '角度', options: [['90', '90°'], ['180', '180°'], ['270', '270°']], default: '90' }],
   crop_pdf: ['left', 'right', 'top', 'bottom'].map((k) => ({ key: k, label: `${k} %`, default: '0' })),
   add_watermark: [{ key: 'text', label: '水印文字', default: '' }, { key: 'opacity', label: '透明度', default: '15' }],
-  remove_watermark: [{ key: 'text', label: '水印文字', default: '' }],
-  remove_image_watermark: [
-    { key: 'min_pages', label: '重复页数阈值', default: '2' },
-    { key: 'max_width_ratio', label: '宽度占比上限', default: '0.35' },
-    { key: 'max_height_ratio', label: '高度占比上限', default: '0.2' },
-  ],
+  remove_watermark: [{ key: 'text', label: '水印文字（留空自动）', default: '' }],
   encrypt_pdf: [{ key: 'user_pw', label: '打开密码', default: '' }, { key: 'owner_pw', label: '权限密码', default: '' }],
   decrypt_pdf: [{ key: 'password', label: 'PDF 密码', default: '' }],
   redact_pdf: [{ key: 'text', label: '敏感文字', default: '' }],

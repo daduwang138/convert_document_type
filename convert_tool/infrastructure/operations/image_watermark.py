@@ -6,9 +6,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
 from dataclasses import dataclass
-from pathlib import Path
 
 # 同一水印在不同页的位置会有像素级偏移，用归一化容差聚类而非固定网格。
 _POSITION_TOLERANCE = 0.02
@@ -95,32 +93,3 @@ def detect_watermarks(
         for item in cluster:
             hits.setdefault(item.page, []).append(item.rect)
     return hits
-
-
-def remove_image_watermarks(
-    sources: Sequence[Path],
-    target: Path,
-    min_pages: int,
-    max_width_ratio: float,
-    max_height_ratio: float,
-) -> int:
-    """用白色色块覆盖水印区域并返回处理数量。"""
-    from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
-
-    pymupdf = load_pymupdf()
-    document = pymupdf.open(str(sources[0]))
-    try:
-        hits = detect_watermarks(document, min_pages, max_width_ratio, max_height_ratio)
-        if not hits:
-            return 0
-        removed = 0
-        for page_index, rects in hits.items():
-            page = document[page_index]
-            for x0, y0, x1, y1 in rects:
-                page.add_redact_annot(pymupdf.Rect(x0, y0, x1, y1), fill=(1, 1, 1))
-                removed += 1
-            page.apply_redactions(images=pymupdf.PDF_REDACT_IMAGE_REMOVE)
-        document.save(str(target), garbage=4, deflate=True)
-        return removed
-    finally:
-        document.close()

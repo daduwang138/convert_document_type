@@ -125,12 +125,7 @@ const OPERATION_FIELDS = {
     { key: 'threshold', label: '二值化阈值（0=只增强对比度）', type: 'number', default: '180', min: 0, max: 255 },
   ],
   remove_watermark: [
-    { key: 'text', label: '水印文字（逗号分隔多个）', type: 'text', default: '' },
-  ],
-  remove_image_watermark: [
-    { key: 'min_pages', label: '重复页数阈值（≥）', type: 'number', default: '2', min: 2, max: 100 },
-    { key: 'max_width_ratio', label: '小图最大宽度占比（0-1）', type: 'text', default: '0.35' },
-    { key: 'max_height_ratio', label: '小图最大高度占比（0-1）', type: 'text', default: '0.2' },
+    { key: 'text', label: '水印文字（留空自动识别，可逗号分隔多个）', type: 'text', default: '' },
   ],
   edit_pages: [
     { key: 'action', label: '操作', type: 'select', options: [['delete', '删除这些页'], ['extract', '仅保留这些页'], ['reorder', '按此顺序重排']], default: 'extract' },

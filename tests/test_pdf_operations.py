@@ -253,11 +253,38 @@ def test_remove_watermark_removes_multiple_needles(tmp_path):
     assert "content" in text
 
 
-def test_remove_watermark_requires_manual_text(tmp_path):
+def test_remove_watermark_reports_when_nothing_found(tmp_path):
+    """既没给出水印文字、文本层也无水印特征时，明确报错而不是静默成功。"""
     pdf = tmp_path / "in.pdf"
     _make_pdf(pdf)
-    with pytest.raises(InvalidOperationInputError, match="人工输入水印文字"):
+    with pytest.raises(InvalidOperationInputError, match="未检测到水印"):
         remove_watermark([pdf], tmp_path / "out.pdf", {})
+
+
+def test_remove_watermark_auto_detects_text_watermark(tmp_path):
+    """不输入水印文字时，跨页重复的斜向水印应被自动识别并删除。"""
+    import pymupdf
+
+    pdf = tmp_path / "in.pdf"
+    doc = pymupdf.open()
+    for _ in range(3):
+        doc.new_page().insert_text((72, 72), "BODY CONTENT", fontsize=14)
+    doc.save(pdf)
+    doc.close()
+    with_watermark = tmp_path / "wm.pdf"
+    add_watermark([pdf], with_watermark, {"text": "内部资料", "opacity": "20"})
+
+    out = tmp_path / "clean.pdf"
+    remove_watermark([with_watermark], out, {})
+
+    opened = pymupdf.open(out)
+    try:
+        for page in opened:
+            text = page.get_text()
+            assert "内部资料" not in text
+            assert "BODY CONTENT" in text
+    finally:
+        opened.close()
 
 
 def test_add_watermark_supports_chinese(tmp_path):
