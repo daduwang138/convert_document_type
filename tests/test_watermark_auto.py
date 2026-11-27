@@ -178,6 +178,24 @@ def test_min_pages_threshold_is_respected(tmp_path):
         assert not any(_overlaps(rect, WATERMARK_RECT) for rect in page_rects)
 
 
+def test_typed_text_missing_falls_back_to_auto_detection(tmp_path):
+    """用户把图片水印上的字当成水印文字输入（扫描件无文本层），应自动回退而不是报错。"""
+    pdf = _make_scanned_pdf(tmp_path / "in.pdf", tmp_path)
+    out = tmp_path / "out.pdf"
+
+    remove_watermark([pdf], out, {"text": "cs全能扫描王"})
+
+    for page_rects in _image_rects(out):
+        assert not any(_overlaps(rect, WATERMARK_RECT) for rect in page_rects)
+
+
+def test_typed_text_missing_and_no_watermark_explains_text_layer(tmp_path):
+    pdf = _make_text_pdf(tmp_path / "in.pdf", pages=2)
+
+    with pytest.raises(InvalidOperationInputError, match="文本层没有"):
+        remove_watermark([pdf], tmp_path / "out.pdf", {"text": "cs全能扫描王"})
+
+
 def test_manifest_text_watermark_can_still_be_forced(tmp_path):
     """手动指定水印文字时按文本删除，不做自动判定。"""
     import pymupdf

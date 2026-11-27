@@ -272,7 +272,7 @@ async function runOps() {
     const link = document.createElement('a'); link.href = url; link.download = name; link.click();
     URL.revokeObjectURL(url);
     $('ops-hint').textContent = '已完成，文件已开始下载';
-  } catch (error) { $('ops-hint').textContent = error.message; }
+  } catch (error) { $('ops-hint').textContent = error instanceof TypeError ? '无法连接本地服务，请重启程序后重试' : error.message; }
   finally { $('ops-run').disabled = false; }
 }
 

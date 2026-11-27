@@ -225,21 +225,30 @@ def redact_pdf(sources: Sequence[Path], target: Path, params: Mapping[str, str])
 def remove_watermark(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:
     """删除水印，自动判定水印形态，无需用户指定。
 
-    params: text 可选。给出时按文本层强制删除指定文字（原人工模式）；
-    留空则自动识别：先找跨页重复的小图（扫描件角标），再找跨页重复的
-    旋转/大字号/浅灰色文本（文字水印）。两条路径可在同一份文件里同时生效。
+    params: text 可选。给出时先按文本层强制删除指定文字；文本层没有这段文字
+    （扫描件水印是图片，文字只存在于图像像素里）则自动回退到形态识别。
+    自动识别：跨页重复的小图（扫描件角标）+ 跨页重复的旋转/大字号/浅灰色文本。
     """
     raw = params.get("text") or ""
     needles = [item.strip() for item in raw.split(",") if item.strip()]
+    text_missed = False
     if needles:
-        _remove_texts(sources, target, needles, "去水印")
-        return
+        try:
+            _remove_texts(sources, target, needles, "去水印")
+            return
+        except InvalidOperationInputError:
+            text_missed = True
 
     from convert_tool.infrastructure.operations.watermark_auto import remove_auto_watermarks
 
     min_pages = _int_param(params, "min_pages", 2, 2, 100) if params.get("min_pages") else None
     text_count, image_count = remove_auto_watermarks(sources, target, min_pages)
     if not text_count and not image_count:
+        if text_missed:
+            raise InvalidOperationInputError(
+                f"文本层没有 {raw!r}，也没识别出可自动处理的水印。"
+                "扫描件的水印文字在图片里（需 OCR 才有文本层），可留空「水印文字」重试自动识别"
+            )
         raise InvalidOperationInputError(
             "未检测到水印。若水印形态特殊，可在「水印文字」中填写水印文字后重试"
         )

@@ -1152,9 +1152,12 @@ async function runOperation() {
     );
     toast('操作完成，已开始下载');
   } catch (error) {
-    operationHint.textContent = error.message;
+    const message = error instanceof TypeError
+      ? '无法连接本地服务，请确认程序仍在运行，然后刷新页面重试'
+      : error.message;
+    operationHint.textContent = message;
     operationHint.className = 'hint error';
-    toast(error.message, true);
+    toast(message, true);
   } finally {
     updateOperationHint();
   }
