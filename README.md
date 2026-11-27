@@ -151,6 +151,8 @@ convert-tool batch a.pdf b.pdf --template rules.json -o out   # 一套规则套�
 
 **智能分类归档**同样接任意数量 PDF，按「发票 / 合同 / 简历」模板的字段命中数打分归档，输出按类目分目录的 ZIP，并附 `_分类清单.json`（含每个文件的类别、命中字段数与未归类原因）。判定阈值可用 `min_fields` 调整。需要参数的操作用表单提交（如页码位置、旋转角度、水印文字、PDF 密码、表单字段 JSON），前端按操作类型动态渲染输入控件。操作同步执行并直接下载结果，输入文件在完成后立即清理；可用操作与文件数要求由 `GET /api/transformations` 统一返回（`kind=operation`）。任务状态由 `storage/tasks.json` 持久化，服务重启后不丢失。
 
+**去水印分两种，按水印形态选**：`remove_watermark` 走文本层匹配，需人工输入水印文字（`text`，逗号分隔多个），适用于 Word/网页导出的 PDF；扫描件每页只有图片、文本层为空，文字方案无输入可用，改用 `remove_image_watermark`——它按「尺寸远小于页面 + 多页重复出现在相近位置」识别图片型水印（App 角标、logo），用白色色块覆盖并删除原图，参数 `min_pages`（默认 2）、`max_width_ratio`（默认 0.35）、`max_height_ratio`（默认 0.2）可调；跨页重复的页眉 logo 也会被视为水印。
+
 ## 可靠性
 
 服务按**单进程单实例**运行：启动时对 `storage/instance.lock` 加进程级文件锁，重复启动会打印明确提示并以非零码退出，避免多个进程并发写同一份任务状态。任务状态写入 `storage/tasks.json` 采用「临时文件 + 原子替换」，写一半失败不会损坏已有数据。服务重启时会把残留的 `PENDING` / `RUNNING` 任务及其阶段、当前阶段与取消标记一并收敛为失败态，避免任务永久停在「转换中」。需要多实例时，为每个实例配置独立的 `CONVERT_STORAGE_DIR`。
