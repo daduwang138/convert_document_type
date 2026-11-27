@@ -6,6 +6,7 @@
 
 用法：`py -3.12 desktop.py`；打包后由 exe 调用 `main()`。
 """
+
 from __future__ import annotations
 
 import os
@@ -13,6 +14,7 @@ import socket
 import sys
 import threading
 import time
+import traceback
 from pathlib import Path
 
 import uvicorn
@@ -52,9 +54,35 @@ def _configure_bundle_paths() -> None:
     os.environ.setdefault("CONVERT_STORAGE_DIR", str(root / "storage"))
 
 
-def main() -> None:
-    import webview  # 延迟导入：浏览器版无需安装 pywebview
+def _serve(server: uvicorn.Server, failures: list[BaseException]) -> None:
+    """在子线程内跑 uvicorn；异常要留痕，窗口模式没有控制台可看。"""
+    try:
+        server.run()
+    except BaseException as error:  # 记录后由主线程统一报告
+        failures.append(error)
 
+
+def _report_startup_failure(host: str, port: int, failures: list[BaseException]) -> None:
+    """启动超时/失败时把原因写到 stderr 与 storage/startup-error.log。"""
+    detail = (
+        f"{type(failures[0]).__name__}: {failures[0]}"
+        if failures
+        else "服务线程未在超时时间内监听端口"
+    )
+    message = f"本地服务启动失败（{host}:{port}）：{detail}"
+    print(message, file=sys.stderr)
+    log_path = Path(os.environ.get("CONVERT_STORAGE_DIR", "storage")) / "startup-error.log"
+    body = [message, ""]
+    if failures:
+        body.append("".join(traceback.format_exception(failures[0])))
+    try:
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        log_path.write_text("\n".join(body), encoding="utf-8")
+    except OSError:
+        pass
+
+
+def main() -> None:
     _configure_bundle_paths()
     configure_logging()
     settings = Settings.from_env()
@@ -63,6 +91,7 @@ def main() -> None:
 
     server: uvicorn.Server | None = None
     worker: threading.Thread | None = None
+    failures: list[BaseException] = []
     if not _port_open(settings.host, settings.port):
         try:
             app = create_app(settings)
@@ -71,12 +100,16 @@ def main() -> None:
             raise SystemExit(1) from error
         config = uvicorn.Config(app, host=settings.host, port=settings.port, log_level="warning")
         server = uvicorn.Server(config)
-        worker = threading.Thread(target=server.run, daemon=True, name="desktop-server")
+        worker = threading.Thread(
+            target=_serve, args=(server, failures), daemon=True, name="desktop-server"
+        )
         worker.start()
         if not _wait_ready(settings.host, settings.port):
-            print("本地服务启动超时", file=sys.stderr)
+            _report_startup_failure(host, settings.port, failures)
             server.should_exit = True
             raise SystemExit(1)
+
+    import webview  # 延迟导入：浏览器版无需安装 pywebview
 
     window = webview.create_window(
         "文档格式转换器",
