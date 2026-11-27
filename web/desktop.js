@@ -10,6 +10,11 @@ const OP_FIELDS = {
   crop_pdf: ['left', 'right', 'top', 'bottom'].map((k) => ({ key: k, label: `${k} %`, default: '0' })),
   add_watermark: [{ key: 'text', label: '水印文字', default: '' }, { key: 'opacity', label: '透明度', default: '15' }],
   remove_watermark: [{ key: 'text', label: '水印文字', default: '' }],
+  remove_image_watermark: [
+    { key: 'min_pages', label: '重复页数阈值', default: '2' },
+    { key: 'max_width_ratio', label: '宽度占比上限', default: '0.35' },
+    { key: 'max_height_ratio', label: '高度占比上限', default: '0.2' },
+  ],
   encrypt_pdf: [{ key: 'user_pw', label: '打开密码', default: '' }, { key: 'owner_pw', label: '权限密码', default: '' }],
   decrypt_pdf: [{ key: 'password', label: 'PDF 密码', default: '' }],
   redact_pdf: [{ key: 'text', label: '敏感文字', default: '' }],
@@ -87,8 +92,8 @@ function renderTargets() {
   select.innerHTML = '';
   if (!source) { select.appendChild(new Option('请先添加文件', '')); select.disabled = true; return; }
   const targets = [...new Set(state.capabilities
-    .filter((c) => c.kind === 'conversion' && c.available && c.source_format === source)
-    .map((c) => c.target_format))];
+    .filter((c) => c.kind === 'conversion' && c.available && c.source === source)
+    .map((c) => c.target))];
   if (!targets.length) { select.appendChild(new Option('该格式无可用转换', '')); select.disabled = true; return; }
   for (const target of targets) select.appendChild(new Option(target.toUpperCase(), target));
   select.disabled = false;
@@ -99,7 +104,7 @@ function renderTargets() {
 }
 
 function renderTargetInfo() {
-  const item = state.capabilities.find((c) => c.kind === 'conversion' && c.source_format === state.files[0]?.name.split('.').pop().toLowerCase() && c.target_format === state.target);
+  const item = state.capabilities.find((c) => c.kind === 'conversion' && c.source === state.files[0]?.name.split('.').pop().toLowerCase() && c.target === state.target);
   const box = $('target-info');
   if (!item) { box.style.display = 'none'; return; }
   box.style.display = 'flex';
@@ -236,7 +241,7 @@ async function downloadAll() {
 function renderOps() {
   const select = $('ops-select'); select.innerHTML = '';
   const available = state.ops.filter((op) => op.available);
-  for (const op of available) select.appendChild(new Option(`${op.label}（${op.min_files}–${op.max_files || '∞'}）`, op.operation));
+  for (const op of available) select.appendChild(new Option(`${op.label}（${op.min_files}–${op.max_files || '∞'}）`, op.identifier));
   renderOpsParams();
 }
 function renderOpsParams() {
@@ -266,7 +271,7 @@ async function runOps() {
     const blob = await response.blob();
     const disposition = response.headers.get('content-disposition') || '';
     const match = disposition.match(/filename\*=UTF-8''([^;]+)/i);
-    const op = state.ops.find((o) => o.operation === operation);
+    const op = state.ops.find((o) => o.identifier === operation);
     const name = match ? decodeURIComponent(match[1]) : (op?.result_name || 'result.bin');
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a'); link.href = url; link.download = name; link.click();
@@ -308,7 +313,7 @@ async function downloadDocx() {
 function renderCaps() {
   const lines = ['<div style="padding:8px 0"><b>类别</b> · 源 → 目标 · 说明 · 状态</div>'];
   for (const cap of state.capabilities) {
-    const key = `${cap.kind} ${cap.source_format || ''} → ${cap.target_format || ''}`;
+    const key = `${cap.kind} ${cap.source || ''} → ${cap.target || ''}`;
     lines.push(`<div style="padding:6px 0;border-top:1px solid var(--border);display:flex;gap:12px"><span style="width:70px;color:var(--muted)">${cap.kind}</span><span style="flex:1">${key}</span><span style="color:${cap.available ? 'var(--success)' : 'var(--warn)'}">${cap.available ? '可用' : (cap.reason || '不可用')}</span></div>`);
   }
   $('caps-table').innerHTML = lines.join('');

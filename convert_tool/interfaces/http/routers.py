@@ -217,6 +217,9 @@ def run_operation(
     dpi: str | None = Form(None),
     template: str | None = Form(None),
     min_fields: str | None = Form(None),
+    min_pages: str | None = Form(None),
+    max_width_ratio: str | None = Form(None),
+    max_height_ratio: str | None = Form(None),
 ):
     try:
         operation_type = OperationType(operation)
@@ -248,6 +251,9 @@ def run_operation(
             "dpi": dpi,
             "template": template,
             "min_fields": min_fields,
+            "min_pages": min_pages,
+            "max_width_ratio": max_width_ratio,
+            "max_height_ratio": max_height_ratio,
         }.items()
         if value is not None
     }

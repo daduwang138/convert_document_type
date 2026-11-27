@@ -127,6 +127,11 @@ const OPERATION_FIELDS = {
   remove_watermark: [
     { key: 'text', label: '水印文字（逗号分隔多个）', type: 'text', default: '' },
   ],
+  remove_image_watermark: [
+    { key: 'min_pages', label: '重复页数阈值（≥）', type: 'number', default: '2', min: 2, max: 100 },
+    { key: 'max_width_ratio', label: '小图最大宽度占比（0-1）', type: 'text', default: '0.35' },
+    { key: 'max_height_ratio', label: '小图最大高度占比（0-1）', type: 'text', default: '0.2' },
+  ],
   edit_pages: [
     { key: 'action', label: '操作', type: 'select', options: [['delete', '删除这些页'], ['extract', '仅保留这些页'], ['reorder', '按此顺序重排']], default: 'extract' },
     { key: 'pages', label: '页码（如 1-3,5）', type: 'text', default: '' },

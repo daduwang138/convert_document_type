@@ -88,7 +88,7 @@ FastAPI middleware（request_id / 认证 / 指标 / 错误 envelope）
 | json → xlsx | `JsonToXlsxConverter` | `converters/data.py` | openpyxl | ✓ |
 | json ↔ csv | `JsonToCsvConverter` / `CsvToJsonConverter` | `converters/data.py` | stdlib | ✓ |
 
-### 4.5 页面级操作（23 项）
+### 4.5 页面级操作（24 项）
 
 注册于 `infrastructure/operations/factory.py`，实现在 `infrastructure/operations/handlers.py`。签名统一为 `handler(sources, target, params)`，带参操作从表单读取 `params`。
 
@@ -103,6 +103,7 @@ FastAPI middleware（request_id / 认证 / 指标 / 错误 envelope）
 | `crop_pdf` | `crop_pdf` | 四边按百分比裁剪 |
 | `add_watermark` | `add_watermark` | 45° 斜向水印，支持中文 |
 | `remove_watermark` | `remove_watermark` | 文字水印删除（需人工输入） |
+| `remove_image_watermark` | `remove_image_watermark` | 图片水印删除（跨页重复小图，见 `image_watermark.py`） |
 | `encrypt_pdf` | `encrypt_pdf` | AES-256 加密 |
 | `decrypt_pdf` | `decrypt_pdf` | 凭密码移除加密 |
 | `redact_pdf` | `redact_pdf` | 标记密文（底层删除） |

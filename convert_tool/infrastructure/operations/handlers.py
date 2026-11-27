@@ -100,6 +100,19 @@ def _int_param(params: Mapping[str, str], name: str, default: int, low: int, hig
     return value
 
 
+def _float_param(
+    params: Mapping[str, str], name: str, default: float, low: float, high: float
+) -> float:
+    raw = _param(params, name, str(default))
+    try:
+        value = float(raw)
+    except ValueError as error:
+        raise InvalidOperationInputError(f"{name} 必须是数字，收到 {raw!r}") from error
+    if not low <= value <= high:
+        raise InvalidOperationInputError(f"{name} 必须在 {low}–{high} 之间，收到 {value}")
+    return value
+
+
 def add_page_numbers(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:
     """每页底部插入页码。params: position=bottom|top, start=起始页码。"""
     position = _param(params, "position", "bottom")
@@ -233,6 +246,27 @@ def remove_watermark(sources: Sequence[Path], target: Path, params: Mapping[str,
     if not needles:
         raise InvalidOperationInputError("去水印需要 text 参数，请人工输入水印文字（逗号分隔多个）")
     _remove_texts(sources, target, needles, "去水印")
+
+
+def remove_image_watermark(
+    sources: Sequence[Path], target: Path, params: Mapping[str, str]
+) -> None:
+    """删除图片水印（扫描件 App 角标 / logo）。
+
+    params: min_pages=至少几页重复命中才算水印（默认 2），
+    max_width_ratio / max_height_ratio=判定小图的最大尺寸占比。
+    按"跨页重复出现在相近位置的小图"识别，正文插图不受影响。
+    """
+    from convert_tool.infrastructure.operations.image_watermark import remove_image_watermarks
+
+    min_pages = _int_param(params, "min_pages", 2, 2, 100)
+    max_width_ratio = _float_param(params, "max_width_ratio", 0.35, 0.01, 1.0)
+    max_height_ratio = _float_param(params, "max_height_ratio", 0.2, 0.01, 1.0)
+    removed = remove_image_watermarks(sources, target, min_pages, max_width_ratio, max_height_ratio)
+    if not removed:
+        raise InvalidOperationInputError(
+            "未检测到跨页重复的图片水印；可尝试降低 min_pages 或调大尺寸占比阈值"
+        )
 
 
 def fill_pdf_form(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:
