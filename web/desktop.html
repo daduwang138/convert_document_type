@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>文档转换器 · 桌面版</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --panel: #ffffff;
+      --sidebar: #f7f8fa;
+      --border: #e5e7eb;
+      --border-strong: #d1d5db;
+      --ink: #111827;
+      --ink-soft: #374151;
+      --muted: #6b7280;
+      --faint: #9ca3af;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #059669;
+      --warn: #d97706;
+      --danger: #dc2626;
+      --selected: #eff6ff;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 13px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+      display: flex;
+      overflow: hidden;
+    }
+
+    /* 侧栏：浅色、细边框、无阴影 */
+    .sidebar {
+      width: 208px;
+      flex-shrink: 0;
+      background: var(--sidebar);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 20px 12px 14px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 0 8px 20px;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: -.1px;
+    }
+    .brand-mark {
+      width: 24px; height: 24px;
+      border: 1px solid var(--border-strong);
+      border-radius: 5px;
+      display: grid; place-items: center;
+      font-size: 13px; color: var(--ink);
+      background: #fff;
+    }
+    .nav-group { margin-bottom: 18px; }
+    .nav-label {
+      padding: 0 8px 6px;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: .6px;
+      color: var(--faint);
+    }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 9px;
+      border-radius: 5px;
+      color: var(--ink-soft);
+      font-size: 12.5px;
+      cursor: pointer;
+      margin-bottom: 1px;
+    }
+    .nav-item:hover { background: #eef0f4; }
+    .nav-item.active { background: #e8ecf7; color: var(--primary); font-weight: 600; }
+    .nav-icon { width: 16px; text-align: center; font-size: 14px; color: var(--muted); }
+    .nav-item.active .nav-icon { color: var(--primary); }
+    .nav-count { margin-left: auto; font-size: 11px; color: var(--muted); }
+    .sidebar-foot { margin-top: auto; padding: 12px 8px 0; border-top: 1px solid var(--border); }
+    .sidebar-foot div { font-size: 11px; color: var(--muted); line-height: 1.9; }
+    .sidebar-foot .dot {
+      display: inline-block; width: 5px; height: 5px;
+      border-radius: 50%; background: var(--success); margin-right: 6px;
+      vertical-align: 1px;
+    }
+
+    /* 主区 */
+    .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+    .topbar {
+      height: 52px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 26px;
+      flex-shrink: 0;
+    }
+    .topbar h1 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -.15px; }
+    .topbar-sub { font-size: 11.5px; color: var(--muted); margin-left: 10px; }
+    .topbar-actions { display: flex; gap: 8px; }
+
+    .workspace {
+      flex: 1;
+      min-height: 0;
+      padding: 14px 26px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 300px;
+      grid-template-rows: 226px minmax(0, 1fr);  /* 上方固定，下方任务区吃剩余 */
+      column-gap: 28px;
+      row-gap: 12px;
+    }
+
+    .section-title {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: .5px;
+      color: var(--muted);
+      margin: 0 0 7px;
+    }
+
+    /* 拖放区：干净、大、无虚线无图标 */
+    .dropzone {
+      height: 92px;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      background: #fcfcfd;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      transition: background .15s, border-color .15s;
+    }
+    .dropzone:hover { background: #f8faff; border-color: var(--primary); }
+    .dropzone strong { font-size: 13px; font-weight: 500; color: var(--ink); }
+    .dropzone span { font-size: 11.5px; color: var(--muted); }
+
+    .file-list { margin-top: 8px; }
+    .file-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 5px 10px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .file-row:first-child { border-top: 1px solid var(--border); }
+    .file-ext {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--primary);
+      text-transform: uppercase;
+      width: 36px;
+    }
+    .file-name { flex: 1; color: var(--ink-soft); }
+    .file-size { color: var(--faint); font-size: 11px; }
+
+    .convert-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 10px;
+      align-items: center;
+    }
+    select {
+      flex: 1;
+      padding: 9px 11px;
+      border: 1px solid var(--border-strong);
+      border-radius: 5px;
+      background: #fff;
+      color: var(--ink);
+      font: inherit;
+      font-size: 12.5px;
+      outline: none;
+    }
+    select:focus { border-color: var(--primary); }
+
+    .btn {
+      padding: 9px 16px;
+      border: 1px solid var(--border-strong);
+      border-radius: 5px;
+      background: #fff;
+      color: var(--ink-soft);
+      font: inherit;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+    .btn:hover { background: #f9fafb; }
+    .btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .btn.primary:hover { background: var(--primary-hover); }
+    .btn.ghost { border-color: transparent; color: var(--muted); padding: 5px 9px; font-size: 11.5px; }
+    .btn.ghost:hover { background: #f3f4f6; color: var(--ink); }
+    .btn.tiny { padding: 4px 8px; font-size: 11px; }
+
+    /* 右列：概览 */
+    .overview { border-left: 1px solid var(--border); padding-left: 24px; }
+    .metric-row { display: flex; gap: 20px; margin-bottom: 12px; }
+    .metric b { display: block; font-size: 22px; font-weight: 600; letter-spacing: -.5px; }
+    .metric span { font-size: 11px; color: var(--muted); }
+    .metric.done b { color: var(--success); }
+    .metric.active b { color: var(--primary); }
+
+    .info-list { border-top: 1px solid var(--border); }
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 11.5px;
+    }
+    .info-row span:first-child { color: var(--muted); }
+    .info-row span:last-child { color: var(--ink-soft); }
+    .link { color: var(--primary); cursor: pointer; }
+
+    /* 任务区：表格化，紧凑 */
+    .tasks { grid-column: 1 / -1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+    .tasks-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 7px;
+      flex-shrink: 0;
+    }
+    .filter-group { display: flex; gap: 3px; }
+    .filter {
+      padding: 4px 10px;
+      font-size: 11.5px;
+      border-radius: 4px;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .filter:hover { background: #f3f4f6; }
+    .filter.active { background: #e8ecf7; color: var(--primary); font-weight: 600; }
+
+    .task-table { border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+    .task-header, .task-item {
+      display: grid;
+      grid-template-columns: 20px minmax(0, 1fr) 90px 80px 60px;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 12px;
+    }
+    .task-header {
+      background: #f9fafb;
+      font-size: 10.5px;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+    }
+    .task-item { font-size: 12px; border-bottom: 1px solid var(--border); }
+    .task-item:last-child { border-bottom: none; }
+    .task-item:hover { background: #fcfcfd; }
+    .task-name { color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .task-sub { color: var(--faint); font-size: 10.5px; margin-left: 8px; }
+    .status { font-size: 11px; display: flex; align-items: center; gap: 6px; }
+    .status::before { content: ''; width: 5px; height: 5px; border-radius: 50%; }
+    .status.running { color: var(--primary); }
+    .status.running::before { background: var(--primary); }
+    .status.done { color: var(--success); }
+    .status.done::before { background: var(--success); }
+    .status.failed { color: var(--danger); }
+    .status.failed::before { background: var(--danger); }
+    .mini-progress { height: 3px; background: #eef0f4; border-radius: 2px; margin-top: 3px; width: 160px; }
+    .mini-progress i { display: block; height: 100%; background: var(--primary); border-radius: 2px; }
+    .mini-progress.done i { background: var(--success); width: 100% !important; }
+
+    .pager {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 7px;
+      font-size: 11px;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    /* 底栏 */
+    .statusbar {
+      height: 26px;
+      border-top: 1px solid var(--border);
+      background: #fafbfc;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 26px;
+      font-size: 10.5px;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+    .statusbar > div { display: flex; gap: 20px; }
+  </style>
+</head>
+<body>
+
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark">⇄</span> 文档转换器</div>
+
+    <div class="nav-group">
+      <div class="nav-label">工作区</div>
+      <div class="nav-item active" data-view="convert"><span class="nav-icon">⇄</span> 格式转换</div>
+      <div class="nav-item" data-view="ops"><span class="nav-icon">⚙</span> 文档操作 <span class="nav-count" id="nav-ops-count">—</span></div>
+      <div class="nav-item" data-view="parse"><span class="nav-icon">◇</span> 文档解析</div>
+      <div class="nav-item" data-view="tasks"><span class="nav-icon">▤</span> 任务队列 <span class="nav-count" id="nav-task-count">0</span></div>
+    </div>
+    <div class="nav-group">
+      <div class="nav-label">系统</div>
+      <div class="nav-item" data-view="caps"><span class="nav-icon">◈</span> 能力与保真度</div>
+    </div>
+
+    <div class="sidebar-foot">
+      <div><span class="dot"></span><span id="foot-service">服务连接中</span></div>
+      <div id="foot-ocr">OCR：检测中</div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div><h1 id="view-title">格式转换</h1><span class="topbar-sub" id="view-sub">拖入文件，选择目标格式</span></div>
+      <div class="topbar-actions">
+        <button id="open-output" class="btn ghost">打开输出文件夹</button>
+      </div>
+    </div>
+
+    <!-- 格式转换 -->
+    <div class="workspace" id="view-convert">
+      <div>
+        <div class="section-title">添加文件</div>
+        <div class="dropzone" id="dropzone">
+          <strong>拖拽文件到此处</strong>
+          <span>或点击选择 · 支持批量 · 本地处理</span>
+        </div>
+        <input id="file-input" type="file" multiple hidden />
+        <div class="file-list" id="file-list"></div>
+        <div class="convert-row">
+          <select id="target-select"><option value="">请先添加文件</option></select>
+          <button id="convert-btn" class="btn primary" disabled>开始转换</button>
+        </div>
+        <div id="target-info" class="info-row" style="margin-top:10px; display:none"><span id="target-detail"></span></div>
+      </div>
+
+      <div class="overview">
+        <div class="section-title">当前批次</div>
+        <div class="metric-row">
+          <div class="metric"><b id="metric-files">0</b><span>文件</span></div>
+          <div class="metric done"><b id="metric-done">0</b><span>完成</span></div>
+          <div class="metric active"><b id="metric-active">0</b><span>进行中</span></div>
+        </div>
+        <div class="info-list">
+          <div class="info-row"><span>任务总数</span><span id="info-total">0</span></div>
+          <div class="info-row"><span>OCR 引擎</span><span id="info-ocr">检测中</span></div>
+          <div class="info-row"><span>输出目录</span><span id="info-output">storage/output</span></div>
+          <div class="info-row"><span>能力</span><span id="info-caps">加载中</span></div>
+        </div>
+      </div>
+
+      <div class="tasks">
+        <div class="tasks-head">
+          <div class="section-title" style="margin:0">任务</div>
+          <div style="display:flex; gap:12px; align-items:center">
+            <div class="filter-group">
+              <span class="filter active" data-filter="all">全部</span>
+              <span class="filter" data-filter="active">进行中</span>
+              <span class="filter" data-filter="completed">已完成</span>
+            </div>
+            <button id="batch-download" class="btn tiny" disabled>打包下载</button>
+          </div>
+        </div>
+        <div class="task-table" id="task-table">
+          <div class="task-header">
+            <span></span><span>文件</span><span>状态</span><span>操作</span><span></span>
+          </div>
+          <div id="task-rows"></div>
+        </div>
+        <div class="pager">
+          <span id="pager-info">暂无任务</span>
+          <span id="pager-controls"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 文档操作 -->
+    <div class="workspace" id="view-ops" style="display:none; grid-template-rows: minmax(0,1fr)">
+      <div class="panel-simple">
+        <div class="section-title">选择操作</div>
+        <div class="convert-row">
+          <select id="ops-select"><option value="">加载中…</option></select>
+          <button id="ops-pick" class="btn">选择文件</button>
+          <button id="ops-run" class="btn primary" disabled>执行</button>
+          <input id="ops-files" type="file" multiple hidden />
+        </div>
+        <div id="ops-info" class="info-row" style="margin-top:12px"><span id="ops-hint">—</span></div>
+        <div id="ops-params" style="margin-top:10px; display:flex; gap:10px; flex-wrap:wrap"></div>
+      </div>
+    </div>
+
+    <!-- 文档解析 -->
+    <div class="workspace" id="view-parse" style="display:none; grid-template-rows: minmax(0,1fr)">
+      <div class="panel-simple">
+        <div class="section-title">结构化解析（PDF / DOCX）</div>
+        <div class="convert-row">
+          <button id="parse-pick" class="btn">选择文件</button>
+          <button id="parse-run" class="btn primary" disabled>解析</button>
+          <input id="parse-input" type="file" accept=".pdf,.docx" hidden />
+          <span id="parse-file" style="color:var(--muted); font-size:11.5px">尚未选择</span>
+        </div>
+        <div id="parse-result" class="task-table" style="margin-top:14px; padding:12px; min-height:120px; font-size:11.5px; color:var(--muted)">解析结果将显示在这里</div>
+        <div class="convert-row">
+          <button id="parse-md" class="btn tiny" disabled>导出 Markdown</button>
+          <button id="parse-docx" class="btn tiny" disabled>导出 Word</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 能力说明 -->
+    <div class="workspace" id="view-caps" style="display:none; grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(0,1fr)">
+      <div class="task-table" id="caps-table" style="overflow:auto; padding:10px"></div>
+    </div>
+
+    <div class="statusbar">
+      <div><span id="s-service">本地服务</span><span id="s-conversions">—</span><span id="s-operations">—</span></div>
+      <div><span>桌面版 v1.0</span></div>
+    </div>
+  </div>
+
+  <script src="/static/desktop.js?v=1"></script>
+</body>
+</html>

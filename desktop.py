@@ -1,0 +1,83 @@
+"""桌面版入口：原生窗口 + 内嵌本地服务。
+
+与 `main.py`（浏览器版）并存：
+- 已有服务在跑 → 直接开窗口指向它，不启动第二个进程（避开实例锁冲突）
+- 没有服务 → 在本进程内启动 uvicorn，窗口关闭时优雅停止
+
+用法：`py -3.12 desktop.py`；打包后由 exe 调用 `main()`。
+"""
+from __future__ import annotations
+
+import socket
+import sys
+import threading
+import time
+
+import uvicorn
+
+from convert_tool.config.settings import Settings
+from convert_tool.infrastructure.concurrency import InstanceAlreadyRunningError
+from convert_tool.infrastructure.observability import configure_logging
+from convert_tool.interfaces.http.app import create_app
+
+
+def _port_open(host: str, port: int, timeout: float = 0.3) -> bool:
+    probe_host = "127.0.0.1" if host in ("", "0.0.0.0", "::") else host
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.settimeout(timeout)
+        return sock.connect_ex((probe_host, port)) == 0
+
+
+def _wait_ready(host: str, port: int, timeout: float = 15.0) -> bool:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if _port_open(host, port):
+            return True
+        time.sleep(0.1)
+    return False
+
+
+def main() -> None:
+    import webview  # 延迟导入：浏览器版无需安装 pywebview
+
+    configure_logging()
+    settings = Settings.from_env()
+    host = "127.0.0.1" if settings.host in ("", "0.0.0.0", "::") else settings.host
+    url = f"http://{host}:{settings.port}/desktop"
+
+    server: uvicorn.Server | None = None
+    worker: threading.Thread | None = None
+    if not _port_open(settings.host, settings.port):
+        try:
+            app = create_app(settings)
+        except InstanceAlreadyRunningError as error:
+            print("已有实例正在启动，请稍后重试", file=sys.stderr)
+            raise SystemExit(1) from error
+        config = uvicorn.Config(app, host=settings.host, port=settings.port, log_level="warning")
+        server = uvicorn.Server(config)
+        worker = threading.Thread(target=server.run, daemon=True, name="desktop-server")
+        worker.start()
+        if not _wait_ready(settings.host, settings.port):
+            print("本地服务启动超时", file=sys.stderr)
+            server.should_exit = True
+            raise SystemExit(1)
+
+    window = webview.create_window(
+        "文档格式转换器",
+        url,
+        width=1180,
+        height=760,
+        min_size=(980, 620),
+    )
+    try:
+        webview.start()
+    finally:
+        del window  # 显式释放窗口引用（pywebview 在 start() 内持有实际句柄）
+        if server is not None:
+            server.should_exit = True
+        if worker is not None:
+            worker.join(timeout=30.0)
+
+
+if __name__ == "__main__":
+    main()

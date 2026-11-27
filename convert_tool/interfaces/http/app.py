@@ -240,4 +240,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 headers={"Cache-Control": "no-cache"},
             )
 
+        @app.get("/desktop", include_in_schema=False)
+        def desktop() -> FileResponse:
+            return FileResponse(
+                resolved.web_dir / "desktop.html",
+                headers={"Cache-Control": "no-cache"},
+            )
+
     return app

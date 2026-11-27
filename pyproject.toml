@@ -39,6 +39,9 @@ pdf2docx = [
 pptx = [
     "python-pptx>=1.0",
 ]
+desktop = [
+    "pywebview>=6.0",
+]
 dev = [
     "pytest>=8,<10",
     "ruff>=0.9,<1",

@@ -1,0 +1,357 @@
+/* 桌面版前端：与 index.html 共用后端 API，布局为原生应用风格。 */
+const $ = (id) => document.getElementById(id);
+const TASK_PAGE_SIZE = 5;
+const TERMINAL = ['completed', 'failed', 'expired'];
+const STATUS_TEXT = { pending: '等待中', running: '转换中', completed: '已完成', failed: '失败', expired: '已过期' };
+const QUALITY_TEXT = { lossless: '无损', high: '高保真', best_effort: '尽力还原' };
+const OP_FIELDS = {
+  add_page_numbers: [{ key: 'position', label: '位置', options: [['bottom', '底部'], ['top', '顶部']], default: 'bottom' }, { key: 'start', label: '起始页', default: '1' }],
+  rotate_pdf: [{ key: 'angle', label: '角度', options: [['90', '90°'], ['180', '180°'], ['270', '270°']], default: '90' }],
+  crop_pdf: ['left', 'right', 'top', 'bottom'].map((k) => ({ key: k, label: `${k} %`, default: '0' })),
+  add_watermark: [{ key: 'text', label: '水印文字', default: '' }, { key: 'opacity', label: '透明度', default: '15' }],
+  remove_watermark: [{ key: 'text', label: '水印文字', default: '' }],
+  encrypt_pdf: [{ key: 'user_pw', label: '打开密码', default: '' }, { key: 'owner_pw', label: '权限密码', default: '' }],
+  decrypt_pdf: [{ key: 'password', label: 'PDF 密码', default: '' }],
+  redact_pdf: [{ key: 'text', label: '敏感文字', default: '' }],
+  smart_redact: [{ key: 'types', label: '类型', default: '' }],
+  fill_pdf_form: [{ key: 'fields', label: '字段 JSON', default: '' }],
+  optimize_pdf: [{ key: 'level', label: '压缩档位', options: [['low', '轻度'], ['medium', '均衡'], ['high', '强力']], default: 'medium' }],
+  compare_pdf: [{ key: 'context_lines', label: '上下文行', default: '3' }],
+  enhance_scan: [{ key: 'threshold', label: '阈值', default: '180' }],
+  edit_pages: [{ key: 'action', label: '操作', options: [['delete', '删除'], ['extract', '提取'], ['reorder', '重排']], default: 'extract' }, { key: 'pages', label: '页码', default: '' }],
+  extract_fields: [{ key: 'template', label: '模板', options: [['invoice', '发票'], ['contract', '合同'], ['resume', '简历']], default: 'invoice' }],
+  classify_archive: [{ key: 'min_fields', label: '判定阈值', default: '2' }],
+};
+
+const state = {
+  capabilities: [], files: [], target: '', tasks: new Map(),
+  selected: new Set(), filter: 'all', page: 1, ops: [], opFiles: [],
+  understanding: null, understandingFile: null, timer: null, generation: 0,
+};
+
+function apiFetch(url, options = {}) {
+  const token = new URLSearchParams(location.search).get('token');
+  const headers = new Headers(options.headers || {});
+  if (token) headers.set('Authorization', `Bearer ${token}`);
+  return fetch(url, { ...options, headers });
+}
+async function apiJson(url, options) {
+  const response = await apiFetch(url, options);
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(payload.detail?.message || payload.detail || `请求失败 (${response.status})`);
+  return payload;
+}
+function formatSize(bytes) {
+  if (!bytes && bytes !== 0) return '—';
+  return bytes < 1048576 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / 1048576).toFixed(1)} MB`;
+}
+function isTerminal(task) { return TERMINAL.includes(task.status); }
+
+function navigate(view) {
+  document.querySelectorAll('.nav-item').forEach((n) => n.classList.toggle('active', n.dataset.view === view));
+  const names = { convert: ['格式转换', '拖入文件，选择目标格式'], ops: ['文档操作', '页面级操作与批量处理'], parse: ['文档解析', '结构化解析与校对导出'], tasks: ['任务队列', '所有转换任务'], caps: ['能力与保真度', '当前环境可用能力'] };
+  for (const key of ['convert', 'ops', 'parse', 'caps']) {
+    $(`view-${key}`).style.display = key === view ? 'grid' : 'none';
+  }
+  // 任务队列复用转换视图，滚到任务区
+  if (view === 'tasks') { $('view-convert').style.display = 'grid'; $('task-table').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  $('view-title').textContent = (names[view] || names.convert)[0];
+  $('view-sub').textContent = (names[view] || names.convert)[1];
+}
+
+async function loadCapabilities() {
+  try {
+    state.capabilities = await apiJson('/api/transformations');
+    const conversions = state.capabilities.filter((c) => c.kind === 'conversion');
+    const ops = state.capabilities.filter((c) => c.kind === 'operation');
+    state.ops = ops;
+    $('info-caps').textContent = `${conversions.length} 转换 · ${ops.length} 操作`;
+    $('s-conversions').textContent = `${conversions.length} 条转换`;
+    $('s-operations').textContent = `${ops.length} 项操作`;
+    $('nav-ops-count').textContent = ops.length;
+    const ocr = state.capabilities.find((c) => c.kind === 'ocr');
+    const text = ocr && ocr.available ? (ocr.label || 'OCR 可用') : (ocr?.reason || 'OCR 不可用');
+    $('info-ocr').textContent = text;
+    $('foot-ocr').textContent = `OCR：${text}`;
+    renderTargets();
+    renderOps();
+  } catch (error) {
+    $('info-caps').textContent = '能力加载失败';
+    $('s-service').textContent = '服务连接失败';
+  }
+}
+
+function renderTargets() {
+  const select = $('target-select');
+  const source = state.files[0] ? state.files[0].name.split('.').pop().toLowerCase() : '';
+  select.innerHTML = '';
+  if (!source) { select.appendChild(new Option('请先添加文件', '')); select.disabled = true; return; }
+  const targets = [...new Set(state.capabilities
+    .filter((c) => c.kind === 'conversion' && c.available && c.source_format === source)
+    .map((c) => c.target_format))];
+  if (!targets.length) { select.appendChild(new Option('该格式无可用转换', '')); select.disabled = true; return; }
+  for (const target of targets) select.appendChild(new Option(target.toUpperCase(), target));
+  select.disabled = false;
+  state.target = targets[0];
+  select.value = state.target;
+  renderTargetInfo();
+  $('convert-btn').disabled = false;
+}
+
+function renderTargetInfo() {
+  const item = state.capabilities.find((c) => c.kind === 'conversion' && c.source_format === state.files[0]?.name.split('.').pop().toLowerCase() && c.target_format === state.target);
+  const box = $('target-info');
+  if (!item) { box.style.display = 'none'; return; }
+  box.style.display = 'flex';
+  $('target-detail').textContent = `${item.label} · ${QUALITY_TEXT[item.quality] || item.quality || ''}`;
+}
+
+function setFiles(files) {
+  state.files = [...files];
+  const list = $('file-list');
+  list.innerHTML = '';
+  for (const [index, file] of state.files.entries()) {
+    const row = document.createElement('div');
+    row.className = 'file-row';
+    const ext = document.createElement('span'); ext.className = 'file-ext'; ext.textContent = file.name.split('.').pop();
+    const name = document.createElement('span'); name.className = 'file-name'; name.textContent = file.name;
+    const size = document.createElement('span'); size.className = 'file-size'; size.textContent = formatSize(file.size);
+    const remove = document.createElement('button'); remove.className = 'btn ghost tiny'; remove.textContent = '×';
+    remove.onclick = () => { state.files.splice(index, 1); setFiles(state.files); };
+    row.append(ext, name, size, remove);
+    list.appendChild(row);
+  }
+  $('metric-files').textContent = state.files.length;
+  renderTargets();
+}
+
+async function convert() {
+  if (!state.files.length || !state.target) return;
+  $('convert-btn').disabled = true;
+  const form = new FormData();
+  state.files.forEach((file) => form.append('files', file));
+  form.append('target_format', state.target);
+  try {
+    const result = await apiJson('/api/conversions', { method: 'POST', body: form });
+    (result.task_ids || []).forEach((id) => state.tasks.set(id, { id, status: 'pending' }));
+    poll();
+  } catch (error) {
+    $('target-detail').textContent = error.message;
+    $('target-info').style.display = 'flex';
+  } finally { $('convert-btn').disabled = false; }
+}
+
+function filteredTasks() {
+  const all = [...state.tasks.values()];
+  const filtered = state.filter === 'all' ? all : all.filter((task) => state.filter === 'active' ? !isTerminal(task) : task.status === state.filter);
+  return filtered.sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
+}
+
+function renderTasks() {
+  const all = [...state.tasks.values()];
+  const filtered = filteredTasks();
+  const pageCount = Math.max(1, Math.ceil(filtered.length / TASK_PAGE_SIZE));
+  state.page = Math.min(Math.max(1, state.page), pageCount);
+  const start = (state.page - 1) * TASK_PAGE_SIZE;
+  const shown = filtered.slice(start, start + TASK_PAGE_SIZE);
+  const rows = $('task-rows');
+  rows.innerHTML = '';
+  if (!shown.length) {
+    const empty = document.createElement('div');
+    empty.className = 'task-item'; empty.style.color = 'var(--muted)'; empty.textContent = '暂无任务';
+    rows.appendChild(empty);
+  }
+  for (const task of shown) {
+    const row = document.createElement('div'); row.className = 'task-item';
+    const check = document.createElement('input'); check.type = 'checkbox'; check.checked = state.selected.has(task.id);
+    check.onchange = () => { check.checked ? state.selected.add(task.id) : state.selected.delete(task.id); renderTasks(); };
+    const name = document.createElement('div');
+    const title = document.createElement('span'); title.className = 'task-name'; title.textContent = task.source_name || task.id;
+    const sub = document.createElement('span'); sub.className = 'task-sub'; sub.textContent = task.target_format ? `→ ${task.target_format.toUpperCase()}` : '';
+    const progress = document.createElement('div'); progress.className = `mini-progress ${task.status === 'completed' ? 'done' : ''}`;
+    const bar = document.createElement('i'); bar.style.width = `${task.progress || 0}%`; progress.appendChild(bar);
+    name.append(title, sub, progress);
+    const status = document.createElement('span'); status.className = `status ${task.status}`; status.textContent = STATUS_TEXT[task.status] || task.status;
+    const action = document.createElement('button'); action.className = 'btn tiny';
+    if (task.status === 'completed') { action.textContent = '下载'; action.onclick = () => download(task.id); }
+    else if (isTerminal(task)) { action.textContent = '重试'; action.disabled = true; }
+    else { action.textContent = '取消'; action.onclick = () => cancel(task.id); }
+    const more = document.createElement('button'); more.className = 'btn ghost tiny'; more.textContent = '⋯'; more.disabled = true;
+    row.append(check, name, status, action, more);
+    rows.appendChild(row);
+  }
+  $('metric-done').textContent = all.filter((t) => t.status === 'completed').length;
+  $('metric-active').textContent = all.filter((t) => !isTerminal(t)).length;
+  $('info-total').textContent = all.length;
+  $('nav-task-count').textContent = all.filter((t) => !isTerminal(t)).length;
+  $('pager-info').textContent = filtered.length ? `${filtered.length} 条任务 · 共 ${all.length} 条` : '暂无任务';
+  $('pager-controls').textContent = filtered.length ? `‹ ${state.page} / ${pageCount} ›` : '';
+  const completed = all.filter((t) => t.status === 'completed').length;
+  $('batch-download').disabled = completed === 0;
+}
+
+function poll() {
+  const generation = ++state.generation;
+  const ids = [...state.tasks.keys()].filter((id) => !isTerminal(state.tasks.get(id)?.status));
+  if (!ids.length) return;
+  apiFetch(`/api/tasks?ids=${ids.join(',')}`).then(async (response) => {
+    if (!response.ok) throw new Error('poll');
+    const tasks = await response.json();
+    if (generation !== state.generation) return;
+    tasks.forEach((task) => state.tasks.set(task.id, task));
+    renderTasks();
+  }).catch(() => {}).finally(() => {
+    setTimeout(poll, 900);
+  });
+}
+
+async function download(id) {
+  const response = await apiFetch(`/api/tasks/${id}/result`);
+  if (!response.ok) return;
+  const blob = await response.blob();
+  const disposition = response.headers.get('content-disposition') || '';
+  const match = disposition.match(/filename\*=UTF-8''([^;]+)/i);
+  const name = match ? decodeURIComponent(match[1]) : 'result.bin';
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a'); link.href = url; link.download = name; link.click();
+  URL.revokeObjectURL(url);
+}
+async function cancel(id) {
+  await apiFetch(`/api/tasks/${id}/cancel`, { method: 'POST' });
+  const task = state.tasks.get(id); if (task) task.status = 'failed';
+  renderTasks();
+}
+
+async function downloadAll() {
+  const ids = [...state.tasks.values()].filter((t) => t.status === 'completed').map((t) => t.id);
+  if (!ids.length) return;
+  const response = await apiFetch('/api/tasks/archive', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ task_ids: ids }) });
+  if (!response.ok) return;
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a'); link.href = url; link.download = 'results.zip'; link.click();
+  URL.revokeObjectURL(url);
+}
+
+function renderOps() {
+  const select = $('ops-select'); select.innerHTML = '';
+  const available = state.ops.filter((op) => op.available);
+  for (const op of available) select.appendChild(new Option(`${op.label}（${op.min_files}–${op.max_files || '∞'}）`, op.operation));
+  renderOpsParams();
+}
+function renderOpsParams() {
+  const box = $('ops-params'); box.innerHTML = '';
+  const fields = OP_FIELDS[$('ops-select').value] || [];
+  for (const field of fields) {
+    const label = document.createElement('label'); label.textContent = `${field.label} `; label.style.fontSize = '11.5px'; label.style.color = 'var(--muted)';
+    let input;
+    if (field.options) { input = document.createElement('select'); for (const [v, t] of field.options) input.appendChild(new Option(t, v)); input.value = field.default; }
+    else { input = document.createElement('input'); input.value = field.default || ''; }
+    input.dataset.key = field.key;
+    input.style.cssText = 'padding:5px 8px;border:1px solid var(--border-strong);border-radius:5px;font:inherit;font-size:11.5px';
+    label.appendChild(input); box.appendChild(label);
+  }
+}
+async function runOps() {
+  const operation = $('ops-select').value;
+  if (!operation || !state.opFiles.length) return;
+  $('ops-run').disabled = true;
+  const form = new FormData();
+  state.opFiles.forEach((file) => form.append('files', file));
+  form.append('operation', operation);
+  document.querySelectorAll('#ops-params [data-key]').forEach((input) => form.append(input.dataset.key, input.value));
+  try {
+    const response = await apiFetch('/api/operations', { method: 'POST', body: form });
+    if (!response.ok) { const payload = await response.json().catch(() => ({})); throw new Error(payload.detail?.message || '执行失败'); }
+    const blob = await response.blob();
+    const disposition = response.headers.get('content-disposition') || '';
+    const match = disposition.match(/filename\*=UTF-8''([^;]+)/i);
+    const op = state.ops.find((o) => o.operation === operation);
+    const name = match ? decodeURIComponent(match[1]) : (op?.result_name || 'result.bin');
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a'); link.href = url; link.download = name; link.click();
+    URL.revokeObjectURL(url);
+    $('ops-hint').textContent = '已完成，文件已开始下载';
+  } catch (error) { $('ops-hint').textContent = error.message; }
+  finally { $('ops-run').disabled = false; }
+}
+
+async function parseDocument() {
+  if (!state.understandingFile) return;
+  $('parse-run').disabled = true;
+  $('parse-result').textContent = '解析中…';
+  const form = new FormData(); form.append('files', state.understandingFile);
+  try {
+    const result = await apiJson('/api/understand', { method: 'POST', body: form });
+    state.understanding = { ...result, source_name: state.understandingFile.name };
+    const lines = [result.summary, ...(result.insights || []).slice(0, 20).map((i) => `[${i.kind}] ${i.text}`)];
+    $('parse-result').textContent = lines.join('\n');
+    $('parse-md').disabled = false; $('parse-docx').disabled = false;
+  } catch (error) { $('parse-result').textContent = error.message; }
+  finally { $('parse-run').disabled = false; }
+}
+function downloadMd() {
+  if (!state.understanding) return;
+  const lines = [`# ${state.understanding.source_name}`, '', state.understanding.summary || ''];
+  for (const item of state.understanding.insights || []) lines.push(`- [${item.kind}] ${item.text}`);
+  const url = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' }));
+  const link = document.createElement('a'); link.href = url; link.download = '解析结果.md'; link.click(); URL.revokeObjectURL(url);
+}
+async function downloadDocx() {
+  if (!state.understanding) return;
+  const response = await apiFetch('/api/understand/export', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ insights: state.understanding.insights || [], review_notes: '', source_name: state.understanding.source_name }) });
+  if (!response.ok) return;
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement('a'); link.href = url; link.download = '解析结果.docx'; link.click(); URL.revokeObjectURL(url);
+}
+
+function renderCaps() {
+  const lines = ['<div style="padding:8px 0"><b>类别</b> · 源 → 目标 · 说明 · 状态</div>'];
+  for (const cap of state.capabilities) {
+    const key = `${cap.kind} ${cap.source_format || ''} → ${cap.target_format || ''}`;
+    lines.push(`<div style="padding:6px 0;border-top:1px solid var(--border);display:flex;gap:12px"><span style="width:70px;color:var(--muted)">${cap.kind}</span><span style="flex:1">${key}</span><span style="color:${cap.available ? 'var(--success)' : 'var(--warn)'}">${cap.available ? '可用' : (cap.reason || '不可用')}</span></div>`);
+  }
+  $('caps-table').innerHTML = lines.join('');
+}
+
+function init() {
+  document.querySelectorAll('.nav-item').forEach((item) => item.addEventListener('click', () => navigate(item.dataset.view)));
+  $('dropzone').addEventListener('click', () => $('file-input').click());
+  $('file-input').addEventListener('change', (event) => setFiles([...event.target.files]));
+  $('dropzone').addEventListener('dragover', (event) => { event.preventDefault(); $('dropzone').style.background = '#f8faff'; });
+  $('dropzone').addEventListener('dragleave', () => { $('dropzone').style.background = ''; });
+  $('dropzone').addEventListener('drop', (event) => { event.preventDefault(); $('dropzone').style.background = ''; setFiles([...event.dataTransfer.files]); });
+  $('target-select').addEventListener('change', (event) => { state.target = event.target.value; renderTargetInfo(); });
+  $('convert-btn').addEventListener('click', convert);
+  document.querySelectorAll('.filter').forEach((item) => item.addEventListener('click', () => {
+    state.filter = item.dataset.filter; state.page = 1;
+    document.querySelectorAll('.filter').forEach((f) => f.classList.toggle('active', f === item));
+    renderTasks();
+  }));
+  $('batch-download').addEventListener('click', downloadAll);
+  $('ops-select').addEventListener('change', renderOpsParams);
+  $('ops-pick').addEventListener('click', () => $('ops-files').click());
+  $('ops-files').addEventListener('change', (event) => {
+    state.opFiles = [...event.target.files];
+    $('ops-hint').textContent = `已选择 ${state.opFiles.length} 个文件`;
+    $('ops-run').disabled = state.opFiles.length === 0;
+  });
+  $('ops-run').addEventListener('click', runOps);
+  $('parse-pick').addEventListener('click', () => $('parse-input').click());
+  $('parse-input').addEventListener('change', (event) => {
+    state.understandingFile = event.target.files[0];
+    $('parse-file').textContent = state.understandingFile ? state.understandingFile.name : '尚未选择';
+    $('parse-run').disabled = !state.understandingFile;
+  });
+  $('parse-run').addEventListener('click', parseDocument);
+  $('parse-md').addEventListener('click', downloadMd);
+  $('parse-docx').addEventListener('click', downloadDocx);
+  $('open-output').addEventListener('click', async () => {
+    try { await apiFetch('/api/health'); $('s-service').textContent = '服务正常 · 127.0.0.1:8000'; }
+    catch { $('s-service').textContent = '服务未连接'; }
+  });
+  loadCapabilities().then(() => { renderTasks(); renderCaps(); });
+  poll();
+}
+
+document.addEventListener('DOMContentLoaded', init);

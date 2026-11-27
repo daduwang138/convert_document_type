@@ -51,6 +51,19 @@ python3.12 -m pip install -e . && python3.12 main.py # Linux / macOS / 无 py la
 
 浏览器会自动打开 `http://127.0.0.1:8000`。Windows 下也可直接双击 `run.bat`。设置 `CONVERT_HOST=0.0.0.0` 时，浏览器仍会打开 `http://127.0.0.1:<端口>/`。
 
+### 桌面版（原生窗口）
+
+保留浏览器访问方式的同时，可用原生窗口启动（Windows 用系统 WebView2，无需打包 Chromium）：
+
+```powershell
+py -3.12 -m pip install -e .[desktop]
+py -3.12 desktop.py
+```
+
+桌面版访问 `/desktop`（左侧导航 + 一屏布局），浏览器版仍是 `/`（顶部 Tab 布局），两者共用同一套后端与能力注册表。
+
+启动器行为：先探测端口，若已有服务在运行则直接开窗连接（不会触发实例锁冲突）；否则在本进程内启动 uvicorn，窗口关闭时优雅停止。后续打包成 exe 时，入口即调用 `desktop.main()`。
+
 可选依赖：
 
 | 安装方式 | 作用 | 缺失时的表现 |
