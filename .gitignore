@@ -9,3 +9,6 @@ storage/
 CODEBUDDY.md
 代码审查.md
 框架优化prompt.md
+dist/
+build/
+*.spec.bak

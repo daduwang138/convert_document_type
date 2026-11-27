@@ -62,7 +62,28 @@ py -3.12 desktop.py
 
 桌面版访问 `/desktop`（左侧导航 + 一屏布局），浏览器版仍是 `/`（顶部 Tab 布局），两者共用同一套后端与能力注册表。
 
-启动器行为：先探测端口，若已有服务在运行则直接开窗连接（不会触发实例锁冲突）；否则在本进程内启动 uvicorn，窗口关闭时优雅停止。后续打包成 exe 时，入口即调用 `desktop.main()`。
+启动器行为：先探测端口，若已有服务在运行则直接开窗连接（不会触发实例锁冲突）；否则在本进程内启动 uvicorn，窗口关闭时优雅停止。
+
+### 打包成 exe（Windows）
+
+```powershell
+py -3.12 -m pip install pyinstaller
+py -3.12 build_desktop.py
+```
+
+产物在 `dist/文档格式转换器/`，约 330 MB。**分发整个目录**，双击其中的 `文档格式转换器.exe` 即可。
+
+目录结构：
+
+```
+文档格式转换器/
+  文档格式转换器.exe     ← 双击启动（无控制台窗口）
+  _internal/             ← Python 运行时与依赖（不含 torch 模型）
+  web/                   ← 前端资源，可单独替换更新
+  storage/               ← 任务状态与文件，可备份/迁移
+```
+
+打包配置见 `desktop.spec`：排除了 torch / pix2tex / matplotlib 等可选重依赖（公式能力降级到启发式 + Windows OCR），收集了 winrt OCR 的原生模块。运行期 `CONVERT_WEB_DIR` / `CONVERT_STORAGE_DIR` 自动指向 exe 同级目录，可用环境变量覆盖。
 
 可选依赖：
 

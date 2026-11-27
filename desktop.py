@@ -8,10 +8,12 @@
 """
 from __future__ import annotations
 
+import os
 import socket
 import sys
 import threading
 import time
+from pathlib import Path
 
 import uvicorn
 
@@ -37,9 +39,19 @@ def _wait_ready(host: str, port: int, timeout: float = 15.0) -> bool:
     return False
 
 
+def _configure_bundle_paths() -> None:
+    """打包成 exe 后，把 web/ 与 storage/ 定位到 exe 所在目录。"""
+    if not getattr(sys, "frozen", False):
+        return
+    root = Path(sys.executable).resolve().parent
+    os.environ.setdefault("CONVERT_WEB_DIR", str(root / "web"))
+    os.environ.setdefault("CONVERT_STORAGE_DIR", str(root / "storage"))
+
+
 def main() -> None:
     import webview  # 延迟导入：浏览器版无需安装 pywebview
 
+    _configure_bundle_paths()
     configure_logging()
     settings = Settings.from_env()
     host = "127.0.0.1" if settings.host in ("", "0.0.0.0", "::") else settings.host
