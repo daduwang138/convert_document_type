@@ -155,9 +155,24 @@ setImmediate(() => {
   state.files = [];
   context.__renderTargets();
 
-  const rows = node('matrix-body').children.map(
-    (row) => row.children.map((cell) => cell.textContent)
+  const matrixBody = node('matrix-body');
+  const groupTitles = matrixBody.children
+    .filter((child) => child.className === 'cap-kind')
+    .map((child) => child.textContent);
+  const groups = matrixBody.children.flatMap((child) =>
+    child.className === 'cap-grid'
+      ? child.children.filter((item) => item.className === 'cap-group')
+      : (child.className === 'cap-group' ? [child] : [])
   );
+  const rows = groups.flatMap((group) => {
+    const targets = group.children.find((child) => child.className === 'cap-targets');
+    return targets ? targets.children.map((chip) => ({
+      text: chip.textContent,
+      quality: chip.dataset.quality,
+      available: chip.dataset.available,
+      title: chip.title,
+    })) : [];
+  });
 
   state.tasks.set('pending-task', {
     id: 'pending-task',
@@ -223,6 +238,8 @@ setImmediate(() => {
     ocrReason: state.ocrCapability ? state.ocrCapability.reason : null,
     ocrText: node('ocr-status').textContent,
     matrixRows: rows,
+    matrixGroupTitles: groupTitles,
+    capSummary: node('cap-summary').innerHTML,
     operationOptions: node('operation-select').options.map((option) => option.value),
     operationGroups: node('operation-select').children
       .filter((child) => child.tagName === 'optgroup')

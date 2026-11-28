@@ -41,11 +41,16 @@ def test_frontend_renders_unified_capability_view():
     assert payload["operationGroups"] == ["其他"]  # 无分类时归入"其他"
     assert "缺少运行时" in payload["ocrText"]
 
+    assert payload["matrixGroupTitles"] == ["格式转换（1）", "文档操作（1）", "OCR（1）"]
+    assert "<b>3</b> 项能力" in payload["capSummary"]
+    assert "<b>2</b> 项可用" in payload["capSummary"]
+    assert "<b>1</b> 项需额外依赖" in payload["capSummary"]
     rows = payload["matrixRows"]
-    assert [row[0] for row in rows] == ["格式转换", "文档操作", "OCR"]
-    assert rows[0][5] == "可用"
-    assert rows[1][1] == "—"
-    assert rows[2][5] == "缺少运行时"
+    assert [row["text"] for row in rows] == ["DOCX", "合并 PDF", "扫描件 OCR"]
+    assert rows[0]["quality"] == "high" and rows[0]["available"] == "true"
+    assert "高保真" in rows[0]["title"]
+    assert rows[1]["available"] == "true"
+    assert rows[2]["available"] == "false" and "缺少运行时" in rows[2]["title"]
     assert payload["pollDelays"] == [800, 1600, 3200, 6400, 8000, 8000]
     assert payload["maxPollFailures"] == 8
     assert payload["pollFailures"] == 0
@@ -86,15 +91,17 @@ def test_frontend_no_longer_fetches_legacy_capability_endpoints():
     assert "fetch('/api/capabilities')" not in content
     assert "fetch('/api/ocr/status')" not in content
     assert "state.operations = await response.json()" not in content
-    assert "for (const item of state.transformations)" in content
+    assert "state.transformations.filter((item) => item.kind === kind)" in content
+    assert "cap-search" in content
     assert "splitCapabilityView" in content
     assert "KIND_LABEL" in content
 
 
-def test_matrix_header_has_category_column():
+def test_capability_view_is_chip_based():
     html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
-    assert "<th>类别</th>" in html
-    assert html.count("<th>") == 6
+    assert 'id="cap-search"' in html
+    assert 'id="matrix-body" class="cap-groups"' in html
+    assert "<table" not in html
 
 
 def test_transformation_endpoint_carries_operation_result_name(tmp_path):

@@ -326,10 +326,55 @@ async function downloadDocx() {
 }
 
 function renderCaps() {
-  const lines = ['<div style="padding:8px 0"><b>类别</b> · 源 → 目标 · 说明 · 状态</div>'];
-  for (const cap of state.capabilities) {
-    const key = `${cap.kind} ${cap.source || ''} → ${cap.target || ''}`;
-    lines.push(`<div style="padding:6px 0;border-top:1px solid var(--border);display:flex;gap:12px"><span style="width:70px;color:var(--muted)">${cap.kind}</span><span style="flex:1">${key}</span><span style="color:${cap.available ? 'var(--success)' : 'var(--warn)'}">${cap.available ? '可用' : (cap.reason || '不可用')}</span></div>`);
+  const labels = { conversion: '格式转换', operation: '文档操作', ocr: 'OCR', understanding: '文档解析' };
+  const images = new Set(['png', 'jpg', 'jpeg', 'bmp', 'tiff', 'tif', 'webp', 'gif']);
+  const sourceOrder = ['图片', 'HEIC', 'PDF', 'DOCX', 'DOC', 'ODT', 'RTF', 'MD', 'TXT', 'HTML', 'XLSX', 'XLS', 'CSV', 'JSON', 'PPT', 'PPTX'];
+  const targetOrder = ['PDF', 'DOCX', 'DOC', 'XLSX', 'XLS', 'PPTX', 'PPT', 'PNG', 'JPG', 'BMP', 'TIFF', 'WEBP', 'GIF', 'TXT', 'MD', 'HTML', 'CSV', 'JSON'];
+  const rank = (list, value) => {
+    const index = list.indexOf(value);
+    return index === -1 ? list.length : index;
+  };
+  const all = state.capabilities;
+  const available = all.filter((c) => c.available).length;
+  const lines = [
+    `<div style="padding:8px 0;color:var(--muted)">${all.length} 项能力 · ${available} 项可用</div>`,
+    '<div style="padding:0 0 8px;color:var(--muted)">可编辑 → 展示精度高；展示 → 可编辑需人工核对。</div>',
+  ];
+  const chip = (cap, text) => {
+    const style = cap.available
+      ? 'border:1px solid var(--border);border-radius:5px;padding:3px 8px;color:var(--ink)'
+      : 'border:1px dashed var(--border);border-radius:5px;padding:3px 8px;color:var(--faint);text-decoration:line-through';
+    const title = cap.available ? cap.label : `${cap.label} · ${cap.reason || '不可用'}`;
+    return `<span title="${title}" style="${style}">${text}</span>`;
+  };
+  for (const kind of ['conversion', 'operation', 'ocr', 'understanding']) {
+    const items = state.capabilities.filter((c) => c.kind === kind);
+    if (!items.length) continue;
+    lines.push(`<div style="padding:8px 0 4px;border-top:1px solid var(--border);font-weight:600">${labels[kind]}（${items.length}）</div>`);
+    if (kind === 'conversion') {
+      const byFamily = new Map();
+      for (const cap of items) {
+        const family = images.has(cap.source) ? '图片' : (cap.source || '其他').toUpperCase();
+        if (!byFamily.has(family)) byFamily.set(family, new Map());
+        const targets = byFamily.get(family);
+        const key = cap.target || '—';
+        const previous = targets.get(key);
+        if (!previous || (!previous.available && cap.available)) targets.set(key, cap);
+      }
+      const families = [...byFamily.keys()].sort(
+        (a, b) => rank(sourceOrder, a) - rank(sourceOrder, b) || a.localeCompare(b)
+      );
+      for (const family of families) {
+        const entries = [...byFamily.get(family).entries()].sort(
+          ([a], [b]) => rank(targetOrder, a.toUpperCase()) - rank(targetOrder, b.toUpperCase())
+            || a.localeCompare(b)
+        );
+        const chips = entries.map(([target, cap]) => chip(cap, target.toUpperCase())).join(' ');
+        lines.push(`<div style="display:flex;gap:10px;padding:3px 0"><span style="width:70px;flex-shrink:0;color:var(--muted)">${family}</span><span style="display:flex;flex-wrap:wrap;gap:5px">${chips}</span></div>`);
+      }
+    } else {
+      lines.push(`<div style="display:flex;flex-wrap:wrap;gap:5px;padding:3px 0">${items.map((cap) => chip(cap, cap.label)).join('')}</div>`);
+    }
   }
   $('caps-table').innerHTML = lines.join('');
 }

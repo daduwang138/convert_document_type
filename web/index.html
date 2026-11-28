@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>文档格式转换器</title>
-  <link rel="stylesheet" href="/static/style.css?v=29" />
+  <link rel="stylesheet" href="/static/style.css?v=33" />
 </head>
 <body>
   <header class="topbar">
@@ -146,22 +146,26 @@
     <!-- 能力说明 -->
     <section class="tab-panel" data-tab="caps">
       <div class="card">
-        <h2 class="card-title">全部能力与保真度</h2>
-        <p class="card-desc">状态为「可用」的条目可在当前环境直接使用；不可用项会给出原因。</p>
-        <div class="table-wrap">
-          <table class="matrix-table">
-            <thead>
-              <tr><th>类别</th><th>源格式</th><th>目标格式</th><th>说明</th><th>保真度</th><th>状态</th></tr>
-            </thead>
-            <tbody id="matrix-body"></tbody>
-          </table>
+        <h2 class="card-title">能力说明</h2>
+        <p class="card-desc">可编辑 → 展示精度高；展示 → 可编辑需人工核对。鼠标悬停可看详情与不可用原因。</p>
+        <div class="cap-summary" id="cap-summary"></div>
+        <div class="cap-toolbar">
+          <input id="cap-search" class="cap-search" type="search" placeholder="搜索格式或能力，如 pdf、ocr、加水印" />
+          <label class="cap-toggle"><input id="cap-only-available" type="checkbox" /> 只看可用</label>
+          <div class="cap-legend">
+            <span><i class="cap-dot lossless"></i>无损</span>
+            <span><i class="cap-dot high"></i>高保真</span>
+            <span><i class="cap-dot best_effort"></i>尽力还原</span>
+            <span class="cap-legend-off">虚线 = 当前不可用</span>
+          </div>
         </div>
+        <div id="matrix-body" class="cap-groups"></div>
       </div>
     </section>
   </main>
 
   <div id="toast" class="toast" role="status"></div>
-  <script src="/static/operation-fields.js?v=2"></script>
-  <script src="/static/app.js?v=29"></script>
+  <script src="/static/operation-fields.js?v=6"></script>
+  <script src="/static/app.js?v=33"></script>
 </body>
 </html>

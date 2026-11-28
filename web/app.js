@@ -307,26 +307,113 @@ targetSelect.addEventListener('change', () => {
   setHint('');
 });
 
+function capChip(item, text) {
+  const chip = document.createElement('span');
+  chip.className = 'cap-chip';
+  chip.dataset.quality = item.quality || '';
+  chip.dataset.available = String(item.available);
+  chip.title = item.available
+    ? `${item.label} · ${QUALITY[item.quality] || item.quality || ''}`
+    : `${item.label} · ${item.reason || '不可用'}`;
+  chip.textContent = text;
+  return chip;
+}
+
+const IMAGE_FORMATS = new Set(['png', 'jpg', 'jpeg', 'bmp', 'tiff', 'tif', 'webp', 'gif']);
+const SOURCE_ORDER = ['图片', 'HEIC', 'PDF', 'DOCX', 'DOC', 'ODT', 'RTF', 'MD', 'TXT', 'HTML', 'XLSX', 'XLS', 'CSV', 'JSON', 'PPT', 'PPTX'];
+const TARGET_ORDER = ['PDF', 'DOCX', 'DOC', 'XLSX', 'XLS', 'PPTX', 'PPT', 'PNG', 'JPG', 'BMP', 'TIFF', 'WEBP', 'GIF', 'TXT', 'MD', 'HTML', 'CSV', 'JSON'];
+
+function capFamily(source) {
+  return IMAGE_FORMATS.has(source) ? '图片' : (source || '其他').toUpperCase();
+}
+
+function rankOf(list, value) {
+  const index = list.indexOf(value);
+  return index === -1 ? list.length : index;
+}
+
+function renderSummary() {
+  const all = state.transformations;
+  const available = all.filter((item) => item.available).length;
+  const missing = all.length - available;
+  const summary = $('cap-summary');
+  summary.innerHTML = `<span class="cap-stat"><b>${all.length}</b> 项能力</span>`
+    + `<span class="cap-stat ok"><b>${available}</b> 项可用</span>`
+    + (missing ? `<span class="cap-stat warn"><b>${missing}</b> 项需额外依赖</span>` : '');
+}
+
 function renderMatrix() {
   const body = $('matrix-body');
+  const query = ($('cap-search').value || '').trim().toLowerCase();
+  const onlyAvailable = $('cap-only-available').checked;
   body.innerHTML = '';
-  for (const item of state.transformations) {
-    const row = document.createElement('tr');
-    const cells = [
-      KIND_LABEL[item.kind] || item.kind,
-      item.source || '—',
-      item.target || '—',
-      item.label,
-      QUALITY[item.quality] || item.quality,
-      item.available ? '可用' : item.reason,
-    ];
-    cells.forEach((value, index) => {
-      const cell = document.createElement('td');
-      cell.textContent = value;
-      if (index === 5) cell.className = item.available ? 'state-ok' : 'state-off';
-      row.appendChild(cell);
-    });
-    body.appendChild(row);
+  let shown = 0;
+  for (const kind of ['conversion', 'operation', 'ocr', 'understanding']) {
+    const items = state.transformations.filter((item) => item.kind === kind);
+    const matched = items.filter((item) =>
+      (!onlyAvailable || item.available)
+      && (!query
+        || `${item.label} ${item.source || ''} ${item.target || ''} ${item.identifier || ''}`
+          .toLowerCase().includes(query))
+    );
+    if (!matched.length) continue;
+    shown += matched.length;
+    const heading = document.createElement('div');
+    heading.className = 'cap-kind';
+    heading.textContent = `${KIND_LABEL[kind] || kind}（${matched.length}）`;
+    body.appendChild(heading);
+
+    if (kind === 'conversion') {
+      // 同一格式族的源合并成一行，按目标去重，避免 PNG/JPG/BMP 各占一行。
+      const byFamily = new Map();
+      for (const item of matched) {
+        const family = capFamily(item.source);
+        if (!byFamily.has(family)) byFamily.set(family, new Map());
+        const targets = byFamily.get(family);
+        const key = item.target || '—';
+        const previous = targets.get(key);
+        if (!previous || (!previous.available && item.available)) targets.set(key, item);
+      }
+      const families = [...byFamily.keys()].sort(
+        (a, b) => rankOf(SOURCE_ORDER, a) - rankOf(SOURCE_ORDER, b) || a.localeCompare(b)
+      );
+      const grid = document.createElement('div');
+      grid.className = 'cap-grid';
+      for (const family of families) {
+        const targetMap = byFamily.get(family);
+        const row = document.createElement('div');
+        row.className = 'cap-group';
+        const sourceNode = document.createElement('div');
+        sourceNode.className = 'cap-source';
+        sourceNode.textContent = family;
+        const targets = document.createElement('div');
+        targets.className = 'cap-targets';
+        const entries = [...targetMap.entries()].sort(
+          ([a], [b]) => rankOf(TARGET_ORDER, a.toUpperCase()) - rankOf(TARGET_ORDER, b.toUpperCase())
+            || a.localeCompare(b)
+        );
+        for (const [target, item] of entries) {
+          targets.appendChild(capChip(item, target === '—' ? '—' : target.toUpperCase()));
+        }
+        row.append(sourceNode, targets);
+        grid.appendChild(row);
+      }
+      body.appendChild(grid);
+    } else {
+      const row = document.createElement('div');
+      row.className = 'cap-group solo';
+      const targets = document.createElement('div');
+      targets.className = 'cap-targets';
+      for (const item of matched) targets.appendChild(capChip(item, item.label));
+      row.appendChild(targets);
+      body.appendChild(row);
+    }
+  }
+  if (!shown) {
+    const empty = document.createElement('div');
+    empty.className = 'cap-empty';
+    empty.textContent = onlyAvailable ? '当前没有可用能力' : '没有匹配的能力';
+    body.appendChild(empty);
   }
 }
 
@@ -744,6 +831,7 @@ function renderOcrStatus() {
 }
 
 function renderCapabilityViews() {
+  renderSummary();
   renderMatrix();
   renderTargets();
   renderOperations();
@@ -1113,6 +1201,8 @@ async function runOperation() {
   }
 }
 
+$('cap-search').addEventListener('input', renderMatrix);
+$('cap-only-available').addEventListener('change', renderMatrix);
 operationPick.addEventListener('click', () => operationInput.click());
 operationInput.addEventListener('change', () => {
   setOperationFiles([...operationInput.files]);
