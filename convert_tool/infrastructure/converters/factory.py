@@ -21,6 +21,7 @@ from .docx_pdf import DocxToPdfConverter
 from .image import ImageToPdfConverter
 from .image_formats import LOSSLESS_TARGETS, PillowImageConverter
 from .image_table import ImageTableToXlsxConverter
+from .markdown_pdf import MarkdownToPdfConverter
 from .markup import (
     HtmlToTextConverter,
     MarkdownToHtmlConverter,
@@ -58,6 +59,10 @@ def build_converter_registry(
 
         ocr_engine = build_runtime_ocr_engine()
     pil = dependency_probe((("PIL",),), missing_dependency_reason("Pillow", "Pillow"))
+    heic = dependency_probe(
+        (("pillow_heif",),),
+        missing_dependency_reason("pillow-heif", "pillow-heif"),
+    )
     pymupdf = dependency_probe(
         (("pymupdf",), ("fitz",)), missing_dependency_reason("PyMuPDF", "PyMuPDF")
     )
@@ -120,6 +125,21 @@ def build_converter_registry(
         "图片 → PDF",
         prober=pil,
     )
+
+    def heic_pdf_probe() -> ProbeResult:
+        ready, reason = pil()
+        if not ready:
+            return (False, reason)
+        return heic()
+
+    register(
+        ("heic",),
+        "pdf",
+        ImageToPdfConverter(),
+        Quality.HIGH,
+        "HEIC → PDF（需 pillow-heif）",
+        prober=heic_pdf_probe,
+    )
     # 图片格式互转：5 种格式两两互转（20 个方向）；多帧图片输出 ZIP。
     raster_formats = ("png", "jpg", "bmp", "tiff", "webp")
     for source_format in raster_formats:
@@ -136,6 +156,17 @@ def build_converter_registry(
                 + ("（无损）" if lossless else "（有损，质量 90）"),
                 prober=pil,
             )
+    # HEIC/HEIF 作为输入方向，输出仍复用现有 5 种栅格格式。
+    for target_format in raster_formats:
+        lossless = target_format in LOSSLESS_TARGETS
+        register(
+            ("heic",),
+            target_format,
+            PillowImageConverter(target_format),
+            Quality.LOSSLESS if lossless else Quality.HIGH,
+            f"HEIC → {target_format.upper()}" + ("（无损）" if lossless else "（有损，质量 90）"),
+            prober=heic,
+        )
 
     def image_table_probe() -> ProbeResult:
         status = getattr(ocr_engine, "status", None)
@@ -154,6 +185,21 @@ def build_converter_registry(
         Quality.BEST_EFFORT,
         "表格截图 → Excel（OCR 重建行列，需清晰正对）",
         prober=image_table,
+    )
+
+    def heic_table_probe() -> ProbeResult:
+        ready, reason = image_table()
+        if not ready:
+            return (False, reason)
+        return heic()
+
+    register(
+        ("heic",),
+        "xlsx",
+        ImageTableToXlsxConverter(ocr_engine),
+        Quality.BEST_EFFORT,
+        "HEIC 表格截图 → Excel（OCR 重建行列，需清晰正对）",
+        prober=heic_table_probe,
     )
 
     image_converter = PdfToImageConverter(zoom=render_zoom, max_pages=max_pdf_pages)
@@ -308,6 +354,14 @@ def build_converter_registry(
         Quality.HIGH,
         "CSV → JSON（首行为表头）",
         prober=stdlib,
+    )
+    register(
+        ("md",),
+        "pdf",
+        MarkdownToPdfConverter(),
+        Quality.BEST_EFFORT,
+        "Markdown → PDF（内置排版，保留文本层；表格尚未解析）",
+        prober=pymupdf,
     )
     register(
         ("md",),

@@ -69,7 +69,8 @@
 
 | 功能 | 难度 | 说明 |
 |---|---|---|
-| HEIC / RAW → PDF/JPG | 低 | 引入 `pillow-heif` 即可 |
+| ~~HEIC → PDF/JPG~~ | 低 | 已完成：可选 `pillow-heif`，另覆盖 BMP/TIFF/WebP/XLSX；`.heif` 自动归一化 |
+| RAW → PDF/JPG | 低 | 仍需 `rawpy`，未做 |
 | EPUB / MOBI 互转 | 低 | `ebooklib` + 现有 LibreOffice 链路 |
 | 文件夹监听（watch folder） | 低 | `watchdog` + 现有用例 |
 | 简易浏览器扩展 | 低 | 调本地 `/api/*`，需处理 CORS 与 token |

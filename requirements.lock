@@ -45,6 +45,7 @@ packaging==26.3
 pandas==3.1.1
 pathspec==1.1.1
 pillow==12.3.0
+pillow-heif==1.8.1
 pix2tex==0.1.4
 platformdirs==4.14.5
 pluggy==1.7.0

@@ -14,6 +14,7 @@ import zipfile
 
 from convert_tool.domain.exceptions import ConversionError
 
+from ..image_support import ensure_image_decodable
 from .contracts import MAX_IMAGE_FRAMES, ConversionContext
 
 LOSSLESS_TARGETS = ("png", "bmp", "tiff")
@@ -26,6 +27,7 @@ class PillowImageConverter:
         self._quality = quality
 
     def convert(self, context: ConversionContext) -> str | None:
+        ensure_image_decodable(context.source_path)
         from PIL import Image, ImageOps, ImageSequence
 
         with Image.open(context.source_path) as image:

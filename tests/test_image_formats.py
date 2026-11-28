@@ -149,3 +149,42 @@ def test_image_conversions_are_registered():
     }
 
     assert expected <= keys
+
+
+def test_heic_conversions_are_registered():
+    from convert_tool.infrastructure.converters.factory import build_converter_registry
+
+    registry = build_converter_registry()
+    keys = {item.key for item in registry.capabilities()}
+    expected = {
+        ConversionKey(FileFormat("heic"), FileFormat(target))
+        for target in ("png", "jpg", "bmp", "tiff", "webp", "pdf", "xlsx")
+    }
+
+    assert expected <= keys
+    # HEIF 是 HEIC 的常见别名，应归一化到同一条能力。
+    assert FileFormat("heif") == FileFormat("heic")
+
+
+def test_heic_to_png_and_pdf(tmp_path):
+    pytest.importorskip("pillow_heif")
+    from convert_tool.infrastructure.image_support import register_heif_support
+
+    register_heif_support()
+    source = tmp_path / "a.heic"
+    Image.new("RGB", (24, 16), (12, 34, 56)).save(source, format="HEIF")
+    png_target = tmp_path / "a.png"
+    pdf_target = tmp_path / "a.pdf"
+
+    PillowImageConverter("png").convert(_ctx(source, "heic", png_target, "png"))
+    ImageToPdfConverter().convert(_ctx(source, "heic", pdf_target, "pdf"))
+
+    with Image.open(png_target) as result:
+        assert result.size == (24, 16)
+    document = pymupdf.open(pdf_target)
+    try:
+        assert document.page_count == 1
+        images = document[0].get_images(full=True)
+        assert document.extract_image(images[0][0])["ext"] == "png"
+    finally:
+        document.close()

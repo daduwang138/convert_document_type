@@ -39,6 +39,9 @@ pdf2docx = [
 pptx = [
     "python-pptx>=1.0",
 ]
+heic = [
+    "pillow-heif>=1.8,<1.9",
+]
 desktop = [
     "pywebview>=6.0",
 ]

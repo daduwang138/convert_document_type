@@ -1,6 +1,8 @@
 # -*- mode: python ; coding: utf-8 -*-
 """桌面版打包配置：exe 同级外置 web/ 与 storage/，便于更新与持久化任务数据。"""
-from PyInstaller.utils.hooks import collect_submodules
+from importlib.util import find_spec
+
+from PyInstaller.utils.hooks import collect_all, collect_submodules
 
 block_cipher = None
 
@@ -14,12 +16,17 @@ EXCLUDED = [
 # winrt OCR 的原生模块需要显式收集（Python 3.12 cp312 wheel）。
 WINRT_MODULES = collect_submodules("winrt")
 
+# pillow-heif 是延迟导入的可选依赖，PyInstaller 静态分析看不到，需显式收集原生库。
+HEIF_DATAS, HEIF_BINARIES, HEIF_HIDDEN = (
+    collect_all("pillow_heif") if find_spec("pillow_heif") else ([], [], [])
+)
+
 a = Analysis(
     ["desktop.py"],
     pathex=[],
-    binaries=[],
-    datas=[],
-    hiddenimports=WINRT_MODULES + [
+    binaries=HEIF_BINARIES,
+    datas=HEIF_DATAS,
+    hiddenimports=WINRT_MODULES + HEIF_HIDDEN + [
         "winrt.windows.media.ocr",
         "winrt.windows.graphics.imaging",
         "winrt.windows.storage.streams",

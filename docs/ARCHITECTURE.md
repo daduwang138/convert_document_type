@@ -46,7 +46,7 @@ FastAPI middleware（request_id / 认证 / 指标 / 错误 envelope）
 
 任务状态：`pending → running → completed / failed / expired`，终态不可回退（`resume` 显式从 `failed` 重置为 `pending`）。取消是协作式：写 `cancel_requested` 标记，执行器在任务边界与页级循环检查。
 
-## 4. 格式化能力 → 实现文件映射（事实：62 条转换能力 / 15 项文档操作）
+## 4. 格式化能力 → 实现文件映射（事实：70 条转换能力 / 15 项文档操作）
 
 所有注册集中在 `convert_tool/infrastructure/converters/factory.py`（`build_converter_registry`），探测由 `infrastructure/probers.py` 提供。可用性按运行时探测，未安装依赖的能力自动标记不可用，不阻塞其余能力。
 
@@ -55,8 +55,11 @@ FastAPI middleware（request_id / 认证 / 指标 / 错误 envelope）
 | 转换 | 实现类 | 实现文件 | 依赖探测 | 当前可用 |
 |---|---|---|---|---|
 | jpg/png/webp/bmp/tiff/gif → pdf | `ImageToPdfConverter`（原图位流直嵌，多帧逐页） | `converters/image.py` | PyMuPDF + PIL | ✓ |
+| heic/heif → pdf | `ImageToPdfConverter`（HEIC 先解码为 PNG，其余位流直嵌） | `converters/image.py` | PyMuPDF + PIL + pillow-heif | ✓ |
 | png/jpg/bmp/tiff/webp 互转（20 方向） | `PillowImageConverter` | `converters/image_formats.py` | PIL | ✓ |
+| heic/heif → png/jpg/bmp/tiff/webp | `PillowImageConverter` | `converters/image_formats.py` | PIL + pillow-heif | ✓ |
 | png/jpg/bmp/tiff/webp → xlsx（表格截图） | `ImageTableToXlsxConverter` | `converters/image_table.py` | 运行时 OCR + openpyxl | ✓ |
+| heic/heif → xlsx（表格截图） | `ImageTableToXlsxConverter` | `converters/image_table.py` | 运行时 OCR + openpyxl + pillow-heif | ✓ |
 | pdf → png（单页 PNG / 多页自动 ZIP） / tiff | `PdfToImageConverter` | `converters/pdf.py` | PyMuPDF+PIL | ✓ |
 | pdf → txt | `PdfToTextConverter` | `converters/pdf.py` | PyMuPDF | ✓ |
 | pdf → md（标题/列表/表格） | `PdfToMarkdownConverter` | `converters/pdf_markdown.py` | PyMuPDF | ✓ |
@@ -79,6 +82,7 @@ FastAPI middleware（request_id / 认证 / 指标 / 错误 envelope）
 | docx → md / html（标题/列表/表格） | `DocxToMarkdownConverter` / `DocxToHtmlConverter` | `converters/docx_markup.py` | python-docx | ✓ |
 | txt/md → docx | `TextToDocxConverter` | `converters/text.py` | python-docx | ✓ |
 | md → html / txt | `MarkdownToHtmlConverter` / `MarkdownToTextConverter` | `converters/markup.py` | stdlib | ✓ |
+| md → pdf（Story 内置排版，中文/分页/文本层） | `MarkdownToPdfConverter` | `converters/markdown_pdf.py` | PyMuPDF | ✓ |
 | html → txt | `HtmlToTextConverter` | `converters/markup.py` | stdlib | ✓ |
 
 可疑公式行写回 Word 可编辑 OMML 对象：`converters/omml.py`。

@@ -101,6 +101,16 @@ def test_webp_header_is_validated(tmp_path):
         storage.store_upload("b.webp", io.BytesIO(b"RIFF" + b"\x00" * 12))
 
 
+def test_heic_header_is_validated(tmp_path):
+    storage = LocalFileStorage(tmp_path / "storage")
+    valid = b"\x00\x00\x00\x1cftypheic" + b"\x00" * 4
+    document = storage.store_upload("a.heic", io.BytesIO(valid))
+    assert document.size == len(valid)
+
+    with pytest.raises(UnsupportedFormatError):
+        storage.store_upload("b.heic", io.BytesIO(b"RIFF" + b"\x00" * 12))
+
+
 def test_pdf_page_limit(tmp_path):
     pdf = tmp_path / "multi.pdf"
     make_pdf(pdf, pages=2)

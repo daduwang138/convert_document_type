@@ -90,6 +90,7 @@ py -3.12 build_desktop.py
 | 安装方式 | 作用 | 缺失时的表现 |
 |---|---|---|
 | `pip install -e .[pdf2docx]` | PDF → Word（`pdf2docx`） | 对应能力在界面上标记「不可用」，其余转换正常 |
+| `pip install -e .[heic]` | HEIC/HEIF 图片解码（`pillow-heif`） | HEIC → 图片/PDF/Excel 能力标记「不可用」，其余转换正常 |
 | `pip install -e .[ocr-windows]` | Windows 内置 OCR（cp312 原生 wheel） | OCR 能力标记「不可用」 |
 | `pip install pix2tex matplotlib` 或 `pip install -e .[formula]` | 进程内模型级公式识别 | `pix2tex` 后端 `available=False`，自动回退到 Windows OCR / 启发式 |
 | 系统安装 LibreOffice | Office / 文本 → PDF（Word 除外） | 对应能力在界面上标记「不可用」；`docx → pdf` 有内置渲染兜底，不装也能转（「尽力还原」） |
@@ -139,7 +140,7 @@ convert-tool batch a.pdf b.pdf --template rules.json -o out   # 一套规则套�
 
 ## 已支持的转换
 
-图片 → PDF（原图位流直嵌，不重编码；多帧逐页）；PDF → PNG（单页得 PNG，多页自动打包 ZIP）、TIFF(全部页)、TXT、Markdown、DOCX、PPTX、Excel(表格)；PNG / JPG / BMP / TIFF / WebP 任意互转（20 个方向，PNG 透明底转 JPG 自动合成白底，手机照片按 EXIF 摆正，多帧输出 ZIP）；Office、文本 → PDF（LibreOffice；其中 Word → PDF 在未装 LibreOffice 时自动改用内置渲染，保留段落/标题/表格与中英文换行，图片与精确排版不还原）；Word → 纯文本 / Markdown / HTML（保留标题层级、列表、粗斜体、表格）；Excel / CSV / JSON 三向互通；Markdown → HTML/纯文本/Word；HTML → 纯文本；表格截图 → Excel（OCR 重建行列，每页一张表；需清晰正对，倾斜/反光会掉字）。扫描件 PDF 转 DOCX/PPTX 会自动走 OCR 重建为可编辑文本。每条能力都带保真度标签（高保真 / 尽力还原），「能力说明」页可查看可用状态与原因。
+图片 → PDF（原图位流直嵌，不重编码；多帧逐页，HEIC 先解码为 PNG）；PDF → PNG（单页得 PNG，多页自动打包 ZIP）、TIFF(全部页)、TXT、Markdown、DOCX、PPTX、Excel(表格)；PNG / JPG / BMP / TIFF / WebP 任意互转（20 个方向，PNG 透明底转 JPG 自动合成白底，手机照片按 EXIF 摆正，多帧输出 ZIP）；HEIC/HEIF → PNG/JPG/BMP/TIFF/WebP/XLSX/PDF（需 `pillow-heif`）；Office、文本 → PDF（LibreOffice；其中 Word → PDF 在未装 LibreOffice 时自动改用内置渲染，保留段落/标题/表格与中英文换行，图片与精确排版不还原）；Word → 纯文本 / Markdown / HTML（保留标题层级、列表、粗斜体、表格）；Excel / CSV / JSON 三向互通；Markdown → HTML/纯文本/Word/PDF（PDF 用 PyMuPDF Story 内置排版，中文与分页保留文本层，无需 pandoc/LibreOffice；表格尚未解析）；HTML → 纯文本；表格截图 → Excel（OCR 重建行列，每页一张表；需清晰正对，倾斜/反光会掉字）。扫描件 PDF 转 DOCX/PPTX 会自动走 OCR 重建为可编辑文本。每条能力都带保真度标签（高保真 / 尽力还原），「能力说明」页可查看可用状态与原因。
 
 ## 文档操作
 

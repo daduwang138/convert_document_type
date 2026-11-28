@@ -36,7 +36,7 @@ class MagicNumberValidator:
             return
 
         signatures = _SIGNATURES.get(file_format.value)
-        if signatures is None:
+        if signatures is None and file_format.value != "heic":
             return
 
         position = content.tell()
@@ -48,8 +48,12 @@ class MagicNumberValidator:
 
         if file_format.value == "webp":
             valid = header.startswith(b"RIFF") and header[8:12] == b"WEBP"
+        elif file_format.value == "heic":
+            # HEIC/HEIF 是 ISO BMFF 容器，major brand 位于 ftyp box 的第 8 字节。
+            brands = (b"heic", b"heix", b"heim", b"heis", b"hevc", b"hevx", b"mif1", b"msf1")
+            valid = header[4:8] == b"ftyp" and header[8:12] in brands
         else:
-            valid = any(header.startswith(signature) for signature in signatures)
+            valid = any(header.startswith(signature) for signature in signatures or ())
 
         if not valid:
             raise UnsupportedFormatError(f"文件 {name} 的内容与扩展名 .{file_format.value} 不符")

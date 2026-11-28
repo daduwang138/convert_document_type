@@ -28,7 +28,7 @@ from .registry import OperationRegistry
 
 logger = logging.getLogger(__name__)
 
-_IMAGE_FORMATS = ("jpg", "png", "webp", "bmp", "tiff", "gif")
+_IMAGE_FORMATS = ("jpg", "png", "webp", "bmp", "tiff", "gif", "heic")
 
 # 界面下拉框的分组依据；未列出的归入"其他"。
 _OPERATION_CATEGORIES: dict[OperationType, str] = {
