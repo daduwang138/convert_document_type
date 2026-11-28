@@ -4,8 +4,9 @@ import threading
 import time
 from collections.abc import Callable
 
+from convert_tool.domain.exceptions import ConversionError
 from convert_tool.domain.ports import OcrEngine
-from convert_tool.domain.value_objects import Document, OcrPage, OcrStatus
+from convert_tool.domain.value_objects import Document, OcrLine, OcrPage, OcrStatus
 
 
 class RuntimeOcrEngine:
@@ -69,6 +70,12 @@ class RuntimeOcrEngine:
 
     def recognize(self, document: Document) -> tuple[OcrPage, ...]:
         return self._current().recognize(document)
+
+    def recognize_image_boxes(self, image: bytes) -> tuple[OcrLine, ...]:
+        method = getattr(self._current(), "recognize_image_boxes", None)
+        if method is None:
+            raise ConversionError("当前 OCR 引擎不支持表格图片识别")
+        return method(image)
 
     def refresh(self) -> None:
         with self._lock:

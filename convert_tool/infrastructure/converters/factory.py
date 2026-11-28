@@ -7,15 +7,20 @@ from convert_tool.domain.value_objects import ConversionKey, FileFormat, Quality
 from ..external.libreoffice import LibreOfficeRunner
 from ..probers import (
     Prober,
+    ProbeResult,
     always_available,
+    cached_probe,
     dependency_probe,
     libreoffice_probe,
     missing_dependency_reason,
 )
 from .contracts import Converter, ScannedPdfFallback
 from .data import CsvToJsonConverter, JsonToCsvConverter, JsonToXlsxConverter
+from .docx_markup import DocxToHtmlConverter, DocxToMarkdownConverter
 from .docx_pdf import DocxToPdfConverter
 from .image import ImageToPdfConverter
+from .image_formats import LOSSLESS_TARGETS, PillowImageConverter
+from .image_table import ImageTableToXlsxConverter
 from .markup import (
     HtmlToTextConverter,
     MarkdownToHtmlConverter,
@@ -44,8 +49,14 @@ def build_converter_registry(
     max_pdf_pages: int = 200,
     scanned_fallback: ScannedPdfFallback | None = None,
     scanned_pptx_fallback: ScannedPdfFallback | None = None,
+    ocr_engine=None,
 ) -> ConverterRegistry:
     libreoffice = LibreOfficeRunner(libreoffice_path)
+    if ocr_engine is None:
+        # CLI / 脚本直接建注册表时也要能识别表格截图；容器会传入自己的引擎实例。
+        from ..ocr.factory import build_runtime_ocr_engine
+
+        ocr_engine = build_runtime_ocr_engine()
     pil = dependency_probe((("PIL",),), missing_dependency_reason("Pillow", "Pillow"))
     pymupdf = dependency_probe(
         (("pymupdf",), ("fitz",)), missing_dependency_reason("PyMuPDF", "PyMuPDF")
@@ -109,6 +120,42 @@ def build_converter_registry(
         "图片 → PDF",
         prober=pil,
     )
+    # 图片格式互转：5 种格式两两互转（20 个方向）；多帧图片输出 ZIP。
+    raster_formats = ("png", "jpg", "bmp", "tiff", "webp")
+    for source_format in raster_formats:
+        for target_format in raster_formats:
+            if source_format == target_format:
+                continue
+            lossless = target_format in LOSSLESS_TARGETS
+            register(
+                (source_format,),
+                target_format,
+                PillowImageConverter(target_format),
+                Quality.LOSSLESS if lossless else Quality.HIGH,
+                f"{source_format.upper()} → {target_format.upper()}"
+                + ("（无损）" if lossless else "（有损，质量 90）"),
+                prober=pil,
+            )
+
+    def image_table_probe() -> ProbeResult:
+        status = getattr(ocr_engine, "status", None)
+        if status is None:
+            return (False, "OCR 引擎未装配")
+        if not status.available:
+            return (False, status.reason or "OCR 不可用")
+        ready, reason = openpyxl()
+        return (True, "") if ready else (False, reason)
+
+    image_table = cached_probe(image_table_probe)
+    register(
+        raster_formats,
+        "xlsx",
+        ImageTableToXlsxConverter(ocr_engine),
+        Quality.BEST_EFFORT,
+        "表格截图 → Excel（OCR 重建行列，需清晰正对）",
+        prober=image_table,
+    )
+
     image_converter = PdfToImageConverter(zoom=render_zoom, max_pages=max_pdf_pages)
     register(
         ("pdf",),
@@ -188,6 +235,22 @@ def build_converter_registry(
         DocxToTextConverter(),
         Quality.HIGH,
         "Word → 纯文本",
+        prober=docx,
+    )
+    register(
+        ("docx",),
+        "md",
+        DocxToMarkdownConverter(),
+        Quality.HIGH,
+        "Word → Markdown（保留标题/列表/表格）",
+        prober=docx,
+    )
+    register(
+        ("docx",),
+        "html",
+        DocxToHtmlConverter(),
+        Quality.HIGH,
+        "Word → HTML（保留标题/列表/表格）",
         prober=docx,
     )
     register(

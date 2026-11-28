@@ -128,6 +128,7 @@ class Container:
             max_pdf_pages=settings.max_pdf_pages,
             scanned_fallback=scanned_fallback,
             scanned_pptx_fallback=scanned_pptx_fallback,
+            ocr_engine=ocr_engine,
         )
         operations = build_operation_registry(storage)
         analyzer = PyMuPdfDocumentAnalyzer(

@@ -139,7 +139,7 @@ convert-tool batch a.pdf b.pdf --template rules.json -o out   # 一套规则套�
 
 ## 已支持的转换
 
-图片 → PDF；PDF → PNG（单页得 PNG，多页自动打包 ZIP）、TIFF(全部页)、TXT、Markdown、DOCX、PPTX、Excel(表格)；Office、文本 → PDF（LibreOffice；其中 Word → PDF 在未装 LibreOffice 时自动改用内置渲染，保留段落/标题/表格与中英文换行，图片与精确排版不还原）；Word ↔ 纯文本；Excel / CSV / JSON 三向互通；Markdown → HTML/纯文本/Word；HTML → 纯文本。扫描件 PDF 转 DOCX/PPTX 会自动走 OCR 重建为可编辑文本。每条能力都带保真度标签（高保真 / 尽力还原），「能力说明」页可查看可用状态与原因。
+图片 → PDF（原图位流直嵌，不重编码；多帧逐页）；PDF → PNG（单页得 PNG，多页自动打包 ZIP）、TIFF(全部页)、TXT、Markdown、DOCX、PPTX、Excel(表格)；PNG / JPG / BMP / TIFF / WebP 任意互转（20 个方向，PNG 透明底转 JPG 自动合成白底，手机照片按 EXIF 摆正，多帧输出 ZIP）；Office、文本 → PDF（LibreOffice；其中 Word → PDF 在未装 LibreOffice 时自动改用内置渲染，保留段落/标题/表格与中英文换行，图片与精确排版不还原）；Word → 纯文本 / Markdown / HTML（保留标题层级、列表、粗斜体、表格）；Excel / CSV / JSON 三向互通；Markdown → HTML/纯文本/Word；HTML → 纯文本；表格截图 → Excel（OCR 重建行列，每页一张表；需清晰正对，倾斜/反光会掉字）。扫描件 PDF 转 DOCX/PPTX 会自动走 OCR 重建为可编辑文本。每条能力都带保真度标签（高保真 / 尽力还原），「能力说明」页可查看可用状态与原因。
 
 ## 文档操作
 

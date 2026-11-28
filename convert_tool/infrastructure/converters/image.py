@@ -1,29 +1,87 @@
+"""图片 → PDF：原图位流直嵌（不重编码），多帧逐页。
+
+早先用 Pillow 的 `save(format="PDF", resolution=150)`，等于把每张图重新编码成
+150 DPI 的 JPEG，打印会发虚。这里改为用 PyMuPDF 的 `insert_image(stream=...)`
+把原始字节直接塞进 PDF：JPEG 仍是 JPEG，PNG 仍是 PNG，画质零损失。
+多帧图片（多页 TIFF、GIF）逐帧转成 PNG 字节再嵌入——PNG 无损，且逐页对应。
+"""
+
 from __future__ import annotations
+
+import io
+from collections.abc import Sequence
+from pathlib import Path
 
 from convert_tool.domain.exceptions import ConversionError
 
 from .contracts import MAX_IMAGE_FRAMES, ConversionContext
 
+DEFAULT_DPI = 96.0
+MAX_PAGE_POINTS = 14400.0  # PDF 单边上限（200 英寸）
+
+
+def _dpi_of(image) -> tuple[float, float]:
+    raw = image.info.get("dpi") or (DEFAULT_DPI, DEFAULT_DPI)
+    if isinstance(raw, (int, float)):
+        value = float(raw)
+        return (value, value) if value >= 10 else (DEFAULT_DPI, DEFAULT_DPI)
+    try:
+        x, y = raw
+    except (TypeError, ValueError):
+        return (DEFAULT_DPI, DEFAULT_DPI)
+    x_value = float(x) if float(x) >= 10 else DEFAULT_DPI
+    y_value = float(y) if float(y) >= 10 else DEFAULT_DPI
+    return (x_value, y_value)
+
+
+def _page_size(pixels: tuple[int, int], dpi: tuple[float, float]) -> tuple[float, float]:
+    width = min(pixels[0] * 72.0 / dpi[0], MAX_PAGE_POINTS)
+    height = min(pixels[1] * 72.0 / dpi[1], MAX_PAGE_POINTS)
+    return (max(width, 1.0), max(height, 1.0))
+
+
+def embed_images_to_pdf(
+    sources: Sequence[Path],
+    target: Path,
+    *,
+    max_frames: int = MAX_IMAGE_FRAMES,
+    limit_message: str | None = None,
+) -> int:
+    """把若干图片（含多帧）按顺序写成 PDF，返回页数。"""
+    import pymupdf
+    from PIL import Image, ImageSequence
+
+    pages: list[tuple[bytes, tuple[float, float]]] = []
+    for path in sources:
+        with Image.open(path) as image:
+            frame_count = getattr(image, "n_frames", 1)
+            if len(pages) + frame_count > max_frames:
+                raise ConversionError(
+                    limit_message or f"图片包含 {frame_count} 帧，超过单次导出上限 {max_frames} 帧"
+                )
+            dpi = _dpi_of(image)
+            if frame_count > 1:
+                for frame in ImageSequence.Iterator(image):
+                    buffer = io.BytesIO()
+                    frame.save(buffer, format="PNG")
+                    pages.append((buffer.getvalue(), _page_size(frame.size, dpi)))
+            else:
+                pages.append((path.read_bytes(), _page_size(image.size, dpi)))
+
+    if not pages:
+        raise ConversionError("图片中没有可导出的帧")
+
+    document = pymupdf.open()
+    try:
+        for blob, size in pages:
+            page = document.new_page(width=size[0], height=size[1])
+            page.insert_image(page.rect, stream=blob)
+        document.save(str(target), garbage=4, deflate=True)
+    finally:
+        document.close()
+    return len(pages)
+
 
 class ImageToPdfConverter:
     def convert(self, context: ConversionContext) -> None:
-        from PIL import Image, ImageSequence
-
-        with Image.open(context.source_path) as image:
-            frame_count = getattr(image, "n_frames", 1)
-            if frame_count > MAX_IMAGE_FRAMES:
-                raise ConversionError(
-                    f"图片包含 {frame_count} 帧，超过单次导出上限 {MAX_IMAGE_FRAMES} 帧"
-                )
-            frames = [frame.convert("RGB") for frame in ImageSequence.Iterator(image)]
-
-        if not frames:
-            raise ConversionError("图片中没有可导出的帧")
-
-        frames[0].save(
-            context.target_path,
-            format="PDF",
-            resolution=150.0,
-            save_all=True,
-            append_images=frames[1:],
-        )
+        embed_images_to_pdf([context.source_path], context.target_path)

@@ -1,0 +1,151 @@
+# 格式转换全景对照（vs. 网上流传的「精度 × 免费/收费」清单）
+
+对照对象：`转换格式.md`（按信息流向划分精度的经验清单）。
+本文件回答一个问题：**清单里的每一类，本工具现在处于什么位置，哪些不必做、哪些值得补。**
+
+口径：
+
+| 标记 | 含义 |
+|---|---|
+| ✅ 本地可用 | 当前环境已能跑通，不依赖外部程序 |
+| ✅ 需外部程序 | 代码已实现，但依赖 LibreOffice / Ghostscript，未安装时界面标「不可用」 |
+| ◐ 部分/降级 | 能转，但覆盖面或保真度低于清单描述 |
+| ⬜ 值得补 | 当前没有，本地实现成本可控，建议排期 |
+| ⛔ 不做 | 专用软件已覆盖、属逆向收费重灾区，或存在法律/技术前提 |
+
+当前实现规模：**35 条转换能力 · 15 项文档操作 · 5 个 OCR/解析端点**。
+
+---
+
+## 一、高精度 + 免费（正向导出类）
+
+| 清单方向 | 状态 | 当前实现 / 说明 |
+|---|---|---|
+| Word → PDF | ✅ 本地可用 | `DocxToPdfConverter`：有 LibreOffice 走它（高保真），没有则内置渲染（标题/段落/表格/中英换行，「尽力还原」）。**无需自研更高精度版本**——要像素级效果用 WPS/Office 直接导出即可 |
+| PPT → PDF | ✅ 需外部程序 | `LibreOfficeConverter`；本机未装则不可用。**不必自研**（PPT 版式还原成本极高，WPS 一键导出更准） |
+| Excel → PDF | ✅ 需外部程序 | 同上；分页/打印区域属 Excel 自身设置 |
+| 图片 → PDF | ✅ 本地可用 | `ImageToPdfConverter`：原图位流直嵌（`insert_image(stream=...)`），JPEG 仍是 JPEG、PNG 仍是 PNG；多帧（多页 TIFF / GIF）逐页，页面尺寸按 DPI 换算 |
+| PDF → 图片 | ✅ 本地可用 | `PdfToImageConverter`：单页 PNG / 多页自动打 ZIP / 多页 TIFF。DPI 由 `CONVERT_RENDER_ZOOM` 控制，默认 1.6（≈115 DPI），打印场景建议设 4.2（≈300 DPI） |
+| Markdown → HTML / PDF / Word | ◐ 部分 | `md → html`、`md → docx`、`md → txt` 已有；**`md → PDF` 没有**（需先转 docx 再走 Office 通道，或补 pandoc） |
+| HTML → PDF | ✅ 需外部程序 | `LibreOfficeConverter`；复杂 CSS 分页同样有瑕疵 |
+| Word → HTML / Markdown | ✅ 本地可用 | `docx → md` / `docx → html`：保留标题层级、列表、粗斜体、表格；不导出图片与视觉样式 |
+| Excel ↔ CSV | ✅ 本地可用 | `xlsx ↔ csv`，另支持 `csv/json/xlsx` 三向互转 |
+| Word / PPT / Excel → 图片 | ◐ 部分 | 无一条龙入口，手动两步（先转 PDF 再转 PNG）；`pdf → png` 已具备 |
+| SVG → PDF / PNG | ⛔ 不做 | 需 cairosvg/Inkscape 依赖，非文档转换核心，用 Inkscape 更合适 |
+| LaTeX → PDF | ⛔ 不做 | 需完整 TeX 发行版，属排版工具职责 |
+| Word / Markdown → EPUB | ⛔ 不做 | calibre 更专业；EPUB 是流式重排，与「页」模型冲突 |
+| PPT → Word（讲义大纲） | ⛔ 不做 | PPT / WPS 自带「创建讲义」 |
+| XMind 等思维导图 → PDF/图片 | ⛔ 不做 | 专用软件导出即可 |
+| DWG（CAD）→ PDF | ⛔ 不做 | 需 CAD 引擎 |
+| CSV / JSON / XML / YAML 互转 | ◐ 部分 | 有 `csv/json/xlsx` 三向；**无 XML / YAML**（标准库可实现，但本工具场景少） |
+| Excel → JSON / XML | ◐ 部分 | JSON ✅，XML ❌ |
+| 旧格式 .doc/.xls/.ppt → 新格式 | ⛔ 不做 | Office / WPS「另存为」直接做；本工具直接吃旧格式转 PDF 即可（需 LibreOffice） |
+| WPS 私有格式 .wps/.et/.dps → Office | ⛔ 不做 | 格式未公开，靠 WPS 自身另存 |
+
+> 结论：本节 20 项里，**真正需要本工具自研的只有 4 项**（Word→PDF 已用内置兜底解决；PPT/Excel→PDF 交给 LibreOffice），其余交给 WPS/Office/Inkscape/calibre 即可。
+
+---
+
+## 二、图片格式互转
+
+| 清单方向 | 状态 | 当前实现 / 说明 |
+|---|---|---|
+| HEIC → JPG/PNG | ⬜ 值得补 | Pillow 主库不支持 HEIC，需可选依赖 `pillow-heif`；加一个开箱转换器即可 |
+| WebP / AVIF → JPG/PNG | ◐ 部分 | WebP → JPG/PNG/BMP/TIFF 已支持；**AVIF 仍不支持**（需 `pillow-avif-plugin`） |
+| PNG ↔ JPG ↔ BMP ↔ TIFF | ✅ 本地可用 | `PillowImageConverter`：与 WebP 共 20 个方向；透明底合成白底、EXIF 摆正、DPI 传递、多帧输出 ZIP |
+| JPG → 压缩 PDF / 图片瘦身 | ◐ 部分 | 转 PDF 改为无损直嵌（不压缩）；图片自身瘦身未做（PDF 瘦身有：`pdf_optimize`） |
+| 位图（PNG/JPG）→ 矢量 SVG | ⛔ 不做 | 描摹质量差（照片类无意义），专业工具 vtracer/Vectorizer 才可用 |
+
+---
+
+## 三、免费，但精度取决于源文件质量
+
+| 清单方向 | 状态 | 当前实现 / 说明 |
+|---|---|---|
+| 文字版 PDF → 纯文本 / Markdown | ✅ 本地可用 | `pdf → txt`（页级检查取消）、`pdf → md`（保留标题/列表/表格结构） |
+| PDF → Markdown（含表格公式） | ◐ 部分 | 表格结构已保留；公式走「外部模型 → pix2tex → 启发式 → Windows OCR」四级链，未装重依赖时只剩启发式 |
+| 简单排版 PDF → Word | ✅ 本地可用 | `pdf → docx`（pdf2docx）；扫描件自动 OCR 重建可编辑文本 |
+| 有框线表格 PDF → Excel | ✅ 本地可用 | `pdf → xlsx` 支持线框/无框、跨页合并、多表分 sheet |
+| 截图/照片表格 → Excel | ✅ 本地可用 | 图片 → xlsx：OCR 行框 → 行聚类 + 列投影重建（`tables/image_table.py`），每页一张表；倾斜/反光/小字会掉字，标「尽力还原」 |
+| 扫描 PDF → 文字（印刷体 OCR） | ✅ 本地可用 | `/api/ocr`：RapidOCR → Tesseract → Windows OCR 三级回退，本机走 Windows OCR（`zh-Hans-CN`）；输出可搜索 PDF / TXT |
+| EPUB / MOBI / AZW3 → 互转 | ⛔ 不做 | DRM 有法律风险；无 DRM 场景 calibre 更合适 |
+| EPUB → PDF / Word | ⛔ 不做 | 同上；流式转分页属重排，无对应关系 |
+| OFD → PDF（电子发票/公文） | ⬜ 已立项待样本 | `docs/OFD_FEASIBILITY.md`：只读方向 4–6 周（zipfile + ElementTree 解析 + PyMuPDF 渲染），**前置条件是有真实 OFD 样本** |
+| PDF → PDF/A | ✅ 需外部程序 | `pdf_optimize` 的 `mode=pdfa`（Ghostscript）；未装时执行期明确报错 |
+| PDF 压缩 / 合并 / 拆分 / 加水印 | ✅ 本地可用 | 页面级操作无损；重采样压缩属有损（`pdf_optimize` 分档） |
+
+---
+
+## 四、高精度有困难的（收费重灾区）
+
+| 清单方向 | 状态 | 当前实现 / 说明 |
+|---|---|---|
+| 复杂 PDF → Word（还原版式） | ◐ 部分 | pdf2docx + 自研后处理，**保内容、不追求像素级版式**；双栏/跨页表格需人工核对。这是主动取舍，不与 Acrobat 硬拼 |
+| 扫描件/图片 → Word（带排版） | ◐ 部分 | OCR 回退产出可编辑 DOCX，版式按坐标重建，复杂表格会简化 |
+| 无框线/合并单元格表格 → Excel | ◐ 部分 | 已有无框线启发式与合并单元格处理，复杂版面仍需人工核对 |
+| PDF → PPT（可编辑） | ✅ 本地可用 | `pdf → pptx`：**文本按坐标还原为可编辑文本框，不是「把每页截图塞进 PPT」**——这正是清单提醒要甄别的地方 |
+| 数学公式 → LaTeX / Word 公式 | ◐ 部分 | 无独立「图片公式 → LaTeX」入口；公式识别仅服务于 PDF→MD/DOCX 链路，四级后端可插拔 |
+| 手写体 → 文字 | ⛔ 不做 | 通用 OCR 对手写不稳定，专用模型才有意义 |
+| PDF 原文编辑（改字不改版） | ⛔ 不做 | 已评估：需排版引擎，>16 周；替代路径为 OCR→可编辑格式→重排 |
+| PDF→Excel 票据结构化 | ✅ 本地可用 | `extract_fields`（发票/合同/简历模板 → JSON）+ `invoice_ledger`（多份 → Excel 台账）；扫描件需先 OCR |
+| CAJ → PDF | ⛔ 不做 | 知网私有格式，建议直接下载 PDF 版 |
+| PDF → 思维导图/大纲 | ⛔ 不做 | 需语义提炼，属 AI 阅读工具领域 |
+| PDF → DWG（CAD） | ⛔ 不做 | 图层信息在导出时已丢失，原理上不可逆 |
+| PDF / 图片 → LaTeX 源码 | ⛔ 不做 | 需完整版式+公式重建，Nougat/Mathpix 专属领域 |
+| 古籍竖排 / 繁体异体字 OCR | ⛔ 不做 | 通用引擎失效，需专业平台 |
+
+---
+
+## 五、非文档类（清单扩展）
+
+| 清单方向 | 状态 | 说明 |
+|---|---|---|
+| 音频/视频 → 文字 | ⛔ 不做 | 与文档转换无关，Whisper/剪映更合适 |
+| PPT → 视频 | ⛔ 不做 | PPT 自带导出 |
+| 视频 → GIF / 提取音频 | ⛔ 不做 | ffmpeg 本职 |
+| Word 试卷 → 纯题目文本（去答案） | ⛔ 不做 | 属内容清洗，规则明确时脚本更快 |
+
+---
+
+## 六、汇总
+
+### 6.1 已覆盖（62 条能力）
+
+- **PDF 读取/导出（7）**：PDF → TXT / MD / DOCX / PPTX / XLSX / PNG / TIFF
+- **图片 → PDF（6）**：JPG / PNG / WebP / BMP / TIFF / GIF（原图位流直嵌，多帧逐页）
+- **图片互转（20）**：PNG / JPG / BMP / TIFF / WebP 两两互转（透明底、EXIF、DPI、多帧 ZIP）
+- **图片表格 → Excel（5）**：PNG / JPG / BMP / TIFF / WebP → XLSX（OCR 重建行列）
+- **Office / 文本 / HTML → PDF（10）**：DOCX（内置兜底，可用）、DOC / PPT / PPTX / XLS / XLSX / ODT / RTF / TXT / HTML（需 LibreOffice）
+- **结构化互转（6）**：CSV / JSON / XLSX 两两互转（6 个方向）
+- **文本/标记（8）**：MD → HTML / TXT / DOCX，TXT → DOCX，DOCX → TXT / MD / HTML，HTML → TXT
+
+### 6.2 明确不做（不必再讨论）
+
+1. **正向导出类**：PPT/Excel → PDF、Word/PPT/Excel → 图片、PPT → Word 讲义 —— WPS/Office 一键导出，本工具装了 LibreOffice 即可，无自研价值。
+2. **格式升级类**：`.doc/.xls/.ppt → 新格式`、`.wps/.et/.dps` —— Office/WPS「另存为」。
+3. **专用软件领域**：SVG、LaTeX、EPUB、XMind、DWG、CAD、音视频。
+4. **逆向收费区**：复杂版式 PDF→Word 的像素级还原、原文编辑、PDF→DWG、PDF→LaTeX 源码、手写体/古籍 OCR。
+5. **法律/合规风险**：带 DRM 的电子书转换。
+
+### 6.3 已完成（P1 / P2 / P3 / P5）
+
+| 项 | 交付内容 | 验证 |
+|---|---|---|
+| P1 图片格式互转 | `converters/image_formats.py`，20 个方向；透明底合成白底、EXIF 摆正、DPI 传递、多帧输出 ZIP | `tests/test_image_formats.py` |
+| P2 图片 → PDF 位流直嵌 | 改用 `insert_image(stream=...)`，JPEG 原样嵌入（`extract_image(...)["ext"] == "jpeg"`），多帧逐页，页面尺寸按 DPI 换算 | 同上 + 既有 `test_image_to_pdf` / `test_multiframe_image_keeps_all_pages` |
+| P3 docx → md/html | `converters/docx_markup.py`：标题、列表、粗斜体、表格、Markdown 转义与 HTML 转义 | `tests/test_docx_markup.py` |
+| P5 截图表格 → Excel | `tables/image_table.py`（行聚类 + 列投影）+ `converters/image_table.py`（多 sheet、表头加粗）；OCR 引擎新增 `recognize_image_boxes` | `tests/test_image_table.py` |
+
+### 6.4 待研究（P4 / P6 / P7）
+
+| 优先级 | 缺口 | 现状 | 预估 |
+|---|---|---|---|
+| P4 | `md → pdf` | 只能 md→docx，再靠 Office 通道 | 1 天（有 LibreOffice 时）/ 需 pandoc 或自研简易渲染 |
+| P6 | HEIC 支持 | 缺可选依赖 | 半天（`pillow-heif`）+ 直接复用图片→PDF |
+| P7 | OFD → PDF | 已评估未开工（`docs/OFD_FEASIBILITY.md`） | 4–6 周，**需真实样本** |
+
+### 6.5 当前实现与清单的三点差异（值得记住）
+
+1. **清单把「图片→PDF」当无损**：P2 之后本工具确为位流直嵌，与清单判断一致。
+2. **清单把「PDF→PPT」列为几乎无解**：本工具用文本坐标还原为可编辑文本框，已越过"截图塞 PPT"这一档，属本项目的差异化能力。
+3. **清单强调「扫描件→Word 带排版」是收费核心**：本工具选择「OCR 出文本 + 坐标重建」的保内容路线，不承诺版式，界面标「尽力还原」——与清单判断一致，属合理取舍。

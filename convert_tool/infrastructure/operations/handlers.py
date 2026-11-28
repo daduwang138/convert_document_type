@@ -5,7 +5,7 @@ import zipfile
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
-from convert_tool.domain.exceptions import ConversionError, InvalidOperationInputError
+from convert_tool.domain.exceptions import InvalidOperationInputError
 from convert_tool.infrastructure.converters.contracts import MAX_IMAGE_FRAMES
 from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
@@ -64,24 +64,13 @@ def compress_pdf(
 def images_to_pdf(
     sources: Sequence[Path], target: Path, params: Mapping[str, str] | None = None
 ) -> None:
-    from PIL import Image, ImageSequence
+    from convert_tool.infrastructure.converters.image import embed_images_to_pdf
 
-    frames: list[Image.Image] = []
-    for path in sources:
-        with Image.open(path) as image:
-            frame_count = getattr(image, "n_frames", 1)
-            if len(frames) + frame_count > MAX_IMAGE_FRAMES:
-                raise ConversionError(f"合并图片总帧数超过 {MAX_IMAGE_FRAMES} 帧上限")
-            for frame in ImageSequence.Iterator(image):
-                frames.append(frame.convert("RGB"))
-    if not frames:
-        raise ConversionError("没有可导出的图片帧")
-    frames[0].save(
+    embed_images_to_pdf(
+        sources,
         target,
-        format="PDF",
-        resolution=150.0,
-        save_all=True,
-        append_images=frames[1:],
+        max_frames=MAX_IMAGE_FRAMES,
+        limit_message=f"合并图片总帧数超过 {MAX_IMAGE_FRAMES} 帧上限",
     )
 
 

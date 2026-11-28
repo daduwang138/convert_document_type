@@ -87,31 +87,42 @@ class WindowsMediaOcrEngine:
             if len(line.words) > 0
         )
 
+    def _lines_from_result(self, result) -> tuple[OcrLine, ...]:
+        """WinRT OcrResult → 行级文本块（bbox 为像素坐标，页面渲染后）。"""
+        lines: list[OcrLine] = []
+        for recognised_line in result.lines:
+            words = list(recognised_line.words)
+            if not words:
+                continue
+            rects = [word.bounding_rect for word in words]
+            bbox = (
+                min(rect.x for rect in rects),
+                min(rect.y for rect in rects),
+                max(rect.x + rect.width for rect in rects),
+                max(rect.y + rect.height for rect in rects),
+            )
+            lines.append(
+                OcrLine(
+                    text=" ".join(word.text for word in words),
+                    bbox=bbox,
+                    confidence=1.0,
+                )
+            )
+        return tuple(lines)
+
+    def recognize_image_boxes(self, image: bytes) -> tuple[OcrLine, ...]:
+        """对单张 PNG 图片识别并返回带坐标的行；供表格结构重建使用。"""
+        if not self._status.available:
+            raise ConversionError(self._status.reason)
+        return self._lines_from_result(self._recognize_bitmap(image))
+
     def recognize(self, document: Document) -> tuple[OcrPage, ...]:
         if not self._status.available:
             raise ConversionError(self._status.reason)
         pages: list[OcrPage] = []
         for index, image in enumerate(render_pages(document, self._storage, self._zoom)):
             result = self._recognize_bitmap(image)
-            lines: list[OcrLine] = []
-            for recognised_line in result.lines:
-                words = list(recognised_line.words)
-                if not words:
-                    continue
-                rects = [word.bounding_rect for word in words]
-                bbox = (
-                    min(rect.x for rect in rects),
-                    min(rect.y for rect in rects),
-                    max(rect.x + rect.width for rect in rects),
-                    max(rect.y + rect.height for rect in rects),
-                )
-                lines.append(
-                    OcrLine(
-                        text=" ".join(word.text for word in words),
-                        bbox=bbox,
-                        confidence=1.0,
-                    )
-                )
+            lines = list(self._lines_from_result(result))
             pages.append(
                 OcrPage(
                     page=index,

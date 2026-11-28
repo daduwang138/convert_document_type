@@ -141,6 +141,9 @@ class UnavailableOcrEngine:
     def recognize(self, document: Document) -> tuple[OcrPage, ...]:
         raise ConversionError(self._status.reason)
 
+    def recognize_image_boxes(self, image: bytes) -> tuple[OcrLine, ...]:
+        raise ConversionError(self._status.reason)
+
 
 class RapidOcrEngine:
     def __init__(
@@ -180,6 +183,29 @@ class RapidOcrEngine:
             pages.append(_from_lines(tuple(lines), index, self._zoom))
         return tuple(pages)
 
+    def recognize_image_boxes(self, image: bytes) -> tuple[OcrLine, ...]:
+        import io
+
+        import numpy as np
+        from PIL import Image
+        from rapidocr_onnxruntime import RapidOCR
+
+        array = np.array(Image.open(io.BytesIO(image)).convert("RGB"))
+        result, _ = RapidOCR()(array)
+        lines: list[OcrLine] = []
+        for item in result or ():
+            box, text, score = item[0], str(item[1]), float(item[2])
+            xs = [point[0] for point in box]
+            ys = [point[1] for point in box]
+            lines.append(
+                OcrLine(
+                    text=text,
+                    bbox=(min(xs), min(ys), max(xs), max(ys)),
+                    confidence=score,
+                )
+            )
+        return tuple(lines)
+
 
 class TesseractOcrEngine:
     def __init__(
@@ -203,6 +229,28 @@ class TesseractOcrEngine:
     def status(self) -> OcrStatus:
         return self._status
 
+    def _run_tsv(self, image_path: Path) -> str:
+        command = [self._executable, str(image_path), "stdout", "tsv"]
+        if self._languages:
+            command.extend(["-l", "+".join(self._languages)])
+        try:
+            completed = subprocess.run(
+                command,
+                capture_output=True,
+                text=True,
+                errors="replace",
+                timeout=120,
+                check=False,
+            )
+        except subprocess.TimeoutExpired as error:
+            raise ConversionError("Tesseract 识别超时（超过 120 秒）") from error
+        except OSError as error:
+            raise ConversionError(f"无法启动 Tesseract: {error}") from error
+        if completed.returncode != 0:
+            detail = (completed.stderr or completed.stdout or "").strip()
+            raise ConversionError(f"Tesseract 识别失败: {detail}")
+        return completed.stdout
+
     def recognize(self, document: Document) -> tuple[OcrPage, ...]:
         pages: list[OcrPage] = []
         with tempfile.TemporaryDirectory() as folder:
@@ -210,25 +258,12 @@ class TesseractOcrEngine:
             for index, image in enumerate(render_pages(document, self._storage, self._zoom)):
                 image_path = root / f"page_{index:03d}.png"
                 image_path.write_bytes(image)
-                command = [self._executable, str(image_path), "stdout", "tsv"]
-                if self._languages:
-                    command.extend(["-l", "+".join(self._languages)])
-                try:
-                    completed = subprocess.run(
-                        command,
-                        capture_output=True,
-                        text=True,
-                        errors="replace",
-                        timeout=120,
-                        check=False,
-                    )
-                except subprocess.TimeoutExpired as error:
-                    raise ConversionError("Tesseract 识别超时（超过 120 秒）") from error
-                except OSError as error:
-                    raise ConversionError(f"无法启动 Tesseract: {error}") from error
-                if completed.returncode != 0:
-                    detail = (completed.stderr or completed.stdout or "").strip()
-                    raise ConversionError(f"Tesseract 识别失败: {detail}")
-                lines = parse_tesseract_output(completed.stdout)
+                lines = parse_tesseract_output(self._run_tsv(image_path))
                 pages.append(_from_lines(lines, index, self._zoom))
         return tuple(pages)
+
+    def recognize_image_boxes(self, image: bytes) -> tuple[OcrLine, ...]:
+        with tempfile.TemporaryDirectory() as folder:
+            image_path = Path(folder) / "table.png"
+            image_path.write_bytes(image)
+            return parse_tesseract_output(self._run_tsv(image_path))

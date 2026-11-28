@@ -46,7 +46,7 @@ FastAPI middleware（request_id / 认证 / 指标 / 错误 envelope）
 
 任务状态：`pending → running → completed / failed / expired`，终态不可回退（`resume` 显式从 `failed` 重置为 `pending`）。取消是协作式：写 `cancel_requested` 标记，执行器在任务边界与页级循环检查。
 
-## 4. 格式化能力 → 实现文件映射（事实：35 条转换能力 / 15 项文档操作）
+## 4. 格式化能力 → 实现文件映射（事实：62 条转换能力 / 15 项文档操作）
 
 所有注册集中在 `convert_tool/infrastructure/converters/factory.py`（`build_converter_registry`），探测由 `infrastructure/probers.py` 提供。可用性按运行时探测，未安装依赖的能力自动标记不可用，不阻塞其余能力。
 
@@ -54,7 +54,9 @@ FastAPI middleware（request_id / 认证 / 指标 / 错误 envelope）
 
 | 转换 | 实现类 | 实现文件 | 依赖探测 | 当前可用 |
 |---|---|---|---|---|
-| jpg/png/webp/bmp/tiff/gif → pdf | `ImageToPdfConverter` | `converters/image.py` | PIL | ✓ |
+| jpg/png/webp/bmp/tiff/gif → pdf | `ImageToPdfConverter`（原图位流直嵌，多帧逐页） | `converters/image.py` | PyMuPDF + PIL | ✓ |
+| png/jpg/bmp/tiff/webp 互转（20 方向） | `PillowImageConverter` | `converters/image_formats.py` | PIL | ✓ |
+| png/jpg/bmp/tiff/webp → xlsx（表格截图） | `ImageTableToXlsxConverter` | `converters/image_table.py` | 运行时 OCR + openpyxl | ✓ |
 | pdf → png（单页 PNG / 多页自动 ZIP） / tiff | `PdfToImageConverter` | `converters/pdf.py` | PyMuPDF+PIL | ✓ |
 | pdf → txt | `PdfToTextConverter` | `converters/pdf.py` | PyMuPDF | ✓ |
 | pdf → md（标题/列表/表格） | `PdfToMarkdownConverter` | `converters/pdf_markdown.py` | PyMuPDF | ✓ |
@@ -74,6 +76,7 @@ FastAPI middleware（request_id / 认证 / 指标 / 错误 envelope）
 | 转换 | 实现类 | 实现文件 | 依赖探测 | 当前可用 |
 |---|---|---|---|---|
 | docx → txt | `DocxToTextConverter` | `converters/text.py` | python-docx | ✓ |
+| docx → md / html（标题/列表/表格） | `DocxToMarkdownConverter` / `DocxToHtmlConverter` | `converters/docx_markup.py` | python-docx | ✓ |
 | txt/md → docx | `TextToDocxConverter` | `converters/text.py` | python-docx | ✓ |
 | md → html / txt | `MarkdownToHtmlConverter` / `MarkdownToTextConverter` | `converters/markup.py` | stdlib | ✓ |
 | html → txt | `HtmlToTextConverter` | `converters/markup.py` | stdlib | ✓ |
@@ -168,7 +171,7 @@ FastAPI middleware（request_id / 认证 / 指标 / 错误 envelope）
 - 三层接口验证：同步直调路由 → 孙进程 ASGI `TestClient` 全栈 → 孙进程 `uvicorn` + `httpx` 真实 TCP。
 - 移植矩阵：用孙进程模拟 1/2/4/8/16/64 核、自定义存储路径与绑定地址，剔除宿主 `CONVERT_*` 变量。
 - 静态检查：`ruff check` + `ruff format --check` + `mypy`（93 源文件），三项均通过。
-- 当前基线：678 passed。
+- 当前基线：703 passed。
 
 ## 9. 已知边界
 
