@@ -14,6 +14,7 @@ from ..probers import (
 )
 from .contracts import Converter, ScannedPdfFallback
 from .data import CsvToJsonConverter, JsonToCsvConverter, JsonToXlsxConverter
+from .docx_pdf import DocxToPdfConverter
 from .image import ImageToPdfConverter
 from .markup import (
     HtmlToTextConverter,
@@ -58,6 +59,11 @@ def build_converter_registry(
         missing_dependency_reason("PyMuPDF / openpyxl", "PyMuPDF openpyxl"),
     )
     docx = dependency_probe((("docx",),), missing_dependency_reason("python-docx", "python-docx"))
+    # docx → pdf：有 LibreOffice 走它，没有则内置渲染，故两者都在才算就绪。
+    docx_pdf = dependency_probe(
+        (("docx", "pymupdf"), ("docx", "fitz")),
+        missing_dependency_reason("python-docx / PyMuPDF", "python-docx PyMuPDF"),
+    )
     openpyxl = dependency_probe((("openpyxl",),), missing_dependency_reason("openpyxl", "openpyxl"))
     pdf2docx = dependency_probe((("pdf2docx",),), missing_dependency_reason("pdf2docx", "pdf2docx"))
     pptx = dependency_probe((("pptx",),), missing_dependency_reason("python-pptx", "python-pptx"))
@@ -161,12 +167,20 @@ def build_converter_registry(
         prober=pptx,
     )
     register(
-        ("doc", "docx", "odt", "rtf", "xls", "xlsx", "ppt", "pptx", "txt", "html"),
+        ("doc", "odt", "rtf", "xls", "xlsx", "ppt", "pptx", "txt", "html"),
         "pdf",
         LibreOfficeConverter(libreoffice),
         Quality.HIGH,
         "Office / 文本 → PDF（LibreOffice）",
         prober=soffice,
+    )
+    register(
+        ("docx",),
+        "pdf",
+        DocxToPdfConverter(libreoffice),
+        Quality.BEST_EFFORT,
+        "Word → PDF（无 LibreOffice 时尽力还原排版）",
+        prober=docx_pdf,
     )
     register(
         ("docx",),

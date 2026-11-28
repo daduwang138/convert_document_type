@@ -132,7 +132,8 @@ def test_invalid_libreoffice_path_is_reported(tmp_path):
     assert runner.configured_invalid is True
 
     registry = factory.build_converter_registry(libreoffice_path=invalid)
-    capability = registry.find(ConversionKey(FileFormat("docx"), FileFormat("pdf")))
+    # docx → pdf 已内置渲染兜底，故用仍然强依赖 LibreOffice 的 doc → pdf 断言配置问题可见
+    capability = registry.find(ConversionKey(FileFormat("doc"), FileFormat("pdf")))
     assert capability is not None
     assert "配置" in capability.reason
 

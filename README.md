@@ -92,7 +92,7 @@ py -3.12 build_desktop.py
 | `pip install -e .[pdf2docx]` | PDF → Word（`pdf2docx`） | 对应能力在界面上标记「不可用」，其余转换正常 |
 | `pip install -e .[ocr-windows]` | Windows 内置 OCR（cp312 原生 wheel） | OCR 能力标记「不可用」 |
 | `pip install pix2tex matplotlib` 或 `pip install -e .[formula]` | 进程内模型级公式识别 | `pix2tex` 后端 `available=False`，自动回退到 Windows OCR / 启发式 |
-| 系统安装 LibreOffice | Office / 文本 → PDF | 对应能力在界面上标记「不可用」 |
+| 系统安装 LibreOffice | Office / 文本 → PDF（Word 除外） | 对应能力在界面上标记「不可用」；`docx → pdf` 有内置渲染兜底，不装也能转（「尽力还原」） |
 
 未安装 LibreOffice 时可通过 `LIBREOFFICE_PATH` 指定 `soffice` 可执行文件。其他环境变量：`CONVERT_HOST`、`CONVERT_PORT`、`CONVERT_LOG_LEVEL`（`INFO` 默认 / `DEBUG`）、`CONVERT_LOG_DIR`、`CONVERT_LOG_FILE=0`、`CONVERT_LOG_KEEP`、`CONVERT_STORAGE_DIR`、`CONVERT_WEB_DIR`、`CONVERT_MAX_UPLOAD_MB`、`CONVERT_MAX_BATCH_MB`、`CONVERT_RESULT_TTL_HOURS`、`CONVERT_TASK_RETENTION_HOURS`（默认 72 小时）、`CONVERT_MAX_PDF_PAGES`（默认 200）、`CONVERT_RENDER_ZOOM`（默认 1.6）、`CONVERT_MAX_CONCURRENT_BATCHES`（默认按 CPU 自动推导，1–5）、`CONVERT_OCR_MIN_CONFIDENCE`（默认 0.6）、`CONVERT_OCR_RENDER_ZOOM`（默认 2.0）、`CONVERT_OCR_LANGUAGES`（逗号分隔，如 `chi_sim,eng`）、`CONVERT_TESSERACT_PATH`（系统级 `tesseract.exe` 完整路径，未加入 PATH 时使用）、`CONVERT_UNDERSTANDING_ENDPOINT`（外部 AI 解析服务地址）、`CONVERT_UNDERSTANDING_API_KEY`（可选 Bearer Token）、`CONVERT_UNDERSTANDING_TIMEOUT`（默认 30 秒）、`CONVERT_UNDERSTANDING_ALLOW_PRIVATE=1`（显式允许解析端点指向本机 / 内网）、`CONVERT_FORMULA_ENDPOINT`（外部公式识别模型服务）、`CONVERT_FORMULA_API_KEY` / `CONVERT_FORMULA_TIMEOUT`（默认 10 秒）/ `CONVERT_FORMULA_ALLOW_PRIVATE=1`；`CONVERT_TASK_STORE`（`json` 默认 / `sqlite`，灰度开关）、`CONVERT_API_TOKEN`（非回环绑定时必填）、`CONVERT_OPEN_BROWSER=0`。服务启动时会清理超过 `CONVERT_RESULT_TTL_HOURS`（默认 24 小时）的上传与结果文件。上传文件会校验文件头是否与扩展名一致，文本类格式不校验；PDF 转图片受页数与渲染倍率限制；后台批次受并发上限约束。
 
@@ -139,7 +139,7 @@ convert-tool batch a.pdf b.pdf --template rules.json -o out   # 一套规则套�
 
 ## 已支持的转换
 
-图片 → PDF；PDF → PNG（单页得 PNG，多页自动打包 ZIP）、TIFF(全部页)、TXT、Markdown、DOCX、PPTX、Excel(表格)；Office、文本 → PDF（LibreOffice）；Word ↔ 纯文本；Excel / CSV / JSON 三向互通；Markdown → HTML/纯文本/Word；HTML → 纯文本。扫描件 PDF 转 DOCX/PPTX 会自动走 OCR 重建为可编辑文本。每条能力都带保真度标签（高保真 / 尽力还原），「能力说明」页可查看可用状态与原因。
+图片 → PDF；PDF → PNG（单页得 PNG，多页自动打包 ZIP）、TIFF(全部页)、TXT、Markdown、DOCX、PPTX、Excel(表格)；Office、文本 → PDF（LibreOffice；其中 Word → PDF 在未装 LibreOffice 时自动改用内置渲染，保留段落/标题/表格与中英文换行，图片与精确排版不还原）；Word ↔ 纯文本；Excel / CSV / JSON 三向互通；Markdown → HTML/纯文本/Word；HTML → 纯文本。扫描件 PDF 转 DOCX/PPTX 会自动走 OCR 重建为可编辑文本。每条能力都带保真度标签（高保真 / 尽力还原），「能力说明」页可查看可用状态与原因。
 
 ## 文档操作
 

@@ -66,7 +66,8 @@ FastAPI middleware（request_id / 认证 / 指标 / 错误 envelope）
 
 | 转换 | 实现类 | 实现文件 | 依赖探测 | 当前可用 |
 |---|---|---|---|---|
-| doc/docx/odt/rtf/xls/xlsx/ppt/pptx/txt/html → pdf | `LibreOfficeConverter` | `converters/office.py` | soffice | ✗（未装 LibreOffice） |
+| doc/odt/rtf/xls/xlsx/ppt/pptx/txt/html → pdf | `LibreOfficeConverter` | `converters/office.py` | soffice | ✗（未装 LibreOffice） |
+| docx → pdf | `DocxToPdfConverter`（LibreOffice 优先，否则内置渲染） | `converters/docx_pdf.py` | python-docx + PyMuPDF | ✓ |
 
 ### 4.3 文本 / 标记（纯 Python）
 
@@ -167,7 +168,7 @@ FastAPI middleware（request_id / 认证 / 指标 / 错误 envelope）
 - 三层接口验证：同步直调路由 → 孙进程 ASGI `TestClient` 全栈 → 孙进程 `uvicorn` + `httpx` 真实 TCP。
 - 移植矩阵：用孙进程模拟 1/2/4/8/16/64 核、自定义存储路径与绑定地址，剔除宿主 `CONVERT_*` 变量。
 - 静态检查：`ruff check` + `ruff format --check` + `mypy`（93 源文件），三项均通过。
-- 当前基线：672 passed。
+- 当前基线：678 passed。
 
 ## 9. 已知边界
 
