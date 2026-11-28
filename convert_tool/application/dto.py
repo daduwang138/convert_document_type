@@ -91,6 +91,8 @@ class TransformationSnapshot:
     min_files: int
     max_files: int | None = None
     result_name: str | None = None
+    # 界面分组用（文档操作按此分组）；转换/OCR 等其余类型为空串。
+    category: str = ""
 
 
 @dataclass(frozen=True)

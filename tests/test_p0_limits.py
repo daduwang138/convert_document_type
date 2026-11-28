@@ -131,7 +131,7 @@ def test_operation_rejects_wrong_input_format(tmp_path):
     ]
 
     with pytest.raises(InvalidOperationInputError, match="只接受"):
-        use_case.execute(OperationType.MERGE_PDF, sources)
+        use_case.execute(OperationType.MANAGE_PAGES, sources)
 
 
 def test_executor_gate_acquires_and_releases(clock):

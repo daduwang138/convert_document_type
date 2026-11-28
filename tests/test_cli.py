@@ -22,8 +22,8 @@ def test_info_lists_conversions_and_operations(capsys):
     output = capsys.readouterr().out
     assert "格式转换" in output
     assert "文档操作" in output
-    assert "merge_pdf" in output
-    assert "smart_redact" in output
+    assert "manage_pages" in output
+    assert "content_cleanup" in output
 
 
 def test_convert_pdf_to_markdown(tmp_path, capsys):
@@ -103,8 +103,8 @@ def test_ops_enforces_file_count(tmp_path, capsys):
     pdf = tmp_path / "doc.pdf"
     _pdf(pdf)
 
-    # merge_pdf 至少需要 2 个文件
-    assert main(["ops", "merge_pdf", str(pdf)]) == 2
+    # pdf_compare 必须正好 2 个文件
+    assert main(["ops", "pdf_compare", str(pdf)]) == 2
     assert "需要" in capsys.readouterr().err
 
 
@@ -112,8 +112,8 @@ def test_ops_uses_capability_default_name(tmp_path):
     pdf = tmp_path / "doc.pdf"
     _pdf(pdf)
 
-    assert main(["ops", "compress_pdf", str(pdf)]) == 0
-    assert (tmp_path / "compressed.pdf").is_file()
+    assert main(["ops", "pdf_optimize", str(pdf)]) == 0
+    assert (tmp_path / "optimized.pdf").is_file()
 
 
 def test_ops_propagates_domain_error_as_exit_1(tmp_path, capsys):
@@ -121,7 +121,20 @@ def test_ops_propagates_domain_error_as_exit_1(tmp_path, capsys):
     pdf = tmp_path / "doc.pdf"
     _pdf(pdf)
 
-    assert main(["ops", "smart_redact", str(pdf), "-o", str(tmp_path / "out.pdf")]) == 1
+    assert (
+        main(
+            [
+                "ops",
+                "content_cleanup",
+                str(pdf),
+                "-p",
+                "mode=sensitive",
+                "-o",
+                str(tmp_path / "out.pdf"),
+            ]
+        )
+        == 1
+    )
     assert "未检测到" in capsys.readouterr().err
 
 
@@ -205,7 +218,7 @@ def test_batch_rejects_multi_input_operation(tmp_path, capsys):
     pdf = tmp_path / "a.pdf"
     _pdf(pdf)
     tpl = tmp_path / "rules.json"
-    _template(tpl, [{"operation": "merge_pdf"}])
+    _template(tpl, [{"operation": "pdf_compare"}])
 
     assert main(["batch", str(pdf), "--template", str(tpl)]) == 2
     assert "多个输入" in capsys.readouterr().err
@@ -217,7 +230,7 @@ def test_batch_continues_after_one_file_fails(tmp_path, capsys):
     bad = tmp_path / "bad.pdf"
     bad.write_bytes(b"%PDF-1.4 broken")  # 无法解析
     tpl = tmp_path / "rules.json"
-    _template(tpl, [{"operation": "compress_pdf"}])
+    _template(tpl, [{"operation": "pdf_optimize"}])
     out = tmp_path / "out"
 
     code = main(["batch", str(bad), str(good), "--template", str(tpl), "-o", str(out)])
@@ -235,6 +248,6 @@ def test_registry_run_paths_available(tmp_path):
     out = tmp_path / "out.pdf"
 
     registry = build_operation_registry()
-    registry.run_paths(OperationType.COMPRESS_PDF, [pdf], out, {})
+    registry.run_paths(OperationType.PDF_OPTIMIZE, [pdf], out, {})
 
     assert out.is_file() and out.stat().st_size > 0

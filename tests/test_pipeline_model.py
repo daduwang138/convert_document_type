@@ -129,7 +129,7 @@ def test_transformations_endpoint_merges_capabilities(tmp_path):
         assert ocr[0].identifier == "ocr"
         identifiers = {item.identifier for item in conversions}
         assert {"pdf->xlsx", "pdf->docx", "txt->docx", "xlsx->csv"} <= identifiers
-        assert any(item.identifier == "merge_pdf" for item in operations)
+        assert any(item.identifier == "manage_pages" for item in operations)
         assert all(item.quality for item in operations)
     finally:
         container.close()

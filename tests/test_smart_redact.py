@@ -119,5 +119,5 @@ def test_smart_redact_is_registered():
     from convert_tool.infrastructure.operations.factory import build_operation_registry
 
     items = {item.operation: item for item in build_operation_registry().capabilities()}
-    assert OperationType.SMART_REDACT in items
-    assert items[OperationType.SMART_REDACT].category == "安全与表单"
+    assert OperationType.CONTENT_CLEANUP in items
+    assert items[OperationType.CONTENT_CLEANUP].category == "安全与表单"

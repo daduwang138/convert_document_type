@@ -249,7 +249,7 @@ def test_sync_result_is_released_after_response(tmp_path):
             )
             for path in (first, second)
         ]
-        response = run_operation(container, uploads, "merge_pdf")
+        response = run_operation(container, uploads, "manage_pages", action="merge")
         result_path = Path(response.path)
         assert result_path.exists()
         assert response.background is not None

@@ -176,9 +176,8 @@ def test_new_security_operations_registered():
     registry = build_operation_registry()
     operations = {item.operation for item in registry.capabilities()}
     assert {
-        OperationType.ENCRYPT_PDF,
-        OperationType.DECRYPT_PDF,
-        OperationType.REDACT_PDF,
+        OperationType.PDF_PASSWORD,
+        OperationType.CONTENT_CLEANUP,
         OperationType.FILL_PDF_FORM,
-        OperationType.OPTIMIZE_PDF,
+        OperationType.PDF_OPTIMIZE,
     } <= operations

@@ -326,6 +326,6 @@ def test_new_operations_are_registered_and_available():
         OperationType.ROTATE_PDF,
         OperationType.CROP_PDF,
         OperationType.ADD_WATERMARK,
-        OperationType.REMOVE_WATERMARK,
-        OperationType.EDIT_PAGES,
+        OperationType.CONTENT_CLEANUP,
+        OperationType.MANAGE_PAGES,
     } <= operations

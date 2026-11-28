@@ -107,7 +107,7 @@ def test_analysis_snapshot_owns_its_region_counts_dict():
 
 def test_operation_capability_declares_quality():
     registry = build_operation_registry()
-    capability = registry.require(OperationType.MERGE_PDF)
+    capability = registry.require(OperationType.MANAGE_PAGES)
 
     assert capability.quality is Quality.HIGH
     snapshot = OperationSnapshot.from_capability(capability)
@@ -119,9 +119,9 @@ def test_transformation_view_uses_capability_quality():
         def execute(self):
             return (
                 OperationSnapshot(
-                    operation="merge_pdf",
+                    operation="manage_pages",
                     label="合并",
-                    result_name="merged.pdf",
+                    result_name="managed.pdf",
                     result_format="pdf",
                     min_files=2,
                     max_files=None,

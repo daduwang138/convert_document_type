@@ -219,7 +219,24 @@ function renderOps() {
   const select = $('ops-select'); select.innerHTML = '';
   const available = state.ops.filter((op) => op.available);
   if (!available.length) select.appendChild(new Option('暂无可用操作', ''));
-  for (const op of available) select.appendChild(new Option(`${op.label}（${op.min_files}–${op.max_files || '∞'}）`, op.identifier));
+  const order = ['页面与版面', '压缩与归档', '安全与表单', '比较与分析', '数据抽取', '其他'];
+  const grouped = new Map();
+  for (const op of available) {
+    const name = op.category || '其他';
+    if (!grouped.has(name)) grouped.set(name, []);
+    grouped.get(name).push(op);
+  }
+  const names = [...order.filter((name) => grouped.has(name)),
+    ...[...grouped.keys()].filter((name) => !order.includes(name))];
+  for (const name of names) {
+    const group = document.createElement('optgroup');
+    group.label = name;
+    for (const op of grouped.get(name)) {
+      const upper = op.max_files === null ? '∞' : op.max_files;
+      group.appendChild(new Option(`${op.label}（${op.min_files}–${upper}）`, op.identifier));
+    }
+    select.appendChild(group);
+  }
   renderOpsParams();
 }
 function updateOpsHint() {

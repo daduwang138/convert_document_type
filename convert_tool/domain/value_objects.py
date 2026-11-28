@@ -87,26 +87,29 @@ class Capability:
 
 
 class OperationType(str, Enum):
-    MERGE_PDF = "merge_pdf"
+    """面向用户的文档操作：同类操作合并为复合入口，由 action/mode 参数分流。"""
+
+    # 页面与版面
+    MANAGE_PAGES = "manage_pages"
     SPLIT_PDF = "split_pdf"
-    COMPRESS_PDF = "compress_pdf"
-    IMAGES_TO_PDF = "images_to_pdf"
-    ADD_PAGE_NUMBERS = "add_page_numbers"
     ROTATE_PDF = "rotate_pdf"
     CROP_PDF = "crop_pdf"
+    ADD_PAGE_NUMBERS = "add_page_numbers"
     ADD_WATERMARK = "add_watermark"
-    ENCRYPT_PDF = "encrypt_pdf"
-    DECRYPT_PDF = "decrypt_pdf"
-    REDACT_PDF = "redact_pdf"
+    IMAGES_TO_PDF = "images_to_pdf"
+
+    # 压缩与归档（含扫描件增强）
+    PDF_OPTIMIZE = "pdf_optimize"
+
+    # 安全与表单
+    PDF_PASSWORD = "pdf_password"
+    CONTENT_CLEANUP = "content_cleanup"
     FILL_PDF_FORM = "fill_pdf_form"
-    OPTIMIZE_PDF = "optimize_pdf"
-    COMPARE_PDF = "compare_pdf"
-    ENHANCE_SCAN = "enhance_scan"
-    PDF_TO_PDFA = "pdf_to_pdfa"
-    REMOVE_WATERMARK = "remove_watermark"
-    EDIT_PAGES = "edit_pages"
-    SMART_REDACT = "smart_redact"
-    QUALITY_REPORT = "quality_report"
+
+    # 比较与分析
+    PDF_COMPARE = "pdf_compare"
+
+    # 数据抽取
     EXTRACT_FIELDS = "extract_fields"
     INVOICE_LEDGER = "invoice_ledger"
     CLASSIFY_ARCHIVE = "classify_archive"

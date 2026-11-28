@@ -75,6 +75,7 @@ def compose_transformations(
             min_files=operation.min_files,
             max_files=operation.max_files,
             result_name=operation.result_name,
+            category=operation.category,
         )
         for operation in operations
     )

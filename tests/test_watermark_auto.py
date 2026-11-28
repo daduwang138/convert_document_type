@@ -222,32 +222,24 @@ def test_operation_is_registered_once():
     from convert_tool.infrastructure.operations.factory import build_operation_registry
 
     registry = build_operation_registry()
-    capability = registry.require(OperationType.REMOVE_WATERMARK)
-    assert capability.label == "去除水印（自动识别文字/图片）"
+    capability = registry.require(OperationType.CONTENT_CLEANUP)
+    assert capability.label.startswith("清除内容")
     assert capability.result_format.value == "pdf"
     assert capability.min_files == 1 and capability.max_files == 1
-    assert capability.category == "页面与版面"
+    assert capability.category == "安全与表单"
     assert {item.operation.value for item in registry.capabilities()} == {
-        "merge_pdf",
+        "manage_pages",
         "split_pdf",
-        "compress_pdf",
-        "images_to_pdf",
-        "add_page_numbers",
         "rotate_pdf",
         "crop_pdf",
+        "add_page_numbers",
         "add_watermark",
-        "encrypt_pdf",
-        "decrypt_pdf",
-        "redact_pdf",
+        "images_to_pdf",
+        "pdf_optimize",
+        "pdf_password",
+        "content_cleanup",
         "fill_pdf_form",
-        "optimize_pdf",
-        "compare_pdf",
-        "enhance_scan",
-        "pdf_to_pdfa",
-        "remove_watermark",
-        "edit_pages",
-        "smart_redact",
-        "quality_report",
+        "pdf_compare",
         "extract_fields",
         "invoice_ledger",
         "classify_archive",

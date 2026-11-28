@@ -41,9 +41,9 @@ def test_every_operation_with_input_is_covered():
     """有参数的操作都要能在界面上输入，不能只出现在后端。"""
     fields = _shared_fields()
 
-    assert "quality_report" in fields
-    assert fields["quality_report"] == {"dpi"}
-    assert fields["remove_watermark"] == {"text"}
+    assert fields["pdf_compare"] == {"mode", "context_lines", "dpi"}
+    assert fields["content_cleanup"] == {"mode", "text", "types"}
+    assert fields["pdf_optimize"] == {"mode", "level", "threshold"}
     assert fields["crop_pdf"] == {"left", "right", "top", "bottom"}
 
 
@@ -71,3 +71,34 @@ def test_every_entry_is_renderable():
         assert "label:" in line and "type:" in line and "default:" in line, line
         if "type: 'select'" in line:
             assert "options: [[" in line, line
+
+
+def test_transformations_expose_operation_category(tmp_path):
+    """下拉分组依赖接口返回 category，缺了就会退化成单一「其他」组。"""
+    from convert_tool.interfaces.http.container import Container
+    from tests.conftest import settings_for
+
+    container = Container(settings_for(tmp_path))
+    try:
+        items = [
+            item for item in container.list_transformations.execute() if item.kind == "operation"
+        ]
+    finally:
+        container.close()
+
+    assert {item.category for item in items} == {
+        "页面与版面",
+        "压缩与归档",
+        "安全与表单",
+        "比较与分析",
+        "数据抽取",
+    }
+
+
+def test_both_frontends_group_by_category():
+    web = (WEB / "app.js").read_text(encoding="utf-8")
+    desktop = (WEB / "desktop.js").read_text(encoding="utf-8")
+
+    assert "category: item.category" in web
+    assert "optgroup" in web
+    assert "optgroup" in desktop

@@ -97,11 +97,15 @@ def test_run_operation_returns_blob_ref(tmp_path):
     registry = build_operation_registry(storage)
     use_case = RunDocumentOperationUseCase(registry, registry, storage)
 
-    ref, filename = use_case.execute(OperationType.MERGE_PDF, [source_of(first), source_of(second)])
+    ref, filename = use_case.execute(
+        OperationType.MANAGE_PAGES,
+        [source_of(first), source_of(second)],
+        {"action": "merge"},
+    )
 
     assert isinstance(ref, BlobRef)
     assert not isinstance(ref, Path)
-    assert filename == "merged.pdf"
+    assert filename == "managed.pdf"
     assert storage.path_of_ref(ref).exists()
 
 

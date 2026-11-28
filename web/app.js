@@ -724,6 +724,7 @@ function splitCapabilityView(items) {
         max_files: item.max_files,
         available: item.available,
         reason: item.reason,
+        category: item.category || '其他',
       })),
     ocr: items.find((item) => item.kind === 'ocr') || null,
   };

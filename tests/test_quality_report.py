@@ -119,5 +119,5 @@ def test_quality_report_is_registered():
     from convert_tool.infrastructure.operations.factory import build_operation_registry
 
     items = {item.operation: item for item in build_operation_registry().capabilities()}
-    assert items[OperationType.QUALITY_REPORT].category == "比较与分析"
-    assert items[OperationType.QUALITY_REPORT].min_files == 2
+    assert items[OperationType.PDF_COMPARE].category == "比较与分析"
+    assert items[OperationType.PDF_COMPARE].min_files == 2

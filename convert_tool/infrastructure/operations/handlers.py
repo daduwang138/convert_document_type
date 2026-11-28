@@ -711,3 +711,81 @@ def add_watermark(sources: Sequence[Path], target: Path, params: Mapping[str, st
         document.save(str(target), garbage=4, deflate=True)
     finally:
         document.close()
+
+
+# ---------------------------------------------------------------------------
+# 复合操作：把同类能力收进一个入口，用 action / mode 分流到具体实现。
+# 这样界面上的操作数量与「用户想做的事」对齐，而不是与实现函数对齐。
+# ---------------------------------------------------------------------------
+
+
+def manage_pages(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:
+    """页面管理。params: action=merge|delete|extract|reorder, pages=页码表达式。"""
+    action = _param(params, "action", "merge")
+    if action == "merge":
+        merge_pdfs(sources, target, params)
+        return
+    if action not in ("delete", "extract", "reorder"):
+        raise InvalidOperationInputError("action 只能是 merge / delete / extract / reorder")
+    if len(sources) > 1:
+        raise InvalidOperationInputError(
+            f"页面{action}一次只能处理 1 个文件，当前 {len(sources)} 个"
+        )
+    edit_pages(sources, target, params)
+
+
+def pdf_optimize(sources: Sequence[Path], target: Path, params: Mapping[str, str], runner) -> None:
+    """压缩与优化。params: mode=basic|strong|pdfa|enhance。"""
+    mode = _param(params, "mode", "basic")
+    if mode == "basic":
+        compress_pdf(sources, target, params)
+        return
+    if mode == "strong":
+        optimize_pdf(sources, target, params)
+        return
+    if mode == "pdfa":
+        pdf_to_pdfa(sources, target, params, runner)
+        return
+    if mode == "enhance":
+        enhance_scan(sources, target, params)
+        return
+    raise InvalidOperationInputError("mode 只能是 basic / strong / pdfa / enhance")
+
+
+def pdf_password(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:
+    """加密或移除密码。params: action=encrypt|decrypt, user_pw/owner_pw/password。"""
+    action = _param(params, "action", "encrypt")
+    if action == "encrypt":
+        encrypt_pdf(sources, target, params)
+        return
+    if action == "decrypt":
+        decrypt_pdf(sources, target, params)
+        return
+    raise InvalidOperationInputError("action 只能是 encrypt / decrypt")
+
+
+def content_cleanup(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:
+    """清除内容。params: mode=watermark|text|sensitive。"""
+    mode = _param(params, "mode", "watermark")
+    if mode == "watermark":
+        remove_watermark(sources, target, params)
+        return
+    if mode == "text":
+        redact_pdf(sources, target, params)
+        return
+    if mode == "sensitive":
+        smart_redact(sources, target, params)
+        return
+    raise InvalidOperationInputError("mode 只能是 watermark / text / sensitive")
+
+
+def pdf_compare(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:
+    """比较或评分。params: mode=diff|score。"""
+    mode = _param(params, "mode", "diff")
+    if mode == "diff":
+        compare_pdf(sources, target, params)
+        return
+    if mode == "score":
+        compare_quality(sources, target, params)
+        return
+    raise InvalidOperationInputError("mode 只能是 diff / score")

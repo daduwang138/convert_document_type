@@ -121,7 +121,7 @@ infrastructure   →  domain（实现端口）
 convert-tool info                                  # 列出当前环境可用的转换与操作
 convert-tool convert a.pdf --to md -o out          # 格式转换（批量可传多个文件）
 convert-tool ops add_page_numbers a.pdf -p start=1 # 文档操作，参数用 -p KEY=VALUE
-convert-tool ops smart_redact a.pdf -p types=phone,email -o clean.pdf
+convert-tool ops content_cleanup a.pdf -p mode=sensitive -p types=phone,email -o clean.pdf
 convert-tool batch a.pdf b.pdf --template rules.json -o out   # 一套规则套用多个文件
 ```
 
@@ -131,7 +131,7 @@ convert-tool batch a.pdf b.pdf --template rules.json -o out   # 一套规则套�
 [
   {"operation": "add_page_numbers", "params": {"start": "1"}},
   {"operation": "add_watermark", "params": {"text": "内部资料", "opacity": "20"}},
-  {"operation": "encrypt_pdf", "params": {"user_pw": "secret"}}
+  {"operation": "pdf_password", "params": {"action": "encrypt", "user_pw": "secret"}}
 ]
 ```
 
@@ -143,7 +143,7 @@ convert-tool batch a.pdf b.pdf --template rules.json -o out   # 一套规则套�
 
 ## 文档操作
 
-「文档操作」页（或 `POST /api/operations`）提供 23 项页面级操作：合并 / 拆分 / 压缩 PDF、多图合成 PDF、添加页码、旋转、裁剪、加水印、去水印（自动识别文字/图片）、加密、解锁、标记密文、自动脱敏、填写表单、精细压缩、比较两个 PDF、转换质量评分、字段抽取、批量发票台账、智能分类归档、扫描件增强、页面管理（删除/提取/重排）、转 PDF/A（需 Ghostscript）。
+「文档操作」页（或 `POST /api/operations`）提供 15 项页面级操作，按 5 类分组，同类能力合并为一个入口、用 `action` / `mode` 参数分流：**页面与版面** 页面管理（合并/删除/提取/重排）、拆分逐页、旋转、裁剪、添加页码、加水印、多图合成 PDF；**压缩与归档** 压缩与优化（基础压缩/强力压缩/转 PDF-A/扫描件增强）；**安全与表单** 加密与解锁、清除内容（去水印/删指定文字/自动脱敏）、填写表单；**比较与分析** 比较与评分（文本差异报告/转换质量评分）；**数据抽取** 字段抽取、批量发票台账、智能分类归档。
 
 **字段抽取**内置发票 / 合同 / 简历三套模板，输出结构稳定的 JSON（`template` / `fields` / `missing` / `coverage`），未命中的字段进入 `missing` 而不是静默缺席，便于下游判断数据完整性；扫描件需先 OCR 生成文本层。
 
@@ -151,7 +151,7 @@ convert-tool batch a.pdf b.pdf --template rules.json -o out   # 一套规则套�
 
 **智能分类归档**同样接任意数量 PDF，按「发票 / 合同 / 简历」模板的字段命中数打分归档，输出按类目分目录的 ZIP，并附 `_分类清单.json`（含每个文件的类别、命中字段数与未归类原因）。判定阈值可用 `min_fields` 调整。需要参数的操作用表单提交（如页码位置、旋转角度、水印文字、PDF 密码、表单字段 JSON），前端按操作类型动态渲染输入控件——参数定义集中在 `web/operation-fields.js`，网页版与桌面版共用同一份，避免两个前端各自维护导致「网页能填、桌面没有输入框」。操作同步执行并直接下载结果，输入文件在完成后立即清理；可用操作与文件数要求由 `GET /api/transformations` 统一返回（`kind=operation`）。任务状态由 `storage/tasks.json` 持久化，服务重启后不丢失。
 
-**去水印（`remove_watermark`）无需告诉程序水印形态**：留空「水印文字」即自动识别，后台同时跑两条检测——① 图片型：尺寸远小于页面且跨页重复出现在相近位置的小图（扫描件 App 角标、logo），用白色色块覆盖并删除原图；② 文字型：跨页重复且带水印特征（旋转 / ≥24pt 大字号 / 满宽 / 浅灰色）的文本，按矩形底层删除。页脚页眉带内的常规小字排除在外，跨页重复的正文不会被误判。两条路径可在同一份文件里同时生效；都未命中时明确报错，不会静默输出未处理的文件。若填写了 `text` 但文本层里没有这段文字（扫描件的水印字在图片像素里，需 OCR 才有文本层），会自动回退到形态识别而不是直接失败。
+**去水印（`content_cleanup`，`mode=watermark`）无需告诉程序水印形态**：留空「水印文字」即自动识别，后台同时跑两条检测——① 图片型：尺寸远小于页面且跨页重复出现在相近位置的小图（扫描件 App 角标、logo），用白色色块覆盖并删除原图；② 文字型：跨页重复且带水印特征（旋转 / ≥24pt 大字号 / 满宽 / 浅灰色）的文本，按矩形底层删除。页脚页眉带内的常规小字排除在外，跨页重复的正文不会被误判。两条路径可在同一份文件里同时生效；都未命中时明确报错，不会静默输出未处理的文件。若填写了 `text` 但文本层里没有这段文字（扫描件的水印字在图片像素里，需 OCR 才有文本层），会自动回退到形态识别而不是直接失败。
 
 ## 可靠性
 

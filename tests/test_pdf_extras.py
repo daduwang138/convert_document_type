@@ -155,8 +155,5 @@ def test_pdfa_without_ghostscript_reports_clear_error(tmp_path):
 def test_new_operations_registered():
     registry = build_operation_registry()
     operations = {item.operation for item in registry.capabilities()}
-    assert {
-        OperationType.COMPARE_PDF,
-        OperationType.ENHANCE_SCAN,
-        OperationType.PDF_TO_PDFA,
-    } <= operations
+    # 比较/评分、扫描增强、PDF/A 都已并入对应的复合操作
+    assert {OperationType.PDF_COMPARE, OperationType.PDF_OPTIMIZE} <= operations

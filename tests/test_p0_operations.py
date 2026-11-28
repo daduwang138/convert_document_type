@@ -72,11 +72,16 @@ def source(path: Path) -> SourceContent:
     )
 
 
-def run_case(tmp_path: Path, operation: OperationType, files: list[Path]):
+def run_case(
+    tmp_path: Path,
+    operation: OperationType,
+    files: list[Path],
+    params: dict[str, str] | None = None,
+):
     storage = LocalFileStorage(tmp_path / "blobs")
     registry = build_operation_registry(storage)
     use_case = RunDocumentOperationUseCase(registry, registry, storage)
-    ref, filename = use_case.execute(operation, [source(path) for path in files])
+    ref, filename = use_case.execute(operation, [source(path) for path in files], params)
     return storage.path_of_ref(ref), filename
 
 
@@ -86,9 +91,11 @@ def test_merge_pdfs(tmp_path):
     make_pdf(first, 1, "A")
     make_pdf(second, 1, "B")
 
-    target, filename = run_case(tmp_path, OperationType.MERGE_PDF, [first, second])
+    target, filename = run_case(
+        tmp_path, OperationType.MANAGE_PAGES, [first, second], {"action": "merge"}
+    )
 
-    assert filename == "merged.pdf"
+    assert filename == "managed.pdf"
     document = pymupdf.open(target)
     try:
         assert document.page_count == 2
@@ -102,7 +109,7 @@ def test_split_pdf_into_zip(tmp_path):
 
     target, filename = run_case(tmp_path, OperationType.SPLIT_PDF, [source_pdf])
 
-    assert filename == "split_pages.zip"
+    assert filename == "pages.zip"
     with zipfile.ZipFile(target) as archive:
         assert archive.namelist() == ["page_001.pdf", "page_002.pdf"]
 
@@ -111,9 +118,9 @@ def test_compress_pdf(tmp_path):
     source_pdf = tmp_path / "source.pdf"
     make_pdf(source_pdf, 2)
 
-    target, filename = run_case(tmp_path, OperationType.COMPRESS_PDF, [source_pdf])
+    target, filename = run_case(tmp_path, OperationType.PDF_OPTIMIZE, [source_pdf])
 
-    assert filename == "compressed.pdf"
+    assert filename == "optimized.pdf"
     assert target.read_bytes().startswith(b"%PDF")
 
 
@@ -128,7 +135,7 @@ def test_multiple_images_to_single_pdf(tmp_path):
 
     target, filename = run_case(tmp_path, OperationType.IMAGES_TO_PDF, [first, second])
 
-    assert filename == "images.pdf"
+    assert filename == "merged_images.pdf"
     document = pymupdf.open(target)
     try:
         assert document.page_count == 2
@@ -140,7 +147,7 @@ def test_operation_rejects_wrong_file_count(tmp_path):
     single = tmp_path / "a.pdf"
     make_pdf(single, 1)
     with pytest.raises(InvalidOperationInputError):
-        run_case(tmp_path, OperationType.MERGE_PDF, [single])
+        run_case(tmp_path, OperationType.PDF_COMPARE, [single])
 
 
 def test_operation_rejects_unknown_type(tmp_path):
@@ -153,37 +160,26 @@ def test_operation_rejects_unknown_type(tmp_path):
 def test_operation_capabilities_are_listed(tmp_path):
     container = Container(settings_for(tmp_path))
     items = container.list_operations.execute()
-    assert len(items) == 23
+    assert len(items) == 15
     assert {item.operation for item in items} == {
-        "merge_pdf",
+        "manage_pages",
         "split_pdf",
-        "compress_pdf",
-        "images_to_pdf",
-        "add_page_numbers",
         "rotate_pdf",
         "crop_pdf",
+        "add_page_numbers",
         "add_watermark",
-        "encrypt_pdf",
-        "decrypt_pdf",
-        "redact_pdf",
+        "images_to_pdf",
+        "pdf_optimize",
+        "pdf_password",
+        "content_cleanup",
         "fill_pdf_form",
-        "optimize_pdf",
-        "compare_pdf",
-        "enhance_scan",
-        "pdf_to_pdfa",
-        "remove_watermark",
-        "edit_pages",
-        "smart_redact",
-        "quality_report",
+        "pdf_compare",
         "extract_fields",
         "invoice_ledger",
         "classify_archive",
     }
-    # PDF/A 依赖外部 Ghostscript，未安装时应给出明确原因而非静默失败。
-    pdfa = next(item for item in items if item.operation == "pdf_to_pdfa")
-    if not pdfa.available:
-        assert "Ghostscript" in pdfa.reason
-    assert all(item.available for item in items if item.operation != "pdf_to_pdfa")
+    # PDF/A 已并入「压缩与优化」，缺 Ghostscript 时在执行期给出明确原因。
+    assert all(item.available for item in items)
 
 
 def test_pdf_without_text_layer_is_rejected(tmp_path):

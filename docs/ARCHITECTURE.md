@@ -46,7 +46,7 @@ FastAPI middleware（request_id / 认证 / 指标 / 错误 envelope）
 
 任务状态：`pending → running → completed / failed / expired`，终态不可回退（`resume` 显式从 `failed` 重置为 `pending`）。取消是协作式：写 `cancel_requested` 标记，执行器在任务边界与页级循环检查。
 
-## 4. 格式化能力 → 实现文件映射（事实：35 条转换能力 / 23 项文档操作）
+## 4. 格式化能力 → 实现文件映射（事实：35 条转换能力 / 15 项文档操作）
 
 所有注册集中在 `convert_tool/infrastructure/converters/factory.py`（`build_converter_registry`），探测由 `infrastructure/probers.py` 提供。可用性按运行时探测，未安装依赖的能力自动标记不可用，不阻塞其余能力。
 
@@ -88,35 +88,31 @@ FastAPI middleware（request_id / 认证 / 指标 / 错误 envelope）
 | json → xlsx | `JsonToXlsxConverter` | `converters/data.py` | openpyxl | ✓ |
 | json ↔ csv | `JsonToCsvConverter` / `CsvToJsonConverter` | `converters/data.py` | stdlib | ✓ |
 
-### 4.5 页面级操作（23 项）
+### 4.5 页面级操作（15 项，按 5 类分组）
 
 注册于 `infrastructure/operations/factory.py`，实现在 `infrastructure/operations/handlers.py`。签名统一为 `handler(sources, target, params)`，带参操作从表单读取 `params`。界面参数定义集中在 `web/operation-fields.js`，网页版（`app.js`）与桌面版（`desktop.js`）共用同一份，`tests/test_operation_fields_shared.py` 断言其与路由 `Form` 字段一致。
 
-| 操作 | 实现函数 | 说明 |
-|---|---|---|
-| `merge_pdf` | `merge_pdfs` | 合并多个 PDF |
-| `split_pdf` | `split_pdf` | 逐页拆分为 ZIP |
-| `compress_pdf` | `compress_pdf` | 基础压缩 |
-| `images_to_pdf` | `images_to_pdf` | 多图合并为 PDF |
-| `add_page_numbers` | `add_page_numbers` | 页码（位置 / 起始页） |
-| `rotate_pdf` | `rotate_pdf` | 旋转 90/180/270 |
-| `crop_pdf` | `crop_pdf` | 四边按百分比裁剪 |
-| `add_watermark` | `add_watermark` | 45° 斜向水印，支持中文 |
-| `remove_watermark` | `remove_watermark` | 去水印（`watermark_auto.py` + `image_watermark.py` 自动识别文字/图片，`text` 可强制指定） |
-| `encrypt_pdf` | `encrypt_pdf` | AES-256 加密 |
-| `decrypt_pdf` | `decrypt_pdf` | 凭密码移除加密 |
-| `redact_pdf` | `redact_pdf` | 标记密文（底层删除） |
-| `fill_pdf_form` | `fill_pdf_form` | 填写 AcroForm 字段 |
-| `optimize_pdf` | `optimize_pdf` | 精细压缩（图片重采样 + sanitize） |
-| `compare_pdf` | `compare_pdf` | 两 PDF 文本 diff → Markdown 报告 |
-| `enhance_scan` | `enhance_scan` | 扫描件灰度 / 对比度 / 二值化 |
-| `pdf_to_pdfa` | `pdf_to_pdfa` | PDF/A-2 归档（需 Ghostscript） |
-| `edit_pages` | `edit_pages` | 页面删除 / 提取 / 重排（`1-3,5` 语法） |
-| `smart_redact` | `smart_redact` | 自动识别证件/手机/卡号/邮箱并脱敏（含校验位） |
-| `quality_report` | `compare_quality` | 原文 vs 结果的文本召回与渲染相似度报告 |
-| `extract_fields` | `extract_fields` | 按发票/合同/简历模板抽取字段为 JSON |
-| `invoice_ledger` | `invoice_ledger` | 批量发票 → Excel 台账（数值金额 + SUM 合计） |
-| `classify_archive` | `classify_archive` | 按模板命中数分类归档为目录 ZIP + 清单 |
+同类能力在**注册层**合并为复合操作，用 `action` / `mode` 分流到具体实现函数——界面上的操作数对齐「用户想做的事」，而不是与实现函数一一对应。
+
+| 分组 | 操作 | 分流参数 | 实现函数 |
+|---|---|---|---|
+| 页面与版面 | `manage_pages` | `action=merge\|extract\|delete\|reorder` | `manage_pages` → `merge_pdfs` / `edit_pages` |
+| 页面与版面 | `split_pdf` | — | `split_pdf`（逐页 ZIP） |
+| 页面与版面 | `rotate_pdf` | — | `rotate_pdf` |
+| 页面与版面 | `crop_pdf` | — | `crop_pdf` |
+| 页面与版面 | `add_page_numbers` | — | `add_page_numbers` |
+| 页面与版面 | `add_watermark` | — | `add_watermark` |
+| 页面与版面 | `images_to_pdf` | — | `images_to_pdf` |
+| 压缩与归档 | `pdf_optimize` | `mode=basic\|strong\|pdfa\|enhance` | `pdf_optimize` → `compress_pdf` / `optimize_pdf` / `pdf_to_pdfa` / `enhance_scan` |
+| 安全与表单 | `pdf_password` | `action=encrypt\|decrypt` | `pdf_password` → `encrypt_pdf` / `decrypt_pdf` |
+| 安全与表单 | `content_cleanup` | `mode=watermark\|text\|sensitive` | `content_cleanup` → `remove_watermark` / `redact_pdf` / `smart_redact` |
+| 安全与表单 | `fill_pdf_form` | — | `fill_pdf_form` |
+| 比较与分析 | `pdf_compare` | `mode=diff\|score` | `pdf_compare` → `compare_pdf` / `compare_quality` |
+| 数据抽取 | `extract_fields` | — | `extract_fields` |
+| 数据抽取 | `invoice_ledger` | — | `invoice_ledger` |
+| 数据抽取 | `classify_archive` | — | `classify_archive` |
+
+去水印的自动识别实现在 `watermark_auto.py`（跨页重复文本 + 调用 `image_watermark.py` 的小图聚类），`text` 可强制指定水印文字。PDF/A 依赖 Ghostscript，缺依赖时在 `pdf_optimize` 执行期报错说明，不再单列为不可用能力。
 
 ### 4.6 OCR 与公式识别
 
@@ -171,7 +167,7 @@ FastAPI middleware（request_id / 认证 / 指标 / 错误 envelope）
 - 三层接口验证：同步直调路由 → 孙进程 ASGI `TestClient` 全栈 → 孙进程 `uvicorn` + `httpx` 真实 TCP。
 - 移植矩阵：用孙进程模拟 1/2/4/8/16/64 核、自定义存储路径与绑定地址，剔除宿主 `CONVERT_*` 变量。
 - 静态检查：`ruff check` + `ruff format --check` + `mypy`（93 源文件），三项均通过。
-- 当前基线：670 passed。
+- 当前基线：672 passed。
 
 ## 9. 已知边界
 
