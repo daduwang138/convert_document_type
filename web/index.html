@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>文档格式转换器</title>
-  <link rel="stylesheet" href="/static/style.css?v=29" />
+  <link rel="stylesheet" href="/static/style.css?v=30" />
 </head>
 <body>
   <header class="topbar">
@@ -145,6 +145,7 @@
 
     <!-- 能力说明 -->
     <section class="tab-panel" data-tab="caps">
+      <div id="capability-guide"></div>
       <div class="card">
         <h2 class="card-title">全部能力与保真度</h2>
         <p class="card-desc">状态为「可用」的条目可在当前环境直接使用；不可用项会给出原因。</p>
@@ -161,7 +162,9 @@
   </main>
 
   <div id="toast" class="toast" role="status"></div>
-  <script src="/static/operation-fields.js?v=2"></script>
-  <script src="/static/app.js?v=29"></script>
+  <script src="/static/operation-fields.js?v=3"></script>
+  <script src="/static/capability-guide.js?v=1"></script>
+  <script>document.getElementById('capability-guide').innerHTML = window.CAPABILITY_GUIDE_HTML;</script>
+  <script src="/static/app.js?v=30"></script>
 </body>
 </html>

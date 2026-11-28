@@ -97,6 +97,29 @@ def test_matrix_header_has_category_column():
     assert html.count("<th>") == 6
 
 
+def test_capability_guide_is_shared_and_follows_reference_structure():
+    guide = (ROOT / "web" / "capability-guide.js").read_text(encoding="utf-8")
+    assert "window.CAPABILITY_GUIDE_HTML" in guide
+    for heading in (
+        "一、高精度 + 免费",
+        "二、图片格式互转",
+        "三、免费，但精度取决于源文件质量",
+        "四、高精度有困难的",
+        "五、扩展：非文档类",
+        "六、三条判断规则",
+        "七、避坑提示",
+    ):
+        assert heading in guide
+
+    for filename, container in (
+        ("index.html", "capability-guide"),
+        ("desktop.html", "caps-guide"),
+    ):
+        html = (ROOT / "web" / filename).read_text(encoding="utf-8")
+        assert f'id="{container}"' in html
+        assert "/static/capability-guide.js?v=1" in html
+
+
 def test_transformation_endpoint_carries_operation_result_name(tmp_path):
     container = Container(settings_for(tmp_path))
     try:
