@@ -12,3 +12,6 @@ CODEBUDDY.md
 dist/
 build/
 *.spec.bak
+
+# 本地打包笔记（不入库）
+打包.md
