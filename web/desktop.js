@@ -200,7 +200,7 @@ function renderTasks() {
   rows.innerHTML = '';
   if (!shown.length) {
     const empty = document.createElement('div');
-    empty.className = 'task-item'; empty.style.color = 'var(--muted)'; empty.textContent = '暂无任务';
+    empty.className = 'task-item task-empty'; empty.style.color = 'var(--muted)'; empty.textContent = '暂无任务';
     rows.appendChild(empty);
   }
   for (const task of shown) {
@@ -229,7 +229,10 @@ function renderTasks() {
     else if (task.resumable) { action.textContent = '继续'; action.onclick = () => resume(task.id); }
     else if (isTerminal(task)) { action.textContent = '重试'; action.disabled = true; }
     else { action.textContent = '取消'; action.onclick = () => cancel(task.id); }
-    const more = document.createElement('button'); more.className = 'btn ghost tiny'; more.textContent = '⋯'; more.disabled = true;
+    const more = document.createElement('button'); more.className = 'btn ghost tiny'; more.textContent = '⋯';
+    more.title = isTerminal(task) ? '删除任务' : '任务结束后可删除';
+    more.disabled = !isTerminal(task);
+    more.onclick = () => removeTask(task.id);
     row.append(check, name, status, action, more);
     rows.appendChild(row);
   }
@@ -291,11 +294,35 @@ function poll() {
 }
 
 async function download(id) {
+  const token = new URLSearchParams(location.search).get('token');
+  if (!token) {
+    // 回环免鉴权：直接走服务端附件下载。WebView2 对 blob 锚点下载支持不佳，直链更可靠。
+    const link = document.createElement('a');
+    link.href = `/api/tasks/${id}/result`;
+    link.download = '';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    return;
+  }
   try {
     const response = await apiFetch(`/api/tasks/${id}/result`);
     if (!response.ok) { $('s-service').textContent = `下载失败 (${response.status})`; return; }
     saveBlob(await response.blob(), filenameOf(response, 'result.bin'));
   } catch { $('s-service').textContent = '下载失败：无法连接本地服务'; }
+}
+async function removeTask(id) {
+  if (!confirm('删除该任务及其结果文件？')) return;
+  try {
+    const response = await apiFetch(`/api/tasks/${id}`, { method: 'DELETE' });
+    if (!response.ok) {
+      const payload = await response.json().catch(() => ({}));
+      throw new Error(payload.detail || '删除失败');
+    }
+    state.tasks.delete(id);
+    state.selected.delete(id);
+    renderTasks();
+  } catch (error) { $('s-service').textContent = error.message; }
 }
 async function cancel(id) {
   try {
