@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import dataclass
 
 from convert_tool.domain.exceptions import InvalidOperationInputError
 
@@ -52,3 +53,27 @@ def _parse_page_selection(expression: str, total: int) -> list[int]:
         if index not in deduped:
             deduped.append(index)
     return deduped
+
+
+@dataclass(frozen=True)
+class OptimizeParams:
+    """pdf_optimize 的类型化参数：入口一次性解析校验，内部助手只读字段。
+
+    D2 参数类型化试点：字符串参数袋在边界处转为冻结值对象，
+    其余操作家族后续按同一模式渐进迁移。
+    """
+
+    mode: str = "basic"
+    level: str = "medium"
+    threshold: int = 180
+
+    @classmethod
+    def from_mapping(cls, params: Mapping[str, str]) -> OptimizeParams:
+        mode = _param(params, "mode", "basic")
+        if mode not in ("basic", "strong", "pdfa", "enhance"):
+            raise InvalidOperationInputError("mode 只能是 basic / strong / pdfa / enhance")
+        level = _param(params, "level", "medium")
+        if level not in ("low", "medium", "high"):
+            raise InvalidOperationInputError("level 只能是 low / medium / high")
+        threshold = _int_param(params, "threshold", 180, 0, 255)
+        return cls(mode=mode, level=level, threshold=threshold)

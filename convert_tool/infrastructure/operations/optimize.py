@@ -10,7 +10,7 @@ from convert_tool.domain.exceptions import InvalidOperationInputError
 from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
 from ..external.ghostscript import GhostscriptRunner
-from .params import _int_param, _param
+from .params import OptimizeParams
 
 _pymupdf = load_pymupdf
 
@@ -26,20 +26,17 @@ def compress_pdf(
         document.close()
 
 
-def optimize_pdf(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:
-    """精细压缩：清理冗余 + 按档位重采样内嵌图片。params: level=low|medium|high。"""
-    level = _param(params, "level", "medium")
+def optimize_pdf(sources: Sequence[Path], target: Path, opts: OptimizeParams) -> None:
+    """精细压缩：清理冗余 + 按档位重采样内嵌图片。档位由 OptimizeParams 保证合法。"""
     image_params = {
         "low": {"dpi_threshold": 300, "dpi_target": 150, "quality": 85},
         "medium": {"dpi_threshold": 200, "dpi_target": 110, "quality": 70},
         "high": {"dpi_threshold": 150, "dpi_target": 96, "quality": 55},
     }
-    if level not in image_params:
-        raise InvalidOperationInputError("level 只能是 low / medium / high")
     pymupdf = _pymupdf()
     document = pymupdf.open(str(sources[0]))
     try:
-        document.rewrite_images(**image_params[level])
+        document.rewrite_images(**image_params[opts.level])
         document.save(
             str(target),
             garbage=4,
@@ -52,14 +49,14 @@ def optimize_pdf(sources: Sequence[Path], target: Path, params: Mapping[str, str
         document.close()
 
 
-def enhance_scan(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:
+def enhance_scan(sources: Sequence[Path], target: Path, opts: OptimizeParams) -> None:
     """扫描件增强：灰度 → 自动对比度 → 二值化，输出更清晰的 PDF。
 
-    params: threshold=二值化阈值(0 表示不二值化，仅增强对比度)。
+    threshold=二值化阈值(0 表示不二值化，仅增强对比度)，由 OptimizeParams 保证范围。
     """
     from PIL import Image, ImageOps
 
-    threshold = _int_param(params, "threshold", 180, 0, 255)
+    threshold = opts.threshold
     pymupdf = _pymupdf()
     document = pymupdf.open(str(sources[0]))
     try:
@@ -100,17 +97,17 @@ def pdf_optimize(
     sources: Sequence[Path], target: Path, params: Mapping[str, str], runner: GhostscriptRunner
 ) -> None:
     """压缩与优化。params: mode=basic|strong|pdfa|enhance。"""
-    mode = _param(params, "mode", "basic")
-    if mode == "basic":
+    opts = OptimizeParams.from_mapping(params)
+    if opts.mode == "basic":
         compress_pdf(sources, target, params)
         return
-    if mode == "strong":
-        optimize_pdf(sources, target, params)
+    if opts.mode == "strong":
+        optimize_pdf(sources, target, opts)
         return
-    if mode == "pdfa":
+    if opts.mode == "pdfa":
         pdf_to_pdfa(sources, target, params, runner)
         return
-    if mode == "enhance":
-        enhance_scan(sources, target, params)
+    if opts.mode == "enhance":
+        enhance_scan(sources, target, opts)
         return
     raise InvalidOperationInputError("mode 只能是 basic / strong / pdfa / enhance")

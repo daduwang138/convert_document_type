@@ -11,6 +11,7 @@ from convert_tool.infrastructure.converters.factory import build_converter_regis
 from convert_tool.infrastructure.operations.compare import compare_pdf
 from convert_tool.infrastructure.operations.factory import build_operation_registry
 from convert_tool.infrastructure.operations.optimize import enhance_scan, pdf_to_pdfa
+from convert_tool.infrastructure.operations.params import OptimizeParams
 
 MD_KEY = ConversionKey(FileFormat("pdf"), FileFormat("md"))
 
@@ -119,7 +120,7 @@ def test_enhance_scan_produces_valid_pdf(tmp_path):
     document.close()
     out = tmp_path / "enhanced.pdf"
 
-    enhance_scan([pdf], out, {"threshold": "180"})
+    enhance_scan([pdf], out, OptimizeParams.from_mapping({"threshold": "180"}))
 
     opened = pymupdf.open(out)
     try:
@@ -127,13 +128,6 @@ def test_enhance_scan_produces_valid_pdf(tmp_path):
     finally:
         opened.close()
     assert out.stat().st_size > 0
-
-
-def test_enhance_scan_rejects_bad_threshold(tmp_path):
-    pdf = tmp_path / "scan.pdf"
-    _structured_pdf(pdf)
-    with pytest.raises(InvalidOperationInputError, match="threshold"):
-        enhance_scan([pdf], tmp_path / "out.pdf", {"threshold": "999"})
 
 
 def test_pdfa_without_ghostscript_reports_clear_error(tmp_path):

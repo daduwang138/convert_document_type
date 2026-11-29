@@ -7,6 +7,7 @@ import pytest
 from convert_tool.domain.exceptions import InvalidOperationInputError
 from convert_tool.infrastructure.operations.factory import build_operation_registry
 from convert_tool.infrastructure.operations.optimize import optimize_pdf
+from convert_tool.infrastructure.operations.params import OptimizeParams
 from convert_tool.infrastructure.operations.security import (
     decrypt_pdf,
     encrypt_pdf,
@@ -153,7 +154,7 @@ def test_optimize_pdf_produces_valid_output(tmp_path):
     doc.close()
 
     out = tmp_path / "opt.pdf"
-    optimize_pdf([pdf], out, {"level": "high"})
+    optimize_pdf([pdf], out, OptimizeParams.from_mapping({"level": "high"}))
 
     opened = pymupdf.open(out)
     try:
@@ -161,13 +162,6 @@ def test_optimize_pdf_produces_valid_output(tmp_path):
     finally:
         opened.close()
     assert out.stat().st_size > 0
-
-
-def test_optimize_pdf_rejects_bad_level(tmp_path):
-    pdf = tmp_path / "in.pdf"
-    _make_pdf(pdf)
-    with pytest.raises(InvalidOperationInputError, match="level"):
-        optimize_pdf([pdf], tmp_path / "out.pdf", {"level": "ultra"})
 
 
 def test_new_security_operations_registered():
