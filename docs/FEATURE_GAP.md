@@ -1,5 +1,7 @@
 # 功能对标清单
 
+> 历史对标快照：表中操作名为**合并前旧标识**（如 `MERGE_PDF`/`EDIT_PAGES`），现已合并为复合操作（`manage_pages`/`pdf_optimize`/`pdf_password` 等）；去水印已支持自动识别。现行能力以 [CONVERSION_MATRIX.md](CONVERSION_MATRIX.md) 与 [ARCHITECTURE.md](ARCHITECTURE.md) 为准。
+
 对标来源：网上流传的「PDF 格式转换 · 人工代转换」服务清单（30 项）。
 本工具是**本地自动化工具**，与人工代转定位不同——确定性的转换/处理可做，需语义理解或法律效力的（签名、翻译）不适合本地自动化。
 

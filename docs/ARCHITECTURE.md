@@ -1,6 +1,6 @@
 # 文档格式转换器 · 当前架构与实现方案
 
-> 状态：现行架构（对应 HEAD `a49f59e`，2026-11-17）
+> 状态：现行架构（对应 HEAD `5f644df`，2026-11-29）
 > 运行环境：Windows / Python 3.12.10 / FastAPI / 单进程 uvicorn
 > 事实来源：`convert_tool/` 代码、能力矩阵实测、`README.md`、`docs/archive/CAPABILITY_AUDIT_2026-11-14.md`
 
@@ -157,7 +157,7 @@ FastAPI middleware（request_id / 认证 / 指标 / 错误 envelope）
 
 ## 6. 状态与并发
 
-- 任务仓储：`json` 默认（`storage/tasks.json`），`CONVERT_TASK_STORE=sqlite` 切 SQLite（首次自动迁移）。两者均用 `RLock` + `version` CAS。
+- 任务仓储：`sqlite` 默认（`storage/tasks.sqlite3`），`CONVERT_TASK_STORE=json` 切回 JSON（首次自动迁移）。两者均用 `RLock` + `version` CAS。
 - 执行器：`infrastructure/execution/gated_executor.py`，`DeferredWork` 状态机 + `SemaphoreGate`，`drain()` 供优雅关闭；所有提交路径（转换 / OCR 流水线 / 续传）统一经 `executor.deferred`。
 - 单实例：`infrastructure/concurrency.py` 文件锁（`msvcrt` / `fcntl`），避免多进程同时写同一 `storage/`。
 - 清理：`infrastructure/persistence/janitor.py` 守护线程按 TTL 清 blob 与过期任务元数据。
@@ -174,8 +174,8 @@ FastAPI middleware（request_id / 认证 / 指标 / 错误 envelope）
 - 单元 / 契约：领域状态机、用例编排、适配器、错误 envelope。
 - 三层接口验证：同步直调路由 → 孙进程 ASGI `TestClient` 全栈 → 孙进程 `uvicorn` + `httpx` 真实 TCP。
 - 移植矩阵：用孙进程模拟 1/2/4/8/16/64 核、自定义存储路径与绑定地址，剔除宿主 `CONVERT_*` 变量。
-- 静态检查：`ruff check` + `ruff format --check` + `mypy`（93 源文件），三项均通过。
-- 当前基线：703 passed。
+- 静态检查：`ruff check` + `ruff format --check` + `mypy`（117 源文件），三项均通过。
+- 当前基线：772 passed。
 
 ## 9. 已知边界
 
