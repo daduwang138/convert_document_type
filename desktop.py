@@ -19,7 +19,7 @@ import time
 import traceback
 from pathlib import Path
 from urllib.parse import quote
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 import uvicorn
 
@@ -87,6 +87,78 @@ def _wait_our_service(host: str, port: int, timeout: float = 5.0) -> bool:
             return True
         time.sleep(0.2)
     return False
+
+
+class DesktopBridge:
+    """暴露给前端的原生保存能力。
+
+    WebView2 不处理浏览器式下载（`<a download>` / blob 都不触发），所以桌面版由 Python
+    侧弹原生「另存为」对话框写文件，前端通过 `window.pywebview.api.*` 调用。
+    """
+
+    def __init__(self, base_url: str, token: str | None, storage_dir: Path) -> None:
+        self._base_url = base_url.rstrip("/")
+        self._token = token or ""
+        self._storage_dir = storage_dir
+
+    def _fetch(self, path: str, payload: dict | None = None) -> bytes:
+        data = None
+        headers: dict[str, str] = {}
+        if self._token:
+            headers["Authorization"] = f"Bearer {self._token}"
+        if payload is not None:
+            data = json.dumps(payload).encode("utf-8")
+            headers["Content-Type"] = "application/json"
+        request = Request(f"{self._base_url}{path}", data=data, headers=headers)
+        with urlopen(request, timeout=300) as response:
+            return response.read()
+
+    @staticmethod
+    def _ask_path(filename: str) -> str | None:
+        import webview  # 延迟导入：浏览器版不安装 pywebview
+
+        window = webview.windows[0] if webview.windows else None
+        if window is None:
+            return None
+        picked = window.create_file_dialog(webview.SAVE_DIALOG, save_filename=filename)
+        if not picked:
+            return None
+        return picked[0] if isinstance(picked, (list, tuple)) else str(picked)
+
+    def save_task(self, task_id: str, filename: str = "result.bin") -> dict:
+        try:
+            target = self._ask_path(filename or "result.bin")
+            if not target:
+                return {"ok": False, "cancelled": True}
+            Path(target).write_bytes(self._fetch(f"/api/tasks/{task_id}/result"))
+            return {"ok": True, "path": target}
+        except Exception as error:  # 前端要拿到可读原因，不能静默
+            logger.error("desktop_save_task_failed task=%s detail=%s", task_id, error)
+            return {"ok": False, "error": str(error)}
+
+    def save_archive(self, task_ids: list[str], filename: str = "results.zip") -> dict:
+        try:
+            if not task_ids:
+                return {"ok": False, "error": "没有可打包的结果"}
+            target = self._ask_path(filename or "results.zip")
+            if not target:
+                return {"ok": False, "cancelled": True}
+            Path(target).write_bytes(
+                self._fetch("/api/tasks/archive", {"task_ids": list(task_ids)})
+            )
+            return {"ok": True, "path": target}
+        except Exception as error:
+            logger.error("desktop_save_archive_failed detail=%s", error)
+            return {"ok": False, "error": str(error)}
+
+    def open_output_dir(self) -> dict:
+        try:
+            target = self._storage_dir / "output"
+            target.mkdir(parents=True, exist_ok=True)
+            os.startfile(str(target))  # noqa: S606 - Windows 桌面壳，打开资源管理器
+            return {"ok": True, "path": str(target)}
+        except Exception as error:
+            return {"ok": False, "error": str(error)}
 
 
 def _write_error_log(message: str, error: BaseException | None = None) -> None:
@@ -180,6 +252,7 @@ def main() -> None:
             width=1180,
             height=760,
             min_size=(980, 620),
+            js_api=DesktopBridge(f"http://{host}:{settings.port}", settings.api_token, settings.storage_dir),
         )
         try:
             webview.start()

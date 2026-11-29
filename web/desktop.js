@@ -229,8 +229,8 @@ function renderTasks() {
     else if (task.resumable) { action.textContent = '继续'; action.onclick = () => resume(task.id); }
     else if (isTerminal(task)) { action.textContent = '重试'; action.disabled = true; }
     else { action.textContent = '取消'; action.onclick = () => cancel(task.id); }
-    const more = document.createElement('button'); more.className = 'btn ghost tiny'; more.textContent = '⋯';
-    more.title = isTerminal(task) ? '删除任务' : '任务结束后可删除';
+    const more = document.createElement('button'); more.className = 'btn ghost tiny danger'; more.textContent = '删除';
+    more.title = isTerminal(task) ? '删除该任务及其结果文件' : '任务结束后可删除';
     more.disabled = !isTerminal(task);
     more.onclick = () => removeTask(task.id);
     row.append(check, name, status, action, more);
@@ -293,23 +293,31 @@ function poll() {
   });
 }
 
+/* 桌面壳（pywebview）暴露的原生保存能力；浏览器访问 /desktop 时为 null。 */
+function bridgeApi() {
+  return window.pywebview && window.pywebview.api ? window.pywebview.api : null;
+}
+function hint(text) { $('s-service').textContent = text; }
+
 async function download(id) {
-  const token = new URLSearchParams(location.search).get('token');
-  if (!token) {
-    // 回环免鉴权：直接走服务端附件下载。WebView2 对 blob 锚点下载支持不佳，直链更可靠。
-    const link = document.createElement('a');
-    link.href = `/api/tasks/${id}/result`;
-    link.download = '';
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
+  const task = state.tasks.get(id) || { id };
+  const api = bridgeApi();
+  if (api) {
+    const name = task.result_name || `${(task.source_name || id).replace(/\.[^.]+$/, '')}.bin`;
+    try {
+      const result = await api.save_task(id, name);
+      if (result.ok) hint(`已保存：${result.path}`);
+      else if (!result.cancelled) hint(`保存失败：${result.error || '未知错误'}`);
+    } catch (error) { hint(`保存失败：${error.message || error}`); }
     return;
   }
-  try {
-    const response = await apiFetch(`/api/tasks/${id}/result`);
-    if (!response.ok) { $('s-service').textContent = `下载失败 (${response.status})`; return; }
-    saveBlob(await response.blob(), filenameOf(response, 'result.bin'));
-  } catch { $('s-service').textContent = '下载失败：无法连接本地服务'; }
+  // 浏览器：直链附件下载
+  const link = document.createElement('a');
+  link.href = `/api/tasks/${id}/result`;
+  link.download = '';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
 }
 async function removeTask(id) {
   if (!confirm('删除该任务及其结果文件？')) return;
@@ -322,7 +330,8 @@ async function removeTask(id) {
     state.tasks.delete(id);
     state.selected.delete(id);
     renderTasks();
-  } catch (error) { $('s-service').textContent = error.message; }
+    hint('已删除');
+  } catch (error) { hint(error.message); }
 }
 async function cancel(id) {
   try {
@@ -348,12 +357,22 @@ async function downloadAll() {
   const ids = selected.length
     ? selected
     : [...state.tasks.values()].filter((t) => t.status === 'completed').map((t) => t.id);
-  if (!ids.length) return;
+  if (!ids.length) { hint('没有可打包的已完成任务'); return; }
+  const api = bridgeApi();
+  if (api) {
+    try {
+      const result = await api.save_archive(ids, 'results.zip');
+      if (result.ok) hint(`已保存：${result.path}`);
+      else if (!result.cancelled) hint(`打包失败：${result.error || '未知错误'}`);
+    } catch (error) { hint(`打包失败：${error.message || error}`); }
+    return;
+  }
   try {
     const response = await apiFetch('/api/tasks/archive', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ task_ids: ids }) });
-    if (!response.ok) { $('s-service').textContent = `打包失败 (${response.status})`; return; }
+    if (!response.ok) { hint(`打包失败 (${response.status})`); return; }
     saveBlob(await response.blob(), 'results.zip');
-  } catch { $('s-service').textContent = '打包失败：无法连接本地服务'; }
+    hint(`已打包 ${ids.length} 个结果`);
+  } catch { hint('打包失败：无法连接本地服务'); }
 }
 
 function renderOps() {
@@ -564,6 +583,14 @@ function init() {
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       $('s-service').textContent = `服务正常 · ${location.host}`;
     } catch { $('s-service').textContent = '服务未连接'; }
+  });
+  $('open-dir').addEventListener('click', async () => {
+    const api = bridgeApi();
+    if (!api) { hint('仅桌面版可直接打开输出目录'); return; }
+    try {
+      const result = await api.open_output_dir();
+      hint(result.ok ? `输出目录：${result.path}` : `打开失败：${result.error}`);
+    } catch (error) { hint(`打开失败：${error.message || error}`); }
   });
   loadCapabilities().then(() => { renderTasks(); renderCaps(); });
   restoreTasks();

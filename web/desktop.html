@@ -265,6 +265,7 @@
     .btn.primary:disabled { background: var(--surface-3); color: var(--faint); box-shadow: none; border-color: var(--border); }
     .btn.ghost { border-color: transparent; color: var(--muted); padding: 5px 9px; font-size: 11.5px; }
     .btn.ghost:hover { background: var(--surface-3); color: var(--ink); }
+    .btn.ghost.danger:hover { background: var(--danger-soft); color: var(--danger); }
     .btn.tiny { padding: 4px 9px; font-size: 11px; border-radius: 6px; }
 
     /* 右列概览 */
@@ -384,6 +385,7 @@
     <div class="topbar">
       <div><h1 id="view-title">格式转换</h1><span class="topbar-sub" id="view-sub">拖入文件，选择目标格式</span></div>
       <div class="topbar-actions">
+        <button id="open-dir" class="btn ghost">输出目录</button>
         <button id="open-output" class="btn ghost">检测服务</button>
       </div>
     </div>
@@ -495,6 +497,6 @@
   </div>
 
   <script src="/static/operation-fields.js?v=6"></script>
-  <script src="/static/desktop.js?v=15"></script>
+  <script src="/static/desktop.js?v=16"></script>
 </body>
 </html>
