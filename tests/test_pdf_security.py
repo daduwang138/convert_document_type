@@ -7,7 +7,7 @@ import pytest
 from convert_tool.domain.exceptions import InvalidOperationInputError
 from convert_tool.infrastructure.operations.factory import build_operation_registry
 from convert_tool.infrastructure.operations.optimize import optimize_pdf
-from convert_tool.infrastructure.operations.params import OptimizeParams
+from convert_tool.infrastructure.operations.params import OptimizeParams, PasswordParams
 from convert_tool.infrastructure.operations.security import (
     decrypt_pdf,
     encrypt_pdf,
@@ -33,7 +33,7 @@ def test_encrypt_then_decrypt_roundtrip(tmp_path):
     encrypted = tmp_path / "enc.pdf"
     decrypted = tmp_path / "dec.pdf"
 
-    encrypt_pdf([pdf], encrypted, {"user_pw": "u1", "owner_pw": "o1"})
+    encrypt_pdf([pdf], encrypted, PasswordParams.from_mapping({"user_pw": "u1", "owner_pw": "o1"}))
     import pymupdf
 
     locked = pymupdf.open(encrypted)
@@ -44,7 +44,7 @@ def test_encrypt_then_decrypt_roundtrip(tmp_path):
     finally:
         locked.close()
 
-    decrypt_pdf([encrypted], decrypted, {"password": "u1"})
+    decrypt_pdf([encrypted], decrypted, PasswordParams.from_mapping({"password": "u1"}))
     opened = pymupdf.open(decrypted)
     try:
         assert not opened.needs_pass
@@ -57,7 +57,7 @@ def test_encrypt_requires_password(tmp_path):
     pdf = tmp_path / "in.pdf"
     _make_pdf(pdf)
     with pytest.raises(InvalidOperationInputError, match="user_pw"):
-        encrypt_pdf([pdf], tmp_path / "out.pdf", {})
+        encrypt_pdf([pdf], tmp_path / "out.pdf", PasswordParams.from_mapping({}))
 
 
 def test_decrypt_wrong_password_is_rejected(tmp_path):
@@ -71,7 +71,9 @@ def test_decrypt_wrong_password_is_rejected(tmp_path):
     doc.close()
 
     with pytest.raises(InvalidOperationInputError, match="密码错误"):
-        decrypt_pdf([encrypted], tmp_path / "out.pdf", {"password": "bad"})
+        decrypt_pdf(
+            [encrypted], tmp_path / "out.pdf", PasswordParams.from_mapping({"password": "bad"})
+        )
 
 
 def test_redact_removes_text_from_content_layer(tmp_path):

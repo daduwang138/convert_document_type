@@ -8,17 +8,17 @@ from pathlib import Path
 from convert_tool.domain.exceptions import InvalidOperationInputError
 from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
-from .params import _int_param, _param
+from .params import FormParams, PasswordParams, _int_param, _param
 
 _pymupdf = load_pymupdf
 
 
-def encrypt_pdf(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:
-    """AES-256 加密。params: user_pw=必需, owner_pw=可选（默认同 user_pw）。"""
-    user_pw = params.get("user_pw") or ""
+def encrypt_pdf(sources: Sequence[Path], target: Path, opts: PasswordParams) -> None:
+    """AES-256 加密。user_pw 必需，owner_pw 可选（默认同 user_pw）。"""
+    user_pw = opts.user_pw
     if not user_pw:
         raise InvalidOperationInputError("加密需要 user_pw 参数")
-    owner_pw = params.get("owner_pw") or user_pw
+    owner_pw = opts.owner_pw or user_pw
     pymupdf = _pymupdf()
     document = pymupdf.open(str(sources[0]))
     try:
@@ -34,9 +34,9 @@ def encrypt_pdf(sources: Sequence[Path], target: Path, params: Mapping[str, str]
         document.close()
 
 
-def decrypt_pdf(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:
-    """用密码解锁并保存为无密码副本。params: password=必需。"""
-    password = params.get("password") or ""
+def decrypt_pdf(sources: Sequence[Path], target: Path, opts: PasswordParams) -> None:
+    """用密码解锁并保存为无密码副本。password 必需。"""
+    password = opts.password
     if not password:
         raise InvalidOperationInputError("解锁需要 password 参数")
     pymupdf = _pymupdf()
@@ -113,17 +113,8 @@ def remove_watermark(sources: Sequence[Path], target: Path, params: Mapping[str,
 
 
 def fill_pdf_form(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:
-    """填写 AcroForm 字段。params: fields=JSON 对象（字段名 → 值）。"""
-    import json
-
-    raw = params.get("fields") or ""
-    if not raw.strip():
-        raise InvalidOperationInputError("填写表单需要 fields 参数（JSON 对象）")
-    try:
-        values = {str(key): str(value) for key, value in json.loads(raw).items()}
-    except ValueError as error:
-        raise InvalidOperationInputError(f"fields 不是合法 JSON: {error}") from error
-
+    """填写 AcroForm 字段。fields JSON 在边界解析为字符串字典。"""
+    values = FormParams.from_mapping(params).fields
     pymupdf = _pymupdf()
     document = pymupdf.open(str(sources[0]))
     try:
@@ -186,12 +177,12 @@ def smart_redact(sources: Sequence[Path], target: Path, params: Mapping[str, str
 
 def pdf_password(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:
     """加密或移除密码。params: action=encrypt|decrypt, user_pw/owner_pw/password。"""
-    action = _param(params, "action", "encrypt")
-    if action == "encrypt":
-        encrypt_pdf(sources, target, params)
+    opts = PasswordParams.from_mapping(params)
+    if opts.action == "encrypt":
+        encrypt_pdf(sources, target, opts)
         return
-    if action == "decrypt":
-        decrypt_pdf(sources, target, params)
+    if opts.action == "decrypt":
+        decrypt_pdf(sources, target, opts)
         return
     raise InvalidOperationInputError("action 只能是 encrypt / decrypt")
 

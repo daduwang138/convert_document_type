@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Mapping
 from dataclasses import dataclass
 
@@ -77,3 +78,46 @@ class OptimizeParams:
             raise InvalidOperationInputError("level 只能是 low / medium / high")
         threshold = _int_param(params, "threshold", 180, 0, 255)
         return cls(mode=mode, level=level, threshold=threshold)
+
+
+@dataclass(frozen=True)
+class PasswordParams:
+    """pdf_password 的类型化参数。action 在边界校验；
+    加密/解密各自的必填字段仍由 encrypt_pdf / decrypt_pdf 把关。"""
+
+    action: str = "encrypt"
+    user_pw: str = ""
+    owner_pw: str = ""
+    password: str = ""
+
+    @classmethod
+    def from_mapping(cls, params: Mapping[str, str]) -> PasswordParams:
+        action = _param(params, "action", "encrypt")
+        if action not in ("encrypt", "decrypt"):
+            raise InvalidOperationInputError("action 只能是 encrypt / decrypt")
+        return cls(
+            action=action,
+            user_pw=params.get("user_pw") or "",
+            owner_pw=params.get("owner_pw") or "",
+            password=params.get("password") or "",
+        )
+
+
+@dataclass(frozen=True)
+class FormParams:
+    """fill_pdf_form 的类型化参数：fields JSON 在边界一次性解析为字符串字典。"""
+
+    fields: dict[str, str]
+
+    @classmethod
+    def from_mapping(cls, params: Mapping[str, str]) -> FormParams:
+        raw = params.get("fields") or ""
+        if not raw.strip():
+            raise InvalidOperationInputError("填写表单需要 fields 参数（JSON 对象）")
+        try:
+            parsed = json.loads(raw)
+        except ValueError as error:
+            raise InvalidOperationInputError(f"fields 不是合法 JSON: {error}") from error
+        if not isinstance(parsed, dict):
+            raise InvalidOperationInputError("fields 必须是 JSON 对象（字段名 → 值）")
+        return cls(fields={str(key): str(value) for key, value in parsed.items()})
