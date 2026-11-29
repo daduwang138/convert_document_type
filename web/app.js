@@ -134,6 +134,31 @@ function toast(message, isError = false) {
   node._timer = setTimeout(() => { node.className = 'toast'; }, 3500);
 }
 
+/* 自绘确认条：替代 window.confirm，桌面壳(pywebview)里原生对话框不可用。 */
+function confirmToast(message) {
+  return new Promise((resolve) => {
+    const node = $('toast');
+    node.textContent = '';
+    node.className = 'toast show confirm';
+    const text = document.createElement('span');
+    text.textContent = message;
+    const ok = document.createElement('button');
+    ok.className = 'btn small primary'; ok.textContent = '确认';
+    ok.onclick = () => { finish(true); };
+    const cancel = document.createElement('button');
+    cancel.className = 'btn small ghost'; cancel.textContent = '取消';
+    cancel.onclick = () => { finish(false); };
+    node.append(text, ok, cancel);
+    clearTimeout(node._timer);
+    function finish(result) {
+      node.className = 'toast';
+      node.textContent = '';
+      clearTimeout(node._timer);
+      resolve(result);
+    }
+  });
+}
+
 function errorMessage(payload, fallback) {
   const detail = payload && payload.detail ? payload.detail : fallback;
   const code = payload && payload.error && payload.error.code;
@@ -633,26 +658,26 @@ async function deleteTasks(ids, message) {
   }
 }
 
-function deleteTask(id) {
+async function deleteTask(id) {
   const task = state.tasks.get(id);
   if (!task || !isTerminal(task)) return;
-  if (!confirm(`删除任务「${task.source_name}」并回收其文件？`)) return;
+  if (!(await confirmToast(`删除任务「${task.source_name}」并回收其文件？`))) return;
   deleteTasks([id], '删除失败');
 }
 
-function clearCompletedTasks() {
+async function clearCompletedTasks() {
   const ids = [...state.tasks.entries()]
     .filter(([, task]) => task.status === 'completed')
     .map(([id]) => id);
   if (!ids.length) return;
-  if (!confirm(`清空 ${ids.length} 个已完成任务？结果文件也会被删除。`)) return;
+  if (!(await confirmToast(`清空 ${ids.length} 个已完成任务？结果文件也会被删除。`))) return;
   deleteTasks(ids, '清空失败');
 }
 
-function batchDeleteSelected() {
+async function batchDeleteSelected() {
   const ids = [...state.selected];
   if (!ids.length) return;
-  if (!confirm(`删除选中的 ${ids.length} 个任务？结果文件也会被删除。`)) return;
+  if (!(await confirmToast(`删除选中的 ${ids.length} 个任务？结果文件也会被删除。`))) return;
   deleteTasks(ids, '批量删除失败');
 }
 

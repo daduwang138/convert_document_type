@@ -696,6 +696,29 @@ body {
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 .toast.error { background: var(--danger); }
+.toast.confirm {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  background: #fff;
+  color: var(--ink, #1f2740);
+  border: 1px solid var(--border, #e5e7eb);
+}
+.toast.confirm button {
+  pointer-events: auto;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  flex: none;
+}
+.toast.confirm button.primary { background: var(--danger); color: #fff; }
+.toast.confirm button.ghost { background: transparent; color: var(--muted, #6b7280); border-color: var(--border, #e5e7eb); }
+.toast.confirm button:hover { filter: brightness(1.08); }
 
 /* ---------- 响应式 ---------- */
 @media (max-width: 680px) {

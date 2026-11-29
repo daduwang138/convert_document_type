@@ -19,11 +19,80 @@ function formatOf(name) {
   const ext = name.split('.').pop().toLowerCase();
   return ALIASES[ext] || ext;
 }
-function apiFetch(url, options = {}) {
+/* 等待 pywebview 注入 js_api（通常 200~300ms）；超时视为浏览器环境，走 HTTP。 */
+function waitForBridge(ms = 3000) {
+  return new Promise((resolve) => {
+    const started = Date.now();
+    (function poll() {
+      const api = window.pywebview && window.pywebview.api;
+      if (api && api.request) { resolve(api); return; }
+      if (Date.now() - started >= ms) { resolve(null); return; }
+      setTimeout(poll, 50);
+    })();
+  });
+}
+async function apiFetch(url, options = {}) {
+  const api = await waitForBridge();
+  if (api) return bridgeFetch(api, url, options);
   const token = new URLSearchParams(location.search).get('token');
   const headers = new Headers(options.headers || {});
   if (token) headers.set('Authorization', `Bearer ${token}`);
   return fetch(url, { ...options, headers });
+}
+
+/* ---- 桌面壳（pywebview）进程内调用：不走 HTTP，不开端口 ----
+   桌面版里 window.pywebview.api.request() 直接到 Python，Python 进程内驱动 ASGI 应用。
+   这里返回一个与 fetch Response 兼容的对象（ok/status/json/blob/headers），
+   让其余调用点无需区分「浏览器版走 HTTP」还是「桌面版走桥」。 */
+function bridgeFetch(api, url, options) {
+  return (async () => {
+    const method = (options.method || 'GET').toUpperCase();
+    const headers = new Headers(options.headers || {});
+    let body = null;
+    let contentType = headers.get('content-type');
+    const raw = options.body;
+    if (raw == null) {
+      body = null;
+    } else if (typeof raw === 'string') {
+      body = await bytesToB64(new TextEncoder().encode(raw));
+      contentType = contentType || 'text/plain;charset=utf-8';
+    } else if (raw instanceof FormData) {
+      // multipart：由浏览器编码成字节再过桥，boundary 从头里取
+      const resp = new Response(raw);
+      contentType = resp.headers.get('content-type');
+      body = await bytesToB64(new Uint8Array(await resp.arrayBuffer()));
+    } else if (raw instanceof Blob || raw instanceof ArrayBuffer || ArrayBuffer.isView(raw)) {
+      const blob = raw instanceof Blob ? raw : new Blob([raw]);
+      body = await bytesToB64(new Uint8Array(await blob.arrayBuffer()));
+    } else {
+      body = await bytesToB64(new TextEncoder().encode(JSON.stringify(raw)));
+      contentType = contentType || 'application/json';
+    }
+    const payload = await api.request(method, url, body, contentType);
+    if (payload && payload.error && payload.status === 500) {
+      return new Response(JSON.stringify({ detail: payload.error }), { status: 500, headers: { 'content-type': 'application/json' } });
+    }
+    const bytes = payload.b64 ? b64ToBytes(payload.b64) : new Uint8Array();
+    const respHeaders = new Headers(payload.headers || {});
+    const hasJson = payload.json !== undefined;
+    const jsonText = hasJson ? JSON.stringify(payload.json) : null;
+    const data = hasJson ? new TextEncoder().encode(jsonText) : bytes;
+    return new Response(data, { status: payload.status, headers: respHeaders });
+  })();
+}
+function bytesToB64(bytes) {
+  return new Promise((resolve) => {
+    const blob = new Blob([bytes]);
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(',')[1] || '');
+    reader.readAsDataURL(blob);
+  });
+}
+function b64ToBytes(b64) {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i += 1) out[i] = bin.charCodeAt(i);
+  return out;
 }
 async function apiJson(url, options) {
   const response = await apiFetch(url, options);
@@ -90,6 +159,7 @@ async function loadCapabilities() {
     renderTargets();
     renderOps();
   } catch (error) {
+    reportDiag(`loadCapabilities_failed ${error && error.stack ? error.stack : error}`);
     $('info-caps').textContent = '能力加载失败';
     $('s-service').textContent = '服务连接失败';
     $('foot-service').textContent = '服务连接失败';
@@ -232,7 +302,25 @@ function renderTasks() {
     const more = document.createElement('button'); more.className = 'btn ghost tiny danger'; more.textContent = '删除';
     more.title = isTerminal(task) ? '删除该任务及其结果文件' : '任务结束后可删除';
     more.disabled = !isTerminal(task);
-    more.onclick = () => removeTask(task.id);
+    more.onclick = () => {
+      if (more.dataset.armed === '1') { removeTask(task.id); return; }
+      more.dataset.armed = '1';
+      more.textContent = '确认删除';
+      more.classList.remove('danger');
+      more.style.color = '#d92d20';
+      more.style.fontWeight = '600';
+      hint('再次点击“确认删除”执行删除');
+      setTimeout(() => {
+        if (more.dataset.armed === '1' && more.isConnected) {
+          delete more.dataset.armed;
+          more.textContent = '删除';
+          more.classList.add('danger');
+          more.style.color = '';
+          more.style.fontWeight = '';
+        }
+      }, 4000);
+    };
+    row.dataset.taskId = task.id;
     row.append(check, name, status, action, more);
     rows.appendChild(row);
   }
@@ -320,7 +408,6 @@ async function download(id) {
   link.remove();
 }
 async function removeTask(id) {
-  if (!confirm('删除该任务及其结果文件？')) return;
   try {
     const response = await apiFetch(`/api/tasks/${id}`, { method: 'DELETE' });
     if (!response.ok) {
@@ -544,6 +631,21 @@ async function restoreTasks() {
 }
 
 function init() {
+  try {
+    _init();
+    reportDiag('init_done');
+  } catch (error) {
+    reportDiag(`init_failed ${error && error.stack ? error.stack : error}`);
+  }
+}
+async function reportDiag(message) {
+  for (let i = 0; i < 40; i += 1) {
+    const api = window.pywebview && window.pywebview.api;
+    if (api && api.diag) { try { await api.diag(message); } catch (e) { /* ignore */ } return; }
+    await new Promise((r) => setTimeout(r, 250));
+  }
+}
+function _init() {
   document.querySelectorAll('.nav-item').forEach((item) => item.addEventListener('click', () => navigate(item.dataset.view)));
   $('dropzone').addEventListener('click', () => $('file-input').click());
   $('file-input').addEventListener('change', (event) => setFiles([...event.target.files]));
@@ -596,4 +698,25 @@ function init() {
   restoreTasks();
 }
 
-document.addEventListener('DOMContentLoaded', init);
+// html= 内联加载时脚本运行在 DOM 已就绪之后，DOMContentLoaded 不会再触发
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', init);
+} else {
+  init();
+}
+
+/* 桌面版启动自检：file:// 下脚本若被 WebView2 拦截或 bridge 未就绪，页面会静默空白。
+   这里把各阶段状态经 bridge 落盘，便于在 storage/startup-diag.log 里定位。 */
+(async () => {
+  const started = Date.now();
+  for (let i = 0; i < 20; i += 1) {
+    const api = window.pywebview && window.pywebview.api;
+    if (api && api.diag) {
+      try {
+        await api.diag(`bridge_ready after=${Date.now() - started}ms location=${location.href} dom=${document.readyState}`);
+      } catch (e) { /* ignore */ }
+      return;
+    }
+    await new Promise((r) => setTimeout(r, 250));
+  }
+})();

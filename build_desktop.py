@@ -3,6 +3,7 @@
 用法：`py -3.12 build_desktop.py`
 产物：`dist/文档格式转换器/`（整个目录分发，双击其中的 exe 即可）
 """
+
 from __future__ import annotations
 
 import shutil

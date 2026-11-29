@@ -267,4 +267,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 headers={"Cache-Control": "no-cache"},
             )
 
+        # desktop.html 以相对路径引用脚本（打包版走 file:// 时必须相对），
+        # 浏览器访问 /desktop 时相对路径解析为根路径，这里兜底映射到 web/。
+        for script in ("desktop.js", "operation-fields.js"):
+            path_name = f"/{script}"
+
+            def _script(script_name: str = script) -> FileResponse:
+                return FileResponse(
+                    resolved.web_dir / script_name,
+                    headers={"Cache-Control": "no-cache"},
+                )
+
+            app.get(path_name, include_in_schema=False)(_script)
+
     return app

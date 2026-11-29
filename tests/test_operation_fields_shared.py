@@ -56,10 +56,12 @@ def test_both_frontends_use_the_shared_definition():
 
 
 def test_pages_load_shared_script_before_their_own():
+    # index.html 由 HTTP 服务提供，走 /static/；desktop.html 走 file://，用相对路径。
+    # 只约束「共享脚本先于页面脚本」，不约束路径前缀。
     for page, script in (("index.html", "app.js"), ("desktop.html", "desktop.js")):
         source = (WEB / page).read_text(encoding="utf-8")
-        shared_at = source.index("/static/operation-fields.js")
-        own_at = source.index(f"/static/{script}")
+        shared_at = source.index("operation-fields.js")
+        own_at = source.index(script)
         assert shared_at < own_at, f"{page} 必须先加载 operation-fields.js"
 
 
