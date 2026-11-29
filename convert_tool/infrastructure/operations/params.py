@@ -224,3 +224,34 @@ class PageEditParams:
         if action not in ("delete", "extract", "reorder"):
             raise InvalidOperationInputError("action 只能是 delete / extract / reorder")
         return cls(action=action, pages=_param(params, "pages", ""))
+
+
+@dataclass(frozen=True)
+class CompareParams:
+    """pdf_compare 的类型化参数：mode=diff|score，context_lines/dpi 分别供两种模式使用。"""
+
+    mode: str = "diff"
+    context_lines: int = 3
+    dpi: int = 1
+
+    @classmethod
+    def from_mapping(cls, params: Mapping[str, str]) -> CompareParams:
+        mode = _param(params, "mode", "diff")
+        if mode not in ("diff", "score"):
+            raise InvalidOperationInputError("mode 只能是 diff / score")
+        return cls(
+            mode=mode,
+            context_lines=_int_param(params, "context_lines", 3, 0, 20),
+            dpi=_int_param(params, "dpi", 1, 1, 3),
+        )
+
+
+@dataclass(frozen=True)
+class ClassifyParams:
+    """classify_archive 的类型化参数：min_fields=判定阈值。"""
+
+    min_fields: int = 2
+
+    @classmethod
+    def from_mapping(cls, params: Mapping[str, str]) -> ClassifyParams:
+        return cls(min_fields=_int_param(params, "min_fields", 2, 1, 10))

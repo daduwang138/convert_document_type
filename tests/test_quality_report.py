@@ -8,6 +8,7 @@ import pytest
 
 from convert_tool.domain.exceptions import InvalidOperationInputError
 from convert_tool.infrastructure.operations.compare import compare_quality
+from convert_tool.infrastructure.operations.params import CompareParams
 
 
 def _pdf(path, pages: list[str]) -> None:
@@ -31,7 +32,7 @@ def test_identical_files_score_full_marks(tmp_path):
     shutil.copy(pdf, copy)
     out = tmp_path / "report.md"
 
-    compare_quality([pdf, copy], out, {})
+    compare_quality([pdf, copy], out, CompareParams.from_mapping({}))
 
     report = _report(out)
     assert "100.0%" in report
@@ -48,7 +49,7 @@ def test_missing_text_lowers_recall(tmp_path):
     _pdf(degraded, ["Alpha", "Beta content two"])
     out = tmp_path / "report.md"
 
-    compare_quality([original, degraded], out, {})
+    compare_quality([original, degraded], out, CompareParams.from_mapping({}))
 
     report = _report(out)
     recall_line = next(line for line in report.splitlines() if "文本召回率" in line)
@@ -63,7 +64,7 @@ def test_missing_pages_are_flagged(tmp_path):
     _pdf(truncated, ["one"])
     out = tmp_path / "report.md"
 
-    compare_quality([original, truncated], out, {})
+    compare_quality([original, truncated], out, CompareParams.from_mapping({}))
 
     report = _report(out)
     assert "| 1 / 3 |" in report
@@ -83,7 +84,7 @@ def test_empty_result_page_is_flagged(tmp_path):
     document.close()
     out = tmp_path / "report.md"
 
-    compare_quality([original, blank], out, {})
+    compare_quality([original, blank], out, CompareParams.from_mapping({}))
 
     assert "内容丢失页" in _report(out)
 
@@ -92,14 +93,14 @@ def test_requires_exactly_two_files(tmp_path):
     pdf = tmp_path / "a.pdf"
     _pdf(pdf, ["x"])
     with pytest.raises(InvalidOperationInputError, match="恰好 2 个文件"):
-        compare_quality([pdf], tmp_path / "out.md", {})
+        compare_quality([pdf], tmp_path / "out.md", CompareParams.from_mapping({}))
 
 
 def test_rejects_bad_dpi(tmp_path):
     pdf = tmp_path / "a.pdf"
     _pdf(pdf, ["x"])
     with pytest.raises(InvalidOperationInputError, match="dpi"):
-        compare_quality([pdf, pdf], tmp_path / "out.md", {"dpi": "9"})
+        compare_quality([pdf, pdf], tmp_path / "out.md", CompareParams.from_mapping({"dpi": "9"}))
 
 
 def test_report_contains_required_sections(tmp_path):
@@ -107,7 +108,7 @@ def test_report_contains_required_sections(tmp_path):
     _pdf(pdf, ["x"])
     out = tmp_path / "report.md"
 
-    compare_quality([pdf, pdf], out, {})
+    compare_quality([pdf, pdf], out, CompareParams.from_mapping({}))
 
     report = _report(out)
     for section in ("# 转换质量报告", "## 总览", "## 逐页指标", "页面完整性", "疑似丢字"):

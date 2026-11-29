@@ -11,7 +11,7 @@ from convert_tool.infrastructure.converters.factory import build_converter_regis
 from convert_tool.infrastructure.operations.compare import compare_pdf
 from convert_tool.infrastructure.operations.factory import build_operation_registry
 from convert_tool.infrastructure.operations.optimize import enhance_scan, pdf_to_pdfa
-from convert_tool.infrastructure.operations.params import OptimizeParams
+from convert_tool.infrastructure.operations.params import CompareParams, OptimizeParams
 
 MD_KEY = ConversionKey(FileFormat("pdf"), FileFormat("md"))
 
@@ -81,7 +81,7 @@ def test_compare_pdf_reports_identical_content(tmp_path):
     _structured_pdf(pdf)
     out = tmp_path / "report.md"
 
-    compare_pdf([pdf, pdf], out, {})
+    compare_pdf([pdf, pdf], out, CompareParams.from_mapping({}))
 
     assert "完全一致" in out.read_text(encoding="utf-8")
 
@@ -93,7 +93,7 @@ def test_compare_pdf_lists_changed_pages(tmp_path):
     _structured_pdf(right, body="modified body")
     out = tmp_path / "report.md"
 
-    compare_pdf([left, right], out, {"context_lines": "2"})
+    compare_pdf([left, right], out, CompareParams.from_mapping({"context_lines": "2"}))
 
     report = out.read_text(encoding="utf-8")
     assert "有差异的页数：1 / 1" in report
@@ -106,7 +106,7 @@ def test_compare_pdf_requires_two_files(tmp_path):
     pdf = tmp_path / "a.pdf"
     _structured_pdf(pdf)
     with pytest.raises(InvalidOperationInputError, match="恰好 2 个文件"):
-        compare_pdf([pdf], tmp_path / "out.md", {})
+        compare_pdf([pdf], tmp_path / "out.md", CompareParams.from_mapping({}))
 
 
 def test_enhance_scan_produces_valid_pdf(tmp_path):

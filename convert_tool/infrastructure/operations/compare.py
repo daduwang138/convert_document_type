@@ -8,15 +8,15 @@ from pathlib import Path
 from convert_tool.domain.exceptions import InvalidOperationInputError
 from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
-from .params import _int_param, _param
+from .params import CompareParams
 
 _pymupdf = load_pymupdf
 
 
-def compare_quality(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:
+def compare_quality(sources: Sequence[Path], target: Path, opts: CompareParams) -> None:
     """对比原文件与转换结果的质量：页面完整性、文本召回率、逐页渲染相似度。
 
-    params: dpi=渲染倍率（默认 1.0，越大越准但越慢）。
+    dpi=渲染倍率（默认 1.0，越大越准但越慢）。
     """
     import io
 
@@ -24,7 +24,7 @@ def compare_quality(sources: Sequence[Path], target: Path, params: Mapping[str, 
 
     if len(sources) != 2:
         raise InvalidOperationInputError("质量对比需要恰好 2 个文件（原文、转换结果）")
-    zoom = _int_param(params, "dpi", 1, 1, 3)
+    zoom = opts.dpi
     pymupdf = _pymupdf()
 
     def load(path: Path) -> tuple[list[str], list[bytes]]:
@@ -128,13 +128,13 @@ def _grade(value: float, good: float, fair: float) -> str:
     return "❌ 偏差较大"
 
 
-def compare_pdf(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:
-    """逐页文本比较，生成 Markdown 差异报告。params: context_lines=上下文行数。"""
+def compare_pdf(sources: Sequence[Path], target: Path, opts: CompareParams) -> None:
+    """逐页文本比较，生成 Markdown 差异报告。context_lines=上下文行数。"""
     import difflib
 
     if len(sources) != 2:
         raise InvalidOperationInputError("比较 PDF 需要恰好 2 个文件")
-    context = _int_param(params, "context_lines", 3, 0, 20)
+    context = opts.context_lines
     pymupdf = _pymupdf()
 
     def page_texts(path: Path) -> list[str]:
@@ -187,11 +187,11 @@ def compare_pdf(sources: Sequence[Path], target: Path, params: Mapping[str, str]
 
 def pdf_compare(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:
     """比较或评分。params: mode=diff|score。"""
-    mode = _param(params, "mode", "diff")
-    if mode == "diff":
-        compare_pdf(sources, target, params)
+    opts = CompareParams.from_mapping(params)
+    if opts.mode == "diff":
+        compare_pdf(sources, target, opts)
         return
-    if mode == "score":
-        compare_quality(sources, target, params)
+    if opts.mode == "score":
+        compare_quality(sources, target, opts)
         return
     raise InvalidOperationInputError("mode 只能是 diff / score")

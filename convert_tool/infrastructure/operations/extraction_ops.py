@@ -8,7 +8,7 @@ from pathlib import Path
 from convert_tool.domain.exceptions import InvalidOperationInputError
 from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
-from .params import _int_param
+from .params import ClassifyParams
 
 _pymupdf = load_pymupdf
 
@@ -62,8 +62,8 @@ def invoice_ledger(sources: Sequence[Path], target: Path, params: Mapping[str, s
 
 
 def classify_archive(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:
-    """按领域模板命中数分类并打包 ZIP。params: min_fields=判定阈值（默认 2）。"""
+    """按领域模板命中数分类并打包 ZIP。min_fields=判定阈值（默认 2）。"""
     from .classify import build_archive
 
-    min_fields = _int_param(params, "min_fields", 2, 1, 10)
-    build_archive(sources, target, min_fields)
+    opts = ClassifyParams.from_mapping(params)
+    build_archive(sources, target, opts.min_fields)
