@@ -1,7 +1,8 @@
 /* 文档操作参数定义：网页版（app.js）与桌面版（desktop.js）共用。
  * 新增/调整操作参数只改这一处，避免两个前端各自维护导致漂移。
  * type: 'text' | 'number' | 'select'；select 用 options 的 [值, 显示文案] 二维数组。
- * 复合操作用 action / mode 分流，具体实现见 infrastructure/operations/handlers.py。
+ * 复合操作用 action / mode 分流，具体实现见 infrastructure/operations/ 下各处理模块
+ * （pages / optimize / security / compare / extraction）。
  */
 const OPERATION_FIELDS = {
   manage_pages: [
