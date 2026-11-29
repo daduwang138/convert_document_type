@@ -13,6 +13,22 @@ _PRIVATE_HOSTS = frozenset({"localhost", "metadata", "metadata.google.internal",
 MAX_CONCURRENT_BATCHES_CAP = 5
 
 
+def _env_int(name: str, default: str) -> int:
+    raw = os.getenv(name, default)
+    try:
+        return int(raw)
+    except ValueError as error:
+        raise ValueError(f"{name} 必须是整数，收到 {raw!r}") from error
+
+
+def _env_float(name: str, default: str) -> float:
+    raw = os.getenv(name, default)
+    try:
+        return float(raw)
+    except ValueError as error:
+        raise ValueError(f"{name} 必须是数字，收到 {raw!r}") from error
+
+
 def auto_concurrency(cap: int = MAX_CONCURRENT_BATCHES_CAP) -> int:
     """按 CPU 逻辑核数推导并发批次上限，硬上限 5，最低 1。
 
@@ -107,25 +123,26 @@ class Settings:
 
     @classmethod
     def from_env(cls) -> Settings:
+        concurrency_raw = os.getenv("CONVERT_MAX_CONCURRENT_BATCHES")
         return cls(
             storage_dir=Path(os.getenv("CONVERT_STORAGE_DIR", _PROJECT_ROOT / "storage")).resolve(),
             web_dir=Path(os.getenv("CONVERT_WEB_DIR", _PROJECT_ROOT / "web")).resolve(),
             host=os.getenv("CONVERT_HOST", "127.0.0.1"),
-            port=int(os.getenv("CONVERT_PORT", "8000")),
-            max_upload_mb=int(os.getenv("CONVERT_MAX_UPLOAD_MB", "100")),
-            max_batch_mb=int(os.getenv("CONVERT_MAX_BATCH_MB", "500")),
-            result_ttl_hours=float(os.getenv("CONVERT_RESULT_TTL_HOURS", "24")),
-            task_retention_hours=float(os.getenv("CONVERT_TASK_RETENTION_HOURS", "72")),
-            max_pdf_pages=int(os.getenv("CONVERT_MAX_PDF_PAGES", "200")),
-            render_zoom=float(os.getenv("CONVERT_RENDER_ZOOM", "1.6")),
+            port=_env_int("CONVERT_PORT", "8000"),
+            max_upload_mb=_env_int("CONVERT_MAX_UPLOAD_MB", "100"),
+            max_batch_mb=_env_int("CONVERT_MAX_BATCH_MB", "500"),
+            result_ttl_hours=_env_float("CONVERT_RESULT_TTL_HOURS", "24"),
+            task_retention_hours=_env_float("CONVERT_TASK_RETENTION_HOURS", "72"),
+            max_pdf_pages=_env_int("CONVERT_MAX_PDF_PAGES", "200"),
+            render_zoom=_env_float("CONVERT_RENDER_ZOOM", "1.6"),
             max_concurrent_batches=(
-                int(os.environ["CONVERT_MAX_CONCURRENT_BATCHES"])
-                if os.getenv("CONVERT_MAX_CONCURRENT_BATCHES")
+                _env_int("CONVERT_MAX_CONCURRENT_BATCHES", concurrency_raw)
+                if concurrency_raw
                 else None
             ),
-            cleanup_interval_seconds=float(os.getenv("CONVERT_CLEANUP_INTERVAL_SECONDS", "3600")),
-            ocr_min_confidence=float(os.getenv("CONVERT_OCR_MIN_CONFIDENCE", "0.6")),
-            ocr_render_zoom=float(os.getenv("CONVERT_OCR_RENDER_ZOOM", "2.0")),
+            cleanup_interval_seconds=_env_float("CONVERT_CLEANUP_INTERVAL_SECONDS", "3600"),
+            ocr_min_confidence=_env_float("CONVERT_OCR_MIN_CONFIDENCE", "0.6"),
+            ocr_render_zoom=_env_float("CONVERT_OCR_RENDER_ZOOM", "2.0"),
             ocr_languages=os.getenv("CONVERT_OCR_LANGUAGES", ""),
             tesseract_path=os.getenv("CONVERT_TESSERACT_PATH") or None,
             understanding_endpoint=validate_external_endpoint(
@@ -133,7 +150,7 @@ class Settings:
                 os.getenv("CONVERT_UNDERSTANDING_ALLOW_PRIVATE", "0") == "1",
             ),
             understanding_api_key=os.getenv("CONVERT_UNDERSTANDING_API_KEY") or None,
-            understanding_timeout=float(os.getenv("CONVERT_UNDERSTANDING_TIMEOUT", "30")),
+            understanding_timeout=_env_float("CONVERT_UNDERSTANDING_TIMEOUT", "30"),
             understanding_allow_private=(
                 os.getenv("CONVERT_UNDERSTANDING_ALLOW_PRIVATE", "0") == "1"
             ),
@@ -144,7 +161,7 @@ class Settings:
                 private_flag="CONVERT_FORMULA_ALLOW_PRIVATE",
             ),
             formula_api_key=os.getenv("CONVERT_FORMULA_API_KEY") or None,
-            formula_timeout=float(os.getenv("CONVERT_FORMULA_TIMEOUT", "10")),
+            formula_timeout=_env_float("CONVERT_FORMULA_TIMEOUT", "10"),
             libreoffice_path=os.getenv("LIBREOFFICE_PATH") or None,
             task_store=os.getenv("CONVERT_TASK_STORE", "sqlite").lower(),
             api_token=os.getenv("CONVERT_API_TOKEN") or None,

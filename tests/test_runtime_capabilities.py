@@ -3,6 +3,7 @@ from __future__ import annotations
 import pytest
 
 from convert_tool.application.upload import UploadPolicy
+from convert_tool.config.settings import Settings
 from convert_tool.domain.exceptions import UnsupportedConversionError
 from convert_tool.domain.value_objects import ConversionKey, FileFormat, Quality
 from convert_tool.infrastructure import probers
@@ -129,3 +130,15 @@ def test_api_dependencies_is_a_narrow_facade(tmp_path):
             assert not hasattr(api, internal)
     finally:
         container.close()
+
+
+def test_from_env_reports_bad_integer_with_variable_name(monkeypatch):
+    monkeypatch.setenv("CONVERT_PORT", "abc")
+    with pytest.raises(ValueError, match="CONVERT_PORT"):
+        Settings.from_env()
+
+
+def test_from_env_reports_bad_float_with_variable_name(monkeypatch):
+    monkeypatch.setenv("CONVERT_RENDER_ZOOM", "fast")
+    with pytest.raises(ValueError, match="CONVERT_RENDER_ZOOM"):
+        Settings.from_env()

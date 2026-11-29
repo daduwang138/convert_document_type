@@ -21,7 +21,11 @@ def _display_host(host: str) -> str:
 
 def main() -> None:
     configure_logging()
-    settings = Settings.from_env()
+    try:
+        settings = Settings.from_env()
+    except ValueError as error:
+        print(f"配置错误：{error}", file=sys.stderr)
+        raise SystemExit(1) from error
     logger.info(
         "startup host=%s port=%s storage=%s web_dir=%s task_store=%s "
         "concurrency=%s log_file=%s python=%s frozen=%s",
