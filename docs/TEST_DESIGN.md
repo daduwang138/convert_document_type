@@ -131,7 +131,7 @@ MFQ（邰晓梅提出的结构化测试分析方法）分三阶段：**KYM**（K
 | FI-07 | 已覆盖 | `tests/test_auth.py`、`tests/test_endpoint_deps.py` |
 | QC-01 | 已覆盖 | `tests/test_auth.py`、`tests/test_mfq_qc.py::test_qc01_*`（SSRF 私有地址、magic number、路径穿越） |
 | QC-02 | 已覆盖 | `tests/test_cas_resilience.py`、`tests/test_concurrent_transitions.py` |
-| QC-03 | 已覆盖 | `tests/test_reliability.py`、`tests/test_blocking_fixes.py` |
+| QC-03 | 已覆盖 | `tests/test_reliability.py`、`tests/test_executor_shutdown_lifecycle.py` |
 | QC-04 | 已覆盖 | `tests/test_p0_limits.py`、`tests/test_terminal_and_limits.py` |
 | QC-05 | 已覆盖 | `tests/test_metrics.py`、`tests/test_observability.py` |
 | FI-08 | 已覆盖 | `tests/test_deletion.py::test_delete_rejects_running_task_without_side_effects`、`test_delete_batch_deduplicates_ids`、`test_deletion.py::test_delete_routes_delegate_to_use_case` |
