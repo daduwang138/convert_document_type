@@ -7,7 +7,7 @@ import zipfile
 from pathlib import Path
 
 import pytest
-from fastapi import BackgroundTasks, HTTPException, UploadFile
+from fastapi import BackgroundTasks, UploadFile
 from starlette.requests import Request
 
 import convert_tool.infrastructure.converters.factory as factory
@@ -16,7 +16,12 @@ from convert_tool.application.use_cases.queries import (
     LocateResultUseCase,
 )
 from convert_tool.domain.entities import ConversionTask
-from convert_tool.domain.exceptions import DomainError, StorageError, TaskNotFoundError
+from convert_tool.domain.exceptions import (
+    DomainError,
+    StorageError,
+    TaskNotFoundError,
+    UploadLimitError,
+)
 from convert_tool.domain.value_objects import (
     ConversionKey,
     Document,
@@ -52,11 +57,11 @@ def test_batch_total_size_is_limited(tmp_path):
     container = Container(settings_for(tmp_path, max_batch_mb=0))
     upload = UploadFile(file=io.BytesIO(b"data"), filename="a.txt", size=4)
 
-    with pytest.raises(HTTPException) as raised:
+    with pytest.raises(UploadLimitError) as raised:
         create_conversions(BackgroundTasks(), container, [upload], "docx")
 
     assert raised.value.status_code == 413
-    assert "上传总量" in raised.value.detail
+    assert "上传总量" in raised.value.message
 
 
 def test_purge_stale_removes_only_expired_blobs(tmp_path):

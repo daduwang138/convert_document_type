@@ -14,9 +14,11 @@ from convert_tool.domain.exceptions import (
     DomainError,
     StorageError,
     UnsupportedFormatError,
+    UploadLimitError,
 )
 from convert_tool.infrastructure.concurrency import InstanceAlreadyRunningError
 from convert_tool.interfaces.http.app import (
+    _domain_error_handler,
     _http_error_handler,
     _unexpected_error_handler,
     _validation_error_handler,
@@ -156,10 +158,11 @@ def test_upload_limit_routes_through_http_envelope(tmp_path):
     container = Container(settings_for(tmp_path, max_upload_mb=0))
     try:
         upload = UploadFile(file=io.BytesIO(b"data"), filename="a.txt", size=4)
-        with pytest.raises(StarletteHTTPException) as raised:
+        with pytest.raises(UploadLimitError) as raised:
             create_conversions(BackgroundTasks(), container, [upload], "docx")
-        response = _http_error_handler()(Request(scope()), raised.value)
-        assert payload_of(response)["error"]["code"] == "http_413"
+        response = _domain_error_handler()(Request(scope()), raised.value)
+        assert response.status_code == 413
+        assert payload_of(response)["error"]["code"] == "upload_too_large"
     finally:
         container.close()
 

@@ -18,7 +18,7 @@ from convert_tool.application.dto import (
     TransformationSnapshot,
     UnderstandingExportRequest,
 )
-from convert_tool.application.upload import UploadPolicy
+from convert_tool.application.upload import UploadPolicy, enforce_upload_limits
 from convert_tool.application.use_cases.ocr import DocumentAnalysisSnapshot
 from convert_tool.domain.exceptions import QueueFullError, UnsupportedOperationError
 from convert_tool.domain.ports import TaskExecutor
@@ -83,26 +83,13 @@ def _collect_sources(files: list[UploadFile], policy: UploadPolicy) -> list[Sour
     if not files:
         raise HTTPException(status_code=400, detail="请至少上传一个文件")
 
-    limit = policy.single_limit_bytes
-    batch_limit = policy.batch_limit_bytes
     sources: list[SourceContent] = []
-    total = 0
     for upload in files:
         size = _stream_size(upload.file)
-        if size > limit:
-            raise HTTPException(
-                status_code=413,
-                detail=f"文件 {upload.filename} 超过 {policy.max_upload_mb} MB 限制",
-            )
-        total += size
-        if total > batch_limit:
-            raise HTTPException(
-                status_code=413,
-                detail=f"本次上传总量超过 {policy.max_batch_mb} MB 限制",
-            )
         sources.append(
             SourceContent(name=upload.filename or "unnamed", stream=upload.file, size=size)
         )
+    enforce_upload_limits(policy, sources)
     return sources
 
 

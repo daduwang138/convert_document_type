@@ -68,6 +68,11 @@ class QueueFullError(DomainError):
     status_code = 429
 
 
+class UploadLimitError(DomainError):
+    code = "upload_too_large"
+    status_code = 413
+
+
 class ConcurrentTaskUpdateError(DomainError):
     code = "concurrent_task_update"
     internal_signal = True

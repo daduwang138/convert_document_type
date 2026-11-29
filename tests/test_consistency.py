@@ -16,6 +16,7 @@ from convert_tool.domain.exceptions import (
     TaskNotFoundError,
     UnsupportedConversionError,
     UnsupportedFormatError,
+    UploadLimitError,
 )
 from convert_tool.domain.value_objects import ConversionKey, FileFormat, Quality
 from convert_tool.infrastructure.converters.factory import build_converter_registry
@@ -50,10 +51,10 @@ def test_empty_upload_is_rejected(tmp_path):
 def test_single_file_size_limit(tmp_path):
     container = Container(settings_for(tmp_path, max_upload_mb=0))
     upload = UploadFile(file=io.BytesIO(b"data"), filename="a.txt", size=4)
-    with pytest.raises(HTTPException) as raised:
+    with pytest.raises(UploadLimitError) as raised:
         create_conversions(BackgroundTasks(), container, [upload], "docx")
     assert raised.value.status_code == 413
-    assert "超过" in raised.value.detail
+    assert "超过" in raised.value.message
 
 
 def test_attachment_header_encodes_non_ascii_name():

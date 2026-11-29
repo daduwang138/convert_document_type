@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from convert_tool.domain.exceptions import StorageError
+from convert_tool.domain.exceptions import StorageError, UploadLimitError
 from convert_tool.domain.ports import UploadStore
 from convert_tool.domain.value_objects import Document
 
@@ -24,7 +24,30 @@ class UploadPolicy:
         return self.max_batch_mb * 1024 * 1024
 
 
-def store_uploads(storage: UploadStore, sources: Sequence[SourceContent]) -> list[Document]:
+def enforce_upload_limits(policy: UploadPolicy, sources: Sequence[SourceContent]) -> None:
+    """上传限额校验：单文件与批量总量。HTTP 入口与落盘兜底共用同一实现。
+
+    size 为 0 表示调用方未提供大小，跳过单文件检查（总量仍累计）。
+    """
+    total = 0
+    for item in sources:
+        if item.size and item.size > policy.single_limit_bytes:
+            raise UploadLimitError(
+                f"文件 {item.name} 超过 {policy.max_upload_mb} MB 限制", name=item.name
+            )
+        total += item.size
+        if total > policy.batch_limit_bytes:
+            raise UploadLimitError(f"本次上传总量超过 {policy.max_batch_mb} MB 限制")
+
+
+def store_uploads(
+    storage: UploadStore,
+    sources: Sequence[SourceContent],
+    policy: UploadPolicy = UploadPolicy(),
+) -> list[Document]:
+    # 基线限额兜底：任何入口直接调用用例都不会绕过限额；
+    # HTTP 入口另以配置级策略在路由层先行校验。
+    enforce_upload_limits(policy, sources)
     stored: list[Document] = []
     try:
         for item in sources:
