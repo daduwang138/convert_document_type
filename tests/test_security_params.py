@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from convert_tool.domain.exceptions import InvalidOperationInputError
-from convert_tool.infrastructure.operations.params import FormParams, PasswordParams
+from convert_tool.infrastructure.operations.params import CleanupParams, FormParams, PasswordParams
 
 
 def test_password_defaults():
@@ -50,3 +50,32 @@ def test_form_rejects_non_object_json(raw):
     """非对象 JSON 应返回 400，而非 .items() AttributeError 导致的 500。"""
     with pytest.raises(InvalidOperationInputError, match="对象"):
         FormParams.from_mapping({"fields": raw})
+
+
+def test_cleanup_defaults():
+    opts = CleanupParams.from_mapping({})
+    assert opts.mode == "watermark"
+    assert opts.text == ""
+    assert opts.types == ""
+    assert opts.min_pages is None
+
+
+def test_cleanup_parses_fields():
+    opts = CleanupParams.from_mapping(
+        {"mode": "sensitive", "text": "a,b", "types": "phone", "min_pages": "3"}
+    )
+    assert opts.mode == "sensitive"
+    assert opts.text == "a,b"
+    assert opts.types == "phone"
+    assert opts.min_pages == 3
+
+
+@pytest.mark.parametrize("value", ["bogus", "Watermark"])
+def test_cleanup_rejects_bad_mode(value):
+    with pytest.raises(InvalidOperationInputError, match="mode"):
+        CleanupParams.from_mapping({"mode": value})
+
+
+def test_cleanup_rejects_bad_min_pages():
+    with pytest.raises(InvalidOperationInputError, match="min_pages"):
+        CleanupParams.from_mapping({"min_pages": "999"})

@@ -121,3 +121,28 @@ class FormParams:
         if not isinstance(parsed, dict):
             raise InvalidOperationInputError("fields 必须是 JSON 对象（字段名 → 值）")
         return cls(fields={str(key): str(value) for key, value in parsed.items()})
+
+
+@dataclass(frozen=True)
+class CleanupParams:
+    """content_cleanup 的类型化参数。mode 在边界校验；
+    text/types/min_pages 由各助手按需读取（types 的领域解析仍在 sensitive 模块）。"""
+
+    mode: str = "watermark"
+    text: str = ""
+    types: str = ""
+    min_pages: int | None = None
+
+    @classmethod
+    def from_mapping(cls, params: Mapping[str, str]) -> CleanupParams:
+        mode = _param(params, "mode", "watermark")
+        if mode not in ("watermark", "text", "sensitive"):
+            raise InvalidOperationInputError("mode 只能是 watermark / text / sensitive")
+        return cls(
+            mode=mode,
+            text=params.get("text") or "",
+            types=params.get("types") or "",
+            min_pages=(
+                _int_param(params, "min_pages", 2, 2, 100) if params.get("min_pages") else None
+            ),
+        )

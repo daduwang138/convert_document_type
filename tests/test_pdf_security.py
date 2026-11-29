@@ -7,7 +7,11 @@ import pytest
 from convert_tool.domain.exceptions import InvalidOperationInputError
 from convert_tool.infrastructure.operations.factory import build_operation_registry
 from convert_tool.infrastructure.operations.optimize import optimize_pdf
-from convert_tool.infrastructure.operations.params import OptimizeParams, PasswordParams
+from convert_tool.infrastructure.operations.params import (
+    CleanupParams,
+    OptimizeParams,
+    PasswordParams,
+)
 from convert_tool.infrastructure.operations.security import (
     decrypt_pdf,
     encrypt_pdf,
@@ -83,7 +87,7 @@ def test_redact_removes_text_from_content_layer(tmp_path):
     _make_pdf(pdf, "TOPSECRET hello")
     out = tmp_path / "out.pdf"
 
-    redact_pdf([pdf], out, {"text": "TOPSECRET"})
+    redact_pdf([pdf], out, CleanupParams.from_mapping({"text": "TOPSECRET"}))
 
     opened = pymupdf.open(out)
     try:
@@ -98,7 +102,7 @@ def test_redact_requires_known_text(tmp_path):
     pdf = tmp_path / "in.pdf"
     _make_pdf(pdf, "hello")
     with pytest.raises(InvalidOperationInputError, match="未在文档中找到"):
-        redact_pdf([pdf], tmp_path / "out.pdf", {"text": "NOPE"})
+        redact_pdf([pdf], tmp_path / "out.pdf", CleanupParams.from_mapping({"text": "NOPE"}))
 
 
 def _make_form_pdf(path, field_name: str) -> None:

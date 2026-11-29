@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 
 from convert_tool.domain.exceptions import InvalidOperationInputError
+from convert_tool.infrastructure.operations.params import CleanupParams
 from convert_tool.infrastructure.operations.security import smart_redact
 from convert_tool.infrastructure.operations.sensitive import (
     find_sensitive,
@@ -79,7 +80,7 @@ def test_smart_redact_removes_sensitive_but_keeps_others(tmp_path):
     )
     out = tmp_path / "out.pdf"
 
-    smart_redact([pdf], out, {})
+    smart_redact([pdf], out, CleanupParams.from_mapping({}))
 
     text = _text(out)
     assert "13812345678" not in text
@@ -93,7 +94,7 @@ def test_smart_redact_respects_type_filter(tmp_path):
     _pdf_with(pdf, ["Phone: 13812345678", "Email: zhang@example.com"])
     out = tmp_path / "out.pdf"
 
-    smart_redact([pdf], out, {"types": "phone"})
+    smart_redact([pdf], out, CleanupParams.from_mapping({"types": "phone"}))
 
     text = _text(out)
     assert "13812345678" not in text
@@ -104,14 +105,14 @@ def test_smart_redact_reports_when_nothing_found(tmp_path):
     pdf = tmp_path / "in.pdf"
     _pdf_with(pdf, ["No sensitive data here"])
     with pytest.raises(InvalidOperationInputError, match="未检测到"):
-        smart_redact([pdf], tmp_path / "out.pdf", {})
+        smart_redact([pdf], tmp_path / "out.pdf", CleanupParams.from_mapping({}))
 
 
 def test_smart_redact_rejects_unknown_type(tmp_path):
     pdf = tmp_path / "in.pdf"
     _pdf_with(pdf, ["Phone: 13812345678"])
     with pytest.raises(InvalidOperationInputError, match="不支持"):
-        smart_redact([pdf], tmp_path / "out.pdf", {"types": "passport"})
+        smart_redact([pdf], tmp_path / "out.pdf", CleanupParams.from_mapping({"types": "passport"}))
 
 
 def test_smart_redact_is_registered():

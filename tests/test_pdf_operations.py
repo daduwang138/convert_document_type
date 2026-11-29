@@ -14,6 +14,7 @@ from convert_tool.infrastructure.operations.pages import (
     edit_pages,
     rotate_pdf,
 )
+from convert_tool.infrastructure.operations.params import CleanupParams
 from convert_tool.infrastructure.operations.security import remove_watermark
 
 
@@ -221,7 +222,7 @@ def test_remove_text_watermark_keeps_body_text(tmp_path):
     add_watermark([pdf], with_watermark, {"text": "内部资料", "opacity": "20"})
 
     out = tmp_path / "clean.pdf"
-    remove_watermark([with_watermark], out, {"text": "内部资料"})
+    remove_watermark([with_watermark], out, CleanupParams.from_mapping({"text": "内部资料"}))
 
     opened = pymupdf.open(out)
     try:
@@ -246,7 +247,9 @@ def test_remove_watermark_removes_multiple_needles(tmp_path):
     doc.close()
 
     out = tmp_path / "clean.pdf"
-    remove_watermark([marked], out, {"text": "WATERMARK_A, WATERMARK_B"})
+    remove_watermark(
+        [marked], out, CleanupParams.from_mapping({"text": "WATERMARK_A, WATERMARK_B"})
+    )
 
     text = pymupdf.open(out)[0].get_text()
     assert "WATERMARK_A" not in text and "WATERMARK_B" not in text
@@ -258,7 +261,7 @@ def test_remove_watermark_reports_when_nothing_found(tmp_path):
     pdf = tmp_path / "in.pdf"
     _make_pdf(pdf)
     with pytest.raises(InvalidOperationInputError, match="未检测到水印"):
-        remove_watermark([pdf], tmp_path / "out.pdf", {})
+        remove_watermark([pdf], tmp_path / "out.pdf", CleanupParams.from_mapping({}))
 
 
 def test_remove_watermark_auto_detects_text_watermark(tmp_path):
@@ -275,7 +278,7 @@ def test_remove_watermark_auto_detects_text_watermark(tmp_path):
     add_watermark([pdf], with_watermark, {"text": "内部资料", "opacity": "20"})
 
     out = tmp_path / "clean.pdf"
-    remove_watermark([with_watermark], out, {})
+    remove_watermark([with_watermark], out, CleanupParams.from_mapping({}))
 
     opened = pymupdf.open(out)
     try:

@@ -7,6 +7,7 @@ import pytest
 from convert_tool.domain.exceptions import InvalidOperationInputError
 from convert_tool.infrastructure.operations.image_watermark import detect_watermarks
 from convert_tool.infrastructure.operations.pages import add_watermark
+from convert_tool.infrastructure.operations.params import CleanupParams
 from convert_tool.infrastructure.operations.security import remove_watermark
 from convert_tool.infrastructure.operations.watermark_auto import detect_text_watermarks
 
@@ -105,7 +106,7 @@ def test_auto_removes_image_watermark_without_any_params(tmp_path):
     pdf = _make_scanned_pdf(tmp_path / "in.pdf", tmp_path)
     out = tmp_path / "out.pdf"
 
-    remove_watermark([pdf], out, {})
+    remove_watermark([pdf], out, CleanupParams.from_mapping({}))
 
     for page_rects in _image_rects(out):
         assert not any(_overlaps(rect, WATERMARK_RECT) for rect in page_rects)
@@ -115,7 +116,7 @@ def test_auto_keeps_body_and_unique_images(tmp_path):
     pdf = _make_scanned_pdf(tmp_path / "in.pdf", tmp_path)
     out = tmp_path / "out.pdf"
 
-    remove_watermark([pdf], out, {})
+    remove_watermark([pdf], out, CleanupParams.from_mapping({}))
 
     pages = _image_rects(out)
     assert any(_overlaps(rect, BODY_RECT) for rect in pages[0])
@@ -129,7 +130,7 @@ def test_auto_detects_text_watermark(tmp_path):
     add_watermark([from_pages], with_watermark, {"text": "内部资料", "opacity": "20"})
 
     out = tmp_path / "out.pdf"
-    remove_watermark([with_watermark], out, {})
+    remove_watermark([with_watermark], out, CleanupParams.from_mapping({}))
 
     import pymupdf
 
@@ -153,7 +154,7 @@ def test_repeated_body_text_is_not_treated_as_watermark(tmp_path):
         document.close()
 
     with pytest.raises(InvalidOperationInputError, match="未检测到水印"):
-        remove_watermark([pdf], tmp_path / "out.pdf", {})
+        remove_watermark([pdf], tmp_path / "out.pdf", CleanupParams.from_mapping({}))
     assert "BODY CONTENT" in pymupdf.open(pdf)[0].get_text()
 
 
@@ -172,9 +173,11 @@ def test_min_pages_threshold_is_respected(tmp_path):
     pdf = _make_scanned_pdf(tmp_path / "in.pdf", tmp_path, pages=2)
 
     with pytest.raises(InvalidOperationInputError, match="未检测到水印"):
-        remove_watermark([pdf], tmp_path / "out.pdf", {"min_pages": "3"})
+        remove_watermark(
+            [pdf], tmp_path / "out.pdf", CleanupParams.from_mapping({"min_pages": "3"})
+        )
 
-    remove_watermark([pdf], tmp_path / "ok.pdf", {"min_pages": "2"})
+    remove_watermark([pdf], tmp_path / "ok.pdf", CleanupParams.from_mapping({"min_pages": "2"}))
     for page_rects in _image_rects(tmp_path / "ok.pdf"):
         assert not any(_overlaps(rect, WATERMARK_RECT) for rect in page_rects)
 
@@ -184,7 +187,7 @@ def test_typed_text_missing_falls_back_to_auto_detection(tmp_path):
     pdf = _make_scanned_pdf(tmp_path / "in.pdf", tmp_path)
     out = tmp_path / "out.pdf"
 
-    remove_watermark([pdf], out, {"text": "cs全能扫描王"})
+    remove_watermark([pdf], out, CleanupParams.from_mapping({"text": "cs全能扫描王"}))
 
     for page_rects in _image_rects(out):
         assert not any(_overlaps(rect, WATERMARK_RECT) for rect in page_rects)
@@ -194,7 +197,9 @@ def test_typed_text_missing_and_no_watermark_explains_text_layer(tmp_path):
     pdf = _make_text_pdf(tmp_path / "in.pdf", pages=2)
 
     with pytest.raises(InvalidOperationInputError, match="文本层没有"):
-        remove_watermark([pdf], tmp_path / "out.pdf", {"text": "cs全能扫描王"})
+        remove_watermark(
+            [pdf], tmp_path / "out.pdf", CleanupParams.from_mapping({"text": "cs全能扫描王"})
+        )
 
 
 def test_manifest_text_watermark_can_still_be_forced(tmp_path):
@@ -211,7 +216,9 @@ def test_manifest_text_watermark_can_still_be_forced(tmp_path):
     document.close()
 
     out = tmp_path / "out.pdf"
-    remove_watermark([marked], out, {"text": "WATERMARK_A, WATERMARK_B"})
+    remove_watermark(
+        [marked], out, CleanupParams.from_mapping({"text": "WATERMARK_A, WATERMARK_B"})
+    )
 
     text = pymupdf.open(out)[0].get_text()
     assert "WATERMARK_A" not in text and "WATERMARK_B" not in text

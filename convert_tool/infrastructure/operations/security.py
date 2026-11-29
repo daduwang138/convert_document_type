@@ -8,7 +8,7 @@ from pathlib import Path
 from convert_tool.domain.exceptions import InvalidOperationInputError
 from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
-from .params import FormParams, PasswordParams, _int_param, _param
+from .params import CleanupParams, FormParams, PasswordParams
 
 _pymupdf = load_pymupdf
 
@@ -71,23 +71,23 @@ def _remove_texts(sources: Sequence[Path], target: Path, needles: list[str], act
         document.close()
 
 
-def redact_pdf(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:
-    """从内容层彻底删除指定文本。params: text=逗号分隔的敏感词列表。"""
-    raw = params.get("text") or ""
+def redact_pdf(sources: Sequence[Path], target: Path, opts: CleanupParams) -> None:
+    """从内容层彻底删除指定文本。text=逗号分隔的敏感词列表。"""
+    raw = opts.text
     needles = [item.strip() for item in raw.split(",") if item.strip()]
     if not needles:
         raise InvalidOperationInputError("标记密文需要 text 参数（逗号分隔多个词）")
     _remove_texts(sources, target, needles, "标记密文")
 
 
-def remove_watermark(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:
+def remove_watermark(sources: Sequence[Path], target: Path, opts: CleanupParams) -> None:
     """删除水印，自动判定水印形态，无需用户指定。
 
-    params: text 可选。给出时先按文本层强制删除指定文字；文本层没有这段文字
+    text 可选。给出时先按文本层强制删除指定文字；文本层没有这段文字
     （扫描件水印是图片，文字只存在于图像像素里）则自动回退到形态识别。
     自动识别：跨页重复的小图（扫描件角标）+ 跨页重复的旋转/大字号/浅灰色文本。
     """
-    raw = params.get("text") or ""
+    raw = opts.text
     needles = [item.strip() for item in raw.split(",") if item.strip()]
     text_missed = False
     if needles:
@@ -99,7 +99,7 @@ def remove_watermark(sources: Sequence[Path], target: Path, params: Mapping[str,
 
     from convert_tool.infrastructure.operations.watermark_auto import remove_auto_watermarks
 
-    min_pages = _int_param(params, "min_pages", 2, 2, 100) if params.get("min_pages") else None
+    min_pages = opts.min_pages
     text_count, image_count = remove_auto_watermarks(sources, target, min_pages)
     if not text_count and not image_count:
         if text_missed:
@@ -135,16 +135,16 @@ def fill_pdf_form(sources: Sequence[Path], target: Path, params: Mapping[str, st
         document.close()
 
 
-def smart_redact(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:
+def smart_redact(sources: Sequence[Path], target: Path, opts: CleanupParams) -> None:
     """自动脱敏：识别身份证/手机号/银行卡/邮箱并底层删除。
 
-    params: types=逗号分隔的类型（留空=全部）。仅处理有文本层的页面；
+    types=逗号分隔的类型（留空=全部）。仅处理有文本层的页面；
     扫描件请先用 OCR 生成隐藏文本层再脱敏。
     """
     from .sensitive import find_sensitive, parse_types
 
     try:
-        types = parse_types(params.get("types") or "")
+        types = parse_types(opts.types)
     except ValueError as error:
         raise InvalidOperationInputError(str(error)) from error
 
@@ -189,14 +189,14 @@ def pdf_password(sources: Sequence[Path], target: Path, params: Mapping[str, str
 
 def content_cleanup(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:
     """清除内容。params: mode=watermark|text|sensitive。"""
-    mode = _param(params, "mode", "watermark")
-    if mode == "watermark":
-        remove_watermark(sources, target, params)
+    opts = CleanupParams.from_mapping(params)
+    if opts.mode == "watermark":
+        remove_watermark(sources, target, opts)
         return
-    if mode == "text":
-        redact_pdf(sources, target, params)
+    if opts.mode == "text":
+        redact_pdf(sources, target, opts)
         return
-    if mode == "sensitive":
-        smart_redact(sources, target, params)
+    if opts.mode == "sensitive":
+        smart_redact(sources, target, opts)
         return
     raise InvalidOperationInputError("mode 只能是 watermark / text / sensitive")
