@@ -23,7 +23,13 @@ const TASK_PAGE_SIZE = 5;
 
 // 首次用 ?token=xxx 打开后保存到 sessionStorage，后续请求自动携带。
 const urlToken = new URLSearchParams(location.search).get('token');
-if (urlToken) sessionStorage.setItem('convert_token', urlToken);
+if (urlToken) {
+  sessionStorage.setItem('convert_token', urlToken);
+  // token 已存入 sessionStorage，从地址栏移除，避免分享链接或截屏时泄露。
+  const clean = new URL(location.href);
+  clean.searchParams.delete('token');
+  history.replaceState(null, '', clean);
+}
 function apiFetch(url, options = {}) {
   const token = sessionStorage.getItem('convert_token');
   const headers = new Headers(options.headers || {});
@@ -732,10 +738,11 @@ async function startConversion() {
   setHint('正在提交任务…');
   try {
     const response = await apiFetch('/api/conversions', { method: 'POST', body: form });
-    const payload = await response.json();
+    const payload = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(errorMessage(payload, '提交失败'));
 
-    payload.task_ids.forEach((id, index) => {
+    const taskIds = payload.task_ids || [];
+    taskIds.forEach((id, index) => {
       const file = snapshot[index];
       state.tasks.set(id, {
         id,
@@ -746,7 +753,7 @@ async function startConversion() {
         progress: 0,
       });
     });
-    setHint(`已提交 ${payload.task_ids.length} 个任务`);
+    setHint(`已提交 ${taskIds.length} 个任务`);
     renderTasks();
     state.pollFailures = 0;
     clearPolling();
@@ -1189,15 +1196,16 @@ async function runOperation() {
       item ? item.result_name : 'result.bin'
     );
     toast('操作完成，已开始下载');
+    updateOperationHint();
   } catch (error) {
     const message = error instanceof TypeError
       ? '无法连接本地服务，请确认程序仍在运行，然后刷新页面重试'
       : error.message;
+    updateOperationHint();
+    // 错误提示写在 updateOperationHint 之后，避免被其重置覆盖。
     operationHint.textContent = message;
     operationHint.className = 'hint error';
     toast(message, true);
-  } finally {
-    updateOperationHint();
   }
 }
 

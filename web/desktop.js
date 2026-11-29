@@ -36,6 +36,11 @@ function formatSize(bytes) {
   return bytes < 1048576 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / 1048576).toFixed(1)} MB`;
 }
 function isTerminal(task) { return TERMINAL.includes(task.status); }
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (ch) => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]
+  ));
+}
 
 /* 延迟回收 objectURL：立即 revoke 会让 WebView2 里的大文件下载中断。 */
 function saveBlob(blob, name) {
@@ -286,9 +291,11 @@ function poll() {
 }
 
 async function download(id) {
-  const response = await apiFetch(`/api/tasks/${id}/result`);
-  if (!response.ok) { $('s-service').textContent = `下载失败 (${response.status})`; return; }
-  saveBlob(await response.blob(), filenameOf(response, 'result.bin'));
+  try {
+    const response = await apiFetch(`/api/tasks/${id}/result`);
+    if (!response.ok) { $('s-service').textContent = `下载失败 (${response.status})`; return; }
+    saveBlob(await response.blob(), filenameOf(response, 'result.bin'));
+  } catch { $('s-service').textContent = '下载失败：无法连接本地服务'; }
 }
 async function cancel(id) {
   try {
@@ -315,9 +322,11 @@ async function downloadAll() {
     ? selected
     : [...state.tasks.values()].filter((t) => t.status === 'completed').map((t) => t.id);
   if (!ids.length) return;
-  const response = await apiFetch('/api/tasks/archive', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ task_ids: ids }) });
-  if (!response.ok) { $('s-service').textContent = `打包失败 (${response.status})`; return; }
-  saveBlob(await response.blob(), 'results.zip');
+  try {
+    const response = await apiFetch('/api/tasks/archive', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ task_ids: ids }) });
+    if (!response.ok) { $('s-service').textContent = `打包失败 (${response.status})`; return; }
+    saveBlob(await response.blob(), 'results.zip');
+  } catch { $('s-service').textContent = '打包失败：无法连接本地服务'; }
 }
 
 function renderOps() {
@@ -417,9 +426,11 @@ function downloadMd() {
 }
 async function downloadDocx() {
   if (!state.understanding) return;
-  const response = await apiFetch('/api/understand/export', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ insights: state.understanding.insights || [], review_notes: '', source_name: state.understanding.source_name }) });
-  if (!response.ok) { $('parse-result').textContent = `导出失败 (${response.status})`; return; }
-  saveBlob(await response.blob(), filenameOf(response, '解析结果.docx'));
+  try {
+    const response = await apiFetch('/api/understand/export', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ insights: state.understanding.insights || [], review_notes: '', source_name: state.understanding.source_name }) });
+    if (!response.ok) { $('parse-result').textContent = `导出失败 (${response.status})`; return; }
+    saveBlob(await response.blob(), filenameOf(response, '解析结果.docx'));
+  } catch { $('parse-result').textContent = '导出失败：无法连接本地服务'; }
 }
 
 function renderCaps() {
@@ -442,7 +453,7 @@ function renderCaps() {
       ? 'border:1px solid var(--border);border-radius:5px;padding:3px 8px;color:var(--ink)'
       : 'border:1px dashed var(--border);border-radius:5px;padding:3px 8px;color:var(--faint);text-decoration:line-through';
     const title = cap.available ? cap.label : `${cap.label} · ${cap.reason || '不可用'}`;
-    return `<span title="${title}" style="${style}">${text}</span>`;
+    return `<span title="${escapeHtml(title)}" style="${style}">${escapeHtml(text)}</span>`;
   };
   for (const kind of ['conversion', 'operation', 'ocr', 'understanding']) {
     const items = state.capabilities.filter((c) => c.kind === kind);
@@ -467,7 +478,7 @@ function renderCaps() {
             || a.localeCompare(b)
         );
         const chips = entries.map(([target, cap]) => chip(cap, target.toUpperCase())).join(' ');
-        lines.push(`<div style="display:flex;gap:10px;padding:3px 0"><span style="width:70px;flex-shrink:0;color:var(--muted)">${family}</span><span style="display:flex;flex-wrap:wrap;gap:5px">${chips}</span></div>`);
+        lines.push(`<div style="display:flex;gap:10px;padding:3px 0"><span style="width:70px;flex-shrink:0;color:var(--muted)">${escapeHtml(family)}</span><span style="display:flex;flex-wrap:wrap;gap:5px">${chips}</span></div>`);
       }
     } else {
       lines.push(`<div style="display:flex;flex-wrap:wrap;gap:5px;padding:3px 0">${items.map((cap) => chip(cap, cap.label)).join('')}</div>`);
