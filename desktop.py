@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 import socket
@@ -18,6 +19,7 @@ import time
 import traceback
 from pathlib import Path
 from urllib.parse import quote
+from urllib.request import urlopen
 
 import uvicorn
 
@@ -66,6 +68,39 @@ def _serve(server: uvicorn.Server, failures: list[BaseException]) -> None:
         failures.append(error)
 
 
+def _our_service_ready(host: str, port: int) -> bool:
+    """端口开着还不够：确认监听的是本服务（/api/health 形状），避免窗口指向无关进程。"""
+    url = f"http://{host}:{port}/api/health"
+    try:
+        with urlopen(url, timeout=2) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+        return isinstance(payload, dict) and "tasks" in payload
+    except (OSError, ValueError):
+        return False
+
+
+def _wait_our_service(host: str, port: int, timeout: float = 5.0) -> bool:
+    """给正在启动中的本实例留几秒就绪时间，超时仍不像本服务则判定端口被占用。"""
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if _our_service_ready(host, port):
+            return True
+        time.sleep(0.2)
+    return False
+
+
+def _write_error_log(message: str, error: BaseException | None = None) -> None:
+    log_path = Path(os.environ.get("CONVERT_STORAGE_DIR", "storage")) / "startup-error.log"
+    body = [message, "", f"日志文件：{current_log_file() or '-'}"]
+    if error is not None:
+        body.append("".join(traceback.format_exception(error)))
+    try:
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        log_path.write_text("\n".join(body), encoding="utf-8")
+    except OSError:
+        pass
+
+
 def _report_startup_failure(host: str, port: int, failures: list[BaseException]) -> None:
     """启动超时/失败时把原因写到 stderr、日志文件与 storage/startup-error.log。"""
     detail = (
@@ -76,21 +111,25 @@ def _report_startup_failure(host: str, port: int, failures: list[BaseException])
     message = f"本地服务启动失败（{host}:{port}）：{detail}"
     print(message, file=sys.stderr)
     logger.error("desktop_startup_failed host=%s port=%s detail=%s", host, port, detail)
-    log_path = Path(os.environ.get("CONVERT_STORAGE_DIR", "storage")) / "startup-error.log"
-    body = [message, "", f"日志文件：{current_log_file() or '-'}"]
-    if failures:
-        body.append("".join(traceback.format_exception(failures[0])))
-    try:
-        log_path.parent.mkdir(parents=True, exist_ok=True)
-        log_path.write_text("\n".join(body), encoding="utf-8")
-    except OSError:
-        pass
+    _write_error_log(message, failures[0] if failures else None)
+
+
+def _report_gui_failure(error: BaseException) -> None:
+    """窗口模式没有控制台：GUI 失败（缺 pywebview / WebView2 等）必须留痕。"""
+    message = f"桌面窗口启动失败：{type(error).__name__}: {error}"
+    print(message, file=sys.stderr)
+    logger.error("desktop_gui_failed detail=%s", error)
+    _write_error_log(message, error)
 
 
 def main() -> None:
     _configure_bundle_paths()
     configure_logging()
-    settings = Settings.from_env()
+    try:
+        settings = Settings.from_env()
+    except ValueError as error:
+        print(f"配置错误：{error}", file=sys.stderr)
+        raise SystemExit(1) from error
     host = "127.0.0.1" if settings.host in ("", "0.0.0.0", "::") else settings.host
     url = f"http://{host}:{settings.port}/desktop"
     if settings.api_token:
@@ -109,7 +148,13 @@ def main() -> None:
     server: uvicorn.Server | None = None
     worker: threading.Thread | None = None
     failures: list[BaseException] = []
-    if not _port_open(settings.host, settings.port):
+    if _port_open(settings.host, settings.port):
+        if not _wait_our_service(host, settings.port):
+            message = f"端口 {settings.port} 被其他程序占用，请更换 CONVERT_PORT 后重试"
+            print(message, file=sys.stderr)
+            logger.error("desktop_port_foreign port=%s", settings.port)
+            raise SystemExit(1)
+    else:
         try:
             app = create_app(settings)
         except InstanceAlreadyRunningError as error:
@@ -126,19 +171,24 @@ def main() -> None:
             server.should_exit = True
             raise SystemExit(1)
 
-    import webview  # 延迟导入：浏览器版无需安装 pywebview
-
-    window = webview.create_window(
-        "文档格式转换器",
-        url,
-        width=1180,
-        height=760,
-        min_size=(980, 620),
-    )
     try:
-        webview.start()
+        import webview  # 延迟导入：浏览器版无需安装 pywebview
+
+        window = webview.create_window(
+            "文档格式转换器",
+            url,
+            width=1180,
+            height=760,
+            min_size=(980, 620),
+        )
+        try:
+            webview.start()
+        finally:
+            del window  # 显式释放窗口引用（pywebview 在 start() 内持有实际句柄）
+    except Exception as error:
+        _report_gui_failure(error)
+        raise SystemExit(1) from error
     finally:
-        del window  # 显式释放窗口引用（pywebview 在 start() 内持有实际句柄）
         if server is not None:
             server.should_exit = True
         if worker is not None:
