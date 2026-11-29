@@ -9,6 +9,8 @@ from convert_tool.domain.exceptions import ConversionError
 from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
 from .contracts import ConversionContext, ScannedPdfFallback
+from .docx_layout import normalize_layout
+from .docx_toc import normalize_toc
 
 # 兼容既有测试与调用方的导入路径。
 _pymupdf = load_pymupdf
@@ -137,6 +139,10 @@ class PdfToDocxConverter:
             converter.convert(str(context.target_path), start=0, end=None)
         finally:
             converter.close()
+        # pdf2docx 会把目录条目并成一个两端对齐段落，Word 里会被拉开错位。
+        normalize_toc(context.target_path)
+        # 双栏残留的半宽缩进、段内硬换行、长正文被误判居中，按版面特征统一修正。
+        normalize_layout(context.target_path)
 
     @staticmethod
     def _has_text_layer(path: Path) -> bool:
