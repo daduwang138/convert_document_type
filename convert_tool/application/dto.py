@@ -8,7 +8,37 @@ from convert_tool.domain.value_objects import (
     Capability,
     DocumentInsight,
     DocumentUnderstanding,
+    OperationCapability,
 )
+
+
+@dataclass(frozen=True)
+class OperationSnapshot:
+    operation: str
+    label: str
+    result_name: str
+    result_format: str
+    min_files: int
+    max_files: int | None
+    available: bool
+    reason: str
+    quality: str = "high"
+    category: str = "其他"
+
+    @classmethod
+    def from_capability(cls, capability: OperationCapability) -> OperationSnapshot:
+        return cls(
+            operation=capability.operation.value,
+            label=capability.label,
+            result_name=capability.result_name,
+            result_format=str(capability.result_format),
+            min_files=capability.min_files,
+            max_files=capability.max_files,
+            available=capability.available,
+            reason=capability.reason,
+            quality=capability.quality.value,
+            category=capability.category,
+        )
 
 
 @dataclass(frozen=True)

@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from convert_tool.domain.exceptions import InvalidOperationInputError
-from convert_tool.infrastructure.operations.handlers import invoice_ledger
+from convert_tool.infrastructure.operations.extraction_ops import invoice_ledger
 from convert_tool.infrastructure.operations.ledger import _safe_text, _to_amount
 
 

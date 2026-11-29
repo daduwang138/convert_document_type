@@ -239,6 +239,34 @@ def test_batch_continues_after_one_file_fails(tmp_path, capsys):
     assert (out / "good.pdf").is_file()  # 但好的文件仍被处理
 
 
+def test_ops_rejects_unaccepted_format(tmp_path, capsys):
+    """CLI 与 Web 共用格式白名单：rotate_pdf 只接受 pdf，docx 必须被拒而非跑进处理器。"""
+    docx = tmp_path / "note.docx"
+    docx.write_bytes(b"PK\x03\x04 fake docx")
+    target = tmp_path / "out.pdf"
+
+    code = main(["ops", "rotate_pdf", str(docx), "-p", "angle=90", "-o", str(target)])
+
+    assert code == 2
+    assert "只接受" in capsys.readouterr().err
+    assert not target.exists()
+
+
+def test_batch_rejects_unaccepted_format(tmp_path, capsys):
+    """批量模板同样执行格式白名单：txt 进 pdf_optimize 应跳过并计失败。"""
+    txt = tmp_path / "a.txt"
+    txt.write_text("hello", encoding="utf-8")
+    tpl = tmp_path / "rules.json"
+    _template(tpl, [{"operation": "pdf_optimize"}])
+    out = tmp_path / "out"
+
+    code = main(["batch", str(txt), "--template", str(tpl), "-o", str(out)])
+
+    assert code == 1
+    assert "只接受" in capsys.readouterr().err
+    assert not (out / "a.pdf").exists()
+
+
 def test_registry_run_paths_available(tmp_path):
     from convert_tool.domain.value_objects import OperationType
     from convert_tool.infrastructure.operations.factory import build_operation_registry

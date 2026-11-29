@@ -7,24 +7,20 @@ from convert_tool.domain.value_objects import FileFormat, OperationCapability, O
 
 from ..external.ghostscript import GhostscriptRunner
 from ..probers import Prober, dependency_probe, missing_dependency_reason
-from .handlers import (
+from .compare import pdf_compare
+from .extraction_ops import classify_archive, extract_fields, invoice_ledger
+from .optimize import pdf_optimize
+from .pages import (
     add_page_numbers,
     add_watermark,
-    classify_archive,
-    content_cleanup,
     crop_pdf,
-    extract_fields,
-    fill_pdf_form,
     images_to_pdf,
-    invoice_ledger,
     manage_pages,
-    pdf_compare,
-    pdf_optimize,
-    pdf_password,
     rotate_pdf,
     split_pdf,
 )
 from .registry import OperationRegistry
+from .security import content_cleanup, fill_pdf_form, pdf_password
 
 logger = logging.getLogger(__name__)
 

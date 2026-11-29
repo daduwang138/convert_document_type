@@ -5,8 +5,9 @@ from __future__ import annotations
 import pytest
 
 from convert_tool.domain.exceptions import InvalidOperationInputError
-from convert_tool.infrastructure.operations.handlers import add_watermark, remove_watermark
 from convert_tool.infrastructure.operations.image_watermark import detect_watermarks
+from convert_tool.infrastructure.operations.pages import add_watermark
+from convert_tool.infrastructure.operations.security import remove_watermark
 from convert_tool.infrastructure.operations.watermark_auto import detect_text_watermarks
 
 WATERMARK_RECT = (500.0, 780.0, 540.0, 800.0)

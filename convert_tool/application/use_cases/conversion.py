@@ -23,6 +23,9 @@ from ..upload import store_uploads
 
 logger = logging.getLogger(__name__)
 
+# CAS 冲突重试上限：超过即放弃提交，交由调用方按失败处理。
+CAS_MAX_RETRIES = 3
+
 Clock = Callable[[], datetime]
 IdGenerator = Callable[[], str]
 
@@ -120,7 +123,7 @@ class ExecuteConversionUseCase:
         返回 None 表示任务已被外部收敛到终态（如启动恢复），本地执行结果不得
         再覆盖存储状态，调用方应立即停止。
         """
-        for _ in range(3):
+        for _ in range(CAS_MAX_RETRIES):
             try:
                 self._tasks.update(task, expected_version=expected)
                 return task.version

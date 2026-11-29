@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
 from uuid import uuid4
 
 from convert_tool.domain.exceptions import (
@@ -17,39 +16,10 @@ from convert_tool.domain.value_objects import (
     OperationType,
 )
 
-from ..dto import SourceContent
+from ..dto import OperationSnapshot, SourceContent
 from ..upload import store_uploads
 
 logger = logging.getLogger(__name__)
-
-
-@dataclass(frozen=True)
-class OperationSnapshot:
-    operation: str
-    label: str
-    result_name: str
-    result_format: str
-    min_files: int
-    max_files: int | None
-    available: bool
-    reason: str
-    quality: str = "high"
-    category: str = "其他"
-
-    @classmethod
-    def from_capability(cls, capability: OperationCapability) -> OperationSnapshot:
-        return cls(
-            operation=capability.operation.value,
-            label=capability.label,
-            result_name=capability.result_name,
-            result_format=str(capability.result_format),
-            min_files=capability.min_files,
-            max_files=capability.max_files,
-            available=capability.available,
-            reason=capability.reason,
-            quality=capability.quality.value,
-            category=capability.category,
-        )
 
 
 class ListOperationsUseCase:
@@ -60,6 +30,31 @@ class ListOperationsUseCase:
         return tuple(
             OperationSnapshot.from_capability(item) for item in self._catalog.capabilities()
         )
+
+
+def ensure_operation_accepts(capability: OperationCapability, filenames: Sequence[str]) -> None:
+    """操作请求的统一准入校验：可用性、文件数、格式白名单。
+
+    HTTP 用例与 CLI 共用同一实现，保证所有入口执行同一套业务规则。
+    """
+    if not capability.available:
+        raise UnsupportedOperationError(capability.reason or "该操作当前不可用")
+    count = len(filenames)
+    if count < capability.min_files or (
+        capability.max_files is not None and count > capability.max_files
+    ):
+        upper = capability.max_files if capability.max_files is not None else "不限"
+        raise InvalidOperationInputError(
+            f"{capability.label} 需要 {capability.min_files}–{upper} 个文件，实际 {count} 个"
+        )
+    if capability.accepted_formats:
+        allowed = "/".join(capability.accepted_formats)
+        for name in filenames:
+            file_format = FileFormat.from_filename(name)
+            if file_format.value not in capability.accepted_formats:
+                raise InvalidOperationInputError(
+                    f"{capability.label} 只接受 {allowed} 文件，收到 {name}"
+                )
 
 
 class RunDocumentOperationUseCase:
@@ -80,33 +75,14 @@ class RunDocumentOperationUseCase:
         params: Mapping[str, str] | None = None,
     ) -> tuple[BlobRef, str]:
         capability = self._catalog.require(operation)
-        if not capability.available:
-            raise UnsupportedOperationError(capability.reason or "该操作当前不可用")
-
-        count = len(sources)
-        if count < capability.min_files or (
-            capability.max_files is not None and count > capability.max_files
-        ):
-            upper = capability.max_files if capability.max_files is not None else "不限"
-            raise InvalidOperationInputError(
-                f"{capability.label} 需要 {capability.min_files}–{upper} 个文件，实际 {count} 个"
-            )
-
-        if capability.accepted_formats:
-            allowed = "/".join(capability.accepted_formats)
-            for item in sources:
-                file_format = FileFormat.from_filename(item.name)
-                if file_format.value not in capability.accepted_formats:
-                    raise InvalidOperationInputError(
-                        f"{capability.label} 只接受 {allowed} 文件，收到 {item.name}"
-                    )
+        ensure_operation_accepts(capability, [item.name for item in sources])
 
         documents = store_uploads(self._storage, sources)
         ref = self._storage.allocate_result(uuid4().hex, capability.result_format)
         logger.debug(
             "operation_start operation=%s files=%d params=%s",
             operation.value,
-            count,
+            len(sources),
             ",".join(sorted((params or {}).keys())) or "-",
         )
         try:
@@ -118,5 +94,5 @@ class RunDocumentOperationUseCase:
         finally:
             for document in documents:
                 self._storage.discard(document)
-        logger.debug("operation_done operation=%s files=%d", operation.value, count)
+        logger.debug("operation_done operation=%s files=%d", operation.value, len(sources))
         return ref, capability.result_name

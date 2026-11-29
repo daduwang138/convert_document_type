@@ -7,14 +7,14 @@ import pytest
 from convert_tool.domain.exceptions import InvalidOperationInputError
 from convert_tool.domain.value_objects import OperationType
 from convert_tool.infrastructure.operations.factory import build_operation_registry
-from convert_tool.infrastructure.operations.handlers import (
+from convert_tool.infrastructure.operations.pages import (
     add_page_numbers,
     add_watermark,
     crop_pdf,
     edit_pages,
-    remove_watermark,
     rotate_pdf,
 )
+from convert_tool.infrastructure.operations.security import remove_watermark
 
 
 def _make_pdf(path, pages: int = 2):
@@ -120,7 +120,7 @@ def test_add_watermark_embeds_text(tmp_path):
 
 
 def test_parse_page_selection_supports_ranges():
-    from convert_tool.infrastructure.operations.handlers import _parse_page_selection
+    from convert_tool.infrastructure.operations.params import _parse_page_selection
 
     assert _parse_page_selection("1-3,5", 5) == [0, 1, 2, 4]
     assert _parse_page_selection("2-", 5) == [1, 2, 3, 4]
@@ -129,7 +129,7 @@ def test_parse_page_selection_supports_ranges():
 
 
 def test_parse_page_selection_rejects_out_of_range():
-    from convert_tool.infrastructure.operations.handlers import _parse_page_selection
+    from convert_tool.infrastructure.operations.params import _parse_page_selection
 
     with pytest.raises(InvalidOperationInputError, match="超出范围"):
         _parse_page_selection("9", 5)

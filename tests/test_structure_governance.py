@@ -6,7 +6,7 @@ import sys
 import types
 from pathlib import Path
 
-from convert_tool.application.dto import SourceContent
+from convert_tool.application.dto import OperationSnapshot, SourceContent
 from convert_tool.application.use_cases import conversion, queries
 from convert_tool.application.use_cases import ocr as ocr_uc
 from convert_tool.application.use_cases.ocr import (
@@ -14,7 +14,6 @@ from convert_tool.application.use_cases.ocr import (
     DocumentAnalysisSnapshot,
     OcrStatusSnapshot,
 )
-from convert_tool.application.use_cases.operations import OperationSnapshot
 from convert_tool.application.use_cases.transformations import (
     ListTransformationsUseCase,
 )

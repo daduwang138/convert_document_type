@@ -11,9 +11,8 @@ from dataclasses import dataclass
 
 from convert_tool.domain.ports import DocumentUnderstandingProvider
 
-from ..dto import CapabilitySnapshot, TransformationSnapshot
+from ..dto import CapabilitySnapshot, OperationSnapshot, TransformationSnapshot
 from .ocr import OcrStatusSnapshot
-from .operations import OperationSnapshot
 
 
 @dataclass(frozen=True)

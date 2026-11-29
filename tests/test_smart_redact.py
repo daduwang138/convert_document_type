@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from convert_tool.domain.exceptions import InvalidOperationInputError
-from convert_tool.infrastructure.operations.handlers import smart_redact
+from convert_tool.infrastructure.operations.security import smart_redact
 from convert_tool.infrastructure.operations.sensitive import (
     find_sensitive,
     parse_types,

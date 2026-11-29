@@ -6,11 +6,11 @@ import pytest
 
 from convert_tool.domain.exceptions import InvalidOperationInputError
 from convert_tool.infrastructure.operations.factory import build_operation_registry
-from convert_tool.infrastructure.operations.handlers import (
+from convert_tool.infrastructure.operations.optimize import optimize_pdf
+from convert_tool.infrastructure.operations.security import (
     decrypt_pdf,
     encrypt_pdf,
     fill_pdf_form,
-    optimize_pdf,
     redact_pdf,
 )
 

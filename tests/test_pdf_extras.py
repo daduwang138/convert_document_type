@@ -8,12 +8,9 @@ from convert_tool.domain.exceptions import InvalidOperationInputError
 from convert_tool.domain.value_objects import ConversionKey, FileFormat, OperationType
 from convert_tool.infrastructure.converters.contracts import ConversionContext
 from convert_tool.infrastructure.converters.factory import build_converter_registry
+from convert_tool.infrastructure.operations.compare import compare_pdf
 from convert_tool.infrastructure.operations.factory import build_operation_registry
-from convert_tool.infrastructure.operations.handlers import (
-    compare_pdf,
-    enhance_scan,
-    pdf_to_pdfa,
-)
+from convert_tool.infrastructure.operations.optimize import enhance_scan, pdf_to_pdfa
 
 MD_KEY = ConversionKey(FileFormat("pdf"), FileFormat("md"))
 

@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+from collections.abc import Iterator
 from pathlib import Path
+from typing import BinaryIO
 from urllib.parse import quote
 
 from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, Query, UploadFile
@@ -43,6 +45,9 @@ router = APIRouter()
 # （app.THREAD_POOL_TOKENS），给同步端点与 /api/tasks 轮询留出余量。
 MAX_ACTIVE_BATCHES = 50
 
+# 归档流式下载的分块大小。
+_STREAM_CHUNK_BYTES = 64 * 1024
+
 
 def _ensure_queue_capacity(executor: TaskExecutor) -> None:
     if executor.active >= MAX_ACTIVE_BATCHES:
@@ -52,17 +57,17 @@ def _ensure_queue_capacity(executor: TaskExecutor) -> None:
         )
 
 
-def _stream_size(stream) -> int:
+def _stream_size(stream: BinaryIO) -> int:
     stream.seek(0, 2)
     size = stream.tell()
     stream.seek(0)
     return size
 
 
-def _stream_chunks(stream):
+def _stream_chunks(stream: BinaryIO) -> Iterator[bytes]:
     try:
         while True:
-            chunk = stream.read(64 * 1024)
+            chunk = stream.read(_STREAM_CHUNK_BYTES)
             if not chunk:
                 break
             yield chunk

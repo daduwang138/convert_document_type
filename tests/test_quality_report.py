@@ -7,7 +7,7 @@ import shutil
 import pytest
 
 from convert_tool.domain.exceptions import InvalidOperationInputError
-from convert_tool.infrastructure.operations.handlers import compare_quality
+from convert_tool.infrastructure.operations.compare import compare_quality
 
 
 def _pdf(path, pages: list[str]) -> None:

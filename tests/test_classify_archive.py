@@ -10,7 +10,7 @@ import pytest
 
 from convert_tool.domain.exceptions import InvalidOperationInputError
 from convert_tool.infrastructure.operations.classify import MANIFEST_NAME, classify
-from convert_tool.infrastructure.operations.handlers import classify_archive
+from convert_tool.infrastructure.operations.extraction_ops import classify_archive
 
 
 def _pdf(path, lines: list[str]) -> Path:

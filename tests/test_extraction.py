@@ -8,7 +8,7 @@ import pytest
 
 from convert_tool.domain.exceptions import InvalidOperationInputError
 from convert_tool.infrastructure.operations.extraction import extract, parse_template
-from convert_tool.infrastructure.operations.handlers import extract_fields
+from convert_tool.infrastructure.operations.extraction_ops import extract_fields
 
 
 def _pdf(path, lines: list[str]) -> None:

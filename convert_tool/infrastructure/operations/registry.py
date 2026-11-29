@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from pathlib import Path
+from typing import Protocol
 
 from convert_tool.domain.exceptions import UnsupportedOperationError
 from convert_tool.domain.value_objects import (
@@ -17,12 +18,21 @@ from ..probers import Prober
 OperationHandler = Callable[[Sequence[Path], Path, Mapping[str, str]], None]
 
 
+class PathResolver(Protocol):
+    """基础设施窄端口：blob → 磁盘路径。领域端口刻意不暴露 Path 语义，
+    路径解析只在基础设施层内部约定。"""
+
+    def path_of(self, document: Document) -> Path: ...
+
+    def path_of_ref(self, ref: BlobRef) -> Path: ...
+
+
 class OperationRegistry:
     def __init__(
         self,
         capabilities: list[OperationCapability],
         handlers: Mapping[OperationType, OperationHandler],
-        storage=None,
+        storage: PathResolver | None = None,
         probers: Mapping[OperationType, Prober] | None = None,
     ) -> None:
         self._capabilities = {item.operation: item for item in capabilities}

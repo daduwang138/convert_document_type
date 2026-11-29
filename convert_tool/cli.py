@@ -1,7 +1,7 @@
 """命令行入口：无需启动 Web 服务即可转换、执行文档操作与查看能力。
 
-设计上直接装配基础设施（注册表 + 探针），不经过 HTTP 层，
-因此与 Web 界面共用同一套能力定义与探测结果。
+准入校验复用应用层规则（与 HTTP 入口同一实现）；执行直接装配基础设施
+（注册表 + 探针），不经过 HTTP 层，因此与 Web 界面共用同一套能力定义与探测结果。
 """
 
 from __future__ import annotations
@@ -11,7 +11,13 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from convert_tool.domain.exceptions import DomainError
+from convert_tool.application.use_cases.operations import ensure_operation_accepts
+from convert_tool.domain.exceptions import (
+    DomainError,
+    UnsupportedConversionError,
+    UnsupportedOperationError,
+)
+from convert_tool.domain.services import ConversionPolicy
 from convert_tool.domain.value_objects import ConversionKey, FileFormat, OperationType
 from convert_tool.infrastructure.converters.contracts import ConversionContext
 from convert_tool.infrastructure.converters.factory import build_converter_registry
@@ -71,6 +77,7 @@ def _collect_params(items: Sequence[str]) -> dict[str, str]:
 
 def _cmd_convert(args: argparse.Namespace) -> int:
     registry = build_converter_registry()
+    policy = ConversionPolicy(registry)
     target = FileFormat(args.to.strip().lstrip(".").lower())
     args.output.mkdir(parents=True, exist_ok=True)
     failures = 0
@@ -80,19 +87,10 @@ def _cmd_convert(args: argparse.Namespace) -> int:
             failures += 1
             continue
         key = ConversionKey(FileFormat.from_filename(source.name), target)
-        capability = registry.find(key)
-        if capability is None:
-            print(
-                f"不支持：{source.name} → {target.value}（用 `info` 查看可用组合）",
-                file=sys.stderr,
-            )
-            failures += 1
-            continue
-        if not capability.available:
-            print(
-                f"不可用：{source.name} → {target.value}（{capability.reason or '缺少依赖'}）",
-                file=sys.stderr,
-            )
+        try:
+            policy.require(key)
+        except UnsupportedConversionError as error:
+            print(f"不支持：{source.name} → {target.value}（{error}）", file=sys.stderr)
             failures += 1
             continue
         destination = args.output / f"{source.stem}{target.extension}"
@@ -125,18 +123,13 @@ def _cmd_ops(args: argparse.Namespace) -> int:
 
     registry = build_operation_registry()
     capability = registry.require(operation)
-    if not capability.available:
-        print(f"不可用：{capability.label}（{capability.reason or '缺少依赖'}）", file=sys.stderr)
+    try:
+        ensure_operation_accepts(capability, [item.name for item in args.inputs])
+    except UnsupportedOperationError as error:
+        print(f"不可用：{capability.label}（{error}）", file=sys.stderr)
         return 1
-    count = len(args.inputs)
-    if count < capability.min_files or (
-        capability.max_files is not None and count > capability.max_files
-    ):
-        upper = capability.max_files if capability.max_files is not None else "不限"
-        print(
-            f"{capability.label} 需要 {capability.min_files}–{upper} 个文件，实际 {count} 个",
-            file=sys.stderr,
-        )
+    except DomainError as error:
+        print(str(error), file=sys.stderr)
         return 2
 
     missing = [str(item) for item in args.inputs if not item.is_file()]
@@ -219,6 +212,13 @@ def _cmd_batch(args: argparse.Namespace) -> int:
     for source in args.inputs:
         if not source.is_file():
             print(f"跳过（文件不存在）：{source}", file=sys.stderr)
+            failures += 1
+            continue
+        try:
+            for operation, _ in steps:
+                ensure_operation_accepts(registry.require(operation), [source.name])
+        except DomainError as error:
+            print(f"跳过（{error}）：{source.name}", file=sys.stderr)
             failures += 1
             continue
         with tempfile.TemporaryDirectory() as workspace:
