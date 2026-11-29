@@ -101,9 +101,10 @@ def _cmd_convert(args: argparse.Namespace) -> int:
             failures += 1
             continue
         if extension and extension != target.extension:
-            # 转换器改变了实际输出格式（如多页 PNG 打包 ZIP）
+            # 转换器改变了实际输出格式（如多页 PNG 打包 ZIP）；
+            # replace 而非 rename：Windows 下目标已存在时 rename 会抛 FileExistsError。
             renamed = destination.with_suffix(extension)
-            destination.rename(renamed)
+            destination.replace(renamed)
             destination = renamed
         print(f"完成：{source.name} → {destination}")
     return 1 if failures else 0

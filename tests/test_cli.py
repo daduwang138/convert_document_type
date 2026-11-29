@@ -267,6 +267,24 @@ def test_batch_rejects_unaccepted_format(tmp_path, capsys):
     assert not (out / "a.pdf").exists()
 
 
+def test_convert_replaces_existing_renamed_output(tmp_path):
+    """多页 PDF→PNG 打包 ZIP；输出目录已有同名 zip 时不应崩溃（Windows rename 陷阱）。"""
+    import pymupdf
+
+    pdf = tmp_path / "doc.pdf"
+    document = pymupdf.open()
+    for _ in range(2):
+        document.new_page().insert_text((72, 72), "page")
+    document.save(pdf)
+    document.close()
+    out = tmp_path / "out"
+    out.mkdir()
+    (out / "doc.zip").write_bytes(b"stale")
+
+    assert main(["convert", str(pdf), "--to", "png", "-o", str(out)]) == 0
+    assert (out / "doc.zip").read_bytes() != b"stale"
+
+
 def test_registry_run_paths_available(tmp_path):
     from convert_tool.domain.value_objects import OperationType
     from convert_tool.infrastructure.operations.factory import build_operation_registry
