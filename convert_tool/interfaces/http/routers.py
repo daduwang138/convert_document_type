@@ -18,7 +18,8 @@ from convert_tool.application.dto import (
 )
 from convert_tool.application.upload import UploadPolicy
 from convert_tool.application.use_cases.ocr import DocumentAnalysisSnapshot
-from convert_tool.domain.exceptions import UnsupportedOperationError
+from convert_tool.domain.exceptions import QueueFullError, UnsupportedOperationError
+from convert_tool.domain.ports import TaskExecutor
 from convert_tool.domain.value_objects import FileFormat, OperationType
 from convert_tool.infrastructure.observability_metrics import REGISTRY
 
@@ -37,6 +38,18 @@ from .schemas import (
 )
 
 router = APIRouter()
+
+# 排队中的后台批次会占用 anyio 线程池线程；上限须明显低于线程池容量
+# （app.THREAD_POOL_TOKENS），给同步端点与 /api/tasks 轮询留出余量。
+MAX_ACTIVE_BATCHES = 50
+
+
+def _ensure_queue_capacity(executor: TaskExecutor) -> None:
+    if executor.active >= MAX_ACTIVE_BATCHES:
+        raise QueueFullError(
+            f"任务队列已满（{MAX_ACTIVE_BATCHES} 批），请等待现有任务完成后再提交",
+            active=executor.active,
+        )
 
 
 def _stream_size(stream) -> int:
@@ -165,6 +178,7 @@ def create_ocr_pipeline(
     files: list[UploadFile] = File(...),
     target_format: str = Form("pdf"),
 ):
+    _ensure_queue_capacity(container.executor)
     sources = _collect_sources(files, container.upload_policy)
     target = FileFormat(target_format)
     task_id = container.ocr_pipeline.create(sources, target)
@@ -181,6 +195,7 @@ def create_conversions(
     files: list[UploadFile] = File(...),
     target_format: str = Form(...),
 ):
+    _ensure_queue_capacity(container.executor)
     sources = _collect_sources(files, container.upload_policy)
     target = FileFormat(target_format)
     task_ids = container.create_batch.execute(sources, target)
@@ -288,6 +303,7 @@ def cancel_task(task_id: str, container: TaskControlDep):
 
 @router.post("/tasks/{task_id}/resume", response_model=TaskSnapshot)
 def resume_task(task_id: str, background: BackgroundTasks, container: TaskControlDep):
+    _ensure_queue_capacity(container.executor)
     snapshot = container.resume_task.execute(task_id)
     background.add_task(
         container.executor.deferred(lambda: container.run_batch.execute_batch((task_id,)))

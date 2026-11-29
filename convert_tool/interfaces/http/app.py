@@ -5,6 +5,7 @@ import time
 from contextlib import asynccontextmanager
 from typing import Any
 
+import anyio.to_thread
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
@@ -27,6 +28,9 @@ from .container import Container
 from .routers import router
 
 logger = logging.getLogger(__name__)
+
+# anyio 线程池上限：默认 40 会被排队的后台批次占满，导致 /api/tasks 轮询拿不到线程。
+THREAD_POOL_TOKENS = 120
 
 
 def _metric_path(request: Request) -> str:
@@ -222,6 +226,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
+        # 同步端点与后台任务共用 anyio 线程池，闸门排队也占用线程；
+        # 抬高上限并配合路由层队列上限（MAX_ACTIVE_BATCHES），避免轮询被饿死。
+        anyio.to_thread.current_default_thread_limiter().total_tokens = THREAD_POOL_TOKENS
         yield
         container.close(timeout=30.0)
 

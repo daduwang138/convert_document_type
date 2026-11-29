@@ -72,7 +72,12 @@ python_version = "3.12"
 ignore_missing_imports = true
 check_untyped_defs = true
 warn_unused_ignores = true
-exclude = ["tests/", "tools/"]
+exclude = ["tests/", "tools/", "dist/", "build/"]
+
+# winrt 是动态投影包，静态分析看不到属性；跳过跟随，避免 attr-defined 误报。
+[[tool.mypy.overrides]]
+module = ["winrt.*"]
+follow_imports = "skip"
 
 [tool.setuptools.packages.find]
 include = ["convert_tool*"]

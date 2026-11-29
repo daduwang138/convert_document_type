@@ -47,7 +47,7 @@ python3.12 -m pip install -e . && python3.12 main.py # Linux / macOS / 无 py la
 
 **是否需要 API key**：本地部署、OCR、文档转换、公式识别默认全部本地运行，**都不需要任何 API key 或外部账号**。`CONVERT_API_TOKEN` 是给别人访问本机服务时设的访问口令（仅非回环绑定必填）；`CONVERT_UNDERSTANDING_API_KEY` / `CONVERT_FORMULA_API_KEY` 只在主动接入外部 AI / 公式 HTTP 服务时才需要。
 
-**任务存储**：默认 `tasks.json`；设置 `CONVERT_TASK_STORE=sqlite` 切换到 `tasks.sqlite3`（写入 O(1)，CAS 由 SQL 保证）。首次切换会自动从 `tasks.json` 迁移；切回 `json` 即可回滚。
+**任务存储**：默认 `tasks.sqlite3`（写入 O(1)，CAS 由 SQL 保证，避免进度高频更新时全量重写文件）；设置 `CONVERT_TASK_STORE=json` 可切回 `tasks.json`（临时文件 + 原子替换）。首次启用 SQLite 会自动从存量 `tasks.json` 迁移。
 
 浏览器会自动打开 `http://127.0.0.1:8000`。Windows 下也可直接双击 `run.bat`。设置 `CONVERT_HOST=0.0.0.0` 时，浏览器仍会打开 `http://127.0.0.1:<端口>/`。
 
@@ -95,7 +95,7 @@ py -3.12 build_desktop.py
 | `pip install pix2tex matplotlib` 或 `pip install -e .[formula]` | 进程内模型级公式识别 | `pix2tex` 后端 `available=False`，自动回退到 Windows OCR / 启发式 |
 | 系统安装 LibreOffice | Office / 文本 → PDF（Word 除外） | 对应能力在界面上标记「不可用」；`docx → pdf` 有内置渲染兜底，不装也能转（「尽力还原」） |
 
-未安装 LibreOffice 时可通过 `LIBREOFFICE_PATH` 指定 `soffice` 可执行文件。其他环境变量：`CONVERT_HOST`、`CONVERT_PORT`、`CONVERT_LOG_LEVEL`（`INFO` 默认 / `DEBUG`）、`CONVERT_LOG_DIR`、`CONVERT_LOG_FILE=0`、`CONVERT_LOG_KEEP`、`CONVERT_STORAGE_DIR`、`CONVERT_WEB_DIR`、`CONVERT_MAX_UPLOAD_MB`、`CONVERT_MAX_BATCH_MB`、`CONVERT_RESULT_TTL_HOURS`、`CONVERT_TASK_RETENTION_HOURS`（默认 72 小时）、`CONVERT_MAX_PDF_PAGES`（默认 200）、`CONVERT_RENDER_ZOOM`（默认 1.6）、`CONVERT_MAX_CONCURRENT_BATCHES`（默认按 CPU 自动推导，1–5）、`CONVERT_OCR_MIN_CONFIDENCE`（默认 0.6）、`CONVERT_OCR_RENDER_ZOOM`（默认 2.0）、`CONVERT_OCR_LANGUAGES`（逗号分隔，如 `chi_sim,eng`）、`CONVERT_TESSERACT_PATH`（系统级 `tesseract.exe` 完整路径，未加入 PATH 时使用）、`CONVERT_UNDERSTANDING_ENDPOINT`（外部 AI 解析服务地址）、`CONVERT_UNDERSTANDING_API_KEY`（可选 Bearer Token）、`CONVERT_UNDERSTANDING_TIMEOUT`（默认 30 秒）、`CONVERT_UNDERSTANDING_ALLOW_PRIVATE=1`（显式允许解析端点指向本机 / 内网）、`CONVERT_FORMULA_ENDPOINT`（外部公式识别模型服务）、`CONVERT_FORMULA_API_KEY` / `CONVERT_FORMULA_TIMEOUT`（默认 10 秒）/ `CONVERT_FORMULA_ALLOW_PRIVATE=1`；`CONVERT_TASK_STORE`（`json` 默认 / `sqlite`，灰度开关）、`CONVERT_API_TOKEN`（非回环绑定时必填）、`CONVERT_OPEN_BROWSER=0`。服务启动时会清理超过 `CONVERT_RESULT_TTL_HOURS`（默认 24 小时）的上传与结果文件。上传文件会校验文件头是否与扩展名一致，文本类格式不校验；PDF 转图片受页数与渲染倍率限制；后台批次受并发上限约束。
+未安装 LibreOffice 时可通过 `LIBREOFFICE_PATH` 指定 `soffice` 可执行文件。其他环境变量：`CONVERT_HOST`、`CONVERT_PORT`、`CONVERT_LOG_LEVEL`（`INFO` 默认 / `DEBUG`）、`CONVERT_LOG_DIR`、`CONVERT_LOG_FILE=0`、`CONVERT_LOG_KEEP`、`CONVERT_STORAGE_DIR`、`CONVERT_WEB_DIR`、`CONVERT_MAX_UPLOAD_MB`、`CONVERT_MAX_BATCH_MB`、`CONVERT_RESULT_TTL_HOURS`、`CONVERT_TASK_RETENTION_HOURS`（默认 72 小时）、`CONVERT_MAX_PDF_PAGES`（默认 200）、`CONVERT_RENDER_ZOOM`（默认 1.6）、`CONVERT_MAX_CONCURRENT_BATCHES`（默认按 CPU 自动推导，1–5）、`CONVERT_OCR_MIN_CONFIDENCE`（默认 0.6）、`CONVERT_OCR_RENDER_ZOOM`（默认 2.0）、`CONVERT_OCR_LANGUAGES`（逗号分隔，如 `chi_sim,eng`）、`CONVERT_TESSERACT_PATH`（系统级 `tesseract.exe` 完整路径，未加入 PATH 时使用）、`CONVERT_UNDERSTANDING_ENDPOINT`（外部 AI 解析服务地址）、`CONVERT_UNDERSTANDING_API_KEY`（可选 Bearer Token）、`CONVERT_UNDERSTANDING_TIMEOUT`（默认 30 秒）、`CONVERT_UNDERSTANDING_ALLOW_PRIVATE=1`（显式允许解析端点指向本机 / 内网）、`CONVERT_FORMULA_ENDPOINT`（外部公式识别模型服务）、`CONVERT_FORMULA_API_KEY` / `CONVERT_FORMULA_TIMEOUT`（默认 10 秒）/ `CONVERT_FORMULA_ALLOW_PRIVATE=1`；`CONVERT_TASK_STORE`（`sqlite` 默认 / `json` 可选）、`CONVERT_API_TOKEN`（非回环绑定时必填）、`CONVERT_OPEN_BROWSER=0`。服务启动时会清理超过 `CONVERT_RESULT_TTL_HOURS`（默认 24 小时）的上传与结果文件。上传文件会校验文件头是否与扩展名一致，文本类格式不校验；PDF 转图片受页数与渲染倍率限制；后台批次受并发上限约束。
 
 ## 目录结构与依赖方向
 
@@ -150,7 +150,7 @@ convert-tool batch a.pdf b.pdf --template rules.json -o out   # 一套规则套�
 
 **批量发票台账**接收任意数量发票 PDF，输出一张 Excel：每行一张发票，金额列为数值并带 `SUM` 合计行；无法识别的文件（非发票、扫描件）不中断流程，统一记录到「未识别」sheet。单元格写入做公式注入防护。
 
-**智能分类归档**同样接任意数量 PDF，按「发票 / 合同 / 简历」模板的字段命中数打分归档，输出按类目分目录的 ZIP，并附 `_分类清单.json`（含每个文件的类别、命中字段数与未归类原因）。判定阈值可用 `min_fields` 调整。需要参数的操作用表单提交（如页码位置、旋转角度、水印文字、PDF 密码、表单字段 JSON），前端按操作类型动态渲染输入控件——参数定义集中在 `web/operation-fields.js`，网页版与桌面版共用同一份，避免两个前端各自维护导致「网页能填、桌面没有输入框」。操作同步执行并直接下载结果，输入文件在完成后立即清理；可用操作与文件数要求由 `GET /api/transformations` 统一返回（`kind=operation`）。任务状态由 `storage/tasks.json` 持久化，服务重启后不丢失。
+**智能分类归档**同样接任意数量 PDF，按「发票 / 合同 / 简历」模板的字段命中数打分归档，输出按类目分目录的 ZIP，并附 `_分类清单.json`（含每个文件的类别、命中字段数与未归类原因）。判定阈值可用 `min_fields` 调整。需要参数的操作用表单提交（如页码位置、旋转角度、水印文字、PDF 密码、表单字段 JSON），前端按操作类型动态渲染输入控件——参数定义集中在 `web/operation-fields.js`，网页版与桌面版共用同一份，避免两个前端各自维护导致「网页能填、桌面没有输入框」。操作同步执行并直接下载结果，输入文件在完成后立即清理；可用操作与文件数要求由 `GET /api/transformations` 统一返回（`kind=operation`）。任务状态由 `storage/tasks.sqlite3`（默认，可选 `tasks.json`）持久化，服务重启后不丢失。
 
 **去水印（`content_cleanup`，`mode=watermark`）无需告诉程序水印形态**：留空「水印文字」即自动识别，后台同时跑两条检测——① 图片型：尺寸远小于页面且跨页重复出现在相近位置的小图（扫描件 App 角标、logo），用白色色块覆盖并删除原图；② 文字型：跨页重复且带水印特征（旋转 / ≥24pt 大字号 / 满宽 / 浅灰色）的文本，按矩形底层删除。页脚页眉带内的常规小字排除在外，跨页重复的正文不会被误判。两条路径可在同一份文件里同时生效；都未命中时明确报错，不会静默输出未处理的文件。若填写了 `text` 但文本层里没有这段文字（扫描件的水印字在图片像素里，需 OCR 才有文本层），会自动回退到形态识别而不是直接失败。
 

@@ -84,7 +84,7 @@ class Settings:
     formula_api_key: str | None = None
     formula_timeout: float = 10.0
     libreoffice_path: str | None = None
-    task_store: str = "json"
+    task_store: str = "sqlite"
     api_token: str | None = None
     open_browser: bool = True
 
@@ -146,7 +146,7 @@ class Settings:
             formula_api_key=os.getenv("CONVERT_FORMULA_API_KEY") or None,
             formula_timeout=float(os.getenv("CONVERT_FORMULA_TIMEOUT", "10")),
             libreoffice_path=os.getenv("LIBREOFFICE_PATH") or None,
-            task_store=os.getenv("CONVERT_TASK_STORE", "json").lower(),
+            task_store=os.getenv("CONVERT_TASK_STORE", "sqlite").lower(),
             api_token=os.getenv("CONVERT_API_TOKEN") or None,
             open_browser=os.getenv("CONVERT_OPEN_BROWSER", "1") != "0",
         )

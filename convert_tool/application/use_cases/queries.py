@@ -93,13 +93,18 @@ class BuildResultArchiveUseCase:
             raise InvalidOperationInputError(
                 f"一次最多打包 {MAX_ARCHIVE_TASKS} 个结果，实际 {len(task_ids)} 个"
             )
-        requested = set(task_ids)
+        # 按请求顺序打包（去重保序），不随仓储排序漂移，前端勾选顺序即zip内顺序。
+        requested = list(dict.fromkeys(task_ids))
+        wanted = set(requested)
+        by_id = {
+            task.id: task
+            for task in self._tasks.list_all()
+            if task.id in wanted and task.status is TaskStatus.COMPLETED and task.result is not None
+        }
         results = [
             task.result
-            for task in self._tasks.list_all()
-            if task.id in requested
-            and task.status is TaskStatus.COMPLETED
-            and task.result is not None
+            for task_id in requested
+            if (task := by_id.get(task_id)) is not None and task.result is not None
         ]
         if not results:
             raise DomainError("没有可下载的结果")

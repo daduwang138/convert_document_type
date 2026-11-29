@@ -102,6 +102,9 @@ class ExecutionGate(Protocol):
 
 
 class TaskExecutor(Protocol):
+    @property
+    def active(self) -> int: ...
+
     def run(self, work: Callable[[], T]) -> T: ...
 
     def deferred(self, work: Callable[[], None]) -> Callable[[], None]: ...

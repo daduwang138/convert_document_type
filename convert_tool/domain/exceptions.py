@@ -63,6 +63,11 @@ class OcrUnavailableError(DomainError):
     code = "ocr_unavailable"
 
 
+class QueueFullError(DomainError):
+    code = "queue_full"
+    status_code = 429
+
+
 class ConcurrentTaskUpdateError(DomainError):
     code = "concurrent_task_update"
     internal_signal = True
