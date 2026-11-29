@@ -296,6 +296,7 @@ def _formula_png() -> bytes:
 
 
 def test_formula_service_parse_image_returns_latex():
+    pytest.importorskip("pix2tex")
     import formula_service
     from pix2tex.cli import LatexOCR
 
@@ -305,6 +306,7 @@ def test_formula_service_parse_image_returns_latex():
 
 
 def test_in_process_backend_available_with_pix2tex():
+    pytest.importorskip("pix2tex")
     backend = InProcessPix2TexRecognizer()
 
     assert backend.name == "pix2tex"
@@ -313,6 +315,7 @@ def test_in_process_backend_available_with_pix2tex():
 
 
 def test_in_process_backend_recognises_formula():
+    pytest.importorskip("pix2tex")
     backend = InProcessPix2TexRecognizer()
 
     latex = backend.recognize(image=_formula_png())
@@ -321,6 +324,7 @@ def test_in_process_backend_recognises_formula():
 
 
 def test_in_process_backend_loads_model_once(monkeypatch):
+    pytest.importorskip("pix2tex")
     import sys
     import types
 
@@ -346,6 +350,7 @@ def test_in_process_backend_loads_model_once(monkeypatch):
 
 
 def test_container_wires_in_process_backend():
+    pytest.importorskip("pix2tex")
     import tempfile
 
     root = Path(tempfile.mkdtemp())

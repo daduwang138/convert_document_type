@@ -268,6 +268,10 @@
     .status.done::before { background: var(--success); }
     .status.failed { color: var(--danger); }
     .status.failed::before { background: var(--danger); }
+    .status.pending { color: var(--muted); }
+    .status.pending::before { background: var(--faint); }
+    .status.expired { color: var(--warn); }
+    .status.expired::before { background: var(--warn); }
     .mini-progress { height: 3px; background: #eef0f4; border-radius: 2px; margin-top: 3px; width: 160px; }
     .mini-progress i { display: block; height: 100%; background: var(--primary); border-radius: 2px; }
     .mini-progress.done i { background: var(--success); width: 100% !important; }
@@ -281,6 +285,7 @@
       color: var(--muted);
       flex-shrink: 0;
     }
+    .pager-controls { display: flex; gap: 6px; align-items: center; }
 
     /* 底栏 */
     .statusbar {
@@ -325,7 +330,7 @@
     <div class="topbar">
       <div><h1 id="view-title">格式转换</h1><span class="topbar-sub" id="view-sub">拖入文件，选择目标格式</span></div>
       <div class="topbar-actions">
-        <button id="open-output" class="btn ghost">打开输出文件夹</button>
+        <button id="open-output" class="btn ghost">检测服务</button>
       </div>
     </div>
 
@@ -381,7 +386,11 @@
         </div>
         <div class="pager">
           <span id="pager-info">暂无任务</span>
-          <span id="pager-controls"></span>
+          <span id="pager-controls" class="pager-controls" style="display:none">
+            <button id="page-prev" class="btn ghost tiny" type="button">上一页</button>
+            <span id="page-info"></span>
+            <button id="page-next" class="btn ghost tiny" type="button">下一页</button>
+          </span>
         </div>
       </div>
     </div>
@@ -431,6 +440,6 @@
   </div>
 
   <script src="/static/operation-fields.js?v=6"></script>
-  <script src="/static/desktop.js?v=12"></script>
+  <script src="/static/desktop.js?v=13"></script>
 </body>
 </html>

@@ -17,6 +17,7 @@ import threading
 import time
 import traceback
 from pathlib import Path
+from urllib.parse import quote
 
 import uvicorn
 
@@ -92,6 +93,9 @@ def main() -> None:
     settings = Settings.from_env()
     host = "127.0.0.1" if settings.host in ("", "0.0.0.0", "::") else settings.host
     url = f"http://{host}:{settings.port}/desktop"
+    if settings.api_token:
+        # 桌面窗口没有地址栏，token 必须随 URL 注入，否则前端全部 401。
+        url = f"{url}?token={quote(settings.api_token)}"
     logger.info(
         "desktop_startup host=%s port=%s storage=%s log_file=%s timeout=%ss frozen=%s",
         settings.host,
