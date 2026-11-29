@@ -146,3 +146,81 @@ class CleanupParams:
                 _int_param(params, "min_pages", 2, 2, 100) if params.get("min_pages") else None
             ),
         )
+
+
+@dataclass(frozen=True)
+class PageNumberParams:
+    """add_page_numbers 的类型化参数。"""
+
+    position: str = "bottom"
+    start: int = 1
+
+    @classmethod
+    def from_mapping(cls, params: Mapping[str, str]) -> PageNumberParams:
+        position = _param(params, "position", "bottom")
+        if position not in ("bottom", "top"):
+            raise InvalidOperationInputError("position 只能是 bottom 或 top")
+        return cls(position=position, start=_int_param(params, "start", 1, 0, 99999))
+
+
+@dataclass(frozen=True)
+class RotateParams:
+    """rotate_pdf 的类型化参数：angle 为 90 的倍数。"""
+
+    angle: int = 90
+
+    @classmethod
+    def from_mapping(cls, params: Mapping[str, str]) -> RotateParams:
+        angle = _int_param(params, "angle", 90, 1, 359)
+        if angle % 90 != 0:
+            raise InvalidOperationInputError("angle 必须是 90 的倍数")
+        return cls(angle=angle)
+
+
+@dataclass(frozen=True)
+class CropParams:
+    """crop_pdf 的类型化参数：四边裁掉百分比（0-40）。"""
+
+    left: int = 0
+    right: int = 0
+    top: int = 0
+    bottom: int = 0
+
+    @classmethod
+    def from_mapping(cls, params: Mapping[str, str]) -> CropParams:
+        return cls(
+            left=_int_param(params, "left", 0, 0, 40),
+            right=_int_param(params, "right", 0, 0, 40),
+            top=_int_param(params, "top", 0, 0, 40),
+            bottom=_int_param(params, "bottom", 0, 0, 40),
+        )
+
+
+@dataclass(frozen=True)
+class WatermarkParams:
+    """add_watermark 的类型化参数：text 必需，opacity 为透明度百分比。"""
+
+    text: str = ""
+    opacity: int = 15
+
+    @classmethod
+    def from_mapping(cls, params: Mapping[str, str]) -> WatermarkParams:
+        text = _param(params, "text", "")
+        if not text:
+            raise InvalidOperationInputError("water mark 需要 text 参数")
+        return cls(text=text, opacity=_int_param(params, "opacity", 15, 1, 100))
+
+
+@dataclass(frozen=True)
+class PageEditParams:
+    """edit_pages 的类型化参数：action=delete|extract|reorder（merge 由 manage_pages 先行分流）。"""
+
+    action: str = ""
+    pages: str = ""
+
+    @classmethod
+    def from_mapping(cls, params: Mapping[str, str]) -> PageEditParams:
+        action = _param(params, "action", "")
+        if action not in ("delete", "extract", "reorder"):
+            raise InvalidOperationInputError("action 只能是 delete / extract / reorder")
+        return cls(action=action, pages=_param(params, "pages", ""))

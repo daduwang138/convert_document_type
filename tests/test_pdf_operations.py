@@ -14,7 +14,7 @@ from convert_tool.infrastructure.operations.pages import (
     edit_pages,
     rotate_pdf,
 )
-from convert_tool.infrastructure.operations.params import CleanupParams
+from convert_tool.infrastructure.operations.params import CleanupParams, PageEditParams
 from convert_tool.infrastructure.operations.security import remove_watermark
 
 
@@ -163,7 +163,7 @@ def test_edit_pages_delete_keeps_others(tmp_path):
     _make_numbered_pdf(pdf)
     out = tmp_path / "out.pdf"
 
-    edit_pages([pdf], out, {"action": "delete", "pages": "2,4"})
+    edit_pages([pdf], out, PageEditParams.from_mapping({"action": "delete", "pages": "2,4"}))
 
     assert _page_texts(out) == ["P1", "P3", "P5"]
 
@@ -172,7 +172,11 @@ def test_edit_pages_delete_all_is_rejected(tmp_path):
     pdf = tmp_path / "in.pdf"
     _make_numbered_pdf(pdf, 2)
     with pytest.raises(InvalidOperationInputError, match="不能删除全部页面"):
-        edit_pages([pdf], tmp_path / "out.pdf", {"action": "delete", "pages": "1-2"})
+        edit_pages(
+            [pdf],
+            tmp_path / "out.pdf",
+            PageEditParams.from_mapping({"action": "delete", "pages": "1-2"}),
+        )
 
 
 def test_edit_pages_extract_keeps_selected(tmp_path):
@@ -180,7 +184,7 @@ def test_edit_pages_extract_keeps_selected(tmp_path):
     _make_numbered_pdf(pdf)
     out = tmp_path / "out.pdf"
 
-    edit_pages([pdf], out, {"action": "extract", "pages": "3,5"})
+    edit_pages([pdf], out, PageEditParams.from_mapping({"action": "extract", "pages": "3,5"}))
 
     assert _page_texts(out) == ["P3", "P5"]
 
@@ -190,7 +194,7 @@ def test_edit_pages_reorder_follows_given_order(tmp_path):
     _make_numbered_pdf(pdf, 3)
     out = tmp_path / "out.pdf"
 
-    edit_pages([pdf], out, {"action": "reorder", "pages": "3,1,2"})
+    edit_pages([pdf], out, PageEditParams.from_mapping({"action": "reorder", "pages": "3,1,2"}))
 
     assert _page_texts(out) == ["P3", "P1", "P2"]
 
@@ -199,14 +203,22 @@ def test_edit_pages_reorder_requires_full_permutation(tmp_path):
     pdf = tmp_path / "in.pdf"
     _make_numbered_pdf(pdf, 3)
     with pytest.raises(InvalidOperationInputError, match="全部页面"):
-        edit_pages([pdf], tmp_path / "out.pdf", {"action": "reorder", "pages": "1,2"})
+        edit_pages(
+            [pdf],
+            tmp_path / "out.pdf",
+            PageEditParams.from_mapping({"action": "reorder", "pages": "1,2"}),
+        )
 
 
 def test_edit_pages_rejects_unknown_action(tmp_path):
     pdf = tmp_path / "in.pdf"
     _make_numbered_pdf(pdf, 2)
     with pytest.raises(InvalidOperationInputError, match="action"):
-        edit_pages([pdf], tmp_path / "out.pdf", {"action": "shuffle", "pages": "1"})
+        edit_pages(
+            [pdf],
+            tmp_path / "out.pdf",
+            PageEditParams.from_mapping({"action": "shuffle", "pages": "1"}),
+        )
 
 
 def test_remove_text_watermark_keeps_body_text(tmp_path):
