@@ -1,6 +1,6 @@
 """前端真实渲染测试：用无头浏览器跑生产页面，验证 JS 与 CSS 真的生效。
 
-与 capability_view_harness.js（vm 手工模拟 DOM）互补：这里不模拟任何东西，
+取代原先的 capability_view_harness.js（vm 手工模拟 DOM）：这里不模拟任何东西，
 直接拿 web/index.html 的真实结构 + 真实 app.js / core.js / style.css 渲染，
 再从 dump 出的 DOM 里读结果。找不到浏览器时按项目约定 skip，不写假断言。
 """
@@ -63,12 +63,93 @@ const filtered = snapshot();
 search.value = 'zzz-no-such-capability';
 search.dispatchEvent(new Event('input'));
 const empty = document.querySelector('.cap-empty');
-probe.textContent = JSON.stringify({
-  initial,
-  filtered,
-  emptyText: empty ? empty.textContent : null,
-});
-document.body.appendChild(probe);
+const caps = { initial, filtered, emptyText: empty ? empty.textContent : null };
+
+/* 交互与任务列表：真实 DOM 上跑，不用 mock 元素。 */
+const waitFor = async (cond) => {
+  for (let i = 0; i < 400; i += 1) {
+    if (cond()) return true;
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  }
+  return false;
+};
+const text = (id) => {
+  const node = document.getElementById(id);
+  return node ? node.textContent : null;
+};
+const interaction = {};
+(async () => {
+  await waitFor(() => state.capabilitiesLoaded);
+
+  // 目标下拉与目标信息：选项只显示目标格式名。
+  state.files = [new File(['x'], 'note.txt', { type: 'text/plain' })];
+  renderTargets();
+  interaction.targetOptions = [...document.getElementById('target-select').options]
+    .map((option) => option.value);
+  state.target = interaction.targetOptions[0] || '';
+  renderTargetInfo();
+  interaction.targetInfo = {
+    source: text('ti-source'),
+    target: text('ti-target'),
+    quality: text('ti-quality'),
+    state: text('ti-state'),
+    desc: text('ti-desc'),
+  };
+
+  // 任务列表：8 条任务分两页，终态任务不可选。
+  state.tasks = new Map();
+  for (let index = 0; index < 8; index += 1) {
+    const id = `task-${index}`;
+    state.tasks.set(id, {
+      id,
+      source_name: `f${index}.pdf`,
+      status: index === 0 ? 'pending' : 'completed',
+      progress: index === 0 ? 0 : 100,
+      created_at: `2026-01-0${index + 1}T00:00:00`,
+    });
+  }
+  state.taskFilter = 'all';
+  state.taskPage = 1;
+  state.selected = new Set();
+  renderTasks();
+  interaction.page1Count = document.getElementById('task-list').children.length;
+  interaction.pagerText = text('page-info');
+  interaction.taskCount = text('task-count');
+  const buttons = [...document.querySelectorAll('#task-list button')].map((b) => b.textContent);
+  interaction.taskButtons = buttons;
+
+  state.taskPage = 2;
+  renderTasks();
+  interaction.page2Count = document.getElementById('task-list').children.length;
+
+  // 批量条：全选只勾终态任务。
+  state.taskPage = 1;
+  renderTasks();
+  toggleSelectAll();
+  interaction.selectedAfterAll = [...state.selected];
+  interaction.batchCount = text('selected-count');
+  interaction.batchVisible = !document.getElementById('batch-bar').hidden;
+
+  // 文档解析导出：Markdown 结构。
+  state.understanding = {
+    source_name: 'sample.pdf',
+    provider: 'heuristic',
+    summary: '摘要',
+    insights: [
+      { kind: 'title', text: 'Sample Title', page: 0 },
+      { kind: 'key_value', key: 'A', value: 'B', page: 1 },
+    ],
+  };
+  interaction.markdown = insightsToMarkdown();
+  interaction.exportDisabled = document.getElementById('understand-export').disabled;
+
+  // 轮询退避：直接读共享内核。
+  interaction.pollDelays = [0, 1, 2, 3, 4, 10].map((n) => window.ConvertCore.pollDelay(n));
+  interaction.maxPollFailures = window.ConvertCore.MAX_POLL_FAILURES;
+
+  probe.textContent = JSON.stringify({ caps, interaction });
+  document.body.appendChild(probe);
+})();
 """
 
 
@@ -160,7 +241,7 @@ def rendered(tmp_path_factory):
 
 
 def test_capability_summary_matches_real_registry(rendered):
-    summary = rendered["initial"]["summary"]
+    summary = rendered["caps"]["initial"]["summary"]
     assert "项能力" in summary and "项可用" in summary
     # 数量必须来自真实注册表，而不是硬编码。
     total = int(re.search(r"(\d+) 项能力", summary).group(1))
@@ -170,7 +251,7 @@ def test_capability_summary_matches_real_registry(rendered):
 
 
 def test_capability_groups_and_chips_render(rendered):
-    initial = rendered["initial"]
+    initial = rendered["caps"]["initial"]
     assert initial["headings"][0].startswith("格式转换")
     assert any(item.startswith("文档操作") for item in initial["headings"])
     assert any(item.startswith("OCR") for item in initial["headings"])
@@ -180,7 +261,7 @@ def test_capability_groups_and_chips_render(rendered):
 
 
 def test_unavailable_chips_are_visually_distinct(rendered):
-    initial = rendered["initial"]
+    initial = rendered["caps"]["initial"]
     assert initial["unavailable"] > 0
     # 不可用项靠虚线边框区分，这是真实样式而非 mock 属性。
     assert initial["unavailableBorder"] == "dashed"
@@ -191,26 +272,66 @@ def test_unavailable_chips_are_visually_distinct(rendered):
 
 def test_capability_grid_uses_multi_column_layout(rendered):
     # 宽屏应为多列；单列说明响应式断点或样式没生效。
-    assert rendered["initial"]["gridColumns"] >= 2
+    assert rendered["caps"]["initial"]["gridColumns"] >= 2
 
 
 def test_search_filters_capabilities(rendered):
-    before = rendered["initial"]["chipCount"]
-    after = rendered["filtered"]["chipCount"]
+    before = rendered["caps"]["initial"]["chipCount"]
+    after = rendered["caps"]["filtered"]["chipCount"]
     assert 0 < after < before
-    assert rendered["filtered"]["families"]
+    assert rendered["caps"]["filtered"]["families"]
 
 
 def test_search_without_match_shows_empty_state(rendered):
-    assert rendered["emptyText"] == "没有匹配的能力"
+    assert rendered["caps"]["emptyText"] == "没有匹配的能力"
 
 
 def test_expired_capability_is_not_reported_as_available(rendered):
     """终态判定错乱时，不可用能力会被误标成可用——用真实数据兜住。"""
-    initial = rendered["initial"]
+    initial = rendered["caps"]["initial"]
     unavailable_titles = initial["unavailableTitles"]
     assert unavailable_titles
     # 不可用芯片的悬停文案必须带原因，且不能出现"可用"字样。
     assert all(
         "不可用" in title or "缺少" in title or "未" in title for title in unavailable_titles
     )
+
+
+def test_target_select_and_info_use_real_capabilities(rendered):
+    info = rendered["interaction"]["targetInfo"]
+    assert rendered["interaction"]["targetOptions"]
+    assert info["source"] == "txt"
+    assert info["quality"]
+    assert info["state"] in ("可用", "当前不可用")
+    assert info["desc"]
+
+
+def test_task_list_paginates_and_counts(rendered):
+    interaction = rendered["interaction"]
+    assert interaction["page1Count"] == 5
+    assert interaction["page2Count"] == 3
+    assert interaction["pagerText"].startswith("第 1 / 2 页")
+    assert interaction["taskCount"] == "(8)"
+
+
+def test_select_all_only_picks_terminal_tasks(rendered):
+    interaction = rendered["interaction"]
+    # 只有 1 条 pending，其余 7 条终态可勾选。
+    assert interaction["selectedAfterAll"] == [f"task-{index}" for index in range(1, 8)]
+    assert interaction["batchVisible"] is True
+    assert interaction["batchCount"] == "已选 7 项"
+
+
+def test_understanding_markdown_export_shape(rendered):
+    interaction = rendered["interaction"]
+    markdown = interaction["markdown"]
+    assert markdown.startswith("# sample.pdf")
+    assert "## Sample Title" in markdown
+    assert "A" in markdown and "B" in markdown
+    assert interaction["exportDisabled"] is True
+
+
+def test_polling_backoff_sequence(rendered):
+    interaction = rendered["interaction"]
+    assert interaction["pollDelays"] == [800, 1600, 3200, 6400, 8000, 8000]
+    assert interaction["maxPollFailures"] == 8

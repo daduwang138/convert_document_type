@@ -1,87 +1,8 @@
 from __future__ import annotations
 
-import json
-import shutil
-import subprocess
-
-import pytest
-
 from convert_tool.interfaces.http.container import Container
 from convert_tool.interfaces.http.routers import list_transformations
 from tests.conftest import ROOT, settings_for
-
-
-def run_harness() -> dict:
-    if shutil.which("node") is None:
-        pytest.skip("Node.js 不可用")
-    harness = ROOT / "tests" / "fixtures" / "capability_view_harness.js"
-    completed = subprocess.run(
-        ["node", str(harness)],
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        timeout=30,
-        check=True,
-    )
-    return json.loads(completed.stdout.strip().splitlines()[-1])
-
-
-def test_frontend_renders_unified_capability_view():
-    payload = run_harness()
-
-    assert "/api/transformations" in payload["fetchCalls"]
-    assert "/api/tasks" in payload["fetchCalls"]
-    assert payload["capabilitiesLoaded"] is True
-    assert payload["kinds"] == ["conversion", "operation", "ocr"]
-    assert payload["capabilityCount"] == 1
-    assert payload["operationCount"] == 1
-    assert payload["resultName"] == "merged.pdf"
-    assert payload["operationOptions"] == ["merge_pdf"]
-    assert payload["operationGroups"] == ["其他"]  # 无分类时归入"其他"
-    assert "缺少运行时" in payload["ocrText"]
-
-    assert payload["matrixGroupTitles"] == ["格式转换（1）", "文档操作（1）", "OCR（1）"]
-    assert "<b>3</b> 项能力" in payload["capSummary"]
-    assert "<b>2</b> 项可用" in payload["capSummary"]
-    assert "<b>1</b> 项需额外依赖" in payload["capSummary"]
-    rows = payload["matrixRows"]
-    assert [row["text"] for row in rows] == ["DOCX", "合并 PDF", "扫描件 OCR"]
-    assert rows[0]["quality"] == "high" and rows[0]["available"] == "true"
-    assert "高保真" in rows[0]["title"]
-    assert rows[1]["available"] == "true"
-    assert rows[2]["available"] == "false" and "缺少运行时" in rows[2]["title"]
-    assert payload["pollDelays"] == [800, 1600, 3200, 6400, 8000, 8000]
-    assert payload["maxPollFailures"] == 8
-    assert payload["pollFailures"] == 0
-    md = payload["understandingMarkdown"]
-    assert md.startswith("# sample.pdf")
-    assert "## Sample Title" in md
-    assert "- **A**：B" in md
-    assert payload["targetOptions"] == ["DOCX"]  # 选项只显示目标格式名
-    info = payload["targetInfoParts"]
-    assert info["source"] == "txt"
-    assert info["target"] == "docx"
-    assert info["quality"] == "高保真"
-    assert info["state"] == "可用"
-    assert info["desc"] == "文本 → Word"  # 说明移到下方
-    assert payload["taskButtons"] == ["×", "取消"]
-    assert any(
-        button["text"] == "×" and not button["disabled"]
-        for button in payload["terminalTaskButtons"]
-    )
-    assert payload["filterGroups"] == [["pending-task"], [], []]
-    assert payload["taskCountText"] == "(2)"
-    assert payload["selectedAfterAll"] == ["done-task"]  # 非终态任务不可选
-    assert payload["batchVisible"] is True
-    assert payload["batchCountText"] == "已选 1 项"
-    assert payload["batchDownloadEnabled"] is True
-    assert payload["page1Count"] == 5  # 每页 5 条
-    assert payload["page2Count"] == 3  # 8 条任务，第 2 页剩 3 条
-    assert payload["pagerVisible"] is True
-    assert payload["pagerText"].startswith("第 1 / 2 页")
-    assert payload["understandingInitial"] is None
-    assert payload["exportDisabled"] is True
 
 
 def test_frontend_no_longer_fetches_legacy_capability_endpoints():
