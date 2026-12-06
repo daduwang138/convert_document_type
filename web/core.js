@@ -26,6 +26,7 @@
 
   const TERMINAL = ['completed', 'failed', 'expired'];
   const TASK_PAGE_SIZE = 5;
+  const POLL_INTERVAL = 800;
   const MAX_POLL_FAILURES = 8;
   const MAX_POLL_DELAY = 8000;
 
@@ -39,7 +40,7 @@
   }
 
   function pollDelay(failures) {
-    return Math.min(800 * (2 ** failures), MAX_POLL_DELAY);
+    return Math.min(POLL_INTERVAL * (2 ** failures), MAX_POLL_DELAY);
   }
 
   function formatSize(bytes) {
@@ -123,12 +124,11 @@
   }
 
   global.ConvertCore = {
-    ALIASES,
     QUALITY_TEXT,
     KIND_LABEL,
     STATUS_TEXT,
-    TERMINAL,
     TASK_PAGE_SIZE,
+    POLL_INTERVAL,
     MAX_POLL_FAILURES,
     MAX_POLL_DELAY,
     formatOf,
@@ -139,7 +139,6 @@
     apiErrorMessage,
     filteredTasks,
     paginate,
-    capFamily,
     groupConversions,
   };
 })(window);

@@ -148,7 +148,9 @@ def test_frontend_guards_against_known_regressions():
     content = script.read_text(encoding="utf-8")
 
     assert "setInterval" not in content
-    assert "setTimeout(poll, 800)" in content
+    # 轮询间隔常量在共享内核，app.js 只引用，不写死字面量。
+    assert "setTimeout(poll, POLL_INTERVAL)" in content
+    assert "POLL_INTERVAL = 800" in (script.parent / "core.js").read_text(encoding="utf-8")
     assert "setTimeout(() => URL.revokeObjectURL(url)" in content
     assert "capabilitiesLoaded" in content
     assert "const snapshot = [...state.files]" in content

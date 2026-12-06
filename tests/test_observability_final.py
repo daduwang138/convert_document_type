@@ -253,7 +253,7 @@ def test_frontend_polling_hardening():
         "pendingIds",
         "generation !== state.pollGeneration",
         "all.every(isTerminal)",
-        "setTimeout(poll, 800)",
+        "setTimeout(poll, POLL_INTERVAL)",
     ):
         assert needle in source
     marker = "state.pollFailures >= MAX_POLL_FAILURES"

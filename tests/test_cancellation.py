@@ -170,7 +170,7 @@ def test_frontend_cancellation_and_polling_limits():
         "visibilitychange",
         "pagehide",
         "error.name === 'AbortError'",
-        "setTimeout(poll, 800)",
+        "setTimeout(poll, POLL_INTERVAL)",
     ):
         assert needle in source
     assert "setInterval" not in source

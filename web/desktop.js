@@ -2,12 +2,14 @@
 const $ = (id) => document.getElementById(id);
 const {
   TASK_PAGE_SIZE,
+  POLL_INTERVAL,
   STATUS_TEXT,
   QUALITY_TEXT,
   MAX_POLL_FAILURES,
   MAX_POLL_DELAY,
   formatOf,
   isTerminal,
+  pollDelay,
   formatSize,
   filteredTasks: coreFilteredTasks,
   paginate,
@@ -372,7 +374,7 @@ function poll() {
     tasks.forEach((task) => state.tasks.set(task.id, task));
     renderTasks();
     if ([...state.tasks.values()].some((task) => !isTerminal(task))) {
-      state.timer = setTimeout(poll, 900);
+      state.timer = setTimeout(poll, POLL_INTERVAL);
     }
   }).catch(() => {
     if (generation !== state.generation) return;
@@ -381,7 +383,7 @@ function poll() {
       $('s-service').textContent = '进度查询连续失败，请重启程序';
       return;
     }
-    state.timer = setTimeout(poll, Math.min(900 * (2 ** state.pollFailures), MAX_POLL_DELAY));
+    state.timer = setTimeout(poll, pollDelay(state.pollFailures));
   });
 }
 

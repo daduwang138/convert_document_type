@@ -3,6 +3,7 @@ const {
   KIND_LABEL,
   STATUS_TEXT: STATUS,
   TASK_PAGE_SIZE,
+  POLL_INTERVAL,
   MAX_POLL_FAILURES,
   MAX_POLL_DELAY,
   formatOf,
@@ -659,7 +660,7 @@ async function poll() {
     if (all.every(isTerminal)) {
       stopPolling();
     } else {
-      state.timer = setTimeout(poll, 800);
+      state.timer = setTimeout(poll, POLL_INTERVAL);
     }
   } catch (error) {
     if (error.name === 'AbortError' || controller.signal.aborted) return;
