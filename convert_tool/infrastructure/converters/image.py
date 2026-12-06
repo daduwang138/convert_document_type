@@ -13,9 +13,8 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from convert_tool.domain.exceptions import ConversionError
-from convert_tool.domain.value_objects import FileFormat
 
-from ..image_support import ensure_image_decodable
+from ..image_support import open_image
 from .contracts import MAX_IMAGE_FRAMES, ConversionContext
 
 DEFAULT_DPI = 96.0
@@ -51,12 +50,11 @@ def embed_images_to_pdf(
 ) -> int:
     """把若干图片（含多帧）按顺序写成 PDF，返回页数。"""
     import pymupdf
-    from PIL import Image, ImageSequence
+    from PIL import ImageSequence
 
     pages: list[tuple[bytes, tuple[float, float]]] = []
     for path in sources:
-        ensure_image_decodable(path)
-        with Image.open(path) as image:
+        with open_image(path) as image:
             frame_count = getattr(image, "n_frames", 1)
             if len(pages) + frame_count > max_frames:
                 raise ConversionError(
@@ -68,7 +66,7 @@ def embed_images_to_pdf(
                     buffer = io.BytesIO()
                     frame.save(buffer, format="PNG")
                     pages.append((buffer.getvalue(), _page_size(frame.size, dpi)))
-            elif FileFormat.from_filename(path.name).value == "heic":
+            elif image.format == "HEIF":
                 # PyMuPDF 不认识 HEIC 容器，先无损解码为 PNG 再嵌入。
                 buffer = io.BytesIO()
                 image.save(buffer, format="PNG")

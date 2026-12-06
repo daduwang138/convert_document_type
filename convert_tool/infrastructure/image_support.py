@@ -1,12 +1,13 @@
-"""可选 HEIC/HEIF 解码支持：只在真正读到图片时才注册 Pillow opener。"""
+"""HEIC/HEIF 解码：Pillow 需要 pillow-heif 注册 opener 才能读这类容器。"""
 
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 from convert_tool.domain.exceptions import ConversionError
-from convert_tool.domain.value_objects import FileFormat
 
+_HEIF_SUFFIXES = frozenset({".heic", ".heif"})
 _heif_registered = False
 
 
@@ -24,9 +25,20 @@ def register_heif_support() -> bool:
     return True
 
 
-def ensure_image_decodable(path: Path) -> None:
-    """打开用户图片前调用：HEIC/HEIF 缺依赖时给出可执行的错误提示。"""
-    if FileFormat.from_filename(path.name).value == "heic" and not register_heif_support():
-        raise ConversionError(
-            "缺少依赖 pillow-heif，无法读取 HEIC/HEIF 图片，请执行: pip install pillow-heif"
-        )
+def open_image(path: Path) -> Any:
+    """打开图片的统一入口，转换器一律走这里。
+
+    新增读取点若直接 `Image.open`，会漏掉 HEIF opener 注册；集中在此处可避免这种漏调。
+    """
+    from PIL import Image, UnidentifiedImageError
+
+    ready = register_heif_support()
+    try:
+        return Image.open(path)
+    except UnidentifiedImageError as error:
+        # 扩展名只用于增强报错文案，解码策略由 Pillow 实际识别到的格式决定。
+        if not ready and path.suffix.lower() in _HEIF_SUFFIXES:
+            raise ConversionError(
+                "缺少依赖 pillow-heif，无法读取 HEIC/HEIF 图片，请执行: pip install pillow-heif"
+            ) from error
+        raise

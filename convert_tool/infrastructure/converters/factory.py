@@ -8,6 +8,7 @@ from ..external.libreoffice import LibreOfficeRunner
 from ..probers import (
     Prober,
     ProbeResult,
+    all_of,
     always_available,
     cached_probe,
     dependency_probe,
@@ -126,19 +127,13 @@ def build_converter_registry(
         prober=pil,
     )
 
-    def heic_pdf_probe() -> ProbeResult:
-        ready, reason = pil()
-        if not ready:
-            return (False, reason)
-        return heic()
-
     register(
         ("heic",),
         "pdf",
         ImageToPdfConverter(),
         Quality.HIGH,
         "HEIC → PDF（需 pillow-heif）",
-        prober=heic_pdf_probe,
+        prober=all_of(pil, heic),
     )
     # 图片格式互转：5 种格式两两互转（20 个方向）；多帧图片输出 ZIP。
     raster_formats = ("png", "jpg", "bmp", "tiff", "webp")
@@ -187,19 +182,13 @@ def build_converter_registry(
         prober=image_table,
     )
 
-    def heic_table_probe() -> ProbeResult:
-        ready, reason = image_table()
-        if not ready:
-            return (False, reason)
-        return heic()
-
     register(
         ("heic",),
         "xlsx",
         ImageTableToXlsxConverter(ocr_engine),
         Quality.BEST_EFFORT,
         "HEIC 表格截图 → Excel（OCR 重建行列，需清晰正对）",
-        prober=heic_table_probe,
+        prober=all_of(image_table, heic),
     )
 
     image_converter = PdfToImageConverter(zoom=render_zoom, max_pages=max_pdf_pages)

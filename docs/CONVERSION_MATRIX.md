@@ -13,7 +13,7 @@
 | ⬜ 值得补 | 当前没有，本地实现成本可控，建议排期 |
 | ⛔ 不做 | 专用软件已覆盖、属逆向收费重灾区，或存在法律/技术前提 |
 
-当前实现规模：**70 条转换能力 · 15 项文档操作 · 5 个 OCR/解析端点**。
+当前实现规模：**70 条转换能力 · 15 项文档操作 · 1 项 OCR + 1 项文档解析**（`GET /api/transformations` 实测 87 条）。
 
 ---
 
@@ -26,7 +26,7 @@
 | Excel → PDF | ✅ 需外部程序 | 同上；分页/打印区域属 Excel 自身设置 |
 | 图片 → PDF | ✅ 本地可用 | `ImageToPdfConverter`：原图位流直嵌（`insert_image(stream=...)`），JPEG 仍是 JPEG、PNG 仍是 PNG；多帧（多页 TIFF / GIF）逐页，页面尺寸按 DPI 换算 |
 | PDF → 图片 | ✅ 本地可用 | `PdfToImageConverter`：单页 PNG / 多页自动打 ZIP / 多页 TIFF。DPI 由 `CONVERT_RENDER_ZOOM` 控制，默认 1.6（≈115 DPI），打印场景建议设 4.2（≈300 DPI） |
-| Markdown → HTML / PDF / Word | ◐ 部分 | `md → pdf` 已补：`MarkdownToPdfConverter` 复用 `md → html` 子集 + PyMuPDF Story，内置 `china-ss` 中文字体、自动分页、保留文本层；不依赖 pandoc/LibreOffice。表格尚未解析，故标「尽力还原」 |
+| Markdown → HTML / PDF / Word | ◐ 部分 | `md → pdf` 已补：复用 `md → html` 子集 + PyMuPDF Story 排版，无需 pandoc/LibreOffice；表格尚未解析，故标「尽力还原」 |
 | HTML → PDF | ✅ 需外部程序 | `LibreOfficeConverter`；复杂 CSS 分页同样有瑕疵 |
 | Word → HTML / Markdown | ✅ 本地可用 | `docx → md` / `docx → html`：保留标题层级、列表、粗斜体、表格；不导出图片与视觉样式 |
 | Excel ↔ CSV | ✅ 本地可用 | `xlsx ↔ csv`，另支持 `csv/json/xlsx` 三向互转 |
@@ -50,7 +50,7 @@
 
 | 清单方向 | 状态 | 当前实现 / 说明 |
 |---|---|---|
-| HEIC → JPG/PNG | ✅ 本地可用 | 可选依赖 `pillow-heif` 注册 Pillow opener；另支持 HEIC → BMP/TIFF/WebP/PDF/XLSX，`.heif` 自动归一化为 `.heic` |
+| HEIC → JPG/PNG | ✅ 本地可用 | 可选依赖 `pillow-heif`；另支持 HEIC → BMP/TIFF/WebP/PDF/XLSX，`.heif` 归一化为 `.heic` |
 | WebP / AVIF → JPG/PNG | ◐ 部分 | WebP → JPG/PNG/BMP/TIFF 已支持；**AVIF 仍不支持**（需 `pillow-avif-plugin`） |
 | PNG ↔ JPG ↔ BMP ↔ TIFF | ✅ 本地可用 | `PillowImageConverter`：与 WebP 共 20 个方向；透明底合成白底、EXIF 摆正、DPI 传递、多帧输出 ZIP |
 | JPG → 压缩 PDF / 图片瘦身 | ◐ 部分 | 转 PDF 改为无损直嵌（不压缩）；图片自身瘦身未做（PDF 瘦身有：`pdf_optimize`） |
@@ -135,9 +135,9 @@
 | P1 图片格式互转 | `converters/image_formats.py`，20 个方向；透明底合成白底、EXIF 摆正、DPI 传递、多帧输出 ZIP | `tests/test_image_formats.py` |
 | P2 图片 → PDF 位流直嵌 | 改用 `insert_image(stream=...)`，JPEG 原样嵌入（`extract_image(...)["ext"] == "jpeg"`），多帧逐页，页面尺寸按 DPI 换算 | 同上 + 既有 `test_image_to_pdf` / `test_multiframe_image_keeps_all_pages` |
 | P3 docx → md/html | `converters/docx_markup.py`：标题、列表、粗斜体、表格、Markdown 转义与 HTML 转义 | `tests/test_docx_markup.py` |
-| P4 md → pdf | `converters/markdown_pdf.py`：复用 `markdown_to_html` + PyMuPDF Story，内置 `china-ss` 中文字体、自动分页、保留文本层、支持可点击链接与页级取消；无需 pandoc/LibreOffice | `tests/test_markdown_pdf.py` |
+| P4 md → pdf | `converters/markdown_pdf.py`：复用 `markdown_to_html` + PyMuPDF Story；实现映射见 `docs/ARCHITECTURE.md` §4.3 | `tests/test_markdown_pdf.py` |
 | P5 截图表格 → Excel | `tables/image_table.py`（行聚类 + 列投影）+ `converters/image_table.py`（多 sheet、表头加粗）；OCR 引擎新增 `recognize_image_boxes` | `tests/test_image_table.py` |
-| P6 HEIC 支持 | `image_support.py` 按需注册 `pillow-heif`；HEIC → 5 种栅格图 + PDF + XLSX，`.heif` 归一化，文件头校验与 PyMuPDF 不支持 HEIC 时先解码 PNG | `tests/test_image_formats.py` + `tests/test_p0_limits.py` |
+| P6 HEIC 支持 | `image_support.py` 统一图片读取入口（按需注册 `pillow-heif`）；HEIC → 5 种栅格图 + PDF + XLSX | `tests/test_image_formats.py` + `tests/test_p0_limits.py` |
 
 ### 6.4 待研究（P7）
 

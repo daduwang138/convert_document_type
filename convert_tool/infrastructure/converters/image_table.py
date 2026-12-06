@@ -11,16 +11,15 @@ from pathlib import Path
 
 from convert_tool.domain.exceptions import ConversionError
 
-from ..image_support import ensure_image_decodable
+from ..image_support import open_image
 from .contracts import MAX_IMAGE_FRAMES, ConversionContext
 
 
 def _frame_images(path: Path) -> list[bytes]:
     """单帧图片直接用原始字节；多页 TIFF/多帧图片逐帧转 PNG（无损）。"""
-    ensure_image_decodable(path)
-    from PIL import Image, ImageSequence
+    from PIL import ImageSequence
 
-    with Image.open(path) as image:
+    with open_image(path) as image:
         frame_count = getattr(image, "n_frames", 1)
         if frame_count > MAX_IMAGE_FRAMES:
             raise ConversionError(f"图片包含 {frame_count} 帧，超过识别上限 {MAX_IMAGE_FRAMES} 帧")

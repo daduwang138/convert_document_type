@@ -1,8 +1,7 @@
 """Markdown → PDF：复用零依赖 Markdown→HTML 子集，用 PyMuPDF Story 排版。
 
-不引入 pandoc / LibreOffice：Story 直接吃 HTML+CSS，内置 `china-ss` 字体覆盖
-中英文，输出保留文本层。排版能力上限与 `md → html` 一致（标题、列表、引用、
-代码块、行内样式；表格尚未解析），所以标签是「尽力还原」而非像素级还原。
+排版能力上限与 `md → html` 一致（标题、列表、引用、代码块、行内样式），
+表格尚未解析——所以能力标签是「尽力还原」而非像素级还原。
 """
 
 from __future__ import annotations
@@ -43,8 +42,8 @@ class MarkdownToPdfConverter:
         mediabox = pymupdf.Rect(0, 0, PAGE_WIDTH, PAGE_HEIGHT)
         content = pymupdf.Rect(MARGIN, MARGIN, PAGE_WIDTH - MARGIN, PAGE_HEIGHT - MARGIN)
 
-        def rectfn(index, filled):
-            # Story 每次请求新矩形就是一页；页级边界检查取消，与项目约定一致。
+        def rectfn(*_):
+            # Story 每次请求新矩形就是一页，页级边界正好用于检查取消。
             context.abort_if_requested()
             return (mediabox, content, pymupdf.Matrix(1, 1))
 

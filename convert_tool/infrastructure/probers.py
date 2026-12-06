@@ -75,6 +75,19 @@ def dependency_probe(
     return cached_probe(probe, ttl_seconds)
 
 
+def all_of(*probers: Prober) -> Prober:
+    """全部子探针就绪才算就绪；返回第一个未就绪的原因（组内为 and 关系）。"""
+
+    def probe() -> ProbeResult:
+        for sub in probers:
+            ready, reason = sub()
+            if not ready:
+                return (False, reason)
+        return (True, "")
+
+    return cached_probe(probe)
+
+
 def libreoffice_probe(
     runner: LibreOfficeRunner | None = None,
     configured_path: str | None = None,
