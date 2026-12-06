@@ -1,0 +1,145 @@
+/* 前端共享内核：网页版（app.js）与桌面版（desktop.js）共用的纯逻辑与常量。
+ *
+ * 只放零 DOM 依赖的部分；两端渲染结构不同，视图代码各自保留。
+ * 凡是"两个前端各写一份就一定会漂移"的东西都放这里：
+ * 文案、别名、阈值、状态判定、错误信息拼装。
+ */
+(function (global) {
+  const ALIASES = { jpeg: 'jpg', tif: 'tiff', htm: 'html', text: 'txt', markdown: 'md', heif: 'heic' };
+
+  const QUALITY_TEXT = { lossless: '无损', high: '高保真', best_effort: '尽力还原' };
+
+  const KIND_LABEL = {
+    conversion: '格式转换',
+    operation: '文档操作',
+    ocr: 'OCR',
+    understanding: '文档解析',
+  };
+
+  const STATUS_TEXT = {
+    pending: '等待中',
+    running: '转换中',
+    completed: '已完成',
+    failed: '失败',
+    expired: '结果已过期',
+  };
+
+  const TERMINAL = ['completed', 'failed', 'expired'];
+  const TASK_PAGE_SIZE = 5;
+  const MAX_POLL_FAILURES = 8;
+  const MAX_POLL_DELAY = 8000;
+
+  function formatOf(name) {
+    const ext = String(name).split('.').pop().toLowerCase();
+    return ALIASES[ext] || ext;
+  }
+
+  function isTerminal(task) {
+    return TERMINAL.includes(task.status);
+  }
+
+  function pollDelay(failures) {
+    return Math.min(800 * (2 ** failures), MAX_POLL_DELAY);
+  }
+
+  function formatSize(bytes) {
+    if (!bytes && bytes !== 0) return '—';
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1048576) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / 1048576).toFixed(1)} MB`;
+  }
+
+  /** 统一错误信封 → 可读文案；401 单独提示重新带 token 打开。 */
+  function errorMessage(payload, fallback) {
+    const detail = payload && payload.detail ? payload.detail : fallback;
+    const code = payload && payload.error && payload.error.code;
+    return code ? `${detail}（${code}）` : detail;
+  }
+
+  async function apiErrorMessage(response, fallback) {
+    const payload = await response.json().catch(() => ({}));
+    if (response.status === 401) {
+      return '未授权或 token 已失效，请用 ?token=xxx 重新打开页面';
+    }
+    return errorMessage(payload, fallback);
+  }
+
+  /** 按筛选条件取任务；failed 含 expired（终态失败），sortByCreated 控制是否按创建时间倒序。 */
+  function filteredTasks(tasks, filter, { sortByCreated = false } = {}) {
+    const all = [...tasks.values()];
+    const picked = all.filter((task) => {
+      if (filter === 'all') return true;
+      if (filter === 'active') return !isTerminal(task);
+      if (filter === 'failed') return task.status === 'failed' || task.status === 'expired';
+      return task.status === filter;
+    });
+    return sortByCreated
+      ? picked.sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''))
+      : picked;
+  }
+
+  /** 任务列表分页：返回当前页应显示的任务与总页数。 */
+  function paginate(tasks, page, pageSize = TASK_PAGE_SIZE) {
+    const pageCount = Math.max(1, Math.ceil(tasks.length / pageSize));
+    const current = Math.min(Math.max(1, page), pageCount);
+    const start = (current - 1) * pageSize;
+    return { pageCount, page: current, shown: tasks.slice(start, start + pageSize) };
+  }
+
+  /** 按源格式族聚合转换能力：图片格式合并成一行，避免 PNG/JPG/BMP 各占一行。 */
+  const IMAGE_FORMATS = new Set(['png', 'jpg', 'jpeg', 'bmp', 'tiff', 'tif', 'webp', 'gif']);
+  const SOURCE_ORDER = ['图片', 'HEIC', 'PDF', 'DOCX', 'DOC', 'ODT', 'RTF', 'MD', 'TXT', 'HTML', 'XLSX', 'XLS', 'CSV', 'JSON', 'PPT', 'PPTX'];
+  const TARGET_ORDER = ['PDF', 'DOCX', 'DOC', 'XLSX', 'XLS', 'PPTX', 'PPT', 'PNG', 'JPG', 'BMP', 'TIFF', 'WEBP', 'GIF', 'TXT', 'MD', 'HTML', 'CSV', 'JSON'];
+
+  function capFamily(source) {
+    return IMAGE_FORMATS.has(source) ? '图片' : (source || '其他').toUpperCase();
+  }
+
+  function rankOf(list, value) {
+    const index = list.indexOf(value);
+    return index === -1 ? list.length : index;
+  }
+
+  /** 把转换能力聚合成 [{family, targets:[{target, item}]}]，同族目标去重且可用优先。 */
+  function groupConversions(items) {
+    const byFamily = new Map();
+    for (const item of items) {
+      const family = capFamily(item.source);
+      if (!byFamily.has(family)) byFamily.set(family, new Map());
+      const targets = byFamily.get(family);
+      const key = item.target || '—';
+      const previous = targets.get(key);
+      if (!previous || (!previous.available && item.available)) targets.set(key, item);
+    }
+    return [...byFamily.keys()]
+      .sort((a, b) => rankOf(SOURCE_ORDER, a) - rankOf(SOURCE_ORDER, b) || a.localeCompare(b))
+      .map((family) => ({
+        family,
+        targets: [...byFamily.get(family).entries()]
+          .sort(([a], [b]) => rankOf(TARGET_ORDER, a.toUpperCase()) - rankOf(TARGET_ORDER, b.toUpperCase())
+            || a.localeCompare(b))
+          .map(([target, item]) => ({ target, item })),
+      }));
+  }
+
+  global.ConvertCore = {
+    ALIASES,
+    QUALITY_TEXT,
+    KIND_LABEL,
+    STATUS_TEXT,
+    TERMINAL,
+    TASK_PAGE_SIZE,
+    MAX_POLL_FAILURES,
+    MAX_POLL_DELAY,
+    formatOf,
+    isTerminal,
+    pollDelay,
+    formatSize,
+    errorMessage,
+    apiErrorMessage,
+    filteredTasks,
+    paginate,
+    capFamily,
+    groupConversions,
+  };
+})(window);

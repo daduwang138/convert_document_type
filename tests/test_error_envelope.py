@@ -204,6 +204,9 @@ def test_startup_failure_exits_nonzero(monkeypatch):
 
 def test_frontend_attaches_error_code_to_messages():
     source = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
-    assert "function errorMessage" in source
-    assert "payload.error.code" in source
+    core = (ROOT / "web" / "core.js").read_text(encoding="utf-8")
+    # errorMessage 的定义在共享内核，app.js 只负责调用。
+    assert "function errorMessage" in core
+    assert "payload.error.code" in core
+    assert "errorMessage(" in source
     assert source.count("errorMessage(") >= 4

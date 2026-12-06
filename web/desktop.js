@@ -1,13 +1,20 @@
-/* 桌面版前端：与 index.html 共用后端 API，布局为原生应用风格。 */
+/* 桌面版前端：与 index.html 共用后端 API 与 core.js 共享内核，布局为原生应用风格。 */
 const $ = (id) => document.getElementById(id);
-const TASK_PAGE_SIZE = 5;
-const TERMINAL = ['completed', 'failed', 'expired'];
-const STATUS_TEXT = { pending: '等待中', running: '转换中', completed: '已完成', failed: '失败', expired: '已过期' };
+const {
+  TASK_PAGE_SIZE,
+  STATUS_TEXT,
+  QUALITY_TEXT,
+  MAX_POLL_FAILURES,
+  MAX_POLL_DELAY,
+  formatOf,
+  isTerminal,
+  formatSize,
+  filteredTasks: coreFilteredTasks,
+  paginate,
+  groupConversions,
+} = window.ConvertCore;
+// 桌面版特有的状态样式映射；文案统一走内核，避免两端漂移。
 const STATUS_CLASS = { pending: 'pending', running: 'running', completed: 'done', failed: 'failed', expired: 'expired' };
-const QUALITY_TEXT = { lossless: '无损', high: '高保真', best_effort: '尽力还原' };
-const ALIASES = { jpeg: 'jpg', tif: 'tiff', htm: 'html', text: 'txt', markdown: 'md' };
-const MAX_POLL_FAILURES = 8;
-const MAX_POLL_DELAY = 8000;
 
 const state = {
   capabilities: [], files: [], target: '', tasks: new Map(),
@@ -15,10 +22,16 @@ const state = {
   understanding: null, understandingFile: null, timer: null, generation: 0, pollFailures: 0,
 };
 
-function formatOf(name) {
-  const ext = name.split('.').pop().toLowerCase();
-  return ALIASES[ext] || ext;
+/* 首次用 ?token=xxx 打开后保存到 sessionStorage，并从地址栏移除，
+   避免分享链接或截屏时泄露（与网页版同一处理）。 */
+const urlToken = new URLSearchParams(location.search).get('token');
+if (urlToken) {
+  sessionStorage.setItem('convert_token', urlToken);
+  const clean = new URL(location.href);
+  clean.searchParams.delete('token');
+  history.replaceState(null, '', clean);
 }
+
 /* 等待 pywebview 注入 js_api（通常 200~300ms）；超时视为浏览器环境，走 HTTP。 */
 function waitForBridge(ms = 3000) {
   return new Promise((resolve) => {
@@ -34,7 +47,7 @@ function waitForBridge(ms = 3000) {
 async function apiFetch(url, options = {}) {
   const api = await waitForBridge();
   if (api) return bridgeFetch(api, url, options);
-  const token = new URLSearchParams(location.search).get('token');
+  const token = sessionStorage.getItem('convert_token');
   const headers = new Headers(options.headers || {});
   if (token) headers.set('Authorization', `Bearer ${token}`);
   return fetch(url, { ...options, headers });
@@ -100,11 +113,6 @@ async function apiJson(url, options) {
   if (!response.ok) throw new Error(payload.detail?.message || payload.detail || `请求失败 (${response.status})`);
   return payload;
 }
-function formatSize(bytes) {
-  if (!bytes && bytes !== 0) return '—';
-  return bytes < 1048576 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / 1048576).toFixed(1)} MB`;
-}
-function isTerminal(task) { return TERMINAL.includes(task.status); }
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (ch) => (
     { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]
@@ -253,18 +261,14 @@ async function convert() {
 }
 
 function filteredTasks() {
-  const all = [...state.tasks.values()];
-  const filtered = state.filter === 'all' ? all : all.filter((task) => state.filter === 'active' ? !isTerminal(task) : task.status === state.filter);
-  return filtered.sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
+  return coreFilteredTasks(state.tasks, state.filter, { sortByCreated: true });
 }
 
 function renderTasks() {
   const all = [...state.tasks.values()];
   const filtered = filteredTasks();
-  const pageCount = Math.max(1, Math.ceil(filtered.length / TASK_PAGE_SIZE));
-  state.page = Math.min(Math.max(1, state.page), pageCount);
-  const start = (state.page - 1) * TASK_PAGE_SIZE;
-  const shown = filtered.slice(start, start + TASK_PAGE_SIZE);
+  const { pageCount, page, shown } = paginate(filtered, state.page);
+  state.page = page;
   state.selected = new Set([...state.selected].filter((id) => state.tasks.has(id)));
   const rows = $('task-rows');
   rows.innerHTML = '';
@@ -567,14 +571,7 @@ async function downloadDocx() {
 }
 
 function renderCaps() {
-  const labels = { conversion: '格式转换', operation: '文档操作', ocr: 'OCR', understanding: '文档解析' };
-  const images = new Set(['png', 'jpg', 'jpeg', 'bmp', 'tiff', 'tif', 'webp', 'gif']);
-  const sourceOrder = ['图片', 'HEIC', 'PDF', 'DOCX', 'DOC', 'ODT', 'RTF', 'MD', 'TXT', 'HTML', 'XLSX', 'XLS', 'CSV', 'JSON', 'PPT', 'PPTX'];
-  const targetOrder = ['PDF', 'DOCX', 'DOC', 'XLSX', 'XLS', 'PPTX', 'PPT', 'PNG', 'JPG', 'BMP', 'TIFF', 'WEBP', 'GIF', 'TXT', 'MD', 'HTML', 'CSV', 'JSON'];
-  const rank = (list, value) => {
-    const index = list.indexOf(value);
-    return index === -1 ? list.length : index;
-  };
+  const { KIND_LABEL } = window.ConvertCore;
   const all = state.capabilities;
   const available = all.filter((c) => c.available).length;
   const lines = [
@@ -591,26 +588,10 @@ function renderCaps() {
   for (const kind of ['conversion', 'operation', 'ocr', 'understanding']) {
     const items = state.capabilities.filter((c) => c.kind === kind);
     if (!items.length) continue;
-    lines.push(`<div style="padding:8px 0 4px;border-top:1px solid var(--border);font-weight:600">${labels[kind]}（${items.length}）</div>`);
+    lines.push(`<div style="padding:8px 0 4px;border-top:1px solid var(--border);font-weight:600">${KIND_LABEL[kind]}（${items.length}）</div>`);
     if (kind === 'conversion') {
-      const byFamily = new Map();
-      for (const cap of items) {
-        const family = images.has(cap.source) ? '图片' : (cap.source || '其他').toUpperCase();
-        if (!byFamily.has(family)) byFamily.set(family, new Map());
-        const targets = byFamily.get(family);
-        const key = cap.target || '—';
-        const previous = targets.get(key);
-        if (!previous || (!previous.available && cap.available)) targets.set(key, cap);
-      }
-      const families = [...byFamily.keys()].sort(
-        (a, b) => rank(sourceOrder, a) - rank(sourceOrder, b) || a.localeCompare(b)
-      );
-      for (const family of families) {
-        const entries = [...byFamily.get(family).entries()].sort(
-          ([a], [b]) => rank(targetOrder, a.toUpperCase()) - rank(targetOrder, b.toUpperCase())
-            || a.localeCompare(b)
-        );
-        const chips = entries.map(([target, cap]) => chip(cap, target.toUpperCase())).join(' ');
+      for (const { family, targets } of groupConversions(items)) {
+        const chips = targets.map(({ target, item }) => chip(item, target.toUpperCase())).join(' ');
         lines.push(`<div style="display:flex;gap:10px;padding:3px 0"><span style="width:70px;flex-shrink:0;color:var(--muted)">${escapeHtml(family)}</span><span style="display:flex;flex-wrap:wrap;gap:5px">${chips}</span></div>`);
       }
     } else {

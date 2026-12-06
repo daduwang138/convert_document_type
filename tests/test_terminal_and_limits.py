@@ -170,8 +170,10 @@ def test_both_500_exits_share_the_same_envelope():
 
 def test_frontend_distinguishes_expired_and_purged_records():
     source = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
-    assert "expired: '结果已过期'" in source
-    assert "'expired'].includes(task.status)" in source
+    core = (ROOT / "web" / "core.js").read_text(encoding="utf-8")
+    # 状态文案与终态判定在共享内核，app.js 只负责渲染。
+    assert "expired: '结果已过期'" in core
+    assert "TERMINAL = ['completed', 'failed', 'expired']" in core
     assert "task_purged" in source
     assert "任务记录已被清理" in source
 

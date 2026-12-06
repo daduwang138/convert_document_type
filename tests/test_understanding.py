@@ -233,9 +233,11 @@ def test_openapi_exposes_understand_endpoint():
 
 def test_frontend_understand_entry():
     source = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+    core = (ROOT / "web" / "core.js").read_text(encoding="utf-8")
     html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
 
-    assert "understanding: '文档解析'" in source
+    # 类别文案在共享内核，app.js 只保留入口与事件绑定。
+    assert "understanding: '文档解析'" in core
     assert "'/api/understand'" in source
     assert "understandBtn.addEventListener('click', understandDocument)" in source
     assert 'id="understand-btn"' in html

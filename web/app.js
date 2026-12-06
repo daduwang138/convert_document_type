@@ -1,25 +1,20 @@
-const ALIASES = { jpeg: 'jpg', tif: 'tiff', htm: 'html', text: 'txt', markdown: 'md' };
-const QUALITY = {
-  lossless: '无损',
-  high: '高保真',
-  best_effort: '尽力还原',
-};
-const KIND_LABEL = {
-  conversion: '格式转换',
-  operation: '文档操作',
-  ocr: 'OCR',
-  understanding: '文档解析',
-};
-const STATUS = {
-  pending: '等待中',
-  running: '转换中',
-  completed: '已完成',
-  failed: '失败',
-  expired: '结果已过期',
-};
-const MAX_POLL_FAILURES = 8;
-const MAX_POLL_DELAY = 8000;
-const TASK_PAGE_SIZE = 5;
+const {
+  QUALITY_TEXT: QUALITY,
+  KIND_LABEL,
+  STATUS_TEXT: STATUS,
+  TASK_PAGE_SIZE,
+  MAX_POLL_FAILURES,
+  MAX_POLL_DELAY,
+  formatOf,
+  isTerminal,
+  pollDelay,
+  formatSize: humanSize,
+  errorMessage,
+  apiErrorMessage,
+  filteredTasks: coreFilteredTasks,
+  paginate,
+  groupConversions,
+} = window.ConvertCore;
 
 // 首次用 ?token=xxx 打开后保存到 sessionStorage，后续请求自动携带。
 const urlToken = new URLSearchParams(location.search).get('token');
@@ -98,22 +93,6 @@ const understandExport = $('understand-export');
 const understandExportMd = $('understand-export-md');
 const understandExportDocx = $('understand-export-docx');
 
-const isTerminal = (task) => ['completed', 'failed', 'expired'].includes(task.status);
-
-function formatOf(name) {
-  const ext = name.split('.').pop().toLowerCase();
-  return ALIASES[ext] || ext;
-}
-
-function pollDelay(failures) {
-  return Math.min(800 * (2 ** failures), MAX_POLL_DELAY);
-}
-
-function humanSize(bytes) {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
-}
 
 function downloadBlob(blob, filename) {
   const url = URL.createObjectURL(blob);
@@ -157,20 +136,6 @@ function confirmToast(message) {
       resolve(result);
     }
   });
-}
-
-function errorMessage(payload, fallback) {
-  const detail = payload && payload.detail ? payload.detail : fallback;
-  const code = payload && payload.error && payload.error.code;
-  return code ? `${detail}（${code}）` : detail;
-}
-
-async function apiErrorMessage(response, fallback) {
-  const payload = await response.json().catch(() => ({}));
-  if (response.status === 401) {
-    return '未授权或 token 已失效，请用 ?token=xxx 重新打开页面';
-  }
-  return errorMessage(payload, fallback);
 }
 
 function setHint(message, isError = false) {
@@ -350,19 +315,6 @@ function capChip(item, text) {
   return chip;
 }
 
-const IMAGE_FORMATS = new Set(['png', 'jpg', 'jpeg', 'bmp', 'tiff', 'tif', 'webp', 'gif']);
-const SOURCE_ORDER = ['图片', 'HEIC', 'PDF', 'DOCX', 'DOC', 'ODT', 'RTF', 'MD', 'TXT', 'HTML', 'XLSX', 'XLS', 'CSV', 'JSON', 'PPT', 'PPTX'];
-const TARGET_ORDER = ['PDF', 'DOCX', 'DOC', 'XLSX', 'XLS', 'PPTX', 'PPT', 'PNG', 'JPG', 'BMP', 'TIFF', 'WEBP', 'GIF', 'TXT', 'MD', 'HTML', 'CSV', 'JSON'];
-
-function capFamily(source) {
-  return IMAGE_FORMATS.has(source) ? '图片' : (source || '其他').toUpperCase();
-}
-
-function rankOf(list, value) {
-  const index = list.indexOf(value);
-  return index === -1 ? list.length : index;
-}
-
 function renderSummary() {
   const all = state.transformations;
   const available = all.filter((item) => item.available).length;
@@ -395,23 +347,9 @@ function renderMatrix() {
     body.appendChild(heading);
 
     if (kind === 'conversion') {
-      // 同一格式族的源合并成一行，按目标去重，避免 PNG/JPG/BMP 各占一行。
-      const byFamily = new Map();
-      for (const item of matched) {
-        const family = capFamily(item.source);
-        if (!byFamily.has(family)) byFamily.set(family, new Map());
-        const targets = byFamily.get(family);
-        const key = item.target || '—';
-        const previous = targets.get(key);
-        if (!previous || (!previous.available && item.available)) targets.set(key, item);
-      }
-      const families = [...byFamily.keys()].sort(
-        (a, b) => rankOf(SOURCE_ORDER, a) - rankOf(SOURCE_ORDER, b) || a.localeCompare(b)
-      );
       const grid = document.createElement('div');
       grid.className = 'cap-grid';
-      for (const family of families) {
-        const targetMap = byFamily.get(family);
+      for (const { family, targets: entries } of groupConversions(matched)) {
         const row = document.createElement('div');
         row.className = 'cap-group';
         const sourceNode = document.createElement('div');
@@ -419,11 +357,7 @@ function renderMatrix() {
         sourceNode.textContent = family;
         const targets = document.createElement('div');
         targets.className = 'cap-targets';
-        const entries = [...targetMap.entries()].sort(
-          ([a], [b]) => rankOf(TARGET_ORDER, a.toUpperCase()) - rankOf(TARGET_ORDER, b.toUpperCase())
-            || a.localeCompare(b)
-        );
-        for (const [target, item] of entries) {
+        for (const { target, item } of entries) {
           targets.appendChild(capChip(item, target === '—' ? '—' : target.toUpperCase()));
         }
         row.append(sourceNode, targets);
@@ -449,20 +383,14 @@ function renderMatrix() {
 }
 
 function filteredTasks() {
-  const all = [...state.tasks.values()];
-  if (state.taskFilter === 'active') return all.filter((task) => !isTerminal(task));
-  if (state.taskFilter === 'completed') return all.filter((task) => task.status === 'completed');
-  if (state.taskFilter === 'failed') return all.filter((task) => task.status === 'failed' || task.status === 'expired');
-  return all;
+  return coreFilteredTasks(state.tasks, state.taskFilter);
 }
 
 function renderTasks() {
   const allTasks = [...state.tasks.values()];
   const tasks = filteredTasks();
-  const pageCount = Math.max(1, Math.ceil(tasks.length / TASK_PAGE_SIZE));
-  state.taskPage = Math.min(Math.max(1, state.taskPage), pageCount);
-  const start = (state.taskPage - 1) * TASK_PAGE_SIZE;
-  const visible = tasks.slice(start, start + TASK_PAGE_SIZE);
+  const { pageCount, page, shown: visible } = paginate(tasks, state.taskPage);
+  state.taskPage = page;
   taskCount.textContent = allTasks.length ? `(${allTasks.length})` : '';
   const running = allTasks.filter((task) => !isTerminal(task)).length;
   tabTaskCount.textContent = running ? String(running) : '';

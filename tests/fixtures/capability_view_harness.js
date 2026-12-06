@@ -3,8 +3,9 @@ const path = require('path');
 const vm = require('vm');
 
 const root = path.resolve(__dirname, '..', '..');
-// 与 index.html 的加载顺序一致：先共享参数定义，再 app.js（后者引用 OPERATION_FIELDS）。
+// 与 index.html 的加载顺序一致：先共享参数定义与共享内核，再 app.js。
 const sharedFields = fs.readFileSync(path.join(root, 'web', 'operation-fields.js'), 'utf8');
+const sharedCore = fs.readFileSync(path.join(root, 'web', 'core.js'), 'utf8');
 const source = fs.readFileSync(path.join(root, 'web', 'app.js'), 'utf8');
 const NodeURLSearchParams = URLSearchParams;
 
@@ -125,7 +126,7 @@ const context = {
 context.globalThis = context;
 vm.createContext(context);
 vm.runInContext(
-  `${sharedFields}\n${source}\n;globalThis.__state = state; globalThis.__pollDelay = pollDelay;`
+  `${sharedFields}\n${sharedCore}\n${source}\n;globalThis.__state = state; globalThis.__pollDelay = pollDelay;`
   + ` globalThis.__renderTasks = renderTasks; globalThis.__MAX = MAX_POLL_FAILURES;`
   + ` globalThis.__filteredTasks = filteredTasks;`
   + ` globalThis.__toggleSelectAll = toggleSelectAll; globalThis.__downloadArchive = downloadArchive;`

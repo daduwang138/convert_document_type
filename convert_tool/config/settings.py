@@ -4,6 +4,7 @@ import ipaddress
 import os
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 from urllib.parse import urlparse
 
 _PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -72,6 +73,26 @@ def validate_external_endpoint(
     return value
 
 
+def _external_endpoint_fields(prefix: str, field: str, default_timeout: str) -> dict[str, Any]:
+    """读取一组对称的外部端点配置：``<PREFIX>_ENDPOINT`` / ``_API_KEY`` / ``_TIMEOUT`` / ``_ALLOW_PRIVATE``。
+
+    返回以 ``<field>_`` 开头的 Settings 字段字典；解析与 SSRF 校验只有这一处实现，
+    新增同类端点时复用，不再各写一遍。
+    """
+    allow_private = os.getenv(f"{prefix}_ALLOW_PRIVATE", "0") == "1"
+    return {
+        f"{field}_endpoint": validate_external_endpoint(
+            os.getenv(f"{prefix}_ENDPOINT"),
+            allow_private,
+            name=f"{prefix}_ENDPOINT",
+            private_flag=f"{prefix}_ALLOW_PRIVATE",
+        ),
+        f"{field}_api_key": os.getenv(f"{prefix}_API_KEY") or None,
+        f"{field}_timeout": _env_float(f"{prefix}_TIMEOUT", default_timeout),
+        f"{field}_allow_private": allow_private,
+    }
+
+
 @dataclass(frozen=True)
 class Settings:
     storage_dir: Path
@@ -99,6 +120,7 @@ class Settings:
     formula_endpoint: str | None = None
     formula_api_key: str | None = None
     formula_timeout: float = 10.0
+    formula_allow_private: bool = False
     libreoffice_path: str | None = None
     task_store: str = "sqlite"
     api_token: str | None = None
@@ -145,23 +167,8 @@ class Settings:
             ocr_render_zoom=_env_float("CONVERT_OCR_RENDER_ZOOM", "2.0"),
             ocr_languages=os.getenv("CONVERT_OCR_LANGUAGES", ""),
             tesseract_path=os.getenv("CONVERT_TESSERACT_PATH") or None,
-            understanding_endpoint=validate_external_endpoint(
-                os.getenv("CONVERT_UNDERSTANDING_ENDPOINT"),
-                os.getenv("CONVERT_UNDERSTANDING_ALLOW_PRIVATE", "0") == "1",
-            ),
-            understanding_api_key=os.getenv("CONVERT_UNDERSTANDING_API_KEY") or None,
-            understanding_timeout=_env_float("CONVERT_UNDERSTANDING_TIMEOUT", "30"),
-            understanding_allow_private=(
-                os.getenv("CONVERT_UNDERSTANDING_ALLOW_PRIVATE", "0") == "1"
-            ),
-            formula_endpoint=validate_external_endpoint(
-                os.getenv("CONVERT_FORMULA_ENDPOINT"),
-                os.getenv("CONVERT_FORMULA_ALLOW_PRIVATE", "0") == "1",
-                name="CONVERT_FORMULA_ENDPOINT",
-                private_flag="CONVERT_FORMULA_ALLOW_PRIVATE",
-            ),
-            formula_api_key=os.getenv("CONVERT_FORMULA_API_KEY") or None,
-            formula_timeout=_env_float("CONVERT_FORMULA_TIMEOUT", "10"),
+            **_external_endpoint_fields("CONVERT_UNDERSTANDING", "understanding", "30"),
+            **_external_endpoint_fields("CONVERT_FORMULA", "formula", "10"),
             libreoffice_path=os.getenv("LIBREOFFICE_PATH") or None,
             task_store=os.getenv("CONVERT_TASK_STORE", "sqlite").lower(),
             api_token=os.getenv("CONVERT_API_TOKEN") or None,
