@@ -1,6 +1,6 @@
 # 文档格式转换器 · 当前架构与实现方案
 
-> 状态：现行架构（对应 HEAD `5f644df`，2026-11-29）
+> 状态：现行架构（2026-11-29）。文中数字以代码实测为准，勿直接引用本文的计数作为断言。
 > 运行环境：Windows / Python 3.12.10 / FastAPI / 单进程 uvicorn
 > 事实来源：`convert_tool/` 代码、能力矩阵实测、`README.md`、`docs/archive/CAPABILITY_AUDIT_2026-11-14.md`
 
@@ -26,6 +26,74 @@ infrastructure   →  domain（实现端口）
 
 依赖规则：`domain` 不 import 任何外层；外层通过 Protocol 端口访问内层；组合根在启动时装配具体实现。
 
+实测（2026-11-29）：`application/` 对 `infrastructure/` **零 import**，`domain/` 对其他层 **零 import**——19 个 Protocol 是这条边界的全部支撑。端口按「依赖方向」而非「实现数量」保留：删掉任何单实现端口，都会让 `application` 直接依赖 `infrastructure`。
+
+| 层 | 职责 | 规模 |
+|---|---|---|
+| `domain/` | `ConversionTask` 聚合根（状态机）、值对象、19 个 Protocol、异常 | 6 文件 / 762 行 |
+| `application/` | 20 个 UseCase、DTO、上传策略 | 19 文件 / 1602 行 |
+| `infrastructure/` | 转换器、15 项操作、OCR、存储、探测、可观测 | 79 文件 / 8318 行 |
+| `interfaces/http/` | 17 个端点、组合根、错误信封 | 7 文件 / 1101 行 |
+| `config/` | `Settings.from_env()`（28 个环境变量 + SSRF 校验） | 2 文件 / 177 行 |
+
+### 2.1 目录结构
+
+```text
+convert_tool/
+├── domain/                    纯标准库，不 import 任何框架
+│   ├── entities.py            ConversionTask 状态机
+│   ├── value_objects.py       FileFormat / ConversionKey / OperationType / Quality
+│   ├── ports.py               19 个 Protocol（依赖边界）
+│   ├── exceptions.py          DomainError 子类（自动注册错误码）
+│   └── services.py            ConversionPolicy
+│
+├── application/               只依赖 domain 端口
+│   ├── dto.py                 SourceContent / OperationSnapshot
+│   ├── upload.py              UploadPolicy（限额校验）
+│   └── use_cases/             20 个用例：conversion / operations / ocr /
+│                              understanding / queries / deletion / expiration /
+│                              cancellation / resume / recovery / transformations
+│
+├── infrastructure/            第三方库一律函数内延迟导入
+│   ├── probers.py             运行时探测（5s TTL）+ all_of 组合子
+│   ├── validation.py          MagicNumberValidator（文件头校验）
+│   ├── image_support.py       统一图片读取入口（HEIC 注册）
+│   ├── converters/            格式转换器 + factory.py 注册表 + engine.py 执行器
+│   │   ├── factory.py         70 条转换能力的唯一注册点
+│   │   ├── registry.py        ConverterRegistry（按 key 索引 + 探针叠加）
+│   │   ├── image*.py          图片互转 / 图片→PDF / 截图表格→Excel
+│   │   ├── markdown_pdf.py    md→pdf（PyMuPDF Story）
+│   │   └── docx_pdf.py        docx→pdf（LibreOffice 优先 + 内置兜底）
+│   ├── operations/            15 项文档操作
+│   │   ├── factory.py         注册表构建
+│   │   ├── registry.py        OperationRegistry（run / run_paths）
+│   │   ├── params.py          11 个冻结参数值对象（from_mapping 边界校验）
+│   │   └── pages / optimize / security / compare / extraction*.py  各家族 handler
+│   ├── ocr/                   RapidOCR → Tesseract → Windows OCR 三级回退
+│   ├── analysis/              版面分析、公式识别
+│   ├── understanding/         启发式 + HTTP 外部解析
+│   ├── persistence/           LocalFileStorage、JSON/SQLite 任务仓储、janitor
+│   ├── execution/             GatedTaskExecutor、SemaphoreGate、SingleInstanceGuard
+│   ├── tables/                表格识别（行聚类 + 列投影）
+│   └── external/              LibreOffice / Ghostscript 子进程
+│
+├── interfaces/http/
+│   ├── container.py           唯一组合根
+│   ├── routers.py             17 个端点
+│   ├── app.py                 create_app：异常注册、请求 ID、生命周期
+│   └── dependencies.py        ReadDep / WorkDep / TaskControlDep / ArchiveDep
+│
+├── config/settings.py         Settings.from_env()
+└── cli.py                     convert / ops / batch / info
+
+web/                           原生 HTML/CSS/JS，无构建
+├── core.js                    共享内核（两端共用纯逻辑与常量）
+├── app.js                     网页版
+├── desktop.js                 桌面版
+├── operation-fields.js        操作参数 schema（两端共用）
+└── style.css / index.html / desktop.html
+```
+
 ## 3. 请求链路
 
 ```text
@@ -45,6 +113,115 @@ FastAPI middleware（request_id / 认证 / 指标 / 错误 envelope）
 ```
 
 任务状态：`pending → running → completed / failed / expired`，终态不可回退（`resume` 显式从 `failed` 重置为 `pending`）。取消是协作式：写 `cancel_requested` 标记，执行器在任务边界与页级循环检查。
+
+### 3.1 格式转换主链路
+
+```text
+POST /api/conversions (files, target_format)
+   ▼
+routers.create_conversions
+   │ 1. _ensure_queue_capacity(executor)            队列满则 429
+   │ 2. _collect_sources(files, upload_policy)      落盘 + 文件头校验 + 限额
+   │ 3. FileFormat(target_format)                   规范化（heif→heic 等别名）
+   │ 4. create_batch.execute(sources, target)       建 PENDING 任务
+   │ 5. background_tasks.add_task(
+   │        executor.deferred(→ run_batch.execute_batch(ids)))
+   ▼
+GatedTaskExecutor.deferred                          SemaphoreGate 限并发
+   ▼
+RunBatchUseCase.execute_batch(ids) → ExecuteConversionUseCase.execute(task_id)
+   │ tasks.get(task_id)                             TaskRepository 端口
+   │ pending → running（CAS 更新，version 递增）
+   │ runner.run(task)                               ConversionRunner 端口
+   ▼
+LocalConversionRunner.run(task)                     ← converters/engine.py
+   │ key = ConversionKey(源格式, 目标格式)
+   │ converter = registry.resolve(key)              探测不通过抛 UnsupportedConversionError
+   │ storage.allocate_result(...)                   分配结果 blob
+   │ context = ConversionContext(key, src, dst, should_abort)
+   ▼
+converter.convert(context)                          具体转换器，只关心文件路径
+   │ 例：PillowImageConverter
+   │   open_image(path)        ← image_support 统一入口（HEIC 注册）
+   │   exif_transpose → 多帧则打包 ZIP
+   │   return ".zip" | None    ← 返回实际扩展名
+   ▼
+回到 LocalConversionRunner
+   │ storage.validate_result(allocated)             空文件/缺失则回收
+   │ actual_extension != 目标 → _publish_renamed()  PDF 多页转 PNG 自动变 ZIP
+   │ storage.publish_result(...)                    生成 BlobRef
+   ▼
+任务置 completed；前端每 800ms 轮询 GET /api/tasks
+```
+
+关键机制：
+
+- **取消是协作式**：`should_abort` 闭包传入 context，转换器在页级/帧级循环调 `context.abort_if_requested()`。外部子进程（LibreOffice / Ghostscript）无法中途打断。
+- **CAS 更新**：`tasks.update(task, expected_version=...)`，冲突不算业务失败，用例重取最新态重放终态。
+- **扩展名协商**：converter 返回 `.zip` 时由 runner 改名发布，PDF 多页转 PNG 走的就是这条路径。
+
+### 3.2 文档操作链路
+
+```text
+POST /api/operations (files, operation, ...Form 参数)
+   ▼
+routers.run_operation → RunDocumentOperationUseCase
+   │ ensure_operation_accepts(capability, names)    准入校验（CLI 复用同一函数）
+   ▼
+OperationRegistry.run(...)
+   │ capability = require(operation)                探针叠加可用性
+   │ handler = _handlers[operation]
+   ▼
+handler(sources, target, params)                    例如 pages.rotate_pdf
+   │ opts = RotateParams.from_mapping(params)       边界一次性解析 + 钳位 + 校验
+   │   angle = _int_param(params, "angle", 90, 1, 359)
+   │   if angle % 90: raise InvalidOperationInputError
+   │ 内部只读 opts.angle，不再碰字符串参数袋
+   ▼
+写出结果 → publish_result → 返回文件流
+```
+
+### 3.3 能力探测与注册
+
+```text
+build_converter_registry()              build_operation_registry()
+   │ 构造探针（probers.py）                  │  pymupdf / pil / openpyxl
+   │  pil / pymupdf / heic / ...             │
+   │  组合：all_of(pil, heic)                │
+   ▼                                         ▼
+ConverterRegistry(registrations, probers)   OperationRegistry(...)
+   │ _effective(registration)               │ _effective(capability)
+   │   prober() → 5s TTL 缓存               │   同上
+   │   replace(reg, available, reason)      │
+   ▼                                         ▼
+GET /api/transformations  ← 合并 conversion + operation + ocr + understanding
+   ▼
+前端 splitCapabilityView() → 目标下拉 / 操作列表 / 能力说明页
+```
+
+这是「缺依赖仍能启动」的实现基础：第三方库全部函数内延迟导入，探测失败只把该能力标为不可用。运行期装好依赖无需重启（TTL 5 秒后自动生效）。
+
+### 3.4 三种入口如何复用同一套能力
+
+```text
+        ┌──────────────┬─────────────────┬──────────────────┐
+        │ main.py      │ desktop.py      │ cli.py           │
+        │ uvicorn      │ pywebview 桥     │ 无 HTTP           │
+        └──────┬───────┴────────┬────────┴────────┬─────────┘
+               │                │                 │
+        HTTP   │      window.pywebview.api.request │ 直接装配
+               │                │                 │
+               │        _AsgiRunner（专用事件循环线程）│
+               │        httpx.ASGITransport       │
+               │        不开端口、不走网络栈         │
+               └────────┬───────┴─────────────────┘
+                        ▼
+              create_app(settings) → Container
+                        ▼
+        同一套 registry / probers / use_cases / 校验规则
+```
+
+桌面版不走本机 TCP 回环（未签名 exe 的回环在很多电脑上会被拦）；前端 `desktop.js` 的 `apiFetch` 先等 bridge，超时才回退 HTTP。
 
 ## 4. 格式化能力 → 实现文件映射（事实：70 条转换能力 / 15 项文档操作）
 
@@ -98,7 +275,7 @@ FastAPI middleware（request_id / 认证 / 指标 / 错误 envelope）
 
 ### 4.5 页面级操作（15 项，按 5 类分组）
 
-注册于 `infrastructure/operations/factory.py`，实现在 `infrastructure/operations/handlers.py`。签名统一为 `handler(sources, target, params)`，带参操作从表单读取 `params`。界面参数定义集中在 `web/operation-fields.js`，网页版（`app.js`）与桌面版（`desktop.js`）共用同一份，`tests/test_operation_fields_shared.py` 断言其与路由 `Form` 字段一致。
+注册于 `infrastructure/operations/factory.py`，实现按家族拆在 `infrastructure/operations/` 下（`pages.py` / `optimize.py` / `security.py` / `compare.py` / `extraction_ops.py` 等）。签名统一为 `handler(sources, target, params)`；带参操作先用 `params.py` 的值对象 `from_mapping` 在边界一次性解析校验，内部只读字段。界面参数定义集中在 `web/operation-fields.js`，网页版（`app.js`）与桌面版（`desktop.js`）共用同一份，`tests/test_operation_fields_shared.py` 断言其与路由 `Form` 字段一致。
 
 同类能力在**注册层**合并为复合操作，用 `action` / `mode` 分流到具体实现函数——界面上的操作数对齐「用户想做的事」，而不是与实现函数一一对应。
 
@@ -174,8 +351,8 @@ FastAPI middleware（request_id / 认证 / 指标 / 错误 envelope）
 - 单元 / 契约：领域状态机、用例编排、适配器、错误 envelope。
 - 三层接口验证：同步直调路由 → 孙进程 ASGI `TestClient` 全栈 → 孙进程 `uvicorn` + `httpx` 真实 TCP。
 - 移植矩阵：用孙进程模拟 1/2/4/8/16/64 核、自定义存储路径与绑定地址，剔除宿主 `CONVERT_*` 变量。
-- 静态检查：`ruff check` + `ruff format --check` + `mypy`（117 源文件），三项均通过。
-- 当前基线：772 passed。
+- 静态检查：`ruff check` + `ruff format --check` + `mypy`（118 源文件），三项均通过。
+- 当前基线：796 passed（以 `py -3.12 -m pytest` 实测为准，数字会随用例增减变化）。
 
 ## 9. 已知边界
 
@@ -183,3 +360,32 @@ FastAPI middleware（request_id / 认证 / 指标 / 错误 envelope）
 - `pdf2docx` / LibreOffice 为可选 extra，未装时相应能力显示不可用，其余不受影响。
 - 非 Windows 系统无 Windows.Media.Ocr，需装 Tesseract 或 RapidOCR。
 - 任务取消为协作式； converter 最后一次检查后到结果发布间存在极小窗口，结果可能被发布后再标记取消（旧产物由续传清理）。
+
+## 10. 快速上手
+
+按此顺序读，30 分钟可建立完整心智：
+
+1. `domain/value_objects.py` — 认清 `FileFormat` / `ConversionKey` / `Quality`
+2. `interfaces/http/container.py` — 装配全景，依赖怎么接起来
+3. `infrastructure/converters/factory.py` — 70 条能力长什么样
+4. `infrastructure/converters/engine.py` — 一条转换的完整生命周期（最短路径）
+5. `infrastructure/operations/params.py` — 参数边界校验的范式
+6. `web/core.js` — 前端两端共用的纯逻辑
+
+### 10.1 新增能力的落点
+
+| 要做的事 | 改哪里 |
+|---|---|
+| 新增格式转换 | 写 `infrastructure/converters/xxx.py` 实现 `convert(context)`，在 `converters/factory.py` 加 `register(...)` 并给 `prober` |
+| 新增文档操作 | `params.py` 加参数值对象 → 写 handler → `operations/factory.py` 注册能力/处理器/探针 → 路由加 `Form` 参数 → `web/operation-fields.js` 加字段 |
+| 新增 OCR / 解析后端 | 实现 `OcrEngine` / `DocumentUnderstandingProvider`，在组合根插到链上（用例已内置按序回退） |
+
+前端与接口层通常无需改动——能力会自动出现在 `/api/transformations` 与能力说明页。
+
+### 10.2 必读约束
+
+- **单进程单实例**：启动时对 `storage/instance.lock` 加文件锁，重复启动直接退出。多实例必须各自配 `CONVERT_STORAGE_DIR`。
+- **非回环绑定强制 token**：`CONVERT_HOST` 不是 `127.0.0.1` 时必须设 `CONVERT_API_TOKEN`，否则启动失败。
+- **能力注册唯一入口**：`converters/factory.py::build_converter_registry` 与 `operations/factory.py::build_operation_registry`。
+- **改前端静态资源必须递增 `index.html` 的 `?v=N`**，否则浏览器沿用缓存，表现为「功能像没上线」。
+- **测试环境限制**：`test_asgi_e2e.py` / `test_tcp_e2e.py` 在工具启动的进程里自动 skip，不要为了让它们「通过」改成假断言；前端真实渲染测试 `tests/test_frontend_render.py` 找不到浏览器时同样 skip。
