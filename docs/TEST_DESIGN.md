@@ -18,7 +18,7 @@ MFQ（邰晓梅提出的结构化测试分析方法）分三阶段：**KYM**（K
 | **D**ev & Quality | 领域状态机、CAS 乐观并发、TTL 清理、进程互斥、SSRF 防护、路径穿越防护是历史高危区 |
 | **D**amage / 风险 | 已修复缺陷集中在：终态被并发覆盖、取消后仍执行转换、清理误删续传任务、归档全量内存、上传失败残留 blob、持久化与恢复竞态 |
 
-**测试边界**：不含前端渲染细节（仅验证接口契约与关键 DOM 锚点）、不含第三方转换结果的像素级正确性（仅验证流程与不变量）。
+**测试边界**：前端只验证「真实渲染结果」而非 mock 一致性（`tests/test_frontend_render.py` 用无头浏览器跑真实页面，找不到浏览器时 skip）；不含第三方转换结果的像素级正确性（仅验证流程与不变量）。
 
 ## 2. MD — 单功能建模（Model-Based Discrete Function）
 
@@ -135,8 +135,10 @@ MFQ（邰晓梅提出的结构化测试分析方法）分三阶段：**KYM**（K
 | QC-04 | 已覆盖 | `tests/test_p0_limits.py`、`tests/test_terminal_and_limits.py` |
 | QC-05 | 已覆盖 | `tests/test_metrics.py`、`tests/test_observability.py` |
 | FI-08 | 已覆盖 | `tests/test_deletion.py::test_delete_rejects_running_task_without_side_effects`、`test_delete_batch_deduplicates_ids`、`test_deletion.py::test_delete_routes_delegate_to_use_case` |
-| 前端-目标格式过滤 | 已覆盖 | `tests/test_frontend_capabilities.py`：上传 txt 时下拉仅有其支持的目标、说明区字段随选中项更新 |
-| 前端-任务列表 | 已覆盖 | `tests/test_frontend_capabilities.py`：每页 5 条分页、筛选分组、批量选中、删除按钮状态 |
+| 前端-目标格式过滤 | 已覆盖 | `tests/test_frontend_render.py`：真实渲染后读取目标下拉选项与说明区字段 |
+| 前端-任务列表 | 已覆盖 | `tests/test_frontend_render.py`：真实 DOM 上每页 5 条分页、批量选中只勾终态任务、批量条计数 |
+| 前端-能力说明 | 已覆盖 | `tests/test_frontend_render.py`：分组与芯片渲染、不可用项虚线样式、多列网格、搜索过滤与空状态 |
+| 前端-轮询退避 | 已覆盖 | `tests/test_frontend_render.py`：退避序列 `[800, 1600, 3200, 6400, 8000, 8000]` 与 8 次上限 |
 
 ## 7. 用例命名规范
 

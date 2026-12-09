@@ -2,7 +2,7 @@
 
 本地运行的文档格式转换工具：Python 后端 + 单页 Web 界面，**文件不上传云端**。架构按 DDD 分层，依赖方向由外向内。
 
-> 深层实现、契约治理、评测基线与 OCR / 公式 internals 见 [docs/DESIGN.md](docs/DESIGN.md)；现行架构快照见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)；测试设计见 [docs/TEST_DESIGN.md](docs/TEST_DESIGN.md)；能力全景对照见 [docs/CONVERSION_MATRIX.md](docs/CONVERSION_MATRIX.md)。
+> 项目目标与优先级见 [docs/PROJECT_GOALS.md](docs/PROJECT_GOALS.md)；深层实现、契约治理、评测基线与 OCR / 公式 internals 见 [docs/DESIGN.md](docs/DESIGN.md)；现行架构快照见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)；测试设计见 [docs/TEST_DESIGN.md](docs/TEST_DESIGN.md)；能力全景对照见 [docs/CONVERSION_MATRIX.md](docs/CONVERSION_MATRIX.md)。
 
 ## 快速开始
 
@@ -110,7 +110,7 @@ py -3.12 -m ruff format --check convert_tool tests tools main.py
 py -3.12 -m mypy convert_tool
 ```
 
-Linux / macOS 把 `py -3.12` 换成 `python3.12`。测试设计见 [docs/TEST_DESIGN.md](docs/TEST_DESIGN.md)；受限沙箱下 ASGI / 真实 TCP 端到端用例自动跳过（说明见 [docs/DESIGN.md](docs/DESIGN.md)），常规机器正常执行。
+Linux / macOS 把 `py -3.12` 换成 `python3.12`。测试设计见 [docs/TEST_DESIGN.md](docs/TEST_DESIGN.md)；受限沙箱下 ASGI / 真实 TCP 端到端用例自动跳过（说明见 [docs/DESIGN.md](docs/DESIGN.md)），常规机器正常执行。前端真实渲染测试 `tests/test_frontend_render.py` 需要 Chrome / Edge / Chromium，找不到时自动跳过；可用 `CONVERT_TEST_BROWSER` 指定浏览器路径。
 
 ## 扩展一种新的转换
 
