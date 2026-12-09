@@ -105,3 +105,23 @@ def test_editable_text_detects_real_runs(tmp_path):
     assert text == ""
     assert images == 0
     assert replacements == 0
+
+
+def test_run_scenarios_reports_ocr_engine_and_all_five_scenarios(tmp_path):
+    pytest.importorskip("docx")
+    pytest.importorskip("pdf2docx")
+    rows, engine = _tools().run_scenarios(tmp_path)
+    assert len(rows) == 5
+    assert {row["scenario"] for row in rows} == {
+        "table",
+        "two_column",
+        "floating_image",
+        "mixed_layout",
+        "scanned_table",
+    }
+    assert set(engine) == {"engine", "available", "reason"}
+    scanned = next(row for row in rows if row["scenario"] == "scanned_table")
+    if engine["available"]:
+        assert scanned["status"] in {"ok", "error"}
+    else:
+        assert scanned["status"] == "unavailable"

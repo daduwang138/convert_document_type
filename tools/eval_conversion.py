@@ -103,7 +103,7 @@ def grade(value: float, good: float, fair: float) -> str:
     return "fail"
 
 
-def run_scenarios(workdir: Path) -> list[dict]:
+def run_scenarios(workdir: Path) -> tuple[list[dict], dict]:
     """生成合成样本并逐个跑 PDF → DOCX，返回评分行。"""
     scenarios: list[dict] = []
 
@@ -146,6 +146,14 @@ def run_scenarios(workdir: Path) -> list[dict]:
     except ImportError:
         pdf2docx_status = "unavailable"
 
+    from convert_tool.infrastructure.converters.scanned_pdf import OcrEditableDocxFallback
+    from convert_tool.infrastructure.ocr.factory import build_runtime_ocr_engine
+    from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
+
+    storage = LocalFileStorage(workdir / "ocr-storage")
+    ocr_engine = build_runtime_ocr_engine(storage=storage)
+    scanned_fallback = OcrEditableDocxFallback(ocr_engine, storage)
+
     for name, source, expected_text, expected_table in scenarios:
         row = {"scenario": name, "source": source.name}
         if pdf2docx_status == "unavailable":
@@ -153,14 +161,19 @@ def run_scenarios(workdir: Path) -> list[dict]:
             row["reason"] = "pdf2docx 未安装"
             rows.append(row)
             continue
-        if name == "scanned_table":
+        if name == "scanned_table" and not ocr_engine.status.available:
             row["status"] = "unavailable"
-            row["reason"] = "扫描件需 OCR 回退，本评测仅覆盖文本层链路；真值文本已生成待接入"
+            row["reason"] = f"OCR 引擎不可用：{ocr_engine.status.reason}"
             rows.append(row)
             continue
         target = workdir / f"{name}.docx"
+        converter = (
+            PdfToDocxConverter(scanned_fallback)
+            if name == "scanned_table"
+            else PdfToDocxConverter()
+        )
         try:
-            PdfToDocxConverter().convert(
+            converter.convert(
                 ConversionContext(
                     key=ConversionKey(FileFormat("pdf"), FileFormat("docx")),
                     source_path=source,
@@ -180,7 +193,12 @@ def run_scenarios(workdir: Path) -> list[dict]:
         scores["source"] = source.name
         scores["scenario"] = name
         rows.append(scores)
-    return rows
+    engine_info = {
+        "engine": ocr_engine.status.engine,
+        "available": ocr_engine.status.available,
+        "reason": ocr_engine.status.reason,
+    }
+    return rows, engine_info
 
 
 def main() -> int:
@@ -192,14 +210,15 @@ def main() -> int:
     if args.keep_samples:
         workdir = Path("eval_samples_out")
         workdir.mkdir(exist_ok=True)
-        rows = run_scenarios(workdir)
+        rows, ocr_engine = run_scenarios(workdir)
     else:
         with tempfile.TemporaryDirectory(prefix="convert-eval-") as temp:
-            rows = run_scenarios(Path(temp))
+            rows, ocr_engine = run_scenarios(Path(temp))
 
     ok_rows = [row for row in rows if row.get("status") == "ok"]
     payload = {
         "tool": "eval_conversion",
+        "ocr_engine": ocr_engine,
         "scenarios": rows,
         "summary": {
             "total": len(rows),
