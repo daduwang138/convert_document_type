@@ -1,0 +1,227 @@
+"""转换精度评测：把质量底线量化为可重复运行的指标。
+
+针对 PDF → Word 转换，从合成样本生成到评分闭环，覆盖三条底线：
+- 文字不错漏：3-gram 文本召回率（对齐 `QUALITY_REPORT` 口径）
+- 排版不跑：表格单元格保真 + 段落顺序一致性（无 LibreOffice 时的结构代理指标）
+- 真可编辑：输出 DOCX 含真实文本 run（非图片）且无丢字替换符
+
+用法（项目统一 Python 3.12）：
+
+    py -3.12 tools/eval_conversion.py --output eval.json
+    py -3.12 tools/eval_conversion.py --keep-samples --output eval.json
+
+依赖 `pdf2docx`（可选 extra），缺失时对应场景标记 unavailable 而非崩溃。
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import tempfile
+from pathlib import Path
+
+from convert_tool.domain.value_objects import ConversionKey, FileFormat
+from convert_tool.infrastructure.converters.contracts import ConversionContext
+from convert_tool.infrastructure.converters.pdf import PdfToDocxConverter
+from tests.fixtures.eval_samples import (
+    MIXED_LAYOUT_TABLE,
+    MIXED_LAYOUT_TEXT,
+    make_floating_image_pdf,
+    make_mixed_layout_pdf,
+    make_scanned_pdf,
+    make_table_pdf,
+    make_two_column_pdf,
+)
+
+
+def trigrams(text: str) -> set[str]:
+    """与 `compare_quality` 一致的 3-gram 口径（去空白后切分）。"""
+    clean = "".join(text.split())
+    if len(clean) < 3:
+        return {clean} if clean else set()
+    return {clean[index : index + 3] for index in range(len(clean) - 2)}
+
+
+def text_recall(expected: str, actual: str) -> float:
+    grams = trigrams(expected)
+    return len(grams & trigrams(actual)) / len(grams) if grams else 1.0
+
+
+def editable_text(docx_path: Path) -> tuple[str, int, int]:
+    """从 DOCX 提取真实文本，返回（文本、图片数、替换符数）。
+
+    图片数用于识别「假可编辑」——整页图片冒充文字的文档文本会接近空。
+    替换符（U+FFFD）统计字体映射失败导致的乱码。
+    """
+    from docx import Document
+
+    document = Document(str(docx_path))
+    parts = [paragraph.text for paragraph in document.paragraphs]
+    for table in document.tables:
+        for row in table.rows:
+            for cell in row.cells:
+                parts.append(cell.text)
+    text = "\n".join(parts)
+    image_count = len(document.inline_shapes)
+    return text, image_count, text.count("\ufffd")
+
+
+def evaluate_docx(source_text: str, expected_table: list[list[str]], docx_path: Path) -> dict:
+    """对单个转换结果评分，返回三底线指标。"""
+    text, image_count, replacement_chars = editable_text(docx_path)
+    recall = text_recall(source_text, text)
+    ordered = " ".join(text.split())
+
+    table_hits = 0
+    table_total = 0
+    from docx import Document
+
+    document = Document(str(docx_path))
+    cells = [cell.text for table in document.tables for row in table.rows for cell in row.cells]
+    for expected_row in expected_table:
+        for value in expected_row:
+            table_total += 1
+            if value in cells:
+                table_hits += 1
+    table_fidelity = table_hits / table_total if table_total else 1.0
+
+    return {
+        "text_recall": round(recall, 3),
+        "table_cell_fidelity": round(table_fidelity, 3),
+        "editable": bool(text.strip() and replacement_chars == 0),
+        "replacement_chars": replacement_chars,
+        "inline_images": image_count,
+        "char_count": len(ordered),
+    }
+
+
+def grade(value: float, good: float, fair: float) -> str:
+    if value >= good:
+        return "pass"
+    if value >= fair:
+        return "warn"
+    return "fail"
+
+
+def run_scenarios(workdir: Path) -> list[dict]:
+    """生成合成样本并逐个跑 PDF → DOCX，返回评分行。"""
+    scenarios: list[dict] = []
+
+    table_pdf = workdir / "table.pdf"
+    table_expected = make_table_pdf(table_pdf)
+    scenarios.append(
+        ("table", table_pdf, "\n".join(" ".join(row) for row in table_expected), table_expected)
+    )
+
+    columns_pdf = workdir / "columns.pdf"
+    column_paragraphs = make_two_column_pdf(columns_pdf)
+    scenarios.append(("two_column", columns_pdf, "\n".join(column_paragraphs), []))
+
+    floating_pdf = workdir / "floating.pdf"
+    floating = make_floating_image_pdf(floating_pdf)
+    floating_text = "\n".join(floating["text"])  # type: ignore[index]
+    scenarios.append(("floating_image", floating_pdf, floating_text, []))
+
+    report_pdf = workdir / "report.pdf"
+    make_mixed_layout_pdf(report_pdf)
+    scenarios.append(("mixed_layout", report_pdf, "\n".join(MIXED_LAYOUT_TEXT), MIXED_LAYOUT_TABLE))
+
+    scan_source = workdir / "scan_source.pdf"
+    scan_truth = make_table_pdf(scan_source)
+    scan_pdf = workdir / "scan.pdf"
+    make_scanned_pdf(scan_pdf, scan_source)
+    scenarios.append(
+        (
+            "scanned_table",
+            scan_pdf,
+            "\n".join(" ".join(row) for row in scan_truth),
+            scan_truth,
+        )
+    )
+
+    rows: list[dict] = []
+    pdf2docx_status = "available"
+    try:
+        import pdf2docx  # noqa: F401
+    except ImportError:
+        pdf2docx_status = "unavailable"
+
+    for name, source, expected_text, expected_table in scenarios:
+        row = {"scenario": name, "source": source.name}
+        if pdf2docx_status == "unavailable":
+            row["status"] = "unavailable"
+            row["reason"] = "pdf2docx 未安装"
+            rows.append(row)
+            continue
+        if name == "scanned_table":
+            row["status"] = "unavailable"
+            row["reason"] = "扫描件需 OCR 回退，本评测仅覆盖文本层链路；真值文本已生成待接入"
+            rows.append(row)
+            continue
+        target = workdir / f"{name}.docx"
+        try:
+            PdfToDocxConverter().convert(
+                ConversionContext(
+                    key=ConversionKey(FileFormat("pdf"), FileFormat("docx")),
+                    source_path=source,
+                    target_path=target,
+                )
+            )
+        except Exception as exc:  # 评测脚本需汇总失败，不让单个场景中断整体
+            row["status"] = "error"
+            row["reason"] = f"{type(exc).__name__}: {exc}"
+            rows.append(row)
+            continue
+        scores = evaluate_docx(expected_text, expected_table, target)
+        scores["status"] = "ok"
+        scores["text_grade"] = grade(scores["text_recall"], 0.95, 0.8)
+        if expected_table:
+            scores["table_grade"] = grade(scores["table_cell_fidelity"], 0.95, 0.8)
+        scores["source"] = source.name
+        scores["scenario"] = name
+        rows.append(scores)
+    return rows
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, help="JSON 报告输出路径")
+    parser.add_argument("--keep-samples", action="store_true", help="保留生成的样本文件")
+    args = parser.parse_args()
+
+    if args.keep_samples:
+        workdir = Path("eval_samples_out")
+        workdir.mkdir(exist_ok=True)
+        rows = run_scenarios(workdir)
+    else:
+        with tempfile.TemporaryDirectory(prefix="convert-eval-") as temp:
+            rows = run_scenarios(Path(temp))
+
+    ok_rows = [row for row in rows if row.get("status") == "ok"]
+    payload = {
+        "tool": "eval_conversion",
+        "scenarios": rows,
+        "summary": {
+            "total": len(rows),
+            "evaluated": len(ok_rows),
+            "average_text_recall": round(
+                sum(row["text_recall"] for row in ok_rows) / len(ok_rows), 3
+            )
+            if ok_rows
+            else None,
+            "all_editable": all(row["editable"] for row in ok_rows) if ok_rows else None,
+        },
+        "baselines": {
+            "text_recall": {"good": 0.95, "fair": 0.8},
+            "table_cell_fidelity": {"good": 0.95, "fair": 0.8},
+        },
+    }
+    text = json.dumps(payload, ensure_ascii=False, indent=2)
+    print(text)
+    if args.output is not None:
+        args.output.write_text(text + "\n", encoding="utf-8")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

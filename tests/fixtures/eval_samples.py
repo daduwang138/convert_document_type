@@ -207,6 +207,96 @@ def make_nested_table_pdf(path: Path) -> dict[str, list[list[str]]]:
     }
 
 
+def make_scanned_pdf(path: Path, source: Path, zoom: float = 2.0) -> str:
+    """把电子版 PDF 逐页渲染成图片型 PDF（无文本层），返回原文文本作为 OCR 真值。
+
+    这是「没有真实扫描件样本」的替代方案：电子版 PDF 提供精确真值，渲染去除文本层
+    后走真实的 OCR 链路，从而量化字级错误率——真实扫描件反而做不到这一点。
+    """
+    pymupdf = _pymupdf()
+    original = pymupdf.open(str(source))
+    try:
+        expected = "\n".join(page.get_text("text") for page in original)
+        scanned = pymupdf.open()
+        try:
+            matrix = pymupdf.Matrix(zoom, zoom)
+            for page in original:
+                pixmap = page.get_pixmap(matrix=matrix, alpha=False)
+                new_page = scanned.new_page(width=page.rect.width, height=page.rect.height)
+                new_page.insert_image(new_page.rect, stream=pixmap.tobytes("png"))
+            scanned.save(str(path))
+        finally:
+            scanned.close()
+    finally:
+        original.close()
+    return expected
+
+
+TWO_COLUMN_LEFT = (
+    "Left column paragraph one describes the research background.",
+    "Left column paragraph two explains the measurement setup.",
+    "Left column paragraph three summarises the findings.",
+)
+TWO_COLUMN_RIGHT = (
+    "Right column paragraph one presents additional discussion.",
+    "Right column paragraph two compares related work.",
+    "Right column paragraph three concludes the analysis.",
+)
+
+
+def make_two_column_pdf(path: Path) -> tuple[str, ...]:
+    """生成双栏 PDF，返回按阅读顺序（先左后右）排列的段落文本。
+
+    文本按视觉顺序插入（先左栏全部再右栏全部），使 `get_text()` 的真值与
+    版面阅读顺序一致；转换后若顺序错乱可通过召回率与逐页文本检出。
+    """
+    document = _pymupdf().open()
+    page = document.new_page(width=595, height=842)
+    for index, text in enumerate(TWO_COLUMN_LEFT):
+        page.insert_text((50, 90 + index * 60), text, fontsize=10)
+    for index, text in enumerate(TWO_COLUMN_RIGHT):
+        page.insert_text((320, 90 + index * 60), text, fontsize=10)
+    document.save(str(path))
+    document.close()
+    return (*TWO_COLUMN_LEFT, *TWO_COLUMN_RIGHT)
+
+
+FLOATING_TEXT = (
+    "The first paragraph introduces the figure placement.",
+    "The second paragraph continues the narrative on the left side.",
+    "The third paragraph closes the section before the summary.",
+)
+
+
+def make_floating_image_pdf(path: Path) -> dict[str, object]:
+    """生成左侧文字 + 右侧浮动图的版面，返回文本真值与图片矩形信息。"""
+    pymupdf = _pymupdf()
+    document = pymupdf.open()
+    page = document.new_page(width=595, height=842)
+    for index, text in enumerate(FLOATING_TEXT):
+        page.insert_text((50, 100 + index * 70), text, fontsize=10)
+    pixmap = pymupdf.Pixmap(pymupdf.csRGB, pymupdf.IRect(0, 0, 120, 160))
+    pixmap.set_rect(pixmap.irect, (200, 215, 235))
+    image_rect = pymupdf.Rect(360, 90, 480, 250)
+    page.insert_image(image_rect, stream=pixmap.tobytes("png"))
+    document.save(str(path))
+    document.close()
+    return {"text": FLOATING_TEXT, "image_rect": tuple(image_rect)}
+
+
+MIXED_LAYOUT_TEXT = (
+    "Header: Quarterly Report 2026",
+    "This paragraph describes ordinary business text in the document body.",
+    "E = mc^2 ± 2 / x_i = y_1 ± 3",
+    "Footer: Page 1 of 1",
+    "T00",
+    "T01",
+    "T10",
+    "T11",
+)
+MIXED_LAYOUT_TABLE = [["T00", "T01"], ["T10", "T11"]]
+
+
 def make_mixed_layout_pdf(path: Path) -> tuple[str, ...]:
     """生成含页眉、正文、疑似公式、线框表、图片与页脚的混合版面 PDF。"""
     pymupdf = _pymupdf()
