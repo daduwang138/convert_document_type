@@ -26,6 +26,54 @@ def _y_x_key(block: dict[str, Any]):
     return (round(y0, 1), x0)
 
 
+def _two_cluster_centers(values: Sequence[float]) -> tuple[float, float] | None:
+    """一维两簇 k-means（确定性初始化），返回两中心；样本太少返回 None。"""
+    if len(values) < 4:
+        return None
+    ordered = sorted(values)
+    low, high = ordered[0], ordered[-1]
+    if high - low < 1e-6:
+        return None
+    left_members: list[float] = []
+    right_members: list[float] = []
+    for _ in range(10):
+        left_members, right_members = [], []
+        for value in values:
+            if abs(value - low) <= abs(value - high):
+                left_members.append(value)
+            else:
+                right_members.append(value)
+        if not left_members or not right_members:
+            return None
+        low = sum(left_members) / len(left_members)
+        high = sum(right_members) / len(right_members)
+    return low, high
+
+
+def looks_multi_column(blocks: Sequence[dict[str, Any]], page_width: float) -> bool:
+    """用元素左边缘的 x 双峰判断是否双栏。
+
+    传入 block 或 line 级元素均可。line 级更可靠：PyMuPDF 常把同一行的左右栏
+    合并成一个 block（x0 都相同），此时 block 级无双峰，line 级仍明显分叉。
+    同时比 `detect_columns` 的全局 x 区间合并更稳——跨栏标题/图表会把两栏
+    x 区间桥接成一块，而左边缘的分布仍是双峰。
+    """
+    if len(blocks) < 4 or page_width <= 0:
+        return False
+    xs = [_bbox(block)[0] for block in blocks if _bbox(block)[2] - _bbox(block)[0] > 20]
+    if len(xs) < 4:
+        return False
+    centers = _two_cluster_centers(xs)
+    if centers is None:
+        return False
+    low, high = centers
+    if high - low <= page_width * 0.25:
+        return False
+    near = sum(1 for value in xs if abs(value - low) <= abs(value - high))
+    far = len(xs) - near
+    return min(near, far) >= len(xs) * 0.2
+
+
 def detect_columns(
     blocks: Sequence[dict[str, Any]], page_width: float
 ) -> list[tuple[float, float]] | None:

@@ -243,6 +243,15 @@ HTTP 后端契约：`POST {"filename": str, "content_base64": str}`（可选 `Au
 
 **架构约束**：回退使用与 OCR 引擎同一个 `storage`（`recognize_lines` 登记 Document），**不把 Path 引入 domain 端口**——`tests/test_blob_ref_contract.py::test_domain_ports_have_no_path_semantics` 守住这条铁律。
 
+### 双栏论文转 Word 的伪表格缺陷（真实样本暴露）
+
+无人机论文（5 页双栏）转 DOCX 时，pdf2docx 把两栏正文误判成 **19 个表格**（PDF 侧 `find_tables` 检测为 0、整份文档无一条表格线）。修复：
+
+- `reading_order.looks_multi_column`：用**行级左边缘 x 双峰**判断双栏。block 级失效（PyMuPDF 常把同一行左右栏合并成一个 block，x0 相同）；`detect_columns` 的 x 区间合并也会被跨栏标题/图表桥接。line 级双峰对真实双栏判别稳定。
+- `PdfToDocxConverter`：双栏文档转 DOCX 时传 `parse_stream_table=False`，关闭无框「表格」解析；`parse_lattice_table`（线框表格）保留。
+
+修复后：表格 19→0、段落 121→255、有效字符 10635→10650（文本不丢反更完整）。合成复现样本与回归测试 `test_double_column_pdf_avoids_fake_tables`、`test_looks_multi_column_*` 固化。
+
 **隐私**：`tests/测试文件/` 已加入 `.gitignore`，含个人信息的真实样本永不入库；评测只输出页数/字符数/成功率等聚合指标，敏感样本连错误文案都不输出。
 
 ### 100% 评测标准与口径修正

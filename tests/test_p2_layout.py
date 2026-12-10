@@ -253,3 +253,35 @@ def test_analysis_endpoint_exposes_region_contract(tmp_path):
         assert response.formula_notes == ()
     finally:
         container.close()
+
+
+def test_double_column_pdf_avoids_fake_tables(tmp_path):
+    """双栏正文不能被 pdf2docx 误判成表格（排版跑）。"""
+    import pymupdf
+
+    from convert_tool.domain.value_objects import ConversionKey, FileFormat
+    from convert_tool.infrastructure.converters.contracts import ConversionContext
+    from convert_tool.infrastructure.converters.factory import build_converter_registry
+
+    source = tmp_path / "double.pdf"
+    document = pymupdf.open()
+    page = document.new_page(width=595, height=842)
+    for index in range(5):
+        page.insert_text((50, 80 + index * 18), f"Left column line {index} words", fontsize=10)
+        page.insert_text((310, 80 + index * 18), f"Right column line {index} words", fontsize=10)
+    for row in range(6):
+        for col in range(4):
+            page.insert_text((50 + col * 70, 400 + row * 18), f"v{row}{col}", fontsize=10)
+    document.save(str(source))
+    document.close()
+
+    target = tmp_path / "out.docx"
+    key = ConversionKey(FileFormat("pdf"), FileFormat("docx"))
+    build_converter_registry().resolve(key).convert(ConversionContext(key, source, target))
+
+    from docx import Document
+
+    result = Document(str(target))
+    assert len(result.tables) == 0
+    text = "\n".join(paragraph.text for paragraph in result.paragraphs)
+    assert "Left column line 0" in text and "Right column line 0" in text

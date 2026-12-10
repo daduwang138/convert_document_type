@@ -131,3 +131,24 @@ def test_pdf_to_markdown_single_column_unchanged(tmp_path):
 
     rendered = [line for line in out.read_text(encoding="utf-8").splitlines() if line.strip()]
     assert rendered == ["LINE-1", "LINE-2", "LINE-3", "LINE-4"]
+
+
+def test_looks_multi_column_with_spanning_bridge():
+    """跨栏标题把两栏 x 区间桥接时，左边缘双峰仍能识别双栏。"""
+    from convert_tool.infrastructure.converters.reading_order import looks_multi_column
+
+    blocks = [
+        {"bbox": (50, 20, 550, 40), "spans": [{"text": "标题", "size": 16}], "spanning": True},
+    ]
+    blocks += [{"bbox": (50, 60 + i * 20, 280, 80 + i * 20)} for i in range(4)]
+    blocks += [{"bbox": (310, 60 + i * 20, 550, 80 + i * 20)} for i in range(4)]
+
+    assert looks_multi_column(blocks, 600)
+
+
+def test_looks_multi_column_false_for_single_column():
+    from convert_tool.infrastructure.converters.reading_order import looks_multi_column
+
+    blocks = [{"bbox": (50, 60 + i * 20, 550, 80 + i * 20)} for i in range(6)]
+
+    assert not looks_multi_column(blocks, 600)

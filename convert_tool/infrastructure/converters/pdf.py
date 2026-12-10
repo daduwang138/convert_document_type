@@ -140,9 +140,17 @@ class PdfToDocxConverter:
             return
         from pdf2docx import Converter
 
+        # 双栏文档的无框「表格」解析会把两栏正文误判成大量表格，必须先关掉；
+        # 线框表格解析（parse_lattice_table）保持不变。
+        multi_column = self._is_multi_column(context.source_path)
         converter = Converter(str(context.source_path))
         try:
-            converter.convert(str(context.target_path), start=0, end=None)
+            if multi_column:
+                converter.convert(
+                    str(context.target_path), start=0, end=None, parse_stream_table=False
+                )
+            else:
+                converter.convert(str(context.target_path), start=0, end=None)
         finally:
             converter.close()
         # pdf2docx 会把目录条目并成一个两端对齐段落，Word 里会被拉开错位。
@@ -159,6 +167,28 @@ class PdfToDocxConverter:
         restore_reading_order(context.target_path, context.source_path)
         restore_image_position(context.target_path, context.source_path)
         restore_formulas(context.target_path)
+
+    @staticmethod
+    def _is_multi_column(path: Path) -> bool:
+        """任一页呈明显双栏即视为双栏文档（列表、跨栏元素不影响判定）。"""
+        from .reading_order import looks_multi_column
+
+        pymupdf = _pymupdf()
+        document = pymupdf.open(path)
+        try:
+            for page in document:
+                # 用 line 级左边缘：block 级常被同一行的左右栏合并，丢失双峰。
+                lines = [
+                    {"bbox": line["bbox"]}
+                    for block in page.get_text("dict")["blocks"]
+                    if block.get("type") == 0
+                    for line in block.get("lines", [])
+                ]
+                if looks_multi_column(lines, page.rect.width):
+                    return True
+        finally:
+            document.close()
+        return False
 
     @staticmethod
     def _has_text_layer(path: Path) -> bool:
