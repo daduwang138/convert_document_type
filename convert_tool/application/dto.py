@@ -123,6 +123,8 @@ class TransformationSnapshot:
     result_name: str | None = None
     # 界面分组用（文档操作按此分组）；转换/OCR 等其余类型为空串。
     category: str = ""
+    # 非阻断提示：外部工具保真更好时的引导文案，空串表示无提示。
+    hint: str = ""
 
 
 @dataclass(frozen=True)
@@ -133,6 +135,7 @@ class CapabilitySnapshot:
     quality: str
     available: bool
     reason: str
+    hint: str = ""
 
     @classmethod
     def from_capability(cls, capability: Capability) -> CapabilitySnapshot:
@@ -143,6 +146,7 @@ class CapabilitySnapshot:
             quality=capability.quality.value,
             available=capability.available,
             reason=capability.reason,
+            hint=capability.hint,
         )
 
 

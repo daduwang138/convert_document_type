@@ -57,6 +57,7 @@ def compose_transformations(
             quality=capability.quality,
             available=capability.available,
             reason=capability.reason,
+            hint=capability.hint,
             min_files=1,
         )
         for capability in conversions

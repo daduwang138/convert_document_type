@@ -85,6 +85,8 @@ class Capability:
     label: str
     available: bool
     reason: str = ""
+    # 非阻断提示：当外部工具（WPS / Office）保真更好时告知用户，不拦阻本工具转换。
+    hint: str = ""
 
 
 class OperationType(str, Enum):

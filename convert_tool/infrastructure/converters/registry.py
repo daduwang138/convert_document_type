@@ -17,6 +17,9 @@ class ConversionRegistration:
     label: str
     available: bool = True
     reason: str = ""
+    # 非阻断提示：unavailable/尽力还原时给强提示，高保真可用时给轻提示。
+    hint: str = ""
+    hint_available: str = ""
 
 
 class ConverterRegistry:
@@ -37,12 +40,18 @@ class ConverterRegistry:
 
     @staticmethod
     def _to_capability(registration: ConversionRegistration) -> Capability:
+        hint = (
+            registration.hint_available
+            if registration.available and registration.hint_available
+            else registration.hint
+        )
         return Capability(
             key=registration.key,
             quality=registration.quality,
             label=registration.label,
             available=registration.available,
             reason=registration.reason,
+            hint=hint,
         )
 
     def find(self, key: ConversionKey) -> Capability | None:

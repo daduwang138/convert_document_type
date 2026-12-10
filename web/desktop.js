@@ -212,9 +212,17 @@ function renderTargetInfo() {
   const source = state.files[0] ? formatOf(state.files[0].name) : '';
   const item = state.capabilities.find((c) => c.kind === 'conversion' && c.source === source && c.target === state.target);
   const box = $('target-info');
-  if (!item) { box.style.display = 'none'; return; }
+  const hint = $('target-hint');
+  if (!item) { box.style.display = 'none'; hint.style.display = 'none'; return; }
   box.style.display = 'flex';
   $('target-detail').textContent = `${item.label} · ${QUALITY_TEXT[item.quality] || item.quality || ''}`;
+  if (item.hint) {
+    hint.textContent = item.hint;
+    hint.style.display = 'block';
+  } else {
+    hint.textContent = '';
+    hint.style.display = 'none';
+  }
 }
 
 function setFiles(files) {

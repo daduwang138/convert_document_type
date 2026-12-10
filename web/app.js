@@ -296,6 +296,14 @@ function renderTargetInfo() {
   stateNode.textContent = available ? '可用' : (item.reason || '当前不可用');
   stateNode.className = available ? 'state-ok' : 'state-off';
   $('ti-desc').textContent = item.label;
+  const hintNode = $('ti-hint');
+  if (item.hint) {
+    hintNode.textContent = item.hint;
+    hintNode.hidden = false;
+  } else {
+    hintNode.textContent = '';
+    hintNode.hidden = true;
+  }
 }
 
 targetSelect.addEventListener('change', () => {

@@ -43,6 +43,12 @@ from .text import DocxToTextConverter, TextToDocxConverter
 
 logger = logging.getLogger(__name__)
 
+# Office 格式转 PDF：WPS / Office 的版式还原更好，用非阻断提示引导，不拦阻本工具。
+_OFFICE_PDF_HINT = "WPS / Microsoft Office 另存为 PDF 保真更好；继续用本工具将尽力还原排版"
+_OFFICE_PDF_HINT_AVAILABLE = (
+    "如需与原文完全一致的版式，可用 WPS / Office 导出；本工具也支持直接转换"
+)
+
 
 def build_converter_registry(
     libreoffice_path: str | None = None,
@@ -100,6 +106,8 @@ def build_converter_registry(
         reason: str = "",
         *,
         prober: Prober | None = None,
+        hint: str = "",
+        hint_available: str = "",
     ) -> None:
         if prober is not None:
             available, reason = prober()
@@ -113,6 +121,8 @@ def build_converter_registry(
                     label=label,
                     available=available,
                     reason=reason,
+                    hint=hint,
+                    hint_available=hint_available,
                 )
             )
             if prober is not None:
@@ -253,8 +263,10 @@ def build_converter_registry(
         "pdf",
         LibreOfficeConverter(libreoffice),
         Quality.HIGH,
-        "Office → PDF（LibreOffice；无则可用 WPS / Office 另存为 PDF）",
+        "Office → PDF（LibreOffice）",
         prober=soffice,
+        hint=_OFFICE_PDF_HINT,
+        hint_available=_OFFICE_PDF_HINT_AVAILABLE,
     )
     register(
         ("html",),
@@ -279,6 +291,8 @@ def build_converter_registry(
         Quality.BEST_EFFORT,
         "Word → PDF（无 LibreOffice 时尽力还原排版）",
         prober=docx_pdf,
+        hint=_OFFICE_PDF_HINT,
+        hint_available=_OFFICE_PDF_HINT_AVAILABLE,
     )
     register(
         ("docx",),
