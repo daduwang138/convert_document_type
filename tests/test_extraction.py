@@ -160,3 +160,23 @@ def test_extract_fields_is_registered():
     capability = items[OperationType.EXTRACT_FIELDS]
     assert capability.category == "数据抽取"
     assert capability.result_format.value == "json"
+
+
+def test_invoice_label_and_value_on_same_line(tmp_path):
+    """标签与值在同一行不同 x（内容流顺序颠倒）时仍应抽到。"""
+    import pymupdf
+
+    source = tmp_path / "invoice.pdf"
+    document = pymupdf.open()
+    page = document.new_page()
+    # 值先插入（x 大），标签后插入（x 小）→ get_text("text") 输出顺序颠倒。
+    page.insert_text((300, 100), "12345678", fontname="china-s", fontsize=11)
+    page.insert_text((60, 100), "发票号码:", fontname="china-s", fontsize=11)
+    document.save(source)
+    document.close()
+
+    target = tmp_path / "fields.json"
+    extract_fields([source], target, {"template": "invoice"})
+
+    payload = json.loads(target.read_text(encoding="utf-8"))
+    assert payload["fields"].get("invoice_number") == "12345678"

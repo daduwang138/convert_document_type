@@ -181,3 +181,23 @@ def test_new_security_operations_registered():
         OperationType.FILL_PDF_FORM,
         OperationType.PDF_OPTIMIZE,
     } <= operations
+
+
+def test_encrypted_pdf_conversion_reports_encryption(tmp_path):
+    """加密 PDF 应明确提示「已加密」，不能误报成扫描件。"""
+    from convert_tool.domain.value_objects import ConversionKey, FileFormat
+    from convert_tool.infrastructure.converters.contracts import ConversionContext
+    from convert_tool.infrastructure.converters.factory import build_converter_registry
+
+    plain = tmp_path / "in.pdf"
+    _make_pdf(plain)
+    encrypted = tmp_path / "enc.pdf"
+    encrypt_pdf(
+        [plain], encrypted, PasswordParams.from_mapping({"user_pw": "u1", "owner_pw": "o1"})
+    )
+
+    key = ConversionKey(FileFormat("pdf"), FileFormat("txt"))
+    with pytest.raises(Exception, match="已加密"):
+        build_converter_registry().resolve(key).convert(
+            ConversionContext(key, encrypted, tmp_path / "out.txt")
+        )

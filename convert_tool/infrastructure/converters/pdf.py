@@ -22,6 +22,14 @@ _MAX_TIFF_PAGES = 50
 PngPages = Iterator[bytes]
 
 
+def _ensure_decryptable(document) -> None:
+    """加密 PDF 需要用户先解密，否则后续在没有文本层的分支会被误判成扫描件。"""
+    if getattr(document, "needs_pass", False):
+        raise ConversionError(
+            "该 PDF 已加密，无法直接转换；请先用「PDF 密码」操作解密，或用 PDF 阅读器另存为未加密副本"
+        )
+
+
 def _page_count(document, target: str, max_pages: int) -> int:
     count = document.page_count
     if count == 0:
@@ -83,6 +91,7 @@ class PdfToTextConverter:
     def convert(self, context: ConversionContext) -> None:
         document = _pymupdf().open(context.source_path)
         try:
+            _ensure_decryptable(document)
             pages = []
             for page in document:
                 context.abort_if_requested()
@@ -131,6 +140,12 @@ class PdfToDocxConverter:
         self._scanned_fallback = scanned_fallback
 
     def convert(self, context: ConversionContext) -> None:
+        pymupdf = _pymupdf()
+        probe = pymupdf.open(context.source_path)
+        try:
+            _ensure_decryptable(probe)
+        finally:
+            probe.close()
         if not self._has_text_layer(context.source_path):
             if self._scanned_fallback is None:
                 raise ConversionError(

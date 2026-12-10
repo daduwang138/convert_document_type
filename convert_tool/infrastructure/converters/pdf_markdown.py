@@ -141,6 +141,9 @@ class PdfToMarkdownConverter:
         pymupdf = _pymupdf()
         document = pymupdf.open(context.source_path)
         try:
+            from .pdf import _ensure_decryptable
+
+            _ensure_decryptable(document)
             if document.page_count == 0:
                 raise ConversionError("PDF 中没有可导出的页面")
             body = _body_font_size(document)

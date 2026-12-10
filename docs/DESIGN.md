@@ -254,6 +254,22 @@ HTTP 后端契约：`POST {"filename": str, "content_base64": str}`（可选 `Au
 
 **隐私**：`tests/测试文件/` 已加入 `.gitignore`，含个人信息的真实样本永不入库；评测只输出页数/字符数/成功率等聚合指标，敏感样本连错误文案都不输出。
 
+### 真实样本第二批（加密 / 发票 / 手写 / 超大文件）
+
+对 24 份 PDF + 2 张图片跑全链路，发现并修复两个缺陷：
+
+1. **加密 PDF 报错误导**：加密文件被 `_has_text_layer` 误判成「扫描件」，提示用户先 OCR，实际应先解密。三个转换器（docx/md/txt）现在都先 `_ensure_decryptable`，明确提示「该 PDF 已加密」。回归 `test_encrypted_pdf_conversion_reports_encryption`。
+2. **电子发票字段抽取 0 命中**：电子发票的标签与值分属不同文本块，`get_text("text")` 按内容流输出导致「发票号码:」与号码分离，正则失配。`extract_fields` 改用 `_lines_by_position`（words 按 y 聚类、行内按 x 排序）重建行，7 份发票从 0 命中提升到 3–4/8，核心字段（发票号码/开票日期/价税合计）全部命中。回归 `test_invoice_label_and_value_on_same_line`。
+
+**性能边界（实测）**：
+
+| 样本 | →TXT | →MD | →DOCX |
+|---|---|---|---|
+| 911 页 / 111MB 文本层 | 2s | 68s | **830s（13.8 分钟）**、输出 180MB |
+| 229 页 / 245MB 扫描 | — | — | OCR 单页 4.1s，全量约 16 分钟 |
+
+`max_pdf_pages` 只作用于图片/PPT，不限制 docx/md/txt。大文件转 DOCX 极慢但可完成（API 走后台任务 + 轮询）。扫描件（含手写、手机拍照）OCR 均成功，手写/拍照识别率需人工复核。
+
 ### 100% 评测标准与口径修正
 
 项目所有者要求「所有指标按 100% 标准执行」——每个评测场景的召回、表格保真、样式保真、可编辑性**必须等于 1.000**，不设「可接受」档。达标线（`good` / `fair`）均设为 1.0，任何低于满分显示 `fail`；`tests/test_eval_conversion.py::test_all_evaluated_scenarios_meet_100_percent_gate` 是硬性门禁，新增场景低于满分直接让测试失败。
