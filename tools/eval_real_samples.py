@@ -63,15 +63,22 @@ def source_profile(path: Path) -> dict:
     document = pymupdf.open(str(path))
     try:
         pages = document.page_count
-        text_chars = sum(len(page.get_text("text").strip()) for page in document)
+        text_chars = effective_chars("".join(page.get_text("text") for page in document))
         images = sum(len(page.get_images(full=True)) for page in document)
     finally:
         document.close()
+    if text_chars == 0:
+        kind = "scanned"
+    elif text_chars < 20 * pages and images >= pages / 2:
+        kind = "mixed"  # 少量文本 + 大量图片页（如文本目录 + 图片正文）
+    else:
+        kind = "text"
     return {
         "pages": pages,
         "text_chars": text_chars,
         "images": images,
-        "scanned": text_chars < 20 * pages,
+        "kind": kind,
+        "scanned": kind == "scanned",
     }
 
 
@@ -88,11 +95,14 @@ def run_one(path: Path, workdir: Path) -> dict:
         try:
             registry().resolve(key).convert(ConversionContext(key, path, output))
         except Exception as error:  # 真实样本要如实记录失败，不吞掉
-            row["conversions"][target] = {
+            error_row = {
                 "status": "error",
                 "error_type": type(error).__name__,
-                "error_message": str(error)[:300],
             }
+            # 敏感样本连错误文案都不输出，避免异常信息夹带识别片段。
+            if path.name not in SENSITIVE:
+                error_row["error_message"] = str(error)[:300]
+            row["conversions"][target] = error_row
             continue
 
         if target == "docx":
@@ -102,8 +112,10 @@ def run_one(path: Path, workdir: Path) -> dict:
             # 用 XML 的全部 w:t 节点统计，避免段落与表格重复计数。
             from docx.oxml.ns import qn
 
-            chars = sum(
-                len(node.text or "") for node in document.element.body.findall(".//" + qn("w:t"))
+            chars = effective_chars(
+                "".join(
+                    node.text or "" for node in document.element.body.findall(".//" + qn("w:t"))
+                )
             )
             row["conversions"][target] = {
                 "status": "ok",
@@ -117,7 +129,7 @@ def run_one(path: Path, workdir: Path) -> dict:
             row["conversions"][target] = {
                 "status": "ok",
                 "size_kb": round(output.stat().st_size / 1024),
-                "text_chars": len(text.strip()),
+                "text_chars": effective_chars(text),
             }
     return row
 
