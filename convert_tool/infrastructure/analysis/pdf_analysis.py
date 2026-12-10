@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Sequence
 from pathlib import Path
+from statistics import median
 from typing import Any
 
 from convert_tool.domain.exceptions import ConversionError
@@ -71,6 +72,46 @@ def _image_bboxes(page: Any) -> tuple[tuple[float, float, float, float], ...]:
         return ()
 
 
+def _span_sizes(page: Any) -> list[tuple[tuple[float, float, float, float], float]] | None:
+    """页面所有文本 span 的（bbox, 字号）；无法取得时返回 None，调用方回退位置判定。"""
+    try:
+        data = page.get_text("dict")
+    except (TypeError, AttributeError, RuntimeError, ValueError):
+        return None
+    if not isinstance(data, dict):
+        return None
+    spans: list[tuple[tuple[float, float, float, float], float]] = []
+    for block in data.get("blocks", []):
+        for line in block.get("lines", []):
+            for span in line.get("spans", []):
+                if str(span.get("text", "")).strip():
+                    spans.append((tuple(span["bbox"]), float(span["size"])))
+    return spans or None
+
+
+def _intersects(
+    left: tuple[float, float, float, float], right: tuple[float, float, float, float]
+) -> bool:
+    return min(left[2], right[2]) > max(left[0], right[0]) and min(left[3], right[3]) > max(
+        left[1], right[1]
+    )
+
+
+def _looks_like_title(
+    bbox: tuple[float, float, float, float],
+    spans: list[tuple[tuple[float, float, float, float], float]] | None,
+    body_size: float | None,
+) -> bool:
+    """页顶/页底带内的大字号文本是文档标题，不应被当成页眉页脚丢弃。"""
+    if not spans or body_size is None:
+        return False
+    size = max(
+        (span_size for span_bbox, span_size in spans if _intersects(span_bbox, bbox)),
+        default=None,
+    )
+    return size is not None and size >= body_size * 1.2
+
+
 def _detect_regions(
     page: Any,
     page_index: int,
@@ -86,6 +127,8 @@ def _detect_regions(
     rect = page.rect
     regions: list[LayoutRegion] = []
     page_blocks = blocks if blocks is not None else page.get_text("blocks", sort=True)
+    span_sizes = _span_sizes(page)
+    body_size = median(size for _, size in span_sizes) if span_sizes else None
     for block in page_blocks:
         x0, y0, x1, y1 = block[:4]
         bbox = (x0, y0, x1, y1)
@@ -97,7 +140,8 @@ def _detect_regions(
         if not isinstance(content, str) or not content.strip():
             continue
         text = content.strip()
-        if y1 < rect.height * 0.08 or y0 > rect.height * 0.92:
+        in_band = y1 < rect.height * 0.08 or y0 > rect.height * 0.92
+        if in_band and not _looks_like_title(bbox, span_sizes, body_size):
             regions.append(LayoutRegion(RegionKind.HEADER_FOOTER, page_index, bbox))
         else:
             regions.append(LayoutRegion(RegionKind.TEXT, page_index, bbox))

@@ -242,3 +242,38 @@ def test_frontend_understand_entry():
     assert "understandBtn.addEventListener('click', understandDocument)" in source
     assert 'id="understand-btn"' in html
     assert 'id="understand-result"' in html
+
+
+def test_large_title_in_top_band_is_not_dropped_as_header(tmp_path):
+    """页顶的大字号文档标题不能被当成页眉丢弃（否则大纲/标题抽取丢根）。"""
+    import pymupdf
+
+    document = pymupdf.open()
+    page = document.new_page(width=595, height=842)
+    page.insert_text((72, 60), "Annual Report 2026", fontsize=18)
+    page.insert_text((72, 140), "1. Introduction", fontsize=13)
+    page.insert_text((72, 200), "Ordinary body paragraph text here.", fontsize=10)
+    path = tmp_path / "title.pdf"
+    document.save(path)
+    document.close()
+
+    result = HeuristicUnderstandingProvider(PyMuPdfDocumentAnalyzer()).parse(path)
+
+    titles = [item.text for item in result.insights if item.kind is InsightKind.TITLE]
+    assert any("Annual Report" in text for text in titles)
+
+
+def test_small_running_header_stays_header_footer(tmp_path):
+    """页顶的小字号页眉仍应判为页眉页脚，不被误认成标题。"""
+    import pymupdf
+
+    document = pymupdf.open()
+    page = document.new_page(width=595, height=842)
+    page.insert_text((72, 30), "Page 1 of 10", fontsize=9)
+    page.insert_text((72, 200), "Ordinary body paragraph text here.", fontsize=12)
+    path = tmp_path / "header.pdf"
+    document.save(path)
+    document.close()
+
+    analysis = PyMuPdfDocumentAnalyzer().analyze(path)
+    assert any(region.kind.value == "header_footer" for region in analysis.regions)
