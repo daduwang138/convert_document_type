@@ -114,3 +114,23 @@ def test_runtime_ocr_scanned_pdf_rebuilds_table(tmp_path):
     # 小数点误读必须被归一化（无论哪个引擎产生）
     assert "4.2" in flat
     assert not any("．" in value or "，" in value for value in flat)
+
+
+def test_single_column_boxes_fall_back_to_paragraphs(tmp_path, monkeypatch):
+    """单栏扫描页不构成表格时，必须写为段落而不是丢弃整页。"""
+    from convert_tool.infrastructure.converters import scanned_table as module
+
+    boxes = tuple(_line(f"line {index}", 60.0, 80.0 + index * 30) for index in range(6))
+    engine = BoxEngine(boxes)
+    monkeypatch.setattr(module, "render_document_images", lambda *_args, **_kwargs: [b"png"])
+
+    target = tmp_path / "out.docx"
+    fallback = OcrTableDocxFallback(engine)
+    fallback.convert(ConversionContext(KEY, tmp_path / "scan.pdf", target))
+
+    from docx import Document
+
+    document = Document(str(target))
+    assert not document.tables
+    written = [paragraph.text for paragraph in document.paragraphs if paragraph.text.strip()]
+    assert len(written) == 6

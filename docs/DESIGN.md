@@ -222,6 +222,24 @@ HTTP 后端契约：`POST {"filename": str, "content_base64": str}`（可选 `Au
 
 `desktop.spec` 打包实测发现并修复：spec 原先未把 `web/` 纳入 datas，导致 `dist/文档格式转换器/web/desktop.html` 缺失、桌面窗口启动失败。修复后重新打包验证。
 
+### 真实样本验证（`tools/eval_real_samples.py`）
+
+对 `tests/测试文件/` 的 5 份真实 PDF 跑核心链路（2 份文本层 + 3 份扫描件）。隐私约束：敏感样本只输出聚合指标，不打印正文/OCR 文本。
+
+| 样本 | 页数 | 类型 | PDF→DOCX | PDF→MD | PDF→TXT |
+|---|---|---|---|---|---|
+| 无人机测图系统 | 5 | 文本层 | 10635 / 11361 字符 | ✅ 12113 | ✅ 11373 |
+| 图片扫描 | 1 | 扫描件 | ✅ 141（OCR） | ❌ 无回退 | ❌ 无回退 |
+| 职称评审表（带水印） | 18 | 扫描件 | ✅ 6169（OCR） | ❌ 无回退 | ❌ 无回退 |
+| 资质证明 | 9 | 混合 | ⚠️ 79 / 1045 字符 | ✅ 1122 | ✅ 1068 |
+| 身份证反面扫描 | 1 | 扫描件 | ✅ 129（OCR） | ❌ 无回退 | ❌ 无回退 |
+
+**发现的真实缺陷与修复**：
+1. **扫描件单栏文本页整页丢失**（严重）：`OcrTableDocxFallback` 对 `build_matrix` 返回空的页（单栏文本不构成表格）直接跳过，输出空 DOCX。已修复为按文本框坐标顺序写段落，并补回归测试 `test_single_column_boxes_fall_back_to_paragraphs`。
+2. **pdf2docx 对混合版式漏字**：资质证明第 1 页 1010 字符，pdf2docx 只输出 79 字符（MD/TXT 正常）。这是第三方库的版式解析缺陷，已如实记录，**未掩盖**。
+
+**边界**：扫描件 → MD/TXT 无 OCR 回退（只有 DOCX/PPTX 有），需先走 `/api/ocr` 生成可搜索 PDF 或直接转 DOCX。这是明确的产品边界，不是 BUG。
+
 ### 100% 评测标准与口径修正
 
 项目所有者要求「所有指标按 100% 标准执行」——每个评测场景的召回、表格保真、样式保真、可编辑性**必须等于 1.000**，不设「可接受」档。达标线（`good` / `fair`）均设为 1.0，任何低于满分显示 `fail`；`tests/test_eval_conversion.py::test_all_evaluated_scenarios_meet_100_percent_gate` 是硬性门禁，新增场景低于满分直接让测试失败。
