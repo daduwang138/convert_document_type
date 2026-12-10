@@ -247,6 +247,7 @@ def test_operation_is_registered_once():
         "pdf_password",
         "content_cleanup",
         "fill_pdf_form",
+        "pdf_edit_text",
         "pdf_compare",
         "extract_fields",
         "invoice_ledger",

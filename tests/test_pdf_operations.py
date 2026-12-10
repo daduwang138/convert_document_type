@@ -328,6 +328,7 @@ def test_operations_have_ui_categories():
         "页面与版面",
         "压缩与归档",
         "安全与表单",
+        "内容编辑",
         "数据抽取",
         "比较与分析",
     }

@@ -20,7 +20,7 @@ from .pages import (
     split_pdf,
 )
 from .registry import OperationRegistry
-from .security import content_cleanup, fill_pdf_form, pdf_password
+from .security import content_cleanup, edit_pdf_text, fill_pdf_form, pdf_password
 
 logger = logging.getLogger(__name__)
 
@@ -39,6 +39,7 @@ _OPERATION_CATEGORIES: dict[OperationType, str] = {
     OperationType.PDF_PASSWORD: "安全与表单",
     OperationType.CONTENT_CLEANUP: "安全与表单",
     OperationType.FILL_PDF_FORM: "安全与表单",
+    OperationType.PDF_EDIT_TEXT: "内容编辑",
     OperationType.PDF_COMPARE: "比较与分析",
     OperationType.EXTRACT_FIELDS: "数据抽取",
     OperationType.INVOICE_LEDGER: "数据抽取",
@@ -188,6 +189,17 @@ def build_operation_registry(storage=None) -> OperationRegistry:
             ("pdf",),
         ),
         OperationCapability(
+            OperationType.PDF_EDIT_TEXT,
+            "编辑文字（查找替换，近似等长）",
+            "edited.pdf",
+            pdf,
+            1,
+            1,
+            pymupdf_ready,
+            pdf_reason,
+            ("pdf",),
+        ),
+        OperationCapability(
             OperationType.PDF_COMPARE,
             "比较与评分（差异报告/质量评分）",
             "comparison.md",
@@ -246,6 +258,7 @@ def build_operation_registry(storage=None) -> OperationRegistry:
         OperationType.PDF_PASSWORD: pdf_password,
         OperationType.CONTENT_CLEANUP: content_cleanup,
         OperationType.FILL_PDF_FORM: fill_pdf_form,
+        OperationType.PDF_EDIT_TEXT: edit_pdf_text,
         OperationType.PDF_COMPARE: pdf_compare,
         OperationType.EXTRACT_FIELDS: extract_fields,
         OperationType.INVOICE_LEDGER: invoice_ledger,
@@ -263,6 +276,7 @@ def build_operation_registry(storage=None) -> OperationRegistry:
         OperationType.PDF_PASSWORD: pymupdf,
         OperationType.CONTENT_CLEANUP: pymupdf,
         OperationType.FILL_PDF_FORM: pymupdf,
+        OperationType.PDF_EDIT_TEXT: pymupdf,
         OperationType.PDF_COMPARE: pymupdf,
         OperationType.EXTRACT_FIELDS: pymupdf,
         OperationType.INVOICE_LEDGER: openpyxl_probe,

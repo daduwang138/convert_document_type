@@ -247,7 +247,11 @@ HTTP 后端契约：`POST {"filename": str, "content_base64": str}`（可选 `Au
 - 变短会留白。
 这是定位式编辑与 Word 流式排版的本质差异，**无法用规则消除**，只能在产品层明确：替换适合「等长或近似等长」的修改，长度变化大时建议走「转 Word 编辑再转回」。
 
-**结论**：文本替换可作为 P3 的低成本落地形态（明确标注「近似等长替换」边界），完整原地改版仍不立项。是否实施待所有者决策。
+**结论**：文本替换作为 P3 的低成本落地形态已实施（明确标注「近似等长替换」边界），完整原地改版仍不立项。
+
+**已实施 `pdf_edit_text`**：参数 `replacements` 为 JSON 数组 `[{"old":"张三","new":"李四"}]`（`EditTextParams` 在边界一次性解析校验，`old` 必填、`new` 允许空串表示删除）。实现 `infrastructure/operations/security.py::edit_pdf_text`：逐页 `search_for` 定位 → `add_redact_annot` 删除 → 从命中的 span 继承 `size`/`color`、用 `origin` 基线坐标 `insert_text` 写回；中文走 `china-s` 字体、英文走 `helv`；未命中任何文本则报错而非静默成功。注册为 `OperationType.PDF_EDIT_TEXT`，归入「内容编辑」分类，路由与 `web/operation-fields.js` 已接入。
+
+**评测**：`tools/eval_edit_text.py` 7 场景按 100% 标准精确校验——中文/英文等长替换、同一原文多处替换计数、一次多组替换、颜色继承、空串删除、未命中报错。`tests/test_eval_edit_text.py` 为门禁；`tests/test_edit_text.py` 覆盖参数校验与字号继承。
 
 ## 模型级公式识别
 

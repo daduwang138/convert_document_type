@@ -8,9 +8,31 @@ from pathlib import Path
 from convert_tool.domain.exceptions import InvalidOperationInputError
 from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
-from .params import CleanupParams, FormParams, PasswordParams
+from .params import CleanupParams, EditTextParams, FormParams, PasswordParams
 
 _pymupdf = load_pymupdf
+
+
+def _is_cjk(text: str) -> bool:
+    return any("\u4e00" <= char <= "\u9fff" for char in text)
+
+
+def _rgb(value: int) -> tuple[float, float, float]:
+    """PyMuPDF 的颜色整数 → insert_text 需要的 0-1 RGB 元组。"""
+    return (((value >> 16) & 255) / 255, ((value >> 8) & 255) / 255, (value & 255) / 255)
+
+
+def _span_at(spans: list[dict], rect) -> dict | None:
+    """找到与检索矩形相交的文本 span，用于继承字号与颜色。"""
+    for span in spans:
+        bbox = span.get("bbox")
+        if not bbox:
+            continue
+        if min(bbox[2], rect.x1) > max(bbox[0], rect.x0) and min(bbox[3], rect.y1) > max(
+            bbox[1], rect.y0
+        ):
+            return span
+    return None
 
 
 def encrypt_pdf(sources: Sequence[Path], target: Path, opts: PasswordParams) -> None:
@@ -185,6 +207,56 @@ def pdf_password(sources: Sequence[Path], target: Path, params: Mapping[str, str
         decrypt_pdf(sources, target, opts)
         return
     raise InvalidOperationInputError("action 只能是 encrypt / decrypt")
+
+
+def edit_pdf_text(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:
+    """查找并替换 PDF 文本层的文字，继承原字号与颜色。
+
+    PDF 是绝对定位绘制流，没有 Word 的自动回流：新文本比原文长会向右溢出、
+    比原文短会留白。因此定位为「近似等长替换」，长文本替换需用户自行校对。
+    """
+    opts = EditTextParams.from_mapping(params)
+    pymupdf = _pymupdf()
+    document = pymupdf.open(str(sources[0]))
+    try:
+        replaced = 0
+        for page in document:
+            spans = [
+                span
+                for block in page.get_text("dict")["blocks"]
+                for line in block.get("lines", [])
+                for span in line.get("spans", [])
+                if span.get("text", "").strip()
+            ]
+            writes: list[tuple[float, float, str, float, int]] = []
+            page_hits = 0
+            for old, new in opts.replacements:
+                for rect in page.search_for(old):
+                    span = _span_at(spans, rect)
+                    size = float(span["size"]) if span else 11.0
+                    color = int(span["color"]) if span else 0
+                    baseline_y = float(span["origin"][1]) if span else rect.y1
+                    page.add_redact_annot(rect)
+                    page_hits += 1
+                    if new:
+                        writes.append((rect.x0, baseline_y, new, size, color))
+            if page_hits:
+                page.apply_redactions()
+                for x, y, text, size, color in writes:
+                    page.insert_text(
+                        (x, y),
+                        text,
+                        fontsize=size,
+                        fontname="china-s" if _is_cjk(text) else "helv",
+                        color=_rgb(color),
+                    )
+                replaced += page_hits
+        if not replaced:
+            raise InvalidOperationInputError("未在文档中找到待替换的文本")
+        document.set_metadata({**document.metadata, "producer": "convert_tool edit_pdf_text"})
+        document.save(str(target), garbage=4, deflate=True)
+    finally:
+        document.close()
 
 
 def content_cleanup(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:

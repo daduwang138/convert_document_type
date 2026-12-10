@@ -92,6 +92,7 @@ def test_transformations_expose_operation_category(tmp_path):
         "页面与版面",
         "压缩与归档",
         "安全与表单",
+        "内容编辑",
         "比较与分析",
         "数据抽取",
     }

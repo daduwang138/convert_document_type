@@ -124,6 +124,38 @@ class FormParams:
 
 
 @dataclass(frozen=True)
+class EditTextParams:
+    """pdf_edit_text 的类型化参数：replacements JSON 在边界一次性解析为替换对。
+
+    形如 `[{"old": "张三", "new": "李四"}, ...]`。old 必填非空，new 允许空字符串
+    （等价于仅删除）。一次操作可携带多组替换对。
+    """
+
+    replacements: tuple[tuple[str, str], ...]
+
+    @classmethod
+    def from_mapping(cls, params: Mapping[str, str]) -> EditTextParams:
+        raw = params.get("replacements") or ""
+        if not raw.strip():
+            raise InvalidOperationInputError("文本替换需要 replacements 参数（JSON 数组）")
+        try:
+            parsed = json.loads(raw)
+        except ValueError as error:
+            raise InvalidOperationInputError(f"replacements 不是合法 JSON: {error}") from error
+        if not isinstance(parsed, list) or not parsed:
+            raise InvalidOperationInputError("replacements 必须是非空 JSON 数组")
+        pairs: list[tuple[str, str]] = []
+        for item in parsed:
+            if not isinstance(item, dict):
+                raise InvalidOperationInputError("replacements 的每项必须是 {old, new} 对象")
+            old = str(item.get("old", ""))
+            if not old:
+                raise InvalidOperationInputError("replacements 的每项 old 不能为空")
+            pairs.append((old, str(item.get("new", ""))))
+        return cls(replacements=tuple(pairs))
+
+
+@dataclass(frozen=True)
 class CleanupParams:
     """content_cleanup 的类型化参数。mode 在边界校验；
     text/types/min_pages 由各助手按需读取（types 的领域解析仍在 sensitive 模块）。"""

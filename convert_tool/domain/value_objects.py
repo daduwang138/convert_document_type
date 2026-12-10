@@ -107,6 +107,9 @@ class OperationType(str, Enum):
     CONTENT_CLEANUP = "content_cleanup"
     FILL_PDF_FORM = "fill_pdf_form"
 
+    # 内容编辑
+    PDF_EDIT_TEXT = "pdf_edit_text"
+
     # 比较与分析
     PDF_COMPARE = "pdf_compare"
 
