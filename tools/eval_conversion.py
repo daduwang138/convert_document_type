@@ -35,11 +35,21 @@ from tests.fixtures.eval_samples import (
 
 
 def trigrams(text: str) -> set[str]:
-    """与 `compare_quality` 一致的 3-gram 口径（去空白后切分）。"""
-    clean = "".join(text.split())
-    if len(clean) < 3:
-        return {clean} if clean else set()
-    return {clean[index : index + 3] for index in range(len(clean) - 2)}
+    """3-gram 口径：按行独立切分，行内去空白。
+
+    换行是段落/表格行边界，跨边界的 3-gram（如一段结尾接下段开头）是评测
+    假象——转换器输出的是段落结构，本就不该产生这种组合。逐行切分可消除
+    这类伪缺失，同时保留行内真实漏字的检出能力。
+    """
+    grams: set[str] = set()
+    for line in text.splitlines():
+        clean = "".join(line.split())
+        if len(clean) < 3:
+            if clean:
+                grams.add(clean)
+        else:
+            grams.update(clean[index : index + 3] for index in range(len(clean) - 2))
+    return grams
 
 
 def text_recall(expected: str, actual: str) -> float:
@@ -134,7 +144,7 @@ def run_scenarios(workdir: Path) -> tuple[list[dict], dict]:
             "table",
             table_pdf,
             "pdf",
-            "\n".join(" ".join(row) for row in table_expected),
+            "\n".join(cell for row in table_expected for cell in row),
             table_expected,
         )
     )
@@ -163,7 +173,7 @@ def run_scenarios(workdir: Path) -> tuple[list[dict], dict]:
             "scanned_table",
             scan_pdf,
             "pdf",
-            "\n".join(" ".join(row) for row in scan_truth),
+            "\n".join(cell for row in scan_truth for cell in row),
             scan_truth,
         )
     )
@@ -240,9 +250,9 @@ def run_scenarios(workdir: Path) -> tuple[list[dict], dict]:
             continue
         scores = evaluate_docx(expected_text, expected_table, target)
         scores["status"] = "ok"
-        scores["text_grade"] = grade(scores["text_recall"], 0.95, 0.8)
+        scores["text_grade"] = grade(scores["text_recall"], 1.0, 1.0)
         if expected_table:
-            scores["table_grade"] = grade(scores["table_cell_fidelity"], 0.95, 0.8)
+            scores["table_grade"] = grade(scores["table_cell_fidelity"], 1.0, 1.0)
         if source_format == "md":
             scores["style_fidelity"] = markdown_style_fidelity(target)
         scores["source"] = source.name
@@ -286,8 +296,9 @@ def main() -> int:
             "all_editable": all(row["editable"] for row in ok_rows) if ok_rows else None,
         },
         "baselines": {
-            "text_recall": {"good": 0.95, "fair": 0.8},
-            "table_cell_fidelity": {"good": 0.95, "fair": 0.8},
+            "standard": "100% — 所有指标必须等于 1.0，低于满分即 fail",
+            "text_recall": {"good": 1.0, "fair": 1.0},
+            "table_cell_fidelity": {"good": 1.0, "fair": 1.0},
         },
     }
     text = json.dumps(payload, ensure_ascii=False, indent=2)

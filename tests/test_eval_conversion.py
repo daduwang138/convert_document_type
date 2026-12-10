@@ -35,6 +35,14 @@ def test_trigrams_match_quality_report_contract():
     assert trigrams("ab") == {"ab"}
 
 
+def test_trigrams_do_not_cross_line_boundaries():
+    """换行是段落边界，不得产生跨行伪 3-gram（双栏 0.988 的根因）。"""
+    trigrams = _tools().trigrams
+    grams = trigrams("background.\nLeft column")
+    assert "d.L" not in grams  # 上段结尾接下段开头的假组合
+    assert "bac" in grams and "Lef" in grams
+
+
 def test_text_recall_handles_missing_and_exact_text():
     text_recall = _tools().text_recall
     assert text_recall("hello world", "hello world") == 1.0
@@ -88,8 +96,8 @@ def test_evaluate_docx_scores_real_conversion(tmp_path):
             target_path=target,
         )
     )
-    scores = _tools().evaluate_docx("\n".join(" ".join(row) for row in table), table, target)
-    assert scores["text_recall"] >= 0.95
+    scores = _tools().evaluate_docx("\n".join(cell for row in table for cell in row), table, target)
+    assert scores["text_recall"] == 1.0
     assert scores["table_cell_fidelity"] == 1.0
     assert scores["editable"] is True
     assert scores["replacement_chars"] == 0
@@ -133,4 +141,28 @@ def test_markdown_scenario_reports_style_fidelity(tmp_path):
     markdown = next(row for row in rows if row["scenario"] == "markdown_docx")
     assert markdown["status"] == "ok"
     assert markdown["style_fidelity"] == 1.0
-    assert markdown["text_recall"] >= 0.95
+    assert markdown["text_recall"] == 1.0
+
+
+def test_all_evaluated_scenarios_meet_100_percent_gate(tmp_path):
+    """100% 标准：每个已评测场景的召回/表格保真/可编辑性必须是满分。
+
+    这是硬性门禁——新增场景若低于 1.0，测试直接失败，不允许「可接受」档。
+    OCR 引擎不可用或依赖缺失时场景标 unavailable，不参与门禁。
+    """
+    pytest.importorskip("docx")
+    pytest.importorskip("pdf2docx")
+    rows, _ = _tools().run_scenarios(tmp_path)
+    evaluated = [row for row in rows if row["status"] == "ok"]
+    assert evaluated, "没有任何场景被评测，门禁失效"
+    for row in evaluated:
+        assert row["text_recall"] == 1.0, f"{row['scenario']} 召回未满分: {row['text_recall']}"
+        assert row["editable"] is True, f"{row['scenario']} 未通过可编辑性检查"
+        if "table_grade" in row:
+            assert row["table_cell_fidelity"] == 1.0, (
+                f"{row['scenario']} 表格保真未满分: {row['table_cell_fidelity']}"
+            )
+        if "style_fidelity" in row:
+            assert row["style_fidelity"] == 1.0, (
+                f"{row['scenario']} 样式保真未满分: {row['style_fidelity']}"
+            )
