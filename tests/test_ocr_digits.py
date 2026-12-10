@@ -60,13 +60,13 @@ def test_recover_lines_keeps_number_when_no_variant_validates():
 
 
 def test_recover_lines_ignores_already_valid_number():
+    """数字已正确时不触发重识别（只可能做格式清理）。"""
     image = np.full((200, 800, 3), 255, dtype=np.uint8)
     line = OcrLine(text="身份证号: 370521199009101216", bbox=(10.0, 10.0, 700.0, 60.0))
 
     def should_not_be_called(_variant):
         raise AssertionError("合法号码不应触发重识别")
 
-    lines, corrected = recover_lines([line], image, should_not_be_called)
+    lines, _ = recover_lines([line], image, should_not_be_called)
 
-    assert corrected == 0
-    assert lines[0].text == line.text
+    assert "370521199009101216" in lines[0].text

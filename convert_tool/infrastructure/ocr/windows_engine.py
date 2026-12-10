@@ -142,6 +142,9 @@ class WindowsMediaOcrEngine:
                         )
                     ],
                 )[0]
+            from .postprocess import apply
+
+            lines = apply(lines)
             pages.append(
                 OcrPage(
                     page=index,

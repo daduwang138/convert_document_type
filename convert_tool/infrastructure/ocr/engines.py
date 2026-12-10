@@ -148,6 +148,13 @@ def _rapidocr_lines(engine, array) -> tuple[OcrLine, ...]:
     return tuple(lines)
 
 
+def _postprocess(lines):
+    """统一后处理：中文标点还原 + 签署行合并。"""
+    from .postprocess import apply
+
+    return apply(lines)
+
+
 def _recover_ids(lines, array, engine) -> tuple[OcrLine, ...]:
     """对校验失败的身份证号行做多版本重识别纠正（仅采纳校验通过的）。"""
     from .digits import recover_lines
@@ -208,7 +215,7 @@ class RapidOcrEngine:
                     alt = _rapidocr_lines(engine, to_array(to_red_channel(image)))
                     lines = choose_better(lines, alt)
                 lines = _recover_ids(lines, array, engine)
-            pages.append(_from_lines(tuple(lines), index, self._zoom))
+            pages.append(_from_lines(_postprocess(lines), index, self._zoom))
         return tuple(pages)
 
     def recognize_image_boxes(self, image: bytes) -> tuple[OcrLine, ...]:
@@ -300,7 +307,7 @@ class TesseractOcrEngine:
                         ]
 
                     lines = recover_lines(lines, array, _texts)[0]
-                pages.append(_from_lines(lines, index, self._zoom))
+                pages.append(_from_lines(_postprocess(lines), index, self._zoom))
         return tuple(pages)
 
     def recognize_image_boxes(self, image: bytes) -> tuple[OcrLine, ...]:

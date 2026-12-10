@@ -25,6 +25,9 @@ _ID_CHECK = "10X98765432"
 
 # 18 位身份证号，容忍 OCR 在数字间插入的空白。
 _ID_PATTERN = r"\d{17}[\dXx]"
+# OCR 噪声：手写号码常被插入 %、·、- 等非数字噪声，需容忍后再取数字。
+_NOISY_ID = re.compile(r"[\dXx\s%．·_\-]{16,28}")
+_NOISE = re.compile(r"[^0-9Xx]")
 
 
 def validate_id_card(number: str) -> bool:
@@ -37,9 +40,23 @@ def validate_id_card(number: str) -> bool:
 
 
 def _candidates(text: str) -> list[str]:
-    """从一行里抽出所有「去空白后 18 位」的号码候选。"""
-    compact = "".join(text.split())
-    return [m.group(0) for m in re.finditer(_ID_PATTERN, compact)]
+    """从一行里抽出所有 18 位号码候选（容忍 OCR 插入的空白与 % 等噪声）。"""
+    candidates: list[str] = []
+    for match in _NOISY_ID.finditer(text):
+        digits = _NOISE.sub("", match.group(0))
+        if len(digits) >= 18:
+            candidates.append(digits[:18])
+    return candidates
+
+
+def id_spans(text: str) -> list[tuple[int, int, str]]:
+    """返回 (起, 止, 归一化号码)：用于把原文里的噪声号码整段替换掉。"""
+    spans: list[tuple[int, int, str]] = []
+    for match in _NOISY_ID.finditer(text):
+        digits = _NOISE.sub("", match.group(0))
+        if len(digits) >= 18:
+            spans.append((match.start(), match.end(), digits[:18]))
+    return spans
 
 
 def ids_in(text: str) -> list[str]:
@@ -95,17 +112,28 @@ def array_to_png(array: np.ndarray) -> bytes:
 
 
 def recover_lines(lines, image: np.ndarray, ocr_texts):
-    """对校验失败的身份证号行做重识别纠正；返回（纠正后行, 纠正数）。"""
+    """对身份证号行做清洗与纠正；返回（处理后行, 纠正数）。
+
+    1) 归一化后校验通过 → 说明数字本身正确，只需清掉 OCR 插入的空格/噪声字符；
+    2) 校验失败 → 多版本重识别，只采纳校验通过的候选；都不通过则保持原样。
+    """
     corrected = 0
     result = []
     for line in lines:
         text = line.text
-        invalid = [c for c in ids_in(text) if not validate_id_card(c)]
-        if invalid and line.bbox is not None:
-            recovered = recover_id_number(image, line.bbox, ocr_texts)
-            if recovered and validate_id_card(recovered):
-                text = replace_number(text, invalid[0], recovered)
-                line = replace(line, text=text)
-                corrected += 1
+        spans = id_spans(text)
+        if spans:
+            start, end, number = spans[0]
+            if validate_id_card(number):
+                if text[start:end] != number:  # 仅清噪声，数字不变
+                    text = text[:start] + number + text[end:]
+                    line = replace(line, text=text)
+                    corrected += 1
+            elif line.bbox is not None:
+                recovered = recover_id_number(image, line.bbox, ocr_texts)
+                if recovered and validate_id_card(recovered):
+                    text = text[:start] + recovered + text[end:]
+                    line = replace(line, text=text)
+                    corrected += 1
         result.append(line)
     return tuple(result), corrected
