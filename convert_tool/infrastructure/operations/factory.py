@@ -7,7 +7,7 @@ from convert_tool.domain.value_objects import FileFormat, OperationCapability, O
 
 from ..external.ghostscript import GhostscriptRunner
 from ..probers import Prober, dependency_probe, missing_dependency_reason
-from .compare import pdf_compare
+from .compare import generate_outline, pdf_compare
 from .extraction_ops import classify_archive, extract_fields, invoice_ledger
 from .optimize import pdf_optimize
 from .pages import (
@@ -41,6 +41,7 @@ _OPERATION_CATEGORIES: dict[OperationType, str] = {
     OperationType.FILL_PDF_FORM: "安全与表单",
     OperationType.PDF_EDIT_TEXT: "内容编辑",
     OperationType.PDF_COMPARE: "比较与分析",
+    OperationType.PDF_OUTLINE: "比较与分析",
     OperationType.EXTRACT_FIELDS: "数据抽取",
     OperationType.INVOICE_LEDGER: "数据抽取",
     OperationType.CLASSIFY_ARCHIVE: "数据抽取",
@@ -211,6 +212,17 @@ def build_operation_registry(storage=None) -> OperationRegistry:
             ("pdf",),
         ),
         OperationCapability(
+            OperationType.PDF_OUTLINE,
+            "生成大纲目录（标题层级 + 页码）",
+            "outline.md",
+            markdown,
+            1,
+            1,
+            pymupdf_ready,
+            pdf_reason,
+            ("pdf",),
+        ),
+        OperationCapability(
             OperationType.EXTRACT_FIELDS,
             "字段抽取（发票/合同/简历 → JSON）",
             "extracted.json",
@@ -260,6 +272,7 @@ def build_operation_registry(storage=None) -> OperationRegistry:
         OperationType.FILL_PDF_FORM: fill_pdf_form,
         OperationType.PDF_EDIT_TEXT: edit_pdf_text,
         OperationType.PDF_COMPARE: pdf_compare,
+        OperationType.PDF_OUTLINE: generate_outline,
         OperationType.EXTRACT_FIELDS: extract_fields,
         OperationType.INVOICE_LEDGER: invoice_ledger,
         OperationType.CLASSIFY_ARCHIVE: classify_archive,
@@ -278,6 +291,7 @@ def build_operation_registry(storage=None) -> OperationRegistry:
         OperationType.FILL_PDF_FORM: pymupdf,
         OperationType.PDF_EDIT_TEXT: pymupdf,
         OperationType.PDF_COMPARE: pymupdf,
+        OperationType.PDF_OUTLINE: pymupdf,
         OperationType.EXTRACT_FIELDS: pymupdf,
         OperationType.INVOICE_LEDGER: openpyxl_probe,
         OperationType.CLASSIFY_ARCHIVE: pymupdf,

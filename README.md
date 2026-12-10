@@ -43,7 +43,7 @@ py -3.12 -m pip install pyinstaller && py -3.12 build_desktop.py  # 产物 dist/
 ## 能力概览
 
 - **格式转换（70 条）**：图片互转 / 图片→PDF / 表格截图→Excel；PDF→图片 / 文本 / Markdown / Word / PPT / Excel；Office / 文本→PDF；Word→文本 / MD / HTML；Excel / CSV / JSON 互通；MD→HTML / 文本 / Word / PDF；HTML→文本。每条带保真度标签（高保真 / 无损 / 尽力还原），「能力说明」页可查看可用状态与原因。
-- **文档操作（16 项 / 6 类）**：页面与版面、压缩与归档、安全与表单、内容编辑（查找替换文字）、比较与分析、数据抽取（字段抽取 / 发票台账 / 智能分类）。
+- **文档操作（17 项 / 6 类）**：页面与版面、压缩与归档、安全与表单、内容编辑（查找替换文字）、比较与分析（差异 / 评分 / 自动大纲）、数据抽取（字段抽取 / 发票台账 / 智能分类）。
 - **OCR 与解析**：扫描件→可搜索 PDF / TXT、版面分析、结构化解析（PDF / DOCX）、公式识别（可插拔链，候选需人工校对）。
 
 实现文件映射与端点细节见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。

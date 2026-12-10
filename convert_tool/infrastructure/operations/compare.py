@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from pathlib import Path
+from statistics import median
 
 from convert_tool.domain.exceptions import InvalidOperationInputError
 from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
@@ -183,6 +184,67 @@ def compare_pdf(sources: Sequence[Path], target: Path, opts: CompareParams) -> N
     else:
         report.insert(4, f"- 有差异的页数：{changed_pages} / {total}")
     target.write_text("\n".join(report), encoding="utf-8")
+
+
+def _collect_lines(document) -> list[tuple[int, str, float, float, float, float]]:
+    """逐行收集（页码, 文本, 字号, y0, y1, 页高）。"""
+    lines: list[tuple[int, str, float, float, float, float]] = []
+    for page_index, page in enumerate(document):
+        height = page.rect.height
+        data = page.get_text("dict")
+        for block in data.get("blocks", []):
+            for line in block.get("lines", []):
+                spans = [
+                    span for span in line.get("spans", []) if str(span.get("text", "")).strip()
+                ]
+                if not spans:
+                    continue
+                text = "".join(str(span["text"]) for span in spans).strip()
+                size = max(float(span["size"]) for span in spans)
+                bbox = line["bbox"]
+                lines.append((page_index, text, size, bbox[1], bbox[3], height))
+    return lines
+
+
+def generate_outline(
+    sources: Sequence[Path], target: Path, params: Mapping[str, str] | None = None
+) -> None:
+    """从文本层提取标题层级，生成带页码的 Markdown 大纲。
+
+    层级按字号聚类：字号越大级别越高，最多三级。排除页眉页脚带内的小字号文本，
+    避免运行页眉被当成标题。
+    """
+    pymupdf = _pymupdf()
+    document = pymupdf.open(str(sources[0]))
+    try:
+        if document.page_count == 0:
+            raise InvalidOperationInputError("PDF 没有可解析的页面")
+        lines = _collect_lines(document)
+    finally:
+        document.close()
+    if not lines:
+        raise InvalidOperationInputError("PDF 没有文本层，无法生成大纲（扫描件请先 OCR）")
+
+    body = median(size for _, _, size, *_ in lines)
+    headings: list[tuple[int, str, float]] = []
+    for page_index, text, size, y0, y1, height in lines:
+        if size < body * 1.05:
+            continue
+        in_band = y1 < height * 0.08 or y0 > height * 0.92
+        if in_band and size < body * 1.2:
+            continue
+        if len(text) > 80 or text.endswith(("。", ".", "；", ";", "，", ",")):
+            continue
+        headings.append((page_index, text, size))
+    if not headings:
+        raise InvalidOperationInputError("未识别到标题层级（文档可能没有明显的标题字号差异）")
+
+    ordered = sorted({size for _, _, size in headings}, reverse=True)
+    levels = {size: min(index + 1, 3) for index, size in enumerate(ordered)}
+    lines_out = ["# 文档大纲", ""]
+    for page_index, text, size in headings:
+        lines_out.append(f"{'#' * levels[size]} {text}（第 {page_index + 1} 页）")
+    target.write_text("\n".join(lines_out) + "\n", encoding="utf-8")
 
 
 def pdf_compare(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:

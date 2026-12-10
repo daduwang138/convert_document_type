@@ -50,6 +50,7 @@ const OPERATION_FIELDS = {
   pdf_edit_text: [
     { key: 'replacements', label: '替换 JSON（如 [{"old":"张三","new":"李四"}]；近似等长，长文本可能溢出）', type: 'text', default: '' },
   ],
+  pdf_outline: [],
   pdf_compare: [
     { key: 'mode', label: '方式', type: 'select', options: [['diff', '文本差异报告'], ['score', '转换质量评分']], default: 'diff' },
     { key: 'context_lines', label: '差异上下文行数（差异报告时生效）', type: 'number', default: '3', min: 0, max: 20 },

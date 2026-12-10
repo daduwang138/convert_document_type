@@ -32,7 +32,7 @@ infrastructure   →  domain（实现端口）
 |---|---|---|
 | `domain/` | `ConversionTask` 聚合根（状态机）、值对象、19 个 Protocol、异常 | 6 文件 / 762 行 |
 | `application/` | 20 个 UseCase、DTO、上传策略 | 19 文件 / 1602 行 |
-| `infrastructure/` | 转换器、16 项操作、OCR、存储、探测、可观测 | 79 文件 / 8318 行 |
+| `infrastructure/` | 转换器、17 项操作、OCR、存储、探测、可观测 | 79 文件 / 8318 行 |
 | `interfaces/http/` | 17 个端点、组合根、错误信封 | 7 文件 / 1101 行 |
 | `config/` | `Settings.from_env()`（28 个环境变量 + SSRF 校验） | 2 文件 / 177 行 |
 
@@ -64,7 +64,7 @@ convert_tool/
 │   │   ├── image*.py          图片互转 / 图片→PDF / 截图表格→Excel
 │   │   ├── markdown_pdf.py    md→pdf（PyMuPDF Story）
 │   │   └── docx_pdf.py        docx→pdf（LibreOffice 优先 + 内置兜底）
-│   ├── operations/            16 项文档操作
+│   ├── operations/            17 项文档操作
 │   │   ├── factory.py         注册表构建
 │   │   ├── registry.py        OperationRegistry（run / run_paths）
 │   │   ├── params.py          11 个冻结参数值对象（from_mapping 边界校验）
@@ -223,7 +223,7 @@ GET /api/transformations  ← 合并 conversion + operation + ocr + understandin
 
 桌面版不走本机 TCP 回环（未签名 exe 的回环在很多电脑上会被拦）；前端 `desktop.js` 的 `apiFetch` 先等 bridge，超时才回退 HTTP。
 
-## 4. 格式化能力 → 实现文件映射（事实：70 条转换能力 / 16 项文档操作）
+## 4. 格式化能力 → 实现文件映射（事实：70 条转换能力 / 17 项文档操作）
 
 所有注册集中在 `convert_tool/infrastructure/converters/factory.py`（`build_converter_registry`），探测由 `infrastructure/probers.py` 提供。可用性按运行时探测，未安装依赖的能力自动标记不可用，不阻塞其余能力。
 
@@ -273,7 +273,7 @@ GET /api/transformations  ← 合并 conversion + operation + ocr + understandin
 | json → xlsx | `JsonToXlsxConverter` | `converters/data.py` | openpyxl | ✓ |
 | json ↔ csv | `JsonToCsvConverter` / `CsvToJsonConverter` | `converters/data.py` | stdlib | ✓ |
 
-### 4.5 页面级操作（16 项，按 6 类分组）
+### 4.5 页面级操作（17 项，按 6 类分组）
 
 注册于 `infrastructure/operations/factory.py`，实现按家族拆在 `infrastructure/operations/` 下（`pages.py` / `optimize.py` / `security.py` / `compare.py` / `extraction_ops.py` 等）。签名统一为 `handler(sources, target, params)`；带参操作先用 `params.py` 的值对象 `from_mapping` 在边界一次性解析校验，内部只读字段。界面参数定义集中在 `web/operation-fields.js`，网页版（`app.js`）与桌面版（`desktop.js`）共用同一份，`tests/test_operation_fields_shared.py` 断言其与路由 `Form` 字段一致。
 
@@ -294,6 +294,7 @@ GET /api/transformations  ← 合并 conversion + operation + ocr + understandin
 | 安全与表单 | `fill_pdf_form` | — | `fill_pdf_form` |
 | 内容编辑 | `pdf_edit_text` | — | `edit_pdf_text`（查找替换，继承字号/颜色，近似等长） |
 | 比较与分析 | `pdf_compare` | `mode=diff\|score` | `pdf_compare` → `compare_pdf` / `compare_quality` |
+| 比较与分析 | `pdf_outline` | — | `generate_outline`（标题层级 + 页码 → Markdown） |
 | 数据抽取 | `extract_fields` | — | `extract_fields` |
 | 数据抽取 | `invoice_ledger` | — | `invoice_ledger` |
 | 数据抽取 | `classify_archive` | — | `classify_archive` |

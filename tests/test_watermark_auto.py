@@ -249,6 +249,7 @@ def test_operation_is_registered_once():
         "fill_pdf_form",
         "pdf_edit_text",
         "pdf_compare",
+        "pdf_outline",
         "extract_fields",
         "invoice_ledger",
         "classify_archive",

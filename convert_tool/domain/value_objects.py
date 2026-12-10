@@ -112,6 +112,7 @@ class OperationType(str, Enum):
 
     # 比较与分析
     PDF_COMPARE = "pdf_compare"
+    PDF_OUTLINE = "pdf_outline"
 
     # 数据抽取
     EXTRACT_FIELDS = "extract_fields"

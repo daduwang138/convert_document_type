@@ -291,6 +291,10 @@ HTTP 后端契约：`POST {"filename": str, "content_base64": str}`（可选 `Au
 
 **结论**：零依赖可补的是「自动大纲/目录」（用现有 title/section）；AI 摘要、问答、翻译必须接外部模型，不纳入本地默认链路。
 
+**已实施 `pdf_outline`**：`generate_outline` 逐页取 `get_text("dict")` 的行文本与字号，以全文中位字号为正文基准；候选标题 = 字号 ≥ 正文 × 1.05、长度 ≤ 80、不以句末标点结尾，并排除页眉页脚带内的小字号行。层级按字号降序映射（越大级别越高，最多三级），输出 Markdown `# 标题（第 N 页）`。无文本层或无标题差异时明确报错。
+
+**评测**：`tools/eval_outline.py` 4 场景按 100% 标准精确比对——结构化文档的（层级, 标题, 页码）三元组全等、页眉不误判、无标题报错、无文本层报错。`tests/test_eval_outline.py` 为门禁，`tests/test_outline.py` 覆盖层级与边界。
+
 ## 模型级公式识别
 
 项目统一 **Python 3.12**，`pix2tex 0.1.4` 及其依赖（`torch 2.15.0+cpu` / `transformers 5.23.0` / `tokenizers 0.23.3` 等）全部命中 cp312 预编译 wheel，**无需 MSVC、Rust 或独立虚拟环境**。在常规依赖之外再装：
