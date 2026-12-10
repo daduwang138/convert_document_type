@@ -147,12 +147,20 @@ def run_scenarios(workdir: Path) -> tuple[list[dict], dict]:
         pdf2docx_status = "unavailable"
 
     from convert_tool.infrastructure.converters.scanned_pdf import OcrEditableDocxFallback
+    from convert_tool.infrastructure.converters.scanned_table import (
+        OcrTableDocxFallback,
+        has_box_recognition,
+    )
     from convert_tool.infrastructure.ocr.factory import build_runtime_ocr_engine
     from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
 
     storage = LocalFileStorage(workdir / "ocr-storage")
     ocr_engine = build_runtime_ocr_engine(storage=storage)
-    scanned_fallback = OcrEditableDocxFallback(ocr_engine, storage)
+    scanned_fallback = (
+        OcrTableDocxFallback(ocr_engine)
+        if has_box_recognition(ocr_engine)
+        else OcrEditableDocxFallback(ocr_engine, storage)
+    )
 
     for name, source, expected_text, expected_table in scenarios:
         row = {"scenario": name, "source": source.name}

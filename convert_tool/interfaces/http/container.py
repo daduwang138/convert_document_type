@@ -51,6 +51,10 @@ from convert_tool.infrastructure.converters.scanned_pdf import (
     OcrEditableDocxFallback,
     OcrEditablePptxFallback,
 )
+from convert_tool.infrastructure.converters.scanned_table import (
+    OcrTableDocxFallback,
+    has_box_recognition,
+)
 from convert_tool.infrastructure.execution.gated_executor import GatedTaskExecutor
 from convert_tool.infrastructure.ocr.factory import build_runtime_ocr_engine
 from convert_tool.infrastructure.ocr.writer import PyMuPdfSearchableWriter
@@ -120,7 +124,11 @@ class Container:
             settings.ocr_render_zoom,
             tesseract_path=settings.tesseract_path,
         )
-        scanned_fallback = OcrEditableDocxFallback(ocr_engine, storage)
+        scanned_fallback = (
+            OcrTableDocxFallback(ocr_engine, zoom=settings.ocr_render_zoom)
+            if has_box_recognition(ocr_engine)
+            else OcrEditableDocxFallback(ocr_engine, storage)
+        )
         scanned_pptx_fallback = OcrEditablePptxFallback(ocr_engine, storage)
         registry = build_converter_registry(
             settings.libreoffice_path,

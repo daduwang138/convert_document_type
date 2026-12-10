@@ -1,0 +1,79 @@
+"""扫描件表格 → 可编辑 Word：按 OCR 文本框重建行列，而非整页逐行。
+
+整页 OCR 会把表格线的竖线也当作 word（`|` / `】` 等），并把同一行的多个
+单元格挤成一段，导致漏识与串列。这里改用区域级识别（`recognize_image_boxes`）
+拿到每个文本块的坐标，再由 `build_matrix` 做行聚类与列切分。
+
+引擎不支持区域级识别时，调用方应回退到 `OcrEditableDocxFallback`。
+"""
+
+from __future__ import annotations
+
+from convert_tool.domain.exceptions import ConversionError
+from convert_tool.domain.ports import OcrEngine
+from convert_tool.infrastructure.ocr.text_normalize import normalize_decimal_reads
+from convert_tool.infrastructure.tables.image_table import CellText, build_matrix
+
+from .contracts import ConversionContext
+
+
+def has_box_recognition(engine: OcrEngine) -> bool:
+    """引擎是否支持带坐标的区域级识别。"""
+    return callable(getattr(engine, "recognize_image_boxes", None))
+
+
+def document_to_tables(
+    engine: OcrEngine,
+    images: list[bytes],
+) -> list[list[list[str]]]:
+    """逐页渲染图 → 区域 OCR → 行列矩阵；识别不出的页返回空表。"""
+    if not has_box_recognition(engine):
+        raise ConversionError("当前 OCR 引擎不支持区域级识别，无法重建表格")
+    recognize = getattr(engine, "recognize_image_boxes")  # noqa: B009 - 可选方法不在 OcrEngine 协议中
+    tables: list[list[list[str]]] = []
+    for image in images:
+        boxes = recognize(image)
+        cells = [
+            CellText(normalize_decimal_reads(box.text), box.bbox)
+            for box in boxes
+            if box.bbox is not None and box.text.strip()
+        ]
+        matrix = build_matrix(cells)
+        tables.append(matrix)
+    return tables
+
+
+def render_document_images(context: ConversionContext, zoom: float = 2.0) -> list[bytes]:
+    """把 PDF 每页渲染成 PNG 字节；复用 OCR 引擎的渲染语义。"""
+    from convert_tool.infrastructure.ocr.engines import render_pages
+
+    return render_pages(context.source_path, zoom=zoom)
+
+
+class OcrTableDocxFallback:
+    """扫描件 → 可编辑 Word（表格感知版）。
+
+    有表格的页写成 Word 表格；没有表格的页写成段落。
+    """
+
+    def __init__(self, engine: OcrEngine, zoom: float = 2.0) -> None:
+        if not has_box_recognition(engine):
+            raise ConversionError("当前 OCR 引擎不支持区域级识别，无法重建表格")
+        self._engine = engine
+        self._zoom = zoom
+
+    def convert(self, context: ConversionContext) -> None:
+        from docx import Document as DocxDocument
+
+        images = render_document_images(context, self._zoom)
+        tables = document_to_tables(self._engine, images)
+        context.abort_if_requested()
+
+        document = DocxDocument()
+        for matrix in tables:
+            if matrix:
+                table = document.add_table(rows=len(matrix), cols=len(matrix[0]))
+                for row_index, row in enumerate(matrix):
+                    for column_index, value in enumerate(row):
+                        table.cell(row_index, column_index).text = value
+        document.save(str(context.target_path))

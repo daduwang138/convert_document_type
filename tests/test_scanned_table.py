@@ -1,0 +1,110 @@
+"""扫描件表格感知回退的契约与端到端测试。"""
+
+from __future__ import annotations
+
+import pytest
+
+from convert_tool.domain.exceptions import ConversionError
+from convert_tool.domain.value_objects import (
+    ConversionKey,
+    Document,
+    FileFormat,
+    OcrLine,
+    OcrPage,
+    OcrStatus,
+)
+from convert_tool.infrastructure.converters.contracts import ConversionContext
+from convert_tool.infrastructure.converters.scanned_table import (
+    OcrTableDocxFallback,
+    has_box_recognition,
+)
+
+KEY = ConversionKey(FileFormat("pdf"), FileFormat("docx"))
+
+
+class BoxEngine:
+    """返回固定坐标文本框的假引擎，用于验证行列重建。"""
+
+    def __init__(self, boxes=None) -> None:
+        self._boxes = boxes or []
+        self.status = OcrStatus("fake-box", True, "")
+
+    def recognize(self, document: Document) -> tuple[OcrPage, ...]:
+        return ()
+
+    def recognize_image_boxes(self, image: bytes) -> tuple[OcrLine, ...]:
+        return tuple(self._boxes)
+
+
+class PlainEngine:
+    """不支持区域识别的引擎，用于验证构造期拒绝。"""
+
+    status = OcrStatus("fake-plain", True, "")
+
+    def recognize(self, document: Document) -> tuple[OcrPage, ...]:
+        return ()
+
+
+def _line(text: str, x: float, y: float) -> OcrLine:
+    return OcrLine(text=text, bbox=(x, y, x + 40, y + 16))
+
+
+def test_has_box_recognition():
+    assert has_box_recognition(BoxEngine()) is True
+    assert has_box_recognition(PlainEngine()) is False
+
+
+def test_constructor_rejects_engine_without_box_recognition():
+    with pytest.raises(ConversionError, match="区域级识别"):
+        OcrTableDocxFallback(PlainEngine())
+
+
+def test_document_to_tables_rebuilds_matrix():
+    from convert_tool.infrastructure.converters.scanned_table import document_to_tables
+
+    boxes = [
+        _line("Name", 50, 50),
+        _line("Price", 200, 50),
+        _line("Apple 3 ． 5", 50, 100),
+        _line("4 ， 2", 200, 100),
+    ]
+    engine = BoxEngine(boxes)
+    tables = document_to_tables(engine, [b"png"])
+    assert tables == [[["Name", "Price"], ["Apple 3.5", "4.2"]]]
+
+
+def test_document_to_tables_returns_empty_for_sparse_boxes():
+    from convert_tool.infrastructure.converters.scanned_table import document_to_tables
+
+    tables = document_to_tables(BoxEngine([_line("only", 50, 50)]), [b"png"])
+    assert tables == [[]]
+
+
+def test_windows_ocr_scanned_pdf_rebuilds_table(tmp_path):
+    """真实 Windows OCR：扫描件表格重建出可编辑 Word 表格。"""
+    from convert_tool.infrastructure.ocr.factory import build_runtime_ocr_engine
+    from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
+    from tests.fixtures.eval_samples import make_scanned_pdf, make_table_pdf
+
+    storage = LocalFileStorage(tmp_path)
+    engine = build_runtime_ocr_engine(storage=storage)
+    if not engine.status.available:
+        pytest.skip("OCR 不可用")
+    source = tmp_path / "source.pdf"
+    make_table_pdf(source)
+    scan = tmp_path / "scan.pdf"
+    make_scanned_pdf(scan, source)
+    target = tmp_path / "out.docx"
+
+    OcrTableDocxFallback(engine).convert(ConversionContext(KEY, scan, target))
+
+    from docx import Document
+
+    document = Document(str(target))
+    assert len(document.tables) == 1
+    matrix = [[cell.text for cell in row.cells] for row in document.tables[0].rows]
+    assert matrix == [
+        ["Name", "", "Price"],
+        ["Apple", "12", ""],
+        ["Pear", "7", "4.2"],
+    ]
