@@ -143,6 +143,16 @@ class PdfToDocxConverter:
         normalize_toc(context.target_path)
         # 双栏残留的半宽缩进、段内硬换行、长正文被误判居中，按版面特征统一修正。
         normalize_layout(context.target_path)
+        # 阅读顺序与浮动图位置：用源 PDF 坐标重建，仅在安全条件下生效。
+        from .docx_layout_fidelity import (
+            restore_formulas,
+            restore_image_position,
+            restore_reading_order,
+        )
+
+        restore_reading_order(context.target_path, context.source_path)
+        restore_image_position(context.target_path, context.source_path)
+        restore_formulas(context.target_path)
 
     @staticmethod
     def _has_text_layer(path: Path) -> bool:

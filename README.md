@@ -27,7 +27,7 @@ py -3.12 -m pip install -e .[desktop] && py -3.12 desktop.py   # 原生窗口（
 py -3.12 -m pip install pyinstaller && py -3.12 build_desktop.py  # 产物 dist/文档格式转换器/
 ```
 
-桌面版与浏览器版共用同一后端与能力注册表。打包产物分发整个目录，双击 `文档格式转换器.exe`；`web/` 可单独替换更新。
+桌面版与浏览器版共用同一后端与能力注册表。打包产物分发整个目录，双击 `文档格式转换器.exe`。PyInstaller 6.x 把 `web/` 收进 `_internal/web/`，桌面启动会自动兼容；如需单独替换前端资源，源码版改项目 `web/`，打包版改 `dist/文档格式转换器/_internal/web/`（旧版为 exe 同级 `web/`，两处都会自动探测）。
 
 ### 可选依赖
 

@@ -1,9 +1,12 @@
 # -*- mode: python ; coding: utf-8 -*-
 """桌面版打包配置：exe 同级外置 web/ 与 storage/，便于更新与持久化任务数据。"""
 from importlib.util import find_spec
+from pathlib import Path
 
 from PyInstaller.utils.hooks import collect_all, collect_submodules
 
+# PyInstaller 在 spec 命名空间注入 SPECPATH（spec 文件所在目录）。
+SPEC_DIR = Path(SPECPATH).resolve()
 block_cipher = None
 
 # 运行时不需要的可选重依赖：公式模型（torch 约 800MB）与测试工具。
@@ -25,7 +28,9 @@ a = Analysis(
     ["desktop.py"],
     pathex=[],
     binaries=HEIF_BINARIES,
-    datas=HEIF_DATAS,
+    # web/ 需外置到 exe 同级，desktop.py 运行时按 frozen 路径读取 desktop.html。
+    # 用绝对路径，避免 spec 工作目录差异导致收集失败。
+    datas=HEIF_DATAS + [(str(Path(SPEC_DIR) / "web"), "web")],
     hiddenimports=WINRT_MODULES + HEIF_HIDDEN + [
         "winrt.windows.media.ocr",
         "winrt.windows.graphics.imaging",

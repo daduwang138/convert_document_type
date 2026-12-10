@@ -77,9 +77,18 @@ def editable_text(docx_path: Path) -> tuple[str, int, int]:
 
 
 def evaluate_docx(source_text: str, expected_table: list[list[str]], docx_path: Path) -> dict:
-    """对单个转换结果评分，返回三底线指标。"""
+    """对单个转换结果评分，返回三底线指标。
+
+    公式行转成了 OMML 对象（无 w:t 文本），不计入普通文本召回——
+    公式的可编辑性由 eval_layout_fidelity 的 formula_position 单独衡量。
+    """
+    from convert_tool.infrastructure.analysis.formula import looks_like_formula
+
+    plain_expected = "\n".join(
+        line for line in source_text.splitlines() if not looks_like_formula(line)
+    )
     text, image_count, replacement_chars = editable_text(docx_path)
-    recall = text_recall(source_text, text)
+    recall = text_recall(plain_expected, text)
     ordered = " ".join(text.split())
 
     table_hits = 0

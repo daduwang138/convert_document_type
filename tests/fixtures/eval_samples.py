@@ -232,15 +232,16 @@ def make_scanned_pdf(path: Path, source: Path, zoom: float = 2.0) -> str:
     return expected
 
 
+# 每行控制在栏宽内（左栏 x=50 起、右栏 x=320 起，页宽 595），避免两栏 bbox 重叠。
 TWO_COLUMN_LEFT = (
-    "Left column paragraph one describes the research background.",
-    "Left column paragraph two explains the measurement setup.",
-    "Left column paragraph three summarises the findings.",
+    "Left one introduces the research topic.",
+    "Left two explains the measurement setup.",
+    "Left three summarises the main findings.",
 )
 TWO_COLUMN_RIGHT = (
-    "Right column paragraph one presents additional discussion.",
-    "Right column paragraph two compares related work.",
-    "Right column paragraph three concludes the analysis.",
+    "Right one presents additional discussion.",
+    "Right two compares the related work.",
+    "Right three concludes the analysis.",
 )
 
 

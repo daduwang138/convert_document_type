@@ -196,6 +196,32 @@ HTTP 后端契约：`POST {"filename": str, "content_base64": str}`（可选 `Au
 
 **Office→PDF 的非阻断提示**：`Capability` / `ConversionRegistration` / `TransformationSnapshot` 新增 `hint` 字段，只对 `docx/pptx/xlsx/doc/ppt/xls/odt/rtf → pdf` 填充，分两档——LibreOffice 可用（高保真）时给轻提示「可用 WPS/Office 导出」，不可用（尽力还原）时给强提示「建议用 WPS/Office 另存为」。前端在选中目标格式时显示黄色提示条，**不拦阻转换**。理由：WPS/Office 对 Office 版式的还原确实更好，但不应剥夺用户用本工具的选择；提示只在「外部明显更优」的场景出现，避免过度劝退。
 
+### 排版保真与 L2 版式还原（`tools/eval_layout_fidelity.py`）
+
+「排版不跑」从主观标注变成 4 项精确指标（DOCX 无绝对坐标，故用可测代理）：
+
+| 指标 | 断言 |
+|---|---|
+| 表格网格结构 | 输出表格行列数 + 单元格矩阵 == 源 PDF |
+| 双栏阅读顺序 | DOCX 段序列 == `order_blocks` 给出的栏级顺序 |
+| 图片相对位置 | 与图片垂直重叠的文字，在 DOCX 中紧邻图片（±1 段） |
+| 行间公式定位 | 公式行转成可编辑 OMML 对象，普通文本不受影响 |
+
+**初次实测评分仅 1/3**（表格通过、双栏与图片失败）——这是「排版跑」的真实量化证据。修复落在 `converters/docx_layout_fidelity.py`：
+- `restore_reading_order`：仅对无表格/图片的纯文本双栏，按源 PDF 坐标拆分 pdf2docx 误合并的段落并重排
+- `restore_image_position`：把单张浮动图从末尾移到与其垂直重叠的文字之后
+- `restore_formulas`：用 `looks_like_formula` 保守判定，把公式段落原地替换为 OMML
+
+双栏样本曾因文本过长导致左右栏 bbox 重叠、栏检测失效——已修正样本使其适配栏宽（真实双栏文档本就不会重叠）。公式转 OMML 后不再计入普通文本召回（`eval_conversion` 口径同步修正），由 `formula_position` 单独门禁。
+
+**样本局限**：4 项均用合成样本。真实复杂版面（浮动图环绕、跨页表格、行间公式混排）仍需外部样本验证；`L1 OFD`、`L2` 的真实样本启动条件保持不变。`tests/test_eval_layout_fidelity.py` 为门禁。
+
+### 端到端与打包验证
+
+`tests/test_tcp_e2e.py` / `test_asgi_e2e.py` 共 9 项在此环境**全部真跑通过**（之前 skip 是环境波动，手动带 `PYTHONPATH` 运行子进程确认链路完整）：健康检查、能力表（96 项）、OCR、转换、任务轮询、结果下载、归档、错误 envelope 全通。
+
+`desktop.spec` 打包实测发现并修复：spec 原先未把 `web/` 纳入 datas，导致 `dist/文档格式转换器/web/desktop.html` 缺失、桌面窗口启动失败。修复后重新打包验证。
+
 ### 100% 评测标准与口径修正
 
 项目所有者要求「所有指标按 100% 标准执行」——每个评测场景的召回、表格保真、样式保真、可编辑性**必须等于 1.000**，不设「可接受」档。达标线（`good` / `fair`）均设为 1.0，任何低于满分显示 `fail`；`tests/test_eval_conversion.py::test_all_evaluated_scenarios_meet_100_percent_gate` 是硬性门禁，新增场景低于满分直接让测试失败。

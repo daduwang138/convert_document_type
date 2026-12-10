@@ -37,7 +37,13 @@ def _configure_bundle_paths() -> None:
     if not getattr(sys, "frozen", False):
         return
     root = Path(sys.executable).resolve().parent
-    os.environ.setdefault("CONVERT_WEB_DIR", str(root / "web"))
+    # PyInstaller 6.x 的 onedir 把 datas 放进 _internal/，旧版本放 exe 同级。
+    web = root / "web"
+    if not (web / "desktop.html").is_file():
+        internal_web = root / "_internal" / "web"
+        if (internal_web / "desktop.html").is_file():
+            web = internal_web
+    os.environ.setdefault("CONVERT_WEB_DIR", str(web))
     os.environ.setdefault("CONVERT_STORAGE_DIR", str(root / "storage"))
 
 
