@@ -136,8 +136,47 @@ class PdfToImageConverter:
 
 
 class PdfToDocxConverter:
-    def __init__(self, scanned_fallback: ScannedPdfFallback | None = None) -> None:
+    """PDF → Word。
+
+    pdf2docx 是逐页版面还原，实测约 0.9 秒/页（911 页样本耗时 830 秒），
+    且 `multi_processing` 几乎无提速（819 秒），瓶颈在逐页固有成本而非并行。
+    因此超大文件不做并行优化，改为：超过页数上限时明确告知耗时与更快替代路径。
+    """
+
+    def __init__(
+        self,
+        scanned_fallback: ScannedPdfFallback | None = None,
+        max_pages: int = 1500,
+        max_scanned_pages: int = 500,
+    ) -> None:
         self._scanned_fallback = scanned_fallback
+        self._max_pages = max_pages
+        self._max_scanned_pages = max_scanned_pages
+
+    def _guard_page_count(self, path: Path, scanned: bool) -> int:
+        pymupdf = _pymupdf()
+        document = pymupdf.open(path)
+        try:
+            count = document.page_count
+        finally:
+            document.close()
+        # 实测速率：文本层转 Word 约 0.9 秒/页；扫描件走 OCR 约 4.1 秒/页。
+        if scanned:
+            limit = self._max_scanned_pages
+            rate = 4.1
+            path_hint = "扫描件需逐页 OCR"
+        else:
+            limit = self._max_pages
+            rate = 0.9
+            path_hint = "Word 还原需逐页解析版面"
+        if count > limit:
+            minutes = count * rate / 60
+            raise ConversionError(
+                f"该 PDF 共 {count} 页，超出单次转 Word 的上限 {limit} 页。"
+                f"{path_hint}，实测约需 {minutes:.0f} 分钟（无法通过并行显著提速）；"
+                "建议先拆分后转换，或改用 PDF → Markdown / 纯文本（快 10 倍以上）"
+            )
+        return count
 
     def convert(self, context: ConversionContext) -> None:
         pymupdf = _pymupdf()
@@ -146,7 +185,9 @@ class PdfToDocxConverter:
             _ensure_decryptable(probe)
         finally:
             probe.close()
-        if not self._has_text_layer(context.source_path):
+        scanned = not self._has_text_layer(context.source_path)
+        self._guard_page_count(context.source_path, scanned)
+        if scanned:
             if self._scanned_fallback is None:
                 raise ConversionError(
                     "该 PDF 是扫描件（无文本层），无法转为可编辑 Word；请先用 OCR 或改用图片导出"

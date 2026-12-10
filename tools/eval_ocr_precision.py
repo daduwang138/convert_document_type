@@ -68,6 +68,19 @@ def compare(truth: str, actual: str) -> dict:
     }
 
 
+def check_anchors(anchors: list[str], actual: str) -> dict:
+    """锚点模式：长文档不做逐字真值，改为验证关键片段是否被识别到。"""
+    haystack = normalize(actual)
+    hits = [anchor for anchor in anchors if normalize(anchor) in haystack]
+    missed = [anchor for anchor in anchors if normalize(anchor) not in haystack]
+    return {
+        "anchor_hits": len(hits),
+        "anchor_total": len(anchors),
+        "anchor_ratio": round(len(hits) / len(anchors), 6) if anchors else 1.0,
+        "missed_anchors": missed,
+    }
+
+
 def run() -> dict:
     truth = load_truth()
     if not truth:
@@ -80,13 +93,25 @@ def run() -> dict:
             results[name] = {"status": "missing_sample"}
             continue
         actual = recognize(source, storage)
-        metrics = compare(spec["text"], actual)
-        limit = float(spec.get("max_error_rate", 0.01))
-        results[name] = {
-            "status": "ok" if metrics["error_rate"] <= limit else "fail",
-            "limit": limit,
-            **metrics,
-        }
+        row: dict = {}
+        passed = True
+        if "text" in spec:
+            metrics = compare(spec["text"], actual)
+            limit = float(spec.get("max_error_rate", 0.01))
+            row.update(metrics)
+            row["limit"] = limit
+            passed = passed and metrics["error_rate"] <= limit
+        if spec.get("anchors"):
+            anchors = check_anchors(list(spec["anchors"]), actual)
+            min_ratio = float(spec.get("min_anchor_ratio", 1.0))
+            anchors["min_anchor_ratio"] = min_ratio
+            row.update(anchors)
+            passed = passed and anchors["anchor_ratio"] >= min_ratio
+        if not row:
+            results[name] = {"status": "no_criteria"}
+            continue
+        row["status"] = "ok" if passed else "fail"
+        results[name] = row
     failed = [name for name, row in results.items() if row.get("status") == "fail"]
     return {
         "status": "failed" if failed else "ok",

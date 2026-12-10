@@ -285,3 +285,56 @@ def test_double_column_pdf_avoids_fake_tables(tmp_path):
     assert len(result.tables) == 0
     text = "\n".join(paragraph.text for paragraph in result.paragraphs)
     assert "Left column line 0" in text and "Right column line 0" in text
+
+
+def test_docx_conversion_guards_huge_documents(tmp_path):
+    """超大 PDF 转 Word 必须给出耗时预估与替代路径，而不是无提示地跑几十分钟。"""
+    import pymupdf
+    import pytest
+
+    from convert_tool.domain.exceptions import ConversionError
+    from convert_tool.domain.value_objects import ConversionKey, FileFormat
+    from convert_tool.infrastructure.converters.contracts import ConversionContext
+    from convert_tool.infrastructure.converters.factory import build_converter_registry
+
+    source = tmp_path / "big.pdf"
+    document = pymupdf.open()
+    for index in range(3):
+        page = document.new_page()
+        page.insert_text((72, 72), f"page {index} text")
+    document.save(source)
+    document.close()
+
+    key = ConversionKey(FileFormat("pdf"), FileFormat("docx"))
+    registry = build_converter_registry(max_docx_pages=2)
+    with pytest.raises(ConversionError) as error:
+        registry.resolve(key).convert(ConversionContext(key, source, tmp_path / "out.docx"))
+
+    message = str(error.value)
+    assert "超出单次转 Word 的上限" in message
+    assert "分钟" in message
+    assert "Markdown" in message
+
+
+def test_scanned_docx_guard_uses_ocr_rate(tmp_path):
+    """扫描件上限更严，且提示按 OCR 速率估算。"""
+    import pymupdf
+    import pytest
+
+    from convert_tool.domain.exceptions import ConversionError
+    from convert_tool.domain.value_objects import ConversionKey, FileFormat
+    from convert_tool.infrastructure.converters.contracts import ConversionContext
+    from convert_tool.infrastructure.converters.factory import build_converter_registry
+
+    source = tmp_path / "scan.pdf"
+    document = pymupdf.open()
+    document.new_page()  # 无文本层 → 扫描件
+    document.save(source)
+    document.close()
+
+    key = ConversionKey(FileFormat("pdf"), FileFormat("docx"))
+    registry = build_converter_registry(max_scanned_docx_pages=0)
+    with pytest.raises(ConversionError) as error:
+        registry.resolve(key).convert(ConversionContext(key, source, tmp_path / "out.docx"))
+
+    assert "OCR" in str(error.value)

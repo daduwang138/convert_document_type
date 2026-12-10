@@ -58,6 +58,8 @@ def build_converter_registry(
     *,
     render_zoom: float = 1.6,
     max_pdf_pages: int = 200,
+    max_docx_pages: int = 1500,
+    max_scanned_docx_pages: int = 500,
     scanned_fallback: ScannedPdfFallback | None = None,
     scanned_pptx_fallback: ScannedPdfFallback | None = None,
     scanned_text_fallback: ScannedPdfFallback | None = None,
@@ -250,7 +252,9 @@ def build_converter_registry(
     register(
         ("pdf",),
         "docx",
-        PdfToDocxConverter(scanned_fallback),
+        PdfToDocxConverter(
+            scanned_fallback, max_pages=max_docx_pages, max_scanned_pages=max_scanned_docx_pages
+        ),
         Quality.BEST_EFFORT,
         "PDF → Word（尽力还原排版，复杂表格/公式可能失真）",
         prober=pdf2docx,

@@ -104,6 +104,10 @@ class Settings:
     result_ttl_hours: float = 24.0
     task_retention_hours: float = 72.0
     max_pdf_pages: int = 200
+    # 转 Word 的页数上限：pdf2docx 逐页还原约 0.9 秒/页，超大文件耗时很长。
+    max_docx_pages: int = 1500
+    # 扫描件转 Word 需逐页 OCR（约 4.1 秒/页），上限更严。
+    max_scanned_docx_pages: int = 500
     render_zoom: float = 1.6
     # None 表示未显式指定，由 __post_init__ 按 CPU 核数推导；避免默认值在
     # 模块导入时被固化（直接实例化与 from_env 走同一条解析路径）。
@@ -156,6 +160,8 @@ class Settings:
             result_ttl_hours=_env_float("CONVERT_RESULT_TTL_HOURS", "24"),
             task_retention_hours=_env_float("CONVERT_TASK_RETENTION_HOURS", "72"),
             max_pdf_pages=_env_int("CONVERT_MAX_PDF_PAGES", "200"),
+            max_docx_pages=_env_int("CONVERT_MAX_DOCX_PAGES", "1500"),
+            max_scanned_docx_pages=_env_int("CONVERT_MAX_SCANNED_DOCX_PAGES", "500"),
             render_zoom=_env_float("CONVERT_RENDER_ZOOM", "1.6"),
             max_concurrent_batches=(
                 _env_int("CONVERT_MAX_CONCURRENT_BATCHES", concurrency_raw)

@@ -92,6 +92,7 @@ convert-tool batch a.pdf b.pdf --template rules.json -o out
 | `CONVERT_TASK_STORE` | `sqlite` | `sqlite` / `json` |
 | `CONVERT_MAX_CONCURRENT_BATCHES` | 自动 | 并发上限 1–5 |
 | `CONVERT_MAX_UPLOAD_MB` / `CONVERT_MAX_BATCH_MB` | `100` / `500` | 上传限额 |
+| `CONVERT_MAX_DOCX_PAGES` / `CONVERT_MAX_SCANNED_DOCX_PAGES` | `1500` / `500` | 转 Word 页数上限（超限会报出预计耗时并建议改用 Markdown/纯文本） |
 | `CONVERT_RESULT_TTL_HOURS` / `CONVERT_TASK_RETENTION_HOURS` | `24` / `72` | 结果 / 任务保留 |
 | `CONVERT_LOG_LEVEL` / `CONVERT_LOG_FILE` / `CONVERT_LOG_KEEP` | `INFO` / `1` / `30` | 日志 |
 

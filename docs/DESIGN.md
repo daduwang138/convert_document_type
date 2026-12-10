@@ -336,6 +336,26 @@ HTTP 后端契约：`POST {"filename": str, "content_base64": str}`（可选 `Au
 
 **适用范围**：以上是这 5 份样本的结果，不是所有手写件/红章件的保证。新增样本只需在真值文件追加条目并设上限。
 
+**两种断言模式**：
+- `text` + `max_error_rate`：逐字真值比对（短文档，最严）
+- `anchors` + `min_anchor_ratio`：长文档/长图不做逐字转录，改为验证关键字段是否被识别到（避免把 60 人成绩单这类数据塞进真值文件）
+
+当前覆盖 **9 份**真实样本：逐字模式 5 份（手写×2、手机拍照、图片扫描、身份证）+ 锚点模式 4 份（试卷分析 2 页表、职称评审表 18 页、学历材料长图、承诺书长图）。
+
+### 超大文件性能（实测与对策）
+
+| 样本 | →TXT | →MD | →DOCX |
+|---|---|---|---|
+| 911 页 / 111MB 文本层 | 2s | 68s | **830s**（输出 180MB） |
+| 229 页 / 245MB 扫描 | — | — | OCR 约 4.1 秒/页 → 全量约 16 分钟 |
+
+**并行化无效**：pdf2docx 的 `multi_processing=True` 实测 819s vs 单进程 830s（仅 1.3%），瓶颈是逐页版面还原的固有成本，不是可并行的 IO。因此不做并行优化，改从**预期管理与保护**入手：
+
+- `CONVERT_MAX_DOCX_PAGES`（默认 1500）/ `CONVERT_MAX_SCANNED_DOCX_PAGES`（默认 500）：超限时明确报出页数、按实测速率换算的预计分钟数，并建议改用 PDF→Markdown/纯文本（快 10 倍以上），而不是让用户对着无提示的长任务等待。
+- 速率常量写在 `PdfToDocxConverter._guard_page_count`（文本层 0.9 秒/页、扫描件 4.1 秒/页），实测校验过（911 页 → 提示 14 分钟，实际 13.8 分钟）。
+
+回归：`tests/test_p2_layout.py::test_docx_conversion_guards_huge_documents`、`test_scanned_docx_guard_uses_ocr_rate`。
+
 ### 100% 评测标准与口径修正
 
 项目所有者要求「所有指标按 100% 标准执行」——每个评测场景的召回、表格保真、样式保真、可编辑性**必须等于 1.000**，不设「可接受」档。达标线（`good` / `fair`）均设为 1.0，任何低于满分显示 `fail`；`tests/test_eval_conversion.py::test_all_evaluated_scenarios_meet_100_percent_gate` 是硬性门禁，新增场景低于满分直接让测试失败。
