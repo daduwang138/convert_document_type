@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from convert_tool.domain.ports import OcrEngine
+from convert_tool.domain.value_objects import OcrPage
+from convert_tool.infrastructure.ocr.quality import DEFAULT_THRESHOLD
 from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
 
 from .contracts import ConversionContext
@@ -10,10 +12,10 @@ from .contracts import ConversionContext
 PageLines = tuple[str, ...]
 
 
-def recognize_lines(
+def recognize_pages(
     context: ConversionContext, engine: OcrEngine, storage: LocalFileStorage
-) -> tuple[PageLines, ...]:
-    """登记源文件 → OCR → 回收，返回每页的非空文本行。"""
+) -> tuple[OcrPage, ...]:
+    """登记源文件 → OCR → 回收，返回带坐标与置信度的逐页结果。"""
     with context.source_path.open("rb") as stream:
         source = storage.store_upload(context.source_path.name, stream)
     try:
@@ -22,6 +24,14 @@ def recognize_lines(
         storage.discard(source)
 
     context.abort_if_requested()
+    return pages
+
+
+def recognize_lines(
+    context: ConversionContext, engine: OcrEngine, storage: LocalFileStorage
+) -> tuple[PageLines, ...]:
+    """登记源文件 → OCR → 回收，返回每页的非空文本行。"""
+    pages = recognize_pages(context, engine, storage)
     return tuple(tuple(line for line in page.lines if line.strip()) for page in pages)
 
 
@@ -44,24 +54,60 @@ class OcrEditableDocxFallback:
 
 
 class OcrTextFallback:
-    """扫描件 → 纯文本 / Markdown：OCR 文本按页写出。"""
+    """扫描件 → 纯文本 / Markdown：OCR 文本按页写出。
+
+    `annotate_low_confidence=True` 时，置信度低于阈值的行前加「需复核」标记，
+    便于人工核对；默认关闭，保持输出为干净正文。
+    """
 
     def __init__(
-        self, engine: OcrEngine, storage: LocalFileStorage, markdown: bool = False
+        self,
+        engine: OcrEngine,
+        storage: LocalFileStorage,
+        markdown: bool = False,
+        annotate_low_confidence: bool = False,
+        threshold: float = DEFAULT_THRESHOLD,
     ) -> None:
         self._engine = engine
         self._storage = storage
         self._markdown = markdown
+        self._annotate = annotate_low_confidence
+        self._threshold = threshold
 
     def convert(self, context: ConversionContext) -> None:
         from convert_tool.domain.exceptions import ConversionError
 
-        pages = recognize_lines(context, self._engine, self._storage)
-        blocks = ["\n".join(lines) for lines in pages]
+        pages = recognize_pages(context, self._engine, self._storage)
+        blocks: list[str] = []
+        low_total = 0
+        for page in pages:
+            lines: list[str] = []
+            for line in page.lines:
+                if line.strip():
+                    lines.append(line)
+            if self._annotate and page.boxes:
+                annotated: list[str] = []
+                for box in page.boxes:
+                    text = box.text.strip()
+                    if not text:
+                        continue
+                    if box.confidence < self._threshold:
+                        low_total += 1
+                        annotated.append(f"[需复核 {box.confidence:.0%}] {text}")
+                    else:
+                        annotated.append(text)
+                lines = annotated
+            blocks.append("\n".join(lines))
         if not any(block.strip() for block in blocks):
             raise ConversionError("OCR 未识别出任何文本（图片可能过小或模糊）")
         separator = "\n\n---\n\n" if self._markdown else "\n\n"
-        context.target_path.write_text(separator.join(blocks), encoding="utf-8")
+        text = separator.join(blocks)
+        if self._annotate and low_total:
+            text += (
+                f"\n\n【OCR 复核提示】{low_total} 行置信度低于 {self._threshold:.0%}，"
+                "已加 [需复核] 标记；证件号/金额/日期请对照原件核对。"
+            )
+        context.target_path.write_text(text, encoding="utf-8")
 
 
 class OcrEditablePptxFallback:

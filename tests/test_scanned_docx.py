@@ -127,3 +127,39 @@ def test_scanned_pdf_falls_back_to_markdown_and_text(tmp_path):
             PdfToTextConverter(fallback).convert(ConversionContext(key, source, target_path))
         content = target_path.read_text(encoding="utf-8")
         assert "第一行" in content and "第二行" in content
+
+
+def test_ocr_text_fallback_annotates_low_confidence(tmp_path):
+    """annotate 模式下低置信度行加复核标记，干净正文模式保持原样。"""
+    from convert_tool.domain.value_objects import OcrLine, OcrPage
+    from convert_tool.infrastructure.converters.pdf import PdfToTextConverter
+    from convert_tool.infrastructure.converters.scanned_pdf import OcrTextFallback
+
+    class MixedEngine:
+        status = None
+
+        def recognize(self, document):
+            boxes = (
+                OcrLine("清晰行", confidence=0.99),
+                OcrLine("模糊行", confidence=0.60),
+            )
+            return (OcrPage(page=0, lines=("清晰行", "模糊行"), boxes=boxes),)
+
+    source = tmp_path / "scan.pdf"
+    _make_pdf(source, None)
+    storage = LocalFileStorage(tmp_path / "storage")
+    key = ConversionKey(FileFormat("pdf"), FileFormat("txt"))
+
+    plain = OcrTextFallback(MixedEngine(), storage)
+    plain_path = tmp_path / "plain.txt"
+    PdfToTextConverter(plain).convert(ConversionContext(key, source, plain_path))
+    assert "需复核" not in plain_path.read_text(encoding="utf-8")
+
+    marked = OcrTextFallback(MixedEngine(), storage, annotate_low_confidence=True)
+    marked_path = tmp_path / "marked.txt"
+    PdfToTextConverter(marked).convert(ConversionContext(key, source, marked_path))
+    content = marked_path.read_text(encoding="utf-8")
+    assert "[需复核 60%] 模糊行" in content
+    assert "清晰行" in content
+    assert "[需复核 99%]" not in content  # 高置信度行不加标记
+    assert "复核提示" in content

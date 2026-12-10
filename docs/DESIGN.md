@@ -270,6 +270,14 @@ HTTP 后端契约：`POST {"filename": str, "content_base64": str}`（可选 `Au
 
 `max_pdf_pages` 只作用于图片/PPT，不限制 docx/md/txt。大文件转 DOCX 极慢但可完成（API 走后台任务 + 轮询）。扫描件（含手写、手机拍照）OCR 均成功，手写/拍照识别率需人工复核。
 
+### OCR 质量门禁（置信度复核）
+
+`ocr/quality.py` 把 OCR 的逐行置信度摊开：`assess(pages, threshold)` 汇总平均/最低/低分行，`format_report` 输出复核清单，`annotate_lines` 在低置信度行前加 `[需复核 NN%]`。`OcrTextFallback(annotate_low_confidence=True)` 可让扫描件→TXT/MD 自带复核标记（默认关闭，保持干净正文）。工具：`py -3.12 -m tools.ocr_quality_report 样本.pdf [--threshold 0.95] [--annotate out.txt] [--json r.json]`。
+
+**实测有效性（重要）**：手写承诺书身份证号错误行 conf=0.869 被捕获；手机拍照红章区「单位…盖葚件学院」0.808、「[15日」0.875 被捕获。但**置信度不是正确性证明**——「职务：软件学党副书记」conf=0.999 却漏了「院」「委」未被标记，「联系方式」整行漏识也无 box 可评。故报告明确声明：证件号/金额/日期等高价值字段必须对照原件人工核对。字符级实测：手写件错误率 6.25%、手机拍照 17.81%，**达不到 0.001% 量级**，这是 OCR 引擎（手写数字、印章遮挡）的固有下限，门禁只保证「问题可见」，不保证「零错误」。
+
+回归：`tests/test_ocr_quality.py`、`test_ocr_text_fallback_annotates_low_confidence`。
+
 ### 100% 评测标准与口径修正
 
 项目所有者要求「所有指标按 100% 标准执行」——每个评测场景的召回、表格保真、样式保真、可编辑性**必须等于 1.000**，不设「可接受」档。达标线（`good` / `fair`）均设为 1.0，任何低于满分显示 `fail`；`tests/test_eval_conversion.py::test_all_evaluated_scenarios_meet_100_percent_gate` 是硬性门禁，新增场景低于满分直接让测试失败。
