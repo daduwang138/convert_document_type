@@ -107,17 +107,17 @@ def test_editable_text_detects_real_runs(tmp_path):
     assert replacements == 0
 
 
-def test_run_scenarios_reports_ocr_engine_and_all_five_scenarios(tmp_path):
+def test_run_scenarios_reports_ocr_engine_and_all_scenarios(tmp_path):
     pytest.importorskip("docx")
     pytest.importorskip("pdf2docx")
     rows, engine = _tools().run_scenarios(tmp_path)
-    assert len(rows) == 5
     assert {row["scenario"] for row in rows} == {
         "table",
         "two_column",
         "floating_image",
         "mixed_layout",
         "scanned_table",
+        "markdown_docx",
     }
     assert set(engine) == {"engine", "available", "reason"}
     scanned = next(row for row in rows if row["scenario"] == "scanned_table")
@@ -125,3 +125,12 @@ def test_run_scenarios_reports_ocr_engine_and_all_five_scenarios(tmp_path):
         assert scanned["status"] in {"ok", "error"}
     else:
         assert scanned["status"] == "unavailable"
+
+
+def test_markdown_scenario_reports_style_fidelity(tmp_path):
+    pytest.importorskip("docx")
+    rows, _ = _tools().run_scenarios(tmp_path)
+    markdown = next(row for row in rows if row["scenario"] == "markdown_docx")
+    assert markdown["status"] == "ok"
+    assert markdown["style_fidelity"] == 1.0
+    assert markdown["text_recall"] >= 0.95

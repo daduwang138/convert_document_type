@@ -95,6 +95,24 @@ def evaluate_docx(source_text: str, expected_table: list[list[str]], docx_path: 
     }
 
 
+def markdown_style_fidelity(docx_path: Path) -> float:
+    """衡量 Markdown 结构是否转成 Word 样式（标题/列表/加粗）。
+
+    文本召回不衡量样式，这个指标专门捕捉「# 被当字面文本」这类问题。
+    """
+    from docx import Document
+
+    document = Document(str(docx_path))
+    headings = sum(1 for p in document.paragraphs if p.style.name.startswith("Heading"))
+    lists = sum(1 for p in document.paragraphs if p.style.name.startswith("List"))
+    bold_runs = sum(1 for p in document.paragraphs for run in p.runs if run.bold)
+    expected = (1, 2, 1)  # 1 个标题、2 个列表项、1 处加粗
+    actual = (headings, lists, bold_runs)
+    hits = sum(min(a, e) for a, e in zip(actual, expected, strict=True))
+    total = sum(expected)
+    return round(hits / total, 3) if total else 1.0
+
+
 def grade(value: float, good: float, fair: float) -> str:
     if value >= good:
         return "pass"
@@ -104,27 +122,37 @@ def grade(value: float, good: float, fair: float) -> str:
 
 
 def run_scenarios(workdir: Path) -> tuple[list[dict], dict]:
-    """生成合成样本并逐个跑 PDF → DOCX，返回评分行。"""
-    scenarios: list[dict] = []
+    """生成合成样本并逐个跑 → DOCX 转换，返回评分行。"""
+    from convert_tool.infrastructure.converters.text import TextToDocxConverter
+
+    scenarios: list[tuple] = []
 
     table_pdf = workdir / "table.pdf"
     table_expected = make_table_pdf(table_pdf)
     scenarios.append(
-        ("table", table_pdf, "\n".join(" ".join(row) for row in table_expected), table_expected)
+        (
+            "table",
+            table_pdf,
+            "pdf",
+            "\n".join(" ".join(row) for row in table_expected),
+            table_expected,
+        )
     )
 
     columns_pdf = workdir / "columns.pdf"
     column_paragraphs = make_two_column_pdf(columns_pdf)
-    scenarios.append(("two_column", columns_pdf, "\n".join(column_paragraphs), []))
+    scenarios.append(("two_column", columns_pdf, "pdf", "\n".join(column_paragraphs), []))
 
     floating_pdf = workdir / "floating.pdf"
     floating = make_floating_image_pdf(floating_pdf)
     floating_text = "\n".join(floating["text"])  # type: ignore[index]
-    scenarios.append(("floating_image", floating_pdf, floating_text, []))
+    scenarios.append(("floating_image", floating_pdf, "pdf", floating_text, []))
 
     report_pdf = workdir / "report.pdf"
     make_mixed_layout_pdf(report_pdf)
-    scenarios.append(("mixed_layout", report_pdf, "\n".join(MIXED_LAYOUT_TEXT), MIXED_LAYOUT_TABLE))
+    scenarios.append(
+        ("mixed_layout", report_pdf, "pdf", "\n".join(MIXED_LAYOUT_TEXT), MIXED_LAYOUT_TABLE)
+    )
 
     scan_source = workdir / "scan_source.pdf"
     scan_truth = make_table_pdf(scan_source)
@@ -134,8 +162,24 @@ def run_scenarios(workdir: Path) -> tuple[list[dict], dict]:
         (
             "scanned_table",
             scan_pdf,
+            "pdf",
             "\n".join(" ".join(row) for row in scan_truth),
             scan_truth,
+        )
+    )
+
+    markdown = workdir / "source.md"
+    markdown.write_text(
+        "# 季度报告\n\n正文含 **加粗** 与 *斜体*。\n\n- 列表项一\n- 列表项二\n",
+        encoding="utf-8",
+    )
+    scenarios.append(
+        (
+            "markdown_docx",
+            markdown,
+            "md",
+            "季度报告\n正文含 加粗 与 斜体。\n列表项一\n列表项二",
+            [],
         )
     )
 
@@ -162,9 +206,9 @@ def run_scenarios(workdir: Path) -> tuple[list[dict], dict]:
         else OcrEditableDocxFallback(ocr_engine, storage)
     )
 
-    for name, source, expected_text, expected_table in scenarios:
+    for name, source, source_format, expected_text, expected_table in scenarios:
         row = {"scenario": name, "source": source.name}
-        if pdf2docx_status == "unavailable":
+        if source_format == "pdf" and pdf2docx_status == "unavailable":
             row["status"] = "unavailable"
             row["reason"] = "pdf2docx 未安装"
             rows.append(row)
@@ -175,15 +219,16 @@ def run_scenarios(workdir: Path) -> tuple[list[dict], dict]:
             rows.append(row)
             continue
         target = workdir / f"{name}.docx"
-        converter = (
-            PdfToDocxConverter(scanned_fallback)
-            if name == "scanned_table"
-            else PdfToDocxConverter()
-        )
+        if source_format == "md":
+            converter = TextToDocxConverter()
+        elif name == "scanned_table":
+            converter = PdfToDocxConverter(scanned_fallback)
+        else:
+            converter = PdfToDocxConverter()
         try:
             converter.convert(
                 ConversionContext(
-                    key=ConversionKey(FileFormat("pdf"), FileFormat("docx")),
+                    key=ConversionKey(FileFormat(source_format), FileFormat("docx")),
                     source_path=source,
                     target_path=target,
                 )
@@ -198,6 +243,8 @@ def run_scenarios(workdir: Path) -> tuple[list[dict], dict]:
         scores["text_grade"] = grade(scores["text_recall"], 0.95, 0.8)
         if expected_table:
             scores["table_grade"] = grade(scores["table_cell_fidelity"], 0.95, 0.8)
+        if source_format == "md":
+            scores["style_fidelity"] = markdown_style_fidelity(target)
         scores["source"] = source.name
         scores["scenario"] = name
         rows.append(scores)

@@ -159,6 +159,23 @@ HTTP 后端契约：`POST {"filename": str, "content_base64": str}`（可选 `Au
 
 依赖成本：新增 `rapidocr_onnxruntime`（14.9 MB）+ `opencv-python`（48 MB）+ `Shapely` / `pyclipper` / `six`；`onnxruntime`、`numpy`、`opencv-python-headless` 通常已具备。跨平台可用（Windows / Linux / macOS），是精度首选默认引擎。剩余瓶颈不在规则层，若要进一步提升需换更强的识别模型。
 
+### P0 其他格式探测与 Markdown 修复
+
+用统一口径（对源文本做 3-gram 召回）探测 P0 其他转换格式，基线如下：
+
+| 转换 | 召回 | 判定 |
+|---|---|---|
+| PDF→DOCX / PPTX / TXT | 1.000 | 达标 |
+| DOCX→PDF / TXT | 1.000 | 达标 |
+| PDF→MD | 0.937 | 达标 |
+| DOCX→MD / HTML | 0.969 / 0.890 | 可接受 |
+| MD→HTML | 0.984 | 达标 |
+| **MD→DOCX** | 0.843 | **发现真实缺陷** |
+
+`MD→DOCX` 的低分不是噪声：`TextToDocxConverter` 把 Markdown 当纯文本，`#`、`**`、`-` 等语法标记全部原样写进 Word，标题/列表/加粗样式丢失。修复：源格式为 `md` 时解析常用 Markdown 子集——标题映射 Word Heading 1–6、有序/无序列表映射 List Bullet/List Number、行内加粗/斜体/代码映射 run 样式；公式识别保持最高优先级不受影响；`txt` 源维持原行为。
+
+`tools/eval_conversion.py` 扩展为 6 场景并把 Markdown 纳入基线，新增 `style_fidelity` 指标（标题/列表/加粗是否转成 Word 样式）——3-gram 召回不衡量样式，必须单独量化。修复后 MD→DOCX 文本召回 ≥ 0.95、样式保真 1.000，平均召回 0.998。
+
 ## 模型级公式识别
 
 项目统一 **Python 3.12**，`pix2tex 0.1.4` 及其依赖（`torch 2.15.0+cpu` / `transformers 5.23.0` / `tokenizers 0.23.3` 等）全部命中 cp312 预编译 wheel，**无需 MSVC、Rust 或独立虚拟环境**。在常规依赖之外再装：
