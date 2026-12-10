@@ -253,6 +253,24 @@ HTTP 后端契约：`POST {"filename": str, "content_base64": str}`（可选 `Au
 
 **评测**：`tools/eval_edit_text.py` 7 场景按 100% 标准精确校验——中文/英文等长替换、同一原文多处替换计数、一次多组替换、颜色继承、空串删除、未命中报错。`tests/test_eval_edit_text.py` 为门禁；`tests/test_edit_text.py` 覆盖参数校验与字号继承。
 
+### P4 优化与安全评测（`tools/eval_p4.py`）
+
+`py -3.12 -m tools.eval_p4` 对优化与安全做 100% 精确断言，9 个场景必须全过：
+
+| 场景 | 断言 |
+|---|---|
+| 加密不可读 | `is_encrypted`=True、`needs_pass`=1、错误密码读不到正文 |
+| 加密可读 | 正确密码认证后正文完整 |
+| 解密往返 | `needs_pass`=0 且文本与原文一致 |
+| 基础压缩 | 体积不增且正文不丢 |
+| 强力压缩 | 图片 PDF 体积下降且页数不变 |
+| 去水印 | 指定水印消失、正文保留 |
+| 自动脱敏 | 手机号/邮箱消失、正文保留 |
+| 扫描增强 | 输出页数一致 |
+| PDF/A 依赖边界 | 缺 Ghostscript 时明确报错而非静默失败 |
+
+`tests/test_eval_p4.py` 是门禁。**已知边界**：`enhance_scan` 把页面渲染为图片后输出，对文本型 PDF 会丢失文本层——它定位为「扫描件」增强，不应用于需要保持可搜索的文本 PDF。
+
 ## 模型级公式识别
 
 项目统一 **Python 3.12**，`pix2tex 0.1.4` 及其依赖（`torch 2.15.0+cpu` / `transformers 5.23.0` / `tokenizers 0.23.3` 等）全部命中 cp312 预编译 wheel，**无需 MSVC、Rust 或独立虚拟环境**。在常规依赖之外再装：
