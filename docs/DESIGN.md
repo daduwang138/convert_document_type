@@ -176,6 +176,22 @@ HTTP 后端契约：`POST {"filename": str, "content_base64": str}`（可选 `Au
 
 `tools/eval_conversion.py` 扩展为 6 场景并把 Markdown 纳入基线，新增 `style_fidelity` 指标（标题/列表/加粗是否转成 Word 样式）——3-gram 召回不衡量样式，必须单独量化。修复后 MD→DOCX 文本召回 1.000、样式保真 1.000，平均召回 1.000。
 
+### P0 剩余格式组合评测（`tools/eval_p0_formats.py`）
+
+补齐 P0 中非「→DOCX」方向的量化，17 个场景按 100% 标准：
+
+| 类别 | 场景与断言 |
+|---|---|
+| 图片无损互转 | PNG→BMP、BMP→TIFF：像素逐字节一致 |
+| 图片有损/解码 | PNG→JPG 尺寸一致；JPG→PNG 解码像素一致 |
+| 图片↔PDF | 单图→PDF 页数=1；2 页 PDF→PNG 返回 ZIP 含 2 文件；PDF→TIFF 帧数=2 |
+| Office/文本互通 | DOCX→TXT/MD/HTML、PDF→TXT/MD/PPTX、DOCX→PDF、MD→PDF：内容词元不丢失 |
+| 数据表格互通 | XLSX→CSV 值全等；CSV→JSON 首行表头转字典数组、值全等 |
+
+文本类采用「内容词元不丢失」判定——结构差异（标题标记、表格管线）不算丢失，避免像早期 3-gram 口径那样制造假低分。**本批 17 项全部通过**，未发现新的转换缺陷（这些能力本已工作，本轮补的是量化基线与门禁）。`tests/test_eval_p0_formats.py` 为门禁。
+
+评测口径修正记录：初次运行时 4 项失败均为**评测自身问题**而非转换缺陷——PDF 样本的中文未指定 `china-s` 字体被渲染成占位符（fixture bug），CSV→JSON 断言误用二维数组而实际输出是字典数组（口径错误）。
+
 ### 100% 评测标准与口径修正
 
 项目所有者要求「所有指标按 100% 标准执行」——每个评测场景的召回、表格保真、样式保真、可编辑性**必须等于 1.000**，不设「可接受」档。达标线（`good` / `fair`）均设为 1.0，任何低于满分显示 `fail`；`tests/test_eval_conversion.py::test_all_evaluated_scenarios_meet_100_percent_gate` 是硬性门禁，新增场景低于满分直接让测试失败。
