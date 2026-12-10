@@ -60,6 +60,8 @@ def build_converter_registry(
     max_pdf_pages: int = 200,
     scanned_fallback: ScannedPdfFallback | None = None,
     scanned_pptx_fallback: ScannedPdfFallback | None = None,
+    scanned_text_fallback: ScannedPdfFallback | None = None,
+    scanned_markdown_fallback: ScannedPdfFallback | None = None,
     ocr_engine=None,
 ) -> ConverterRegistry:
     libreoffice = LibreOfficeRunner(libreoffice_path)
@@ -224,17 +226,17 @@ def build_converter_registry(
     register(
         ("pdf",),
         "txt",
-        PdfToTextConverter(),
+        PdfToTextConverter(scanned_text_fallback),
         Quality.HIGH,
-        "PDF → 纯文本",
+        "PDF → 纯文本（扫描件自动 OCR）",
         prober=pymupdf,
     )
     register(
         ("pdf",),
         "md",
-        PdfToMarkdownConverter(),
+        PdfToMarkdownConverter(scanned_markdown_fallback),
         Quality.BEST_EFFORT,
-        "PDF → Markdown（保留标题、列表与表格结构）",
+        "PDF → Markdown（保留标题/列表/表格；扫描件自动 OCR）",
         prober=pymupdf,
     )
     register(

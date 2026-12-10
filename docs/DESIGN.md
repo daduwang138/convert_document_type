@@ -239,7 +239,9 @@ HTTP 后端契约：`POST {"filename": str, "content_base64": str}`（可选 `Au
 
 **评测口径修正**：初版报告「资质证明 DOCX 79/1045 漏字」是口径错误——第 1 页 1010 字符中 955 个是目录点线填充符（`......`），`normalize_toc` 用 Word 制表位前导符渲染，不应计为正文。统一用 `effective_chars`（排除连续点线/空白）后，源 93、DOCX 79、MD 159、TXT 86，**无漏字**。MD/TXT 的原始 1122 字符只是保留了点线填充符。
 
-**边界**：扫描件 → MD/TXT 无 OCR 回退（只有 DOCX/PPTX 有），需先走 `/api/ocr` 生成可搜索 PDF 或直接转 DOCX。这是明确的产品边界，不是 BUG。
+**扫描件 → MD/TXT 已补 OCR 回退**：`OcrTextFallback`（`scanned_pdf.py`）把 OCR 文本按页写出，由组合根注入 `PdfToTextConverter` / `PdfToMarkdownConverter`（与 DOCX/PPTX 回退同一装配方式）。3 份真实扫描件现在全部可转 MD/TXT（图片扫描 148、职称表 6726、身份证 136 字符）。未注入回退时（如裸 `build_converter_registry()`）仍报错提示先 OCR，`tests/test_pdf_extras.py::test_pdf_to_markdown_rejects_scanned` 保留该边界。
+
+**架构约束**：回退使用与 OCR 引擎同一个 `storage`（`recognize_lines` 登记 Document），**不把 Path 引入 domain 端口**——`tests/test_blob_ref_contract.py::test_domain_ports_have_no_path_semantics` 守住这条铁律。
 
 **隐私**：`tests/测试文件/` 已加入 `.gitignore`，含个人信息的真实样本永不入库；评测只输出页数/字符数/成功率等聚合指标，敏感样本连错误文案都不输出。
 

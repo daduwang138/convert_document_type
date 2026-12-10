@@ -102,3 +102,28 @@ def test_scanned_pdf_without_fallback_reports_clear_error(tmp_path):
 
     with pytest.raises(Exception, match="扫描件"):
         build_converter_registry().resolve(KEY).convert(ConversionContext(KEY, pdf, out))
+
+
+def test_scanned_pdf_falls_back_to_markdown_and_text(tmp_path):
+    """扫描件 → MD/TXT 走 OCR 回退（之前直接报错）。"""
+    from convert_tool.infrastructure.converters.scanned_pdf import OcrTextFallback
+
+    source = tmp_path / "scan.pdf"
+    _make_pdf(source, None)
+    storage = LocalFileStorage(tmp_path / "storage")
+    for target, markdown in (("md", True), ("txt", False)):
+        target_path = tmp_path / f"scan.{target}"
+        key = ConversionKey(FileFormat("pdf"), FileFormat(target))
+        fallback = OcrTextFallback(StubOcr(storage), storage, markdown=markdown)
+        if target == "md":
+            from convert_tool.infrastructure.converters.pdf_markdown import (
+                PdfToMarkdownConverter,
+            )
+
+            PdfToMarkdownConverter(fallback).convert(ConversionContext(key, source, target_path))
+        else:
+            from convert_tool.infrastructure.converters.pdf import PdfToTextConverter
+
+            PdfToTextConverter(fallback).convert(ConversionContext(key, source, target_path))
+        content = target_path.read_text(encoding="utf-8")
+        assert "第一行" in content and "第二行" in content

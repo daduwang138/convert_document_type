@@ -77,6 +77,9 @@ _WRITERS = {"png": _write_png, "tiff": _write_tiff, "zip": _write_zip}
 
 
 class PdfToTextConverter:
+    def __init__(self, scanned_fallback: ScannedPdfFallback | None = None) -> None:
+        self._scanned_fallback = scanned_fallback
+
     def convert(self, context: ConversionContext) -> None:
         document = _pymupdf().open(context.source_path)
         try:
@@ -87,6 +90,9 @@ class PdfToTextConverter:
         finally:
             document.close()
         if not any(page.strip() for page in pages):
+            if self._scanned_fallback is not None:
+                self._scanned_fallback.convert(context)
+                return
             raise ConversionError(
                 "该 PDF 没有文本层（疑似扫描件或纯图片），请先进行 OCR，或改用 PNG / TIFF / ZIP 导出"
             )

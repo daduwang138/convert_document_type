@@ -43,6 +43,27 @@ class OcrEditableDocxFallback:
         document.save(str(context.target_path))
 
 
+class OcrTextFallback:
+    """扫描件 → 纯文本 / Markdown：OCR 文本按页写出。"""
+
+    def __init__(
+        self, engine: OcrEngine, storage: LocalFileStorage, markdown: bool = False
+    ) -> None:
+        self._engine = engine
+        self._storage = storage
+        self._markdown = markdown
+
+    def convert(self, context: ConversionContext) -> None:
+        from convert_tool.domain.exceptions import ConversionError
+
+        pages = recognize_lines(context, self._engine, self._storage)
+        blocks = ["\n".join(lines) for lines in pages]
+        if not any(block.strip() for block in blocks):
+            raise ConversionError("OCR 未识别出任何文本（图片可能过小或模糊）")
+        separator = "\n\n---\n\n" if self._markdown else "\n\n"
+        context.target_path.write_text(separator.join(blocks), encoding="utf-8")
+
+
 class OcrEditablePptxFallback:
     """扫描件 → 可编辑 PPT：OCR 文本按页写成一页一张幻灯片的文本框。"""
 

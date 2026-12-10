@@ -50,6 +50,7 @@ from convert_tool.infrastructure.converters.factory import build_converter_regis
 from convert_tool.infrastructure.converters.scanned_pdf import (
     OcrEditableDocxFallback,
     OcrEditablePptxFallback,
+    OcrTextFallback,
 )
 from convert_tool.infrastructure.converters.scanned_table import (
     OcrTableDocxFallback,
@@ -130,12 +131,16 @@ class Container:
             else OcrEditableDocxFallback(ocr_engine, storage)
         )
         scanned_pptx_fallback = OcrEditablePptxFallback(ocr_engine, storage)
+        scanned_text_fallback = OcrTextFallback(ocr_engine, storage)
+        scanned_markdown_fallback = OcrTextFallback(ocr_engine, storage, markdown=True)
         registry = build_converter_registry(
             settings.libreoffice_path,
             render_zoom=settings.render_zoom,
             max_pdf_pages=settings.max_pdf_pages,
             scanned_fallback=scanned_fallback,
             scanned_pptx_fallback=scanned_pptx_fallback,
+            scanned_text_fallback=scanned_text_fallback,
+            scanned_markdown_fallback=scanned_markdown_fallback,
             ocr_engine=ocr_engine,
         )
         operations = build_operation_registry(storage)

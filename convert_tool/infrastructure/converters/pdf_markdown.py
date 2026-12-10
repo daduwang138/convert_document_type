@@ -7,7 +7,7 @@ from collections import Counter
 from convert_tool.domain.exceptions import ConversionError
 from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
-from .contracts import ConversionContext
+from .contracts import ConversionContext, ScannedPdfFallback
 from .reading_order import order_blocks
 
 _pymupdf = load_pymupdf
@@ -134,6 +134,9 @@ def _merge_list_items(parts: list[str]) -> list[str]:
 
 
 class PdfToMarkdownConverter:
+    def __init__(self, scanned_fallback: ScannedPdfFallback | None = None) -> None:
+        self._scanned_fallback = scanned_fallback
+
     def convert(self, context: ConversionContext) -> None:
         pymupdf = _pymupdf()
         document = pymupdf.open(context.source_path)
@@ -148,5 +151,8 @@ class PdfToMarkdownConverter:
         finally:
             document.close()
         if not any(page.strip() for page in pages):
+            if self._scanned_fallback is not None:
+                self._scanned_fallback.convert(context)
+                return
             raise ConversionError("该 PDF 没有文本层（疑似扫描件），请先进行 OCR 或改用图片导出")
         context.target_path.write_text("\n\n---\n\n".join(pages), encoding="utf-8")
