@@ -15,13 +15,16 @@ from ..probers import (
     libreoffice_probe,
     missing_dependency_reason,
 )
+from .comic import CbzToPdfConverter
 from .contracts import Converter, ScannedPdfFallback
 from .data import CsvToJsonConverter, JsonToCsvConverter, JsonToXlsxConverter
 from .docx_markup import DocxToHtmlConverter, DocxToMarkdownConverter
 from .docx_pdf import DocxToPdfConverter
+from .ebook import EpubToHtmlConverter, EpubToMarkdownConverter, EpubToTextConverter
 from .image import ImageToPdfConverter
 from .image_formats import LOSSLESS_TARGETS, PillowImageConverter
 from .image_table import ImageTableToXlsxConverter
+from .mail import EmlToHtmlConverter, EmlToMarkdownConverter, EmlToTextConverter
 from .markdown_pdf import HtmlToPdfConverter, MarkdownToPdfConverter, TextToPdfConverter
 from .markup import (
     HtmlToTextConverter,
@@ -405,6 +408,62 @@ def build_converter_registry(
         Quality.HIGH,
         "HTML → 纯文本",
         prober=stdlib,
+    )
+    register(
+        ("eml",),
+        "txt",
+        EmlToTextConverter(),
+        Quality.HIGH,
+        "邮件 → 纯文本（主题/收发件/正文）",
+        prober=stdlib,
+    )
+    register(
+        ("eml",),
+        "md",
+        EmlToMarkdownConverter(),
+        Quality.HIGH,
+        "邮件 → Markdown",
+        prober=stdlib,
+    )
+    register(
+        ("eml",),
+        "html",
+        EmlToHtmlConverter(),
+        Quality.HIGH,
+        "邮件 → HTML",
+        prober=stdlib,
+    )
+    register(
+        ("epub",),
+        "txt",
+        EpubToTextConverter(),
+        Quality.HIGH,
+        "EPUB → 纯文本（按 spine 顺序，无 DRM）",
+        prober=stdlib,
+    )
+    register(
+        ("epub",),
+        "md",
+        EpubToMarkdownConverter(),
+        Quality.HIGH,
+        "EPUB → Markdown（保留标题与列表）",
+        prober=stdlib,
+    )
+    register(
+        ("epub",),
+        "html",
+        EpubToHtmlConverter(),
+        Quality.HIGH,
+        "EPUB → HTML（合并章节正文）",
+        prober=stdlib,
+    )
+    register(
+        ("cbz",),
+        "pdf",
+        CbzToPdfConverter(),
+        Quality.HIGH,
+        "CBZ 漫画 → PDF（按文件名顺序合成）",
+        prober=pdf_image,
     )
 
     logger.debug("converter_registry_built converters=%d", len(registrations))

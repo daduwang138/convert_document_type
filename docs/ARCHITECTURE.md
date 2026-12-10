@@ -59,7 +59,7 @@ convert_tool/
 │   ├── validation.py          MagicNumberValidator（文件头校验）
 │   ├── image_support.py       统一图片读取入口（HEIC 注册）
 │   ├── converters/            格式转换器 + factory.py 注册表 + engine.py 执行器
-│   │   ├── factory.py         70 条转换能力的唯一注册点
+│   │   ├── factory.py         77 条转换能力的唯一注册点
 │   │   ├── registry.py        ConverterRegistry（按 key 索引 + 探针叠加）
 │   │   ├── image*.py          图片互转 / 图片→PDF / 截图表格→Excel
 │   │   ├── markdown_pdf.py    md→pdf（PyMuPDF Story）
@@ -223,7 +223,7 @@ GET /api/transformations  ← 合并 conversion + operation + ocr + understandin
 
 桌面版不走本机 TCP 回环（未签名 exe 的回环在很多电脑上会被拦）；前端 `desktop.js` 的 `apiFetch` 先等 bridge，超时才回退 HTTP。
 
-## 4. 格式化能力 → 实现文件映射（事实：70 条转换能力 / 17 项文档操作）
+## 4. 格式化能力 → 实现文件映射（事实：77 条转换能力 / 17 项文档操作）
 
 所有注册集中在 `convert_tool/infrastructure/converters/factory.py`（`build_converter_registry`），探测由 `infrastructure/probers.py` 提供。可用性按运行时探测，未安装依赖的能力自动标记不可用，不阻塞其余能力。
 
@@ -369,7 +369,7 @@ GET /api/transformations  ← 合并 conversion + operation + ocr + understandin
 
 1. `domain/value_objects.py` — 认清 `FileFormat` / `ConversionKey` / `Quality`
 2. `interfaces/http/container.py` — 装配全景，依赖怎么接起来
-3. `infrastructure/converters/factory.py` — 70 条能力长什么样
+3. `infrastructure/converters/factory.py` — 77 条能力长什么样
 4. `infrastructure/converters/engine.py` — 一条转换的完整生命周期（最短路径）
 5. `infrastructure/operations/params.py` — 参数边界校验的范式
 6. `web/core.js` — 前端两端共用的纯逻辑

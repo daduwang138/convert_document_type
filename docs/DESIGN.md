@@ -315,6 +315,20 @@ HTTP 后端契约：`POST {"filename": str, "content_base64": str}`（可选 `Au
 
 **评测**：`tools/eval_outline.py` 4 场景按 100% 标准精确比对——结构化文档的（层级, 标题, 页码）三元组全等、页眉不误判、无标题报错、无文本层报错。`tests/test_eval_outline.py` 为门禁，`tests/test_outline.py` 覆盖层级与边界。
 
+### P6 专业格式（`tools/eval_p6_formats.py`）
+
+按新目标做**零依赖**的三类专业格式（旧「不做」基于旧定位，已重新评估）：
+
+| 格式 | 能力 | 实现 |
+|---|---|---|
+| **EML** 邮件 | → 文本 / Markdown / HTML | 标准库 `email`：主题、收发件、日期、正文（含 HTML 正文提取）、附件名清单 |
+| **EPUB** 电子书（无 DRM） | → 文本 / Markdown / HTML | `zipfile` + `ElementTree`：container.xml → OPF manifest/spine → 按序读 XHTML；DRM 拒绝 |
+| **CBZ** 漫画 | → PDF | `zipfile` 按文件名顺序取图 → 复用 `embed_images_to_pdf` |
+
+`py -3.12 -m tools.eval_p6_formats` 10 场景 100% 门禁：EML 三种输出含主题与正文、HTML 正文可提取、EPUB 三章顺序正确、DRM 拒绝、CBZ 页数正确、空包拒绝。`tests/test_eval_p6_formats.py` 为门禁，`tests/test_p6_formats.py` 覆盖转换与边界。
+
+**明确不做**（仍保留）：DWG/CAD（需私有引擎）、音视频（需 ffmpeg）、PST（Outlook 私有复合格式）、MOBI/AZW3（Kindle 私有 + DRM）、CAJ/XMind（私有）、LaTeX→PDF（需完整 TeX 发行版）、带 DRM 电子书（法律风险）。这些做「业界第一」也不现实，引入重依赖会拖累维护。
+
 ## 模型级公式识别
 
 项目统一 **Python 3.12**，`pix2tex 0.1.4` 及其依赖（`torch 2.15.0+cpu` / `transformers 5.23.0` / `tokenizers 0.23.3` 等）全部命中 cp312 预编译 wheel，**无需 MSVC、Rust 或独立虚拟环境**。在常规依赖之外再装：

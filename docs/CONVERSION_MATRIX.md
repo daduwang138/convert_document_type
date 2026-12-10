@@ -13,7 +13,7 @@
 | ⬜ 值得补 | 当前没有，本地实现成本可控，建议排期 |
 | ⛔ 不做 | 专用软件已覆盖、属逆向收费重灾区，或存在法律/技术前提 |
 
-当前实现规模：**70 条转换能力 · 17 项文档操作 · 1 项 OCR + 1 项文档解析**（`GET /api/transformations` 实测 89 条）。
+当前实现规模：**77 条转换能力 · 17 项文档操作 · 1 项 OCR + 1 项文档解析**（`GET /api/transformations` 实测 96 条）。
 
 ---
 
@@ -68,8 +68,11 @@
 | 有框线表格 PDF → Excel | ✅ 本地可用 | `pdf → xlsx` 支持线框/无框、跨页合并、多表分 sheet |
 | 截图/照片表格 → Excel | ✅ 本地可用 | 图片 → xlsx：OCR 行框 → 行聚类 + 列投影重建（`tables/image_table.py`），每页一张表；倾斜/反光/小字会掉字，标「尽力还原」 |
 | 扫描 PDF → 文字（印刷体 OCR） | ✅ 本地可用 | `/api/ocr`：RapidOCR → Tesseract → Windows OCR 三级回退，本机走 Windows OCR（`zh-Hans-CN`）；输出可搜索 PDF / TXT |
-| EPUB / MOBI / AZW3 → 互转 | ⛔ 不做 | DRM 有法律风险；无 DRM 场景 calibre 更合适 |
-| EPUB → PDF / Word | ⛔ 不做 | 同上；流式转分页属重排，无对应关系 |
+| EPUB → 文本 / Markdown / HTML（无 DRM） | ✅ 本地可用 | `EpubToText/Markdown/HtmlConverter`：zipfile + ElementTree 按 spine 顺序读章节；含 `META-INF/encryption.xml` 的 DRM 电子书直接拒绝 |
+| EPUB → PDF / Word | ⛔ 不做 | 流式转分页属重排，无对应关系；用文本 / Markdown 导出后再排版 |
+| MOBI / AZW3 → 互转 | ⛔ 不做 | Kindle 私有格式 + DRM 法律风险 |
+| 邮件（.eml）→ 文本 / Markdown / HTML | ✅ 本地可用 | `EmlToText/Markdown/HtmlConverter`：标准库 `email` 解析主题/收发件/正文/附件名 |
+| 漫画包（.cbz）→ PDF | ✅ 本地可用 | `CbzToPdfConverter`：zip 内图片按文件名顺序合成多页 PDF；CBR（rar）需外部解压器，不做 |
 | OFD → PDF（电子发票/公文） | ⬜ 已立项待样本 | `docs/OFD_FEASIBILITY.md`：只读方向 4–6 周（zipfile + ElementTree 解析 + PyMuPDF 渲染），**前置条件是有真实 OFD 样本** |
 | PDF → PDF/A | ✅ 需外部程序 | `pdf_optimize` 的 `mode=pdfa`（Ghostscript）；未装时执行期明确报错 |
 | PDF 压缩 / 合并 / 拆分 / 加水印 | ✅ 本地可用 | 页面级操作无损；重采样压缩属有损（`pdf_optimize` 分档） |
