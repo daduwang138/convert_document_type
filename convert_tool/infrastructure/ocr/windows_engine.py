@@ -101,9 +101,11 @@ class WindowsMediaOcrEngine:
                 max(rect.x + rect.width for rect in rects),
                 max(rect.y + rect.height for rect in rects),
             )
+            from .text_normalize import normalize_decimal_reads
+
             lines.append(
                 OcrLine(
-                    text=" ".join(word.text for word in words),
+                    text=normalize_decimal_reads(" ".join(word.text for word in words)),
                     bbox=bbox,
                     confidence=1.0,
                 )
