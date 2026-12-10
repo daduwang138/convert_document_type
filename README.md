@@ -38,7 +38,7 @@ py -3.12 -m pip install pyinstaller && py -3.12 build_desktop.py  # 产物 dist/
 | `.[ocr-rapid]` | RapidOCR（ONNX 模型，跨平台，精度最佳，扫描件表格首选） | 回退 Tesseract / Windows OCR |
 | `.[ocr-windows]` | Windows 内置 OCR | OCR 标「不可用」 |
 | `.[formula]`（pix2tex） | 模型级公式识别 | 回退启发式 + 当前 OCR 引擎 |
-| 系统 LibreOffice | Office / 文本 → PDF | 标「不可用」；`docx→pdf` 有内置渲染兜底 |
+| 系统 LibreOffice | Office（doc/odt/rtf/xls/xlsx/ppt/pptx）→ PDF 高保真 | 标「不可用」，提示改用 WPS / Office 另存为 PDF；`docx / html / txt / md → pdf` 有内置渲染兜底 |
 
 ## 能力概览
 

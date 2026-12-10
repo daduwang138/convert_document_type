@@ -116,7 +116,10 @@ def libreoffice_probe(
         reason = (
             ""
             if ready
-            else "未检测到 LibreOffice，请安装后启动，或通过环境变量 LIBREOFFICE_PATH 指定 soffice 路径"
+            else (
+                "未检测到 LibreOffice。可用 WPS / Microsoft Office 打开该文件另存为 PDF；"
+                "或安装 LibreOffice 后重启，或用环境变量 LIBREOFFICE_PATH 指定 soffice 路径"
+            )
         )
         return (ready, reason)
 

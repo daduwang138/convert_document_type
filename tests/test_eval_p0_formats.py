@@ -34,6 +34,8 @@ def test_p0_formats_meet_100_percent(tmp_path):
         "pdf_to_pptx",
         "docx_to_pdf",
         "md_to_pdf",
+        "html_to_pdf",
+        "txt_to_pdf",
         "xlsx_to_csv",
         "csv_to_json",
     }

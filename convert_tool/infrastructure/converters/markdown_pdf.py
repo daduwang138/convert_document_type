@@ -29,26 +29,69 @@ a { color: #0645ad; }
 """
 
 
+def _render_html(context: ConversionContext, html: str) -> None:
+    """用 PyMuPDF Story 把 HTML 子集排版成 PDF。"""
+    import pymupdf
+
+    context.abort_if_requested()
+    story = pymupdf.Story(html=html, user_css=_CSS)
+    mediabox = pymupdf.Rect(0, 0, PAGE_WIDTH, PAGE_HEIGHT)
+    content = pymupdf.Rect(MARGIN, MARGIN, PAGE_WIDTH - MARGIN, PAGE_HEIGHT - MARGIN)
+
+    def rectfn(*_):
+        # Story 每次请求新矩形就是一页，页级边界正好用于检查取消。
+        context.abort_if_requested()
+        return (mediabox, content, pymupdf.Matrix(1, 1))
+
+    document = story.write_with_links(rectfn)
+    try:
+        document.save(str(context.target_path), garbage=4, deflate=True)
+    finally:
+        document.close()
+
+
 class MarkdownToPdfConverter:
     def convert(self, context: ConversionContext) -> None:
-        import pymupdf
-
         from .markup import markdown_to_html
 
         source = context.source_path.read_text(encoding="utf-8", errors="replace")
-        context.abort_if_requested()
-        html = markdown_to_html(source)
-        story = pymupdf.Story(html=html, user_css=_CSS)
-        mediabox = pymupdf.Rect(0, 0, PAGE_WIDTH, PAGE_HEIGHT)
-        content = pymupdf.Rect(MARGIN, MARGIN, PAGE_WIDTH - MARGIN, PAGE_HEIGHT - MARGIN)
+        _render_html(context, markdown_to_html(source))
 
-        def rectfn(*_):
-            # Story 每次请求新矩形就是一页，页级边界正好用于检查取消。
-            context.abort_if_requested()
-            return (mediabox, content, pymupdf.Matrix(1, 1))
 
-        document = story.write_with_links(rectfn)
-        try:
-            document.save(str(context.target_path), garbage=4, deflate=True)
-        finally:
-            document.close()
+class HtmlToPdfConverter:
+    """HTML → PDF：优先 LibreOffice，未安装时用 PyMuPDF Story 内置排版兜底。"""
+
+    def __init__(self, runner) -> None:
+        self._runner = runner
+
+    def convert(self, context: ConversionContext) -> None:
+        if getattr(self._runner, "available", False):
+            self._runner.convert_to(
+                source=context.source_path,
+                target_path=context.target_path,
+                target=context.key.target,
+            )
+            return
+        source = context.source_path.read_text(encoding="utf-8", errors="replace")
+        _render_html(context, source)
+
+
+class TextToPdfConverter:
+    """纯文本 → PDF：优先 LibreOffice，未安装时用 PyMuPDF Story 内置排版兜底。"""
+
+    def __init__(self, runner) -> None:
+        self._runner = runner
+
+    def convert(self, context: ConversionContext) -> None:
+        if getattr(self._runner, "available", False):
+            self._runner.convert_to(
+                source=context.source_path,
+                target_path=context.target_path,
+                target=context.key.target,
+            )
+            return
+        from html import escape
+
+        source = context.source_path.read_text(encoding="utf-8", errors="replace")
+        paragraphs = "".join(f"<p>{escape(line)}</p>" for line in source.splitlines())
+        _render_html(context, f"<!doctype html><html><body>{paragraphs}</body></html>")

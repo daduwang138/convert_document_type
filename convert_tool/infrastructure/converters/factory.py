@@ -22,7 +22,7 @@ from .docx_pdf import DocxToPdfConverter
 from .image import ImageToPdfConverter
 from .image_formats import LOSSLESS_TARGETS, PillowImageConverter
 from .image_table import ImageTableToXlsxConverter
-from .markdown_pdf import MarkdownToPdfConverter
+from .markdown_pdf import HtmlToPdfConverter, MarkdownToPdfConverter, TextToPdfConverter
 from .markup import (
     HtmlToTextConverter,
     MarkdownToHtmlConverter,
@@ -249,12 +249,28 @@ def build_converter_registry(
         prober=pptx,
     )
     register(
-        ("doc", "odt", "rtf", "xls", "xlsx", "ppt", "pptx", "txt", "html"),
+        ("doc", "odt", "rtf", "xls", "xlsx", "ppt", "pptx"),
         "pdf",
         LibreOfficeConverter(libreoffice),
         Quality.HIGH,
-        "Office / 文本 → PDF（LibreOffice）",
+        "Office → PDF（LibreOffice；无则可用 WPS / Office 另存为 PDF）",
         prober=soffice,
+    )
+    register(
+        ("html",),
+        "pdf",
+        HtmlToPdfConverter(libreoffice),
+        Quality.BEST_EFFORT,
+        "HTML → PDF（有 LibreOffice 时高保真，否则内置 Story 排版）",
+        prober=pymupdf,
+    )
+    register(
+        ("txt",),
+        "pdf",
+        TextToPdfConverter(libreoffice),
+        Quality.BEST_EFFORT,
+        "纯文本 → PDF（有 LibreOffice 时高保真，否则内置 Story 排版）",
+        prober=pymupdf,
     )
     register(
         ("docx",),

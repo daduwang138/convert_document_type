@@ -209,6 +209,21 @@ def run(workdir: Path) -> list[dict]:
     convert("md", "pdf", md, md_pdf)
     results.append(check("md_to_pdf", not missing_tokens(output_text(md_pdf), TOKENS)))
 
+    # 15b. HTML → PDF / TXT → PDF：纯 Python 兜底可出且文本完整
+    html = workdir / "source.html"
+    html.write_text("<h1>Report</h1><p>Hello HTML 2026</p>", encoding="utf-8")
+    html_pdf = workdir / "html.pdf"
+    convert("html", "pdf", html, html_pdf)
+    html_tokens = ["Report", "Hello", "HTML", "2026"]
+    results.append(check("html_to_pdf", not missing_tokens(output_text(html_pdf), html_tokens)))
+
+    plain = workdir / "source.txt"
+    plain.write_text("Plain line one\nLine two 2026", encoding="utf-8")
+    txt_pdf = workdir / "txt.pdf"
+    convert("txt", "pdf", plain, txt_pdf)
+    txt_tokens = ["Plain", "line", "one", "Line", "two", "2026"]
+    results.append(check("txt_to_pdf", not missing_tokens(output_text(txt_pdf), txt_tokens)))
+
     # 16. XLSX → CSV：值精确一致
     xlsx = workdir / "source.xlsx"
     make_source_xlsx(xlsx)

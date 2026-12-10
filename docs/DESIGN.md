@@ -192,6 +192,8 @@ HTTP 后端契约：`POST {"filename": str, "content_base64": str}`（可选 `Au
 
 评测口径修正记录：初次运行时 4 项失败均为**评测自身问题**而非转换缺陷——PDF 样本的中文未指定 `china-s` 字体被渲染成占位符（fixture bug），CSV→JSON 断言误用二维数组而实际输出是字典数组（口径错误）。
 
+**减少 LibreOffice 依赖**：新增 `HtmlToPdfConverter` / `TextToPdfConverter`（`converters/markdown_pdf.py`），优先 LibreOffice，未安装时用 PyMuPDF `Story` 内置排版兜底。`html→pdf`、`txt→pdf` 因此不再依赖 LibreOffice（与既有 `docx→pdf`、`md→pdf` 的兜底模式一致）。剩余 `doc/odt/rtf/xls/xlsx/ppt/pptx → pdf` 仍需 LibreOffice 做高保真排版——Python 的 `python-docx`/`python-pptx`/`openpyxl` 只读写 OOXML 结构、不做排版渲染，没有成熟的开源纯 Python 替代。LibreOffice 缺失时，能力原因文案明确提示「可用 WPS / Microsoft Office 另存为 PDF」。评测中 `html_to_pdf`、`txt_to_pdf` 已纳入 P0 门禁（19 场景全过）。
+
 ### 100% 评测标准与口径修正
 
 项目所有者要求「所有指标按 100% 标准执行」——每个评测场景的召回、表格保真、样式保真、可编辑性**必须等于 1.000**，不设「可接受」档。达标线（`good` / `fair`）均设为 1.0，任何低于满分显示 `fail`；`tests/test_eval_conversion.py::test_all_evaluated_scenarios_meet_100_percent_gate` 是硬性门禁，新增场景低于满分直接让测试失败。
