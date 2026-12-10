@@ -130,6 +130,24 @@ def _from_lines(lines: tuple[OcrLine, ...], page: int, zoom: float) -> OcrPage:
     )
 
 
+def _rapidocr_lines(engine, array) -> tuple[OcrLine, ...]:
+    """对单张 RGB 数组跑一次 RapidOCR，转成 OcrLine（带 bbox 与置信度）。"""
+    result, _ = engine(array)
+    lines: list[OcrLine] = []
+    for item in result or ():
+        box, text, score = item[0], str(item[1]), float(item[2])
+        xs = [point[0] for point in box]
+        ys = [point[1] for point in box]
+        lines.append(
+            OcrLine(
+                text=text,
+                bbox=(min(xs), min(ys), max(xs), max(ys)),
+                confidence=score,
+            )
+        )
+    return tuple(lines)
+
+
 class UnavailableOcrEngine:
     def __init__(self, reason: str) -> None:
         self._status = OcrStatus(engine="none", available=False, reason=reason)
@@ -164,47 +182,35 @@ class RapidOcrEngine:
     def recognize(self, document: Document) -> tuple[OcrPage, ...]:
         from rapidocr_onnxruntime import RapidOCR
 
+        from .enhance import choose_better, safe_red_stamp, to_array, to_red_channel
+
         engine = RapidOCR()
         pages: list[OcrPage] = []
         for index, image in enumerate(render_pages(document, self._storage, self._zoom)):
-            result, _ = engine(image)
-            lines: list[OcrLine] = []
-            for item in result or ():
-                box, text, score = item[0], str(item[1]), float(item[2])
-                xs = [point[0] for point in box]
-                ys = [point[1] for point in box]
-                lines.append(
-                    OcrLine(
-                        text=text,
-                        bbox=(min(xs), min(ys), max(xs), max(ys)),
-                        confidence=score,
-                    )
-                )
+            array, stamped = safe_red_stamp(image)
+            if array is None:
+                lines = _rapidocr_lines(engine, image)
+            else:
+                lines = _rapidocr_lines(engine, array)
+                if stamped:
+                    # 红章遮挡页：再跑一遍 R 通道，择优，避免变差时回归。
+                    alt = _rapidocr_lines(engine, to_array(to_red_channel(image)))
+                    lines = choose_better(lines, alt)
             pages.append(_from_lines(tuple(lines), index, self._zoom))
         return tuple(pages)
 
     def recognize_image_boxes(self, image: bytes) -> tuple[OcrLine, ...]:
-        import io
-
-        import numpy as np
-        from PIL import Image
         from rapidocr_onnxruntime import RapidOCR
 
-        array = np.array(Image.open(io.BytesIO(image)).convert("RGB"))
-        result, _ = RapidOCR()(array)
-        lines: list[OcrLine] = []
-        for item in result or ():
-            box, text, score = item[0], str(item[1]), float(item[2])
-            xs = [point[0] for point in box]
-            ys = [point[1] for point in box]
-            lines.append(
-                OcrLine(
-                    text=text,
-                    bbox=(min(xs), min(ys), max(xs), max(ys)),
-                    confidence=score,
-                )
-            )
-        return tuple(lines)
+        from .enhance import choose_better, safe_red_stamp, to_array, to_red_channel
+
+        array, stamped = safe_red_stamp(image)
+        engine = RapidOCR()
+        lines = _rapidocr_lines(engine, array if array is not None else image)
+        if stamped:
+            alt = _rapidocr_lines(engine, to_array(to_red_channel(image)))
+            lines = choose_better(lines, alt)
+        return lines
 
 
 class TesseractOcrEngine:
@@ -252,6 +258,8 @@ class TesseractOcrEngine:
         return completed.stdout
 
     def recognize(self, document: Document) -> tuple[OcrPage, ...]:
+        from .enhance import choose_better, safe_red_stamp, to_red_channel
+
         pages: list[OcrPage] = []
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
@@ -259,6 +267,12 @@ class TesseractOcrEngine:
                 image_path = root / f"page_{index:03d}.png"
                 image_path.write_bytes(image)
                 lines = parse_tesseract_output(self._run_tsv(image_path))
+                _, stamped = safe_red_stamp(image)
+                if stamped:
+                    alt_path = root / f"page_{index:03d}_r.png"
+                    alt_path.write_bytes(to_red_channel(image))
+                    alt = parse_tesseract_output(self._run_tsv(alt_path))
+                    lines = choose_better(lines, alt)
                 pages.append(_from_lines(lines, index, self._zoom))
         return tuple(pages)
 

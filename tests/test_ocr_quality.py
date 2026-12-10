@@ -77,3 +77,54 @@ def test_report_states_its_limitation():
 
     assert "不等于正确" in text
     assert "整行漏识" in text
+
+
+def _png(array) -> bytes:
+    import io
+
+    from PIL import Image
+
+    buffer = io.BytesIO()
+    Image.fromarray(array).save(buffer, format="PNG")
+    return buffer.getvalue()
+
+
+def test_red_stamp_detection_and_suppression():
+    import numpy as np
+
+    from convert_tool.infrastructure.ocr.enhance import (
+        has_red_stamp,
+        red_ratio,
+        suppress_red_stamp,
+    )
+
+    blank = np.full((200, 200, 3), 255, dtype=np.uint8)
+    assert red_ratio(blank) == 0.0
+    assert not has_red_stamp(_png(blank))
+    # 无红章时原样返回（同一字节）
+    assert suppress_red_stamp(_png(blank)) == _png(blank)
+
+    stamped = blank.copy()
+    stamped[50:150, 50:150] = [200, 30, 30]  # 红色方块
+    assert has_red_stamp(_png(stamped))
+    processed = suppress_red_stamp(_png(stamped))
+    import io
+
+    from PIL import Image
+
+    restored = np.array(Image.open(io.BytesIO(processed)).convert("RGB"))
+    # R 通道化后红色区域变灰（接近 200 的三通道相等），不再判为红
+    assert not has_red_stamp(processed)
+    assert np.array_equal(restored[100, 100], [200, 200, 200])
+
+
+def test_choose_better_keeps_original_when_processed_worse():
+    from convert_tool.domain.value_objects import OcrLine
+    from convert_tool.infrastructure.ocr.enhance import choose_better, score_lines
+
+    good = (OcrLine("第一行完整文字", confidence=0.99), OcrLine("第二行完整文字", confidence=0.95))
+    worse = (OcrLine("第一行", confidence=0.4),)
+
+    assert score_lines(good) > score_lines(worse)
+    assert choose_better(good, worse) is good
+    assert choose_better(worse, good) is good

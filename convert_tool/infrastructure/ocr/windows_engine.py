@@ -121,10 +121,15 @@ class WindowsMediaOcrEngine:
     def recognize(self, document: Document) -> tuple[OcrPage, ...]:
         if not self._status.available:
             raise ConversionError(self._status.reason)
+        from .enhance import choose_better, safe_red_stamp, to_red_channel
+
         pages: list[OcrPage] = []
         for index, image in enumerate(render_pages(document, self._storage, self._zoom)):
-            result = self._recognize_bitmap(image)
-            lines = list(self._lines_from_result(result))
+            lines = self._lines_from_result(self._recognize_bitmap(image))
+            _, stamped = safe_red_stamp(image)
+            if stamped:
+                alt = self._lines_from_result(self._recognize_bitmap(to_red_channel(image)))
+                lines = choose_better(lines, alt)
             pages.append(
                 OcrPage(
                     page=index,
