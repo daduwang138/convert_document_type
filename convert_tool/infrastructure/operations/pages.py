@@ -29,12 +29,22 @@ def merge_pdfs(
     pymupdf = _pymupdf()
     merged = pymupdf.open()
     try:
+        toc: list[list] = []
         for path in sources:
             source = pymupdf.open(str(path))
             try:
+                offset = merged.page_count
                 merged.insert_pdf(source)
+                # 书签的目标页要按已合并页数偏移；部分旧 PDF 的 toc 项可能是 4 元组（含 dest 字典），
+                # 保留第 4 项以免丢失命名目标。
+                for entry in source.get_toc():
+                    shifted = list(entry)
+                    shifted[2] += offset
+                    toc.append(shifted)
             finally:
                 source.close()
+        if toc:
+            merged.set_toc(toc)
         merged.save(str(target), garbage=4, deflate=True)
     finally:
         merged.close()

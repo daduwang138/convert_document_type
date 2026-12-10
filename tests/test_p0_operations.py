@@ -103,6 +103,33 @@ def test_merge_pdfs(tmp_path):
         document.close()
 
 
+def test_merge_pdfs_preserves_bookmarks_with_page_offset(tmp_path):
+    """合并带书签的 PDF 时，书签层级保留且目标页按前置文档页数偏移。"""
+    pymupdf = pymupdf_module()
+    first, second = tmp_path / "a.pdf", tmp_path / "b.pdf"
+    for path, tag in ((first, "A"), (second, "B")):
+        document = pymupdf.open()
+        for index in range(3):
+            page = document.new_page()
+            page.insert_text((72, 100), f"{tag}{index + 1}")
+        document.set_toc([[1, f"{tag} Ch1", 1], [2, f"{tag} Sub", 2]])
+        document.save(str(path))
+        document.close()
+
+    target, _ = run_case(tmp_path, OperationType.MANAGE_PAGES, [first, second], {"action": "merge"})
+
+    document = pymupdf.open(target)
+    try:
+        assert document.get_toc() == [
+            [1, "A Ch1", 1],
+            [2, "A Sub", 2],
+            [1, "B Ch1", 4],
+            [2, "B Sub", 5],
+        ]
+    finally:
+        document.close()
+
+
 def test_split_pdf_into_zip(tmp_path):
     source_pdf = tmp_path / "source.pdf"
     make_pdf(source_pdf, 2)
