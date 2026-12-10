@@ -148,6 +148,17 @@ def _rapidocr_lines(engine, array) -> tuple[OcrLine, ...]:
     return tuple(lines)
 
 
+def _recover_ids(lines, array, engine) -> tuple[OcrLine, ...]:
+    """对校验失败的身份证号行做多版本重识别纠正（仅采纳校验通过的）。"""
+    from .digits import recover_lines
+
+    if array is None:
+        return tuple(lines)
+    return recover_lines(
+        lines, array, lambda variant: [line.text for line in _rapidocr_lines(engine, variant)]
+    )[0]
+
+
 class UnavailableOcrEngine:
     def __init__(self, reason: str) -> None:
         self._status = OcrStatus(engine="none", available=False, reason=reason)
@@ -196,6 +207,7 @@ class RapidOcrEngine:
                     # 红章遮挡页：再跑一遍 R 通道，择优，避免变差时回归。
                     alt = _rapidocr_lines(engine, to_array(to_red_channel(image)))
                     lines = choose_better(lines, alt)
+                lines = _recover_ids(lines, array, engine)
             pages.append(_from_lines(tuple(lines), index, self._zoom))
         return tuple(pages)
 
@@ -258,6 +270,7 @@ class TesseractOcrEngine:
         return completed.stdout
 
     def recognize(self, document: Document) -> tuple[OcrPage, ...]:
+        from .digits import array_to_png, recover_lines
         from .enhance import choose_better, safe_red_stamp, to_red_channel
 
         pages: list[OcrPage] = []
@@ -267,12 +280,26 @@ class TesseractOcrEngine:
                 image_path = root / f"page_{index:03d}.png"
                 image_path.write_bytes(image)
                 lines = parse_tesseract_output(self._run_tsv(image_path))
-                _, stamped = safe_red_stamp(image)
+                array, stamped = safe_red_stamp(image)
                 if stamped:
                     alt_path = root / f"page_{index:03d}_r.png"
                     alt_path.write_bytes(to_red_channel(image))
                     alt = parse_tesseract_output(self._run_tsv(alt_path))
                     lines = choose_better(lines, alt)
+                if array is not None:
+                    from itertools import count
+
+                    seq = count(1)
+
+                    def _texts(variant, _seq=seq, _root=root) -> list[str]:
+                        variant_path = _root / f"id_{next(_seq)}.png"
+                        variant_path.write_bytes(array_to_png(variant))
+                        return [
+                            line.text
+                            for line in parse_tesseract_output(self._run_tsv(variant_path))
+                        ]
+
+                    lines = recover_lines(lines, array, _texts)[0]
                 pages.append(_from_lines(lines, index, self._zoom))
         return tuple(pages)
 
