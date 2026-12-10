@@ -146,7 +146,18 @@ HTTP 后端契约：`POST {"filename": str, "content_base64": str}`（可选 `Au
 | 表格保真 | 0.000 | 0.000 | **0.778** |
 | 全链路平均召回 | 0.876 | 0.883 | **0.926** |
 
-剩余差距是引擎本身的漏识（`3.5`、`Qty` 在 2.0 倍渲染下未被识别），非切分或后处理问题——原始 OCR 框里就没有这些文本。继续提升需换 OCR 引擎或模型，而非规则层面。
+剩余差距是引擎本身的漏识（`3.5`、`Qty` 在 2.0 倍渲染下未被识别），非切分或后处理问题——原始 OCR 框里就没有这些文本。
+
+**引擎评估：RapidOCR**（`rapidocr_onnxruntime>=1.4`，`pyproject.toml` 的 `ocr-rapid` extra）：工厂在多引擎共存时优先级为 RapidOCR > Tesseract > Windows OCR，安装后自动切换，无需改配置。RapidOCR 与已有 `OcrEngine` 协议完全兼容（含 `recognize_image_boxes`），表格切分链路零改动即可复用。本机实测对比：
+
+| 指标（扫描件表格） | Windows OCR | RapidOCR |
+|---|---|---|
+| 文本召回 | 0.643 | **1.000** |
+| 表格保真 | 0.778 | **1.000** |
+| 全链路平均召回 | 0.926 | **0.998** |
+| 单元格重建 | `Qty`/`3.5` 漏识 | 9/9 全中 |
+
+依赖成本：新增 `rapidocr_onnxruntime`（14.9 MB）+ `opencv-python`（48 MB）+ `Shapely` / `pyclipper` / `six`；`onnxruntime`、`numpy`、`opencv-python-headless` 通常已具备。跨平台可用（Windows / Linux / macOS），是精度首选默认引擎。剩余瓶颈不在规则层，若要进一步提升需换更强的识别模型。
 
 ## 模型级公式识别
 

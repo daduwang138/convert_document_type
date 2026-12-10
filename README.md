@@ -14,7 +14,7 @@ py -3.12 -m pip install -e . && py -3.12 main.py    # Windows 手动
 python3.12 -m pip install -e . && python3.12 main.py  # Linux / macOS
 ```
 
-按需追加 extra：`pip install -e .[formula,ocr-windows,pdf2docx,heic,desktop]`；开发测试用 `.[dev]`。`requirements.lock` 仅为实测版本快照，不作安装入口。浏览器自动打开 `http://127.0.0.1:8000`。
+按需追加 extra：`pip install -e .[formula,ocr-rapid,ocr-windows,pdf2docx,heic,desktop]`（OCR 引擎优先级：RapidOCR > Tesseract > Windows OCR，精度首选 `ocr-rapid`）；开发测试用 `.[dev]`。`requirements.lock` 仅为实测版本快照，不作安装入口。浏览器自动打开 `http://127.0.0.1:8000`。
 
 **安全**：默认绑定 `127.0.0.1` 免认证；设非回环地址（如 `0.0.0.0`）**必须**同时设 `CONVERT_API_TOKEN`，否则启动失败。`/api/health`、`/api/metrics` 免鉴权。本地转换 / OCR / 公式**都不需要任何外部 API key**；`CONVERT_UNDERSTANDING_API_KEY` / `CONVERT_FORMULA_API_KEY` 仅在主动接外部服务时才需要。
 
@@ -35,8 +35,9 @@ py -3.12 -m pip install pyinstaller && py -3.12 build_desktop.py  # 产物 dist/
 |---|---|---|
 | `.[pdf2docx]` | PDF → Word | 标「不可用」 |
 | `.[heic]` | HEIC/HEIF 解码 | 相关能力标「不可用」 |
+| `.[ocr-rapid]` | RapidOCR（ONNX 模型，跨平台，精度最佳，扫描件表格首选） | 回退 Tesseract / Windows OCR |
 | `.[ocr-windows]` | Windows 内置 OCR | OCR 标「不可用」 |
-| `.[formula]`（pix2tex） | 模型级公式识别 | 回退启发式 + Windows OCR |
+| `.[formula]`（pix2tex） | 模型级公式识别 | 回退启发式 + 当前 OCR 引擎 |
 | 系统 LibreOffice | Office / 文本 → PDF | 标「不可用」；`docx→pdf` 有内置渲染兜底 |
 
 ## 能力概览

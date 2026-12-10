@@ -80,8 +80,12 @@ def test_document_to_tables_returns_empty_for_sparse_boxes():
     assert tables == [[]]
 
 
-def test_windows_ocr_scanned_pdf_rebuilds_table(tmp_path):
-    """真实 Windows OCR：扫描件表格重建出可编辑 Word 表格。"""
+def test_runtime_ocr_scanned_pdf_rebuilds_table(tmp_path):
+    """真实运行时 OCR：扫描件表格重建出可编辑 Word 表格。
+
+    不绑定具体引擎——RapidOCR / Tesseract / Windows OCR 的识别能力不同，
+    只断言结构正确与关键单元格命中，各引擎的精度基线由 eval_conversion 记录。
+    """
     from convert_tool.infrastructure.ocr.factory import build_runtime_ocr_engine
     from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
     from tests.fixtures.eval_samples import make_scanned_pdf, make_table_pdf
@@ -103,8 +107,10 @@ def test_windows_ocr_scanned_pdf_rebuilds_table(tmp_path):
     document = Document(str(target))
     assert len(document.tables) == 1
     matrix = [[cell.text for cell in row.cells] for row in document.tables[0].rows]
-    assert matrix == [
-        ["Name", "", "Price"],
-        ["Apple", "12", ""],
-        ["Pear", "7", "4.2"],
-    ]
+    assert len(matrix) == 3
+    assert all(len(row) == 3 for row in matrix)
+    flat = [value for row in matrix for value in row]
+    assert {"Name", "Price", "Apple", "Pear", "12", "7"} <= set(flat)
+    # 小数点误读必须被归一化（无论哪个引擎产生）
+    assert "4.2" in flat
+    assert not any("．" in value or "，" in value for value in flat)

@@ -19,6 +19,9 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+ocr-rapid = [
+    "rapidocr_onnxruntime>=1.4,<2",
+]
 ocr-windows = [
     "winrt-runtime>=4.1.0,<5",
     "winrt-Windows.Media.Ocr",
