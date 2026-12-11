@@ -174,6 +174,88 @@ def restore_formulas(docx_path: Path) -> int:
     return converted
 
 
+def restore_merged_columns(docx_path: Path) -> int:
+    """把「合并单元格被展开」的重复列还原为 Word 的合并单元格，返回合并数。
+
+    pdf2docx 不写 `gridSpan`：原 PDF 里横向合并的单元格（如电子发票的
+    「名称：南京中兴新软件…」「价税合计（大写）」「项目名称 规格型号 …」行）
+    会被展开成多个并列单元格，并**把同一份内容复制到每一列**——用户在 Word
+    里看到的就是整行内容重复。
+
+    判定：同一行内**相邻且内容完全相同**的非空单元格即是被展开的合并单元格。
+    还原方式与 Word 原生一致——保留首列、删除其余列的 tc、给首列加
+    `gridSpan`，而不是简单删列（删列会丢掉真实存在的多列结构）。
+    """
+    try:
+        from docx import Document
+    except ImportError:  # pragma: no cover - 可选依赖
+        return 0
+
+    document = Document(str(docx_path))
+    merged = 0
+    for table in document.tables:
+        merged += _merge_expanded_cells(table)
+    if merged:
+        document.save(str(docx_path))
+    return merged
+
+
+def _merge_expanded_cells(table) -> int:
+    """把每行内相邻且内容相同的单元格还原为合并单元格；返回合并数。
+
+    必须操作底层的**物理** `w:tc` 列表：python-docx 的 `row.cells` 是逻辑视图，
+    会按 `gridSpan` 把同一个 tc 展开成多个引用，据此删除会误删相邻单元格。
+    """
+    merged = 0
+    for row in table.rows:
+        cells = row._tr.findall(f"{_W}tc")
+        if len(cells) < 2:
+            continue
+        index = 0
+        while index < len(cells) - 1:
+            text = _cell_text(cells[index])
+            if not text:
+                index += 1
+                continue
+            end = index + 1
+            while end < len(cells) and _cell_text(cells[end]) == text:
+                end += 1
+            span = end - index
+            if span > 1:
+                _apply_horizontal_merge(cells, index, span)
+                merged += 1
+                # 合并后逻辑列数减少，继续从合并点右侧判断
+                index = end
+                continue
+            index = end
+    return merged
+
+
+def _cell_text(cell) -> str:
+    """取 tc 的全部文本（w:t 拼接）。"""
+    parts = [node.text or "" for node in cell.iter(f"{_W}t")]
+    return "".join(parts).strip()
+
+
+def _apply_horizontal_merge(cells: list, start: int, span: int) -> bool:
+    """把 cells[start] 与其后 span-1 个 tc 合并为一格（Word 的 gridSpan）。"""
+    keep = cells[start]
+    for cell in cells[start + 1 : start + span]:
+        parent = cell.getparent()
+        if parent is not None:
+            parent.remove(cell)
+    properties = keep.find(f"{_W}tcPr")
+    if properties is None:
+        properties = keep.makeelement(f"{_W}tcPr", {})
+        keep.insert(0, properties)
+    existing = properties.find(f"{_W}gridSpan")
+    if existing is not None:
+        properties.remove(existing)
+    span_element = properties.makeelement(f"{_W}gridSpan", {f"{_W}val": str(span)})
+    properties.append(span_element)
+    return True
+
+
 def restore_image_position(docx_path: Path, source_pdf: Path) -> int:
     """把单张浮动图移到与其垂直重叠的文字之后，返回移动次数。"""
     try:

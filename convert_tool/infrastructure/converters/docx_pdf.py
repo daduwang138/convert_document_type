@@ -16,6 +16,8 @@ from convert_tool.domain.exceptions import TaskCancelledError
 
 from .contracts import ConversionContext
 
+_W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+
 PAGE_WIDTH = 595.28  # A4
 PAGE_HEIGHT = 841.89
 MARGIN = 56.7  # 2cm
@@ -204,15 +206,41 @@ def _draw_paragraph(paragraph, state, ensure_space, write, max_width: float) -> 
         state["y"] += height
 
 
+def _grid_span(cell_element) -> int:
+    """读取 `w:gridSpan`，返回该单元格跨越的列数（默认 1）。"""
+    properties = cell_element.find(f"{_W}tcPr")
+    if properties is None:
+        return 1
+    span = properties.find(f"{_W}gridSpan")
+    if span is None:
+        return 1
+    try:
+        return max(1, int(span.get(f"{_W}val", "1")))
+    except (TypeError, ValueError):  # pragma: no cover - 防御
+        return 1
+
+
 def _draw_table(table, state, ensure_space, write) -> None:
     import pymupdf
+    from docx.table import _Cell
 
     font = state["font"]
 
     rows = list(table.rows)
     if not rows:
         return
-    columns = max(len(row.cells) for row in rows)
+    # 必须按物理 `w:tc` 取单元格：python-docx 的 `row.cells` 会按 gridSpan
+    # 把合并单元格展开成多个引用，逐格绘制会让合并内容重复出现。
+    row_specs: list[list[tuple[str, int]]] = []
+    columns = 0
+    for row in rows:
+        specs: list[tuple[str, int]] = []
+        for cell_element in row._tr.findall(f"{_W}tc"):
+            cell = _Cell(cell_element, table)
+            text = " ".join(paragraph.text for paragraph in cell.paragraphs).strip()
+            specs.append((text, _grid_span(cell_element)))
+        row_specs.append(specs)
+        columns = max(columns, sum(span for _, span in specs))
     if columns == 0:
         return
     max_width = PAGE_WIDTH - 2 * MARGIN
@@ -220,26 +248,17 @@ def _draw_table(table, state, ensure_space, write) -> None:
     line_height = _line_height(TABLE_SIZE)
     state["y"] += 3  # 表格与上下段落之间留一点呼吸空间
 
-    for row in rows:
-        cells = list(row.cells)
-        wrapped = [
-            _wrap(
-                " ".join(p.text for p in cell.paragraphs).strip(),
-                font,
-                TABLE_SIZE,
-                column_width - 7,
-            )
-            for cell in cells
-        ]
-        while len(wrapped) < columns:
-            wrapped.append([""])
+    for specs in row_specs:
+        wrapped = [_wrap(text, font, TABLE_SIZE, column_width * span - 7) for text, span in specs]
         row_height = max(len(lines) for lines in wrapped) * line_height + 6
         ensure_space(row_height)
         y = state["y"]
-        for index, lines in enumerate(wrapped):
-            x = MARGIN + index * column_width
+        column = 0
+        for (_text, span), lines in zip(specs, wrapped, strict=True):
+            x = MARGIN + column * column_width
+            width = column_width * span
             state["page"].draw_rect(
-                pymupdf.Rect(x, y, x + column_width, y + row_height),
+                pymupdf.Rect(x, y, x + width, y + row_height),
                 color=(0.62, 0.62, 0.62),
                 width=0.5,
             )
@@ -247,6 +266,7 @@ def _draw_table(table, state, ensure_space, write) -> None:
                 if not line:
                     continue
                 write(x + 3.5, y + TABLE_SIZE + offset * line_height, line, TABLE_SIZE, False)
+            column += span
         state["y"] = y + row_height
     state["y"] += 5
 

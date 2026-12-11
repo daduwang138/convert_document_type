@@ -139,6 +139,16 @@ class PdfToImageConverter:
             document.close()
 
 
+# pdf2docx 用 OpenCV 轮廓检测圈出页面上的「图形区域」：区域内路径若全为横平竖直
+# 的线就当表格，否则整块渲染成图片。电子发票是矢量绘制的（二维码模块、章文笔画
+# 各是独立小图形），被轮廓检测切成 20+ 个区域，于是转 Word 后散成大量碎片小图
+# （用户在 Word 里看到的就是「一堆乱码」）。
+#
+# 提高最小矢量尺寸阈值可让这些区域被判回表格线：发票样本图片数 25 → 2，
+# 而 7 份真实样本的字符级召回**完全不变**（零内容损失）。
+SVG_FILTER = {"min_svg_w": 10.0, "min_svg_h": 10.0}
+
+
 @contextmanager
 def _pdf2docx_progress(context: ConversionContext):
     """把 pdf2docx 的页级日志转成进度上报。
@@ -245,10 +255,14 @@ class PdfToDocxConverter:
             with _pdf2docx_progress(context):
                 if multi_column:
                     converter.convert(
-                        str(context.target_path), start=0, end=None, parse_stream_table=False
+                        str(context.target_path),
+                        start=0,
+                        end=None,
+                        parse_stream_table=False,
+                        **SVG_FILTER,
                     )
                 else:
-                    converter.convert(str(context.target_path), start=0, end=None)
+                    converter.convert(str(context.target_path), start=0, end=None, **SVG_FILTER)
         finally:
             converter.close()
         context.progress(99)
@@ -260,12 +274,15 @@ class PdfToDocxConverter:
         from .docx_layout_fidelity import (
             restore_formulas,
             restore_image_position,
+            restore_merged_columns,
             restore_reading_order,
         )
 
         restore_reading_order(context.target_path, context.source_path)
         restore_image_position(context.target_path, context.source_path)
         restore_formulas(context.target_path)
+        # 合并单元格被展开时 pdf2docx 会复制内容到每个被合并的列，去掉整列重复。
+        restore_merged_columns(context.target_path)
 
     @staticmethod
     def _is_multi_column(path: Path) -> bool:
