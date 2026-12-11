@@ -8,7 +8,9 @@
 
 ## 快速开始
 
-**仅支持 Python 3.12**（`pyproject.toml` 声明 `>=3.12,<3.13`）。最低配置：2 逻辑核 / 4 GB 内存（启用公式模型建议 8 GB）/ 2 GB 可用磁盘。并发按 CPU 自动推导 `min(5, max(1, 核数//2))`，可用 `CONVERT_MAX_CONCURRENT_BATCHES` 覆盖（硬限 1–5）。
+**目标电脑无需 Python**：在构建机执行一次 `py -3.12 build_server.py`，把 `dist/文档转换服务/` 整个目录复制过去，双击 `文档转换服务.exe` 即启动本地服务并打开浏览器。详见「打包分发（目标电脑免 Python）」。
+
+源码运行**仅支持 Python 3.12**（`pyproject.toml` 声明 `>=3.12,<3.13`）。最低配置：2 逻辑核 / 4 GB 内存（启用公式模型建议 8 GB）/ 2 GB 可用磁盘。并发按 CPU 自动推导 `min(5, max(1, 核数//2))`，可用 `CONVERT_MAX_CONCURRENT_BATCHES` 覆盖（硬限 1–5）。
 
 ```bash
 run.bat                                            # Windows 双击，自动选 py -3.12 并校验
@@ -22,14 +24,25 @@ python3.12 -m pip install -e . && python3.12 main.py  # Linux / macOS
 
 **存储**：任务默认 `storage/tasks.sqlite3`（`CONVERT_TASK_STORE=json` 可切回，首次自动迁移）；上传与结果按 TTL 清理，重启后任务不丢失。
 
-### 桌面版与打包
+### 打包分发（目标电脑免 Python）
+
+```powershell
+py -3.12 -m pip install -e . && py -3.12 -m pip install pyinstaller
+py -3.12 build_server.py
+```
+
+产物在 `dist/文档转换服务/`：内置 Python 与构建机上已安装的依赖，包含 `web/`、`storage/` 和启动 / 停止脚本。分发整个目录，双击 `文档转换服务.exe`（或运行 `start.bat`）即启动服务并打开浏览器；控制台关闭即停止，也可用 `stop.bat`。默认端口占用时顺延到 8000–8009，实际地址以控制台打印为准。`web/` 可单独替换前端资源，`storage/` 保存任务数据与 PID。
+
+非 Windows 用 `python3.12 build_server.py`，分发目录后运行 `start.sh` / `stop.sh`。浏览器模式包不包含公式模型；需要 OCR / LibreOffice 高保真转换时，目标机仍要安装对应系统组件（Tesseract / LibreOffice）。按需追加的 Python 依赖需在**构建前**安装，否则对应能力在包内标为不可用。
+
+### 原生桌面版（可选）
 
 ```powershell
 py -3.12 -m pip install -e .[desktop] && py -3.12 desktop.py   # 原生窗口（/desktop）
 py -3.12 -m pip install pyinstaller && py -3.12 build_desktop.py  # 产物 dist/文档格式转换器/
 ```
 
-桌面版与浏览器版共用同一后端与能力注册表。打包产物分发整个目录，双击 `文档格式转换器.exe`。PyInstaller 6.x 把 `web/` 收进 `_internal/web/`，桌面启动会自动兼容；如需单独替换前端资源，源码版改项目 `web/`，打包版改 `dist/文档格式转换器/_internal/web/`（旧版为 exe 同级 `web/`，两处都会自动探测）。
+桌面版与浏览器版共用同一后端与能力注册表。原生桌面打包产物分发整个目录，双击 `文档格式转换器.exe`。PyInstaller 6.x 把 `web/` 收进 `_internal/web/`，桌面启动会自动兼容；如需单独替换前端资源，源码版改项目 `web/`，打包版改 `dist/文档格式转换器/_internal/web/`（旧版为 exe 同级 `web/`，两处都会自动探测）。
 
 ### 可选依赖
 
@@ -69,7 +82,7 @@ convert-tool batch a.pdf b.pdf --template rules.json -o out
 | GET | `/api/metrics` | Prometheus 指标（免鉴权） |
 | GET | `/api/transformations` | 统一能力表，前端唯一数据源 |
 | POST | `/api/conversions` | 多文件上传 + `target_format`，后台执行 |
-| GET | `/api/tasks?ids=a,b` | 批量查询进度 |
+| GET | `/api/tasks?ids=a,b&limit=200` | 批量查询进度；`limit` 只取最近 N 条并回 `X-Total-Count` |
 | POST | `/api/tasks/{id}/cancel` | 协作式取消 |
 | POST | `/api/tasks/{id}/resume` | 断点续传 |
 | GET | `/api/tasks/{id}/result` | 下载单个结果 |
@@ -109,8 +122,8 @@ PDF→Word 属「尽力还原」，扫描件与复杂表格公式不保证排版
 ```bash
 py -3.12 -m pip install -e .[dev]
 py -3.12 -m pytest
-py -3.12 -m ruff check convert_tool tests tools main.py
-py -3.12 -m ruff format --check convert_tool tests tools main.py
+py -3.12 -m ruff check convert_tool tests tools main.py build_server.py
+py -3.12 -m ruff format --check convert_tool tests tools main.py build_server.py
 py -3.12 -m mypy convert_tool
 ```
 
@@ -124,7 +137,7 @@ Linux / macOS 把 `py -3.12` 换成 `python3.12`。仓库自带 `.githooks/pre-c
 
 ## 移植到其他电脑
 
-复制整个项目目录（含 `.` 隐藏文件）+ 装 Python 3.12 + 双击 `run.bat`，**通常什么都不用改**：解释器 / 并发 / 存储 / 端口 / LibreOffice / Tesseract 均自动探测适配。跨平台注意：非 Windows 需装 `tesseract-ocr`（含 `chi_sim`）或 `rapidocr-onnxruntime`；首次装依赖与下载模型权重需网络，运行期可离线。
+优先使用「打包分发（目标电脑免 Python）」的 `dist/文档转换服务/` 整个目录：目标机不装 Python、不跑 `pip install`，双击即用。若要源码迁移，则复制整个项目目录（含 `.` 隐藏文件）+ 装 Python 3.12 + 双击 `run.bat`，**通常什么都不用改**：解释器 / 并发 / 存储 / 端口 / LibreOffice / Tesseract 均自动探测适配。跨平台注意：非 Windows 需装 `tesseract-ocr`（含 `chi_sim`）或 `rapidocr-onnxruntime`；首次装依赖与下载模型权重需网络，运行期可离线。
 
 ## 归档文档
 
