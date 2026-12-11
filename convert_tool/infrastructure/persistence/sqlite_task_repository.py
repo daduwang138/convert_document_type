@@ -94,6 +94,17 @@ class SqliteTaskRepository:
             ).fetchall()
         return [task_from_dict(json.loads(row[0])) for row in rows]
 
+    def list_by_ids(self, task_ids: Sequence[str]) -> list[ConversionTask]:
+        wanted = tuple(dict.fromkeys(task_ids))
+        if not wanted:
+            return []
+        placeholders = ",".join("?" for _ in wanted)
+        with self._lock:
+            rows = self._connection.execute(
+                f"SELECT payload FROM tasks WHERE id IN ({placeholders})", wanted
+            ).fetchall()
+        return [task_from_dict(json.loads(row[0])) for row in rows]
+
     def close(self) -> None:
         with self._lock:
             self._connection.close()

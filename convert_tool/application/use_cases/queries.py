@@ -48,8 +48,8 @@ class QueryTasksUseCase:
         )
 
     def execute(self, task_ids: Sequence[str] | None = None) -> tuple[TaskSnapshot, ...]:
-        selected = None if task_ids is None else set(task_ids)
-        found = (task for task in self._tasks.list_all() if selected is None or task.id in selected)
+        # 轮询只查指定 id：让仓储直接取子集，避免每次反序列化全部历史任务。
+        found = self._tasks.list_all() if task_ids is None else self._tasks.list_by_ids(task_ids)
         return tuple(
             replace(
                 TaskSnapshot.from_task(task),
@@ -98,7 +98,7 @@ class BuildResultArchiveUseCase:
         wanted = set(requested)
         by_id = {
             task.id: task
-            for task in self._tasks.list_all()
+            for task in self._tasks.list_by_ids(requested)
             if task.id in wanted and task.status is TaskStatus.COMPLETED and task.result is not None
         }
         results = [

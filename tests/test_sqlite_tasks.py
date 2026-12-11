@@ -46,6 +46,15 @@ def test_persistence_across_instances(tmp_path):
     assert len(SqliteTaskRepository(path).list_all()) == 1
 
 
+def test_list_by_ids_ignores_unknown_and_duplicates(tmp_path):
+    repository = SqliteTaskRepository(tmp_path / "tasks.sqlite3")
+    repository.add(_task("a"))
+    repository.add(_task("b"))
+
+    assert [task.id for task in repository.list_by_ids(["b", "missing", "b"])] == ["b"]
+    assert repository.list_by_ids([]) == []
+
+
 def test_cas_conflict(tmp_path):
     repository = SqliteTaskRepository(tmp_path / "tasks.sqlite3")
     repository.add(_task())

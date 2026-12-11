@@ -4,6 +4,7 @@ import copy
 import json
 import os
 import threading
+from collections.abc import Sequence
 from pathlib import Path
 
 from convert_tool.domain.entities import ConversionTask
@@ -69,3 +70,11 @@ class JsonFileTaskRepository:
     def list_all(self) -> list[ConversionTask]:
         with self._lock:
             return [copy.deepcopy(task) for task in self._items.values()]
+
+    def list_by_ids(self, task_ids: Sequence[str]) -> list[ConversionTask]:
+        with self._lock:
+            return [
+                copy.deepcopy(task)
+                for task_id in dict.fromkeys(task_ids)
+                if (task := self._items.get(task_id)) is not None
+            ]

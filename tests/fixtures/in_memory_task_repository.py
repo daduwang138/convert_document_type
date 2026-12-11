@@ -42,3 +42,11 @@ class InMemoryTaskRepository:
     def list_all(self) -> list[ConversionTask]:
         with self._lock:
             return [copy.deepcopy(task) for task in self._items.values()]
+
+    def list_by_ids(self, task_ids) -> list[ConversionTask]:
+        with self._lock:
+            return [
+                copy.deepcopy(task)
+                for task_id in dict.fromkeys(task_ids)
+                if (task := self._items.get(task_id)) is not None
+            ]
