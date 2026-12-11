@@ -438,7 +438,7 @@ function renderTasks() {
   pagePrev.disabled = state.taskPage <= 1;
   pageNext.disabled = state.taskPage >= pageCount;
 
-  for (const task of visible) {
+  for (const [index, task] of visible.entries()) {
     const row = document.createElement('div');
     row.className = 'task';
     row.dataset.taskId = task.id;
@@ -460,7 +460,13 @@ function renderTasks() {
     }
     row.appendChild(checkCell);
 
-    // 列 2：文件名 + 转换方向 + 提交时间
+    // 列 2：序号（按当前筛选连续编号，翻页延续）
+    const indexCell = document.createElement('div');
+    indexCell.className = 'task-index';
+    indexCell.textContent = String((state.taskPage - 1) * TASK_PAGE_SIZE + index + 1);
+    row.appendChild(indexCell);
+
+    // 列 3：文件名 + 转换方向 + 提交时间
     const file = document.createElement('div');
     const name = document.createElement('div');
     name.className = 'task-name';
@@ -475,7 +481,7 @@ function renderTasks() {
     file.append(name, sub);
     row.appendChild(file);
 
-    // 列 3：状态
+    // 列 4：状态
     const statusCell = document.createElement('div');
     const badge = document.createElement('span');
     badge.className = `badge ${task.status}`;
@@ -483,7 +489,7 @@ function renderTasks() {
     statusCell.appendChild(badge);
     row.appendChild(statusCell);
 
-    // 列 4：进度条 + 百分比
+    // 列 5：进度条 + 百分比
     const progressCell = document.createElement('div');
     progressCell.className = 'task-progress';
     const progress = document.createElement('div');
@@ -498,7 +504,7 @@ function renderTasks() {
     progressCell.append(progress, pct);
     row.appendChild(progressCell);
 
-    // 列 5：阶段 / 取消请求 / 错误；一行放不下靠 title 看全文
+    // 列 6：阶段 / 取消请求 / 错误；一行放不下靠 title 看全文
     const notes = document.createElement('div');
     notes.className = 'task-notes';
     const details = [];
@@ -517,7 +523,7 @@ function renderTasks() {
     notes.title = notes.textContent;
     row.appendChild(notes);
 
-    // 列 6：操作
+    // 列 7：操作
     const action = document.createElement('div');
     action.className = 'task-actions';
     if (task.status === 'completed') {

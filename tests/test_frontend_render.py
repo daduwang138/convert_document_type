@@ -114,6 +114,9 @@ const interaction = {};
   renderTasks();
   interaction.page1Count = document.getElementById('task-list').children.length;
   interaction.page1Names = [...document.querySelectorAll('#task-list .task-name')].map((n) => n.textContent);
+  interaction.hasTableHead = !!document.querySelector('.task-table-head');
+  interaction.progressCells = document.querySelectorAll('#task-list .task-progress').length;
+  interaction.page1Numbers = [...document.querySelectorAll('#task-list .task-index')].map((n) => n.textContent);
   interaction.pagerText = text('page-info');
   interaction.taskCount = text('task-count');
   const buttons = [...document.querySelectorAll('#task-list button')].map((b) => b.textContent);
@@ -122,6 +125,7 @@ const interaction = {};
   state.taskPage = 2;
   renderTasks();
   interaction.page2Count = document.getElementById('task-list').children.length;
+  interaction.page2Numbers = [...document.querySelectorAll('#task-list .task-index')].map((n) => n.textContent);
 
   // 批量条：全选只勾终态任务。
   state.taskPage = 1;
@@ -315,6 +319,12 @@ def test_task_list_paginates_and_counts(rendered):
     assert interaction["taskCount"] == "(8)"
     # 任务多时最新创建的必须排最前（第 1 页 = 最新的 5 条）。
     assert interaction["page1Names"] == [f"f{index}.pdf" for index in (7, 6, 5, 4, 3)]
+    # 紧凑表格：表头 + 每行的独立进度/操作列，不能退回成占地方的大卡片。
+    assert interaction["hasTableHead"] is True
+    assert interaction["progressCells"] == 5
+    # 左侧序号按当前筛选连续编号，翻页延续（第 2 页 6/7/8）。
+    assert interaction["page1Numbers"] == ["1", "2", "3", "4", "5"]
+    assert interaction["page2Numbers"] == ["6", "7", "8"]
 
 
 def test_select_all_only_picks_terminal_tasks(rendered):
