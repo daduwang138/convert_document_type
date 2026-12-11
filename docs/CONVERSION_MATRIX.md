@@ -112,7 +112,7 @@
 
 ## 六、汇总
 
-### 6.1 已覆盖（70 条能力）
+### 6.1 已覆盖（77 条能力，以 `GET /api/transformations` 实测为准）
 
 - **PDF 读取/导出（7）**：PDF → TXT / MD / DOCX / PPTX / XLSX / PNG / TIFF
 - **图片 → PDF（7）**：JPG / PNG / WebP / BMP / TIFF / GIF / HEIC（原图位流直嵌，多帧逐页；HEIC 先解码为 PNG）

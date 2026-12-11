@@ -1,6 +1,6 @@
 # 产品路线图 · 竞争力功能评估
 
-> 评估基准：当前代码库（`convert_tool`，30 项对标功能已完成，796 测试全绿）。
+> 评估基准：当前代码库（`convert_tool`，30 项对标功能已完成，949 测试全绿；数量随用例变化）。
 > 目标：从"格式转换工具"升级为"文档数据处理工具"，建立可防御的差异化。
 
 ## 1. 评估维度
@@ -43,7 +43,7 @@
 | A3 | ✅ **转换质量评分**（文本召回 + 逐页渲染相似度） | 高 | 中低 | **已实现**：`QUALITY_REPORT`，3-gram 召回率 + PIL 灰度像素差 + 缺页/空页/丢字检测，输出 Markdown 报告 | 完成 |
 | A4 | ✅ **电子发票批量 → Excel 台账** | 高 | 中 | **已实现**：`INVOICE_LEDGER` + `ledger.py`，复用发票抽取规则，金额列写数值 + SUM 合计行，未识别文件单列 sheet | 完成 |
 | A5 | ✅ **模板化批量处理**（一套规则套用 N 份） | 中高 | 低 | **已实现**：`convert-tool batch --template rules.json`，规则为 JSON 数组（避免分隔符歧义），逐文件隔离失败 | 完成 |
-| A6 | ✅ **CLI + Python 包分发** | 中高 | 低 | **已实现**：`convert_tool/cli.py`（`info` / `convert` / `ops` 三个子命令，argparse 零依赖），`pyproject` 注册 `convert-tool` 入口 | 完成 |
+| A6 | ✅ **CLI + Python 包分发** | 中高 | 低 | **已实现**：`convert_tool/cli.py`（`info` / `convert` / `ops` / `batch` 四个子命令，argparse 零依赖），`pyproject` 注册 `convert-tool` 入口 | 完成 |
 | A7 | ✅ **结构化抽取（约束 JSON Schema）** | 高 | 中 | **已实现**：`EXTRACT_FIELDS` + `extraction.py`，内置发票/合同/简历三套模板，输出 `{template, fields, missing, coverage}` 稳定结构 | 完成 |
 | A8 | ✅ **智能分类归档**（多文件自动分到发票/合同/简历） | 中高 | 中 | **已实现**：`CLASSIFY_ARCHIVE` + `classify.py`，按模板命中字段数打分，输出分类目录 ZIP + 清单 JSON | 完成 |
 

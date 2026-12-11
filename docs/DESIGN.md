@@ -462,14 +462,14 @@ pdf2docx 用 OpenCV 对**页面位图**做轮廓检测找「SVG 区域」，于�
 5. **图片绝对锚定**：二维码、监制章、标题下双横线、⊗ 全部渲染成 PNG，用 `wp:anchor` + `positionH/V relativeFrom="page"` 放到原坐标；压在标题上的章设 `behindDoc=1`。竖排的「下载次数」用旋转 90° 的 `wps:wsp` 文本框。
 6. **竖排标签**：`购买方信息 / 销售方信息 / 备注` 在 PDF 里是**逐字横排、纵向堆叠**（`dir` 仍是 (1,0)），必须结合「有竖线的窄单元格 + 全是单个汉字 + 纵向连续」识别，写 `w:textDirection val="tbRlV"`；明细表里同列的两个「打」是两行数据，不能合并。
 
-实现落在 `convert_tool/infrastructure/converters/pdf_form_layout.py`：
+实现落在 `convert_tool/infrastructure/converters/` 下四个模块（2026-12-11 拆分）：`pdf_form_layout.py` 只做识别与编排，`form_layout_types.py` 存数据与常量，`form_layout_geometry.py` 做框线/文本/单元格提取，`form_layout_docx.py` 负责 OOXML 写出：
 
 - 触发条件很窄：页面文本含发票/票据/增值税/行程单等关键词，且能用长横线 + 长竖线围出表格区域，全部页面都满足才启用；否则仍走 pdf2docx。
 - 处理顺序：`_collect_rules` 合并共线框线 → `_table_region` 圈表格 → 按横线切「带」→ 带内有竖线按竖线切列、无竖线按文本槽位切列 → `_group_lines` 切行 → 生成 `w:tbl`。
 - 实测 7 份发票样本：字符召回全部 1.000，表格 6–11 行 × 12–13 列，行高合计与表格区域高度误差 < 1 磅，文字 x 坐标与 PDF 误差 ≤ 0.3 磅。
 - 图片数量 4（二维码、监制章、双横线、⊗），监制章从「删掉文字层的副本」渲染，标题不会被烘焙进图片。
 
-回归：`tests/test_pdf_form_layout.py`（网格闭合、竖排标签、边框颜色、文字坐标、字符召回、非票据不误判）。
+回归：`tests/test_pdf_form_layout.py`（真实样本：网格闭合、竖排标签、边框颜色、文字坐标、字符召回、非票据不误判）；`tests/test_pdf_form_layout_synthetic.py` 用合成票据 PDF 兜住「识别 → 坐标重建 → DOCX 出表」主链路，不依赖被忽略的真实样本。
 
 ### 100% 评测标准与口径修正
 

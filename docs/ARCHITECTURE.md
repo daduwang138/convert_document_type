@@ -1,6 +1,6 @@
 # 文档格式转换器 · 当前架构与实现方案
 
-> 状态：现行架构（2026-11-29）。文中数字以代码实测为准，勿直接引用本文的计数作为断言。
+> 状态：现行架构（2026-11-29 定稿，2026-12-11 核对）。文中数字以代码实测为准，勿直接引用本文的计数作为断言。
 > 运行环境：Windows / Python 3.12.10 / FastAPI / 单进程 uvicorn
 > 事实来源：`convert_tool/` 代码、能力矩阵实测、`README.md`、`docs/archive/CAPABILITY_AUDIT_2026-11-14.md`
 
@@ -30,11 +30,13 @@ infrastructure   →  domain（实现端口）
 
 | 层 | 职责 | 规模 |
 |---|---|---|
-| `domain/` | `ConversionTask` 聚合根（状态机）、值对象、19 个 Protocol、异常 | 6 文件 / 762 行 |
-| `application/` | 20 个 UseCase、DTO、上传策略 | 19 文件 / 1602 行 |
-| `infrastructure/` | 转换器、17 项操作、OCR、存储、探测、可观测 | 79 文件 / 8318 行 |
-| `interfaces/http/` | 17 个端点、组合根、错误信封 | 7 文件 / 1101 行 |
-| `config/` | `Settings.from_env()`（28 个环境变量 + SSRF 校验） | 2 文件 / 177 行 |
+| `domain/` | `ConversionTask` 聚合根（状态机）、值对象、19 个 Protocol、异常 | 7 文件 / 807 行 |
+| `application/` | 20 个 UseCase、DTO、上传策略 | 19 文件 / 1666 行 |
+| `infrastructure/` | 转换器、17 项操作、OCR、存储、探测、可观测 | 95 文件 / 12678 行 |
+| `interfaces/http/` | 17 个端点、组合根、错误信封 | 6 文件 / 1124 行 |
+| `config/` | `Settings.from_env()`（28 个环境变量 + SSRF 校验） | 2 文件 / 183 行 |
+
+以上规模为 2026-12-11 实测快照；新增模块后会变化，不要当作硬断言。
 
 ### 2.1 目录结构
 
@@ -353,8 +355,8 @@ GET /api/transformations  ← 合并 conversion + operation + ocr + understandin
 - 单元 / 契约：领域状态机、用例编排、适配器、错误 envelope。
 - 三层接口验证：同步直调路由 → 孙进程 ASGI `TestClient` 全栈 → 孙进程 `uvicorn` + `httpx` 真实 TCP。
 - 移植矩阵：用孙进程模拟 1/2/4/8/16/64 核、自定义存储路径与绑定地址，剔除宿主 `CONVERT_*` 变量。
-- 静态检查：`ruff check` + `ruff format --check` + `mypy`（118 源文件），三项均通过。
-- 当前基线：796 passed（以 `py -3.12 -m pytest` 实测为准，数字会随用例增减变化）。
+- 静态检查：`ruff check` + `ruff format --check` + `mypy`（133 源文件），三项均通过。
+- 当前基线：949 passed（以 `py -3.12 -m pytest` 实测为准，数字会随用例增减变化）。
 
 ## 9. 已知边界
 

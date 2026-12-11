@@ -87,8 +87,8 @@
 ```
 对标清单 30 项：28 已实现 · 2 不实施（签名/翻译）
 产品路线图：M1–M3 全完成 · M4/M5 前置验证完成，待材料
-质量基线：703 passed · 1 skipped · ruff/mypy/format 全绿
-Git：origin/main 同步，工作区干净
+质量基线：949 passed · ruff/mypy/format 全绿（数字以实测为准）
+Git：origin/main 同步
 ```
 
 ## 备注

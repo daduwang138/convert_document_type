@@ -2,7 +2,9 @@
 
 本地运行的文档格式转换工具：Python 后端 + 单页 Web 界面，**文件不上传云端**。架构按 DDD 分层，依赖方向由外向内。
 
-> 项目目标与优先级见 [docs/PROJECT_GOALS.md](docs/PROJECT_GOALS.md)；深层实现、契约治理、评测基线与 OCR / 公式 internals 见 [docs/DESIGN.md](docs/DESIGN.md)；现行架构快照见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)；测试设计见 [docs/TEST_DESIGN.md](docs/TEST_DESIGN.md)；能力全景对照见 [docs/CONVERSION_MATRIX.md](docs/CONVERSION_MATRIX.md)。
+> **文档索引**（按用途，冲突时以代码和本文件为准）：目标与优先级 [PROJECT_GOALS.md](docs/PROJECT_GOALS.md)；架构 [ARCHITECTURE.md](docs/ARCHITECTURE.md)；实现细节与评测基线 [DESIGN.md](docs/DESIGN.md)；能力现状 [CAPABILITY_INVENTORY.md](docs/CAPABILITY_INVENTORY.md) / [CONVERSION_MATRIX.md](docs/CONVERSION_MATRIX.md)；测试设计 [TEST_DESIGN.md](docs/TEST_DESIGN.md)；待办 [todolist.md](todolist.md)。
+>
+> 历史快照（保留但**不随代码更新**）：[FEATURE_GAP.md](docs/FEATURE_GAP.md)、[PRODUCT_ROADMAP.md](docs/PRODUCT_ROADMAP.md)、[LAYOUT_FEASIBILITY.md](docs/LAYOUT_FEASIBILITY.md)、[OFD_FEASIBILITY.md](docs/OFD_FEASIBILITY.md)、[archive/](docs/archive/)。能力数量、测试数量等会变的数字一律以 `GET /api/transformations` 与 `py -3.12 -m pytest` 实测为准。
 
 ## 快速开始
 
