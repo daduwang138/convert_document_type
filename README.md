@@ -112,7 +112,7 @@ py -3.12 -m ruff format --check convert_tool tests tools main.py
 py -3.12 -m mypy convert_tool
 ```
 
-Linux / macOS 把 `py -3.12` 换成 `python3.12`。测试设计见 [docs/TEST_DESIGN.md](docs/TEST_DESIGN.md)；受限沙箱下 ASGI / 真实 TCP 端到端用例自动跳过（说明见 [docs/DESIGN.md](docs/DESIGN.md)），常规机器正常执行。前端真实渲染测试 `tests/test_frontend_render.py` 需要 Chrome / Edge / Chromium，找不到时自动跳过；可用 `CONVERT_TEST_BROWSER` 指定浏览器路径。
+Linux / macOS 把 `py -3.12` 换成 `python3.12`。仓库自带 `.githooks/pre-commit`，克隆后执行一次 `git config core.hooksPath .githooks` 即可让提交自动跑上面的 lint / 格式 / 类型三项检查。测试设计见 [docs/TEST_DESIGN.md](docs/TEST_DESIGN.md)；受限沙箱下 ASGI / 真实 TCP 端到端用例自动跳过（说明见 [docs/DESIGN.md](docs/DESIGN.md)），常规机器正常执行。前端真实渲染测试 `tests/test_frontend_render.py` 需要 Chrome / Edge / Chromium，找不到时自动跳过；可用 `CONVERT_TEST_BROWSER` 指定浏览器路径。
 
 ## 扩展一种新的转换
 

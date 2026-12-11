@@ -473,26 +473,26 @@ def restore_degenerate_tables(docx_path: Path, source_pdf: Path) -> int:
     except ImportError:  # pragma: no cover - 可选依赖
         return 0
 
-    import sys as _sys
-
     import pymupdf
 
     from .pdf_table_rebuild import detect_bands, rebuild_band
 
-    print(f"[DEBUG restore_degenerate_tables] source_pdf={source_pdf}", file=_sys.stderr)
     pdf_document = pymupdf.open(str(source_pdf))
     try:
-        bands = [band for page in pdf_document for band in detect_bands(page)]
+        # 显式按页索引遍历：pymupdf 的 Document 运行时可迭代，但类型存根未声明 __iter__。
+        bands = [
+            band
+            for page_index in range(pdf_document.page_count)
+            for band in detect_bands(pdf_document.load_page(page_index))
+        ]
     finally:
         pdf_document.close()
     rebuilt = [rebuild_band(band) for band in bands]
     usable = [matrix for matrix in rebuilt if matrix]
-    print(f"[DEBUG] bands={len(bands)} usable={len(usable)}", file=_sys.stderr)
     if not usable:
         return 0
 
     document = Document(str(docx_path))
-    print(f"[DEBUG] tables={len(document.tables)}", file=_sys.stderr)
     replaced = 0
     for table in document.tables:
         replaced += _restore_table(table, usable)

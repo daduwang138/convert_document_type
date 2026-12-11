@@ -1,0 +1,14 @@
+#!/bin/sh
+# 提交前质量门禁：lint + 格式 + 类型，三项全过才允许提交。
+# 启用方式：git config core.hooksPath .githooks
+set -e
+
+if command -v py >/dev/null 2>&1; then
+  PY="py -3.12"
+else
+  PY="python3.12"
+fi
+
+$PY -m ruff check convert_tool tests tools main.py
+$PY -m ruff format --check convert_tool tests tools main.py
+$PY -m mypy convert_tool
