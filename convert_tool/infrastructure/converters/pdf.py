@@ -11,8 +11,6 @@ from convert_tool.domain.exceptions import ConversionError
 from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
 from .contracts import ConversionContext, ScannedPdfFallback
-from .docx_layout import normalize_layout
-from .docx_toc import normalize_toc
 
 logger = logging.getLogger(__name__)
 
@@ -247,21 +245,55 @@ class PdfToDocxConverter:
                 )
             self._scanned_fallback.convert(context)
             return
-        # 票据/表单走「按坐标重建」：pdf2docx 的文本流重排无法保住发票的
-        # 无框明细表、合并单元格与矢量章，这类页面改由坐标直出（见模块说明）。
-        from .pdf_form_layout import convert_form_document, looks_like_form_document
+        # 三段式：页面画像 → 引擎选择 → 统一保真链。
+        from .fidelity import (
+            FidelityChain,
+            FidelityContext,
+            choose_engine,
+            profile_document,
+        )
 
-        if looks_like_form_document(context.source_path):
+        ir = profile_document(context.source_path)
+        choice = choose_engine(ir)
+        logger.info("PDF→DOCX 引擎选择：%s（%s）", choice.engine.value, choice.reason)
+
+        from .fidelity import EngineChoice, EngineKind
+
+        if choice.engine is EngineKind.COORDINATE:
+            from .pdf_form_layout import convert_form_document
+
             try:
                 convert_form_document(context)
-                return
-            except Exception:  # 重建失败不应阻断转换，回退到 pdf2docx
+            except Exception:  # 坐标重建失败不应阻断转换，回退到 pdf2docx
                 logger.warning("票据按坐标重建失败，回退 pdf2docx", exc_info=True)
+                choice = EngineChoice(
+                    engine=EngineKind.PDF2DOCX,
+                    reason=f"{choice.reason}；坐标重建失败",
+                )
+                self._convert_pdf2docx(context, ir)
+        else:
+            self._convert_pdf2docx(context, ir)
+
+        results = FidelityChain().run(
+            FidelityContext(
+                docx_path=context.target_path,
+                source_pdf=context.source_path,
+                ir=ir,
+                engine=choice.engine,
+            )
+        )
+        changed = {result.pass_name: result.changed for result in results if result.changed}
+        if changed:
+            logger.info("保真链改写：%s", changed)
+
+    def _convert_pdf2docx(self, context: ConversionContext, ir) -> None:
+        """通用引擎：pdf2docx 生成初稿；所有修复交给统一保真链。"""
         from pdf2docx import Converter
 
         # 双栏文档的无框「表格」解析会把两栏正文误判成大量表格，必须先关掉；
         # 线框表格解析（parse_lattice_table）保持不变。
         multi_column = self._is_multi_column(context.source_path)
+        del ir  # 画像已用于引擎选择；pdf2docx 的栏判定沿用既有可靠逻辑
         # 矢量图形组（电子发票的椭圆监制章）先整体栅格化：否则 pdf2docx 的
         # 轮廓检测会把章切成几十块碎片插入 Word（用户看到一堆红色乱码）。
         source = self._rasterized_source(context.source_path)
@@ -281,29 +313,6 @@ class PdfToDocxConverter:
         finally:
             converter.close()
         context.progress(99)
-        # pdf2docx 会把目录条目并成一个两端对齐段落，Word 里会被拉开错位。
-        normalize_toc(context.target_path)
-        # 双栏残留的半宽缩进、段内硬换行、长正文被误判居中，按版面特征统一修正。
-        normalize_layout(context.target_path)
-        # 阅读顺序与浮动图位置：用源 PDF 坐标重建，仅在安全条件下生效。
-        from .docx_layout_fidelity import (
-            restore_degenerate_tables,
-            restore_formulas,
-            restore_image_position,
-            restore_merged_columns,
-            restore_reading_order,
-            restore_title_center,
-        )
-
-        restore_reading_order(context.target_path, context.source_path)
-        restore_image_position(context.target_path, context.source_path)
-        restore_formulas(context.target_path)
-        # 合并单元格被展开时 pdf2docx 会复制内容到每个被合并的列，去掉整列重复。
-        restore_merged_columns(context.target_path)
-        # 无框表格（电子发票明细表）被 pdf2docx 塞进一格，用 PDF 坐标重建行列。
-        restore_degenerate_tables(context.target_path, context.source_path)
-        # 大字号标题被 tab 混进普通段落，拆出并居中。
-        restore_title_center(context.target_path)
 
     @staticmethod
     def _rasterized_source(source: Path) -> Path:

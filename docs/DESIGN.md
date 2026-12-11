@@ -471,6 +471,18 @@ pdf2docx 用 OpenCV 对**页面位图**做轮廓检测找「SVG 区域」，于�
 
 回归：`tests/test_pdf_form_layout.py`（真实样本：网格闭合、竖排标签、边框颜色、文字坐标、字符召回、非票据不误判）；`tests/test_pdf_form_layout_synthetic.py` 用合成票据 PDF 兜住「识别 → 坐标重建 → DOCX 出表」主链路，不依赖被忽略的真实样本。
 
+### 统一保真架构：页面画像 → 引擎选择 → 元素级保真链
+
+上面「票据走坐标重建、其余走 pdf2docx」仍是**两条互不相干的路径**：判定靠整份文档的关键词，字体保真只在票据路径上有，通用路径缺字体修复。现在改为三层结构，实现在 `convert_tool/infrastructure/converters/fidelity/`：
+
+1. **页面画像（`profiler.py`）**：逐页量出表格区域面积占比、区域内文字占比、文本左边缘列数、页面方向，票据关键词只作弱信号。分数 ≥0.70 判表单型、≤0.35 判正文型、中间为混合型。长文档只取前 12 页画像（`DocumentIR.sampled` 标记），避免整本探测拖慢转换。
+2. **引擎选择（`engine.py`）**：全表单页 → 坐标重建；其余（含混合）→ pdf2docx。混合文档不交给坐标引擎，因为那会把正文按票据排版吞掉。选择结果带 `reason`，可在日志里追溯。
+3. **统一保真链（`chain.py`）**：字体、目录、双栏版面、阅读顺序、图片位置、公式、合并单元格、无框表格、标题共 9 个 pass，每个显式声明适用的引擎与页面画像。两引擎共用同一条链，坐标引擎已做好的项目由 pass 判为空操作或显式跳过。**字体 pass（`font.py`）对两引擎都适用**，按「整段文字匹配 PDF 文本行 + 单 run 文字唯一匹配 PDF span」的保守策略写入字体/字号/颜色，补上了通用路径此前的空白。
+
+三个契约由 `tests/test_fidelity_architecture.py` 锁住：有关键词但无框线不能判表单；混合文档不能走坐标引擎；字体 pass 必须声明对两引擎都适用；单个 pass 抛异常只记 `skipped`，不影响后续 pass。
+
+`pdf.py::convert` 现在是三段式入口：`profile_document` → `choose_engine` → 生成 DOCX → `FidelityChain().run(...)`。坐标重建失败仍会回退到 pdf2docx，并把引擎选择改为 `pdf2docx`，使保真链按回退后的引擎执行。
+
 ### 100% 评测标准与口径修正
 
 项目所有者要求「所有指标按 100% 标准执行」——每个评测场景的召回、表格保真、样式保真、可编辑性**必须等于 1.000**，不设「可接受」档。达标线（`good` / `fair`）均设为 1.0，任何低于满分显示 `fail`；`tests/test_eval_conversion.py::test_all_evaluated_scenarios_meet_100_percent_gate` 是硬性门禁，新增场景低于满分直接让测试失败。
