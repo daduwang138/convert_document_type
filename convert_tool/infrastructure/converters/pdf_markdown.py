@@ -148,9 +148,11 @@ class PdfToMarkdownConverter:
                 raise ConversionError("PDF 中没有可导出的页面")
             body = _body_font_size(document)
             pages: list[str] = []
-            for page in document:
+            total = document.page_count
+            for index, page in enumerate(document):
                 context.abort_if_requested()
                 pages.append(_page_to_markdown(page, body))
+                context.progress((index + 1) * 100 / total if total else 100)
         finally:
             document.close()
         if not any(page.strip() for page in pages):

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from convert_tool.domain.ports import OcrEngine
 from convert_tool.domain.value_objects import OcrPage
 from convert_tool.infrastructure.ocr.quality import DEFAULT_THRESHOLD
@@ -13,13 +15,29 @@ PageLines = tuple[str, ...]
 
 
 def recognize_pages(
-    context: ConversionContext, engine: OcrEngine, storage: LocalFileStorage
+    context: ConversionContext,
+    engine: OcrEngine,
+    storage: LocalFileStorage,
+    on_page: Callable[[int, int], None] | None = None,
 ) -> tuple[OcrPage, ...]:
-    """登记源文件 → OCR → 回收，返回带坐标与置信度的逐页结果。"""
+    """登记源文件 → OCR → 回收，返回带坐标与置信度的逐页结果。
+
+    `on_page(已完成页数, 总页数)` 用于进度上报（扫描件 OCR 是最慢的路径，
+    229 页样本约需 16 分钟，没有进度用户会以为卡死）。引擎未实现该回调时
+    由适配层降级调用，进度不是硬性依赖。
+    """
     with context.source_path.open("rb") as stream:
         source = storage.store_upload(context.source_path.name, stream)
     try:
-        pages = engine.recognize(source)
+        if on_page is None:
+            pages = engine.recognize(source)
+        else:
+            from convert_tool.domain.compat import accepts_keyword
+
+            if accepts_keyword(engine.recognize, "on_page"):
+                pages = engine.recognize(source, on_page=on_page)
+            else:
+                pages = engine.recognize(source)
     finally:
         storage.discard(source)
 
@@ -45,11 +63,17 @@ class OcrEditableDocxFallback:
     def convert(self, context: ConversionContext) -> None:
         from docx import Document as DocxDocument
 
-        pages = recognize_lines(context, self._engine, self._storage)
+        pages = recognize_pages(
+            context,
+            self._engine,
+            self._storage,
+            on_page=lambda done, total: context.progress(done * 100 / total if total else 100),
+        )
         document = DocxDocument()
-        for lines in pages:
-            for line in lines:
-                document.add_paragraph(line)
+        for page in pages:
+            for line in page.lines:
+                if line.strip():
+                    document.add_paragraph(line)
         document.save(str(context.target_path))
 
 
@@ -77,7 +101,12 @@ class OcrTextFallback:
     def convert(self, context: ConversionContext) -> None:
         from convert_tool.domain.exceptions import ConversionError
 
-        pages = recognize_pages(context, self._engine, self._storage)
+        pages = recognize_pages(
+            context,
+            self._engine,
+            self._storage,
+            on_page=lambda done, total: context.progress(done * 100 / total if total else 100),
+        )
         blocks: list[str] = []
         low_total = 0
         for page in pages:

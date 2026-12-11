@@ -70,21 +70,25 @@ class OcrTableDocxFallback:
 
         document = DocxDocument()
         recognize_boxes = getattr(self._engine, "recognize_image_boxes")  # noqa: B009 - 可选方法不在协议中
-        for image in images:
-            boxes = recognize_boxes(image)
-            cells = [
-                CellText(normalize_decimal_reads(box.text), box.bbox)
-                for box in boxes
-                if box.bbox is not None and box.text.strip()
-            ]
-            matrix = build_matrix(cells)
-            if matrix:
-                table = document.add_table(rows=len(matrix), cols=len(matrix[0]))
-                for row_index, row in enumerate(matrix):
-                    for column_index, value in enumerate(row):
-                        table.cell(row_index, column_index).text = value
-                continue
-            # 单栏普通文本页不是表格：按文本框的垂直顺序写段落，避免整页丢失。
-            for cell in sorted(cells, key=lambda item: (item.bbox[1], item.bbox[0])):
-                document.add_paragraph(cell.text.strip())
+        for index, image in enumerate(images):
+            try:
+                boxes = recognize_boxes(image)
+                cells = [
+                    CellText(normalize_decimal_reads(box.text), box.bbox)
+                    for box in boxes
+                    if box.bbox is not None and box.text.strip()
+                ]
+                matrix = build_matrix(cells)
+                if matrix:
+                    table = document.add_table(rows=len(matrix), cols=len(matrix[0]))
+                    for row_index, row in enumerate(matrix):
+                        for column_index, value in enumerate(row):
+                            table.cell(row_index, column_index).text = value
+                    continue
+                # 单栏普通文本页不是表格：按文本框的垂直顺序写段落，避免整页丢失。
+                for cell in sorted(cells, key=lambda item: (item.bbox[1], item.bbox[0])):
+                    document.add_paragraph(cell.text.strip())
+            finally:
+                # 表格分支会 continue，故用 finally 保证每页都上报进度。
+                context.progress((index + 1) * 100 / len(images) if images else 100)
         document.save(str(context.target_path))

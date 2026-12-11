@@ -31,7 +31,9 @@ class LocalConversionRunner:
         self._registry = registry
         self._probe = cancellation_probe
 
-    def run(self, task: ConversionTask) -> Document:
+    def run(
+        self, task: ConversionTask, on_progress: Callable[[int], None] | None = None
+    ) -> Document:
         key = ConversionKey(task.source.format, task.target_format)
         converter = self._registry.resolve(key)
         probe = self._probe
@@ -41,6 +43,7 @@ class LocalConversionRunner:
             source_path=self._storage.path_of(task.source),
             target_path=self._storage.path_of_ref(allocated),
             should_abort=(lambda: probe(task.id)) if probe is not None else None,
+            report_progress=on_progress,
         )
         started = time.perf_counter()
         logger.debug(

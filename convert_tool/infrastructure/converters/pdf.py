@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import io
+import logging
 import zipfile
 from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 from convert_tool.domain.exceptions import ConversionError
@@ -93,9 +95,11 @@ class PdfToTextConverter:
         try:
             _ensure_decryptable(document)
             pages = []
-            for page in document:
+            total = document.page_count
+            for index, page in enumerate(document):
                 context.abort_if_requested()
                 pages.append(page.get_text("text"))
+                context.progress((index + 1) * 100 / total if total else 100)
         finally:
             document.close()
         if not any(page.strip() for page in pages):
@@ -133,6 +137,43 @@ class PdfToImageConverter:
             return None
         finally:
             document.close()
+
+
+@contextmanager
+def _pdf2docx_progress(context: ConversionContext):
+    """把 pdf2docx 的页级日志转成进度上报。
+
+    pdf2docx 用 root logger 输出 `(%d/%d) Page %d`，分「解析页」与「创建页」
+    两轮，两轮各自从 1 数到 N。直接映射会让进度先满再回退，因此按出现顺序
+    切分阶段：解析占 0–50%，创建占 50–100%。
+    """
+    state = {"phase": 0, "last": 0, "seen_start": 0}
+
+    class _Handler(logging.Handler):
+        def emit(self, record: logging.LogRecord) -> None:
+            args = record.args
+            if not (isinstance(args, tuple) and len(args) == 3):
+                return
+            index, count = args[0], args[1]
+            if not isinstance(index, int) or not isinstance(count, int) or count <= 0:
+                return
+            if index == 1:
+                # 第一轮是「解析页」，第二轮是「创建页」。
+                state["seen_start"] += 1
+                state["phase"] = 1 if state["seen_start"] >= 2 else 0
+            base = 50 if state["phase"] == 1 else 0
+            percent = min(base + int(index * 50 / count), 99)
+            if percent > state["last"]:
+                state["last"] = percent
+                context.progress(percent)
+
+    handler = _Handler()
+    root = logging.getLogger()
+    root.addHandler(handler)
+    try:
+        yield
+    finally:
+        root.removeHandler(handler)
 
 
 class PdfToDocxConverter:
@@ -201,14 +242,16 @@ class PdfToDocxConverter:
         multi_column = self._is_multi_column(context.source_path)
         converter = Converter(str(context.source_path))
         try:
-            if multi_column:
-                converter.convert(
-                    str(context.target_path), start=0, end=None, parse_stream_table=False
-                )
-            else:
-                converter.convert(str(context.target_path), start=0, end=None)
+            with _pdf2docx_progress(context):
+                if multi_column:
+                    converter.convert(
+                        str(context.target_path), start=0, end=None, parse_stream_table=False
+                    )
+                else:
+                    converter.convert(str(context.target_path), start=0, end=None)
         finally:
             converter.close()
+        context.progress(99)
         # pdf2docx 会把目录条目并成一个两端对齐段落，Word 里会被拉开错位。
         normalize_toc(context.target_path)
         # 双栏残留的半宽缩进、段内硬换行、长正文被误判居中，按版面特征统一修正。

@@ -16,7 +16,7 @@ from convert_tool.domain.ports import (
     UploadStore,
 )
 from convert_tool.domain.services import ConversionPolicy
-from convert_tool.domain.value_objects import ConversionKey, FileFormat, TaskStatus
+from convert_tool.domain.value_objects import ConversionKey, Document, FileFormat, TaskStatus
 
 from ..dto import SourceContent
 from ..upload import store_uploads
@@ -103,7 +103,12 @@ class ExecuteConversionUseCase:
             if saved is None:
                 return
             expected = saved
-            result = self._runner.run(task)
+            # 转换期间上报真实进度：转换器给出 0–100 的完成度，这里映射到
+            # 20–95 的任务进度区间，并按百分比变化节流写库（大文件页数多，
+            # 每页一次写库会拖慢转换）。
+            progress_state: dict[str, int | None] = {"expected": expected, "last": 0}
+            result = self._run_with_progress(task, self._progress_sink(task, progress_state))
+            expected = progress_state["expected"] or expected
             task.complete(result, self._clock())
             self._save(task, expected)
         except Exception as error:
@@ -116,6 +121,48 @@ class ExecuteConversionUseCase:
                 self.execute(task_id)
             except Exception:
                 logger.exception("批处理任务执行异常: %s", task_id)
+
+    def _run_with_progress(
+        self, task: ConversionTask, on_progress: Callable[[int], None]
+    ) -> Document:
+        """调用执行器；执行器未实现进度回调时退化为普通调用。
+
+        进度是展示信息，不应成为执行器实现的硬性要求（旧实现/自定义实现仍可用）。
+        """
+        from convert_tool.domain.compat import accepts_keyword
+
+        run = self._runner.run
+        if accepts_keyword(run, "on_progress"):
+            return run(task, on_progress=on_progress)
+        return run(task)
+
+    def _progress_sink(self, task: ConversionTask, state: dict) -> Callable[[int], None]:
+        """构造进度回调：把转换器的完成度写进任务（节流 + CAS 冲突重取）。
+
+        转换器给出 0–100 的完成度，映射到任务进度 20–95（5% 为启动、100% 为完成）。
+        写入失败不打断转换：进度只是展示信息，不能让长任务因此失败。
+        """
+
+        def sink(percent: int) -> None:
+            last = state.get("last")
+            if last is not None and percent - int(last) < 2 and percent < 95:
+                return  # 变化不足 2% 不写库
+            task.advance(20 + int(percent * 0.75), self._clock())
+            expected = state.get("expected")
+            if expected is None:
+                return
+            try:
+                saved = self._save(task, int(expected))
+            except Exception:  # 进度写库失败不影响转换本身
+                logger.debug("进度上报失败 task_id=%s", task.id, exc_info=True)
+                return
+            if saved is None:
+                state["expected"] = None  # 任务已被外部收敛，停止上报
+                return
+            state["expected"] = saved
+            state["last"] = percent
+
+        return sink
 
     def _save(self, task: ConversionTask, expected: int) -> int | None:
         """CAS 冲突不是业务失败：重取最新态，取消优先，否则合并版本后重放。

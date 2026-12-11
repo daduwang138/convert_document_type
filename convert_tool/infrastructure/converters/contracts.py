@@ -19,10 +19,18 @@ class ConversionContext:
     source_path: Path
     target_path: Path
     should_abort: Callable[[], bool] | None = None
+    # 进度上报：转换器在页级循环里调用，参数为 0–100 的完成百分比。
+    # 由应用层注入（写库节流在应用层做），转换器只管如实上报。
+    report_progress: Callable[[int], None] | None = None
 
     def abort_if_requested(self) -> None:
         if self.should_abort is not None and self.should_abort():
             raise TaskCancelledError(f"任务在 {self.key} 转换过程中被取消")
+
+    def progress(self, percent: float) -> None:
+        """上报完成百分比（0–100 映射到任务进度区间由调用方决定）。"""
+        if self.report_progress is not None:
+            self.report_progress(int(max(0, min(100, percent))))
 
 
 class Converter(Protocol):

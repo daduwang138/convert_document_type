@@ -28,7 +28,11 @@ class CapabilityCatalog(Protocol):
 
 
 class ConversionRunner(Protocol):
-    def run(self, task: ConversionTask) -> Document: ...
+    def run(
+        self,
+        task: ConversionTask,
+        on_progress: Callable[[int], None] | None = None,
+    ) -> Document: ...
 
 
 class UploadStore(Protocol):
@@ -120,7 +124,13 @@ class OcrEngine(Protocol):
     @property
     def status(self) -> OcrStatus: ...
 
-    def recognize(self, document: Document) -> tuple[OcrPage, ...]: ...
+    def recognize(
+        self,
+        document: Document,
+        on_page: Callable[[int, int], None] | None = None,
+    ) -> tuple[OcrPage, ...]:
+        """识别文档；`on_page(已完成页数, 总页数)` 用于进度上报。"""
+        ...
 
 
 @runtime_checkable

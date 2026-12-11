@@ -360,6 +360,27 @@ HTTP 后端契约：`POST {"filename": str, "content_base64": str}`（可选 `Au
 
 回归：`tests/test_p2_layout.py::test_docx_conversion_guards_huge_documents`、`test_scanned_docx_guard_uses_ocr_rate`。
 
+### 真进度反馈（长任务可见）
+
+此前任务进度只会从 5% 跳到 100%（`Task.advance` 有 API 但**无任何调用点**），911 页转 Word 的 14 分钟里前端进度条全程不动，用户会以为卡死。
+
+现在改为真实上报：
+- `ConversionContext.report_progress`：转换器在页级循环里上报 0–100 完成度。
+- `ExecuteConversionUseCase._progress_sink`：映射到任务进度 **20–95**（5% 启动、100% 完成），按**变化 ≥2%** 节流写库（大文件页数多，每页写库会拖慢转换）；写库失败只记日志，不影响转换。
+- `LocalConversionRunner.run(task, on_progress=...)` → 注入 `ConversionContext`。
+- 端口向后兼容：执行器/OCR 引擎未实现进度回调时按**签名探测**（`domain/compat.py::accepts_keyword`）后降级调用，**进度不是硬性依赖**。该 helper 放在 domain 层（纯标准库），避免 application 反向依赖 infrastructure。
+
+各路径的上报来源：
+| 路径 | 进度来源 |
+|---|---|
+| PDF → Word | 捕获 pdf2docx 的 root logger 页级日志（`(%d/%d) Page %d`）；其「解析页 / 创建页」两轮分别映射到 0–50% 与 50–99% |
+| PDF → TXT / Markdown | 页级循环逐页上报 |
+| 扫描件 → Word / TXT / MD | OCR 引擎新增可选 `on_page(已完成页, 总页)` 回调，逐页上报 |
+
+实测（200 页 PDF→Word）：转换期间仓储中的 progress 序列 `0 → 20 → 21 → … → 94 → 100`，47 个中间态、单调不减——这正是前端 `/api/tasks` 轮询读到的值。
+
+回归：`tests/test_conversion_progress.py`（持久化、节流映射、旧执行器兼容、三种目标格式的单调性）。
+
 ### 100% 评测标准与口径修正
 
 项目所有者要求「所有指标按 100% 标准执行」——每个评测场景的召回、表格保真、样式保真、可编辑性**必须等于 1.000**，不设「可接受」档。达标线（`good` / `fair`）均设为 1.0，任何低于满分显示 `fail`；`tests/test_eval_conversion.py::test_all_evaluated_scenarios_meet_100_percent_gate` 是硬性门禁，新增场景低于满分直接让测试失败。

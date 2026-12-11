@@ -68,8 +68,20 @@ class RuntimeOcrEngine:
     def status(self) -> OcrStatus:
         return self._current().status
 
-    def recognize(self, document: Document) -> tuple[OcrPage, ...]:
-        return self._current().recognize(document)
+    def recognize(
+        self,
+        document: Document,
+        on_page: Callable[[int, int], None] | None = None,
+    ) -> tuple[OcrPage, ...]:
+        engine = self._current()
+        if on_page is None:
+            return engine.recognize(document)
+        # 底层引擎可能仍是旧签名（不支持页级进度回调），按签名探测后降级调用。
+        from convert_tool.domain.compat import accepts_keyword
+
+        if accepts_keyword(engine.recognize, "on_page"):
+            return engine.recognize(document, on_page=on_page)
+        return engine.recognize(document)
 
     def recognize_image_boxes(self, image: bytes) -> tuple[OcrLine, ...]:
         method = getattr(self._current(), "recognize_image_boxes", None)

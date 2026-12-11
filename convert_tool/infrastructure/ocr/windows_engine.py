@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from convert_tool.domain.exceptions import ConversionError
 from convert_tool.domain.value_objects import (
     CoordinateSpace,
@@ -118,14 +120,19 @@ class WindowsMediaOcrEngine:
             raise ConversionError(self._status.reason)
         return self._lines_from_result(self._recognize_bitmap(image))
 
-    def recognize(self, document: Document) -> tuple[OcrPage, ...]:
+    def recognize(
+        self,
+        document: Document,
+        on_page: Callable[[int, int], None] | None = None,
+    ) -> tuple[OcrPage, ...]:
         if not self._status.available:
             raise ConversionError(self._status.reason)
         from .digits import array_to_png, recover_lines
         from .enhance import choose_better, safe_red_stamp, to_red_channel
 
         pages: list[OcrPage] = []
-        for index, image in enumerate(render_pages(document, self._storage, self._zoom)):
+        images = render_pages(document, self._storage, self._zoom)
+        for index, image in enumerate(images):
             lines = self._lines_from_result(self._recognize_bitmap(image))
             array, stamped = safe_red_stamp(image)
             if stamped:
@@ -156,4 +163,6 @@ class WindowsMediaOcrEngine:
                     ),
                 )
             )
+            if on_page is not None:
+                on_page(index + 1, len(images))
         return tuple(pages)

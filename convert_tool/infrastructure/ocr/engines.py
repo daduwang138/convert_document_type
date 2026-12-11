@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import subprocess
 import tempfile
+from collections.abc import Callable
 from pathlib import Path
 
 from convert_tool.domain.exceptions import ConversionError
@@ -174,7 +175,11 @@ class UnavailableOcrEngine:
     def status(self) -> OcrStatus:
         return self._status
 
-    def recognize(self, document: Document) -> tuple[OcrPage, ...]:
+    def recognize(
+        self,
+        document: Document,
+        on_page: Callable[[int, int], None] | None = None,
+    ) -> tuple[OcrPage, ...]:
         raise ConversionError(self._status.reason)
 
     def recognize_image_boxes(self, image: bytes) -> tuple[OcrLine, ...]:
@@ -197,14 +202,19 @@ class RapidOcrEngine:
     def status(self) -> OcrStatus:
         return self._status
 
-    def recognize(self, document: Document) -> tuple[OcrPage, ...]:
+    def recognize(
+        self,
+        document: Document,
+        on_page: Callable[[int, int], None] | None = None,
+    ) -> tuple[OcrPage, ...]:
         from rapidocr_onnxruntime import RapidOCR
 
         from .enhance import choose_better, safe_red_stamp, to_array, to_red_channel
 
         engine = RapidOCR()
         pages: list[OcrPage] = []
-        for index, image in enumerate(render_pages(document, self._storage, self._zoom)):
+        images = render_pages(document, self._storage, self._zoom)
+        for index, image in enumerate(images):
             array, stamped = safe_red_stamp(image)
             if array is None:
                 lines = _rapidocr_lines(engine, image)
@@ -216,6 +226,8 @@ class RapidOcrEngine:
                     lines = choose_better(lines, alt)
                 lines = _recover_ids(lines, array, engine)
             pages.append(_from_lines(_postprocess(lines), index, self._zoom))
+            if on_page is not None:
+                on_page(index + 1, len(images))
         return tuple(pages)
 
     def recognize_image_boxes(self, image: bytes) -> tuple[OcrLine, ...]:
@@ -276,14 +288,19 @@ class TesseractOcrEngine:
             raise ConversionError(f"Tesseract 识别失败: {detail}")
         return completed.stdout
 
-    def recognize(self, document: Document) -> tuple[OcrPage, ...]:
+    def recognize(
+        self,
+        document: Document,
+        on_page: Callable[[int, int], None] | None = None,
+    ) -> tuple[OcrPage, ...]:
         from .digits import array_to_png, recover_lines
         from .enhance import choose_better, safe_red_stamp, to_red_channel
 
         pages: list[OcrPage] = []
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            for index, image in enumerate(render_pages(document, self._storage, self._zoom)):
+            images = render_pages(document, self._storage, self._zoom)
+            for index, image in enumerate(images):
                 image_path = root / f"page_{index:03d}.png"
                 image_path.write_bytes(image)
                 lines = parse_tesseract_output(self._run_tsv(image_path))
@@ -308,6 +325,8 @@ class TesseractOcrEngine:
 
                     lines = recover_lines(lines, array, _texts)[0]
                 pages.append(_from_lines(_postprocess(lines), index, self._zoom))
+                if on_page is not None:
+                    on_page(index + 1, len(images))
         return tuple(pages)
 
     def recognize_image_boxes(self, image: bytes) -> tuple[OcrLine, ...]:
