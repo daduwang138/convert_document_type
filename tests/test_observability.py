@@ -293,7 +293,8 @@ def test_health_endpoint_reports_task_counts(tmp_path):
 
 
 def test_frontend_displays_task_error_code():
-    content = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+    # 错误文案已收进共享内核，两端渲染同一份视图模型。
+    content = (ROOT / "web" / "core.js").read_text(encoding="utf-8")
     assert "task.error_code" in content
 
 

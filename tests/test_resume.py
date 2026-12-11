@@ -195,7 +195,7 @@ def test_openapi_exposes_resume_endpoint():
 def test_frontend_resume_entry_is_wired():
     source = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
 
-    assert "if (task.resumable)" in source
-    assert "resume.onclick = () => resumeTask(task.id)" in source
+    assert "if (view.resumable)" in source
+    assert "resume.onclick = () => resumeTask(view.id)" in source
     assert "apiFetch(`/api/tasks/${id}/resume`" in source
     assert "async function resumeTask(id)" in source

@@ -1,7 +1,6 @@
 const {
   QUALITY_TEXT: QUALITY,
   KIND_LABEL,
-  STATUS_TEXT: STATUS,
   TASK_PAGE_SIZE,
   POLL_INTERVAL,
   MAX_POLL_FAILURES,
@@ -14,6 +13,7 @@ const {
   apiErrorMessage,
   nowIso: coreNowIso,
   filteredTasks: coreFilteredTasks,
+  taskViewModel: coreTaskViewModel,
   paginate,
   groupConversions,
 } = window.ConvertCore;
@@ -397,15 +397,6 @@ function filteredTasks() {
   return coreFilteredTasks(state.tasks, state.taskFilter, { sortByCreated: true });
 }
 
-/** 表行的提交时间：只显示时分，完整时间放 title，避免每行都变宽。 */
-function taskTime(task) {
-  if (!task.created_at) return { short: '', full: '' };
-  const date = new Date(task.created_at);
-  if (Number.isNaN(date.getTime())) return { short: '', full: '' };
-  const pad = (value) => String(value).padStart(2, '0');
-  return { short: `${pad(date.getHours())}:${pad(date.getMinutes())}`, full: date.toLocaleString() };
-}
-
 function renderTasks() {
   const allTasks = [...state.tasks.values()];
   const tasks = filteredTasks();
@@ -439,21 +430,22 @@ function renderTasks() {
   pageNext.disabled = state.taskPage >= pageCount;
 
   for (const [index, task] of visible.entries()) {
+    const view = coreTaskViewModel(task, (state.taskPage - 1) * TASK_PAGE_SIZE + index + 1);
     const row = document.createElement('div');
     row.className = 'task';
-    row.dataset.taskId = task.id;
+    row.dataset.taskId = view.id;
 
     // 列 1：勾选（只有终态任务可批量操作）
     const checkCell = document.createElement('div');
-    if (isTerminal(task)) {
+    if (view.selectable) {
       const check = document.createElement('input');
       check.type = 'checkbox';
       check.className = 'task-check';
-      check.checked = state.selected.has(task.id);
+      check.checked = state.selected.has(view.id);
       check.title = '选中以批量操作';
       check.onchange = () => {
-        if (check.checked) state.selected.add(task.id);
-        else state.selected.delete(task.id);
+        if (check.checked) state.selected.add(view.id);
+        else state.selected.delete(view.id);
         renderTasks();
       };
       checkCell.appendChild(check);
@@ -463,29 +455,27 @@ function renderTasks() {
     // 列 2：序号（按当前筛选连续编号，翻页延续）
     const indexCell = document.createElement('div');
     indexCell.className = 'task-index';
-    indexCell.textContent = String((state.taskPage - 1) * TASK_PAGE_SIZE + index + 1);
+    indexCell.textContent = view.number;
     row.appendChild(indexCell);
 
     // 列 3：文件名 + 转换方向 + 提交时间
     const file = document.createElement('div');
     const name = document.createElement('div');
     name.className = 'task-name';
-    name.textContent = task.source_name;
-    name.title = task.source_name || '';
+    name.textContent = view.name;
+    name.title = view.name;
     const sub = document.createElement('div');
     sub.className = 'task-sub';
-    const time = taskTime(task);
-    const direction = `${(task.source_format || '?').toUpperCase()} → ${(task.target_format || '?').toUpperCase()}`;
-    sub.textContent = time.short ? `${direction} · ${time.short}` : direction;
-    sub.title = time.full;
+    sub.textContent = view.detail;
+    sub.title = view.timeFull;
     file.append(name, sub);
     row.appendChild(file);
 
     // 列 4：状态
     const statusCell = document.createElement('div');
     const badge = document.createElement('span');
-    badge.className = `badge ${task.status}`;
-    badge.textContent = STATUS[task.status] || task.status;
+    badge.className = `badge ${view.status}`;
+    badge.textContent = view.statusText;
     statusCell.appendChild(badge);
     row.appendChild(statusCell);
 
@@ -493,52 +483,40 @@ function renderTasks() {
     const progressCell = document.createElement('div');
     progressCell.className = 'task-progress';
     const progress = document.createElement('div');
-    const failedLike = task.status === 'failed' || task.status === 'expired';
-    progress.className = `progress ${task.status === 'completed' ? 'done' : failedLike ? 'fail' : ''}`;
+    progress.className = `progress ${view.progressState}`;
     const bar = document.createElement('i');
-    bar.style.width = `${task.progress || 0}%`;
+    bar.style.width = `${view.progress}%`;
     progress.appendChild(bar);
     const pct = document.createElement('span');
     pct.className = 'pct';
-    pct.textContent = `${task.progress || 0}%`;
+    pct.textContent = view.progressText;
     progressCell.append(progress, pct);
     row.appendChild(progressCell);
 
     // 列 6：阶段 / 取消请求 / 错误；一行放不下靠 title 看全文
     const notes = document.createElement('div');
     notes.className = 'task-notes';
-    const details = [];
-    if (task.current_stage) details.push(`阶段：${task.current_stage}`);
-    if (task.stages && task.stages.length) {
-      const done = task.stages.filter((stage) => stage.status === 'completed').length;
-      details.push(`阶段 ${done}/${task.stages.length}`);
-    }
-    if (task.cancel_requested) details.push('已请求取消');
-    if (task.error) {
-      const codePrefix = task.error_code ? `[${task.error_code}] ` : '';
-      details.push(`${codePrefix}${task.error}`);
-      notes.classList.add('failed');
-    }
-    notes.textContent = details.join(' · ') || '—';
-    notes.title = notes.textContent;
+    if (view.hasError) notes.classList.add('failed');
+    notes.textContent = view.notes;
+    notes.title = view.notes;
     row.appendChild(notes);
 
     // 列 7：操作
     const action = document.createElement('div');
     action.className = 'task-actions';
-    if (task.status === 'completed') {
+    if (view.status === 'completed') {
       const button = document.createElement('button');
       button.className = 'btn btn-ghost btn-small';
       button.textContent = '下载';
       button.onclick = async () => {
         try {
-          const response = await apiFetch(`/api/tasks/${task.id}/result`);
+          const response = await apiFetch(`/api/tasks/${view.id}/result`);
           if (!response.ok) {
             throw new Error(errorMessage(await response.json().catch(() => ({})), '下载失败'));
           }
           const disposition = response.headers.get('content-disposition') || '';
           const match = disposition.match(/filename\*=UTF-8''([^;]+)/i);
-          const resultName = match ? decodeURIComponent(match[1]) : `result_${task.id}`;
+          const resultName = match ? decodeURIComponent(match[1]) : `result_${view.id}`;
           downloadBlob(await response.blob(), resultName);
         } catch (error) {
           toast(error.message, true);
@@ -546,28 +524,28 @@ function renderTasks() {
       };
       action.appendChild(button);
     }
-    if (!isTerminal(task) && !task.cancel_requested) {
+    if (view.cancelable) {
       const cancel = document.createElement('button');
       cancel.className = 'btn btn-ghost btn-small';
       cancel.textContent = '取消';
       cancel.title = '请求取消该任务';
-      cancel.onclick = () => cancelTask(task.id);
+      cancel.onclick = () => cancelTask(view.id);
       action.appendChild(cancel);
     }
-    if (task.resumable) {
+    if (view.resumable) {
       const resume = document.createElement('button');
       resume.className = 'btn btn-ghost btn-small';
       resume.textContent = '继续';
       resume.title = '从失败处重新执行该任务';
-      resume.onclick = () => resumeTask(task.id);
+      resume.onclick = () => resumeTask(view.id);
       action.appendChild(resume);
     }
     const remove = document.createElement('button');
     remove.className = 'task-remove';
     remove.textContent = '×';
-    remove.title = isTerminal(task) ? '删除任务并回收文件' : '请先取消任务再删除';
-    remove.disabled = !isTerminal(task);
-    remove.onclick = () => deleteTask(task.id);
+    remove.title = view.deletable ? '删除任务并回收文件' : '请先取消任务再删除';
+    remove.disabled = !view.deletable;
+    remove.onclick = () => deleteTask(view.id);
     action.appendChild(remove);
     row.appendChild(action);
 

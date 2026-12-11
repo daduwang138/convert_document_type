@@ -133,6 +133,51 @@
       }));
   }
 
+  /** 提交时间：时分用于表格，完整时间放 title；两端共用，避免时间格式漂移。 */
+  function taskTime(createdAt) {
+    if (!createdAt) return { short: '', full: '' };
+    const date = new Date(createdAt);
+    if (Number.isNaN(date.getTime())) return { short: '', full: '' };
+    const pad = (value) => String(value).padStart(2, '0');
+    return { short: `${pad(date.getHours())}:${pad(date.getMinutes())}`, full: date.toLocaleString() };
+  }
+
+  /** 任务行视图模型：文案、编号、进度、备注只在这里算一次，两端只管渲染。 */
+  function taskViewModel(task, number) {
+    const terminal = isTerminal(task);
+    const progress = Number(task.progress) || 0;
+    const time = taskTime(task.created_at);
+    const notes = [];
+    if (task.current_stage) notes.push(`阶段：${task.current_stage}`);
+    if (task.stages && task.stages.length) {
+      const done = task.stages.filter((stage) => stage.status === 'completed').length;
+      notes.push(`阶段 ${done}/${task.stages.length}`);
+    }
+    if (task.cancel_requested) notes.push('已请求取消');
+    if (task.error) notes.push(`${task.error_code ? `[${task.error_code}] ` : ''}${task.error}`);
+    return {
+      id: task.id,
+      number: number == null ? null : String(number),
+      name: task.source_name || task.id,
+      detail: `${(task.source_format || '?').toUpperCase()} → ${(task.target_format || '?').toUpperCase()}${time.short ? ` · ${time.short}` : ''}`,
+      timeFull: time.full,
+      status: task.status,
+      statusText: STATUS_TEXT[task.status] || task.status,
+      progress,
+      progressText: `${progress}%`,
+      progressState: task.status === 'completed'
+        ? 'done'
+        : (task.status === 'failed' || task.status === 'expired') ? 'fail' : '',
+      notes: notes.join(' · ') || '—',
+      hasError: Boolean(task.error),
+      terminal,
+      selectable: terminal,
+      deletable: terminal,
+      resumable: Boolean(task.resumable),
+      cancelable: !terminal && !task.cancel_requested,
+    };
+  }
+
   global.ConvertCore = {
     QUALITY_TEXT,
     KIND_LABEL,
@@ -149,6 +194,8 @@
     apiErrorMessage,
     nowIso,
     newestFirst,
+    taskTime,
+    taskViewModel,
     filteredTasks,
     paginate,
     groupConversions,

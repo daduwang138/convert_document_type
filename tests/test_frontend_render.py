@@ -149,6 +149,11 @@ const interaction = {};
   interaction.exportDisabled = document.getElementById('understand-export').disabled;
 
   // 轮询退避：直接读共享内核。
+  interaction.viewModel = window.ConvertCore.taskViewModel({
+    id: 'vm', source_name: 'a.pdf', source_format: 'pdf', target_format: 'docx',
+    status: 'failed', progress: 42, created_at: '2026-01-08T10:30:00+00:00',
+    error_code: 'boom', error: '炸了', stages: [{ status: 'completed' }], resumable: true,
+  }, 7);
   interaction.pollDelays = [0, 1, 2, 3, 4, 10].map((n) => window.ConvertCore.pollDelay(n));
   interaction.maxPollFailures = window.ConvertCore.MAX_POLL_FAILURES;
 
@@ -342,6 +347,19 @@ def test_understanding_markdown_export_shape(rendered):
     assert "## Sample Title" in markdown
     assert "A" in markdown and "B" in markdown
     assert interaction["exportDisabled"] is True
+
+
+def test_task_view_model_is_shared_between_frontends(rendered):
+    vm = rendered["interaction"]["viewModel"]
+    assert vm["number"] == "7"
+    assert vm["detail"].startswith("PDF → DOCX ·")
+    assert vm["statusText"] == "失败"
+    assert vm["progressText"] == "42%"
+    assert vm["progressState"] == "fail"
+    assert "boom" in vm["notes"]
+    assert vm["selectable"] is True
+    assert vm["cancelable"] is False
+    assert vm["resumable"] is True
 
 
 def test_polling_backoff_sequence(rendered):

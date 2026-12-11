@@ -1,9 +1,7 @@
 /* 桌面版前端：与 index.html 共用后端 API 与 core.js 共享内核，布局为原生应用风格。 */
 const $ = (id) => document.getElementById(id);
 const {
-  TASK_PAGE_SIZE,
   POLL_INTERVAL,
-  STATUS_TEXT,
   QUALITY_TEXT,
   MAX_POLL_FAILURES,
   MAX_POLL_DELAY,
@@ -13,6 +11,7 @@ const {
   formatSize,
   nowIso,
   filteredTasks: coreFilteredTasks,
+  taskViewModel: coreTaskViewModel,
   paginate,
   groupConversions,
 } = window.ConvertCore;
@@ -290,36 +289,35 @@ function renderTasks() {
     rows.appendChild(empty);
   }
   for (const task of shown) {
+    // 文案 / 状态 / 进度 / 可操作判定统一从内核取，两端只负责摆位置。
+    const view = coreTaskViewModel(task);
     const row = document.createElement('div'); row.className = 'task-item';
     const check = document.createElement('input'); check.type = 'checkbox';
-    check.checked = state.selected.has(task.id);
-    check.disabled = !isTerminal(task);
-    check.title = isTerminal(task) ? '选中以批量下载' : '任务结束后可选中';
-    check.onchange = () => { check.checked ? state.selected.add(task.id) : state.selected.delete(task.id); renderTasks(); };
+    check.checked = state.selected.has(view.id);
+    check.disabled = !view.selectable;
+    check.title = view.selectable ? '选中以批量下载' : '任务结束后可选中';
+    check.onchange = () => { check.checked ? state.selected.add(view.id) : state.selected.delete(view.id); renderTasks(); };
     const name = document.createElement('div');
-    const title = document.createElement('span'); title.className = 'task-name'; title.textContent = task.source_name || task.id;
+    const title = document.createElement('span'); title.className = 'task-name'; title.textContent = view.name;
     const sub = document.createElement('span'); sub.className = 'task-sub';
-    sub.textContent = task.target_format ? `→ ${task.target_format.toUpperCase()}` : '';
-    if (task.error) {
-      sub.textContent += ` · ${task.error_code ? `[${task.error_code}] ` : ''}${task.error}`;
-      sub.title = task.error;
-    }
-    const progress = document.createElement('div'); progress.className = `mini-progress ${task.status === 'completed' ? 'done' : ''}`;
-    const bar = document.createElement('i'); bar.style.width = `${task.progress || 0}%`; progress.appendChild(bar);
+    sub.textContent = view.hasError ? `${view.detail} · ${view.notes}` : view.detail;
+    sub.title = sub.textContent;
+    const progress = document.createElement('div'); progress.className = `mini-progress ${view.progressState}`;
+    const bar = document.createElement('i'); bar.style.width = `${view.progress}%`; progress.appendChild(bar);
     name.append(title, sub, progress);
     const status = document.createElement('span');
-    status.className = `status ${STATUS_CLASS[task.status] || task.status}`;
-    status.textContent = STATUS_TEXT[task.status] || task.status;
+    status.className = `status ${STATUS_CLASS[view.status] || view.status}`;
+    status.textContent = view.statusText;
     const action = document.createElement('button'); action.className = 'btn tiny';
-    if (task.status === 'completed') { action.textContent = '下载'; action.onclick = () => download(task.id); }
-    else if (task.resumable) { action.textContent = '继续'; action.onclick = () => resume(task.id); }
-    else if (isTerminal(task)) { action.textContent = '重试'; action.disabled = true; }
-    else { action.textContent = '取消'; action.onclick = () => cancel(task.id); }
+    if (view.status === 'completed') { action.textContent = '下载'; action.onclick = () => download(view.id); }
+    else if (view.resumable) { action.textContent = '继续'; action.onclick = () => resume(view.id); }
+    else if (view.terminal) { action.textContent = '重试'; action.disabled = true; }
+    else { action.textContent = '取消'; action.onclick = () => cancel(view.id); }
     const more = document.createElement('button'); more.className = 'btn ghost tiny danger'; more.textContent = '删除';
-    more.title = isTerminal(task) ? '删除该任务及其结果文件' : '任务结束后可删除';
-    more.disabled = !isTerminal(task);
+    more.title = view.deletable ? '删除该任务及其结果文件' : '任务结束后可删除';
+    more.disabled = !view.deletable;
     more.onclick = () => {
-      if (more.dataset.armed === '1') { removeTask(task.id); return; }
+      if (more.dataset.armed === '1') { removeTask(view.id); return; }
       more.dataset.armed = '1';
       more.textContent = '确认删除';
       more.classList.remove('danger');
@@ -336,7 +334,7 @@ function renderTasks() {
         }
       }, 4000);
     };
-    row.dataset.taskId = task.id;
+    row.dataset.taskId = view.id;
     row.append(check, name, status, action, more);
     rows.appendChild(row);
   }

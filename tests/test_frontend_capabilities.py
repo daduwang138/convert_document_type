@@ -18,6 +18,20 @@ def test_frontend_no_longer_fetches_legacy_capability_endpoints():
     assert "KIND_LABEL" in content
 
 
+def test_task_row_view_model_is_shared():
+    core = (ROOT / "web" / "core.js").read_text(encoding="utf-8")
+    app = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+    desktop = (ROOT / "web" / "desktop.js").read_text(encoding="utf-8")
+
+    assert "function taskViewModel" in core
+    assert "taskViewModel," in core
+    assert "coreTaskViewModel" in app
+    assert "coreTaskViewModel" in desktop
+    # 文案 / 时间 / 备注不再在两端各写一份。
+    assert "function taskTime" not in app
+    assert "function taskTime" not in desktop
+
+
 def test_capability_view_is_chip_based():
     html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
     assert 'id="cap-search"' in html
