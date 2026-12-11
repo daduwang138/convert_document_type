@@ -247,6 +247,16 @@ class PdfToDocxConverter:
                 )
             self._scanned_fallback.convert(context)
             return
+        # 票据/表单走「按坐标重建」：pdf2docx 的文本流重排无法保住发票的
+        # 无框明细表、合并单元格与矢量章，这类页面改由坐标直出（见模块说明）。
+        from .pdf_form_layout import convert_form_document, looks_like_form_document
+
+        if looks_like_form_document(context.source_path):
+            try:
+                convert_form_document(context)
+                return
+            except Exception:  # 重建失败不应阻断转换，回退到 pdf2docx
+                logger.warning("票据按坐标重建失败，回退 pdf2docx", exc_info=True)
         from pdf2docx import Converter
 
         # 双栏文档的无框「表格」解析会把两栏正文误判成大量表格，必须先关掉；
@@ -277,10 +287,12 @@ class PdfToDocxConverter:
         normalize_layout(context.target_path)
         # 阅读顺序与浮动图位置：用源 PDF 坐标重建，仅在安全条件下生效。
         from .docx_layout_fidelity import (
+            restore_degenerate_tables,
             restore_formulas,
             restore_image_position,
             restore_merged_columns,
             restore_reading_order,
+            restore_title_center,
         )
 
         restore_reading_order(context.target_path, context.source_path)
@@ -288,6 +300,10 @@ class PdfToDocxConverter:
         restore_formulas(context.target_path)
         # 合并单元格被展开时 pdf2docx 会复制内容到每个被合并的列，去掉整列重复。
         restore_merged_columns(context.target_path)
+        # 无框表格（电子发票明细表）被 pdf2docx 塞进一格，用 PDF 坐标重建行列。
+        restore_degenerate_tables(context.target_path, context.source_path)
+        # 大字号标题被 tab 混进普通段落，拆出并居中。
+        restore_title_center(context.target_path)
 
     @staticmethod
     def _rasterized_source(source: Path) -> Path:

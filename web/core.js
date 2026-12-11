@@ -65,8 +65,20 @@
     return errorMessage(payload, fallback);
   }
 
-  /** 按筛选条件取任务；failed 含 expired（终态失败），sortByCreated 控制是否按创建时间倒序。 */
-  function filteredTasks(tasks, filter, { sortByCreated = false } = {}) {
+  /** 与服务端 created_at 同格式的当前时间（UTC + 微秒 + 偏移），用于乐观插入的任务。
+   *  offsetMs 让同批提交的任务按提交顺序递增，与服务端逐个建任务的时钟方向一致。 */
+  function nowIso(offsetMs = 0) {
+    const [head, tail] = new Date(Date.now() + offsetMs).toISOString().split('.');
+    return `${head}.${tail.replace('Z', '').padEnd(6, '0')}+00:00`;
+  }
+
+  /** 最新创建的任务排最前；缺 created_at 的排最后，不干扰其余顺序。 */
+  function newestFirst(a, b) {
+    return String(b.created_at || '').localeCompare(String(a.created_at || ''));
+  }
+
+  /** 按筛选条件取任务；failed 含 expired（终态失败），默认按创建时间倒序（最新在最前）。 */
+  function filteredTasks(tasks, filter, { sortByCreated = true } = {}) {
     const all = [...tasks.values()];
     const picked = all.filter((task) => {
       if (filter === 'all') return true;
@@ -74,9 +86,7 @@
       if (filter === 'failed') return task.status === 'failed' || task.status === 'expired';
       return task.status === filter;
     });
-    return sortByCreated
-      ? picked.sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''))
-      : picked;
+    return sortByCreated ? picked.sort(newestFirst) : picked;
   }
 
   /** 任务列表分页：返回当前页应显示的任务与总页数。 */
@@ -137,6 +147,8 @@
     formatSize,
     errorMessage,
     apiErrorMessage,
+    nowIso,
+    newestFirst,
     filteredTasks,
     paginate,
     groupConversions,

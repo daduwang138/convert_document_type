@@ -11,6 +11,7 @@ const {
   isTerminal,
   pollDelay,
   formatSize,
+  nowIso,
   filteredTasks: coreFilteredTasks,
   paginate,
   groupConversions,
@@ -260,6 +261,7 @@ async function convert() {
         source_name: file ? file.name : id,
         source_format: file ? formatOf(file.name) : '',
         target_format: state.target,
+        created_at: nowIso(index),
       });
     });
     renderTasks();

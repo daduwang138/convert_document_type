@@ -113,6 +113,7 @@ const interaction = {};
   state.selected = new Set();
   renderTasks();
   interaction.page1Count = document.getElementById('task-list').children.length;
+  interaction.page1Names = [...document.querySelectorAll('#task-list .task-name')].map((n) => n.textContent);
   interaction.pagerText = text('page-info');
   interaction.taskCount = text('task-count');
   const buttons = [...document.querySelectorAll('#task-list button')].map((b) => b.textContent);
@@ -312,12 +313,14 @@ def test_task_list_paginates_and_counts(rendered):
     assert interaction["page2Count"] == 3
     assert interaction["pagerText"].startswith("第 1 / 2 页")
     assert interaction["taskCount"] == "(8)"
+    # 任务多时最新创建的必须排最前（第 1 页 = 最新的 5 条）。
+    assert interaction["page1Names"] == [f"f{index}.pdf" for index in (7, 6, 5, 4, 3)]
 
 
 def test_select_all_only_picks_terminal_tasks(rendered):
     interaction = rendered["interaction"]
-    # 只有 1 条 pending，其余 7 条终态可勾选。
-    assert interaction["selectedAfterAll"] == [f"task-{index}" for index in range(1, 8)]
+    # 只有 1 条 pending，其余 7 条终态可勾选；勾选顺序跟随"最新在前"的展示顺序。
+    assert interaction["selectedAfterAll"] == [f"task-{index}" for index in range(7, 0, -1)]
     assert interaction["batchVisible"] is True
     assert interaction["batchCount"] == "已选 7 项"
 

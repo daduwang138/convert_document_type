@@ -463,33 +463,43 @@ body {
 .batch-bar[hidden] { display: none; }
 .selected-count { font-size: 12.5px; font-weight: 700; color: var(--primary); margin-right: auto; font-variant-numeric: tabular-nums; }
 
-.task-list { margin-top: 14px; display: grid; gap: 9px; }
-.task {
-  position: relative;
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 8px 12px;
-  padding: 13px 44px 13px 16px;
+/* 任务列表：紧凑表格，单条一行；窄屏可横向滚动而不是把行继续撑高。 */
+.task-table {
+  margin-top: 14px;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   background: var(--surface);
-  box-shadow: var(--shadow-xs);
-  transition: border-color .18s var(--ease), box-shadow .18s var(--ease), transform .18s var(--ease);
+  overflow-x: auto;
 }
-.task:hover { border-color: var(--line-strong); box-shadow: var(--shadow-sm); transform: translateY(-1px); }
-.task:has(.task-check) { padding-left: 40px; }
-.task-check {
-  position: absolute;
-  top: 15px;
-  left: 14px;
-  width: 15px;
-  height: 15px;
-  cursor: pointer;
-  accent-color: var(--primary);
+.task-table-head, .task {
+  display: grid;
+  grid-template-columns: 30px minmax(170px, 1fr) 80px 132px minmax(100px, .7fr) 108px;
+  align-items: center;
+  gap: 10px;
+  min-width: 680px;
+  padding: 8px 12px;
 }
-.task-name { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.task-meta { color: var(--muted); font-size: 11.5px; margin-top: 3px; }
-.task-meta .failed { color: var(--danger); }
+.task-table-head {
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .3px;
+}
+.task-rows { max-height: 460px; overflow-y: auto; }
+.task { border-bottom: 1px solid var(--line); transition: background .15s var(--ease); }
+.task:last-child { border-bottom: none; }
+.task:hover { background: var(--surface-2); }
+.task-check { width: 15px; height: 15px; margin: 0; cursor: pointer; accent-color: var(--primary); }
+.task-name { font-size: 12.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.task-sub { color: var(--muted); font-size: 11px; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.task-notes { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.task-notes .failed { color: var(--danger); }
+.task-progress { display: flex; align-items: center; gap: 7px; }
+.task-progress .progress { flex: 1; height: 5px; }
+.task-progress .pct { min-width: 32px; text-align: right; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.task-actions { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
 .badge {
   display: inline-block;
   padding: 2px 9px;
@@ -503,11 +513,7 @@ body {
 .badge.completed { background: var(--success-soft); color: var(--success); }
 .badge.failed { background: var(--danger-soft); color: var(--danger); }
 .badge.expired { background: var(--danger-soft); color: var(--danger); }
-.task [class*='btn'] { align-self: center; }
 .task-remove {
-  position: absolute;
-  top: 11px;
-  right: 11px;
   width: 24px;
   height: 24px;
   border: none;
@@ -521,10 +527,11 @@ body {
 }
 .task-remove:hover:not(:disabled) { background: var(--danger-soft); color: var(--danger); }
 .task-remove:disabled { opacity: .22; cursor: not-allowed; }
-.progress { grid-column: 1 / -1; height: 6px; border-radius: 99px; background: var(--surface-3); overflow: hidden; }
+.progress { height: 5px; border-radius: 99px; background: var(--surface-3); overflow: hidden; }
 .progress > i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #6366f1, #818cf8); transition: width .3s var(--ease); }
 .progress.done > i { background: linear-gradient(90deg, #12a06a, #34d399); }
 .progress.fail > i { background: linear-gradient(90deg, #e0455a, #fb7185); }
+.task-rows > .empty-state { border: 0; border-radius: 0; background: transparent; margin: 0; }
 
 .task-pager { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 14px; }
 .task-pager[hidden] { display: none; }

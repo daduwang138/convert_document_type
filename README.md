@@ -100,7 +100,7 @@ convert-tool batch a.pdf b.pdf --template rules.json -o out
 
 ## 已知边界
 
-PDF→Word 属「尽力还原」，扫描件与复杂表格公式不保证排版；扫描件转文本会提示先 OCR。公式候选一律标「需人工校对」，不等于模型保证。非 Windows 无内置 OCR，需装 Tesseract / RapidOCR。任务取消为协作式，外部子进程只能在任务边界生效。
+PDF→Word 属「尽力还原」，扫描件与复杂表格公式不保证排版；扫描件转文本会提示先 OCR。**票据型页面（电子发票 / 行程单等）走独立的「按坐标重建」路径**：框线、列宽、行高、字体、边框颜色、图片位置都取自 PDF 原件，字符召回可达 1.000，见 `docs/DESIGN.md`。公式候选一律标「需人工校对」，不等于模型保证。非 Windows 无内置 OCR，需装 Tesseract / RapidOCR。任务取消为协作式，外部子进程只能在任务边界生效。
 
 ## 测试
 

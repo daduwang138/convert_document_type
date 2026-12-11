@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>文档格式转换器</title>
-  <link rel="stylesheet" href="/static/style.css?v=39" />
+  <link rel="stylesheet" href="/static/style.css?v=40" />
 </head>
 <body>
   <header class="topbar">
@@ -102,8 +102,13 @@
           <button id="batch-clear" class="btn btn-ghost btn-small">取消选择</button>
         </div>
 
-        <div id="task-list" class="task-list">
-          <div class="empty-state">任务完成后可在这里下载结果</div>
+        <div class="task-table">
+          <div class="task-table-head" aria-hidden="true">
+            <span></span><span>文件</span><span>状态</span><span>进度</span><span>备注</span><span>操作</span>
+          </div>
+          <div id="task-list" class="task-rows">
+            <div class="empty-state">任务完成后可在这里下载结果</div>
+          </div>
         </div>
         <div id="task-pager" class="task-pager" hidden>
           <button id="page-prev" class="btn btn-ghost btn-small">上一页</button>
@@ -174,7 +179,7 @@
 
   <div id="toast" class="toast" role="status"></div>
   <script src="/static/operation-fields.js?v=8"></script>
-  <script src="/static/core.js?v=1"></script>
-  <script src="/static/app.js?v=36"></script>
+  <script src="/static/core.js?v=2"></script>
+  <script src="/static/app.js?v=38"></script>
 </body>
 </html>

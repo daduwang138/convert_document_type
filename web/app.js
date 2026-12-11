@@ -12,6 +12,7 @@ const {
   formatSize: humanSize,
   errorMessage,
   apiErrorMessage,
+  nowIso: coreNowIso,
   filteredTasks: coreFilteredTasks,
   paginate,
   groupConversions,
@@ -392,7 +393,17 @@ function renderMatrix() {
 }
 
 function filteredTasks() {
-  return coreFilteredTasks(state.tasks, state.taskFilter);
+  // 最新任务排最前：新提交的任务只有乐观条目，靠 created_at 与历史任务统一排序。
+  return coreFilteredTasks(state.tasks, state.taskFilter, { sortByCreated: true });
+}
+
+/** 表行的提交时间：只显示时分，完整时间放 title，避免每行都变宽。 */
+function taskTime(task) {
+  if (!task.created_at) return { short: '', full: '' };
+  const date = new Date(task.created_at);
+  if (Number.isNaN(date.getTime())) return { short: '', full: '' };
+  const pad = (value) => String(value).padStart(2, '0');
+  return { short: `${pad(date.getHours())}:${pad(date.getMinutes())}`, full: date.toLocaleString() };
 }
 
 function renderTasks() {
@@ -428,9 +439,12 @@ function renderTasks() {
   pageNext.disabled = state.taskPage >= pageCount;
 
   for (const task of visible) {
-    const card = document.createElement('div');
-    card.className = 'task';
+    const row = document.createElement('div');
+    row.className = 'task';
+    row.dataset.taskId = task.id;
 
+    // 列 1：勾选（只有终态任务可批量操作）
+    const checkCell = document.createElement('div');
     if (isTerminal(task)) {
       const check = document.createElement('input');
       check.type = 'checkbox';
@@ -442,49 +456,70 @@ function renderTasks() {
         else state.selected.delete(task.id);
         renderTasks();
       };
-      card.appendChild(check);
+      checkCell.appendChild(check);
     }
+    row.appendChild(checkCell);
 
-    const remove = document.createElement('button');
-    remove.className = 'task-remove';
-    remove.textContent = '×';
-    remove.title = isTerminal(task) ? '删除任务并回收文件' : '请先取消任务再删除';
-    remove.disabled = !isTerminal(task);
-    remove.onclick = () => deleteTask(task.id);
-    card.appendChild(remove);
-
-    const info = document.createElement('div');
+    // 列 2：文件名 + 转换方向 + 提交时间
+    const file = document.createElement('div');
     const name = document.createElement('div');
     name.className = 'task-name';
     name.textContent = task.source_name;
-    const meta = document.createElement('div');
-    meta.className = 'task-meta';
+    name.title = task.source_name || '';
+    const sub = document.createElement('div');
+    sub.className = 'task-sub';
+    const time = taskTime(task);
+    const direction = `${(task.source_format || '?').toUpperCase()} → ${(task.target_format || '?').toUpperCase()}`;
+    sub.textContent = time.short ? `${direction} · ${time.short}` : direction;
+    sub.title = time.full;
+    file.append(name, sub);
+    row.appendChild(file);
+
+    // 列 3：状态
+    const statusCell = document.createElement('div');
     const badge = document.createElement('span');
     badge.className = `badge ${task.status}`;
     badge.textContent = STATUS[task.status] || task.status;
-    meta.appendChild(badge);
-    meta.append(` ${task.source_format} → ${task.target_format} · ${task.progress}%`);
-    if (task.current_stage) {
-      meta.append(` · 阶段：${task.current_stage}`);
-    }
+    statusCell.appendChild(badge);
+    row.appendChild(statusCell);
+
+    // 列 4：进度条 + 百分比
+    const progressCell = document.createElement('div');
+    progressCell.className = 'task-progress';
+    const progress = document.createElement('div');
+    const failedLike = task.status === 'failed' || task.status === 'expired';
+    progress.className = `progress ${task.status === 'completed' ? 'done' : failedLike ? 'fail' : ''}`;
+    const bar = document.createElement('i');
+    bar.style.width = `${task.progress || 0}%`;
+    progress.appendChild(bar);
+    const pct = document.createElement('span');
+    pct.className = 'pct';
+    pct.textContent = `${task.progress || 0}%`;
+    progressCell.append(progress, pct);
+    row.appendChild(progressCell);
+
+    // 列 5：阶段 / 取消请求 / 错误；一行放不下靠 title 看全文
+    const notes = document.createElement('div');
+    notes.className = 'task-notes';
+    const details = [];
+    if (task.current_stage) details.push(`阶段：${task.current_stage}`);
     if (task.stages && task.stages.length) {
       const done = task.stages.filter((stage) => stage.status === 'completed').length;
-      meta.append(` · 阶段 ${done}/${task.stages.length}`);
+      details.push(`阶段 ${done}/${task.stages.length}`);
     }
-    if (task.cancel_requested) {
-      meta.append(' · 已请求取消');
-    }
+    if (task.cancel_requested) details.push('已请求取消');
     if (task.error) {
-      const error = document.createElement('span');
-      error.className = 'failed';
       const codePrefix = task.error_code ? `[${task.error_code}] ` : '';
-      error.textContent = ` ${codePrefix}${task.error}`;
-      error.title = `${codePrefix}${task.error}`;
-      meta.appendChild(error);
+      details.push(`${codePrefix}${task.error}`);
+      notes.classList.add('failed');
     }
-    info.append(name, meta);
+    notes.textContent = details.join(' · ') || '—';
+    notes.title = notes.textContent;
+    row.appendChild(notes);
 
+    // 列 6：操作
     const action = document.createElement('div');
+    action.className = 'task-actions';
     if (task.status === 'completed') {
       const button = document.createElement('button');
       button.className = 'btn btn-ghost btn-small';
@@ -497,8 +532,8 @@ function renderTasks() {
           }
           const disposition = response.headers.get('content-disposition') || '';
           const match = disposition.match(/filename\*=UTF-8''([^;]+)/i);
-          const name = match ? decodeURIComponent(match[1]) : `result_${task.id}`;
-          downloadBlob(await response.blob(), name);
+          const resultName = match ? decodeURIComponent(match[1]) : `result_${task.id}`;
+          downloadBlob(await response.blob(), resultName);
         } catch (error) {
           toast(error.message, true);
         }
@@ -521,15 +556,16 @@ function renderTasks() {
       resume.onclick = () => resumeTask(task.id);
       action.appendChild(resume);
     }
-    const progress = document.createElement('div');
-    const failedLike = task.status === 'failed' || task.status === 'expired';
-    progress.className = `progress ${task.status === 'completed' ? 'done' : failedLike ? 'fail' : ''}`;
-    const bar = document.createElement('i');
-    bar.style.width = `${task.progress}%`;
-    progress.appendChild(bar);
+    const remove = document.createElement('button');
+    remove.className = 'task-remove';
+    remove.textContent = '×';
+    remove.title = isTerminal(task) ? '删除任务并回收文件' : '请先取消任务再删除';
+    remove.disabled = !isTerminal(task);
+    remove.onclick = () => deleteTask(task.id);
+    action.appendChild(remove);
+    row.appendChild(action);
 
-    card.append(info, action, progress);
-    taskList.appendChild(card);
+    taskList.appendChild(row);
   }
 }
 
@@ -713,6 +749,7 @@ async function startConversion() {
         target_format: target,
         status: 'pending',
         progress: 0,
+        created_at: coreNowIso(index),
       });
     });
     setHint(`已提交 ${taskIds.length} 个任务`);

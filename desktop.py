@@ -63,11 +63,13 @@ def _desktop_page_html() -> str:
     不用 url= 走 http://127.0.0.1（未签名 exe 的本机回环常被拦截），也不用 file://
     （pywebview 在 file:// 协议下不注入 js_api，前端拿不到 bridge）。以 html= 方式
     加载时 pywebview 会走内部通道注入 bridge，且不依赖任何网络。
-    脚本引用改写为内联：file:// 下相对脚本加载不稳定，直接把两个 JS 文件嵌进页面。
+    脚本引用改写为内联：file:// 下相对脚本加载不稳定，直接把三个 JS 文件嵌进页面。
+    desktop.js 依赖 core.js（window.ConvertCore），core.js 缺失会导致整段脚本抛异常、
+    事件监听器全部不绑定——页面有界面但完全无响应，拖放被 WebView2 透传给系统浏览器。
     """
     web_dir = Path(os.environ.get("CONVERT_WEB_DIR") or (Path(__file__).resolve().parent / "web"))
     html = (web_dir / "desktop.html").read_text(encoding="utf-8")
-    for script in ("operation-fields.js", "desktop.js"):
+    for script in ("operation-fields.js", "core.js", "desktop.js"):
         tag_start = html.find(f'<script src="{script}')
         if tag_start < 0:
             continue

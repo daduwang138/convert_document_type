@@ -1,0 +1,438 @@
+"""无框表格行列重建与 DOCX 后处理的单元测试。
+
+覆盖三个新后处理：
+1. ``pdf_table_rebuild``：按文本坐标重建无框表格行列；
+2. ``restore_degenerate_tables``：把退化的 DOCX 表格行替换为重建结果；
+3. ``restore_title_center``：把大字号标题从混合段落拆出并居中；
+4. ``restore_image_position`` 多图：把图片集中到表格之前。
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+
+
+def _make_degenerate_docx(path: Path, lines: list[str], column_count: int = 5) -> None:
+    """生成一个含退化行（单 tc gridSpan=N + 多段多 tab）的 DOCX。"""
+    from docx import Document
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+
+    document = Document()
+    table = document.add_table(rows=1, cols=column_count)
+    row = table.rows[0]
+    # 清掉默认 tc，只留一个横跨全行的退化 tc。
+    tr = row._tr
+    for tc in tr.findall(f"{W}tc"):
+        tr.remove(tc)
+    tc = OxmlElement("w:tc")
+    tcPr = OxmlElement("w:tcPr")
+    grid_span = OxmlElement("w:gridSpan")
+    grid_span.set(f"{W}val", str(column_count))
+    tcPr.append(grid_span)
+    tc.append(tcPr)
+    for line in lines:
+        p = OxmlElement("w:p")
+        parts = line.split("\t")
+        for part_index, part in enumerate(parts):
+            if part_index > 0:
+                tab = OxmlElement("w:tab")
+                r = OxmlElement("w:r")
+                r.append(tab)
+                p.append(r)
+            if part:
+                r = OxmlElement("w:r")
+                t = OxmlElement("w:t")
+                t.text = part
+                t.set(qn("xml:space"), "preserve")
+                r.append(t)
+                p.append(r)
+        tc.append(p)
+    tr.append(tc)
+    document.save(str(path))
+
+
+def _table_matrix(docx_path: Path) -> list[list[str]]:
+    """读 DOCX 第一张表为纯文本矩阵。"""
+    from docx import Document
+
+    document = Document(str(docx_path))
+    matrix = []
+    for row in document.tables[0].rows:
+        cells = [
+            "".join(t.text or "" for t in tc.iter(f"{W}t")).strip()
+            for tc in row._tr.findall(f"{W}tc")
+        ]
+        matrix.append(cells)
+    return matrix
+
+
+def _physical_cells(row) -> list[str]:
+    return [
+        "".join(node.text or "" for node in cell.iter(f"{W}t")).strip()
+        for cell in row._tr.findall(f"{W}tc")
+    ]
+
+
+# ---- pdf_table_rebuild 单元测试 ----
+
+
+class _FakePage:
+    """构造一个含水平框线和文本块的假页面，供单元测试用。"""
+
+    def __init__(
+        self,
+        width: float,
+        rules: list[float],
+        text_lines: list[tuple[str, float, float, float, float]],
+    ):
+        self._rect = type("Rect", (), {"width": width})()
+        self._rules = rules
+        self._text = text_lines
+
+    @property
+    def rect(self):
+        return self._rect
+
+    def get_text(self, mode: str):
+        blocks = []
+        if mode == "dict":
+            for text, x0, y0, x1, y1 in self._text:
+                blocks.append(
+                    {
+                        "type": 0,
+                        "lines": [
+                            {
+                                "bbox": (x0, y0, x1, y1),
+                                "spans": [{"text": text}],
+                            }
+                        ],
+                    }
+                )
+            return {"blocks": blocks}
+        raise NotImplementedError
+
+    def get_drawings(self):
+        items = []
+        for y in self._rules:
+            items.append({"items": [("l", (0, y, 100, y), (self._rect.width, y))]})
+        return items
+
+
+def test_rebuild_band_restores_eight_column_invoice_header():
+    """电子发票明细表的 8 列表头应被正确重建。"""
+    from convert_tool.infrastructure.converters.pdf_table_rebuild import (
+        TableBand,
+        TextItem,
+        rebuild_band,
+    )
+
+    header = [
+        ("项目名称", 45, 151, 81, 160),
+        ("规格型号", 119, 151, 155, 160),
+        ("单 位", 190, 151, 217, 160),
+        ("数 量", 263, 151, 290, 160),
+        ("单 价", 334, 151, 361, 160),
+        ("金 额", 406, 151, 433, 160),
+        ("税率/征收率", 446, 151, 496, 160),
+        ("税 额", 551, 151, 578, 160),
+    ]
+    data_row = [
+        ("*体育用品*羽毛球", 12.8, 160, 84, 169),
+        ("F9", 119, 161, 128, 170),
+        ("打", 198, 161, 207, 170),
+        ("1", 286, 161, 290, 170),
+        ("100.318584070796", 297, 161, 361, 169),
+        ("100.32", 406, 161, 433, 170),
+        ("13%", 465, 161, 478, 170),
+        ("13.04", 560, 161, 582, 170),
+    ]
+    items = tuple(
+        TextItem(text=t, x0=x0, y0=y0, x1=x1, y1=y1) for t, x0, y0, x1, y1 in header + data_row
+    )
+    band = TableBand(top=147, bottom=272, items=items)
+    matrix = rebuild_band(band)
+    assert len(matrix) == 2
+    assert matrix[0] == [
+        "项目名称",
+        "规格型号",
+        "单 位",
+        "数 量",
+        "单 价",
+        "金 额",
+        "税率/征收率",
+        "税 额",
+    ]
+    assert matrix[1] == [
+        "*体育用品*羽毛球",
+        "F9",
+        "打",
+        "1",
+        "100.318584070796",
+        "100.32",
+        "13%",
+        "13.04",
+    ]
+
+
+def test_rebuild_band_returns_empty_for_single_row():
+    """只有一行文本（非表格）时返回空列表。"""
+    from convert_tool.infrastructure.converters.pdf_table_rebuild import (
+        TableBand,
+        TextItem,
+        rebuild_band,
+    )
+
+    items = (TextItem("随便一段文字", 30, 100, 200, 110),)
+    band = TableBand(top=90, bottom=120, items=items)
+    assert rebuild_band(band) == []
+
+
+def test_detect_bands_returns_empty_without_rules():
+    """没有水平框线时 detect_bands 返回空列表。"""
+    from convert_tool.infrastructure.converters.pdf_table_rebuild import detect_bands
+
+    page = _FakePage(
+        width=200,
+        rules=[],
+        text_lines=[("内容", 10, 110, 50, 120), ("内容2", 60, 130, 100, 140)],
+    )
+    bands = detect_bands(page)
+    assert bands == []
+
+
+# ---- restore_degenerate_tables DOCX 后处理测试 ----
+
+
+def test_restore_degenerate_tables_replaces_single_cell_row(tmp_path):
+    """退化行（单 tc + 多 tab + 多段）应被替换为多行多列。"""
+
+    # 构造一个极简的源 PDF 模拟对象——直接 mock detect_bands/rebuild_band。
+    docx_path = tmp_path / "degenerate.docx"
+    _make_degenerate_docx(
+        docx_path,
+        [
+            "项目名称\t规格型号\t金额",
+            "商品A\t型号X\t100",
+        ],
+    )
+
+    # 用 monkeypatch 替换 PDF 打开和带重建。
+    # 直接调用 _restore_table，绕过 PDF 读取。
+    from docx import Document
+
+    import convert_tool.infrastructure.converters.docx_layout_fidelity as mod
+
+    document = Document(str(docx_path))
+    table = document.tables[0]
+    matrix = [["项目名称", "规格型号", "金额"], ["商品A", "型号X", "100"]]
+    moved = mod._restore_table(table, [matrix])
+    document.save(str(docx_path))
+    assert moved == 1
+
+    result = _table_matrix(docx_path)
+    assert len(result) == 2
+    assert result[0] == ["项目名称", "规格型号", "金额"]
+    assert result[1] == ["商品A", "型号X", "100"]
+
+
+def test_restore_degenerate_tables_skips_normal_table(tmp_path):
+    """正常多列表格不应被修改。"""
+    from docx import Document
+
+    from convert_tool.infrastructure.converters.docx_layout_fidelity import (
+        _restore_table,
+    )
+
+    path = tmp_path / "normal.docx"
+    _make_table_docx(path, [["甲", "乙", "丙"], ["1", "2", "3"]])
+    document = Document(str(path))
+    table = document.tables[0]
+    moved = _restore_table(table, [[["a", "b", "c"]]])
+    assert moved == 0
+
+
+def _make_table_docx(path: Path, rows: list[list[str]]) -> None:
+    from docx import Document
+
+    document = Document()
+    table = document.add_table(rows=len(rows), cols=len(rows[0]))
+    for row_index, values in enumerate(rows):
+        for column_index, value in enumerate(values):
+            table.cell(row_index, column_index).text = value
+    document.save(str(path))
+
+
+# ---- restore_title_center 测试 ----
+
+
+def test_restore_title_center_splits_large_font_run(tmp_path):
+    """大字号 run 应从混合段落中拆出为独立居中段落。"""
+    from docx import Document
+    from docx.oxml import OxmlElement
+    from docx.shared import Pt
+
+    from convert_tool.infrastructure.converters.docx_layout_fidelity import (
+        restore_title_center,
+    )
+
+    path = tmp_path / "title.docx"
+    document = Document()
+    p = document.add_paragraph()
+    # 小字号正文 run
+    r1 = p.add_run("开票日期：2026年11月12日")
+    r1.font.size = Pt(9.5)
+    # tab
+    tab_run = OxmlElement("w:r")
+    tab_run.append(OxmlElement("w:tab"))
+    p._p.append(tab_run)
+    # 大字号标题 run
+    r2 = p.add_run("电子发票（普通发票）")
+    r2.font.size = Pt(20)
+    document.save(str(path))
+
+    moved = restore_title_center(path)
+    assert moved == 1
+
+    document = Document(str(path))
+    paragraphs = document.paragraphs
+    # 标题段落在前，居中
+    title_p = paragraphs[0]
+    assert title_p.text.strip() == "电子发票（普通发票）"
+    jc = title_p._p.find(f"{W}pPr").find(f"{W}jc")
+    assert jc is not None and jc.get(f"{W}val") == "center"
+    # 剩余段落含开票日期
+    assert any("开票日期" in p.text for p in paragraphs[1:])
+
+
+def test_restore_title_center_skips_uniform_paragraph(tmp_path):
+    """整段都是同一字号时不应拆分。"""
+    from docx import Document
+    from docx.shared import Pt
+
+    from convert_tool.infrastructure.converters.docx_layout_fidelity import (
+        restore_title_center,
+    )
+
+    path = tmp_path / "uniform.docx"
+    document = Document()
+    p = document.add_paragraph()
+    r = p.add_run("普通段落")
+    r.font.size = Pt(12)
+    document.save(str(path))
+
+    moved = restore_title_center(path)
+    assert moved == 0
+
+
+# ---- restore_image_position 多图测试 ----
+
+
+def test_restore_image_position_multi_image_moves_after_table(tmp_path):
+    """多图场景下，表格之后的图片段落应移到表格之前。"""
+    from docx import Document
+
+    from convert_tool.infrastructure.converters.docx_layout_fidelity import (
+        restore_image_position,
+    )
+
+    path = tmp_path / "multi_img.docx"
+    document = Document()
+    # 模拟 pdf2docx 输出：图片段落在表格之后
+    img_p1 = document.add_paragraph()
+    img_p1._p.append(_make_drawing())
+    document.add_paragraph("标题文字")
+    table = document.add_table(rows=1, cols=1)
+    table.cell(0, 0).text = "表格内容"
+    img_p2 = document.add_paragraph()
+    img_p2._p.append(_make_drawing())
+    document.save(str(path))
+
+    # source_pdf 参数在多图分支里不使用（不读 PDF），传一个假路径即可。
+    moved = restore_image_position(path, tmp_path / "fake.pdf")
+    assert moved >= 1
+
+    document = Document(str(path))
+    body = document.element.body
+    elements = list(body)
+    # 验证所有图片段落都在表格之前。
+    table_index = next(i for i, elem in enumerate(elements) if elem.tag == f"{W}tbl")
+    for i, elem in enumerate(elements):
+        if elem.tag == f"{W}p" and elem.xpath(".//w:drawing"):
+            assert i < table_index, f"图片段落 {i} 在表格 {table_index} 之后"
+
+
+def _make_drawing():
+    """构造一个最小的 w:drawing 元素。"""
+    from docx.oxml import OxmlElement
+
+    r = OxmlElement("w:r")
+    drawing = OxmlElement("w:drawing")
+    r.append(drawing)
+    return r
+
+
+@pytest.mark.skipif(
+    not Path("tests/测试文件/电子发票 (6).pdf").is_file(),
+    reason="缺少电子发票样本",
+)
+def test_invoice_degenerate_table_is_restored(tmp_path):
+    """电子发票转换后，明细表应有正确的行列结构（8 列）。"""
+    from docx import Document
+
+    from convert_tool.domain.value_objects import ConversionKey, FileFormat
+    from convert_tool.infrastructure.converters.contracts import ConversionContext
+    from convert_tool.infrastructure.converters.factory import build_converter_registry
+
+    source = Path("tests/测试文件/电子发票 (6).pdf")
+    target = tmp_path / "invoice.docx"
+    key = ConversionKey(FileFormat("pdf"), FileFormat("docx"))
+    build_converter_registry().resolve(key).convert(ConversionContext(key, source, target))
+
+    document = Document(str(target))
+    # 找到含「项目名称」的表格行——它应该有 8 列。
+    found = False
+    for table in document.tables:
+        for row in table.rows:
+            cells = _physical_cells(row)
+            if any("项目名称" in cell for cell in cells):
+                assert len(cells) == 8, f"明细表应为 8 列，实际 {len(cells)} 列：{cells}"
+                found = True
+    assert found, "未找到明细表表头行"
+
+
+@pytest.mark.skipif(
+    not Path("tests/测试文件/电子发票 (6).pdf").is_file(),
+    reason="缺少电子发票样本",
+)
+def test_invoice_title_is_centered(tmp_path):
+    """电子发票转换后，「电子发票（普通发票）」标题应居中。"""
+    from docx import Document
+
+    from convert_tool.domain.value_objects import ConversionKey, FileFormat
+    from convert_tool.infrastructure.converters.contracts import ConversionContext
+    from convert_tool.infrastructure.converters.factory import build_converter_registry
+
+    source = Path("tests/测试文件/电子发票 (6).pdf")
+    target = tmp_path / "invoice.docx"
+    key = ConversionKey(FileFormat("pdf"), FileFormat("docx"))
+    build_converter_registry().resolve(key).convert(ConversionContext(key, source, target))
+
+    document = Document(str(target))
+    found = False
+    for paragraph in document.paragraphs:
+        if "电子发票（普通发票）" in paragraph.text:
+            jc = paragraph._p.find(f"{W}pPr")
+            align = None
+            if jc is not None:
+                jc_val = jc.find(f"{W}jc")
+                if jc_val is not None:
+                    align = jc_val.get(f"{W}val")
+            assert align == "center", f"标题未居中：align={align}"
+            found = True
+            break
+    assert found, "未找到标题段落"

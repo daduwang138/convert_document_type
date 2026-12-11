@@ -257,12 +257,38 @@ def _apply_horizontal_merge(cells: list, start: int, span: int) -> bool:
 
 
 def restore_image_position(docx_path: Path, source_pdf: Path) -> int:
-    """把单张浮动图移到与其垂直重叠的文字之后，返回移动次数。"""
+    """把浮动图移到正确位置，返回移动次数。
+
+    单图：移到与其垂直重叠的文字之后。
+    多图：pdf2docx 会把图片堆到段首，表格被推到图片之后。按 PDF 图片的 y 坐标
+    把图片段落集中到第一个含文字的段落之后、第一个表格之前——还原「图片在页面上方、
+    表格在下方」的版面（电子发票即此结构：二维码/监制章在顶部，表格在下方）。
+    """
     try:
         from docx import Document
     except ImportError:  # pragma: no cover - 可选依赖
         return 0
 
+    document = Document(str(docx_path))
+    body = document.element.body
+    # 用 xpath 统计含 drawing 的段落（比 inline_shapes 更全面，涵盖浮动图）。
+    image_paragraphs = [
+        elem for elem in body if elem.tag == f"{_W}p" and elem.xpath(".//w:drawing")
+    ]
+    shape_count = len(image_paragraphs)
+    if shape_count == 0:
+        return 0
+    if shape_count == 1:
+        moved = _restore_single_image(document, source_pdf)
+    else:
+        moved = _restore_multi_image(document, source_pdf)
+    if moved:
+        document.save(str(docx_path))
+    return moved
+
+
+def _restore_single_image(document, source_pdf: Path) -> int:
+    """单图：移到与其垂直重叠的文字之后。"""
     overlap = _pdf_image_overlap(source_pdf)
     if overlap is None:
         return 0
@@ -270,9 +296,6 @@ def restore_image_position(docx_path: Path, source_pdf: Path) -> int:
     if not overlapping:
         return 0
 
-    document = Document(str(docx_path))
-    if len(document.inline_shapes) != 1:
-        return 0
     paragraphs = list(document.paragraphs)
     image_paragraph = next(
         (paragraph for paragraph in paragraphs if paragraph._p.xpath(".//w:drawing")), None
@@ -291,5 +314,349 @@ def restore_image_position(docx_path: Path, source_pdf: Path) -> int:
         return 0
     parent.remove(image_paragraph._p)
     target._p.addnext(image_paragraph._p)
-    document.save(str(docx_path))
     return 1
+
+
+def _restore_multi_image(document, source_pdf: Path) -> int:
+    """多图：把图片段落集中到第一个文字段落之后、表格之前。
+
+    pdf2docx 把图片堆到段首，部分图片段落可能落在表格之后。这里把所有
+    图片段落收集起来，移到第一个含文字的段落之后——还原 PDF 中「图片在
+    页面上方」的版面。标题文字段落保持首位不变。
+    """
+    body = document.element.body
+    elements = list(body)
+    # 找出所有含图片的段落、含文字的段落、表格的位置。
+    image_paragraphs = [
+        elem for elem in elements if elem.tag == f"{_W}p" and elem.xpath(".//w:drawing")
+    ]
+    text_paragraphs = [
+        elem
+        for elem in elements
+        if elem.tag == f"{_W}p" and "".join(t.text or "" for t in elem.iter(f"{_W}t")).strip()
+    ]
+    if not image_paragraphs or not text_paragraphs:
+        return 0
+    # 锚点：第一个含文字的段落。图片移到它之后。
+    anchor = text_paragraphs[0]
+    moved = 0
+    for img_p in image_paragraphs:
+        if img_p is anchor or img_p.getprevious() is anchor:
+            continue
+        parent = img_p.getparent()
+        if parent is None:
+            continue
+        parent.remove(img_p)
+        anchor.addnext(img_p)
+        anchor = img_p  # 后续图片依次排在前一张之后
+        moved += 1
+    return moved
+
+
+def restore_title_center(docx_path: Path) -> int:
+    """把大字号标题从混合段落中拆出并居中，返回拆分数。
+
+    pdf2docx 会把同一 y 行附近的文字合并成一个段落用 tab 分隔——标题「电子发票
+    （普通发票）」(20pt) 与发票号/开票日期(9.5pt) 被塞进同一个 ``align=left``
+    段落，标题既不居中也不独立。这里把字号明显大于正文（≥15pt）的 run 拆成
+    独立的居中段落，其余内容留在原段落。
+    """
+    try:
+        from docx import Document
+    except ImportError:  # pragma: no cover - 可选依赖
+        return 0
+
+    document = Document(str(docx_path))
+    split = 0
+    body = document.element.body
+    for paragraph in list(body.findall(f"{_W}p")):
+        split += _split_title_runs(paragraph, body)
+    if split:
+        document.save(str(docx_path))
+    return split
+
+
+def _split_title_runs(paragraph, body) -> int:
+    """把段落内大字号 run 拆成独立居中段落；返回拆出的段落数。"""
+    runs = paragraph.findall(f"{_W}r")
+    if len(runs) < 2:
+        return 0
+    title_indices = [index for index, run in enumerate(runs) if _run_font_size(run) >= 15.0]
+    if not title_indices:
+        return 0
+    # 拆出的标题 run 必须「成段独立」才有意义——若整段全是标题 run 则只改对齐。
+    non_title_count = len(runs) - len(title_indices)
+    if non_title_count == 0:
+        _set_alignment(paragraph, "center")
+        return 0
+
+    from docx.oxml import OxmlElement
+
+    parent = paragraph.getparent()
+    if parent is None:
+        return 0
+    # 标题应排在原段落之前（PDF 中标题在最上方，发票号/日期在下方右侧）。
+    anchor = paragraph
+    split_count = 0
+    for index in title_indices:
+        run = runs[index]
+        # 创建独立的居中段落，把标题 run 移过去。
+        new_p = OxmlElement("w:p")
+        new_pPr = OxmlElement("w:pPr")
+        jc = OxmlElement("w:jc")
+        jc.set(f"{_W}val", "center")
+        new_pPr.append(jc)
+        new_p.append(new_pPr)
+        new_p.append(run)
+        anchor.addprevious(new_p)
+        split_count += 1
+    if split_count:
+        _remove_leading_tabs(paragraph)
+    return split_count
+
+
+def _run_font_size(run) -> float:
+    """取 run 的字号（磅）；无显式字号时返回 0。"""
+    rPr = run.find(f"{_W}rPr")
+    if rPr is None:
+        return 0.0
+    sz = rPr.find(f"{_W}sz")
+    if sz is None:
+        return 0.0
+    try:
+        return int(sz.get(f"{_W}val", "0")) / 2
+    except ValueError:
+        return 0.0
+
+
+def _set_alignment(paragraph, value: str) -> None:
+    """设置段落对齐方式。"""
+    from docx.oxml import OxmlElement
+
+    pPr = paragraph.find(f"{_W}pPr")
+    if pPr is None:
+        pPr = OxmlElement("w:pPr")
+        paragraph.insert(0, pPr)
+    jc = pPr.find(f"{_W}jc")
+    if jc is None:
+        jc = OxmlElement("w:jc")
+        pPr.append(jc)
+    jc.set(f"{_W}val", value)
+
+
+def _remove_leading_tabs(paragraph) -> None:
+    """删除段落开头的空 run 和 tab run（标题拆出后留下的前导 tab）。"""
+    for run in list(paragraph.findall(f"{_W}r")):
+        has_text = run.find(f"{_W}t") is not None and (run.find(f"{_W}t").text or "").strip()
+        has_tab = run.find(f"{_W}tab") is not None
+        if not has_text and has_tab:
+            paragraph.remove(run)
+        elif has_text or not has_tab:
+            break
+
+
+def restore_degenerate_tables(docx_path: Path, source_pdf: Path) -> int:
+    """把 pdf2docx 退化的无框表格行还原为真实的行列结构，返回替换行数。
+
+    pdf2docx 依赖框线切列，遇到「只有外框、内部无竖线」的表格（电子发票明细表）
+    会把整块内容塞进一个横跨全行的单元格，用 ``\\t`` 分隔列、换行分隔行——行列
+    结构完全丢失。这里用源 PDF 的文本坐标重建行列，替换退化行。
+
+    流程：
+    1. 从源 PDF 按水平框线切「带」，每带用文本坐标重建行列矩阵；
+    2. 遍历 DOCX 表格行，找出退化行（单元格横跨全行 + 含多段多 tab）；
+    3. 按 y 顺序把退化行与重建出矩阵的带一一对应；
+    4. 扩展 tblGrid 到矩阵列数，退化行替换成重建的多行，其余行按比例调 gridSpan。
+    """
+    try:
+        from docx import Document
+    except ImportError:  # pragma: no cover - 可选依赖
+        return 0
+
+    import sys as _sys
+
+    import pymupdf
+
+    from .pdf_table_rebuild import detect_bands, rebuild_band
+
+    print(f"[DEBUG restore_degenerate_tables] source_pdf={source_pdf}", file=_sys.stderr)
+    pdf_document = pymupdf.open(str(source_pdf))
+    try:
+        bands = [band for page in pdf_document for band in detect_bands(page)]
+    finally:
+        pdf_document.close()
+    rebuilt = [rebuild_band(band) for band in bands]
+    usable = [matrix for matrix in rebuilt if matrix]
+    print(f"[DEBUG] bands={len(bands)} usable={len(usable)}", file=_sys.stderr)
+    if not usable:
+        return 0
+
+    document = Document(str(docx_path))
+    print(f"[DEBUG] tables={len(document.tables)}", file=_sys.stderr)
+    replaced = 0
+    for table in document.tables:
+        replaced += _restore_table(table, usable)
+    if replaced:
+        document.save(str(docx_path))
+    return replaced
+
+
+def _restore_table(table, rebuilt_bands: list[list[list[str]]]) -> int:
+    """替换单张表里的退化行；返回替换的行数。"""
+    rows = list(table.rows)
+    column_count = len(table.columns)
+    degenerate_indices = [
+        index for index, row in enumerate(rows) if _row_is_degenerate(row, column_count)
+    ]
+    import sys as _sys
+
+    print(
+        f"[DEBUG] rows={len(rows)} cols={column_count} degenerate={degenerate_indices} bands={len(rebuilt_bands)}",
+        file=_sys.stderr,
+    )
+    if not degenerate_indices:
+        return 0
+    if len(degenerate_indices) > len(rebuilt_bands):
+        return 0  # 带不够，无法一一对应
+
+    target_columns = max(len(row) for matrix in rebuilt_bands for row in matrix)
+    current_columns = column_count
+    print(
+        f"[DEBUG] target_columns={target_columns} current_columns={current_columns}",
+        file=_sys.stderr,
+    )
+    if target_columns > current_columns:
+        _expand_grid(table, target_columns, current_columns)
+        _rescale_spans(table, target_columns, current_columns)
+
+    band_cursor = 0
+    replaced = 0
+    for row_index in degenerate_indices:
+        if band_cursor >= len(rebuilt_bands):
+            break
+        matrix = rebuilt_bands[band_cursor]
+        band_cursor += 1
+        _replace_degenerate_row(table, rows[row_index], matrix, target_columns)
+        replaced += 1
+    return replaced
+
+
+def _row_is_degenerate(row, column_count: int) -> bool:
+    """行是否退化：只有一个横跨全行的 tc，且含多段多 tab。"""
+    tcs = row._tr.findall(f"{_W}tc")
+    if len(tcs) != 1:
+        return False
+    tc = tcs[0]
+    tcPr = tc.find(f"{_W}tcPr")
+    span = 1
+    if tcPr is not None:
+        grid_span = tcPr.find(f"{_W}gridSpan")
+        if grid_span is not None:
+            try:
+                span = int(grid_span.get(f"{_W}val", "1"))
+            except ValueError:
+                span = 1
+    if span < column_count:
+        return False
+    tab_count = len(tc.findall(f".//{_W}tab"))
+    paragraph_count = len(tc.findall(f"{_W}p"))
+    # 退化特征：单 tc 横跨全行 + 至少 2 个 tab（多列内容）+ 至少 2 段（多行内容）。
+    return tab_count >= 2 and paragraph_count >= 2
+
+
+def _expand_grid(table, target_columns: int, current_columns: int) -> None:
+    """把 tblGrid 从 current_columns 列扩展到 target_columns 列。"""
+    tbl = table._tbl
+    grid = tbl.find(f"{_W}tblGrid")
+    if grid is None:
+        return
+    cols = grid.findall(f"{_W}gridCol")
+    if not cols:
+        return
+    total = sum(int(col.get(f"{_W}w", "0") or 0) for col in cols)
+    new_width = max(total // target_columns, 100)
+    for col in cols:
+        col.set(f"{_W}w", str(new_width))
+    from docx.oxml import OxmlElement
+
+    for _ in range(target_columns - current_columns):
+        col = OxmlElement("w:gridCol")
+        col.set(f"{_W}w", str(new_width))
+        grid.append(col)
+
+
+def _rescale_spans(table, target_columns: int, current_columns: int) -> None:
+    """按新列数等比例调整所有行的 gridSpan，使每行列数之和等于 target_columns。"""
+    ratio = target_columns / current_columns
+    for row in table.rows:
+        tcs = row._tr.findall(f"{_W}tc")
+        spans: list[int] = []
+        for tc in tcs:
+            tcPr = tc.find(f"{_W}tcPr")
+            old = 1
+            if tcPr is not None:
+                grid_span = tcPr.find(f"{_W}gridSpan")
+                if grid_span is not None:
+                    try:
+                        old = int(grid_span.get(f"{_W}val", "1"))
+                    except ValueError:
+                        old = 1
+            spans.append(max(round(old * ratio), 1))
+        # 修正四舍五入误差：把差值补到最大的那个 span 上。
+        diff = target_columns - sum(spans)
+        if diff != 0 and spans:
+            biggest = spans.index(max(spans))
+            spans[biggest] = max(spans[biggest] + diff, 1)
+        for tc, span in zip(tcs, spans, strict=True):
+            if span == 1:
+                continue
+            tcPr = tc.find(f"{_W}tcPr")
+            if tcPr is None:
+                from docx.oxml import OxmlElement
+
+                tcPr = OxmlElement("w:tcPr")
+                tc.insert(0, tcPr)
+            grid_span = tcPr.find(f"{_W}gridSpan")
+            if grid_span is None:
+                from docx.oxml import OxmlElement
+
+                grid_span = OxmlElement("w:gridSpan")
+                tcPr.append(grid_span)
+            grid_span.set(f"{_W}val", str(span))
+
+
+def _replace_degenerate_row(table, row, matrix: list[list[str]], column_count: int) -> None:
+    """把退化行替换成重建矩阵的多行。"""
+    tr = row._tr
+    parent = tr.getparent()
+    if parent is None:
+        return
+    anchor = tr
+    for line in matrix:
+        new_tr = _build_row(line, column_count)
+        anchor.addnext(new_tr)
+        anchor = new_tr
+    parent.remove(tr)
+
+
+def _build_row(cells: list[str], column_count: int) -> object:
+    """构建一个 w:tr，每列一个 tc；cells 不足时尾部补空 tc。"""
+    from docx.oxml import OxmlElement
+
+    tr = OxmlElement("w:tr")
+    for index in range(column_count):
+        text = cells[index] if index < len(cells) else ""
+        tc = OxmlElement("w:tc")
+        tcPr = OxmlElement("w:tcPr")
+        tc.append(tcPr)
+        p = OxmlElement("w:p")
+        if text:
+            run = OxmlElement("w:r")
+            t = OxmlElement("w:t")
+            t.text = text
+            t.set("{http://www.w3.org/XML/1998/namespace}space", "preserve")
+            run.append(t)
+            p.append(run)
+        tc.append(p)
+        tr.append(tc)
+    return tr
