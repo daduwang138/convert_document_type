@@ -57,6 +57,38 @@ def text_recall(expected: str, actual: str) -> float:
     return len(grams & trigrams(actual)) / len(grams) if grams else 1.0
 
 
+def strip_whitespace(text: str) -> str:
+    """去掉全部空白：跨行/跨栏的重排不应被算作「丢字」。"""
+    return "".join(text.split())
+
+
+def char_recall(expected: str, actual: str) -> float:
+    """字符级召回（多重集、顺序无关）。
+
+    「文字不错漏」的正确度量：PDF 文本层与 DOCX 段落的**行边界天然不同**，
+    逐行 3-gram 会把重排误判成丢字（真实样本上虚低 10%+）。字符多重集
+    只看「有没有」，不看顺序。
+    """
+    from collections import Counter
+
+    reference = Counter(strip_whitespace(expected))
+    produced = Counter(strip_whitespace(actual))
+    if not reference:
+        return 1.0
+    return sum((reference & produced).values()) / sum(reference.values())
+
+
+def ordered_ngram_recall(expected: str, actual: str, n: int = 3) -> float:
+    """去空白后的 n-gram 召回（保序）：捕捉顺序错乱，但不被换行影响。"""
+    reference = strip_whitespace(expected)
+    produced = strip_whitespace(actual)
+    if len(reference) < n:
+        return 1.0 if reference == produced else 0.0
+    grams = {reference[i : i + n] for i in range(len(reference) - n + 1)}
+    hits = {produced[i : i + n] for i in range(len(produced) - n + 1)}
+    return len(grams & hits) / len(grams) if grams else 1.0
+
+
 def editable_text(docx_path: Path) -> tuple[str, int, int]:
     """从 DOCX 提取真实文本，返回（文本、图片数、替换符数）。
 

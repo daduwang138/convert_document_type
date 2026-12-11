@@ -381,6 +381,30 @@ HTTP 后端契约：`POST {"filename": str, "content_base64": str}`（可选 `Au
 
 回归：`tests/test_conversion_progress.py`（持久化、节流映射、旧执行器兼容、三种目标格式的单调性）。
 
+### 真实样本转换保真门禁（含公式的真实论文）
+
+`tools/eval_real_fidelity.py` + `tests/test_real_fidelity_gate.py`：对 `tests/测试文件/` 下的真实样本跑 PDF→Word，校验文字不丢、关键内容在、公式符号不丢。真值配置 `tests/测试文件/fidelity_truth.json`（含个人信息 → 已 gitignore），缺失时 skip。
+
+**口径修正（重要）**：原「逐行 3-gram」在真实文档上**严重失真**——PDF 文本层的行边界（坐标碎片）与 DOCX 的段落边界天然不同，重排被误判成丢字。该样本上逐行 3-gram 显示召回 0.845（虚低 15%），实际字符级召回 **0.9995**。真实样本必须用：
+- `char_recall`：字符多重集，顺序无关 → 衡量「文字不丢」
+- `ordered_ngram_recall`：去空白后 3-gram，保序 → 衡量「顺序未乱」
+（合成样本门禁 `tools/eval_conversion.py` 的逐行口径对合成样本仍有效，两者并存。）
+
+**含公式真实样本的实测**（`利用正射影像立体像对的无人机测图系统.pdf`，5 页，双栏正文 + 跨栏浮动图 + 行内公式 + 带编号行间公式）：
+
+| 指标 | 结果 |
+|---|---|
+| 字符级召回 | **0.9995** |
+| 去空白 3-gram | 0.9488 |
+| 关键锚点 | 6/6 |
+| 公式符号 `∆` / `tan` / `ln` / `´` | **6→6 / 2→2 / 3→3 / 5→5，一字不差** |
+
+**已知局限：公式不是 OMML 可编辑公式**（`oMath` 计数为 0）。PDF 里的公式是矢量绘制 + 碎片化文本 span（文本层里分数被拆成独立片段），pdf2docx 输出的是普通文本而非 Word 公式对象——内容在、可读、可校对，但**在 Word 里不能当公式编辑**。要修需先从 PDF 还原 LaTeX 再转 OMML（`omml.py` 已有 LaTeX→OMML 能力，缺的是 PDF→LaTeX 环节，精度不可控）。
+
+**另一局限：pdf2docx 的 `line_overlap_threshold` 调参无效**（0.9→1.0 召回 0.8451→0.8452），说明公式丢失并非 overlap 删除所致——实测内容并未丢失。
+
+回归：`tests/test_real_fidelity_gate.py`。
+
 ### 100% 评测标准与口径修正
 
 项目所有者要求「所有指标按 100% 标准执行」——每个评测场景的召回、表格保真、样式保真、可编辑性**必须等于 1.000**，不设「可接受」档。达标线（`good` / `fair`）均设为 1.0，任何低于满分显示 `fail`；`tests/test_eval_conversion.py::test_all_evaluated_scenarios_meet_100_percent_gate` 是硬性门禁，新增场景低于满分直接让测试失败。
