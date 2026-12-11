@@ -275,9 +275,16 @@ def run_operation(
 
 
 @router.get("/tasks", response_model=list[TaskSnapshot])
-def query_tasks(container: ReadDep, ids: str | None = Query(default=None)):
+def query_tasks(
+    container: ReadDep,
+    response: Response,
+    ids: str | None = Query(default=None),
+    limit: int | None = Query(default=None, ge=1, le=1000),
+):
     task_ids = [item for item in ids.split(",") if item] if ids else None
-    return list(container.query_tasks.execute(task_ids))
+    if limit is not None:
+        response.headers["X-Total-Count"] = str(container.query_tasks.count())
+    return list(container.query_tasks.execute(task_ids, limit))
 
 
 @router.get("/tasks/{task_id}/result")

@@ -47,9 +47,18 @@ class QueryTasksUseCase:
             and self._storage.exists(task.source)
         )
 
-    def execute(self, task_ids: Sequence[str] | None = None) -> tuple[TaskSnapshot, ...]:
-        # 轮询只查指定 id：让仓储直接取子集，避免每次反序列化全部历史任务。
-        found = self._tasks.list_all() if task_ids is None else self._tasks.list_by_ids(task_ids)
+    def execute(
+        self,
+        task_ids: Sequence[str] | None = None,
+        limit: int | None = None,
+    ) -> tuple[TaskSnapshot, ...]:
+        # 轮询只查指定 id；首屏可加 limit 只取最近一页，避免反序列化全部历史任务。
+        if task_ids is not None:
+            found = self._tasks.list_by_ids(task_ids)
+        elif limit is not None:
+            found = self._tasks.list_recent(limit)
+        else:
+            found = self._tasks.list_all()
         return tuple(
             replace(
                 TaskSnapshot.from_task(task),
@@ -57,6 +66,9 @@ class QueryTasksUseCase:
             )
             for task in sorted(found, key=lambda item: item.created_at, reverse=True)
         )
+
+    def count(self) -> int:
+        return self._tasks.count()
 
 
 class LocateResultUseCase:

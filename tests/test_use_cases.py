@@ -166,6 +166,37 @@ def test_query_by_ids_skips_full_scan(clock):
     assert tasks.list_all_calls == 1
 
 
+def test_query_limit_skips_full_scan(clock):
+    class SpyRepository(InMemoryTaskRepository):
+        def __init__(self) -> None:
+            super().__init__()
+            self.list_all_calls = 0
+            self.recent_limit = None
+
+        def list_all(self):
+            self.list_all_calls += 1
+            return super().list_all()
+
+        def list_recent(self, limit):
+            self.recent_limit = limit
+            return super().list_recent(limit)
+
+    tasks = SpyRepository()
+    for name in ("a", "b", "c"):
+        tasks.add(
+            ConversionTask.create(
+                name,
+                Document("src", f"{name}.txt", FileFormat("txt"), 1),
+                FileFormat("docx"),
+                clock(),
+            )
+        )
+
+    assert len(QueryTasksUseCase(tasks).execute(limit=2)) == 2
+    assert tasks.list_all_calls == 0
+    assert tasks.recent_limit == 2
+
+
 def test_archive_contains_only_completed_results(clock):
     storage, tasks = FakeStorage(), InMemoryTaskRepository()
     storage.blobs["result-1"] = b"converted"

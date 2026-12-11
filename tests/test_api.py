@@ -5,6 +5,7 @@ import zipfile
 
 import pytest
 from fastapi import BackgroundTasks, UploadFile
+from fastapi.responses import Response
 
 from convert_tool.config.settings import Settings
 from convert_tool.domain.exceptions import DomainError, UnsupportedConversionError
@@ -51,7 +52,13 @@ def test_unknown_conversion_is_rejected(container):
 
 
 def test_tasks_start_empty(container):
-    assert query_tasks(container, ids=None) == []
+    assert query_tasks(container, Response(), ids=None, limit=None) == []
+
+
+def test_query_limit_reports_total_count(container):
+    response = Response()
+    assert query_tasks(container, response, ids=None, limit=1) == []
+    assert response.headers["X-Total-Count"] == "0"
 
 
 def test_archive_without_results_is_rejected(container):
@@ -78,7 +85,7 @@ def test_batch_conversion_end_to_end(container):
     for pending in background.tasks:
         pending.func(*pending.args, **pending.kwargs)
 
-    tasks = query_tasks(container, ids=",".join(response.task_ids))
+    tasks = query_tasks(container, Response(), ids=",".join(response.task_ids), limit=None)
     assert len(tasks) == 2
     assert all(task.status == "completed" and task.progress == 100 for task in tasks)
 

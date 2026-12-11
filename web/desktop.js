@@ -19,7 +19,7 @@ const {
 const STATUS_CLASS = { pending: 'pending', running: 'running', completed: 'done', failed: 'failed', expired: 'expired' };
 
 const state = {
-  capabilities: [], files: [], target: '', tasks: new Map(),
+  capabilities: [], files: [], target: '', tasks: new Map(), taskTotal: 0,
   selected: new Set(), filter: 'all', page: 1, ops: [], opFiles: [],
   understanding: null, understandingFile: null, timer: null, generation: 0, pollFailures: 0,
 };
@@ -342,7 +342,9 @@ function renderTasks() {
   $('metric-active').textContent = all.filter((t) => !isTerminal(t)).length;
   $('info-total').textContent = all.length;
   $('nav-task-count').textContent = all.filter((t) => !isTerminal(t)).length;
-  $('pager-info').textContent = filtered.length ? `${filtered.length} 条任务 · 共 ${all.length} 条` : '暂无任务';
+  const limitHint = state.taskTotal > all.length ? ` · 仅显示最近 ${all.length} 条（共 ${state.taskTotal} 条）` : '';
+  $('pager-info').textContent = filtered.length
+    ? `${filtered.length} 条任务 · 共 ${all.length} 条${limitHint}` : '暂无任务';
   $('pager-controls').style.display = filtered.length ? 'flex' : 'none';
   $('page-info').textContent = `${state.page} / ${pageCount}`;
   $('page-prev').disabled = state.page <= 1;
@@ -614,7 +616,11 @@ function renderCaps() {
 /* 启动时恢复服务端已有任务，重启窗口不再丢列表。 */
 async function restoreTasks() {
   try {
-    const tasks = await apiJson('/api/tasks');
+    // 与网页版一致：首屏只取最近 200 条，总数从响应头读。
+    const response = await apiFetch('/api/tasks?limit=200');
+    if (!response.ok) throw new Error(`请求失败 (${response.status})`);
+    const tasks = await response.json();
+    state.taskTotal = Number(response.headers.get('X-Total-Count')) || tasks.length;
     tasks.forEach((task) => state.tasks.set(task.id, task));
     renderTasks();
     if (tasks.some((task) => !isTerminal(task))) restartPolling();

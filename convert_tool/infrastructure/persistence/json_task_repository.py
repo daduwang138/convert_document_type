@@ -78,3 +78,12 @@ class JsonFileTaskRepository:
                 for task_id in dict.fromkeys(task_ids)
                 if (task := self._items.get(task_id)) is not None
             ]
+
+    def list_recent(self, limit: int) -> list[ConversionTask]:
+        with self._lock:
+            tasks = sorted(self._items.values(), key=lambda item: item.created_at, reverse=True)
+            return [copy.deepcopy(task) for task in tasks[:limit]]
+
+    def count(self) -> int:
+        with self._lock:
+            return len(self._items)

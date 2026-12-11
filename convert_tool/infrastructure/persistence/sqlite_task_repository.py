@@ -105,6 +105,20 @@ class SqliteTaskRepository:
             ).fetchall()
         return [task_from_dict(json.loads(row[0])) for row in rows]
 
+    def list_recent(self, limit: int) -> list[ConversionTask]:
+        # 只反序列化一页，避免首屏加载全部历史任务；updated_at 近似最近活动，
+        # 再按 created_at 精排以复用列表的排序契约。
+        with self._lock:
+            rows = self._connection.execute(
+                "SELECT payload FROM tasks ORDER BY updated_at DESC LIMIT ?", (limit,)
+            ).fetchall()
+        tasks = [task_from_dict(json.loads(row[0])) for row in rows]
+        return sorted(tasks, key=lambda item: item.created_at, reverse=True)
+
+    def count(self) -> int:
+        with self._lock:
+            return int(self._connection.execute("SELECT COUNT(*) FROM tasks").fetchone()[0])
+
     def close(self) -> None:
         with self._lock:
             self._connection.close()

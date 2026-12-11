@@ -55,6 +55,18 @@ def test_list_by_ids_ignores_unknown_and_duplicates(tmp_path):
     assert repository.list_by_ids([]) == []
 
 
+def test_list_recent_and_count(tmp_path):
+    repository = SqliteTaskRepository(tmp_path / "tasks.sqlite3")
+    for index in range(3):
+        repository.add(_task(f"t{index}"))
+
+    assert repository.count() == 3
+    assert repository.list_recent(0) == []
+    recent = repository.list_recent(2)
+    assert len(recent) == 2
+    assert {task.id for task in recent} <= {"t0", "t1", "t2"}
+
+
 def test_cas_conflict(tmp_path):
     repository = SqliteTaskRepository(tmp_path / "tasks.sqlite3")
     repository.add(_task())

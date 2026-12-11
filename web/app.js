@@ -45,6 +45,7 @@ const state = {
   files: [],
   target: '',
   tasks: new Map(),
+  taskTotal: 0,
   selected: new Set(),
   taskFilter: 'all',
   taskPage: 1,
@@ -425,7 +426,10 @@ function renderTasks() {
     taskList.appendChild(empty);
   }
   taskPager.hidden = pageCount <= 1;
-  pageInfo.textContent = `第 ${state.taskPage} / ${pageCount} 页 · 共 ${tasks.length} 条`;
+  const limitHint = state.taskTotal > allTasks.length
+    ? ` · 仅显示最近 ${allTasks.length} 条，共 ${state.taskTotal} 条`
+    : '';
+  pageInfo.textContent = `第 ${state.taskPage} / ${pageCount} 页 · 共 ${tasks.length} 条${limitHint}`;
   pagePrev.disabled = state.taskPage <= 1;
   pageNext.disabled = state.taskPage >= pageCount;
 
@@ -607,6 +611,7 @@ async function deleteTasks(ids, message) {
       state.tasks.delete(id);
       state.selected.delete(id);
     });
+    state.taskTotal = Math.max(0, state.taskTotal - ids.length);
     renderTasks();
     toast(`已删除 ${payload.deleted} 个任务`);
     state.pollFailures = 0;
@@ -736,6 +741,7 @@ async function startConversion() {
         created_at: coreNowIso(index),
       });
     });
+    state.taskTotal += taskIds.length;
     setHint(`已提交 ${taskIds.length} 个任务`);
     renderTasks();
     state.pollFailures = 0;
@@ -830,11 +836,13 @@ function renderCapabilityViews() {
 
 async function restoreTasks() {
   try {
-    const response = await apiFetch('/api/tasks');
+    // 首屏只取最近 200 条；总数由响应头给出，避免反序列化全部历史任务。
+    const response = await apiFetch('/api/tasks?limit=200');
     if (!response.ok) {
       throw new Error(await apiErrorMessage(response, '任务列表加载失败'));
     }
     const tasks = await response.json();
+    state.taskTotal = Number(response.headers.get('X-Total-Count')) || tasks.length;
     tasks.forEach((task) => state.tasks.set(task.id, task));
     renderTasks();
     if (tasks.some((task) => !isTerminal(task))) poll();
