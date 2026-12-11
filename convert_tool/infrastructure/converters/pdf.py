@@ -14,6 +14,8 @@ from .contracts import ConversionContext, ScannedPdfFallback
 from .docx_layout import normalize_layout
 from .docx_toc import normalize_toc
 
+logger = logging.getLogger(__name__)
+
 # 兼容既有测试与调用方的导入路径。
 _pymupdf = load_pymupdf
 
@@ -250,7 +252,10 @@ class PdfToDocxConverter:
         # 双栏文档的无框「表格」解析会把两栏正文误判成大量表格，必须先关掉；
         # 线框表格解析（parse_lattice_table）保持不变。
         multi_column = self._is_multi_column(context.source_path)
-        converter = Converter(str(context.source_path))
+        # 矢量图形组（电子发票的椭圆监制章）先整体栅格化：否则 pdf2docx 的
+        # 轮廓检测会把章切成几十块碎片插入 Word（用户看到一堆红色乱码）。
+        source = self._rasterized_source(context.source_path)
+        converter = Converter(str(source))
         try:
             with _pdf2docx_progress(context):
                 if multi_column:
@@ -283,6 +288,18 @@ class PdfToDocxConverter:
         restore_formulas(context.target_path)
         # 合并单元格被展开时 pdf2docx 会复制内容到每个被合并的列，去掉整列重复。
         restore_merged_columns(context.target_path)
+
+    @staticmethod
+    def _rasterized_source(source: Path) -> Path:
+        """返回「矢量图形组已栅格化」的 PDF；无需处理时返回原文件。"""
+        from .vector_raster import rasterize_vector_groups
+
+        try:
+            rasterized = rasterize_vector_groups(source)
+        except Exception:  # 栅格化失败不应阻断转换
+            logger.warning("矢量图形组栅格化失败，按原文件转换", exc_info=True)
+            return source
+        return rasterized if rasterized is not None else source
 
     @staticmethod
     def _is_multi_column(path: Path) -> bool:

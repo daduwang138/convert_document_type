@@ -87,7 +87,10 @@ def test_restore_merged_columns_keeps_distinct_cells(tmp_path):
 )
 def test_invoice_conversion_has_no_vector_fragments(tmp_path):
     """矢量碎片必须消失：碎片图数量应大幅减少且内容不丢。"""
+    import io
     import zipfile
+
+    from PIL import Image
 
     from convert_tool.domain.value_objects import ConversionKey, FileFormat
     from convert_tool.infrastructure.converters.contracts import ConversionContext
@@ -100,9 +103,51 @@ def test_invoice_conversion_has_no_vector_fragments(tmp_path):
 
     archive = zipfile.ZipFile(target)
     images = [name for name in archive.namelist() if name.startswith("word/media/")]
+    sizes = []
+    for name in images:
+        with Image.open(io.BytesIO(archive.read(name))) as image:
+            sizes.append(image.size)
     archive.close()
-    # 基线是 25 张碎片（12×12~56×56 的矢量碎片），修复后应只剩二维码等少数几张
-    assert len(images) <= 4, f"仍存在矢量碎片：{len(images)} 张"
+    # 基线是 25 张碎片（12×12~56×56 的矢量碎片），修复后只剩少数几张
+    assert len(images) <= 6, f"仍存在矢量碎片：{len(images)} 张"
+    # 碎片特征是小尺寸；椭圆监制章整体栅格化后是大图，必须仍然存在
+    assert any(width >= 150 and height >= 100 for width, height in sizes), (
+        f"监制章未保留：图片尺寸 {sizes}"
+    )
+
+
+@pytest.mark.skipif(
+    not Path("tests/测试文件/电子发票 (6).pdf").is_file(),
+    reason="缺少电子发票样本",
+)
+def test_invoice_text_is_not_lost_after_rasterizing(tmp_path):
+    """栅格化监制章不得吃掉文字层内容。"""
+    import re
+    import sys
+    import zipfile
+
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    import pymupdf
+
+    from convert_tool.domain.value_objects import ConversionKey, FileFormat
+    from convert_tool.infrastructure.converters.contracts import ConversionContext
+    from convert_tool.infrastructure.converters.factory import build_converter_registry
+    from tools.eval_conversion import char_recall
+
+    source = Path("tests/测试文件/电子发票 (6).pdf")
+    document = pymupdf.open(str(source))
+    reference = "\n".join(page.get_text("text") for page in document)
+    document.close()
+
+    target = tmp_path / "invoice.docx"
+    key = ConversionKey(FileFormat("pdf"), FileFormat("docx"))
+    build_converter_registry().resolve(key).convert(ConversionContext(key, source, target))
+
+    archive = zipfile.ZipFile(target)
+    xml = archive.read("word/document.xml").decode("utf-8")
+    archive.close()
+    produced = "\n".join(re.findall(r"<w:t[^>]*>([^<]*)</w:t>", xml))
+    assert char_recall(reference, produced) >= 0.98
 
 
 @pytest.mark.skipif(
