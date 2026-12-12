@@ -33,11 +33,16 @@ def enforce_upload_limits(policy: UploadPolicy, sources: Sequence[SourceContent]
     for item in sources:
         if item.size and item.size > policy.single_limit_bytes:
             raise UploadLimitError(
-                f"文件 {item.name} 超过 {policy.max_upload_mb} MB 限制", name=item.name
+                f"文件 {item.name} 超过 {policy.max_upload_mb} MB 限制；"
+                "大文件请先拆分，或调大 CONVERT_MAX_UPLOAD_MB 后重启服务",
+                name=item.name,
             )
         total += item.size
         if total > policy.batch_limit_bytes:
-            raise UploadLimitError(f"本次上传总量超过 {policy.max_batch_mb} MB 限制")
+            raise UploadLimitError(
+                f"本次上传总量超过 {policy.max_batch_mb} MB 限制；"
+                "请分批上传，或调大 CONVERT_MAX_BATCH_MB 后重启服务"
+            )
 
 
 def store_uploads(

@@ -92,6 +92,15 @@ def _progid_registered(progid: str) -> bool:
         return False
 
 
+def com_disabled() -> bool:
+    """`CONVERT_OFFICE_COM=0` 时整体禁用 COM 兜底。
+
+    用途有二：① 在没有 Office 的机器上复现/验证降级表现（能力说明应标不可用而不是静默失败）；
+    ② WPS 弹窗卡死一类现场问题的逃生开关。
+    """
+    return os.getenv("CONVERT_OFFICE_COM", "1").strip().lower() in {"0", "false", "no", "off"}
+
+
 def family_for(source: FileFormat) -> str | None:
     """返回该源格式对应的 Office 家族（word/excel/ppt），不支持则 None。"""
     value = source.value
@@ -115,6 +124,8 @@ class OfficeComRunner:
     def refresh(self) -> bool:
         """重新探测各家族可用的 ProgID；返回是否有任意家族可用。"""
         self._progids = {}
+        if com_disabled():
+            return False
         for family, candidates in _PROGIDS.items():
             for progid in candidates:
                 if _progid_registered(progid):
@@ -133,7 +144,11 @@ class OfficeComRunner:
     def describe(self) -> str:
         """给 doctor / 能力说明用的一行描述。"""
         if not self._progids:
-            return "未检测到 Microsoft Office / WPS"
+            return (
+                "未检测到 Microsoft Office / WPS（CONVERT_OFFICE_COM=0，已按配置禁用）"
+                if com_disabled()
+                else "未检测到 Microsoft Office / WPS"
+            )
         names = {
             "word": "Word",
             "excel": "Excel",

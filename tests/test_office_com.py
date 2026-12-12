@@ -46,6 +46,18 @@ def test_non_windows_has_no_office(monkeypatch):
         runner.convert_to(Path("a.docx"), Path("a.pdf"), FileFormat("pdf"))
 
 
+def test_office_com_can_be_disabled_by_env(monkeypatch):
+    """CONVERT_OFFICE_COM=0 用于在任意机器上复现「没有 Office」的降级表现。"""
+    monkeypatch.setattr(office_com, "_progid_registered", lambda progid: True)
+    monkeypatch.setenv("CONVERT_OFFICE_COM", "0")
+
+    runner = OfficeComRunner()
+
+    assert runner.available is False
+    assert runner.supports(FileFormat("docx")) is False
+    assert "已按配置禁用" in runner.describe()
+
+
 def test_refresh_keeps_only_registered_families(monkeypatch):
     registered = {"Word.Application", "KWPP.Application"}
     monkeypatch.setattr(office_com, "_progid_registered", lambda progid: progid in registered)

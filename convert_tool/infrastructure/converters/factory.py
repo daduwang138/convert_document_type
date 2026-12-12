@@ -51,6 +51,11 @@ logger = logging.getLogger(__name__)
 # 都没有才退回内置排版。提示语用于告诉用户当前走的是哪条路。
 _OFFICE_PDF_HINT = "优先调用本机 WPS / Microsoft Office 导出 PDF；未安装时用内置排版尽力还原"
 _OFFICE_PDF_HINT_AVAILABLE = "已检测到本机 WPS / Office，导出由它完成，版式与原文一致"
+# docx→pdf 永远可用（内置排版兜底），"是否真的由 Office 导出"要到运行时才知道，
+# 所以这里只描述两条路，不宣称检测结果。
+_OFFICE_PDF_HINT_EITHER = (
+    "有 WPS / Microsoft Office / LibreOffice 时由它导出（版式与原文一致），否则内置排版尽力还原"
+)
 
 
 def build_converter_registry(
@@ -342,8 +347,7 @@ def build_converter_registry(
         Quality.BEST_EFFORT,
         "Word → PDF（优先 WPS/Office/LibreOffice，否则内置排版）",
         prober=docx_pdf,
-        hint=_OFFICE_PDF_HINT,
-        hint_available=_OFFICE_PDF_HINT_AVAILABLE,
+        hint=_OFFICE_PDF_HINT_EITHER,
     )
     register(
         ("docx",),

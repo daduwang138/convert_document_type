@@ -45,7 +45,7 @@ powershell -ExecutionPolicy Bypass -File build_installer.ps1   # 需 Inno Setup 
 
 页面顶部四个页签（格式转换 / 文档操作 / 文档解析 / 能力说明）支持 `?tab=convert|caps|ops|parse` 直达，便于收藏与分享指定页签。
 
-**打开页面必须用控制台打印的 `http://localhost:端口/` 地址**，不要直接双击 `web/index.html`：`file://` 协议无法调用本地 API。冷启动需加载依赖与迁移数据库，页面会先显示「正在等待本地服务启动…」并在服务就绪后自动加载，属正常现象。浏览器在 `/api/health` 返回 200 后才自动打开；若本机代理或防火墙拦截健康检查，会再用 TCP 端口探测复核：端口未监听时只在控制台打印诊断、不打开错误页；端口已监听但回环超时（防火墙丢包）时仍打开浏览器，并提示按控制台给出的命令放行本程序。Windows 首次运行会弹 UAC 申请入站放行：提权在后台进行，最多等 30 秒；没点或点「否」不影响服务启动，控制台会打印以管理员身份补加规则的命令，放行后重启本程序即可。若提示已有实例运行，先执行 `stop.bat` 再启动；端口全被占用时可用 `CONVERT_PORT` 指定其它端口。
+**打开页面必须用控制台打印的 `http://localhost:端口/` 地址**，不要直接双击 `web/index.html`：`file://` 协议无法调用本地 API。冷启动需加载依赖与迁移数据库，页面会先显示「正在等待本地服务启动…」并在服务就绪后自动加载，属正常现象。浏览器在 `/api/health` 返回 200 后才自动打开；若本机代理或防火墙拦截健康检查，会再用 TCP 端口探测复核：端口未监听时只在控制台打印诊断、不打开错误页；端口已监听但回环超时（防火墙丢包）时仍打开浏览器，并提示按控制台给出的命令放行本程序。Windows 首次运行会弹 UAC 申请入站放行：**提权在后台线程进行，不会挡住服务启动**（UAC 不点也能先起来，最坏情况是浏览器连不上）；最多等 30 秒，没点或点「否」不影响服务启动，控制台会打印以管理员身份补加规则的命令，放行后重启本程序即可。若提示已有实例运行，先执行 `stop.bat` 再启动；端口全被占用时可用 `CONVERT_PORT` 指定其它端口。
 
 ### 可选依赖
 
@@ -114,6 +114,8 @@ convert-tool batch a.pdf b.pdf --template rules.json -o out
 | `CONVERT_MAX_DOCX_PAGES` / `CONVERT_MAX_SCANNED_DOCX_PAGES` | `1500` / `500` | 转 Word 页数上限（超限会报出预计耗时并建议改用 Markdown/纯文本） |
 | `CONVERT_RESULT_TTL_HOURS` / `CONVERT_TASK_RETENTION_HOURS` | `24` / `72` | 结果 / 任务保留 |
 | `CONVERT_LOG_LEVEL` / `CONVERT_LOG_FILE` / `CONVERT_LOG_KEEP` | `INFO` / `1` / `30` | 日志 |
+| `CONVERT_OFFICE_COM` | `1` | 设 `0` 禁用 WPS / Office 的 COM 导出（会退回 LibreOffice 或内置排版） |
+| `CONVERT_FIREWALL` | `1` | 设 `0` 跳过防火墙放行申请（仅建议在已放行或关闭防火墙的机器上用） |
 
 完整环境变量、SSRF 与外部后端配置见 [docs/DESIGN.md](docs/DESIGN.md)。
 

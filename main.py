@@ -167,7 +167,7 @@ def _open_browser_direct(url: str) -> None:
         pass
 
 
-def _open_browser_when_ready(url: str, timeout: float = 15.0) -> None:
+def _open_browser_when_ready(url: str, timeout: float = 40.0) -> None:
     """等 /api/health 真能响应再开浏览器，避免启动瞬间的 ERR_CONNECTION_REFUSED。
 
     urllib 在 Windows 上会读取系统代理；`ProxyOverride` 里的 `127.*` 通配不一定
@@ -236,8 +236,14 @@ def _ensure_firewall_rule() -> bool:
     没有放行规则时，回环 SYN 会被丢弃：浏览器报 ERR_CONNECTION_TIMED_OUT，
     exe 自己的健康检查也连不上自己。首次运行会弹一次 UAC 添加规则——UAC 是
     异步弹窗，这里等待规则真正落地再返回，避免浏览器比规则先到。
+
+    调用方必须放到后台线程：UAC 弹窗没人点时会一直挂着，不能挡住服务监听。
+    `CONVERT_FIREWALL=0` 可整段跳过（便携/离线场景或自动化测试）。
     """
     if os.name != "nt" or not getattr(sys, "frozen", False):
+        return True
+    if os.environ.get("CONVERT_FIREWALL", "1").strip().lower() in {"0", "false", "no", "off"}:
+        logger.info("firewall_rule_skipped reason=CONVERT_FIREWALL")
         return True
     from convert_tool.infrastructure.converters.firewall import ensure_firewall_rule
 
@@ -307,8 +313,9 @@ def main() -> None:
         raise SystemExit(1) from error
 
     pid_path = _write_pid(settings)
-    # 防火墙放行必须在端口开始监听前完成，否则浏览器会比规则先到。
-    _ensure_firewall_rule()
+    # 防火墙放行放到后台：UAC 是异步弹窗，用户不点就会一直挂着。
+    # 绝不能让它挡住 uvicorn 监听——否则后端起不来，界面只会显示「连不上」。
+    threading.Thread(target=_ensure_firewall_rule, daemon=True).start()
     if settings.open_browser:
         url = f"http://{_display_host(settings.host)}:{settings.port}/"
         threading.Thread(target=_open_browser_when_ready, args=(url,), daemon=True).start()

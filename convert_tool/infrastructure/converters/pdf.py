@@ -37,7 +37,10 @@ def _page_count(document, target: str, max_pages: int) -> int:
     if count == 0:
         raise ConversionError("PDF 中没有可导出的页面")
     if count > max_pages:
-        raise ConversionError(f"PDF 共 {count} 页，超过单任务上限 {max_pages} 页，请先拆分后再转换")
+        raise ConversionError(
+            f"PDF 共 {count} 页，超过单任务上限 {max_pages} 页，请先拆分后再转换"
+            "（需要一次全转可调大 CONVERT_MAX_PDF_PAGES）"
+        )
     if target == "tiff" and count > _MAX_TIFF_PAGES:
         raise ConversionError(
             f"多页 TIFF 一次最多导出 {_MAX_TIFF_PAGES} 页"

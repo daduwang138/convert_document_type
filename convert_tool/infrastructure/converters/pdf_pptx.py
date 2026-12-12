@@ -42,7 +42,8 @@ class PdfToPptxConverter:
         try:
             if document.page_count > self._max_pages:
                 raise ConversionError(
-                    f"PDF 共 {document.page_count} 页，超过单任务上限 {self._max_pages} 页"
+                    f"PDF 共 {document.page_count} 页，超过单任务上限 {self._max_pages} 页；"
+                    "请先拆分后再转换，或调大 CONVERT_MAX_PDF_PAGES"
                 )
             presentation = Presentation()
             presentation.slide_width = Emu(int(_SLIDE_W_PT * 12700))
