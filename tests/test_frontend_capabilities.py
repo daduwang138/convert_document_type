@@ -21,15 +21,38 @@ def test_frontend_no_longer_fetches_legacy_capability_endpoints():
 def test_task_row_view_model_is_shared():
     core = (ROOT / "web" / "core.js").read_text(encoding="utf-8")
     app = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
-    desktop = (ROOT / "web" / "desktop.js").read_text(encoding="utf-8")
 
     assert "function taskViewModel" in core
     assert "taskViewModel," in core
     assert "coreTaskViewModel" in app
-    assert "coreTaskViewModel" in desktop
-    # 文案 / 时间 / 备注不再在两端各写一份。
+    # 文案 / 时间 / 备注不再在页面脚本里重复实现。
     assert "function taskTime" not in app
-    assert "function taskTime" not in desktop
+
+
+def test_frontend_waits_for_service_before_loading():
+    app = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+    html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+
+    assert "async function waitForService()" in app
+    assert "apiFetch('/api/health')" in app
+    assert "async function bootstrap()" in app
+    # 页面先于服务就绪是正常时序，不能再无条件单次请求后报「连不上」。
+    assert "restoreTasks();\nloadCapabilities();" not in app
+    assert "bootstrap();" in app
+    # 直接双击 HTML 会走 file://，必须给出明确提示。
+    assert "location.protocol === 'file:'" in app
+    # 静态资源版本号必须随脚本更新递增。
+    assert "app.js?v=44" in html
+
+
+def test_pdf_password_input_is_wired():
+    html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+    assert 'id="pdf-password"' in html
+    assert 'type="password"' in html
+
+    app = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+    assert "form.append('password'" in app
+    assert "pdf_password_required" in app
 
 
 def test_capability_view_is_chip_based():

@@ -16,9 +16,16 @@ ROOT = Path(__file__).resolve().parent
 DIST = ROOT / "dist" / "文档转换服务"
 EXE_NAME = "文档转换服务.exe" if os.name == "nt" else "文档转换服务"
 
+# cmd.exe 按系统 ANSI 代码页读取 .bat，写中文 exe 名会乱码；改成自动查找当前目录 exe。
 START_BAT = """@echo off
 cd /d "%~dp0"
-"文档转换服务.exe"
+set "EXE="
+for %%F in ("*.exe") do if not defined EXE set "EXE=%%~fF"
+if not defined EXE (
+  echo exe not found
+  exit /b 1
+)
+"%EXE%"
 """
 
 STOP_BAT = """@echo off

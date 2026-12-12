@@ -34,6 +34,53 @@ function apiFetch(url, options = {}) {
   return fetch(url, { ...options, headers });
 }
 
+// 服务冷启动可能耗时数秒（加载依赖、迁移数据库）。页面先到、服务后 listening
+// 是正常时序，启动阶段对网络错误做有限重试，避免把竞态误报成「服务连不上」。
+const STARTUP_RETRIES = 20;
+const STARTUP_RETRY_DELAY = 500;
+
+function isNetworkError(error) {
+  return error instanceof TypeError || error?.name === 'TypeError';
+}
+
+async function waitForService() {
+  for (let attempt = 0; attempt < STARTUP_RETRIES; attempt += 1) {
+    try {
+      const response = await apiFetch('/api/health');
+      if (response.ok) return true;
+    } catch (error) {
+      if (!isNetworkError(error)) throw error;
+    }
+    setHint(`正在等待本地服务启动…（${attempt + 1}/${STARTUP_RETRIES}）`);
+    await new Promise((resolve) => setTimeout(resolve, STARTUP_RETRY_DELAY));
+  }
+  return false;
+}
+
+async function bootstrap() {
+  if (location.protocol === 'file:') {
+    // 双击 HTML 时 /api 会被解析成 file:// 路径。用一次真实请求确认，
+    // 而不是只凭协议判断，避免误伤可注入 API 的离线测试页。
+    try {
+      const response = await apiFetch('/api/health');
+      if (!response.ok) throw new Error('service unreachable');
+    } catch (error) {
+      const message = '请通过服务启动后给出的 http://localhost:端口/ 地址访问，不要直接双击页面文件';
+      setHint(message, true);
+      toast(message, true);
+      return;
+    }
+  }
+  const ready = await waitForService();
+  if (!ready) {
+    const message = '本地服务启动超时，请确认控制台仍在运行；若端口被占用可刷新页面重试';
+    setHint(message, true);
+    toast(message, true);
+    return;
+  }
+  await Promise.all([restoreTasks(), loadCapabilities()]);
+}
+
 const state = {
   transformations: [],
   capabilities: [],
@@ -61,6 +108,7 @@ const dropzone = $('dropzone');
 const fileInput = $('file-input');
 const fileList = $('file-list');
 const targetSelect = $('target-select');
+const pdfPassword = $('pdf-password');
 const targetInfo = $('target-info');
 const convertBtn = $('convert-btn');
 const taskList = $('task-list');
@@ -116,7 +164,7 @@ function toast(message, isError = false) {
   node._timer = setTimeout(() => { node.className = 'toast'; }, 3500);
 }
 
-/* 自绘确认条：替代 window.confirm，桌面壳(pywebview)里原生对话框不可用。 */
+/* 自绘确认条：统一交互样式，避免浏览器原生 confirm 打断页面。 */
 function confirmToast(message) {
   return new Promise((resolve) => {
     const node = $('toast');
@@ -720,15 +768,24 @@ async function startConversion() {
   const form = new FormData();
   snapshot.forEach((file) => form.append('files', file));
   form.append('target_format', target);
+  if (pdfPassword && pdfPassword.value) form.append('password', pdfPassword.value);
 
   convertBtn.disabled = true;
   setHint('正在提交任务…');
   try {
     const response = await apiFetch('/api/conversions', { method: 'POST', body: form });
     const payload = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(errorMessage(payload, '提交失败'));
+    if (!response.ok) {
+      const code = payload && payload.error && payload.error.code;
+      if ((code === 'pdf_password_required' || code === 'pdf_password_invalid') && pdfPassword) {
+        pdfPassword.focus();
+        pdfPassword.select();
+      }
+      throw new Error(errorMessage(payload, '提交失败'));
+    }
 
     const taskIds = payload.task_ids || [];
+    if (pdfPassword) pdfPassword.value = '';
     taskIds.forEach((id, index) => {
       const file = snapshot[index];
       state.tasks.set(id, {
@@ -1227,5 +1284,4 @@ document.addEventListener('visibilitychange', () => {
 });
 window.addEventListener('pagehide', clearPolling);
 
-restoreTasks();
-loadCapabilities();
+bootstrap();

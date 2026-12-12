@@ -1,8 +1,7 @@
-/* 前端共享内核：网页版（app.js）与桌面版（desktop.js）共用的纯逻辑与常量。
+/* 前端共享内核：浏览器页面（app.js）使用的纯逻辑与常量。
  *
- * 只放零 DOM 依赖的部分；两端渲染结构不同，视图代码各自保留。
- * 凡是"两个前端各写一份就一定会漂移"的东西都放这里：
- * 文案、别名、阈值、状态判定、错误信息拼装。
+ * 只放零 DOM 依赖的部分；视图代码留在 app.js。
+ * 文案、别名、阈值、状态判定、错误信息拼装统一放这里。
  */
 (function (global) {
   const ALIASES = { jpeg: 'jpg', tif: 'tiff', htm: 'html', text: 'txt', markdown: 'md', heif: 'heic' };

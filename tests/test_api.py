@@ -8,7 +8,12 @@ from fastapi import BackgroundTasks, UploadFile
 from fastapi.responses import Response
 
 from convert_tool.config.settings import Settings
-from convert_tool.domain.exceptions import DomainError, UnsupportedConversionError
+from convert_tool.domain.exceptions import (
+    DomainError,
+    PdfPasswordInvalidError,
+    PdfPasswordRequiredError,
+    UnsupportedConversionError,
+)
 from convert_tool.interfaces.http.app import create_app
 from convert_tool.interfaces.http.container import Container
 from convert_tool.interfaces.http.routers import (
@@ -22,6 +27,20 @@ from convert_tool.interfaces.http.schemas import ArchiveRequest
 
 def upload(name: str, data: bytes) -> UploadFile:
     return UploadFile(file=io.BytesIO(data), filename=name, size=len(data))
+
+
+def encrypted_pdf() -> bytes:
+    pymupdf = pytest.importorskip("pymupdf")
+    document = pymupdf.open()
+    page = document.new_page()
+    page.insert_text((72, 72), "secret content")
+    data = document.tobytes(
+        encryption=pymupdf.PDF_ENCRYPT_AES_256,
+        user_pw="u1",
+        owner_pw="o1",
+    )
+    document.close()
+    return data
 
 
 @pytest.fixture
@@ -49,6 +68,38 @@ def test_app_factory_registers_routes(settings):
 def test_unknown_conversion_is_rejected(container):
     with pytest.raises(UnsupportedConversionError):
         create_conversions(BackgroundTasks(), container, [upload("mystery.xyz", b"data")], "pdf")
+
+
+def test_encrypted_pdf_requires_password(container):
+    with pytest.raises(PdfPasswordRequiredError):
+        create_conversions(
+            BackgroundTasks(),
+            container,
+            [upload("locked.pdf", encrypted_pdf())],
+            "txt",
+        )
+
+
+def test_encrypted_pdf_rejects_wrong_password(container):
+    with pytest.raises(PdfPasswordInvalidError):
+        create_conversions(
+            BackgroundTasks(),
+            container,
+            [upload("locked.pdf", encrypted_pdf())],
+            "txt",
+            "bad",
+        )
+
+
+def test_encrypted_pdf_converts_with_password(container):
+    response = create_conversions(
+        BackgroundTasks(),
+        container,
+        [upload("locked.pdf", encrypted_pdf())],
+        "txt",
+        "u1",
+    )
+    assert len(response.task_ids) == 1
 
 
 def test_tasks_start_empty(container):

@@ -73,6 +73,22 @@ class UploadLimitError(DomainError):
     status_code = 413
 
 
+class PdfPasswordRequiredError(DomainError):
+    code = "pdf_password_required"
+    status_code = 422
+
+    def __init__(self, name: str) -> None:
+        super().__init__(f"{name} 已加密，请填写 PDF 打开密码", name=name)
+
+
+class PdfPasswordInvalidError(DomainError):
+    code = "pdf_password_invalid"
+    status_code = 422
+
+    def __init__(self, name: str) -> None:
+        super().__init__(f"{name} 的 PDF 打开密码错误，请重试", name=name)
+
+
 class ConcurrentTaskUpdateError(DomainError):
     code = "concurrent_task_update"
     internal_signal = True

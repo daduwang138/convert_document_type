@@ -47,22 +47,18 @@ def test_every_operation_with_input_is_covered():
     assert fields["crop_pdf"] == {"left", "right", "top", "bottom"}
 
 
-def test_both_frontends_use_the_shared_definition():
-    for name in ("app.js", "desktop.js"):
-        source = (WEB / name).read_text(encoding="utf-8")
-        assert "const OPERATION_FIELDS = {" not in source
-        assert "const OP_FIELDS = {" not in source
-        assert "OPERATION_FIELDS[" in source
+def test_frontend_uses_the_shared_definition():
+    source = (WEB / "app.js").read_text(encoding="utf-8")
+    assert "const OPERATION_FIELDS = {" not in source
+    assert "const OP_FIELDS = {" not in source
+    assert "OPERATION_FIELDS[" in source
 
 
-def test_pages_load_shared_script_before_their_own():
-    # index.html 由 HTTP 服务提供，走 /static/；desktop.html 走 file://，用相对路径。
-    # 只约束「共享脚本先于页面脚本」，不约束路径前缀。
-    for page, script in (("index.html", "app.js"), ("desktop.html", "desktop.js")):
-        source = (WEB / page).read_text(encoding="utf-8")
-        shared_at = source.index("operation-fields.js")
-        own_at = source.index(script)
-        assert shared_at < own_at, f"{page} 必须先加载 operation-fields.js"
+def test_page_loads_shared_script_before_its_own():
+    source = (WEB / "index.html").read_text(encoding="utf-8")
+    shared_at = source.index("operation-fields.js")
+    own_at = source.index("app.js")
+    assert shared_at < own_at, "index.html 必须先加载 operation-fields.js"
 
 
 def test_every_entry_is_renderable():
@@ -98,10 +94,8 @@ def test_transformations_expose_operation_category(tmp_path):
     }
 
 
-def test_both_frontends_group_by_category():
+def test_frontend_groups_by_category():
     web = (WEB / "app.js").read_text(encoding="utf-8")
-    desktop = (WEB / "desktop.js").read_text(encoding="utf-8")
 
     assert "category: item.category" in web
     assert "optgroup" in web
-    assert "optgroup" in desktop

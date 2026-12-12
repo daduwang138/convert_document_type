@@ -563,6 +563,9 @@ body {
 }
 .param-field input:focus, .param-field select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-ring); }
 .param-field input[type='number'] { width: 76px; font-variant-numeric: tabular-nums; }
+.password-field { margin-top: 12px; }
+.password-field input { width: 220px; }
+.password-field span { color: var(--muted); font-weight: 400; }
 
 /* ---------- 解析结果 ---------- */
 .understand-result {

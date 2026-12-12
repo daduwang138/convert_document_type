@@ -85,12 +85,14 @@ def test_exception_handlers_status_and_message(tmp_path):
         assert b"secret" not in response.body
 
 
-def test_display_host_replaces_wildcard_addresses():
+def test_display_host_uses_localhost_for_loopback():
     from main import _display_host
 
-    assert _display_host("0.0.0.0") == "127.0.0.1"
-    assert _display_host("::") == "127.0.0.1"
-    assert _display_host("") == "127.0.0.1"
+    # localhost 在 Chrome/Edge 中有内置代理例外，避免本机代理拦下 127.*。
+    assert _display_host("0.0.0.0") == "localhost"
+    assert _display_host("::") == "localhost"
+    assert _display_host("") == "localhost"
+    assert _display_host("127.0.0.1") == "localhost"
     assert _display_host("192.168.1.10") == "192.168.1.10"
 
 

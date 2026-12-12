@@ -55,10 +55,8 @@ def test_compose_transformations_passes_hint():
     assert all(item.hint == "" for item in operation_items)
 
 
-def test_frontends_render_hint():
+def test_frontend_renders_hint():
     app_js = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
-    desktop_js = (ROOT / "web" / "desktop.js").read_text(encoding="utf-8")
     index_html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
-    desktop_html = (ROOT / "web" / "desktop.html").read_text(encoding="utf-8")
-    assert "item.hint" in app_js and "ti-hint" in index_html
-    assert "item.hint" in desktop_js and "target-hint" in desktop_html
+    assert "item.hint" in app_js
+    assert "ti-hint" in index_html

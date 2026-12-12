@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from io import BytesIO
 from pathlib import Path
 from typing import BinaryIO
 from urllib.parse import quote
@@ -20,10 +21,16 @@ from convert_tool.application.dto import (
 )
 from convert_tool.application.upload import UploadPolicy, enforce_upload_limits
 from convert_tool.application.use_cases.ocr import DocumentAnalysisSnapshot
-from convert_tool.domain.exceptions import QueueFullError, UnsupportedOperationError
+from convert_tool.domain.exceptions import (
+    PdfPasswordInvalidError,
+    PdfPasswordRequiredError,
+    QueueFullError,
+    UnsupportedOperationError,
+)
 from convert_tool.domain.ports import TaskExecutor
 from convert_tool.domain.value_objects import FileFormat, OperationType
 from convert_tool.infrastructure.observability_metrics import REGISTRY
+from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
 from .dependencies import (
     ArchiveDep,
@@ -93,6 +100,54 @@ def _collect_sources(files: list[UploadFile], policy: UploadPolicy) -> list[Sour
     return sources
 
 
+def _form_password(value: str | None) -> str | None:
+    """直接调用路由时默认值是 Form 对象，只有真实字符串才算密码。"""
+    return value if isinstance(value, str) and value else None
+
+
+def _prepare_pdf_sources(sources: list[SourceContent], password: str | None) -> list[SourceContent]:
+    """在上传边界解密加密 PDF，后续所有转换 / OCR 链路都拿到无密码副本。"""
+    secret = _form_password(password)
+    prepared: list[SourceContent] = []
+    for source in sources:
+        if Path(source.name).suffix.lower() != ".pdf":
+            prepared.append(source)
+            continue
+
+        raw = source.stream.read()
+        source.stream.seek(0)
+        pymupdf = load_pymupdf()
+        try:
+            document = pymupdf.open(stream=raw, filetype="pdf")
+        except Exception:
+            # 密码预处理只负责解密；损坏或非法的 PDF 交给转换器报告真实错误。
+            prepared.append(source)
+            continue
+        try:
+            if not getattr(document, "needs_pass", False):
+                prepared.append(source)
+                continue
+            if not secret:
+                raise PdfPasswordRequiredError(source.name)
+            if not document.authenticate(secret):
+                raise PdfPasswordInvalidError(source.name)
+            decrypted = document.tobytes(
+                garbage=4,
+                deflate=True,
+                encryption=pymupdf.PDF_ENCRYPT_NONE,
+            )
+        finally:
+            document.close()
+        prepared.append(
+            SourceContent(
+                name=source.name,
+                stream=BytesIO(decrypted),
+                size=len(decrypted),
+            )
+        )
+    return prepared
+
+
 @router.get("/metrics", include_in_schema=False)
 def metrics():
     return Response(generate_latest(REGISTRY), media_type=CONTENT_TYPE_LATEST)
@@ -117,8 +172,9 @@ def list_transformations(container: ReadDep):
 def analyze_document(
     container: WorkDep,
     files: list[UploadFile] = File(...),
+    password: str | None = Form(None),
 ):
-    sources = _collect_sources(files, container.upload_policy)
+    sources = _prepare_pdf_sources(_collect_sources(files, container.upload_policy), password)
     return container.executor.run(lambda: container.analyze_document.execute(sources))
 
 
@@ -126,8 +182,9 @@ def analyze_document(
 def understand_document(
     container: WorkDep,
     files: list[UploadFile] = File(...),
+    password: str | None = Form(None),
 ):
-    sources = _collect_sources(files, container.upload_policy)
+    sources = _prepare_pdf_sources(_collect_sources(files, container.upload_policy), password)
     return container.executor.run(lambda: container.parse_document.execute(sources))
 
 
@@ -151,8 +208,9 @@ def run_ocr(
     container: WorkDep,
     files: list[UploadFile] = File(...),
     target_format: str = Form("pdf"),
+    password: str | None = Form(None),
 ):
-    sources = _collect_sources(files, container.upload_policy)
+    sources = _prepare_pdf_sources(_collect_sources(files, container.upload_policy), password)
     target = FileFormat(target_format)
     ref, filename = container.executor.run(lambda: container.run_ocr.execute(sources, target))
     return FileResponse(
@@ -169,9 +227,10 @@ def create_ocr_pipeline(
     container: WorkDep,
     files: list[UploadFile] = File(...),
     target_format: str = Form("pdf"),
+    password: str | None = Form(None),
 ):
     _ensure_queue_capacity(container.executor)
-    sources = _collect_sources(files, container.upload_policy)
+    sources = _prepare_pdf_sources(_collect_sources(files, container.upload_policy), password)
     target = FileFormat(target_format)
     task_id = container.ocr_pipeline.create(sources, target)
     background_tasks.add_task(
@@ -186,9 +245,10 @@ def create_conversions(
     container: WorkDep,
     files: list[UploadFile] = File(...),
     target_format: str = Form(...),
+    password: str | None = Form(None),
 ):
     _ensure_queue_capacity(container.executor)
-    sources = _collect_sources(files, container.upload_policy)
+    sources = _prepare_pdf_sources(_collect_sources(files, container.upload_policy), password)
     target = FileFormat(target_format)
     task_ids = container.create_batch.execute(sources, target)
     background_tasks.add_task(

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>文档格式转换器</title>
-  <link rel="stylesheet" href="/static/style.css?v=41" />
+  <link rel="stylesheet" href="/static/style.css?v=42" />
 </head>
 <body>
   <header class="topbar">
@@ -63,6 +63,11 @@
             </select>
           </div>
           <button id="convert-btn" class="btn btn-primary" disabled>一键转换</button>
+        </div>
+        <div class="param-field password-field">
+          <label for="pdf-password">PDF 打开密码（可选）</label>
+          <input id="pdf-password" type="password" autocomplete="off" placeholder="仅加密 PDF 需要" />
+          <span>加密文件会在本地解密后再转换</span>
         </div>
         <div id="target-info" class="target-info" hidden>
           <div class="ti-flow"><span id="ti-source"></span><span class="ti-arrow">→</span><span id="ti-target"></span></div>
@@ -178,8 +183,8 @@
   </main>
 
   <div id="toast" class="toast" role="status"></div>
-  <script src="/static/operation-fields.js?v=8"></script>
-  <script src="/static/core.js?v=3"></script>
-  <script src="/static/app.js?v=41"></script>
+  <script src="/static/operation-fields.js?v=9"></script>
+  <script src="/static/core.js?v=4"></script>
+  <script src="/static/app.js?v=44"></script>
 </body>
 </html>
