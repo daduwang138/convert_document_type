@@ -178,17 +178,32 @@ class Container:
             cleanup, ttl_seconds, settings.cleanup_interval_seconds, self._protected_blob_ids
         )
 
+        # 配置级上传限额：路由层与用例落盘层共用同一个策略，
+        # 避免用例里的兜底默认值（100 MB）把调大的配置又压回去。
+        self.upload_policy = UploadPolicy(settings.max_upload_mb, settings.max_batch_mb)
         self.create_batch = CreateConversionBatchUseCase(
-            policy=policy, storage=storage, tasks=tasks, clock=_utc_now, id_generator=_new_id
+            policy=policy,
+            storage=storage,
+            tasks=tasks,
+            clock=_utc_now,
+            id_generator=_new_id,
+            upload_policy=self.upload_policy,
         )
         single = ExecuteConversionUseCase(tasks=tasks, runner=runner, clock=_utc_now)
         self.run_batch = single
         self.list_capabilities = ListCapabilitiesUseCase(registry)
         self.list_operations = ListOperationsUseCase(operations)
         self.ocr_status = ListOcrStatusUseCase(ocr_engine)
-        self.analyze_document = AnalyzeDocumentUseCase(storage, analyzer)
+        self.analyze_document = AnalyzeDocumentUseCase(
+            storage, analyzer, upload_policy=self.upload_policy
+        )
         self.run_ocr = RunOcrUseCase(
-            storage, ocr_engine, ocr_writer, analyzer, settings.ocr_min_confidence
+            storage,
+            ocr_engine,
+            ocr_writer,
+            analyzer,
+            settings.ocr_min_confidence,
+            upload_policy=self.upload_policy,
         )
         self.ocr_pipeline = OcrPipelineUseCase(
             storage,
@@ -199,9 +214,12 @@ class Container:
             _utc_now,
             _new_id,
             settings.ocr_min_confidence,
+            upload_policy=self.upload_policy,
         )
         self.parse_document = ParseDocumentUseCase(
-            storage, [*understanding_providers, DocxUnderstandingProvider(storage)]
+            storage,
+            [*understanding_providers, DocxUnderstandingProvider(storage)],
+            upload_policy=self.upload_policy,
         )
         self.export_understanding = ExportUnderstandingDocxUseCase()
         self.list_transformations = ListTransformationsUseCase(
@@ -210,14 +228,15 @@ class Container:
             self.ocr_status,
             understanding_providers,
         )
-        self.run_operation = RunDocumentOperationUseCase(operations, operations, storage)
+        self.run_operation = RunDocumentOperationUseCase(
+            operations, operations, storage, upload_policy=self.upload_policy
+        )
         self.query_tasks = QueryTasksUseCase(tasks, storage)
         self.cancel_task = CancelTaskUseCase(tasks, _utc_now)
         self.resume_task = ResumeTaskUseCase(tasks, storage, _utc_now)
         self.delete_tasks = DeleteTasksUseCase(tasks, storage)
         self.locate_result = LocateResultUseCase(tasks, storage)
         self.build_archive = BuildResultArchiveUseCase(tasks, archive_writer)
-        self.upload_policy = UploadPolicy(settings.max_upload_mb, settings.max_batch_mb)
         self.api = ApiDependencies(
             upload_policy=self.upload_policy,
             executor=self.executor,

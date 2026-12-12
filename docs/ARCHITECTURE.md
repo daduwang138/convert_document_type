@@ -65,7 +65,7 @@ convert_tool/
 │   │   ├── registry.py        ConverterRegistry（按 key 索引 + 探针叠加）
 │   │   ├── image*.py          图片互转 / 图片→PDF / 截图表格→Excel
 │   │   ├── markdown_pdf.py    md→pdf（PyMuPDF Story）
-│   │   └── docx_pdf.py        docx→pdf（LibreOffice 优先 + 内置兜底）
+│   │   └── docx_pdf.py        docx→pdf（LibreOffice / WPS / Office 优先 + 内置兜底）
 │   ├── operations/            17 项文档操作
 │   │   ├── factory.py         注册表构建
 │   │   ├── registry.py        OperationRegistry（run / run_paths）
@@ -77,7 +77,7 @@ convert_tool/
 │   ├── persistence/           LocalFileStorage、JSON/SQLite 任务仓储、janitor
 │   ├── execution/             GatedTaskExecutor、SemaphoreGate、SingleInstanceGuard
 │   ├── tables/                表格识别（行聚类 + 列投影）
-│   └── external/              LibreOffice / Ghostscript 子进程
+│   └── external/              LibreOffice / Office COM / Ghostscript 子进程
 │
 ├── interfaces/http/
 │   ├── container.py           唯一组合根
@@ -242,12 +242,17 @@ GET /api/transformations  ← 合并 conversion + operation + ocr + understandin
 | pdf → docx（扫描件自动 OCR 回退） | `PdfToDocxConverter` | `converters/pdf.py` | pdf2docx | ✗（未装 extra） |
 | pdf → pptx（扫描件自动 OCR 回退） | `PdfToPptxConverter` | `converters/pdf_pptx.py` | python-pptx | ✓ |
 
-### 4.2 Office / 文本（LibreOffice）
+### 4.2 Office / 文本 / 标记 → PDF
 
 | 转换 | 实现类 | 实现文件 | 依赖探测 | 当前可用 |
 |---|---|---|---|---|
-| doc/odt/rtf/xls/xlsx/ppt/pptx/txt/html → pdf | `LibreOfficeConverter` | `converters/office.py` | soffice | ✗（未装 LibreOffice） |
-| docx → pdf | `DocxToPdfConverter`（LibreOffice 优先，否则内置渲染） | `converters/docx_pdf.py` | python-docx + PyMuPDF | ✓ |
+| doc/odt/rtf/xls/xlsx/ppt/pptx → pdf | `LibreOfficeConverter` + `OfficeEngine`（LibreOffice / WPS / Microsoft Office 任一条） | `converters/office.py`、`external/office_engine.py` | `soffice` 或 Office COM ProgID | ✓（本机走 Microsoft Office COM） |
+| docx → pdf | `DocxToPdfConverter`（`OfficeEngine` 优先，否则内置渲染） | `converters/docx_pdf.py` | python-docx + PyMuPDF | ✓ |
+| html / txt → pdf | `HtmlToPdfConverter` / `TextToPdfConverter`（LibreOffice 时高保真，否则 PyMuPDF Story） | `converters/markdown_pdf.py` | PyMuPDF | ✓ |
+
+**Office 导出的选路顺序**：`OfficeEngine.convert_to` 先用 LibreOffice（版式还原最完整），失败或未安装时退到本机 WPS / Microsoft Office 的 COM 导出（`external/office_com.py`），两者都没有才由调用方降级到内置排版。COM 这条路径**不引入 Python 依赖**：探测用 `winreg` 读 `HKCR\<ProgID>\CLSID`（`Word.Application`/`KWPS.Application`、`Excel.Application`/`KET.Application`、`PowerPoint.Application`/`KWPP.Application`），转换时生成一段带 UTF-8 BOM 的 `.ps1`（PowerShell 5.1 只认 BOM）交给 `powershell.exe`，Word 走 `ExportAsFixedFormat`、Excel 走 `ExportAsFixedFormat(0)`、PowerPoint 走 `SaveAs(..., 32)`。
+
+两个实现细节决定了这条路径稳不稳：① Office 在导出完成后释放 COM 常抛 `0x800706BE`（RPC 失败），所以**以产物文件为准**而不是退出码；② 清理阶段（`Close`/`Quit`）的错误全部 `try{}catch{}` 吞掉，不让它把已成功的导出判成失败。已知边界：加密文件会让 Office 弹密码框并卡到 180 秒超时（报错提示先解密）；非 Windows 与未装套件的机器直接判不可用。
 
 ### 4.3 文本 / 标记（纯 Python）
 
@@ -358,6 +363,7 @@ GET /api/transformations  ← 合并 conversion + operation + ocr + understandin
 
 - pix2tex 常驻约 1–2 GB 内存；低内存机器可不装 `formula` extra 或改用 `CONVERT_FORMULA_ENDPOINT` 外部服务。
 - `pdf2docx` / LibreOffice 为可选 extra，未装时相应能力显示不可用，其余不受影响。
+- Office → PDF 的三条路径（LibreOffice、WPS / Microsoft Office 的 COM 导出、内置排版）互不依赖：任一条可用即可输出，全缺时能力标不可用。COM 路径在加密文件上会等到超时，报错文案提示先解密。
 - 非 Windows 系统无 Windows.Media.Ocr，需装 Tesseract 或 RapidOCR。
 - 任务取消为协作式； converter 最后一次检查后到结果发布间存在极小窗口，结果可能被发布后再标记取消（旧产物由续传清理）。
 
@@ -400,3 +406,5 @@ GET /api/transformations  ← 合并 conversion + operation + ocr + understandin
 4. 用禁用代理的 urllib 探测 `/api/health`，返回 200 才打开浏览器；健康检查失败时用 TCP 端口探测复核（超时视为端口在监听，仅明确拒绝才判定未启动）。打开页面走**系统默认浏览器**，默认浏览器没接住时才退回直启 Edge/Chrome（带 `--no-proxy-server` 绕开本机代理），不写死某个浏览器。
 
 打包版额外约束：`storage/` 与 `web/` 固定在 exe 同级（可用 `CONVERT_STORAGE_DIR` / `CONVERT_WEB_DIR` 覆盖），日志随之落在 `storage/logs/`，显式设置 `CONVERT_LOG_DIR` 时以该配置优先。
+
+PyInstaller 侧两条硬约束：① `rapidocr_onnxruntime` 的 `config.yaml` 与 `models/*.onnx` 是包内数据，静态分析收不到，`server.spec` 用 `collect_all` 显式收集，漏了会在扫描件 OCR 时报 `No such file ... config.yaml`；② `pillow-heif` 同理（原生库，`collect_all`）。上传限额（`CONVERT_MAX_UPLOAD_MB` / `CONVERT_MAX_BATCH_MB`）由 `Container` 统一实例化，同时交给路由层与用例落盘层（`store_uploads`），避免用例内兜底默认值 100 MB 把调大的配置压回去。

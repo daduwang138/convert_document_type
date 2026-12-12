@@ -1,0 +1,211 @@
+"""用本机 WPS / Microsoft Office 的 COM 接口把 Office 文档导出为 PDF。
+
+为什么要这条路径：LibreOffice 只在装了它的机器上可用，而国内用户绝大多数装的是
+WPS 或 Microsoft Office。没有它，`doc/odt/rtf/xls/xlsx/ppt/pptx → pdf` 七条能力在
+干净机器上全是「不可用」，直接违背「双击即用」。
+
+实现上不引入 Python 依赖：探测走 `winreg` 看 ProgID 是否注册，转换时生成一段
+PowerShell 脚本交给系统自带的 `powershell.exe` 调 COM。这样 PyInstaller 打包也不
+需要捆绑 pywin32。
+
+已知边界：
+- 只处理 Windows；非 Windows 直接判不可用。
+- 加密的 Office 文件会让 Office 弹密码框并卡住，超时后按失败处理（提示先解密）。
+- 转换期间会启动 WORD/EXCEL/POWERPNT 进程，脚本无论成败都会 Quit。
+"""
+
+from __future__ import annotations
+
+import os
+import subprocess
+import uuid
+from pathlib import Path
+
+from convert_tool.domain.exceptions import ConversionError
+from convert_tool.domain.value_objects import FileFormat
+
+# 家族 → 源格式；只覆盖当前能力表里注册为「Office → PDF」的格式。
+_WORD_FORMATS = ("doc", "docx", "odt", "rtf")
+_EXCEL_FORMATS = ("xls", "xlsx")
+_PPT_FORMATS = ("ppt", "pptx")
+
+# 优先 Microsoft Office，再退 WPS（WPS 注册了与 Office 同名的对象模型）。
+_PROGIDS: dict[str, tuple[str, ...]] = {
+    "word": ("Word.Application", "KWPS.Application"),
+    "excel": ("Excel.Application", "KET.Application"),
+    "ppt": ("PowerPoint.Application", "KWPP.Application"),
+}
+
+_DEFAULT_TIMEOUT = 180
+
+_WORD_SCRIPT = """$ErrorActionPreference = 'Stop'
+$source = '{source}'
+$target = '{target}'
+$app = New-Object -ComObject {progid}
+try {{
+  $app.Visible = $false
+  $app.DisplayAlerts = 0
+  $doc = $app.Documents.Open($source, $false, $true)
+  try {{ $doc.ExportAsFixedFormat($target, 17) }} finally {{ try {{ $doc.Close($false) }} catch {{}} }}
+}} finally {{ try {{ $app.Quit() }} catch {{}} }}
+if (-not (Test-Path $target)) {{ throw 'Office 未生成 PDF 文件' }}
+"""
+
+_EXCEL_SCRIPT = """$ErrorActionPreference = 'Stop'
+$source = '{source}'
+$target = '{target}'
+$app = New-Object -ComObject {progid}
+try {{
+  $app.Visible = $false
+  $app.DisplayAlerts = $false
+  $book = $app.Workbooks.Open($source, 0, $true)
+  try {{ $book.ExportAsFixedFormat(0, $target) }} finally {{ try {{ $book.Close($false) }} catch {{}} }}
+}} finally {{ try {{ $app.Quit() }} catch {{}} }}
+if (-not (Test-Path $target)) {{ throw 'Office 未生成 PDF 文件' }}
+"""
+
+_PPT_SCRIPT = """$ErrorActionPreference = 'Stop'
+$source = '{source}'
+$target = '{target}'
+$app = New-Object -ComObject {progid}
+try {{
+  $pres = $app.Presentations.Open($source, $true, $false, $false)
+  try {{ $pres.SaveAs($target, 32) }} finally {{ try {{ $pres.Close() }} catch {{}} }}
+}} finally {{ try {{ $app.Quit() }} catch {{}} }}
+if (-not (Test-Path $target)) {{ throw 'Office 未生成 PDF 文件' }}
+"""
+
+_SCRIPTS = {"word": _WORD_SCRIPT, "excel": _EXCEL_SCRIPT, "ppt": _PPT_SCRIPT}
+
+
+def _progid_registered(progid: str) -> bool:
+    if os.name != "nt":
+        return False
+    try:
+        import winreg
+    except ImportError:  # pragma: no cover - 非 Windows 不会走到
+        return False
+    try:
+        with winreg.OpenKey(winreg.HKEY_CLASSES_ROOT, rf"{progid}\CLSID"):
+            return True
+    except OSError:
+        return False
+
+
+def family_for(source: FileFormat) -> str | None:
+    """返回该源格式对应的 Office 家族（word/excel/ppt），不支持则 None。"""
+    value = source.value
+    if value in _WORD_FORMATS:
+        return "word"
+    if value in _EXCEL_FORMATS:
+        return "excel"
+    if value in _PPT_FORMATS:
+        return "ppt"
+    return None
+
+
+class OfficeComRunner:
+    """探测并用本机 Office / WPS 把文档导出 PDF。"""
+
+    def __init__(self, timeout: int = _DEFAULT_TIMEOUT) -> None:
+        self.timeout = timeout
+        self._progids: dict[str, str] = {}
+        self.refresh()
+
+    def refresh(self) -> bool:
+        """重新探测各家族可用的 ProgID；返回是否有任意家族可用。"""
+        self._progids = {}
+        for family, candidates in _PROGIDS.items():
+            for progid in candidates:
+                if _progid_registered(progid):
+                    self._progids[family] = progid
+                    break
+        return bool(self._progids)
+
+    @property
+    def available(self) -> bool:
+        return bool(self._progids)
+
+    def supports(self, source: FileFormat) -> bool:
+        family = family_for(source)
+        return bool(family and family in self._progids)
+
+    def describe(self) -> str:
+        """给 doctor / 能力说明用的一行描述。"""
+        if not self._progids:
+            return "未检测到 Microsoft Office / WPS"
+        names = {
+            "word": "Word",
+            "excel": "Excel",
+            "ppt": "PowerPoint",
+        }
+        return " / ".join(
+            f"{names[family]}（{progid}）" for family, progid in sorted(self._progids.items())
+        )
+
+    def convert_to(self, source: Path, target_path: Path, target: FileFormat) -> None:
+        family = family_for(FileFormat(source.suffix.lower().lstrip(".")))
+        if family is None:
+            raise ConversionError(f"不支持用 Office 导出 {source.suffix} 为 PDF")
+        progid = self._progids.get(family)
+        if progid is None:
+            raise ConversionError("未检测到可用的 Microsoft Office / WPS")
+
+        script = _SCRIPTS[family].format(
+            source=_ps_quote(source.resolve()),
+            target=_ps_quote(target_path.resolve()),
+            progid=progid,
+        )
+        script_path = target_path.parent / f".office_com_{uuid.uuid4().hex[:8]}.ps1"
+        # PowerShell 5.1 只认带 BOM 的 UTF-8，中文路径不带 BOM 会乱码。
+        script_path.write_text(script, encoding="utf-8-sig")
+        try:
+            completed = subprocess.run(
+                [
+                    "powershell.exe",
+                    "-NoProfile",
+                    "-NonInteractive",
+                    "-ExecutionPolicy",
+                    "Bypass",
+                    "-File",
+                    str(script_path),
+                ],
+                capture_output=True,
+                text=True,
+                errors="replace",
+                timeout=self.timeout,
+                check=False,
+            )
+            # Office 在导出完成后释放 COM 时常抛 RPC 错误（退出码非 0），所以以产物为准。
+            produced = target_path.exists() and target_path.stat().st_size > 0
+            if not produced:
+                detail = _first_line(completed.stderr or completed.stdout)
+                raise ConversionError(
+                    "Office 导出 PDF 失败"
+                    + (f"：{detail}" if detail else "")
+                    + "（文件若已加密，请先解除密码）"
+                )
+        except subprocess.TimeoutExpired as error:
+            raise ConversionError(
+                f"Office 导出 PDF 超时（超过 {self.timeout} 秒）：文件可能已加密或正被占用"
+            ) from error
+        except OSError as error:
+            raise ConversionError(f"无法调用 PowerShell 执行 Office 转换: {error}") from error
+        finally:
+            script_path.unlink(missing_ok=True)
+            if not target_path.exists():
+                # COM 失败时可能留下空壳文件，避免调用方误判成功。
+                for leftover in target_path.parent.glob(target_path.name + ".*"):
+                    leftover.unlink(missing_ok=True)
+
+
+def _ps_quote(path: Path) -> str:
+    return str(path).replace("'", "''")
+
+
+def _first_line(text: str) -> str:
+    for line in (text or "").splitlines():
+        line = line.strip()
+        if line:
+            return line[:300]
+    return ""

@@ -137,10 +137,14 @@ def test_invalid_libreoffice_path_is_reported(tmp_path):
     assert runner.configured_invalid is True
 
     registry = factory.build_converter_registry(libreoffice_path=invalid)
-    # docx → pdf 已内置渲染兜底，故用仍然强依赖 LibreOffice 的 doc → pdf 断言配置问题可见
     capability = registry.find(ConversionKey(FileFormat("doc"), FileFormat("pdf")))
     assert capability is not None
-    assert "配置" in capability.reason
+    if capability.available:
+        # 本机装了 WPS / Microsoft Office：LibreOffice 路径无效但 COM 兜底可用，
+        # 此时不应把能力标成不可用，提示里要说明导出由 WPS / Office 完成。
+        assert "Office" in capability.hint
+    else:
+        assert "配置" in capability.reason
 
 
 def test_frontend_guards_against_known_regressions():

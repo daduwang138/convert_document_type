@@ -13,7 +13,7 @@ from convert_tool.domain.ports import DocumentUnderstandingProvider, UploadStore
 from convert_tool.domain.value_objects import FileFormat
 
 from ..dto import DocumentUnderstandingSnapshot, SourceContent
-from ..upload import store_uploads
+from ..upload import UploadPolicy, store_uploads
 
 logger = logging.getLogger(__name__)
 
@@ -31,9 +31,11 @@ class ParseDocumentUseCase:
         self,
         storage: UploadStore,
         providers: Sequence[DocumentUnderstandingProvider],
+        upload_policy: UploadPolicy | None = None,
     ) -> None:
         self._storage = storage
         self._providers = tuple(providers)
+        self._upload_policy = upload_policy
 
     def execute(self, sources: Sequence[SourceContent]) -> DocumentUnderstandingSnapshot:
         if len(sources) != 1:
@@ -50,7 +52,7 @@ class ParseDocumentUseCase:
         if not active:
             raise DomainError(f"当前没有可用的 {file_format.upper()} 解析后端")
 
-        documents = store_uploads(self._storage, sources)
+        documents = store_uploads(self._storage, sources, self._upload_policy or UploadPolicy())
         document = documents[0]
         try:
             last_error: Exception | None = None

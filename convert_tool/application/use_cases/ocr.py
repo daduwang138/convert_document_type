@@ -15,7 +15,7 @@ from convert_tool.domain.ports import (
 from convert_tool.domain.value_objects import BlobRef, FileFormat, RegionKind
 
 from ..dto import SourceContent
-from ..upload import store_uploads
+from ..upload import UploadPolicy, store_uploads
 from .ocr_kernel import OcrRecognitionKernel, OcrRequestPolicy, bind_engine
 
 _PREVIEW_TEXT_CHARS = 80
@@ -55,14 +55,20 @@ class ListOcrStatusUseCase:
 
 
 class AnalyzeDocumentUseCase:
-    def __init__(self, storage: UploadStore, analyzer: DocumentAnalyzer) -> None:
+    def __init__(
+        self,
+        storage: UploadStore,
+        analyzer: DocumentAnalyzer,
+        upload_policy: UploadPolicy | None = None,
+    ) -> None:
         self._storage = storage
         self._analyzer = analyzer
+        self._upload_policy = upload_policy
 
     def execute(self, sources: Sequence[SourceContent]) -> DocumentAnalysisSnapshot:
         if len(sources) != 1:
             raise InvalidOperationInputError("文档分析一次只处理一个文件")
-        documents = store_uploads(self._storage, sources)
+        documents = store_uploads(self._storage, sources, self._upload_policy or UploadPolicy())
         try:
             analysis = self._analyzer.analyze(documents[0])
             preview = tuple(
@@ -100,15 +106,17 @@ class RunOcrUseCase:
         writer: SearchableDocumentWriter,
         analyzer: DocumentAnalyzer,
         min_confidence: float = 0.6,
+        upload_policy: UploadPolicy | None = None,
     ) -> None:
         self._storage = storage
         self._engine = engine
+        self._upload_policy = upload_policy
         self._kernel = OcrRecognitionKernel(analyzer, engine, writer, min_confidence)
 
     def execute(self, sources: Sequence[SourceContent], target: FileFormat) -> tuple[BlobRef, str]:
         engine = bind_engine(self._engine)
         OcrRequestPolicy.validate(engine.status, sources, target)
-        documents = store_uploads(self._storage, sources)
+        documents = store_uploads(self._storage, sources, self._upload_policy or UploadPolicy())
         document = documents[0]
         ref = self._storage.allocate_result(uuid4().hex, target)
         try:

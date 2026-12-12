@@ -23,13 +23,19 @@ HEIF_DATAS, HEIF_BINARIES, HEIF_HIDDEN = (
     collect_all("pillow_heif") if find_spec("pillow_heif") else ([], [], [])
 )
 
+# rapidocr_onnxruntime 的 config.yaml 与 models/*.onnx 是包内数据文件，静态分析不收，
+# 漏了会在扫描件 OCR 时报 "No such file or directory: ...config.yaml"。
+RAPIDOCR_DATAS, RAPIDOCR_BINARIES, RAPIDOCR_HIDDEN = (
+    collect_all("rapidocr_onnxruntime") if find_spec("rapidocr_onnxruntime") else ([], [], [])
+)
+
 a = Analysis(
     ["main.py"],
     pathex=[],
-    binaries=HEIF_BINARIES,
+    binaries=HEIF_BINARIES + RAPIDOCR_BINARIES,
     # web/ 外置到 exe 同级：main.py 在 frozen 模式下从 exe 目录定位。
-    datas=HEIF_DATAS + [(str(Path(SPEC_DIR) / "web"), "web")],
-    hiddenimports=WINRT_MODULES + HEIF_HIDDEN + [
+    datas=HEIF_DATAS + RAPIDOCR_DATAS + [(str(Path(SPEC_DIR) / "web"), "web")],
+    hiddenimports=WINRT_MODULES + HEIF_HIDDEN + RAPIDOCR_HIDDEN + [
         "winrt.windows.media.ocr",
         "winrt.windows.graphics.imaging",
         "winrt.windows.storage.streams",

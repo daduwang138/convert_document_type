@@ -115,8 +115,11 @@ def output_text(path: Path) -> str:
 
 
 def missing_tokens(actual: str, expected: list[str]) -> list[str]:
+    """内容词元是否都在。Word 导出 PDF 时中英混排可能不插入空格，
+    所以再用"去掉全部空白"的文本兜一次，避免把排版差异当成内容丢失。"""
     present = set(re.split(r"\s+", actual))
-    return [token for token in expected if token not in present]
+    compact = re.sub(r"\s+", "", actual)
+    return [token for token in expected if token not in present and token not in compact]
 
 
 def check(name: str, passed: bool, **extra) -> dict:

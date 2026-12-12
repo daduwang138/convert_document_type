@@ -54,8 +54,8 @@
 | 源 | 能力 | 还原度 | 备注 |
 |---|---|---|---|
 | DOCX | → HTML / MD / TXT | 高保真 | 保留标题/列表/表格 |
-| DOCX | → PDF | 尽力还原 | 有 LibreOffice 走高保真，否则内置渲染 |
-| DOC / PPT / PPTX / XLS / XLSX / ODT / RTF | → PDF | 高保真 | 依赖 LibreOffice |
+| DOCX | → PDF | 尽力还原 | 有 LibreOffice 或 WPS / Office 时高保真，否则内置渲染 |
+| DOC / PPT / PPTX / XLS / XLSX / ODT / RTF | → PDF | 高保真 | 依赖 LibreOffice 或 WPS / Microsoft Office（COM 导出，版式与原文一致） |
 | TXT / MD | → Word | 高保真 | |
 | MD | → HTML | 高保真 | |
 | MD / HTML / TXT | → PDF | 尽力还原 | 无 LibreOffice 时用内置 Story 排版；**MD 表格尚未解析** |

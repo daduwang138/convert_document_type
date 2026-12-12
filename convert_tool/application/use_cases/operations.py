@@ -17,7 +17,7 @@ from convert_tool.domain.value_objects import (
 )
 
 from ..dto import OperationSnapshot, SourceContent
-from ..upload import store_uploads
+from ..upload import UploadPolicy, store_uploads
 
 logger = logging.getLogger(__name__)
 
@@ -63,10 +63,12 @@ class RunDocumentOperationUseCase:
         catalog: OperationCatalog,
         runner: OperationRunner,
         storage: FileStorage,
+        upload_policy: UploadPolicy | None = None,
     ) -> None:
         self._catalog = catalog
         self._runner = runner
         self._storage = storage
+        self._upload_policy = upload_policy
 
     def execute(
         self,
@@ -77,7 +79,7 @@ class RunDocumentOperationUseCase:
         capability = self._catalog.require(operation)
         ensure_operation_accepts(capability, [item.name for item in sources])
 
-        documents = store_uploads(self._storage, sources)
+        documents = store_uploads(self._storage, sources, self._upload_policy or UploadPolicy())
         ref = self._storage.allocate_result(uuid4().hex, capability.result_format)
         logger.debug(
             "operation_start operation=%s files=%d params=%s",

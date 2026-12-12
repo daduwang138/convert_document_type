@@ -33,7 +33,15 @@ py -3.12 build_server.py
 
 产物在 `dist/文档转换服务/`：内置 Python 与构建机上已安装的依赖，包含 `web/`、`storage/` 和启动 / 停止脚本。分发整个目录，双击 `文档转换服务.exe`（或运行 `start.bat`）即启动服务并打开浏览器；控制台关闭即停止，也可用 `stop.bat`。默认端口占用时顺延到 8000–8009，实际地址以控制台打印为准。`web/` 可单独替换前端资源，`storage/` 保存任务数据与 PID。
 
-非 Windows 用 `python3.12 build_server.py`，分发目录后运行 `start.sh` / `stop.sh`。浏览器模式包不包含公式模型；需要 OCR / LibreOffice 高保真转换时，目标机仍要安装对应系统组件（Tesseract / LibreOffice）。按需追加的 Python 依赖需在**构建前**安装，否则对应能力在包内标为不可用。
+非 Windows 用 `python3.12 build_server.py`，分发目录后运行 `start.sh` / `stop.sh`。浏览器模式包不包含公式模型；需要 OCR 时本机需有 RapidOCR（`.[ocr-rapid]`，构建前装好，模型会随包打进 `_internal/rapidocr_onnxruntime/`）或 Tesseract。Office → PDF 高保真要装 LibreOffice（Windows 上装 WPS / Microsoft Office 也可以，程序会自动走 COM 导出）。按需追加的 Python 依赖需在**构建前**安装，否则对应能力在包内标为不可用。
+
+### 出安装包（可选）
+
+```powershell
+powershell -ExecutionPolicy Bypass -File build_installer.ps1   # 需 Inno Setup 6，脚本自动定位 ISCC
+```
+
+产物为 `dist/installer/convert-tool-<版本>-setup.exe` 与同名 `.sha256`。安装包按「当前用户」安装到 `%LOCALAPPDATA%\Programs\文档格式转换器`，**不需要管理员权限、不弹 UAC**（程序把 `storage/` 写在安装目录里，装进 `Program Files` 会因无写权限启动失败）。未签名包首次运行可能被 SmartScreen 拦一次；拿到代码签名证书后加 `-Sign` 重跑，或用 `signtool` 手动签 `setup.exe` 与 `文档转换服务.exe`。打 tag `v*` 推送后，GitHub Actions（`.github/workflows/release.yml`）会在 windows-latest 跑测试、打包并发布 zip 与校验和。
 
 页面顶部四个页签（格式转换 / 文档操作 / 文档解析 / 能力说明）支持 `?tab=convert|caps|ops|parse` 直达，便于收藏与分享指定页签。
 
@@ -48,11 +56,11 @@ py -3.12 build_server.py
 | `.[ocr-rapid]` | RapidOCR（ONNX 模型，跨平台，精度最佳，扫描件表格首选） | 回退 Tesseract / Windows OCR |
 | `.[ocr-windows]` | Windows 内置 OCR | OCR 标「不可用」 |
 | `.[formula]`（pix2tex） | 模型级公式识别 | 回退启发式 + 当前 OCR 引擎 |
-| 系统 LibreOffice | Office（doc/odt/rtf/xls/xlsx/ppt/pptx）→ PDF 高保真 | 标「不可用」，提示改用 WPS / Office 另存为 PDF；`docx / html / txt / md → pdf` 有内置渲染兜底 |
+| 系统 LibreOffice / WPS / Microsoft Office | Office（doc/odt/rtf/xls/xlsx/ppt/pptx）→ PDF 高保真 | 标「不可用」，提示装任一套件或在 WPS / Office 里另存为 PDF；`docx / html / txt / md → pdf` 有内置渲染兜底 |
 
 ## 能力概览
 
-- **格式转换（77 条）**：图片互转 / 图片→PDF / 表格截图→Excel；PDF→图片 / 文本 / Markdown / Word / PPT / Excel；Office / 文本→PDF；Word→文本 / MD / HTML；Excel / CSV / JSON 互通；MD→HTML / 文本 / Word / PDF；HTML→文本；邮件（EML）→ 文本 / Markdown / HTML；EPUB → 文本 / Markdown / HTML（无 DRM）；CBZ 漫画 → PDF。每条带保真度标签（高保真 / 无损 / 尽力还原），「能力说明」页可查看可用状态与原因。Office → PDF 会给出非阻断提示：建议用 WPS / Microsoft Office 另存为 PDF 以获得最佳版式，但仍可直接用本工具转换。
+- **格式转换（77 条）**：图片互转 / 图片→PDF / 表格截图→Excel；PDF→图片 / 文本 / Markdown / Word / PPT / Excel；Office / 文本→PDF；Word→文本 / MD / HTML；Excel / CSV / JSON 互通；MD→HTML / 文本 / Word / PDF；HTML→文本；邮件（EML）→ 文本 / Markdown / HTML；EPUB → 文本 / Markdown / HTML（无 DRM）；CBZ 漫画 → PDF。每条带保真度标签（高保真 / 无损 / 尽力还原），「能力说明」页可查看可用状态与原因。Office → PDF 按「本机 WPS / Microsoft Office（COM 导出，版式与原文一致）→ LibreOffice → 内置排版兜底」的顺序自动选路，不需要额外装 Python 依赖；一条可用路径都没探测到时能力标为不可用并提示装套件。
 - **文档操作（17 项 / 6 类）**：页面与版面、压缩与归档、安全与表单、内容编辑（查找替换文字）、比较与分析（差异 / 评分 / 自动大纲）、数据抽取（字段抽取 / 发票台账 / 智能分类）。
 - **OCR 与解析**：扫描件→可搜索 PDF / TXT、版面分析、结构化解析（PDF / DOCX）、公式识别（可插拔链，候选需人工校对）。
 
@@ -101,7 +109,8 @@ convert-tool batch a.pdf b.pdf --template rules.json -o out
 | `CONVERT_STORAGE_DIR` / `CONVERT_WEB_DIR` | 项目内 | 存储 / 前端外置 |
 | `CONVERT_TASK_STORE` | `sqlite` | `sqlite` / `json` |
 | `CONVERT_MAX_CONCURRENT_BATCHES` | 自动 | 并发上限 1–5 |
-| `CONVERT_MAX_UPLOAD_MB` / `CONVERT_MAX_BATCH_MB` | `100` / `500` | 上传限额 |
+| `CONVERT_MAX_UPLOAD_MB` / `CONVERT_MAX_BATCH_MB` | `100` / `500` | 上传限额（单文件 / 单批总量） |
+| `CONVERT_MAX_PDF_PAGES` | `200` | PDF→图片 / PDF→PPT 的页数上限（超限会提示先拆分） |
 | `CONVERT_MAX_DOCX_PAGES` / `CONVERT_MAX_SCANNED_DOCX_PAGES` | `1500` / `500` | 转 Word 页数上限（超限会报出预计耗时并建议改用 Markdown/纯文本） |
 | `CONVERT_RESULT_TTL_HOURS` / `CONVERT_TASK_RETENTION_HOURS` | `24` / `72` | 结果 / 任务保留 |
 | `CONVERT_LOG_LEVEL` / `CONVERT_LOG_FILE` / `CONVERT_LOG_KEEP` | `INFO` / `1` / `30` | 日志 |
@@ -132,7 +141,7 @@ Linux / macOS 把 `py -3.12` 换成 `python3.12`。仓库自带 `.githooks/pre-c
 
 ## 移植到其他电脑
 
-优先使用「打包分发（目标电脑免 Python）」的 `dist/文档转换服务/` 整个目录：目标机不装 Python、不跑 `pip install`，双击即用。若要源码迁移，则复制整个项目目录（含 `.` 隐藏文件）+ 装 Python 3.12 + 双击 `run.bat`，**通常什么都不用改**：解释器 / 并发 / 存储 / 端口 / LibreOffice / Tesseract 均自动探测适配。跨平台注意：非 Windows 需装 `tesseract-ocr`（含 `chi_sim`）或 `rapidocr-onnxruntime`；首次装依赖与下载模型权重需网络，运行期可离线。
+优先使用「打包分发（目标电脑免 Python）」的 `dist/文档转换服务/` 整个目录：目标机不装 Python、不跑 `pip install`，双击即用。若要源码迁移，则复制整个项目目录（含 `.` 隐藏文件）+ 装 Python 3.12 + 双击 `run.bat`，**通常什么都不用改**：解释器 / 并发 / 存储 / 端口 / LibreOffice / WPS / Office / Tesseract 均自动探测适配。跨平台注意：非 Windows 需装 `tesseract-ocr`（含 `chi_sim`）或 `rapidocr-onnxruntime`；首次装依赖与下载模型权重需网络，运行期可离线。
 
 ## 归档文档
 

@@ -5,6 +5,8 @@ import logging
 from convert_tool.domain.value_objects import ConversionKey, FileFormat, Quality
 
 from ..external.libreoffice import LibreOfficeRunner
+from ..external.office_com import OfficeComRunner
+from ..external.office_engine import OfficeEngine
 from ..probers import (
     Prober,
     ProbeResult,
@@ -12,7 +14,6 @@ from ..probers import (
     always_available,
     cached_probe,
     dependency_probe,
-    libreoffice_probe,
     missing_dependency_reason,
 )
 from .comic import CbzToPdfConverter
@@ -46,11 +47,10 @@ from .text import DocxToTextConverter, TextToDocxConverter
 
 logger = logging.getLogger(__name__)
 
-# Office 格式转 PDF：WPS / Office 的版式还原更好，用非阻断提示引导，不拦阻本工具。
-_OFFICE_PDF_HINT = "WPS / Microsoft Office 另存为 PDF 保真更好；继续用本工具将尽力还原排版"
-_OFFICE_PDF_HINT_AVAILABLE = (
-    "如需与原文完全一致的版式，可用 WPS / Office 导出；本工具也支持直接转换"
-)
+# Office 格式转 PDF：优先本机 WPS / Office 导出（版式与原文一致），其次 LibreOffice，
+# 都没有才退回内置排版。提示语用于告诉用户当前走的是哪条路。
+_OFFICE_PDF_HINT = "优先调用本机 WPS / Microsoft Office 导出 PDF；未安装时用内置排版尽力还原"
+_OFFICE_PDF_HINT_AVAILABLE = "已检测到本机 WPS / Office，导出由它完成，版式与原文一致"
 
 
 def build_converter_registry(
@@ -67,6 +67,7 @@ def build_converter_registry(
     ocr_engine=None,
 ) -> ConverterRegistry:
     libreoffice = LibreOfficeRunner(libreoffice_path)
+    office_engine = OfficeEngine(libreoffice, OfficeComRunner())
     if ocr_engine is None:
         # CLI / 脚本直接建注册表时也要能识别表格截图；容器会传入自己的引擎实例。
         from ..ocr.factory import build_runtime_ocr_engine
@@ -97,7 +98,28 @@ def build_converter_registry(
     openpyxl = dependency_probe((("openpyxl",),), missing_dependency_reason("openpyxl", "openpyxl"))
     pdf2docx = dependency_probe((("pdf2docx",),), missing_dependency_reason("pdf2docx", "pdf2docx"))
     pptx = dependency_probe((("pptx",),), missing_dependency_reason("python-pptx", "python-pptx"))
-    soffice = libreoffice_probe(libreoffice)
+
+    def office_pdf_prober(source_format: str) -> Prober:
+        """Office → PDF 的就绪判定：LibreOffice 或本机 Office / WPS 任一可用即可。"""
+
+        def probe() -> ProbeResult:
+            office_engine.libreoffice.refresh()
+            office_engine.com.refresh()
+            if office_engine.libreoffice.configured_invalid and not office_engine.com.available:
+                return (
+                    False,
+                    "配置的 LIBREOFFICE_PATH 无效（文件不存在），且未检测到 WPS / Office",
+                )
+            if office_engine.supports(FileFormat(source_format)):
+                return (True, "")
+            return (
+                False,
+                "未检测到 LibreOffice / Microsoft Office / WPS：可用 WPS 或 Office 打开"
+                "另存为 PDF，或安装 LibreOffice（或用 LIBREOFFICE_PATH 指定 soffice 路径）后重启",
+            )
+
+        return cached_probe(probe)
+
     stdlib = always_available
 
     registrations: list[ConversionRegistration] = []
@@ -268,12 +290,32 @@ def build_converter_registry(
         prober=pptx,
     )
     register(
-        ("doc", "odt", "rtf", "xls", "xlsx", "ppt", "pptx"),
+        ("doc", "odt", "rtf"),
         "pdf",
-        LibreOfficeConverter(libreoffice),
+        LibreOfficeConverter(office_engine),
         Quality.HIGH,
-        "Office → PDF（LibreOffice）",
-        prober=soffice,
+        "Office → PDF（LibreOffice / WPS / Office）",
+        prober=office_pdf_prober("doc"),
+        hint=_OFFICE_PDF_HINT,
+        hint_available=_OFFICE_PDF_HINT_AVAILABLE,
+    )
+    register(
+        ("xls", "xlsx"),
+        "pdf",
+        LibreOfficeConverter(office_engine),
+        Quality.HIGH,
+        "Office → PDF（LibreOffice / WPS / Office）",
+        prober=office_pdf_prober("xlsx"),
+        hint=_OFFICE_PDF_HINT,
+        hint_available=_OFFICE_PDF_HINT_AVAILABLE,
+    )
+    register(
+        ("ppt", "pptx"),
+        "pdf",
+        LibreOfficeConverter(office_engine),
+        Quality.HIGH,
+        "Office → PDF（LibreOffice / WPS / Office）",
+        prober=office_pdf_prober("pptx"),
         hint=_OFFICE_PDF_HINT,
         hint_available=_OFFICE_PDF_HINT_AVAILABLE,
     )
@@ -296,9 +338,9 @@ def build_converter_registry(
     register(
         ("docx",),
         "pdf",
-        DocxToPdfConverter(libreoffice),
+        DocxToPdfConverter(office_engine),
         Quality.BEST_EFFORT,
-        "Word → PDF（无 LibreOffice 时尽力还原排版）",
+        "Word → PDF（优先 WPS/Office/LibreOffice，否则内置排版）",
         prober=docx_pdf,
         hint=_OFFICE_PDF_HINT,
         hint_available=_OFFICE_PDF_HINT_AVAILABLE,

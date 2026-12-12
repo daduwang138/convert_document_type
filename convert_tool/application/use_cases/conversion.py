@@ -19,7 +19,7 @@ from convert_tool.domain.services import ConversionPolicy
 from convert_tool.domain.value_objects import ConversionKey, Document, FileFormat, TaskStatus
 
 from ..dto import SourceContent
-from ..upload import store_uploads
+from ..upload import UploadPolicy, store_uploads
 
 logger = logging.getLogger(__name__)
 
@@ -38,12 +38,16 @@ class CreateConversionBatchUseCase:
         tasks: TaskRepository,
         clock: Clock,
         id_generator: IdGenerator,
+        upload_policy: UploadPolicy | None = None,
     ) -> None:
         self._policy = policy
         self._storage = storage
         self._tasks = tasks
         self._clock = clock
         self._id_generator = id_generator
+        # 配置级上传限额：HTTP 入口把 settings 的限额透传进来，
+        # 否则 store_uploads 的兜底默认值（100 MB）会把调大后的限额又压回去。
+        self._upload_policy = upload_policy
 
     def execute(self, sources: Sequence[SourceContent], target: FileFormat) -> tuple[str, ...]:
         if not sources:
@@ -53,7 +57,7 @@ class CreateConversionBatchUseCase:
         for key in keys:
             self._policy.require(key)
 
-        documents = store_uploads(self._storage, sources)
+        documents = store_uploads(self._storage, sources, self._upload_policy or UploadPolicy())
         task_ids: list[str] = []
         for key, document in zip(keys, documents, strict=True):
             task = ConversionTask.create(

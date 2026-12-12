@@ -15,7 +15,7 @@ from convert_tool.domain.ports import (
 from convert_tool.domain.value_objects import FileFormat, TaskStatus
 
 from ..dto import SourceContent
-from ..upload import store_uploads
+from ..upload import UploadPolicy, store_uploads
 from .cancellation import TaskCancelledError
 from .ocr_kernel import OcrRecognitionKernel, OcrRequestPolicy, bind_engine
 
@@ -40,17 +40,19 @@ class OcrPipelineUseCase:
         clock: Clock,
         id_generator: IdGenerator,
         min_confidence: float = 0.6,
+        upload_policy: UploadPolicy | None = None,
     ) -> None:
         self._storage = storage
         self._tasks = tasks
         self._engine = engine
         self._clock = clock
         self._id_generator = id_generator
+        self._upload_policy = upload_policy
         self._kernel = OcrRecognitionKernel(analyzer, engine, writer, min_confidence)
 
     def create(self, sources: Sequence[SourceContent], target: FileFormat) -> str:
         OcrRequestPolicy.validate(self._engine.status, sources, target, label="OCR 流水线")
-        documents = store_uploads(self._storage, sources)
+        documents = store_uploads(self._storage, sources, self._upload_policy or UploadPolicy())
         task = ConversionTask.create(
             task_id=self._id_generator(),
             source=documents[0],

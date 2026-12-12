@@ -8,7 +8,7 @@
 | 标记 | 含义 |
 |---|---|
 | ✅ 本地可用 | 当前环境已能跑通，不依赖外部程序 |
-| ✅ 需外部程序 | 代码已实现，但依赖 LibreOffice / Ghostscript，未安装时界面标「不可用」 |
+| ✅ 需外部程序 | 代码已实现，但依赖 LibreOffice / WPS / Office / Ghostscript，缺齐时界面标「不可用」 |
 | ◐ 部分/降级 | 能转，但覆盖面或保真度低于清单描述 |
 | ⬜ 值得补 | 当前没有，本地实现成本可控，建议排期 |
 | ⛔ 不做 | 专用软件已覆盖、属逆向收费重灾区，或存在法律/技术前提 |
@@ -21,13 +21,13 @@
 
 | 清单方向 | 状态 | 当前实现 / 说明 |
 |---|---|---|
-| Word → PDF | ✅ 本地可用 | `DocxToPdfConverter`：有 LibreOffice 走它（高保真），没有则内置渲染（标题/段落/表格/中英换行，「尽力还原」）。**无需自研更高精度版本**——要像素级效果用 WPS/Office 直接导出即可 |
-| PPT → PDF | ✅ 需外部程序 | `LibreOfficeConverter`；本机未装则不可用。**不必自研**（PPT 版式还原成本极高，WPS 一键导出更准） |
-| Excel → PDF | ✅ 需外部程序 | 同上；分页/打印区域属 Excel 自身设置 |
+| Word → PDF | ✅ 本地可用 | `DocxToPdfConverter`：LibreOffice 或本机 WPS / Office 可用时走它们（高保真），都没有则内置渲染（标题/段落/表格/中英换行，「尽力还原」）。**无需自研更高精度版本**——要像素级效果用 WPS/Office 直接导出即可 |
+| PPT → PDF | ✅ 本地可用 | `LibreOfficeConverter` + `OfficeEngine`：LibreOffice 或本机 WPS / PowerPoint COM 导出（`SaveAs(..., 32)`）；都没有则不可用。**不必自研**（PPT 版式还原成本极高，交给套件更准） |
+| Excel → PDF | ✅ 本地可用 | 同上，走 `ExportAsFixedFormat`；分页/打印区域属 Excel 自身设置 |
 | 图片 → PDF | ✅ 本地可用 | `ImageToPdfConverter`：原图位流直嵌（`insert_image(stream=...)`），JPEG 仍是 JPEG、PNG 仍是 PNG；多帧（多页 TIFF / GIF）逐页，页面尺寸按 DPI 换算 |
 | PDF → 图片 | ✅ 本地可用 | `PdfToImageConverter`：单页 PNG / 多页自动打 ZIP / 多页 TIFF。DPI 由 `CONVERT_RENDER_ZOOM` 控制，默认 1.6（≈115 DPI），打印场景建议设 4.2（≈300 DPI） |
 | Markdown → HTML / PDF / Word | ◐ 部分 | `md → pdf` 已补：复用 `md → html` 子集 + PyMuPDF Story 排版，无需 pandoc/LibreOffice；表格尚未解析，故标「尽力还原」 |
-| HTML → PDF | ✅ 需外部程序 | `LibreOfficeConverter`；复杂 CSS 分页同样有瑕疵 |
+| HTML → PDF | ✅ 需外部程序 | `HtmlToPdfConverter`：LibreOffice 时高保真，否则内置 PyMuPDF Story；复杂 CSS 分页仍有瑕疵 |
 | Word → HTML / Markdown | ✅ 本地可用 | `docx → md` / `docx → html`：保留标题层级、列表、粗斜体、表格；不导出图片与视觉样式 |
 | Excel ↔ CSV | ✅ 本地可用 | `xlsx ↔ csv`，另支持 `csv/json/xlsx` 三向互转 |
 | Word / PPT / Excel → 图片 | ◐ 部分 | 无一条龙入口，手动两步（先转 PDF 再转 PNG）；`pdf → png` 已具备 |
@@ -119,7 +119,7 @@
 - **图片互转（20）**：PNG / JPG / BMP / TIFF / WebP 两两互转（透明底、EXIF、DPI、多帧 ZIP）
 - **HEIC → 栅格图片（5）**：HEIC / HEIF → PNG / JPG / BMP / TIFF / WebP（需 `pillow-heif`）
 - **图片表格 → Excel（6）**：PNG / JPG / BMP / TIFF / WebP / HEIC → XLSX（OCR 重建行列）
-- **Office / 文本 / HTML → PDF（11）**：DOCX（内置兜底，可用）、DOC / PPT / PPTX / XLS / XLSX / ODT / RTF / TXT / HTML（需 LibreOffice）、MD（PyMuPDF Story 内置排版）
+- **Office / 文本 / HTML → PDF（11）**：DOCX / DOC / PPT / PPTX / XLS / XLSX / ODT / RTF（LibreOffice 或 WPS / Office COM 导出，均缺时 DOCX 走内置排版）、TXT / HTML（LibreOffice 时高保真，否则 PyMuPDF Story）、MD（PyMuPDF Story 内置排版）
 - **结构化互转（6）**：CSV / JSON / XLSX 两两互转（6 个方向）
 - **文本/标记（8）**：MD → HTML / TXT / DOCX，TXT → DOCX，DOCX → TXT / MD / HTML，HTML → TXT
 

@@ -1,12 +1,14 @@
 from __future__ import annotations
 
-from convert_tool.infrastructure.external.libreoffice import LibreOfficeRunner
+from convert_tool.infrastructure.external.office_engine import OfficeEngine
 
 from .contracts import ConversionContext
 
 
 class LibreOfficeConverter:
-    def __init__(self, runner: LibreOfficeRunner) -> None:
+    """Office → PDF：实际引擎是 OfficeEngine（LibreOffice 优先，退 WPS / Office）。"""
+
+    def __init__(self, runner: OfficeEngine) -> None:
         self._runner = runner
 
     def convert(self, context: ConversionContext) -> None:

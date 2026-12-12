@@ -101,6 +101,14 @@ def main() -> int:
         print("  能力为运行时探测，装好后无需重启服务。")
 
     print(f"LibreOffice: {settings.libreoffice_path or shutil.which('soffice') or '未找到'}")
+
+    from convert_tool.infrastructure.external.libreoffice import LibreOfficeRunner
+    from convert_tool.infrastructure.external.office_engine import OfficeEngine
+
+    engine_status = OfficeEngine(LibreOfficeRunner(settings.libreoffice_path))
+    print(f"Office → PDF 引擎: {engine_status.describe()}")
+    if not engine_status.available:
+        print("  提示: 装 WPS / Microsoft Office / LibreOffice 任一，Office → PDF 才可用")
     return 0
 
 
