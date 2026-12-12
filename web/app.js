@@ -982,14 +982,25 @@ taskFilter.addEventListener('click', (event) => {
     item.classList.toggle('active', item === button);
   });
   renderTasks();
+  revealTaskList();
 });
 pagePrev.addEventListener('click', () => {
-  if (state.taskPage > 1) { state.taskPage -= 1; renderTasks(); }
+  if (state.taskPage > 1) { state.taskPage -= 1; renderTasks(); revealTaskList(); }
 });
 pageNext.addEventListener('click', () => {
   state.taskPage += 1;
   renderTasks();
+  revealTaskList();
 });
+
+// 翻页/切筛选后把任务表拉回视野，省掉「滚到底翻页、再滚回去看」的来回滑动。
+function revealTaskList() {
+  const table = document.querySelector('.task-table');
+  if (!table) return;
+  const top = table.getBoundingClientRect().top + window.scrollY - 66;
+  if (Math.abs(window.scrollY - top) < 4) return;
+  window.scrollTo({ top, behavior: 'smooth' });
+}
 function renderOperations() {
   operationSelect.innerHTML = '';
   if (!state.operations.length) {
