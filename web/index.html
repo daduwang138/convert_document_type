@@ -3,82 +3,96 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light" />
   <title>文档格式转换器</title>
-  <link rel="stylesheet" href="/static/style.css?v=42" />
+  <link rel="stylesheet" href="/static/style.css?v=43" />
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">
-      <span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 16V4m0 0L3 8m4-4l4 4"/><path d="M17 8v12m0 0l4-4m-4 4l-4-4"/></svg></span>
-      <div class="brand-text">
-        <h1>文档格式转换器</h1>
-        <p>PDF · Word · Excel · PPT · 图片</p>
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 16V4m0 0L3 8m4-4l4 4"/><path d="M17 8v12m0 0l4-4m-4 4l-4-4"/></svg></span>
+        <div class="brand-text">
+          <h1>文档格式转换器</h1>
+          <p>PDF · Word · Excel · PPT · 图片</p>
+        </div>
       </div>
+      <span class="privacy-badge"><i class="dot"></i>本地运行 · 文件不出本机</span>
     </div>
-    <span class="privacy-badge"><i class="dot"></i>本地运行 · 文件不出本机</span>
   </header>
 
   <nav class="tabs" role="tablist">
-    <button class="tab-btn active" data-tab="convert" role="tab">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 16V4m0 0L3 8m4-4l4 4"/><path d="M17 8v12m0 0l4-4m-4 4l-4-4"/></svg>
-      格式转换<span id="tab-task-count" class="tab-badge" hidden></span>
-    </button>
-    <button class="tab-btn" data-tab="ops" role="tab">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3"/><path d="M1 14h6M9 8h6M17 16h6"/></svg>
-      文档操作</button>
-    <button class="tab-btn" data-tab="parse" role="tab">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/><path d="M9 15h6M9 11h2"/></svg>
-      文档解析</button>
-    <button class="tab-btn" data-tab="caps" role="tab">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-      能力说明</button>
+    <div class="tabs-inner">
+      <button class="tab-btn active" data-tab="convert" role="tab">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 16V4m0 0L3 8m4-4l4 4"/><path d="M17 8v12m0 0l4-4m-4 4l-4-4"/></svg>
+        <span>格式转换</span><span id="tab-task-count" class="tab-badge" hidden></span>
+      </button>
+      <button class="tab-btn" data-tab="ops" role="tab">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3"/><path d="M1 14h6M9 8h6M17 16h6"/></svg>
+        <span>文档操作</span>
+      </button>
+      <button class="tab-btn" data-tab="parse" role="tab">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/><path d="M9 15h6M9 11h2"/></svg>
+        <span>文档解析</span>
+      </button>
+      <button class="tab-btn" data-tab="caps" role="tab">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        <span>能力说明</span>
+      </button>
+    </div>
   </nav>
 
   <main class="layout">
     <!-- 格式转换 -->
     <section class="tab-panel active" data-tab="convert">
-      <div class="card">
-        <div class="card-head">
-          <div>
-            <h2 class="card-title"><span class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5l5 5"/><path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg></span>上传文件</h2>
-            <p class="card-desc">支持批量拖入；常用格式 PDF、DOCX、XLSX、PPTX、TXT、MD、CSV、图片</p>
+      <div class="convert-grid">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title"><span class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5l5 5"/><path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg></span>上传文件</h2>
+              <p class="card-desc">支持批量拖入；常用格式 PDF、DOCX、XLSX、PPTX、TXT、MD、CSV、图片</p>
+            </div>
           </div>
+          <div id="dropzone" class="dropzone">
+            <div class="dropzone-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5l5 5"/><path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg></div>
+            <strong>拖拽文件到这里，或点击选择</strong>
+            <p>可一次拖入多个文件</p>
+            <input id="file-input" type="file" multiple hidden />
+          </div>
+          <ul id="file-list" class="file-list"></ul>
         </div>
-        <div id="dropzone" class="dropzone">
-          <div class="dropzone-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5l5 5"/><path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg></div>
-          <strong>拖拽文件到这里，或点击选择</strong>
-          <p>可一次拖入多个文件</p>
-          <input id="file-input" type="file" multiple hidden />
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title"><span class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12h8m0 0l-3-3m3 3l-3 3"/></svg></span>选择目标格式</h2>
+              <p class="card-desc">仅列出当前文件支持的转换目标</p>
+            </div>
+          </div>
+          <div class="control-row">
+            <div class="select-wrap">
+              <select id="target-select" class="select" disabled>
+                <option value="">请先添加文件</option>
+              </select>
+            </div>
+            <button id="convert-btn" class="btn btn-primary" disabled>一键转换</button>
+          </div>
+          <label class="param-field password-field" for="pdf-password">
+            <span class="field-label">PDF 打开密码（可选）</span>
+            <input id="pdf-password" type="password" autocomplete="off" placeholder="仅加密 PDF 需要" />
+            <span class="field-note">加密文件会在本地解密后再转换</span>
+          </label>
+          <div id="target-info" class="target-info" hidden>
+            <div class="ti-flow"><span id="ti-source"></span><span class="ti-arrow">→</span><span id="ti-target"></span></div>
+            <div class="ti-meta"><span id="ti-quality"></span><span id="ti-state"></span></div>
+            <div id="ti-desc" class="ti-desc"></div>
+            <div id="ti-hint" class="ti-hint" hidden></div>
+          </div>
+          <p id="hint" class="hint">尚未添加文件</p>
         </div>
-        <ul id="file-list" class="file-list"></ul>
       </div>
 
-      <div class="card">
-        <h2 class="card-title"><span class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12h8m0 0l-3-3m3 3l-3 3"/></svg></span>选择目标格式</h2>
-        <p class="card-desc">仅列出当前文件支持的转换目标</p>
-        <div class="control-row">
-          <div class="select-wrap">
-            <select id="target-select" class="select" disabled>
-              <option value="">请先添加文件</option>
-            </select>
-          </div>
-          <button id="convert-btn" class="btn btn-primary" disabled>一键转换</button>
-        </div>
-        <div class="param-field password-field">
-          <label for="pdf-password">PDF 打开密码（可选）</label>
-          <input id="pdf-password" type="password" autocomplete="off" placeholder="仅加密 PDF 需要" />
-          <span>加密文件会在本地解密后再转换</span>
-        </div>
-        <div id="target-info" class="target-info" hidden>
-          <div class="ti-flow"><span id="ti-source"></span><span class="ti-arrow">→</span><span id="ti-target"></span></div>
-          <div class="ti-meta"><span id="ti-quality"></span><span id="ti-state"></span></div>
-          <div id="ti-desc" class="ti-desc"></div>
-          <div id="ti-hint" class="ti-hint" hidden></div>
-        </div>
-        <p id="hint" class="hint">尚未添加文件</p>
-      </div>
-
-      <div class="card">
+      <div class="card card-tasks">
         <div class="card-head">
           <div class="card-head-main">
             <h2 class="card-title"><span class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg></span>转换任务</h2>
@@ -126,12 +140,18 @@
     <!-- 文档操作 -->
     <section class="tab-panel" data-tab="ops">
       <div class="card">
-        <h2 class="card-title"><span class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3"/><path d="M1 14h6M9 8h6M17 16h6"/></svg></span>PDF 文档操作</h2>
-        <p class="card-desc">合并、拆分、压缩、页码、水印、加解密、密文、表单、比较等，执行后直接下载结果。</p>
+        <div class="card-head">
+          <div>
+            <h2 class="card-title"><span class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3"/><path d="M1 14h6M9 8h6M17 16h6"/></svg></span>PDF 文档操作</h2>
+            <p class="card-desc">合并、拆分、压缩、页码、水印、加解密、密文、表单、比较等，执行后直接下载结果。</p>
+          </div>
+        </div>
         <div class="control-row">
-          <select id="operation-select" class="select">
-            <option value="">正在加载操作…</option>
-          </select>
+          <div class="select-wrap select-wrap-wide">
+            <select id="operation-select" class="select">
+              <option value="">正在加载操作…</option>
+            </select>
+          </div>
           <button id="operation-pick" class="btn btn-ghost" type="button">选择文件</button>
           <button id="operation-run" class="btn btn-primary" type="button" disabled>执行</button>
           <input id="operation-files" type="file" multiple hidden />
@@ -146,17 +166,26 @@
     <!-- 文档解析 -->
     <section class="tab-panel" data-tab="parse">
       <div class="card">
-        <h2 class="card-title"><span class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/><path d="M9 15h6M9 11h2"/></svg></span>文档解析</h2>
-        <p class="card-desc">支持 PDF 与 DOCX，结构化解析标题、章节、键值、表格与图像候选，结果供人工校对后可导出。</p>
-        <div class="control-row">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title"><span class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/><path d="M9 15h6M9 11h2"/></svg></span>文档解析</h2>
+            <p class="card-desc">支持 PDF 与 DOCX，结构化解析标题、章节、键值、表格与图像候选，结果供人工校对后可导出。</p>
+          </div>
           <button id="understand-btn" class="btn btn-primary" type="button">解析首个文件</button>
         </div>
-        <pre id="understand-result" class="understand-result">尚未解析</pre>
-        <textarea id="understand-notes" class="notes-input" rows="3" placeholder="校对备注（导出时写入 review_notes）"></textarea>
-        <div class="control-row">
-          <button id="understand-export-md" class="btn btn-ghost" type="button" disabled>导出 Markdown</button>
-          <button id="understand-export-docx" class="btn btn-ghost" type="button" disabled>导出 Word</button>
-          <button id="understand-export" class="btn btn-ghost" type="button" disabled>导出 JSON</button>
+        <div class="parse-grid">
+          <pre id="understand-result" class="understand-result">尚未解析</pre>
+          <div class="parse-side">
+            <label class="param-field" for="understand-notes">
+              <span class="field-label">校对备注</span>
+              <textarea id="understand-notes" class="notes-input" rows="5" placeholder="校对备注（导出时写入 review_notes）"></textarea>
+            </label>
+            <div class="export-row">
+              <button id="understand-export-md" class="btn btn-ghost" type="button" disabled>导出 Markdown</button>
+              <button id="understand-export-docx" class="btn btn-ghost" type="button" disabled>导出 Word</button>
+              <button id="understand-export" class="btn btn-ghost" type="button" disabled>导出 JSON</button>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -164,11 +193,18 @@
     <!-- 能力说明 -->
     <section class="tab-panel" data-tab="caps">
       <div class="card">
-        <h2 class="card-title"><span class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span>能力说明</h2>
-        <p class="card-desc">可编辑 → 展示精度高；展示 → 可编辑需人工核对。鼠标悬停可看详情与不可用原因。</p>
+        <div class="card-head">
+          <div>
+            <h2 class="card-title"><span class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span>能力说明</h2>
+            <p class="card-desc">可编辑 → 展示精度高；展示 → 可编辑需人工核对。鼠标悬停可看详情与不可用原因。</p>
+          </div>
+        </div>
         <div class="cap-summary" id="cap-summary"></div>
         <div class="cap-toolbar">
-          <input id="cap-search" class="cap-search" type="search" placeholder="搜索格式或能力，如 pdf、ocr、加水印" />
+          <div class="cap-search-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+            <input id="cap-search" class="cap-search" type="search" placeholder="搜索格式或能力，如 pdf、ocr、加水印" />
+          </div>
           <label class="cap-toggle"><input id="cap-only-available" type="checkbox" /> 只看可用</label>
           <div class="cap-legend">
             <span><i class="cap-dot lossless"></i>无损</span>
@@ -185,6 +221,6 @@
   <div id="toast" class="toast" role="status"></div>
   <script src="/static/operation-fields.js?v=9"></script>
   <script src="/static/core.js?v=4"></script>
-  <script src="/static/app.js?v=44"></script>
+  <script src="/static/app.js?v=45"></script>
 </body>
 </html>

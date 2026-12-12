@@ -935,16 +935,24 @@ async function loadCapabilities() {
   }
 }
 
-document.querySelectorAll('.tab-btn').forEach((button) => {
-  button.addEventListener('click', () => {
-    document.querySelectorAll('.tab-btn').forEach((item) => {
-      item.classList.toggle('active', item === button);
-    });
-    document.querySelectorAll('.tab-panel').forEach((panel) => {
-      panel.classList.toggle('active', panel.dataset.tab === button.dataset.tab);
-    });
+function activateTab(name) {
+  const target = [...document.querySelectorAll('.tab-btn')].find((item) => item.dataset.tab === name);
+  if (!target) return false;
+  document.querySelectorAll('.tab-btn').forEach((item) => {
+    item.classList.toggle('active', item === target);
   });
+  document.querySelectorAll('.tab-panel').forEach((panel) => {
+    panel.classList.toggle('active', panel.dataset.tab === name);
+  });
+  return true;
+}
+
+document.querySelectorAll('.tab-btn').forEach((button) => {
+  button.addEventListener('click', () => activateTab(button.dataset.tab));
 });
+
+// ?tab=caps 之类的深链接：便于收藏、分享和截图核对指定页签。
+activateTab(new URLSearchParams(location.search).get('tab') || 'convert');
 
 dropzone.addEventListener('click', () => fileInput.click());
 fileInput.addEventListener('change', () => {
