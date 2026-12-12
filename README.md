@@ -18,7 +18,7 @@ py -3.12 -m pip install -e . && py -3.12 main.py    # Windows 手动
 python3.12 -m pip install -e . && python3.12 main.py  # Linux / macOS
 ```
 
-按需追加 extra：`pip install -e .[formula,ocr-rapid,ocr-windows,pdf2docx,heic,desktop]`（OCR 引擎优先级：RapidOCR > Tesseract > Windows OCR，精度首选 `ocr-rapid`）；开发测试用 `.[dev]`。`requirements.lock` 仅为实测版本快照，不作安装入口。浏览器自动打开 `http://127.0.0.1:8000`。
+按需追加 extra：`pip install -e .[formula,ocr-rapid,ocr-windows,pdf2docx,heic]`（OCR 引擎优先级：RapidOCR > Tesseract > Windows OCR，精度首选 `ocr-rapid`）；开发测试用 `.[dev]`。`requirements.lock` 仅为实测版本快照，不作安装入口。浏览器自动打开 `http://127.0.0.1:8000`。
 
 **安全**：默认绑定 `127.0.0.1` 免认证；设非回环地址（如 `0.0.0.0`）**必须**同时设 `CONVERT_API_TOKEN`，否则启动失败。`/api/health`、`/api/metrics` 免鉴权。本地转换 / OCR / 公式**都不需要任何外部 API key**；`CONVERT_UNDERSTANDING_API_KEY` / `CONVERT_FORMULA_API_KEY` 仅在主动接外部服务时才需要。
 
@@ -35,14 +35,7 @@ py -3.12 build_server.py
 
 非 Windows 用 `python3.12 build_server.py`，分发目录后运行 `start.sh` / `stop.sh`。浏览器模式包不包含公式模型；需要 OCR / LibreOffice 高保真转换时，目标机仍要安装对应系统组件（Tesseract / LibreOffice）。按需追加的 Python 依赖需在**构建前**安装，否则对应能力在包内标为不可用。
 
-### 原生桌面版（可选）
-
-```powershell
-py -3.12 -m pip install -e .[desktop] && py -3.12 desktop.py   # 原生窗口（/desktop）
-py -3.12 -m pip install pyinstaller && py -3.12 build_desktop.py  # 产物 dist/文档格式转换器/
-```
-
-桌面版与浏览器版共用同一后端与能力注册表。原生桌面打包产物分发整个目录，双击 `文档格式转换器.exe`。PyInstaller 6.x 把 `web/` 收进 `_internal/web/`，桌面启动会自动兼容；如需单独替换前端资源，源码版改项目 `web/`，打包版改 `dist/文档格式转换器/_internal/web/`（旧版为 exe 同级 `web/`，两处都会自动探测）。
+**打开页面必须用控制台打印的 `http://localhost:端口/` 地址**，不要直接双击 `web/index.html`：`file://` 协议无法调用本地 API。冷启动需加载依赖与迁移数据库，页面会先显示「正在等待本地服务启动…」并在服务就绪后自动加载，属正常现象。浏览器在 `/api/health` 返回 200 后才自动打开；若本机代理或防火墙拦截健康检查，会再用 TCP 端口探测复核：端口未监听时只在控制台打印诊断、不打开错误页；端口已监听但回环超时（防火墙丢包）时仍打开浏览器，并提示按控制台给出的命令放行本程序。Windows 首次运行会弹 UAC 申请入站放行：提权在后台进行，最多等 30 秒；没点或点「否」不影响服务启动，控制台会打印以管理员身份补加规则的命令，放行后重启本程序即可。若提示已有实例运行，先执行 `stop.bat` 再启动；端口全被占用时可用 `CONVERT_PORT` 指定其它端口。
 
 ### 可选依赖
 
@@ -81,7 +74,7 @@ convert-tool batch a.pdf b.pdf --template rules.json -o out
 | GET | `/api/health` | 健康检查与任务计数 |
 | GET | `/api/metrics` | Prometheus 指标（免鉴权） |
 | GET | `/api/transformations` | 统一能力表，前端唯一数据源 |
-| POST | `/api/conversions` | 多文件上传 + `target_format`，后台执行 |
+| POST | `/api/conversions` | 多文件上传 + `target_format`；可选 `password` 解密加密 PDF，后台执行 |
 | GET | `/api/tasks?ids=a,b&limit=200` | 批量查询进度；`limit` 只取最近 N 条并回 `X-Total-Count` |
 | POST | `/api/tasks/{id}/cancel` | 协作式取消 |
 | POST | `/api/tasks/{id}/resume` | 断点续传 |
@@ -115,7 +108,7 @@ convert-tool batch a.pdf b.pdf --template rules.json -o out
 
 ## 已知边界
 
-PDF→Word 属「尽力还原」，扫描件与复杂表格公式不保证排版；扫描件转文本会提示先 OCR。**票据型页面（电子发票 / 行程单等）走独立的「按坐标重建」路径**：框线、列宽、行高、字体、边框颜色、图片位置都取自 PDF 原件，字符召回可达 1.000，见 `docs/DESIGN.md`。公式候选一律标「需人工校对」，不等于模型保证。非 Windows 无内置 OCR，需装 Tesseract / RapidOCR。任务取消为协作式，外部子进程只能在任务边界生效。
+PDF→Word 属「尽力还原」，扫描件与复杂表格公式不保证排版；扫描件转文本会提示先 OCR。**票据型页面（电子发票 / 行程单等）走独立的「按坐标重建」路径**：框线、列宽、行高、字体、边框颜色、图片位置都取自 PDF 原件，字符召回可达 1.000，见 `docs/DESIGN.md`。加密 PDF 可在「格式转换」页填写打开密码，服务在本地解密后进入转换；密码不写入任务元数据。公式候选一律标「需人工校对」，不等于模型保证。非 Windows 无内置 OCR，需装 Tesseract / RapidOCR。任务取消为协作式，外部子进程只能在任务边界生效。
 
 ## 测试
 

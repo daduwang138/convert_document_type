@@ -89,11 +89,10 @@ convert_tool/
 └── cli.py                     convert / ops / batch / info
 
 web/                           原生 HTML/CSS/JS，无构建
-├── core.js                    共享内核（两端共用纯逻辑与常量）
-├── app.js                     网页版
-├── desktop.js                 桌面版
-├── operation-fields.js        操作参数 schema（两端共用）
-└── style.css / index.html / desktop.html
+├── core.js                    纯逻辑内核（文案、别名、阈值、任务视图模型）
+├── app.js                     浏览器页面
+├── operation-fields.js        操作参数 schema
+└── style.css / index.html
 ```
 
 ## 3. 请求链路
@@ -203,27 +202,24 @@ GET /api/transformations  ← 合并 conversion + operation + ocr + understandin
 
 这是「缺依赖仍能启动」的实现基础：第三方库全部函数内延迟导入，探测失败只把该能力标为不可用。运行期装好依赖无需重启（TTL 5 秒后自动生效）。
 
-### 3.4 三种入口如何复用同一套能力
+### 3.4 两种入口如何复用同一套能力
 
 ```text
-        ┌──────────────┬─────────────────┬──────────────────┐
-        │ main.py      │ desktop.py      │ cli.py           │
-        │ uvicorn      │ pywebview 桥     │ 无 HTTP           │
-        └──────┬───────┴────────┬────────┴────────┬─────────┘
-               │                │                 │
-        HTTP   │      window.pywebview.api.request │ 直接装配
-               │                │                 │
-               │        _AsgiRunner（专用事件循环线程）│
-               │        httpx.ASGITransport       │
-               │        不开端口、不走网络栈         │
-               └────────┬───────┴─────────────────┘
-                        ▼
-              create_app(settings) → Container
-                        ▼
+        ┌──────────────────┬──────────────────┐
+        │ main.py          │ cli.py           │
+        │ uvicorn + 浏览器  │ 无 HTTP           │
+        └────────┬─────────┴────────┬─────────┘
+                 │                  │
+              HTTP               直接装配
+                 │                  │
+                 └────────┬─────────┘
+                          ▼
+                create_app(settings) → Container
+                          ▼
         同一套 registry / probers / use_cases / 校验规则
 ```
 
-桌面版不走本机 TCP 回环（未签名 exe 的回环在很多电脑上会被拦）；前端 `desktop.js` 的 `apiFetch` 先等 bridge，超时才回退 HTTP。
+双击 `run.bat`（或打包后的 `文档转换服务.exe`）启动本地服务，服务就绪后自动打开浏览器访问 `http://127.0.0.1:<port>/`；CLI 入口直接装配同一套能力，不经 HTTP。
 
 ## 4. 格式化能力 → 实现文件映射（事实：77 条转换能力 / 17 项文档操作）
 
@@ -277,7 +273,7 @@ GET /api/transformations  ← 合并 conversion + operation + ocr + understandin
 
 ### 4.5 页面级操作（17 项，按 6 类分组）
 
-注册于 `infrastructure/operations/factory.py`，实现按家族拆在 `infrastructure/operations/` 下（`pages.py` / `optimize.py` / `security.py` / `compare.py` / `extraction_ops.py` 等）。签名统一为 `handler(sources, target, params)`；带参操作先用 `params.py` 的值对象 `from_mapping` 在边界一次性解析校验，内部只读字段。界面参数定义集中在 `web/operation-fields.js`，网页版（`app.js`）与桌面版（`desktop.js`）共用同一份，`tests/test_operation_fields_shared.py` 断言其与路由 `Form` 字段一致。
+注册于 `infrastructure/operations/factory.py`，实现按家族拆在 `infrastructure/operations/` 下（`pages.py` / `optimize.py` / `security.py` / `compare.py` / `extraction_ops.py` 等）。签名统一为 `handler(sources, target, params)`；带参操作先用 `params.py` 的值对象 `from_mapping` 在边界一次性解析校验，内部只读字段。界面参数定义集中在 `web/operation-fields.js`，浏览器页面（`app.js`）使用这一份，`tests/test_operation_fields_shared.py` 断言其与路由 `Form` 字段一致。
 
 同类能力在**注册层**合并为复合操作，用 `action` / `mode` 分流到具体实现函数——界面上的操作数对齐「用户想做的事」，而不是与实现函数一一对应。
 
@@ -374,7 +370,7 @@ GET /api/transformations  ← 合并 conversion + operation + ocr + understandin
 3. `infrastructure/converters/factory.py` — 77 条能力长什么样
 4. `infrastructure/converters/engine.py` — 一条转换的完整生命周期（最短路径）
 5. `infrastructure/operations/params.py` — 参数边界校验的范式
-6. `web/core.js` — 前端两端共用的纯逻辑
+6. `web/core.js` — 浏览器页面共用的纯逻辑
 
 ### 10.1 新增能力的落点
 
@@ -393,3 +389,14 @@ GET /api/transformations  ← 合并 conversion + operation + ocr + understandin
 - **能力注册唯一入口**：`converters/factory.py::build_converter_registry` 与 `operations/factory.py::build_operation_registry`。
 - **改前端静态资源必须递增 `index.html` 的 `?v=N`**，否则浏览器沿用缓存，表现为「功能像没上线」。
 - **测试环境限制**：`test_asgi_e2e.py` / `test_tcp_e2e.py` 在工具启动的进程里自动 skip，不要为了让它们「通过」改成假断言；前端真实渲染测试 `tests/test_frontend_render.py` 找不到浏览器时同样 skip。
+
+### 10.3 启动器与打包版运行时
+
+`main.py` 是源码运行与打包版共用的唯一入口，启动顺序固定：
+
+1. 冻结版先用 UDP 对替换 `socket.socketpair`（`_patch_frozen_socketpair`），避开 Windows 打包环境下 asyncio 自管道卡死。
+2. 解析 settings → **按 storage 目录配置日志** → 端口从 `CONVERT_PORT` 顺延（最多 +9）→ 写 `storage/server.pid`。
+3. **在 uvicorn 监听之前**申请防火墙入站放行（`infrastructure/converters/firewall.py`，规则名 `Convert Tool Local Loopback`）。未放行的 exe 本机回环 SYN 会被丢弃：端口 LISTENING 但浏览器报 `ERR_CONNECTION_TIMED_OUT`。提权走 `ShellExecuteW(runas)`，在后台线程执行，主线程最多等 30 秒轮询规则落地；UAC 没人点或点「否」都不阻塞服务启动，只在控制台打印手动放行命令。规则判定在 PowerShell 内完成、只回 `yes`/`no`，不依赖中文路径回显。
+4. 用禁用代理的 urllib 探测 `/api/health`，返回 200 才打开浏览器；健康检查失败时用 TCP 端口探测复核（超时视为端口在监听，仅明确拒绝才判定未启动）。
+
+打包版额外约束：`storage/` 与 `web/` 固定在 exe 同级（可用 `CONVERT_STORAGE_DIR` / `CONVERT_WEB_DIR` 覆盖），日志随之落在 `storage/logs/`，显式设置 `CONVERT_LOG_DIR` 时以该配置优先。

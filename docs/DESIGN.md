@@ -220,7 +220,11 @@ HTTP 后端契约：`POST {"filename": str, "content_base64": str}`（可选 `Au
 
 `tests/test_tcp_e2e.py` / `test_asgi_e2e.py` 共 9 项在此环境**全部真跑通过**（之前 skip 是环境波动，手动带 `PYTHONPATH` 运行子进程确认链路完整）：健康检查、能力表（96 项）、OCR、转换、任务轮询、结果下载、归档、错误 envelope 全通。
 
-`desktop.spec` 打包实测发现并修复：spec 原先未把 `web/` 纳入 datas，导致 `dist/文档格式转换器/web/desktop.html` 缺失、桌面窗口启动失败。修复后重新打包验证。
+打包规格现为 `server.spec`：exe 内置 Python/依赖，`web/` 与 `storage/` 外置到产物目录；双击 exe 启动服务并自动打开浏览器。早期 `desktop.spec` 打包曾发现 `web/` 未纳入 datas 导致桌面页缺失，GUI 入口已移除，该问题不再存在。
+
+启动器 `main.py` 在冻结版承担四件事，顺序敏感：① 用 UDP 对替换 `socket.socketpair`，绕开 Windows 上回环 accept 卡死事件循环；② 端口从 `CONVERT_PORT` 起顺延到 +9，PID 写入 `storage/server.pid`；③ **在 uvicorn 开始监听前**申请防火墙入站放行，否则浏览器会比规则先到；④ 等 `/api/health` 真返回 200（显式禁用 urllib 代理）后才打开浏览器，健康检查失败时用 TCP 端口探测复核。
+
+**Windows 防火墙放行**（`infrastructure/converters/firewall.py`）：未被放行的 exe，其本机回环 SYN 会被丢弃，表现为浏览器 `ERR_CONNECTION_TIMED_OUT` 而端口其实在 LISTENING。首次运行用 `ShellExecuteW(runas)` 触发一次 UAC 加规则 `Convert Tool Local Loopback`，提权跑在后台线程、启动线程在 30 秒窗口内轮询规则是否落地，因此 UAC 没人点也不会把服务卡在启动阶段。规则是否存在由 PowerShell 内部判定并只回 `yes`/`no`——中文路径经控制台代码页转码后在 Python 侧比对不可靠。
 
 ### 真实样本验证（`tools/eval_real_samples.py`）
 
@@ -665,7 +669,7 @@ python -m convert_tool.doctor --smoke
 
 ## 可观测性配置与熔断
 
-**日志**：每次启动在 `storage/logs/` 新建一份按启动时间命名的文件（`app-YYYYMMDD-HHMMSS-<pid>.log`），互不覆盖，同日多次启动也不会写进同一份；打包版写到 exe 同级 `storage/logs/`。stderr 与文件同为 JSON 行（`ts` / `level` / `logger` / `message` / `request_id`，请求日志另带 method / path / status / duration_ms）。启动记 `logging_ready` 与 `startup`（host、port、存储目录、任务存储、并发上限、日志路径）、就绪记 `service_ready`、退出记 `service_exit`；桌面版失败时除日志外另写 `storage/startup-error.log` 便于窗口模式直接查看。
+**日志**：每次启动在 `storage/logs/` 新建一份按启动时间命名的文件（`app-YYYYMMDD-HHMMSS-<pid>.log`），互不覆盖，同日多次启动也不会写进同一份；打包版写到 exe 同级 `storage/logs/`（`main.py` 在解析 settings 后显式传入日志目录——默认推导基于代码位置，冻结版会指向每次打包都被清空的 `_internal/`）。stderr 与文件同为 JSON 行（`ts` / `level` / `logger` / `message` / `request_id`，请求日志另带 method / path / status / duration_ms）。启动记 `logging_ready` 与 `startup`（host、port、存储目录、任务存储、并发上限、日志路径）、就绪记 `service_ready`、退出记 `service_exit`；桌面版失败时除日志外另写 `storage/startup-error.log` 便于窗口模式直接查看。
 
 | 环境变量 | 默认 | 说明 |
 |---|---|---|
