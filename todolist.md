@@ -87,9 +87,22 @@
 ```
 对标清单 30 项：28 已实现 · 2 不实施（签名/翻译）
 产品路线图：M1–M3 全完成 · M4/M5 前置验证完成，待材料
-质量基线：949 passed · ruff/mypy/format 全绿（数字以实测为准）
+质量基线：997 passed · 2 skipped · ruff/mypy/format 全绿（数字以实测为准）
+能力：96 项 · 77 条转换 · 本机 0 条不可用（Office→PDF 走 WPS/Office COM）
+发布：v1.0.0（tag 已推，Actions 产 Windows 免安装包）
+安装包：dist/installer/convert-tool-1.0.0-setup.exe（141.6 MB，未签名）
 Git：origin/main 同步
 ```
+
+### 1.0.0 收口（2026-12-12）
+
+- [x] **Office → PDF 内置引擎**：`OfficeEngine`（LibreOffice → WPS / Microsoft Office COM → 内置排版），PowerShell 脚本 + 以产物为准，`doctor` 显示引擎
+- [x] **打包断点①**：`server.spec` 用 `collect_all` 收 `rapidocr_onnxruntime` 的 `config.yaml` 与三个 ONNX 模型，否则扫描件 OCR 报 `No such file`
+- [x] **打包断点②**：上传限额贯穿路由层与用例落盘层（`Container` 统一实例化，6 个用例透传），避免 `CONVERT_MAX_UPLOAD_MB` 被兜底默认 100 MB 压回
+- [x] **Inno Setup 安装包**：`installer/convert-tool.iss` + `build_installer.ps1`，`PrivilegesRequired=lowest` 免 UAC，自带简体中文语言文件
+- [x] **LICENSE / tag / CI**：MIT、`v1.0.0`、`.github/workflows/release.yml`（tag 触发跑测试 + 打包 + 发布）
+- [x] **38 份真实样本全量回归**：72 个任务，66 成功，6 例为策略拒绝（加密 PDF 需密码 / 超 100 MB 上传上限）
+- [ ] **代码签名**：无 EV/OV 证书，安装包与 exe 均为未签名，SmartScreen 会拦一次；脚本已留 `-Sign` 位
 
 ## 备注
 
