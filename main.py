@@ -109,7 +109,22 @@ def _write_pid(settings: Settings) -> Path:
 
 
 def _open_browser(url: str) -> None:
-    """打开页面；Windows 下有代理时强制新实例并禁用代理，避免 localhost 被代理拦截。"""
+    """用系统默认浏览器打开页面。
+
+    不写死 Edge/Chrome：分发的电脑上不一定装了 Chrome，写死还会无视用户自己设的
+    默认浏览器。地址用 localhost，Chrome/Edge 对它都有内置代理例外。默认浏览器
+    没接住（极少见）时才退回直启。
+    """
+    try:
+        if webbrowser.open(url):
+            return
+    except (OSError, webbrowser.Error):
+        pass
+    _open_browser_direct(url)
+
+
+def _open_browser_direct(url: str) -> None:
+    """退路：直接拉起 Edge/Chrome 新实例并禁用代理，绕开本机代理拦回环。"""
     if os.name != "nt":
         webbrowser.open(url)
         return
@@ -131,7 +146,6 @@ def _open_browser(url: str) -> None:
     ]
     browser = next((path for path in candidates if path.is_file()), None)
     if browser is None:
-        webbrowser.open(url)
         return
     # 独立 user-data-dir 才会真正新开进程并应用 --no-proxy-server；
     # 否则只是给已运行的浏览器发 URL，命令行参数会被忽略。
@@ -150,7 +164,7 @@ def _open_browser(url: str) -> None:
             stderr=subprocess.DEVNULL,
         )
     except OSError:
-        webbrowser.open(url)
+        pass
 
 
 def _open_browser_when_ready(url: str, timeout: float = 15.0) -> None:

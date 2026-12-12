@@ -217,3 +217,38 @@ def test_log_dir_respects_explicit_override(monkeypatch, tmp_path):
     monkeypatch.setenv("CONVERT_LOG_DIR", str(tmp_path / "custom"))
     settings = Settings(storage_dir=tmp_path / "storage", web_dir=tmp_path / "web")
     assert main._log_dir_for(settings) is None
+
+
+def test_browser_uses_system_default_first(monkeypatch):
+    """默认浏览器优先：别人电脑上不一定装了 Chrome，不能写死浏览器。"""
+    opened: list[str] = []
+    monkeypatch.setattr(main.webbrowser, "open", lambda url: opened.append(url) or True)
+    monkeypatch.setattr(main, "_open_browser_direct", lambda url: opened.append("direct"))
+
+    main._open_browser("http://localhost:8000/")
+
+    assert opened == ["http://localhost:8000/"]
+
+
+def test_browser_falls_back_to_direct_launch(monkeypatch):
+    opened: list[str] = []
+    monkeypatch.setattr(main.webbrowser, "open", lambda _url: False)
+    monkeypatch.setattr(main, "_open_browser_direct", opened.append)
+
+    main._open_browser("http://localhost:8000/")
+
+    assert opened == ["http://localhost:8000/"]
+
+
+def test_browser_falls_back_when_default_handler_raises(monkeypatch):
+    opened: list[str] = []
+
+    def boom(_url):
+        raise OSError("no default browser")
+
+    monkeypatch.setattr(main.webbrowser, "open", boom)
+    monkeypatch.setattr(main, "_open_browser_direct", opened.append)
+
+    main._open_browser("http://localhost:8000/")
+
+    assert opened == ["http://localhost:8000/"]

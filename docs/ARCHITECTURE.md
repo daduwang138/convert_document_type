@@ -397,6 +397,6 @@ GET /api/transformations  ← 合并 conversion + operation + ocr + understandin
 1. 冻结版先用 UDP 对替换 `socket.socketpair`（`_patch_frozen_socketpair`），避开 Windows 打包环境下 asyncio 自管道卡死。
 2. 解析 settings → **按 storage 目录配置日志** → 端口从 `CONVERT_PORT` 顺延（最多 +9）→ 写 `storage/server.pid`。
 3. **在 uvicorn 监听之前**申请防火墙入站放行（`infrastructure/converters/firewall.py`，规则名 `Convert Tool Local Loopback`）。未放行的 exe 本机回环 SYN 会被丢弃：端口 LISTENING 但浏览器报 `ERR_CONNECTION_TIMED_OUT`。提权走 `ShellExecuteW(runas)`，在后台线程执行，主线程最多等 30 秒轮询规则落地；UAC 没人点或点「否」都不阻塞服务启动，只在控制台打印手动放行命令。规则判定在 PowerShell 内完成、只回 `yes`/`no`，不依赖中文路径回显。
-4. 用禁用代理的 urllib 探测 `/api/health`，返回 200 才打开浏览器；健康检查失败时用 TCP 端口探测复核（超时视为端口在监听，仅明确拒绝才判定未启动）。
+4. 用禁用代理的 urllib 探测 `/api/health`，返回 200 才打开浏览器；健康检查失败时用 TCP 端口探测复核（超时视为端口在监听，仅明确拒绝才判定未启动）。打开页面走**系统默认浏览器**，默认浏览器没接住时才退回直启 Edge/Chrome（带 `--no-proxy-server` 绕开本机代理），不写死某个浏览器。
 
 打包版额外约束：`storage/` 与 `web/` 固定在 exe 同级（可用 `CONVERT_STORAGE_DIR` / `CONVERT_WEB_DIR` 覆盖），日志随之落在 `storage/logs/`，显式设置 `CONVERT_LOG_DIR` 时以该配置优先。
