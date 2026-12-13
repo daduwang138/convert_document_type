@@ -9,6 +9,7 @@ from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
 from .contracts import ConversionContext, ScannedPdfFallback
 from .reading_order import order_blocks
+from .text_layer import has_usable_text_layer
 
 _pymupdf = load_pymupdf
 
@@ -155,9 +156,11 @@ class PdfToMarkdownConverter:
                 context.progress((index + 1) * 100 / total if total else 100)
         finally:
             document.close()
-        if not any(page.strip() for page in pages):
+        if not has_usable_text_layer(context.source_path):
             if self._scanned_fallback is not None:
                 self._scanned_fallback.convert(context)
                 return
-            raise ConversionError("该 PDF 没有文本层（疑似扫描件），请先进行 OCR 或改用图片导出")
+            raise ConversionError(
+                "该 PDF 没有文本层（疑似扫描件，或整页图片只剩零星几个字）；请先进行 OCR 或改用图片导出"
+            )
         context.target_path.write_text("\n\n---\n\n".join(pages), encoding="utf-8")

@@ -12,6 +12,7 @@ from convert_tool.domain.value_objects import LayoutMode
 from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
 from .contracts import ConversionContext, ScannedPdfFallback
+from .text_layer import has_usable_text_layer
 
 logger = logging.getLogger(__name__)
 
@@ -119,12 +120,13 @@ class PdfToTextConverter:
                 context.progress((index + 1) * 100 / total if total else 100)
         finally:
             document.close()
-        if not any(page.strip() for page in pages):
+        if not has_usable_text_layer(context.source_path):
             if self._scanned_fallback is not None:
                 self._scanned_fallback.convert(context)
                 return
             raise ConversionError(
-                "该 PDF 没有文本层（疑似扫描件或纯图片），请先进行 OCR，或改用 PNG / TIFF / ZIP 导出"
+                "该 PDF 没有文本层（疑似扫描件或纯图片，或文本层只剩零星几个字）；"
+                "请先进行 OCR，或改用 PNG / TIFF / ZIP 导出"
             )
         context.target_path.write_text("\n\n".join(pages), encoding="utf-8")
 
@@ -536,9 +538,5 @@ class PdfToDocxConverter:
 
     @staticmethod
     def _has_text_layer(path: Path) -> bool:
-        pymupdf = _pymupdf()
-        document = pymupdf.open(path)
-        try:
-            return any(page.get_text("text").strip() for page in document)
-        finally:
-            document.close()
+        # 稀薄文本层（整页照片 + 十几个字）按扫描件处理，否则 OCR 不会跑、正文全丢。
+        return has_usable_text_layer(path)

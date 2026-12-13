@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "可公开分发的中文 PDF 语料清单。只收政府/事业单位公开发布的报告、白皮书与开放获取论文；不收真实发票、个人材料、需登录或付费的内容。",
+  "note": "可公开分发的中文 PDF 语料清单。只收政府/事业单位公开发布的报告、白皮书、卫生行业标准与病历/处方模板、官方证件样证（带「样本/样证」水印、虚构信息），以及 arXiv 开放获取论文；不收真实发票、真实个人材料、需登录或付费的内容。",
   "documents": [
     {
       "name": "数字中国发展报告2024.pdf",
@@ -145,6 +145,76 @@
     {
       "name": "arxiv_econ_em_01.pdf",
       "url": "arxiv:econ.EM",
+      "category": "academic_oa",
+      "source": "arXiv",
+      "license": "arXiv 开放获取"
+    },
+    {
+      "name": "病历基础模板_黑龙江.pdf",
+      "url": "https://www.hlj.gov.cn/hlj/c108429/202403/31742246/files/%E9%BB%91%E9%BE%99%E6%B1%9F%E7%9C%81%E7%97%85%E5%8E%86%E5%9F%BA%E7%A1%80%E6%A8%A1%E6%9D%BF.pdf",
+      "category": "medical_record",
+      "source": "黑龙江省人民政府",
+      "license": "政府公开发布（空白模板）"
+    },
+    {
+      "name": "电子病历规范_入院记录_WS_T_500_34.pdf",
+      "url": "https://www.nhc.gov.cn/ewebeditor/uploadfile/2018/12/20181205113130566.pdf",
+      "category": "medical_record",
+      "source": "国家卫生健康委员会",
+      "license": "卫生行业标准公开文本（附录示例为虚构数据）"
+    },
+    {
+      "name": "电子病历规范_西药处方_WS_T_500_4.pdf",
+      "url": "https://www.nhc.gov.cn/ewebeditor/uploadfile/2016/09/20160929150347816.pdf",
+      "category": "medical_prescription",
+      "source": "国家卫生健康委员会",
+      "license": "卫生行业标准公开文本（示例为虚构数据）"
+    },
+    {
+      "name": "居民身份证样证.pdf",
+      "url": "http://zwfw.hubei.gov.cn/web/lcfile/group1/M00/0A/6D/wKhUBV-_YW2AATcWAAFkOAw_Qr4488.pdf",
+      "category": "id_specimen",
+      "source": "湖北政务服务网",
+      "license": "政务公开样证（虚构人物、带「样证」水印）"
+    },
+    {
+      "name": "机动车行驶证样本.pdf",
+      "url": "http://www.shandong.gov.cn/api-gateway/jpaas-jiq-web-sdywtb/front/transition/downLoadProcessImg?docId=04c3b8e6e7ec7e760b2ec9d491dd65d1ed8a111f581dbf5179cacdbb6b72c589f42a4ec821b04a46ed293c522df2054a4fb9643d808ace3baf06e6991a416e38dcf8035c38a5dcd6701ed1e02309761bac51597e1f6983f033d7affffd12028da99fda2542de2201e182&fileName=3.%E8%BD%A6%E8%BE%86%E8%A1%8C%E9%A9%B6%E8%AF%81.pdf&versionCode=8e9e21bd-330d-4bea-9d99-a3b30115eeca10",
+      "category": "id_specimen",
+      "source": "山东省人民政府",
+      "license": "政务公开样本（个人信息已遮挡）"
+    },
+    {
+      "name": "护照样图.pdf",
+      "url": "http://zwfw.hubei.gov.cn/web/lcfile/group1/M00/0A/95/wKhUBF_cFCuAAICgAATqcHva11I758.pdf",
+      "category": "id_specimen",
+      "source": "湖北政务服务网",
+      "license": "政务公开样图（样本页）"
+    },
+    {
+      "name": "arxiv_math_ap_01.pdf",
+      "url": "arxiv:math.AP",
+      "category": "academic_oa",
+      "source": "arXiv",
+      "license": "arXiv 开放获取"
+    },
+    {
+      "name": "arxiv_math_pr_01.pdf",
+      "url": "arxiv:math.PR",
+      "category": "academic_oa",
+      "source": "arXiv",
+      "license": "arXiv 开放获取"
+    },
+    {
+      "name": "arxiv_math_st_01.pdf",
+      "url": "arxiv:math.ST",
+      "category": "academic_oa",
+      "source": "arXiv",
+      "license": "arXiv 开放获取"
+    },
+    {
+      "name": "arxiv_math_ph_01.pdf",
+      "url": "arxiv:math-ph",
       "category": "academic_oa",
       "source": "arXiv",
       "license": "arXiv 开放获取"

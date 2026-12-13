@@ -8,6 +8,7 @@ from convert_tool.domain.exceptions import ConversionError
 from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
 from .contracts import ConversionContext, ScannedPdfFallback
+from .text_layer import has_usable_text_layer
 
 _pymupdf = load_pymupdf
 
@@ -77,9 +78,5 @@ class PdfToPptxConverter:
 
     @staticmethod
     def _has_text_layer(path: Path) -> bool:
-        pymupdf = _pymupdf()
-        document = pymupdf.open(path)
-        try:
-            return any(page.get_text("text").strip() for page in document)
-        finally:
-            document.close()
+        # 稀薄文本层（整页照片 + 十几个字）按扫描件处理，交给 OCR。
+        return has_usable_text_layer(path)
