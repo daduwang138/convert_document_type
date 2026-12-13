@@ -37,9 +37,14 @@ def _page_count(document, target: str, max_pages: int) -> int:
     if count == 0:
         raise ConversionError("PDF 中没有可导出的页面")
     if count > max_pages:
+        env_hint = {
+            "png": "CONVERT_MAX_IMAGE_PAGES",
+            "tiff": "CONVERT_MAX_IMAGE_PAGES",
+            "pptx": "CONVERT_MAX_PPTX_PAGES",
+        }.get(target, "CONVERT_MAX_PDF_PAGES")
         raise ConversionError(
             f"PDF 共 {count} 页，超过单任务上限 {max_pages} 页，请先拆分后再转换"
-            "（需要一次全转可调大 CONVERT_MAX_PDF_PAGES）"
+            f"（需要一次全转可调大 {env_hint}）"
         )
     if target == "tiff" and count > _MAX_TIFF_PAGES:
         raise ConversionError(
@@ -49,12 +54,20 @@ def _page_count(document, target: str, max_pages: int) -> int:
     return count
 
 
-def _render_pages(document, zoom: float, count: int, abort: Callable[[], None]) -> PngPages:
+def _render_pages(
+    document,
+    zoom: float,
+    count: int,
+    abort: Callable[[], None],
+    report: Callable[[int], None] | None = None,
+) -> PngPages:
     matrix = _pymupdf().Matrix(zoom, zoom)
     for index in range(count):
         abort()
         pixmap = document[index].get_pixmap(matrix=matrix, alpha=False)
         yield pixmap.tobytes("png")
+        if report is not None and count:
+            report(int((index + 1) * 100 / count))
 
 
 def _write_png(pages: PngPages, target: Path) -> None:
@@ -128,7 +141,9 @@ class PdfToImageConverter:
         document = _pymupdf().open(context.source_path)
         try:
             count = _page_count(document, target, self._max_pages)
-            pages = _render_pages(document, self._zoom, count, context.abort_if_requested)
+            pages = _render_pages(
+                document, self._zoom, count, context.abort_if_requested, context.progress
+            )
             if target == "png":
                 if count == 1:
                     _write_png(pages, context.target_path)

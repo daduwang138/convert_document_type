@@ -63,6 +63,8 @@ def build_converter_registry(
     *,
     render_zoom: float = 1.6,
     max_pdf_pages: int = 200,
+    max_image_pages: int = 2000,
+    max_pptx_pages: int = 2000,
     max_docx_pages: int = 1500,
     max_scanned_docx_pages: int = 500,
     scanned_fallback: ScannedPdfFallback | None = None,
@@ -235,7 +237,7 @@ def build_converter_registry(
         prober=all_of(image_table, heic),
     )
 
-    image_converter = PdfToImageConverter(zoom=render_zoom, max_pages=max_pdf_pages)
+    image_converter = PdfToImageConverter(zoom=render_zoom, max_pages=max_image_pages)
     register(
         ("pdf",),
         "png",
@@ -289,7 +291,7 @@ def build_converter_registry(
     register(
         ("pdf",),
         "pptx",
-        PdfToPptxConverter(scanned_pptx_fallback, max_pages=max_pdf_pages),
+        PdfToPptxConverter(scanned_pptx_fallback, max_pages=max_pptx_pages),
         Quality.BEST_EFFORT,
         "PDF → PPT（每页文本还原为可编辑文本框）",
         prober=pptx,

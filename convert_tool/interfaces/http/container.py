@@ -140,6 +140,8 @@ class Container:
             settings.libreoffice_path,
             render_zoom=settings.render_zoom,
             max_pdf_pages=settings.max_pdf_pages,
+            max_image_pages=settings.max_image_pages,
+            max_pptx_pages=settings.max_pptx_pages,
             max_docx_pages=settings.max_docx_pages,
             max_scanned_docx_pages=settings.max_scanned_docx_pages,
             scanned_fallback=scanned_fallback,

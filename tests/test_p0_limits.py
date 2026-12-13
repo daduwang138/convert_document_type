@@ -36,11 +36,18 @@ from tests.fixtures.in_memory_task_repository import (
 from .conftest import FakeRunner
 
 
-def context(source: Path, source_format: str, target: Path, target_format: str):
+def context(
+    source: Path,
+    source_format: str,
+    target: Path,
+    target_format: str,
+    report_progress=None,
+):
     return ConversionContext(
         key=ConversionKey(FileFormat(source_format), FileFormat(target_format)),
         source_path=source,
         target_path=target,
+        report_progress=report_progress,
     )
 
 
@@ -116,6 +123,35 @@ def test_pdf_page_limit(tmp_path):
     make_pdf(pdf, pages=2)
     with pytest.raises(ConversionError, match="超过单任务上限"):
         PdfToImageConverter(max_pages=1).convert(context(pdf, "pdf", tmp_path / "out.tiff", "tiff"))
+
+
+def test_image_page_limit_hint_points_to_image_env(tmp_path):
+    """导图超限时要提示 CONVERT_MAX_IMAGE_PAGES，而不是转 Word 的开关。"""
+    pdf = tmp_path / "multi.pdf"
+    make_pdf(pdf, pages=2)
+    with pytest.raises(ConversionError, match="CONVERT_MAX_IMAGE_PAGES"):
+        PdfToImageConverter(max_pages=1).convert(context(pdf, "pdf", tmp_path / "out.zip", "png"))
+
+
+def test_multi_page_png_reports_progress(tmp_path):
+    pdf = tmp_path / "multi.pdf"
+    make_pdf(pdf, pages=3)
+    seen: list[int] = []
+    converter = PdfToImageConverter()
+    converter.convert(context(pdf, "pdf", tmp_path / "out.zip", "png", report_progress=seen.append))
+    assert seen and seen[-1] == 100
+    assert seen == sorted(seen)
+
+
+def test_settings_image_and_pptx_caps(monkeypatch):
+    """导图/导 PPT 的上限独立配置，默认放宽到 2000 页。"""
+    monkeypatch.setenv("CONVERT_MAX_IMAGE_PAGES", "3000")
+    monkeypatch.setenv("CONVERT_MAX_PPTX_PAGES", "4000")
+    settings = Settings.from_env()
+    assert settings.max_image_pages == 3000
+    assert settings.max_pptx_pages == 4000
+    defaults = Settings(storage_dir=Path("."), web_dir=Path("."))
+    assert defaults.max_image_pages == 2000
 
 
 def test_render_zoom_affects_output_size(tmp_path):
