@@ -51,6 +51,41 @@ def test_merge_keeps_text_and_images(tmp_path):
     assert all(shape.type is not None for shape in document.inline_shapes)
 
 
+def test_merge_resolves_relationships(tmp_path):
+    """快路径合并后，每个 r:embed 都能在关系表里解析到真实图片字节。"""
+    import zipfile
+
+    from lxml import etree
+
+    from convert_tool.infrastructure.converters.docx_chunks import merge_docx
+
+    r_ns = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+    first = tmp_path / "a.docx"
+    second = tmp_path / "b.docx"
+    _make_docx(first, "第一块", with_image=True)
+    _make_docx(second, "第二块", with_image=True)
+
+    merged = tmp_path / "merged.docx"
+    merge_docx([first, second], merged)
+
+    with zipfile.ZipFile(merged) as archive:
+        names = set(archive.namelist())
+        document = etree.fromstring(archive.read("word/document.xml"))
+        rels = etree.fromstring(archive.read("word/_rels/document.xml.rels"))
+        by_id = {rel.get("Id"): rel.get("Target") for rel in rels}
+        embeds = [
+            value
+            for node in document.iter()
+            for key, value in node.attrib.items()
+            if key == f"{{{r_ns}}}embed"
+        ]
+        assert len(embeds) == 2
+        for rid in embeds:
+            target = f"word/{by_id[rid]}"
+            assert target in names
+            assert archive.read(target).startswith(b"\x89PNG")
+
+
 def test_merge_single_part_is_noop(tmp_path):
     from docx import Document
 
