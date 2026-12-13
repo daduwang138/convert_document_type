@@ -6,7 +6,8 @@ WPS 或 Microsoft Office。没有它，`doc/odt/rtf/xls/xlsx/ppt/pptx → pdf` �
 
 实现上不引入 Python 依赖：探测走 `winreg` 看 ProgID 是否注册，转换时生成一段
 PowerShell 脚本交给系统自带的 `powershell.exe` 调 COM。这样 PyInstaller 打包也不
-需要捆绑 pywin32。
+需要捆绑 pywin32。默认先复用常驻的 PowerShell 宿主（省掉每个文件约 0.8 秒的进程
+启动），宿主不可用或导出失败时自动退回一次性进程。
 
 已知边界：
 - 只处理 Windows；非 Windows 直接判不可用。
@@ -16,6 +17,7 @@ PowerShell 脚本交给系统自带的 `powershell.exe` 调 COM。这样 PyInsta
 
 from __future__ import annotations
 
+import logging
 import os
 import subprocess
 import uuid
@@ -23,6 +25,16 @@ from pathlib import Path
 
 from convert_tool.domain.exceptions import ConversionError
 from convert_tool.domain.value_objects import FileFormat
+
+from .office_host import (
+    HostUnavailable,
+    decode_response,
+    encode_request,
+    host_enabled,
+    shared_pool,
+)
+
+logger = logging.getLogger(__name__)
 
 # 家族 → 源格式；只覆盖当前能力表里注册为「Office → PDF」的格式。
 _WORD_FORMATS = ("doc", "docx", "odt", "rtf")
@@ -166,6 +178,40 @@ class OfficeComRunner:
         if progid is None:
             raise ConversionError("未检测到可用的 Microsoft Office / WPS")
 
+        source = source.resolve()
+        target_path = target_path.resolve()
+        if self._convert_via_host(source, target_path, progid, family):
+            return
+        self._convert_via_process(source, target_path, progid, family, target)
+
+    def _convert_via_host(self, source: Path, target_path: Path, progid: str, family: str) -> bool:
+        """走常驻宿主；任何不确定的情况都返回 False，让调用方退回一次性进程。"""
+        if not host_enabled():
+            return False
+        payload = encode_request(source, target_path, progid, family)
+        try:
+            line = shared_pool().execute(payload, self.timeout)
+        except HostUnavailable as error:
+            logger.warning("Office 常驻宿主不可用，退回一次性进程：%s", error)
+            return False
+        try:
+            ok, detail = decode_response(line)
+        except ValueError as error:
+            logger.warning("Office 常驻宿主返回异常，退回一次性进程：%s", error)
+            return False
+        if not ok:
+            # 宿主内的 COM 失败（例如 WPS 复用后崩）并不代表新进程也失败，交给兜底再试。
+            logger.warning("Office 常驻宿主导出失败，改用新进程重试：%s", detail)
+            return False
+        produced = target_path.exists() and target_path.stat().st_size > 0
+        if not produced:
+            logger.warning("Office 常驻宿主未产出 PDF，改用新进程重试")
+            return False
+        return True
+
+    def _convert_via_process(
+        self, source: Path, target_path: Path, progid: str, family: str, target: FileFormat
+    ) -> None:
         script = _SCRIPTS[family].format(
             source=_ps_quote(source.resolve()),
             target=_ps_quote(target_path.resolve()),

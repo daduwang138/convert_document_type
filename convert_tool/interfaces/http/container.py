@@ -57,6 +57,8 @@ from convert_tool.infrastructure.converters.scanned_table import (
     has_box_recognition,
 )
 from convert_tool.infrastructure.execution.gated_executor import GatedTaskExecutor
+from convert_tool.infrastructure.external.office_com import OfficeComRunner
+from convert_tool.infrastructure.external.office_host import prewarm_in_background
 from convert_tool.infrastructure.ocr.factory import build_runtime_ocr_engine
 from convert_tool.infrastructure.ocr.writer import PyMuPdfSearchableWriter
 from convert_tool.infrastructure.operations.factory import build_operation_registry
@@ -146,6 +148,10 @@ class Container:
             scanned_markdown_fallback=scanned_markdown_fallback,
             ocr_engine=ocr_engine,
         )
+        # 本机有 WPS / Office 时后台预热一个 PowerShell 宿主，
+        # 让第一次 Office→PDF 不必额外等解释器启动。
+        if OfficeComRunner().available:
+            prewarm_in_background()
         operations = build_operation_registry(storage)
         analyzer = PyMuPdfDocumentAnalyzer(
             storage,

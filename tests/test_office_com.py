@@ -88,6 +88,7 @@ class _Completed:
 
 def test_convert_writes_utf8_bom_script_and_trusts_output(tmp_path, monkeypatch):
     """Office 退出时常抛 RPC 错误（退出码非 0），只要产物在就算成功。"""
+    monkeypatch.setenv("CONVERT_OFFICE_HOST", "0")  # 这条只测一次性进程路径
     monkeypatch.setattr(office_com, "_progid_registered", lambda p: p == "Word.Application")
     runner = OfficeComRunner()
     source = tmp_path / "输入 文档.docx"
@@ -116,6 +117,7 @@ def test_convert_writes_utf8_bom_script_and_trusts_output(tmp_path, monkeypatch)
 
 
 def test_convert_failure_reports_first_error_line(tmp_path, monkeypatch):
+    monkeypatch.setenv("CONVERT_OFFICE_HOST", "0")
     monkeypatch.setattr(office_com, "_progid_registered", lambda p: p == "Word.Application")
     runner = OfficeComRunner()
     source = tmp_path / "a.docx"
@@ -134,6 +136,7 @@ def test_convert_failure_reports_first_error_line(tmp_path, monkeypatch):
 
 
 def test_timeout_is_reported_as_conversion_error(tmp_path, monkeypatch):
+    monkeypatch.setenv("CONVERT_OFFICE_HOST", "0")
     monkeypatch.setattr(office_com, "_progid_registered", lambda p: p == "Word.Application")
     runner = OfficeComRunner(timeout=3)
     source = tmp_path / "a.docx"
