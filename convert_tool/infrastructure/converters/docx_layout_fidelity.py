@@ -536,9 +536,35 @@ def _restore_table(table, rebuilt_bands: list[list[list[str]]]) -> int:
             break
         matrix = rebuilt_bands[band_cursor]
         band_cursor += 1
+        if not _matrix_covers_row(rows[row_index], matrix):
+            # 重建矩阵装不下原行文字（多为整段叙述被误判成退化行），保留原行。
+            continue
         _replace_degenerate_row(table, rows[row_index], matrix, target_columns)
         replaced += 1
     return replaced
+
+
+def _content_chars(text: str) -> str:
+    """只保留实义字符（中日韩 + 字母 + 数字），忽略空白与标点。"""
+    return "".join(
+        char
+        for char in text
+        if char.isdigit() or ("a" <= char.lower() <= "z") or "\u4e00" <= char <= "\u9fff"
+    )
+
+
+def _matrix_covers_row(row, matrix: list[list[str]], threshold: float = 0.85) -> bool:
+    """重建矩阵是否覆盖了原行的实义字符，避免还原结构时丢文字。"""
+    from collections import Counter
+
+    # 直接取行内 tc：gridSpan 单元格在 row.cells 里会重复出现，会把覆盖度算低。
+    tcs = row._tr.findall(f"{_W}tc")
+    row_chars = _content_chars("".join(_cell_text(tc) for tc in tcs))
+    if not row_chars:
+        return True
+    matrix_chars = Counter(_content_chars("".join("".join(line) for line in matrix)))
+    covered = sum(min(count, matrix_chars[char]) for char, count in Counter(row_chars).items())
+    return covered / len(row_chars) >= threshold
 
 
 def _row_is_degenerate(row, column_count: int) -> bool:
