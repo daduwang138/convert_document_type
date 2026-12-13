@@ -24,10 +24,12 @@ def _make_pdf(path: Path, pages: int = 3) -> None:
 
 
 def _texts(path: Path) -> str:
+    """收集文档正文里所有 `w:t`：逐页回退会写进浮动文本框，普通段落拿不到文字。"""
     from docx import Document
+    from docx.oxml.ns import qn
 
     document = Document(str(path))
-    return "\n".join(paragraph.text for paragraph in document.paragraphs)
+    return "\n".join(node.text or "" for node in document.element.body.iter(qn("w:t")))
 
 
 def test_page_by_page_repairs_broken_page(tmp_path, monkeypatch):

@@ -337,6 +337,20 @@ class PdfToDocxConverter:
 
         from .fidelity import EngineChoice, EngineKind
 
+        if self._use_fixed_layout(context):
+            # 「保留原始版式」是用户的**显式选择**，优先于引擎启发式：票据坐标重建虽然能给出
+            # 可编辑表格，但页数会随表格撑高漂移（1 页回执转出 2 页），与该模式的承诺冲突。
+            from .pdf_fixed_layout import build_fixed_layout
+
+            logger.info("PDF→DOCX 使用固定版式引擎（页数严格对齐）")
+            build_fixed_layout(
+                context.source_path,
+                context.target_path,
+                progress=context.progress,
+                should_abort=context.should_abort,
+            )
+            context.progress(99)
+            return
         if choice.engine is EngineKind.COORDINATE:
             from .pdf_form_layout import convert_form_document
 
@@ -349,20 +363,6 @@ class PdfToDocxConverter:
                     reason=f"{choice.reason}；坐标重建失败",
                 )
                 self._convert_pdf2docx(context, ir)
-        elif self._use_fixed_layout(context):
-            # 原始版式模式：按页面坐标落版，页数与源文件严格一致；
-            # 文字是文本框，不再参与重排，所以跳过后续保真链（链上的表格重建依赖流式段落）。
-            from .pdf_fixed_layout import build_fixed_layout
-
-            logger.info("PDF→DOCX 使用固定版式引擎（页数严格对齐）")
-            build_fixed_layout(
-                context.source_path,
-                context.target_path,
-                progress=context.progress,
-                should_abort=context.should_abort,
-            )
-            context.progress(99)
-            return
         else:
             self._convert_pdf2docx(context, ir)
 

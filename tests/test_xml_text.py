@@ -31,6 +31,7 @@ def test_fixed_layout_writes_control_characters_without_crashing(tmp_path):
     """回归：公开-arxiv_math_ph_01.pdf 文本层含 NUL，固定版式曾整份转换失败。"""
     import pymupdf
     from docx import Document as DocxDocument
+    from docx.oxml.ns import qn
 
     from convert_tool.domain.value_objects import ConversionKey, FileFormat
     from convert_tool.infrastructure.converters.contracts import ConversionContext
@@ -53,5 +54,7 @@ def test_fixed_layout_writes_control_characters_without_crashing(tmp_path):
         registry.resolve(key).convert(ConversionContext(key, source, target))
     finally:
         os.environ.pop("CONVERT_PDF_FIXED_LAYOUT", None)
-    text = "\n".join(paragraph.text for paragraph in DocxDocument(str(target)).paragraphs)
+    text = "\n".join(
+        node.text or "" for node in DocxDocument(str(target)).element.body.iter(qn("w:t"))
+    )
     assert "Control chars sample" in text

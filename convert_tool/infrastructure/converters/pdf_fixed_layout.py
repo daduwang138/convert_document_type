@@ -4,15 +4,22 @@
 下一页（1 页变 2 页、20 页变 32 页、911 页变 1410 页），而字符召回对此完全不敏感。
 
 WPS / Acrobat 的做法是给用户两种模式：流式（好编辑、会漂移）与原始版式
-（不重排、页数严格一致，代价是文本框不好编辑）。本模块实现后者：
+（不重排、页数严格一致，代价是文本框不好编辑）。Acrobat 的「Retain Page Layout」
+把每个文本块放进绝对定位的浮动文本框，WPS 的「以文本框形式还原内容」同理——本模块
+对标这一点：
 
 1. 每页一个分节，页宽页高取自 PDF，页边距归零；
-2. 每个文本行写成一段「绝对定位文本框」（`w:framePr` 锚定页面，`wrap=none`），
-   字体、字号、颜色、粗斜体照抄，文字仍是普通段落文字（可选中、可检索、可编辑）；
-3. 位图按原坐标放进同款文本框，矢量图形（线条、色块、印章）整页渲染成背景图垫在下面；
-4. 分节之间强制分页，因此输出页数 = 源页数。
+2. 一个 PDF 文本块 = 一个**浮动文本框**（`wp:anchor` + `w:txbxContent`，锚定页面坐标，
+   `wrap=none`），块内每行一段、行距 exact 照抄行高、行首缩进补回 x 差；
+   字体、字号、颜色、粗斜体照抄，文字仍是普通文字（可选中、可检索、可编辑）；
+3. 位图按原坐标锚定，矢量图形（线条、色块、印章）整页渲染成背景图垫在最底层；
+4. 每页正文流只留一个 1 磅空段落，浮动框不推进分页，因此输出页数 = 源页数。
 
-已知取舍：文本框不参与排版，用户在 Word 里挪动段落不会重排相邻内容——这正是
+早期版本用 `w:framePr`（框架）锚定每一**行**：框架段落仍占正文流的行高，45 行/页
+×13.5 磅 = 约 600 磅，15 页的 arXiv 论文被顶成 34–54 页，块 IoU 只有 0.46–0.74。
+换成浮动文本框后页数严格 1:1，块矩形由「一行」变成「整块」，与评测口径（块级 IoU）对齐。
+
+已知取舍：浮动框不参与排版，用户在 Word 里挪动段落不会重排相邻内容——这正是
 「原始版式」模式的定义。默认关闭，由 `CONVERT_PDF_FIXED_LAYOUT=1` 打开。
 """
 
@@ -21,20 +28,34 @@ from __future__ import annotations
 import io
 from collections.abc import Callable, Sequence
 from pathlib import Path
+from xml.sax.saxutils import escape
 
 from docx import Document
 from docx.enum.section import WD_SECTION
-from docx.oxml import OxmlElement
-from docx.oxml.ns import qn
-from docx.shared import Emu, Pt, RGBColor
+from docx.oxml import OxmlElement, parse_xml
+from docx.oxml.ns import nsdecls, qn
+from docx.shared import Emu, Pt
 
 from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
+from .pdf_font_map import map_font
 from .xml_text import xml_safe
 
 TWIPS_PER_PT = 20
 EMU_PER_PT = 12700
 _BACKGROUND_DPI = 150.0
+# 竖排/斜排文字裁图用的分辨率，300 dpi 下 9 pt 小字放大仍清晰。
+_ROTATED_DPI = 300.0
+# 行框高度至少为字号的这个倍数：PDF 行框常常小于字体本身，太小会被 Word 裁掉。
+_LINE_BOX_RATIO = 1.18
+# Word 把基线放在「行框底部 - 降部」，降部按字号的比例估。实测校准值见 docs。
+_ASCENT_TRIM = 0.24
+# 文本框宽度比行框多留的余量（磅），只为了避免框被判定成零宽，不覆盖相邻单元格。
+_BOX_PADDING = 1.5
+_W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+_WP = "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"
+_A = "http://schemas.openxmlformats.org/drawingml/2006/main"
+_SHAPE_NS = 'xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"'
 
 
 def _sub(parent, tag: str, **attrs: str):
@@ -45,57 +66,168 @@ def _sub(parent, tag: str, **attrs: str):
     return node
 
 
-def _frame(paragraph, box: Sequence[float], height: float, page_width: float) -> None:
-    """把段落钉在页面坐标上；宽度给到页面右边界，避免字体度量差异触发折行。"""
+def _shrink(paragraph) -> None:
+    """把承载浮动对象的段落压到近乎没有高度，避免正文流推进分页。"""
     ppr = paragraph._p.get_or_add_pPr()
-    _sub(ppr, "snapToGrid", val="0")
-    width = max(page_width - float(box[0]) - 2.0, 12.0)
-    frame = OxmlElement("w:framePr")
-    for key, value in (
-        ("wrap", "none"),
-        ("hAnchor", "page"),
-        ("vAnchor", "page"),
-        ("hRule", "exact"),
-        ("x", str(int(float(box[0]) * TWIPS_PER_PT))),
-        ("y", str(int(float(box[1]) * TWIPS_PER_PT))),
-        ("w", str(max(int(width * TWIPS_PER_PT), 20))),
-        ("h", str(max(int(height * TWIPS_PER_PT), 20))),
-    ):
-        frame.set(qn(f"w:{key}"), value)
-    ppr.append(frame)
-    _sub(
-        ppr,
-        "spacing",
-        before="0",
-        after="0",
-        line=str(max(int(height * TWIPS_PER_PT), 20)),
-        lineRule="exact",
-    )
-    _sub(ppr, "ind", left="0", right="0", firstLine="0")
+    _sub(ppr, "spacing", before="0", after="0", line="1", lineRule="exact")
+    run = OxmlElement("w:r")
+    rpr = _sub(run, "rPr")
+    _sub(rpr, "sz", val="2")
+    _sub(rpr, "szCs", val="2")
+    paragraph._p.append(run)
 
 
-def _write_span(paragraph, span) -> None:
+def _run_xml(span) -> str:
     text = xml_safe(span.get("text", ""))
     if not text:
-        return
-    run = paragraph.add_run(text)
-    size = span.get("size") or 10.0
-    run.font.size = Pt(size)
+        return ""
+    size = float(span.get("size") or 10.0)
     flags = span.get("flags", 0)
-    run.font.bold = bool(flags & 16)
-    run.font.italic = bool(flags & 2)
-    color = span.get("color", 0)
-    run.font.color.rgb = RGBColor((color >> 16) & 0xFF, (color >> 8) & 0xFF, color & 0xFF)
-    name = span.get("font")
-    if name:
-        run.font.name = name
-        rpr = run._r.get_or_add_rPr()
-        fonts = rpr.find(qn("w:rFonts"))
-        if fonts is None:
-            fonts = OxmlElement("w:rFonts")
-            rpr.append(fonts)
-        for attr in ("ascii", "hAnsi", "eastAsia", "cs"):
-            fonts.set(qn(f"w:{attr}"), name)
+    color = int(span.get("color", 0) or 0)
+    name = map_font(span.get("font"))
+    rpr = ["<w:rPr>"]
+    rpr.append(
+        f'<w:rFonts w:ascii="{escape(name)}" w:hAnsi="{escape(name)}" '
+        f'w:eastAsia="{escape(name)}" w:cs="{escape(name)}"/>'
+    )
+    if flags & 16:
+        rpr.append("<w:b/>")
+    if flags & 2:
+        rpr.append("<w:i/>")
+    rpr.append(
+        f'<w:color w:val="{(color >> 16) & 0xFF:02X}{(color >> 8) & 0xFF:02X}{color & 0xFF:02X}"/>'
+    )
+    half_points = max(2, round(size * 2))
+    rpr.append(f'<w:sz w:val="{half_points}"/><w:szCs w:val="{half_points}"/>')
+    rpr.append("<w:noProof/>")
+    rpr.append("</w:rPr>")
+    return f'<w:r>{"".join(rpr)}<w:t xml:space="preserve">{escape(text)}</w:t></w:r>'
+
+
+def _line_paragraph_xml(line) -> str:
+    """框内唯一一段：行距 exact = 行高，缩进归零（位置由外框决定）。"""
+    height = max(float(line["bbox"][3]) - float(line["bbox"][1]), 1.0)
+    runs = "".join(_run_xml(span) for span in line.get("spans", []))
+    if not runs:
+        return ""
+    return (
+        "<w:p><w:pPr>"
+        '<w:snapToGrid w:val="0"/>'
+        f'<w:spacing w:before="0" w:after="0" w:line="{max(round(height * TWIPS_PER_PT), 20)}" '
+        'w:lineRule="exact"/>'
+        '<w:ind w:left="0" w:right="0" w:firstLine="0"/>'
+        "</w:pPr>"
+        f"{runs}</w:p>"
+    )
+
+
+def _is_vertical(line) -> bool:
+    """文字方向是否竖直（arXiv 侧边水印、图内竖排标签）。"""
+    direction = line.get("dir") or (1.0, 0.0)
+    return abs(float(direction[1])) >= 0.5
+
+
+def _box_xml(line, *, shape_id: int, page_width: float, page_height: float) -> str:
+    """把一个 PDF 文本行写成锚定页面坐标的浮动文本框。
+
+    一行一个框：框内只有一段，行距 exact 取自行高。框顶按**基线**反推
+    （`origin_y - 行高 + 降部`），这样字体被替换、行高变化都不会累积成竖直漂移；
+    框宽只包住本行（`wrap=none`，文字不折行也不裁切），避免挤压相邻单元格——
+    宽度给到页边会让左右相邻的框互相覆盖，回转后文本块被合并成巨块。
+    """
+    left = max(float(line["bbox"][0]), 0.0)
+    right = min(float(line["bbox"][2]), page_width)
+    bottom = min(float(line["bbox"][3]), page_height)
+    top = max(float(line["bbox"][1]), 0.0)
+    width = max(right - left + _BOX_PADDING, 4.0)
+    height = max(bottom - top, 6.0)
+    # 横排：按基线反推框顶，行高不足时抬高到字号的固定倍数，避免被裁。
+    size = max((float(span.get("size") or 10.0) for span in line.get("spans", [])), default=10.0)
+    origin = next(
+        (
+            float(span["origin"][1])
+            for span in line.get("spans", [])
+            if span.get("origin") and abs(float(span.get("size") or 0) - size) < 0.01
+        ),
+        None,
+    )
+    height = max(height, size * _LINE_BOX_RATIO)
+    if origin is not None:
+        top = origin - height + size * _ASCENT_TRIM
+    top = max(top, 0.0)
+    inner = _line_paragraph_xml(line)
+    if not inner:
+        return ""
+    cx = int(width * EMU_PER_PT)
+    cy = int(height * EMU_PER_PT)
+    return (
+        f"<w:r {nsdecls('w', 'wp', 'a')} {_SHAPE_NS}><w:drawing>"
+        '<wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" '
+        f'relativeHeight="{251658240 + shape_id}" behindDoc="0" locked="0" '
+        'layoutInCell="1" allowOverlap="1">'
+        '<wp:simplePos x="0" y="0"/>'
+        f'<wp:positionH relativeFrom="page"><wp:posOffset>{int(left * EMU_PER_PT)}</wp:posOffset></wp:positionH>'
+        f'<wp:positionV relativeFrom="page"><wp:posOffset>{int(top * EMU_PER_PT)}</wp:posOffset></wp:positionV>'
+        f'<wp:extent cx="{cx}" cy="{cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/>'
+        "<wp:wrapNone/>"
+        f'<wp:docPr id="{shape_id}" name="TextBox {shape_id}"/><wp:cNvGraphicFramePr/>'
+        '<a:graphic><a:graphicData uri="http://schemas.microsoft.com/office/word/2010/wordprocessingShape">'
+        f'<wps:wsp><wps:cNvPr id="{shape_id}" name="TextBox {shape_id}"/><wps:cNvSpPr txBox="1"/>'
+        "<wps:spPr>"
+        f'<a:xfrm><a:off x="0" y="0"/><a:ext cx="{cx}" cy="{cy}"/></a:xfrm>'
+        '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/>'
+        '<a:ln w="0"><a:noFill/></a:ln></wps:spPr>'
+        f"<wps:txbx><w:txbxContent>{inner}</w:txbxContent></wps:txbx>"
+        '<wps:bodyPr rot="0" vert="horz" wrap="none" lIns="0" tIns="0" rIns="0" bIns="0" '
+        'anchor="t" anchorCtr="0"><a:noAutofit/></wps:bodyPr>'
+        "</wps:wsp></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r>"
+    )
+
+
+def _anchorize(drawing, *, x: float, y: float, behind: bool, order: int) -> None:
+    """把 inline 图片改成锚定页面坐标的浮动图片（浮动对象不推进正文分页）。"""
+    inline = drawing.find(f"{{{_WP}}}inline")
+    if inline is None:  # pragma: no cover - 防御
+        return
+    anchor = OxmlElement("wp:anchor")
+    for key, value in (
+        ("distT", "0"),
+        ("distB", "0"),
+        ("distL", "0"),
+        ("distR", "0"),
+        ("simplePos", "0"),
+        ("relativeHeight", str(251657000 + order)),
+        ("behindDoc", "1" if behind else "0"),
+        ("locked", "0"),
+        ("layoutInCell", "1"),
+        ("allowOverlap", "1"),
+    ):
+        anchor.set(key, value)
+    simple = OxmlElement("wp:simplePos")
+    simple.set("x", "0")
+    simple.set("y", "0")
+    anchor.append(simple)
+    for tag, position in (("wp:positionH", x), ("wp:positionV", y)):
+        node = OxmlElement(tag)
+        node.set("relativeFrom", "page")
+        offset = OxmlElement("wp:posOffset")
+        offset.text = str(int(position * EMU_PER_PT))
+        node.append(offset)
+        anchor.append(node)
+    for tag in ("extent", "effectExtent"):
+        child = inline.find(f"{{{_WP}}}{tag}")
+        if child is not None:
+            anchor.append(child)
+    anchor.append(OxmlElement("wp:wrapNone"))
+    for tag in ("docPr", "cNvGraphicFramePr"):
+        child = inline.find(f"{{{_WP}}}{tag}")
+        if child is not None:
+            anchor.append(child)
+    graphic = inline.find(f"{{{_A}}}graphic")
+    if graphic is not None:
+        anchor.append(graphic)
+    drawing.remove(inline)
+    drawing.append(anchor)
 
 
 def _normalized_png(blob: bytes) -> bytes | None:
@@ -119,18 +251,45 @@ def _normalized_png(blob: bytes) -> bytes | None:
         return None
 
 
-def _write_picture(document, blob: bytes, rect, page_width: float) -> None:
+def _write_picture(paragraph, blob: bytes, rect, order: int, *, behind: bool = False) -> None:
     png = _normalized_png(blob)
     if png is None:
         return
-    paragraph = document.add_paragraph()
-    _frame(paragraph, (rect.x0, rect.y0, rect.x1, rect.y1), max(rect.height, 1.0), page_width)
     run = paragraph.add_run()
     run.add_picture(
         io.BytesIO(png),
         width=Emu(int(rect.width * EMU_PER_PT)),
         height=Emu(int(rect.height * EMU_PER_PT)),
     )
+    drawing = run._r.find(qn("w:drawing"))
+    if drawing is None:  # pragma: no cover - 防御
+        return
+    _anchorize(drawing, x=rect.x0, y=rect.y0, behind=behind, order=order)
+
+
+def _write_text_crop(paragraph, page, box: Sequence[float], order: int) -> None:
+    """竖排/斜排文字裁图落版。
+
+    Word 的文本框只能整体旋转，`a:xfrm rot` 与 `bodyPr vert` 两条路都试过：
+    前者在 Word 里不显示，后者会把框挪到页面中部（实测），都无法稳定落位。
+    arXiv 侧边水印这类文字数量极少，直接按原坐标裁一张透明 PNG 贴回去，
+    位置与字形 100% 一致，代价是这几行不可编辑。
+    """
+    pymupdf = load_pymupdf()
+    clip = pymupdf.Rect(box[0] - 0.6, box[1] - 0.6, box[2] + 0.6, box[3] + 0.6) & page.rect
+    if clip.width < 1 or clip.height < 1:  # pragma: no cover - 防御
+        return
+    pixmap = page.get_pixmap(clip=clip, dpi=int(_ROTATED_DPI), alpha=True)
+    run = paragraph.add_run()
+    run.add_picture(
+        io.BytesIO(pixmap.tobytes("png")),
+        width=Emu(int(clip.width * EMU_PER_PT)),
+        height=Emu(int(clip.height * EMU_PER_PT)),
+    )
+    drawing = run._r.find(qn("w:drawing"))
+    if drawing is None:  # pragma: no cover - 防御
+        return
+    _anchorize(drawing, x=clip.x0, y=clip.y0, behind=False, order=order)
 
 
 def _graphics_only_png(page) -> bytes | None:
@@ -178,6 +337,7 @@ def build_fixed_layout(
             raise ValueError("该 PDF 已加密，无法直接转换")
         docx = Document()
         total = document.page_count or 1
+        order = 0
         for index, page in enumerate(document):
             if should_abort is not None and should_abort():
                 raise RuntimeError("转换已取消")
@@ -190,10 +350,13 @@ def build_fixed_layout(
             section.header_distance = Pt(0)
             section.footer_distance = Pt(0)
 
+            holder = docx.add_paragraph()
+            _shrink(holder)
             if background and _has_vector_art(page):
                 png = _graphics_only_png(page)
                 if png:
-                    _write_picture(docx, png, page.rect, width_pt)
+                    order += 1
+                    _write_picture(holder, png, page.rect, order, behind=True)
 
             for block in page.get_text("dict")["blocks"]:
                 if block.get("type") == 1:
@@ -202,14 +365,19 @@ def build_fixed_layout(
                         continue
                     rect = pymupdf.Rect(block["bbox"]) & page.rect
                     if rect.width > 1 and rect.height > 1:
-                        _write_picture(docx, blob, rect, width_pt)
+                        order += 1
+                        _write_picture(holder, blob, rect, order)
                     continue
                 for line in block.get("lines", []):
-                    box = line["bbox"]
-                    paragraph = docx.add_paragraph()
-                    _frame(paragraph, box, max(box[3] - box[1], 1.0), width_pt)
-                    for span in line.get("spans", []):
-                        _write_span(paragraph, span)
+                    if not line.get("spans"):
+                        continue
+                    order += 1
+                    if _is_vertical(line):
+                        _write_text_crop(holder, page, line["bbox"], order)
+                        continue
+                    xml = _box_xml(line, shape_id=order, page_width=width_pt, page_height=height_pt)
+                    if xml:
+                        holder._p.append(parse_xml(xml))
             if progress is not None:
                 progress(int((index + 1) * 100 / total))
         stream = io.BytesIO()

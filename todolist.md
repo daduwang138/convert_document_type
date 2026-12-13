@@ -5,6 +5,20 @@
 
 ## ✅ 已完成（对标清单 28 项 + 路线图 P0 八项）
 
+### 2026-12-14 对标业界顶尖方案：固定版式重构
+
+- [x] **框架 → 浮动文本框**：每行一个 `wp:anchor` + `w:txbxContent`，正文流只留 1 磅空段落。
+      页数从「爆炸」变严格 1:1（arXiv 15 页出 34–54 页 → 34 进 34 出；1 页回执出 2 页 → 1 页），
+      块 IoU 0.6928 → **0.7064**（26 份公开语料）
+- [x] **字体名落回系统字体**：新增 `pdf_font_map.py`。内嵌子集名 `SFRM1000` 原样写进 DOCX 会被 Word
+      换成 Segoe Print（字宽 +20%、行框高 +74%），映射后同一页块 IoU 0.70 → **0.82**
+- [x] **基线反推框顶**：`框顶 = 基线 − 行高 + 0.24×字号`，基线偏差中位数 −1.3~−3.4 pt → −0.3~−0.6 pt
+- [x] **竖排文字裁图落版**：`a:xfrm rot` 在 Word 里不显示、`bodyPr vert` 会把框挪到页中，改用 300 dpi 透明 PNG
+- [x] **显式模式优先于引擎启发式**：「保留原版式」不再被票据引擎抢走（军队回执 0.573 → **0.754**）
+- [x] 文档：新增 `docs/LAYOUT_FIDELITY_BENCHMARK.md`（Acrobat / WPS / ABBYY / Docling / PaddleOCR 做法与指标），
+      `docs/baselines/README.md` §12 与 `docs/INDUSTRY_LEADER_GAP.md` 数字同步
+- [x] 测试：`tests/test_pdf_fixed_layout.py` 改判浮动框、新增 `tests/test_pdf_font_map.py`；全量 **1099 passed / 2 skipped**
+
 ### 对标清单补齐
 
 - [x] PDF 转 Markdown：`PdfToMarkdownConverter`（标题/列表/表格 + 栏级阅读顺序）

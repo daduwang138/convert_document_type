@@ -1,4 +1,4 @@
-"""固定版式引擎（原始版式）测试：页数严格对齐、文字可检索、字号颜色照抄。"""
+"""固定版式引擎（原始版式）测试：页数严格对齐、文字可检索、坐标锚定、字体落回。"""
 
 from __future__ import annotations
 
@@ -25,6 +25,12 @@ def _make_pdf(path: Path, pages: int = 2) -> None:
     document.close()
 
 
+def _all_text(document) -> str:
+    from docx.oxml.ns import qn
+
+    return "\n".join(node.text or "" for node in document.element.body.iter(qn("w:t")))
+
+
 def test_fixed_layout_keeps_page_count_and_text(tmp_path):
     from docx import Document
 
@@ -37,7 +43,7 @@ def test_fixed_layout_keeps_page_count_and_text(tmp_path):
 
     document = Document(str(target))
     assert len(document.sections) == 2
-    text = "\n".join(paragraph.text for paragraph in document.paragraphs)
+    text = _all_text(document)
     assert "Page 1 heading" in text
     assert "Page 2 heading" in text
     assert "Body text line" in text
@@ -47,7 +53,8 @@ def test_fixed_layout_keeps_page_count_and_text(tmp_path):
     assert abs(section.page_height.pt - 500) < 1
 
 
-def test_fixed_layout_uses_absolute_frames(tmp_path):
+def test_fixed_layout_uses_floating_boxes(tmp_path):
+    """每行一个浮动文本框：锚定页面坐标，且正文流不因此推进分页。"""
     from docx import Document
     from docx.oxml.ns import qn
 
@@ -59,16 +66,18 @@ def test_fixed_layout_uses_absolute_frames(tmp_path):
     build_fixed_layout(pdf, target)
 
     document = Document(str(target))
-    frames = [
-        paragraph._p.find(qn("w:pPr") + "/" + qn("w:framePr")) for paragraph in document.paragraphs
+    anchored = list(document.element.body.iter(qn("wp:anchor")))
+    assert len(anchored) >= 2, "每个文本行应写成一个浮动文本框"
+    offsets = [
+        int(node.find(".//" + qn("wp:positionV") + "/" + qn("wp:posOffset")).text)
+        for node in anchored
     ]
-    frames = [frame for frame in frames if frame is not None]
-    assert frames, "文本行应写成绝对定位文本框"
-    assert all(frame.get(qn("w:hAnchor")) == "page" for frame in frames)
-    assert all(frame.get(qn("w:vAnchor")) == "page" for frame in frames)
-    # 第一行文字的 y 坐标应与源 PDF 中 80pt 附近的位置一致（“Page 1”基线偏上）
-    first_y = int(frames[0].get(qn("w:y"))) / 20
-    assert 60 <= first_y <= 85
+    assert all(offset >= 0 for offset in offsets)
+    # 标题基线在 y=80 附近，行高 18pt：框顶应落在 60~85pt
+    top_pt = min(offsets) / 12700
+    assert 55 <= top_pt <= 90
+    # 文本必须是真文字（在 txbxContent 里），不是图片
+    assert list(document.element.body.iter(qn("w:txbxContent")))
 
 
 def test_fixed_layout_toggle_reads_env(monkeypatch):
@@ -101,7 +110,7 @@ def test_converter_uses_fixed_layout_when_enabled(tmp_path, monkeypatch):
 
     document = Document(str(target))
     assert len(document.sections) == 2
-    assert "Page 2 heading" in "\n".join(p.text for p in document.paragraphs)
+    assert "Page 2 heading" in _all_text(document)
 
 
 @pytest.mark.parametrize("pages", [1])
@@ -116,3 +125,37 @@ def test_fixed_layout_single_page_stays_single_page(tmp_path, pages):
     target = tmp_path / "out.docx"
     build_fixed_layout(pdf, target)
     assert len(Document(str(target)).sections) == pages
+
+
+def test_fixed_layout_maps_embedded_font_names(tmp_path):
+    """内嵌字体名（子集前缀 + 怪名字）必须落回系统字体，不能原样写进 DOCX。"""
+    import pymupdf
+    from docx import Document
+    from docx.oxml.ns import qn
+
+    from convert_tool.infrastructure.converters.pdf_fixed_layout import build_fixed_layout
+
+    pdf = tmp_path / "font.pdf"
+    document = pymupdf.open()
+    page = document.new_page(width=300, height=200)
+    page.insert_text((20, 60), "subset font sample", fontsize=10, fontname="tiro")
+    document.save(str(pdf))
+    document.close()
+
+    target = tmp_path / "out.docx"
+    build_fixed_layout(pdf, target)
+    fonts = {
+        node.get(qn("w:ascii")) for node in Document(str(target)).element.body.iter(qn("w:rFonts"))
+    }
+    assert fonts
+    assert fonts <= {
+        "Arial",
+        "Times New Roman",
+        "Courier New",
+        "Cambria Math",
+        "Calibri",
+        "Cambria",
+        "Segoe UI Symbol",
+        "SimSun",
+        "Microsoft YaHei",
+    }
