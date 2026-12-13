@@ -26,8 +26,11 @@ from convert_tool.infrastructure.converters.scanned_pdf import (
     OcrTextFallback,
 )
 from convert_tool.infrastructure.converters.text_layer import (
+    MAX_PRIVATE_USE_RATIO,
     has_usable_text_layer,
     informative_chars,
+    is_garbled_text,
+    private_use_ratio,
 )
 from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
 
@@ -126,6 +129,21 @@ def test_normal_text_page_is_text_layer(tmp_path):
     pdf = tmp_path / "text.pdf"
     _text_pdf(pdf, "这是一段正常正文" * 20)
     assert has_usable_text_layer(pdf) is True
+
+
+def test_garbled_private_use_text_layer_is_garbled():
+    """字体缺 ToUnicode 的 PDF 抽出来是私用区字符，必须判乱码改走 OCR。
+
+    合成 PDF 时 pymupdf 会把私用区字形替换成「·」，造不出真实乱码，
+    因此直接测判定函数；真实样本（WS/T 500 系列）私用区占比 3.9%–5.3%。
+    """
+    garbled = ("".join(chr(0xE000 + index % 200) for index in range(40)) + "表格") * 10
+    assert is_garbled_text(garbled) is True
+    assert private_use_ratio(garbled) > MAX_PRIVATE_USE_RATIO
+    assert is_garbled_text("患者姓名 性别 年龄 入院日期" * 40) is False
+    # 少量私用区（正文里夹几个符号）不算乱码
+    occasional = ("正常中文正文" * 50) + "".join(chr(0xE000 + index) for index in range(5))
+    assert is_garbled_text(occasional) is False
 
 
 def test_thin_text_layer_docx_falls_back_to_ocr(tmp_path):

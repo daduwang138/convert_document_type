@@ -329,6 +329,74 @@ def test_restore_title_center_skips_uniform_paragraph(tmp_path):
     assert moved == 0
 
 
+def test_restore_title_center_skips_large_body_document(tmp_path):
+    """大字号公文的正文（17–20 pt）不能被当成标题：不拆段、不居中、不撑页数。
+
+    真实样本 `公开-电子病历规范_入院记录_WS_T_500_34.pdf` 正文就是 17.2/20.2 pt，
+    旧规则按「≥15pt 即标题」把 382 段拆成 4371 段、61 页撑成 336 页且正文全居中。
+    """
+    from docx import Document
+    from docx.shared import Pt
+
+    from convert_tool.infrastructure.converters.docx_layout_fidelity import (
+        restore_title_center,
+    )
+
+    path = tmp_path / "large_body.docx"
+    document = Document()
+    for index in range(20):
+        p = document.add_paragraph()
+        head = p.add_run("４．１　")
+        head.font.size = Pt(17.2)
+        body = p.add_run(
+            "检查申请单应包含患者基本信息与临床诊断，由申请医师签名后提交。" * (index % 3 + 1)
+        )
+        body.font.size = Pt(20.2)
+    document.save(str(path))
+
+    before = len(Document(str(path)).paragraphs)
+    moved = restore_title_center(path)
+
+    document = Document(str(path))
+    assert moved == 0
+    assert len(document.paragraphs) == before
+    centered = [
+        p
+        for p in document.paragraphs
+        if p.paragraph_format.alignment is not None
+        and str(p.paragraph_format.alignment).startswith("CENTER")
+    ]
+    assert centered == []
+
+
+def test_restore_title_center_merges_consecutive_title_runs(tmp_path):
+    """同一标题被样式切成多个 run 时，只应拆成一段，不能一段一个 run。"""
+    from docx import Document
+    from docx.shared import Pt
+
+    from convert_tool.infrastructure.converters.docx_layout_fidelity import (
+        restore_title_center,
+    )
+
+    path = tmp_path / "merged.docx"
+    document = Document()
+    p = document.add_paragraph()
+    first = p.add_run("电子发票")
+    first.font.size = Pt(20)
+    second = p.add_run("（普通发票）")
+    second.font.size = Pt(20)
+    tail = p.add_run("　开票日期：2026年11月12日")
+    tail.font.size = Pt(9.5)
+    document.save(str(path))
+
+    moved = restore_title_center(path)
+    assert moved == 1
+
+    document = Document(str(path))
+    assert document.paragraphs[0].text.strip() == "电子发票（普通发票）"
+    assert "开票日期" in document.paragraphs[1].text
+
+
 # ---- restore_image_position 多图测试 ----
 
 

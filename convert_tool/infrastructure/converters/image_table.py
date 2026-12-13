@@ -41,7 +41,10 @@ class ImageTableToXlsxConverter:
         import openpyxl
         from openpyxl.styles import Font
 
-        from convert_tool.infrastructure.tables.image_table import CellText, build_matrix
+        from convert_tool.infrastructure.tables.image_table import (
+            CellText,
+            build_matrix_with_image,
+        )
 
         status = getattr(self._engine, "status", None)
         if status is not None and not status.available:
@@ -60,7 +63,7 @@ class ImageTableToXlsxConverter:
             except Exception as error:  # 引擎内部异常统一转成业务错误
                 raise ConversionError(f"表格识别失败: {error}") from error
             cells = [CellText(box.text, box.bbox) for box in boxes if box.bbox is not None]
-            matrix = build_matrix(cells)
+            matrix = build_matrix_with_image(frame, cells)
             if matrix:
                 tables.append(matrix)
 

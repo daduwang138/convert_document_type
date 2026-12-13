@@ -103,6 +103,16 @@ def build_matrix(cells: list[CellText]) -> list[list[str]]:
     return matrix if len(matrix) >= MIN_ROWS else []
 
 
+def build_matrix_with_image(image_bytes: bytes, cells: list[CellText]) -> list[list[str]]:
+    """优先按框线重建（跨行单元格不会被拆散），无框线时回退到投影聚类。"""
+    from .ruling_grid import matrix_from_image_bytes
+
+    matrix = matrix_from_image_bytes(image_bytes, cells)
+    if matrix:
+        return matrix
+    return build_matrix(cells)
+
+
 def extract_tables(pages) -> list[list[list[str]]]:
     """逐页重建表格；每页最多返回一张表。"""
     tables: list[list[list[str]]] = []

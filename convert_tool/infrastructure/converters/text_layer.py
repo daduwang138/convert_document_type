@@ -25,6 +25,9 @@ MIN_TOTAL_CHARS = 50
 MIN_CHARS_PER_PAGE = 20
 # 图片平均覆盖率下限：低于此值认为版面主体仍是文字/矢量线。
 MIN_IMAGE_COVERAGE = 0.30
+# 乱码文本层：私用区字符占比超过该值即认为字体映射坏了（正常文档 0%–0.3%）。
+MAX_PRIVATE_USE_RATIO = 0.02
+GARBLED_MIN_CHARS = 200
 
 
 def informative_chars(text: str) -> int:
@@ -48,21 +51,46 @@ def page_image_coverage(page) -> float:
     return min(covered / area, 1.0)
 
 
+def private_use_ratio(text: str) -> float:
+    """私用区字符（U+E000–U+F8FF）占实义字符的比例，字体映射坏掉的直接信号。"""
+    total = informative_chars(text)
+    if total == 0:
+        return 0.0
+    private_use = sum(1 for char in text if "\ue000" <= char <= "\uf8ff")
+    return private_use / total
+
+
+def is_garbled_text(text: str) -> bool:
+    """文本层是否因字体映射损坏而不可信（抽出来是私用区字符/康熙部首）。"""
+    return (
+        informative_chars(text) >= GARBLED_MIN_CHARS
+        and private_use_ratio(text) > MAX_PRIVATE_USE_RATIO
+    )
+
+
 def has_usable_text_layer(path: Path) -> bool:
-    """PDF 是否能用文本层还原版面（False 表示应按扫描件走 OCR）。"""
+    """PDF 是否能用文本层还原版面（False 表示应按扫描件走 OCR）。
+
+    两条否定判定：
+
+    * 稀薄文本层（整页照片 + 十几个字）；
+    * **乱码文本层**：字体子集缺 ToUnicode 时，抽出来的是私用区字符与康熙部首
+      （`\\ue011`、`犠犛／犜`），转成 Word 就是满篇乱码。实测卫生行业标准
+      （WS/T 500 系列）私用区占比 3.9%–5.3%，正常中文文档是 0%–0.3%，按 2% 切分。
+    """
     pymupdf = load_pymupdf()
     document = pymupdf.open(str(path))
     try:
         pages = document.page_count
         if pages == 0:
             return False
-        chars = 0
-        coverage = 0.0
-        for page in document:
-            chars += informative_chars(page.get_text("text"))
-            coverage += page_image_coverage(page)
+        text = "".join(page.get_text("text") for page in document)
+        chars = informative_chars(text)
+        coverage = sum(page_image_coverage(page) for page in document)
         if chars == 0:
             return False  # 一个字都没有：无文本层，按扫描件处理
+        if is_garbled_text(text):
+            return False  # 字体映射坏掉：文本层不可信，交给 OCR
         if chars >= max(MIN_TOTAL_CHARS, MIN_CHARS_PER_PAGE * pages):
             return True
         return coverage / pages < MIN_IMAGE_COVERAGE

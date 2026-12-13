@@ -12,7 +12,10 @@ from __future__ import annotations
 from convert_tool.domain.exceptions import ConversionError
 from convert_tool.domain.ports import OcrEngine
 from convert_tool.infrastructure.ocr.text_normalize import normalize_decimal_reads
-from convert_tool.infrastructure.tables.image_table import CellText, build_matrix
+from convert_tool.infrastructure.tables.image_table import (
+    CellText,
+    build_matrix_with_image,
+)
 
 from .contracts import ConversionContext
 
@@ -38,7 +41,7 @@ def document_to_tables(
             for box in boxes
             if box.bbox is not None and box.text.strip()
         ]
-        matrix = build_matrix(cells)
+        matrix = build_matrix_with_image(image, cells)
         tables.append(matrix)
     return tables
 
@@ -78,7 +81,7 @@ class OcrTableDocxFallback:
                     for box in boxes
                     if box.bbox is not None and box.text.strip()
                 ]
-                matrix = build_matrix(cells)
+                matrix = build_matrix_with_image(image, cells)
                 if matrix:
                     table = document.add_table(rows=len(matrix), cols=len(matrix[0]))
                     for row_index, row in enumerate(matrix):
