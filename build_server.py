@@ -44,6 +44,51 @@ cd "$(dirname "$0")"
 exec ./文档转换服务 "$@"
 """
 
+# 给拿到目录的人看：新电脑上不需要 Python，也不需要装任何运行库。
+INSTRUCTIONS = """文档格式转换器 使用说明
+==============================
+
+一、启动
+  双击「文档转换服务.exe」即可，或双击「start.bat」。
+  启动后会打开一个黑色控制台窗口，窗口里会打印类似
+      http://localhost:8000/
+  的地址，并在几秒内自动打开浏览器。
+
+  若浏览器没自动打开，请手动把控制台打印的地址复制到浏览器地址栏。
+  不要直接双击 web\\index.html —— 那样打不开功能。
+
+二、首次运行会弹一次 UAC（管理员确认）
+  这是程序在申请 Windows 防火墙放行，允许本机浏览器访问本地服务。
+  点「是」最好；点「否」服务也能启动，但浏览器可能连不上，
+  此时按控制台给出的命令以管理员身份补一条规则，再重启本程序。
+
+三、停止
+  直接关闭控制台窗口，或双击「stop.bat」。
+
+四、能做什么
+  96 项能力，除下面 7 条外全部开箱可用（不需要联网、不上传文件）：
+      doc / odt / rtf / xls / xlsx / ppt / pptx → PDF
+  这 7 条需要本机装有 WPS、Microsoft Office 或 LibreOffice 才能高保真导出；
+  没装时它们会显示为「不可用」并说明原因，其余 PDF、图片、OCR、
+  Word/Excel/PPT 反向转换、公式识别等都不受影响。
+  docx → PDF 即使没装 Office 也能转，只是改用程序内置排版，版式可能有差异。
+
+五、文件与数据
+  上传的临时文件、转换结果、任务记录都保存在本目录的 storage\\ 里，
+  不会上传到网络。删除 storage\\ 会清空历史任务。
+  本目录可以整体复制到别的电脑继续用；请整个文件夹一起拷，
+  只拷 exe 会因为缺 _internal\\ 而无法启动。
+
+六、常见问题
+  · 端口被占用：程序会自动顺延到 8001～8009，以控制台打印的地址为准；
+    也可以用命令行先 set CONVERT_PORT=9000 再启动。
+  · 提示「已有实例运行」：先双击 stop.bat，再启动。
+  · Windows 提示「已保护你的电脑」：这是未签名程序的正常提示，
+    点「更多信息」→「仍要运行」即可。
+  · 放在 C:\\Program Files 下无法启动：那里默认不可写，
+    请放在桌面、D 盘等普通目录，或使用安装包安装。
+"""
+
 STOP_SH = """#!/bin/sh
 cd "$(dirname "$0")"
 if [ ! -f storage/server.pid ]; then echo "service is not running"; exit 1; fi
@@ -80,6 +125,8 @@ def main() -> None:
     else:
         _write(DIST / "start.sh", START_SH)
         _write(DIST / "stop.sh", STOP_SH)
+
+    _write(DIST / "使用说明.txt", INSTRUCTIONS, crlf=True)
 
     print(f"完成：{DIST / EXE_NAME}")
     print("分发整个目录；双击 exe（或 start 脚本）启动服务并自动打开浏览器。")
