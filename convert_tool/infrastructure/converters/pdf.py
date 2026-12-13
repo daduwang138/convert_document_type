@@ -189,6 +189,22 @@ def _pdf2docx_progress(context: ConversionContext):
         root.removeHandler(handler)
 
 
+def _convert_slice(pdf_slice: str, target_docx: str, multi_column: bool) -> None:
+    """把单个切片转成 DOCX（进程池 worker，必须顶层可 pickle）。"""
+    from pdf2docx import Converter
+
+    converter = Converter(pdf_slice)
+    try:
+        if multi_column:
+            converter.convert(
+                target_docx, start=0, end=None, parse_stream_table=False, **SVG_FILTER
+            )
+        else:
+            converter.convert(target_docx, start=0, end=None, **SVG_FILTER)
+    finally:
+        converter.close()
+
+
 class PdfToDocxConverter:
     """PDF → Word。
 
@@ -291,6 +307,15 @@ class PdfToDocxConverter:
 
     def _convert_pdf2docx(self, context: ConversionContext, ir) -> None:
         """通用引擎：pdf2docx 生成初稿；所有修复交给统一保真链。"""
+        from .docx_chunks import CHUNK_THRESHOLD_PAGES, page_count
+
+        # 超大文档按页切片：pdf2docx 的版面分析随页数超线性变慢（911 页跑 4 分钟
+        # 仍未进入逐页转换），切片后可按块推进、按块超时，耗时可估。
+        if page_count(context.source_path) > CHUNK_THRESHOLD_PAGES:
+            self._convert_pdf2docx_chunked(context)
+            context.progress(99)
+            return
+
         from pdf2docx import Converter
 
         # 双栏文档的无框「表格」解析会把两栏正文误判成大量表格，必须先关掉；
@@ -316,6 +341,44 @@ class PdfToDocxConverter:
         finally:
             converter.close()
         context.progress(99)
+
+    def _convert_pdf2docx_chunked(self, context: ConversionContext) -> None:
+        """超页数文档：切片 → 逐块 pdf2docx（可并行）→ 合并，进度按块上报。"""
+        import os
+        import tempfile
+
+        from .docx_chunks import merge_docx, split_pdf
+
+        multi_column = self._is_multi_column(context.source_path)
+        source = self._rasterized_source(context.source_path)
+        workers = max(1, int(os.environ.get("CONVERT_CHUNK_WORKERS", "3")))
+        with tempfile.TemporaryDirectory(prefix="pdf-chunks-") as folder:
+            root = Path(folder)
+            slices = split_pdf(source, root)
+            total = len(slices)
+            docx_parts = [root / f"chunk_{index:03d}.docx" for index in range(1, total + 1)]
+            if workers > 1 and total > 1:
+                from concurrent.futures import ProcessPoolExecutor, as_completed
+
+                with ProcessPoolExecutor(max_workers=min(workers, total)) as pool:
+                    futures = {
+                        pool.submit(_convert_slice, str(slice_path), str(part), multi_column): index
+                        for index, (slice_path, part) in enumerate(
+                            zip(slices, docx_parts, strict=True), start=1
+                        )
+                    }
+                    for done, future in enumerate(as_completed(futures), start=1):
+                        future.result()  # 单块失败直接抛出，由上层按转换失败处理
+                        logger.info("分块转换 %d/%d 完成", done, total)
+                        context.progress(int(done * 95 / total))
+            else:
+                for index, (slice_path, part) in enumerate(
+                    zip(slices, docx_parts, strict=True), start=1
+                ):
+                    _convert_slice(str(slice_path), str(part), multi_column)
+                    logger.info("分块转换 %d/%d 完成（%s）", index, total, slice_path.name)
+                    context.progress(int(index * 95 / total))
+            merge_docx(docx_parts, context.target_path)
 
     @staticmethod
     def _rasterized_source(source: Path) -> Path:

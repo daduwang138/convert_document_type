@@ -1,0 +1,12 @@
+{
+  "pages": 911,
+  "seconds": 429.4,
+  "minutes": 7.16,
+  "docx_mb": 180.0,
+  "char_recall": 0.9996,
+  "images": 3236,
+  "tables": 61,
+  "sections": 1083,
+  "reference_chars": 663067,
+  "produced_chars": 663809
+}
