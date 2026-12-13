@@ -28,7 +28,7 @@ from convert_tool.domain.exceptions import (
     UnsupportedOperationError,
 )
 from convert_tool.domain.ports import TaskExecutor
-from convert_tool.domain.value_objects import FileFormat, OperationType
+from convert_tool.domain.value_objects import FileFormat, LayoutMode, OperationType
 from convert_tool.infrastructure.observability_metrics import REGISTRY
 from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
@@ -246,11 +246,19 @@ def create_conversions(
     files: list[UploadFile] = File(...),
     target_format: str = Form(...),
     password: str | None = Form(None),
+    layout: str | None = Form(None),
 ):
     _ensure_queue_capacity(container.executor)
     sources = _prepare_pdf_sources(_collect_sources(files, container.upload_policy), password)
     target = FileFormat(target_format)
-    task_ids = container.create_batch.execute(sources, target)
+    try:
+        layout_mode = LayoutMode.parse(layout if isinstance(layout, str) else None)
+    except ValueError:
+        raise HTTPException(
+            status_code=400,
+            detail="版面模式只能是 flow（可编辑）或 fixed（保留原版式）",
+        ) from None
+    task_ids = container.create_batch.execute(sources, target, layout_mode)
     background_tasks.add_task(
         container.executor.deferred(lambda: container.run_batch.execute_batch(task_ids))
     )

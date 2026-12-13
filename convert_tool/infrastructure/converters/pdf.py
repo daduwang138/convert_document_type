@@ -8,6 +8,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from convert_tool.domain.exceptions import ConversionError
+from convert_tool.domain.value_objects import LayoutMode
 from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
 from .contracts import ConversionContext, ScannedPdfFallback
@@ -305,7 +306,7 @@ class PdfToDocxConverter:
                     reason=f"{choice.reason}；坐标重建失败",
                 )
                 self._convert_pdf2docx(context, ir)
-        elif self._use_fixed_layout():
+        elif self._use_fixed_layout(context):
             # 原始版式模式：按页面坐标落版，页数与源文件严格一致；
             # 文字是文本框，不再参与重排，所以跳过后续保真链（链上的表格重建依赖流式段落）。
             from .pdf_fixed_layout import build_fixed_layout
@@ -334,10 +335,15 @@ class PdfToDocxConverter:
         if changed:
             logger.info("保真链改写：%s", changed)
 
-    def _use_fixed_layout(self) -> bool:
-        """是否走「保留原始版式」引擎（`CONVERT_PDF_FIXED_LAYOUT=1`）。"""
+    def _use_fixed_layout(self, context: ConversionContext | None = None) -> bool:
+        """是否走「保留原始版式」引擎。
+
+        优先级：任务自带的模式（UI 二选一）> 环境变量 `CONVERT_PDF_FIXED_LAYOUT`。
+        """
         from .pdf_fixed_layout import is_enabled
 
+        if context is not None and context.layout is not None:
+            return context.layout is LayoutMode.FIXED
         return is_enabled()
 
     def _convert_pdf2docx(self, context: ConversionContext, ir) -> None:

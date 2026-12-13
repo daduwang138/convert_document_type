@@ -16,7 +16,13 @@ from convert_tool.domain.ports import (
     UploadStore,
 )
 from convert_tool.domain.services import ConversionPolicy
-from convert_tool.domain.value_objects import ConversionKey, Document, FileFormat, TaskStatus
+from convert_tool.domain.value_objects import (
+    ConversionKey,
+    Document,
+    FileFormat,
+    LayoutMode,
+    TaskStatus,
+)
 
 from ..dto import SourceContent
 from ..upload import UploadPolicy, store_uploads
@@ -49,7 +55,12 @@ class CreateConversionBatchUseCase:
         # 否则 store_uploads 的兜底默认值（100 MB）会把调大后的限额又压回去。
         self._upload_policy = upload_policy
 
-    def execute(self, sources: Sequence[SourceContent], target: FileFormat) -> tuple[str, ...]:
+    def execute(
+        self,
+        sources: Sequence[SourceContent],
+        target: FileFormat,
+        layout: LayoutMode | None = None,
+    ) -> tuple[str, ...]:
         if not sources:
             raise ValueError("至少需要上传一个文件")
 
@@ -65,6 +76,7 @@ class CreateConversionBatchUseCase:
                 source=document,
                 target_format=key.target,
                 now=self._clock(),
+                layout=layout,
             )
             self._tasks.add(task)
             task_ids.append(task.id)

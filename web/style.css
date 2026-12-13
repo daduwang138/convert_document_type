@@ -673,6 +673,69 @@ svg {
   max-width: 320px;
 }
 
+/* ---------- 落版方式二选一 ---------- */
+
+.layout-field[hidden] {
+  display: none;
+}
+
+.layout-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 8px;
+}
+
+.layout-option {
+  position: relative;
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  cursor: pointer;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: #fff;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.layout-option:hover {
+  border-color: #a9c0f5;
+  background: var(--accent-soft, #f3f7ff);
+}
+
+.layout-option input {
+  width: 15px;
+  height: 15px;
+  margin: 2px 0 0;
+  accent-color: var(--accent);
+  flex: none;
+}
+
+.layout-option:has(input:checked) {
+  border-color: #9dbcf7;
+  background: var(--accent-soft, #f3f7ff);
+  box-shadow: 0 0 0 2.5px rgba(37, 99, 235, 0.1);
+}
+
+.layout-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.layout-body strong {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.layout-body small {
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
 .notes-input {
   min-height: 96px;
   font-size: 13px;

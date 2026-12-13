@@ -91,6 +91,7 @@ const state = {
   operationFiles: [],
   files: [],
   target: '',
+  layout: 'flow',
   tasks: new Map(),
   taskTotal: 0,
   selected: new Set(),
@@ -110,6 +111,8 @@ const fileList = $('file-list');
 const targetSelect = $('target-select');
 const pdfPassword = $('pdf-password');
 const targetInfo = $('target-info');
+const layoutField = $('layout-field');
+const layoutRadios = layoutField ? [...layoutField.querySelectorAll('input[name="layout-mode"]')] : [];
 const convertBtn = $('convert-btn');
 const taskList = $('task-list');
 const taskCount = $('task-count');
@@ -266,6 +269,7 @@ function renderTargets() {
     state.target = '';
     convertBtn.disabled = true;
     targetInfo.hidden = true;
+    if (layoutField) layoutField.hidden = true;
   };
 
   if (!state.capabilitiesLoaded) {
@@ -324,8 +328,20 @@ function renderTargets() {
   renderTargetInfo();
 }
 
+function renderLayoutField() {
+  if (!layoutField) return;
+  const sources = [...new Set(state.files.map((file) => formatOf(file.name)))];
+  const visible = state.target === 'docx' && sources.includes('pdf');
+  layoutField.hidden = !visible;
+  if (!visible) return;
+  layoutRadios.forEach((radio) => {
+    radio.checked = radio.value === state.layout;
+  });
+}
+
 function renderTargetInfo() {
   const target = state.target;
+  renderLayoutField();
   const sources = [...new Set(state.files.map((file) => formatOf(file.name)))];
   const item = state.capabilities.find(
     (cap) => cap.target === target && sources.includes(cap.source)
@@ -358,8 +374,15 @@ function renderTargetInfo() {
 
 targetSelect.addEventListener('change', () => {
   state.target = targetSelect.value;
+  renderLayoutField();
   renderTargetInfo();
   setHint('');
+});
+
+layoutRadios.forEach((radio) => {
+  radio.addEventListener('change', () => {
+    if (radio.checked) state.layout = radio.value;
+  });
 });
 
 function capChip(item, text) {
@@ -768,6 +791,9 @@ async function startConversion() {
   const form = new FormData();
   snapshot.forEach((file) => form.append('files', file));
   form.append('target_format', target);
+  if (target === 'docx' && state.files.some((file) => formatOf(file.name) === 'pdf')) {
+    form.append('layout', state.layout || 'flow');
+  }
   if (pdfPassword && pdfPassword.value) form.append('password', pdfPassword.value);
 
   convertBtn.disabled = true;

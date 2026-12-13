@@ -44,6 +44,7 @@ class LocalConversionRunner:
             target_path=self._storage.path_of_ref(allocated),
             should_abort=(lambda: probe(task.id)) if probe is not None else None,
             report_progress=on_progress,
+            layout=task.layout,
         )
         started = time.perf_counter()
         logger.debug(

@@ -39,7 +39,10 @@ py -3.12 tools/audit_scale.py --pdf "tests/测试文件/AI系统：原理与架�
 
 ## 已实现：原始版式引擎（页数严格对齐）
 
-`convert_tool/infrastructure/converters/pdf_fixed_layout.py`，开关 `CONVERT_PDF_FIXED_LAYOUT=1`。
+`convert_tool/infrastructure/converters/pdf_fixed_layout.py`。
+触发优先级：**任务自带的模式（UI / API 的 `layout` 参数）> 环境变量 `CONVERT_PDF_FIXED_LAYOUT=1`**。
+前端在「目标格式 = DOCX 且来源含 PDF」时显示二选一：**可编辑（flow，默认）** / **保留原版式（fixed）**，
+批量提交时对本次所有 PDF 生效；接口对应 `POST /api/conversions` 的 `layout=flow|fixed`，非法值返回 400。
 思路对齐 WPS / Acrobat 的「保留原始版式」：不重排文本流，按页面坐标落版。
 
 - 每页一个分节，页宽页高取自 PDF，页边距归零；
@@ -67,6 +70,12 @@ py -3.12 tools/audit_scale.py --pdf "tests/测试文件/AI系统：原理与架�
 - **表格会退化成文本框里的文字**，因此票据/表单仍优先走既有的按坐标重建（`pdf_form_layout`），
   保证还是真正的 Word 表格；
 - 含矢量图形的页会多一张 150 dpi 底图，体积随页面图形密度增长（911 页样本 165 MB）。
+
+### 已验证的端到端入口
+
+同一条 2 页样本经 `POST /api/conversions` 分别提交 `layout=fixed` / `layout=flow`：两个任务都 `completed`，
+产物 2 页（fixed 36.8 KB / flow 37.1 KB）；`layout=mixed` 在入口按 400 拒绝，不会悄悄按默认跑。
+用例固化在 `tests/test_layout_mode.py`（解析、持久化兼容老数据、引擎选择优先级、API 校验与落库）。
 
 ### 为什么不是「小修 pdf2docx」
 

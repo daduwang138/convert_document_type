@@ -11,6 +11,7 @@ from convert_tool.domain.entities import ConversionTask
 from convert_tool.domain.value_objects import (
     Document,
     FileFormat,
+    LayoutMode,
     StageProgress,
     StageStatus,
     TaskStatus,
@@ -72,6 +73,7 @@ def task_to_dict(task: ConversionTask) -> dict:
         "artifacts": [document_to_dict(item) for item in task.artifacts],
         "current_stage": task.current_stage,
         "cancel_requested": task.cancel_requested,
+        "layout": task.layout.value if task.layout else None,
     }
 
 
@@ -92,4 +94,5 @@ def task_from_dict(data: dict) -> ConversionTask:
         cancel_requested=data.get("cancel_requested", False),
         error_code=data.get("error_code"),
         version=data.get("version", 0),
+        layout=LayoutMode.parse(data.get("layout")),
     )

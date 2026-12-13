@@ -51,6 +51,32 @@ class ConversionKey:
         return f"{self.source} -> {self.target}"
 
 
+class LayoutMode(str, Enum):
+    """PDF → Word 的落版方式。
+
+    FLOW：文本流重排（pdf2docx），好编辑，但分页会相对源文件漂移；
+    FIXED：保留原始版式，按页面坐标落版，页数与源文件一致，代价是文本框不参与重排。
+    """
+
+    FLOW = "flow"
+    FIXED = "fixed"
+
+    @classmethod
+    def parse(cls, value: object) -> LayoutMode | None:
+        """把外部输入（表单字符串/枚举）转成模式；空值表示沿用全局默认。"""
+        if value is None:
+            return None
+        if isinstance(value, cls):
+            return value
+        text = str(value).strip().lower()
+        if not text:
+            return None
+        for member in cls:
+            if member.value == text:
+                return member
+        raise ValueError(f"不支持的版面模式: {value!r}")
+
+
 class TaskStatus(str, Enum):
     PENDING = "pending"
     RUNNING = "running"
