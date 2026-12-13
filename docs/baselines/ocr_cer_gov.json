@@ -1,0 +1,48 @@
+{
+  "tool": "eval_ocr_cer",
+  "standard": "印刷体扫描件 CER ≤1% 视为达标；真值取公开 PDF 自带的文本层",
+  "summary": {
+    "clean-200": {
+      "docs": 1,
+      "pages": 1,
+      "cer": 0.2268,
+      "char_accuracy": 0.7732,
+      "char_recall": 0.9776,
+      "mean_cer": 0.2268
+    },
+    "jpeg-50": {
+      "docs": 1,
+      "pages": 1,
+      "cer": 0.1427,
+      "char_accuracy": 0.8573,
+      "char_recall": 0.9697,
+      "mean_cer": 0.1427
+    }
+  },
+  "rows": [
+    {
+      "sample": "公开-妇女发展纲要统计监测报告2024.pdf",
+      "condition": "clean-200",
+      "pages": 1,
+      "truth_chars": 8535,
+      "cer": 0.2268,
+      "char_accuracy": 0.7732,
+      "line_match": 0.7903,
+      "char_recall": 0.9776,
+      "char_precision": 0.9944,
+      "seconds": 80.6
+    },
+    {
+      "sample": "公开-妇女发展纲要统计监测报告2024.pdf",
+      "condition": "jpeg-50",
+      "pages": 1,
+      "truth_chars": 8535,
+      "cer": 0.1427,
+      "char_accuracy": 0.8573,
+      "line_match": 0.8925,
+      "char_recall": 0.9697,
+      "char_precision": 0.9955,
+      "seconds": 74.0
+    }
+  ]
+}

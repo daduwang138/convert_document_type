@@ -1,0 +1,391 @@
+"""版面相似度评测：把「版面像不像」变成可复现的 0–1 数值。
+
+口径（对标 Acrobat / ABBYY 的版面还原评测）：
+
+1. **文本块 IoU**：源 PDF 与「DOCX 重新导出 PDF」同页的文本块，按 bbox 归一化坐标
+   做一对一贪心匹配，取平均 IoU（越高越像原位）。
+2. **块召回**：源页文本块里能与目标页匹配上的比例（版面结构是否被保留）。
+3. **阅读顺序 Kendall τ**：匹配上的块在两侧按 (y, x) 排序，比较名次序列的一致性。
+4. **页匹配率**：DOCX 会分页漂移（流式排版固有），按文本 3-gram Jaccard 给每张源页找
+   最佳目标页，找不到即计为漂移页。
+
+用法：
+
+    py -3.12 -m tools.eval_layout_iou --only 公开- --max-pages 40 \
+        --output docs/baselines/layout_iou.json --markdown docs/baselines/layout_iou.md
+
+只评测有文本层的样本；扫描件没有 bbox 真值，不纳入。
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import tempfile
+import time
+from pathlib import Path
+
+SAMPLE_DIR = Path("tests/测试文件")
+# 版面相似度按页算，页数越多越慢；默认每份只取前 40 页，够反映版面质量。
+DEFAULT_MAX_PAGES = 40
+# 文本块过滤：太小的块（页码、眉标碎片）会让 IoU 统计失真。
+MIN_BLOCK_CHARS = 4
+MIN_BLOCK_AREA_RATIO = 0.0005
+# 页匹配与块匹配的下限。
+MIN_PAGE_SIMILARITY = 0.30
+MIN_BLOCK_IOU = 0.20
+
+
+def _pymupdf():
+    from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
+
+    return load_pymupdf()
+
+
+def informative(text: str) -> str:
+    return "".join(char for char in text if not char.isspace())
+
+
+def page_blocks(page) -> list[tuple[float, float, float, float, str]]:
+    """页面文本块：返回归一化 bbox（0–1）+ 文本。"""
+    rect = page.rect
+    width = rect.width or 1.0
+    height = rect.height or 1.0
+    blocks = []
+    for block in page.get_text("blocks"):
+        x0, y0, x1, y1, text = block[0], block[1], block[2], block[3], block[4]
+        if len(informative(text)) < MIN_BLOCK_CHARS:
+            continue
+        if ((x1 - x0) * (y1 - y0)) / (width * height) < MIN_BLOCK_AREA_RATIO:
+            continue
+        blocks.append((x0 / width, y0 / height, x1 / width, y1 / height, text))
+    blocks.sort(key=lambda item: (item[1], item[0]))
+    return blocks
+
+
+def extract(path: Path, max_pages: int | None = None):
+    """PDF → (每页文本, 每页块列表)。"""
+    pymupdf = _pymupdf()
+    document = pymupdf.open(str(path))
+    try:
+        pages = []
+        for index, page in enumerate(document):
+            if max_pages is not None and index >= max_pages:
+                break
+            pages.append((page.get_text("text"), page_blocks(page)))
+        return pages
+    finally:
+        document.close()
+
+
+def iou(first, second) -> float:
+    x0 = max(first[0], second[0])
+    y0 = max(first[1], second[1])
+    x1 = min(first[2], second[2])
+    y1 = min(first[3], second[3])
+    if x1 <= x0 or y1 <= y0:
+        return 0.0
+    inter = (x1 - x0) * (y1 - y0)
+    union = (
+        (first[2] - first[0]) * (first[3] - first[1])
+        + (second[2] - second[0]) * (second[3] - second[1])
+        - inter
+    )
+    return inter / union if union > 0 else 0.0
+
+
+def kendall_tau(first_order: list[int], second_order: list[int]) -> float:
+    """两个名次序列的 Kendall τ；样本不足 2 对时返回 1.0。"""
+    count = len(first_order)
+    if count < 2:
+        return 1.0
+    concordant = 0
+    discordant = 0
+    for i in range(count):
+        for j in range(i + 1, count):
+            sign_first = first_order[i] - first_order[j]
+            sign_second = second_order[i] - second_order[j]
+            product = sign_first * sign_second
+            if product > 0:
+                concordant += 1
+            elif product < 0:
+                discordant += 1
+    total = count * (count - 1) / 2
+    return (concordant - discordant) / total
+
+
+def page_spans(pages) -> list[tuple[int, int]]:
+    """按实义字符累计，给每页算全文偏移区间。"""
+    spans = []
+    cursor = 0
+    for text, _ in pages:
+        length = len(informative(text))
+        spans.append((cursor, cursor + length))
+        cursor += length
+    return spans
+
+
+def match_pages(source_pages, target_pages) -> list[tuple[int, int, float]]:
+    """源页 → 目标页对齐：按「实义字符在全文中的位置」求交集。
+
+    流式排版会重新分页（源 21 页可能变 23 页），按页号或 3-gram 相似度对齐都会
+    大面积对不上；改用字符偏移区间归一化后，一页被拆到两页、两页并成一页都能对上。
+    """
+    source_spans = page_spans(source_pages)
+    target_spans = page_spans(target_pages)
+    used: set[int] = set()
+    matches = []
+    for source_index, (start, end) in enumerate(source_spans):
+        if end <= start:
+            continue
+        best_index = -1
+        best_score = 0.0
+        for target_index, (target_start, target_end) in enumerate(target_spans):
+            if target_index in used or target_end <= target_start:
+                continue
+            overlap = min(end, target_end) - max(start, target_start)
+            if overlap <= 0:
+                continue
+            score = overlap / (end - start)
+            if score > best_score:
+                best_score = score
+                best_index = target_index
+        if best_index >= 0 and best_score >= MIN_PAGE_SIMILARITY:
+            used.add(best_index)
+            matches.append((source_index, best_index, min(best_score, 1.0)))
+    return matches
+
+
+def match_blocks(source_blocks, target_blocks):
+    """块级贪心匹配：返回 [(源序号, 目标序号, IoU)]。"""
+    candidates = []
+    for source_index, source in enumerate(source_blocks):
+        for target_index, target in enumerate(target_blocks):
+            score = iou(source, target)
+            if score >= MIN_BLOCK_IOU:
+                candidates.append((score, source_index, target_index))
+    candidates.sort(reverse=True)
+    used_source: set[int] = set()
+    used_target: set[int] = set()
+    pairs = []
+    for score, source_index, target_index in candidates:
+        if source_index in used_source or target_index in used_target:
+            continue
+        used_source.add(source_index)
+        used_target.add(target_index)
+        pairs.append((source_index, target_index, score))
+    pairs.sort(key=lambda item: item[0])
+    return pairs
+
+
+def evaluate(source: Path, output_pdf: Path, max_pages: int) -> dict:
+    source_pages = extract(source, max_pages)
+    target_pages = extract(output_pdf)
+    if not source_pages:
+        return {"status": "skipped", "reason": "源 PDF 无文本层或无可评页"}
+
+    matches = match_pages(source_pages, target_pages)
+    if not matches:
+        return {
+            "status": "skipped",
+            "reason": "DOCX 导回 PDF 后文本对不上（导出失败或版面被冲散）",
+            "source_pages": len(source_pages),
+            "target_pages": len(target_pages),
+        }
+
+    iou_sum = 0.0
+    pair_count = 0
+    source_blocks_total = 0
+    matched_blocks_total = 0
+    taus = []
+    per_page = []
+    for source_index, target_index, page_score in matches:
+        source_blocks = source_pages[source_index][1]
+        target_blocks = target_pages[target_index][1]
+        pairs = match_blocks(source_blocks, target_blocks)
+        pair_count += len(pairs)
+        source_blocks_total += len(source_blocks)
+        matched_blocks_total += len(pairs)
+        if pairs:
+            iou_sum += sum(score for _, _, score in pairs)
+        source_order = [source_index_in_page for source_index_in_page, _, _ in pairs]
+        target_order = [target_index_in_page for _, target_index_in_page, _ in pairs]
+        taus.append(kendall_tau(source_order, target_order))
+        per_page.append(
+            {
+                "source_page": source_index + 1,
+                "target_page": target_index + 1,
+                "page_similarity": round(page_score, 4),
+                "blocks": len(source_blocks),
+                "matched": len(pairs),
+                "mean_iou": round(
+                    sum(score for _, _, score in pairs) / len(pairs) if pairs else 0.0, 4
+                ),
+            }
+        )
+
+    return {
+        "status": "ok",
+        "source_pages": len(source_pages),
+        "target_pages": len(target_pages),
+        "matched_pages": len(matches),
+        "page_match_rate": round(len(matches) / len(source_pages), 4),
+        "block_iou": round(iou_sum / pair_count, 4) if pair_count else 0.0,
+        "block_recall": round(matched_blocks_total / source_blocks_total, 4)
+        if source_blocks_total
+        else 0.0,
+        "reading_order_tau": round(sum(taus) / len(taus), 4) if taus else 0.0,
+        "pages": per_page,
+    }
+
+
+def convert_round_trip(
+    source: Path, workdir: Path, layout: str = "flow"
+) -> tuple[Path, float, str]:
+    import os
+
+    from convert_tool.domain.value_objects import ConversionKey, FileFormat
+    from convert_tool.infrastructure.converters.contracts import ConversionContext
+    from convert_tool.infrastructure.converters.factory import build_converter_registry
+    from convert_tool.infrastructure.external.libreoffice import LibreOfficeRunner
+    from convert_tool.infrastructure.external.office_engine import OfficeEngine
+
+    # 引擎优先级：任务级模式 > CONVERT_PDF_FIXED_LAYOUT；这里用环境变量切换。
+    if layout == "fixed":
+        os.environ["CONVERT_PDF_FIXED_LAYOUT"] = "1"
+    else:
+        os.environ.pop("CONVERT_PDF_FIXED_LAYOUT", None)
+    registry = build_converter_registry()
+    docx_path = workdir / (source.stem + ".docx")
+    key = ConversionKey(FileFormat("pdf"), FileFormat("docx"))
+    registry.resolve(key).convert(ConversionContext(key, source, docx_path))
+    pdf_path = workdir / (source.stem + "-back.pdf")
+    # 导回 PDF 必须走本机 Office/WPS：内置排版器会把表格文档抻成好几十页，
+    # 拿它算版面 IoU 测的是我们的兜底渲染器，不是用户看到的 Word。
+    office = OfficeEngine(LibreOfficeRunner())
+    if office.supports(FileFormat("docx")):
+        office.convert_to(docx_path, pdf_path, FileFormat("pdf"))
+        renderer = office.describe()
+    else:
+        back_key = ConversionKey(FileFormat("docx"), FileFormat("pdf"))
+        registry.resolve(back_key).convert(ConversionContext(back_key, docx_path, pdf_path))
+        renderer = "内置排版（无 Office/LibreOffice）"
+    return pdf_path, docx_path.stat().st_size / 1048576, renderer
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dir", type=Path, default=SAMPLE_DIR)
+    parser.add_argument("--only", default=None, help="只跑文件名包含该子串的样本")
+    parser.add_argument("--exclude", default=None, help="跳过文件名包含该子串的样本")
+    parser.add_argument("--max-pages", type=int, default=DEFAULT_MAX_PAGES)
+    parser.add_argument("--limit", type=int, default=None, help="最多评测几份（按文件名排序）")
+    parser.add_argument(
+        "--layout",
+        choices=("flow", "fixed"),
+        default="flow",
+        help="flow=可编辑（默认）· fixed=保留原版式",
+    )
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--markdown", type=Path)
+    args = parser.parse_args()
+
+    from convert_tool.infrastructure.converters.text_layer import has_usable_text_layer
+
+    sources = sorted(args.dir.glob("*.pdf"))
+    if args.only:
+        sources = [path for path in sources if args.only in path.name]
+    if args.exclude:
+        sources = [path for path in sources if args.exclude not in path.name]
+    if args.limit:
+        sources = sources[: args.limit]
+
+    rows = []
+    with tempfile.TemporaryDirectory(prefix="layout-iou-") as temp:
+        workdir = Path(temp)
+        for source in sources:
+            if not has_usable_text_layer(source):
+                rows.append({"sample": source.name, "status": "skipped", "reason": "扫描件"})
+                continue
+            started = time.perf_counter()
+            renderer = ""
+            try:
+                back_pdf, docx_mb, renderer = convert_round_trip(source, workdir, args.layout)
+                row = evaluate(source, back_pdf, args.max_pages)
+            except Exception as error:  # noqa: BLE001 - 评测工具要能跑完整批
+                row = {"status": "error", "reason": f"{type(error).__name__}: {error}"}
+                docx_mb = 0.0
+            row["sample"] = source.name
+            row["renderer"] = renderer
+            row["seconds"] = round(time.perf_counter() - started, 1)
+            row["docx_mb"] = round(docx_mb, 2)
+            rows.append(row)
+            line = f"{source.name[:38]:40s} {row['status']:8s}"
+            if row["status"] == "ok":
+                line += (
+                    f" 块IoU {row['block_iou']:.3f} 块召回 {row['block_recall']:.3f}"
+                    f" 顺序τ {row['reading_order_tau']:.3f} 页匹配 {row['page_match_rate']:.2f}"
+                    f" {row['seconds']}s"
+                )
+            else:
+                line += f" {row.get('reason', '')[:50]}"
+            print(line, flush=True)
+
+    ok = [row for row in rows if row["status"] == "ok"]
+    summary = {
+        "samples": len(rows),
+        "evaluated": len(ok),
+        "mean_block_iou": round(sum(row["block_iou"] for row in ok) / len(ok), 4) if ok else 0.0,
+        "mean_block_recall": round(sum(row["block_recall"] for row in ok) / len(ok), 4)
+        if ok
+        else 0.0,
+        "mean_reading_order_tau": round(sum(row["reading_order_tau"] for row in ok) / len(ok), 4)
+        if ok
+        else 0.0,
+        "mean_page_match_rate": round(sum(row["page_match_rate"] for row in ok) / len(ok), 4)
+        if ok
+        else 0.0,
+    }
+    payload = {
+        "tool": "eval_layout_iou",
+        "standard": "块 IoU ≥0.90 · 阅读顺序 τ ≥0.95 视为达标；页匹配率反映流式分页漂移",
+        "summary": summary,
+        "samples": rows,
+    }
+    text = json.dumps(payload, ensure_ascii=False, indent=2)
+    if args.output:
+        args.output.write_text(text + "\n", encoding="utf-8")
+    if args.markdown:
+        lines = [
+            "# 版面相似度基线（块 IoU / 阅读顺序 τ）",
+            "",
+            f"- 评测样本：{summary['samples']} 份（成功 {summary['evaluated']} 份）",
+            f"- 平均文本块 IoU：**{summary['mean_block_iou']}**（目标 ≥0.90）",
+            f"- 平均块召回：**{summary['mean_block_recall']}**",
+            f"- 平均阅读顺序 Kendall τ：**{summary['mean_reading_order_tau']}**（目标 ≥0.95）",
+            f"- 平均页匹配率：{summary['mean_page_match_rate']}（流式排版会分页漂移）",
+            "",
+            "| 样本 | 状态 | 块 IoU | 块召回 | 顺序 τ | 页匹配 | 源页/目标页 | 耗时 |",
+            "|---|---|---|---|---|---|---|---|",
+        ]
+        for row in rows:
+            if row["status"] == "ok":
+                lines.append(
+                    f"| {row['sample']} | ok | {row['block_iou']:.3f} | {row['block_recall']:.3f} "
+                    f"| {row['reading_order_tau']:.3f} | {row['page_match_rate']:.2f} "
+                    f"| {row['source_pages']}/{row['target_pages']} | {row['seconds']}s |"
+                )
+            else:
+                lines.append(
+                    f"| {row['sample']} | {row['status']} | — | — | — | — | — | "
+                    f"{row.get('reason', '')[:40]} |"
+                )
+        args.markdown.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    if not args.output:
+        print(text[-1200:])
+    print(json.dumps(summary, ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
