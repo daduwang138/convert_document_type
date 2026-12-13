@@ -71,6 +71,83 @@
       "category": "academic_oa",
       "source": "arXiv",
       "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "统计公报75周年.pdf",
+      "url": "https://www.stats.gov.cn/zs/tjwh/tjkw/tjqk/zgxxb/202603/P020260302324456002021.pdf",
+      "category": "gov_bulletin",
+      "source": "国家统计局",
+      "license": "政府公开发布"
+    },
+    {
+      "name": "统计服务成效回顾2025.pdf",
+      "url": "https://www.stats.gov.cn/zs/tjwh/tjkw/tjqk/zgxxb/202601/P020260129319016650039.pdf",
+      "category": "gov_bulletin",
+      "source": "国家统计局",
+      "license": "政府公开发布"
+    },
+    {
+      "name": "妇女发展纲要统计监测报告2024.pdf",
+      "url": "https://www.stats.gov.cn/zs/tjwh/tjkw/tjqk/zgxxb/202512/P020251231310192448557.pdf",
+      "category": "gov_report",
+      "source": "国家统计局",
+      "license": "政府公开发布"
+    },
+    {
+      "name": "统计指标解释2023.pdf",
+      "url": "https://www.stats.gov.cn/sj/ndsj/2023/html/zb02.pdf",
+      "category": "gov_report",
+      "source": "国家统计局",
+      "license": "政府公开发布"
+    },
+    {
+      "name": "统计工作会议报道.pdf",
+      "url": "https://www.stats.gov.cn/zs/tjwh/tjkw/tjqk/zgxxb/202601/P020260130312889281221.pdf",
+      "category": "gov_bulletin",
+      "source": "国家统计局",
+      "license": "政府公开发布"
+    },
+    {
+      "name": "arxiv_cs_lg_01.pdf",
+      "url": "arxiv:cs.LG",
+      "category": "academic_oa",
+      "source": "arXiv",
+      "license": "arXiv 开放获取"
+    },
+    {
+      "name": "arxiv_cs_lg_02.pdf",
+      "url": "arxiv:cs.LG",
+      "category": "academic_oa",
+      "source": "arXiv",
+      "license": "arXiv 开放获取"
+    },
+    {
+      "name": "arxiv_cs_ai_01.pdf",
+      "url": "arxiv:cs.AI",
+      "category": "academic_oa",
+      "source": "arXiv",
+      "license": "arXiv 开放获取"
+    },
+    {
+      "name": "arxiv_cs_ai_02.pdf",
+      "url": "arxiv:cs.AI",
+      "category": "academic_oa",
+      "source": "arXiv",
+      "license": "arXiv 开放获取"
+    },
+    {
+      "name": "arxiv_math_na_01.pdf",
+      "url": "arxiv:math.NA",
+      "category": "academic_oa",
+      "source": "arXiv",
+      "license": "arXiv 开放获取"
+    },
+    {
+      "name": "arxiv_econ_em_01.pdf",
+      "url": "arxiv:econ.EM",
+      "category": "academic_oa",
+      "source": "arXiv",
+      "license": "arXiv 开放获取"
     }
   ]
 }

@@ -141,20 +141,90 @@ def evaluate(name: str, workspace: Path, directory: Path = SAMPLE_DIR) -> dict:
     return row
 
 
-def run(only: str | None = None, directory: Path = SAMPLE_DIR) -> dict:
+def _worker(name: str, directory: str, out_path: str) -> None:
+    """子进程跑单份样本，结果写文件；主进程负责超时控制。"""
+    try:
+        row = evaluate(name, Path(tempfile.mkdtemp(prefix="eval-sample-")), Path(directory))
+    except Exception as error:  # noqa: BLE001 - 交给主进程统一记录
+        row = {"status": "error", "reason": f"{type(error).__name__}: {error}"}
+    Path(out_path).write_text(json.dumps(row, ensure_ascii=False), encoding="utf-8")
+
+
+def evaluate_with_timeout(name: str, directory: Path, timeout: float) -> dict:
+    """带超时评估：某些复杂 PDF 会让 pdf2docx 长时间不返回，不能拖住整表。"""
+    import multiprocessing
+
+    out = Path(tempfile.mkdtemp(prefix="eval-row-")) / "row.json"
+    process = multiprocessing.Process(target=_worker, args=(name, str(directory), str(out)))
+    process.start()
+    process.join(timeout)
+    if process.is_alive():
+        process.terminate()
+        process.join(10)
+        return {"status": "timeout", "reason": f"单份转换超过 {timeout:.0f} 秒，已跳过"}
+    if out.is_file():
+        return json.loads(out.read_text(encoding="utf-8"))
+    return {"status": "error", "reason": f"子进程退出码 {process.exitcode}"}
+
+
+def run(
+    only: str | None = None,
+    directory: Path = SAMPLE_DIR,
+    exclude: str | None = None,
+    checkpoint: Path | None = None,
+    timeout: float = 0,
+) -> dict:
     files = sorted(directory.glob("*.pdf"))
     if only:
         files = [path for path in files if only in path.name]
+    if exclude:
+        files = [path for path in files if exclude not in path.name]
     rows: dict[str, dict] = {}
+    if checkpoint is not None:
+        checkpoint.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="eval-baseline-") as folder:
         workspace = Path(folder)
         for path in files:
             try:
-                rows[path.name] = evaluate(path.name, workspace, directory)
+                if timeout > 0:
+                    rows[path.name] = evaluate_with_timeout(path.name, directory, timeout)
+                else:
+                    rows[path.name] = evaluate(path.name, workspace, directory)
             except Exception as error:  # 单份失败不应打断整表
                 rows[path.name] = {"status": "error", "reason": f"{type(error).__name__}: {error}"}
             print(f"{path.name[:40]:<42} {rows[path.name].get('status')}", flush=True)
+            if checkpoint is not None:
+                # 逐份落盘：跑一半被打断也能保住已完成的数据
+                checkpoint.write_text(
+                    json.dumps(
+                        {"generated_at": time.strftime("%Y-%m-%d %H:%M"), "samples": rows},
+                        ensure_ascii=False,
+                        indent=2,
+                    )
+                    + "\n",
+                    encoding="utf-8",
+                )
     return {"generated_at": time.strftime("%Y-%m-%d %H:%M"), "samples": rows}
+
+
+def category_of(name: str) -> str:
+    """按文件名归类别，用于分组看精度：证件/发票/个人材料/扫描件/公开语料。
+
+    本地私有样本（发票、身份证、手写拍照）只在本机评测，不入库；
+    公开语料用 `公开-` 前缀区分，可对外复核。
+    """
+    rules = [
+        ("证件", ("身份证", "户口", "护照", "驾照", "社保卡")),
+        ("发票", ("发票", "fapiao")),
+        ("医疗", ("病例", "病历", "诊断", "处方", "检查报告")),
+        ("个人材料", ("手写", "手机拍照", "承诺书", "证明", "评审表", "资质")),
+        ("公开语料", ("公开-",)),
+        ("扫描件", ("扫描", "图片扫描", "带水印")),
+    ]
+    for label, keywords in rules:
+        if any(keyword in name for keyword in keywords):
+            return label
+    return "普通文档"
 
 
 def summarize(payload: dict) -> str:
@@ -184,6 +254,22 @@ def summarize(payload: dict) -> str:
             "",
             f"文本层样本 {len(text)} 份，平均字符召回 **{avg:.4f}**，最低 {worst['char_recall']}",
         ]
+
+    grouped: dict[str, list[dict]] = {}
+    for name, row in rows.items():
+        grouped.setdefault(category_of(name), []).append(row)
+    lines += [
+        "",
+        "| 类别 | 份数 | 文本层份数 | 平均字符召回 | 最低 |",
+        "|---|---|---|---|---|",
+    ]
+    for label in sorted(grouped):
+        members = grouped[label]
+        scored = [row["char_recall"] for row in members if row.get("char_recall") is not None]
+        average = f"{sum(scored) / len(scored):.4f}" if scored else "-"
+        lines.append(
+            f"| {label} | {len(members)} | {len(scored)} | {average} | {min(scored) if scored else '-'} |"
+        )
     return "\n".join(lines)
 
 
@@ -191,13 +277,20 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--only", default=None, help="只跑文件名包含该子串的样本")
+    parser.add_argument("--exclude", default=None, help="跳过文件名包含该子串的样本")
+    parser.add_argument(
+        "--timeout",
+        type=float,
+        default=0,
+        help="单份样本超时秒数（0 表示不限制）；复杂 PDF 建议 180",
+    )
     parser.add_argument("--markdown", type=Path)
     parser.add_argument(
         "--dir", type=Path, default=SAMPLE_DIR, help="样本目录，默认 tests/测试文件"
     )
     args = parser.parse_args()
 
-    payload = run(args.only, args.dir)
+    payload = run(args.only, args.dir, args.exclude, args.output, args.timeout)
     if args.output is not None:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(

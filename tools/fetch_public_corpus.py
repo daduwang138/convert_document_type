@@ -5,7 +5,7 @@ arXiv 开放获取论文；不收真实发票、个人材料、需登录或付�
 清单一起写入 `manifest.local.json`（含 sha256、页数、文本层字数），便于复核。
 
     py -3.12 -m tools.fetch_public_corpus
-    py -3.12 -m tools.fetch_public_corpus --dest tests/公开样本 --force
+    py -3.12 -m tools.fetch_public_corpus --dest "tests/测试文件" --prefix "公开-"
 """
 
 from __future__ import annotations
@@ -74,16 +74,16 @@ def _pdf_stats(path: Path) -> dict:
         document.close()
 
 
-def fetch(dest: Path, manifest_path: Path, force: bool = False) -> dict:
+def fetch(dest: Path, manifest_path: Path, force: bool = False, prefix: str = "") -> dict:
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     dest.mkdir(parents=True, exist_ok=True)
     results: list[dict] = []
     arxiv_cursor = 0
     for item in manifest["documents"]:
         name = item["name"]
-        target = dest / name
+        target = dest / f"{prefix}{name}"
         row = {
-            "name": name,
+            "name": f"{prefix}{name}",
             "category": item["category"],
             "source": item["source"],
             "url": item["url"],
@@ -140,9 +140,12 @@ def main() -> int:
     parser.add_argument("--dest", type=Path, default=DEFAULT_DEST)
     parser.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
     parser.add_argument("--force", action="store_true", help="已存在的文件重新下载")
+    parser.add_argument(
+        "--prefix", default="", help="文件名前缀，便于与本地私有样本区分（如 公开-）"
+    )
     args = parser.parse_args()
 
-    summary = fetch(args.dest, args.manifest, force=args.force)
+    summary = fetch(args.dest, args.manifest, force=args.force, prefix=args.prefix)
     for row in summary["documents"]:
         state = row.get("status")
         detail = f"{row.get('pages', '-')}页 {row.get('text_chars', '-')}字 {row.get('mb', '-')}MB"
