@@ -67,3 +67,29 @@ py -3.12 -m tools.eval_fidelity_baseline --output docs/baselines/fidelity_baseli
 - 公式仍是碎片化普通文本，OMML 公式数为 **0**（全部文本层样本）。
 - 扫描件没有绝对精度真值，只有 5 份人工抽样；更大规模的扫描件 CER 需要可分发样本。
 - 版式相似度（文本块 IoU）仍未测，现有指标只回答「字有没有丢」。
+
+## 7. 公开语料（可对外复核，10/50 份）
+
+`tests/测试文件` 是个人材料，不能对外发布，所以另起了可公开分发的语料：
+
+```powershell
+py -3.12 -m tools.fetch_public_corpus            # 按清单下载到 tests/公开样本
+py -3.12 -m tools.eval_fidelity_baseline --dir "tests/公开样本" `
+    --output docs/baselines/public_corpus_baseline.json `
+    --markdown docs/baselines/public_corpus_baseline.md
+```
+
+清单 `tools/public_corpus.json`（脚本与清单一并入库，PDF 本体不入库）：国家数据局报告 4 份、
+信通院白皮书 1 份、国家信息中心报告 1 份、arXiv 开放获取论文 4 份。只收公开发布、
+允许下载与文本挖掘的内容；不收真实发票、个人材料、需登录或付费的库。
+
+首批 10 份结果（`public_corpus_baseline.md`）：
+
+| 类别 | 份数 | 字符召回 | 顺序 3-gram | 说明 |
+|---|---|---|---|---|
+| 中文政府/行业报告 | 6 | **0.9994**（5 份 1.0，最低 0.9965） | 0.94–0.99 | 长报告、多级标题、图表混排均稳 |
+| arXiv 英文论文（含公式/图） | 4 | **0.9288**（0.9033–1.0） | 0.94–0.98 | 真实短板，见下 |
+
+arXiv 那 4 份是本轮最有价值的发现：**中文样本看不出来的弱项，一换外部语料就暴露**。
+丢字 6–10%，集中在公式、图注、脚注这类小字号元素；公式能还原成 OMML（12/26/8 个），
+但符号与上下标仍有缺失。这是「对外宣称精度」之前必须补的洞，也是 P0 扩到 50 份的理由。

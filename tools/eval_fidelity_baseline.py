@@ -52,11 +52,15 @@ def content_only(text: str) -> str:
 
 
 def docx_text(path: Path) -> str:
+    """取 DOCX 正文文本，含公式（OMML 的 ``m:t``）。
+
+    只收 ``w:t`` 会把还原成公式的内容算成丢失，英文论文的字符召回会被压低 6–10%。
+    """
     import re
     import zipfile
 
     xml = zipfile.ZipFile(path).read("word/document.xml").decode("utf-8")
-    return "\n".join(re.findall(r"<w:t[^>]*>([^<]*)</w:t>", xml))
+    return "\n".join(re.findall(r"<[wm]:t[^>]*>([^<]*)</[wm]:t>", xml))
 
 
 def is_encrypted(path: Path) -> bool:
@@ -79,10 +83,10 @@ def classify(pages: int, text: str) -> tuple[str, str]:
     return ("text" if has_text else "scanned"), ""
 
 
-def evaluate(name: str, workspace: Path) -> dict:
+def evaluate(name: str, workspace: Path, directory: Path = SAMPLE_DIR) -> dict:
     from tools.eval_conversion import char_recall, ordered_ngram_recall
 
-    source = SAMPLE_DIR / name
+    source = directory / name
     if is_encrypted(source):
         row: dict = {"pages": None, "kind": "encrypted", "status": "skipped"}
         row["reason"] = "加密 PDF，需要用户密码才能评估"
@@ -137,8 +141,8 @@ def evaluate(name: str, workspace: Path) -> dict:
     return row
 
 
-def run(only: str | None = None) -> dict:
-    files = sorted(SAMPLE_DIR.glob("*.pdf"))
+def run(only: str | None = None, directory: Path = SAMPLE_DIR) -> dict:
+    files = sorted(directory.glob("*.pdf"))
     if only:
         files = [path for path in files if only in path.name]
     rows: dict[str, dict] = {}
@@ -146,7 +150,7 @@ def run(only: str | None = None) -> dict:
         workspace = Path(folder)
         for path in files:
             try:
-                rows[path.name] = evaluate(path.name, workspace)
+                rows[path.name] = evaluate(path.name, workspace, directory)
             except Exception as error:  # 单份失败不应打断整表
                 rows[path.name] = {"status": "error", "reason": f"{type(error).__name__}: {error}"}
             print(f"{path.name[:40]:<42} {rows[path.name].get('status')}", flush=True)
@@ -188,9 +192,12 @@ def main() -> int:
     parser.add_argument("--output", type=Path)
     parser.add_argument("--only", default=None, help="只跑文件名包含该子串的样本")
     parser.add_argument("--markdown", type=Path)
+    parser.add_argument(
+        "--dir", type=Path, default=SAMPLE_DIR, help="样本目录，默认 tests/测试文件"
+    )
     args = parser.parse_args()
 
-    payload = run(args.only)
+    payload = run(args.only, args.dir)
     if args.output is not None:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(

@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "note": "可公开分发的中文 PDF 语料清单。只收政府/事业单位公开发布的报告、白皮书与开放获取论文；不收真实发票、个人材料、需登录或付费的内容。",
+  "documents": [
+    {
+      "name": "数字中国发展报告2024.pdf",
+      "url": "https://www.nda.gov.cn/sjj/swdt/xwfb/0530/ff808081-96b466bd-0197-2084f21d-0565.pdf",
+      "category": "gov_report",
+      "source": "国家数据局",
+      "license": "政府公开发布"
+    },
+    {
+      "name": "全国数据资源调查报告2024.pdf",
+      "url": "https://www.nda.gov.cn/sjj/ywpd/sjzy/0429/ff808081-960ee580-0196-813a908a-03fb.pdf",
+      "category": "gov_report",
+      "source": "国家数据局",
+      "license": "政府公开发布"
+    },
+    {
+      "name": "可信数据空间发展报告.pdf",
+      "url": "https://www.nda.gov.cn/sjj/swdt/xwfb/0829/ff808081-96b466bd-0198-f34e6277-1566.pdf",
+      "category": "gov_report",
+      "source": "国家数据局",
+      "license": "政府公开发布"
+    },
+    {
+      "name": "云计算白皮书2024.pdf",
+      "url": "https://fdi.mofcom.gov.cn/resource/pdf/2024/11/27/1b5508bf073d41cb8a49ebf4189f8527.pdf",
+      "category": "industry_whitepaper",
+      "source": "中国信息通信研究院 / 中国投资指南网",
+      "license": "公开发布"
+    },
+    {
+      "name": "公共云发展模式与路径研究.pdf",
+      "url": "https://scdrc.sic.gov.cn/SmarterCity_new/szjsyzhcy/szjsyzdt/0415/2c97b8cb-95c74996-0196-38645856-134a.pdf",
+      "category": "research_report",
+      "source": "国家信息中心",
+      "license": "公开发布"
+    },
+    {
+      "name": "可信数据空间发展行动计划征求意见稿.pdf",
+      "url": "https://www.nda.gov.cn/form-files-sjj/2c99e457-8f9edeed-018f-b8a7537c-0243/2c99e457-8f9edeed-018f-b8ad7daf-0256/fileupload_scfj/2024/10/21/ff808081-92ad9949-0192-ae8031f5-072c.pdf",
+      "category": "policy_paper",
+      "source": "国家数据局",
+      "license": "政府公开发布"
+    },
+    {
+      "name": "arxiv_cs_cl_01.pdf",
+      "url": "arxiv:cs.CL",
+      "category": "academic_oa",
+      "source": "arXiv",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_cs_cl_02.pdf",
+      "url": "arxiv:cs.CL",
+      "category": "academic_oa",
+      "source": "arXiv",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_cs_cv_01.pdf",
+      "url": "arxiv:cs.CV",
+      "category": "academic_oa",
+      "source": "arXiv",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_cs_cv_02.pdf",
+      "url": "arxiv:cs.CV",
+      "category": "academic_oa",
+      "source": "arXiv",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    }
+  ]
+}
