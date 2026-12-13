@@ -348,12 +348,26 @@ class PdfToDocxConverter:
 
     def _convert_pdf2docx(self, context: ConversionContext, ir) -> None:
         """通用引擎：pdf2docx 生成初稿；所有修复交给统一保真链。"""
-        from .docx_chunks import CHUNK_THRESHOLD_PAGES, page_count
+        from .docx_chunks import (
+            AUTO_CHUNK_SIZE_PAGES,
+            AUTO_CHUNK_THRESHOLD_PAGES,
+            CHUNK_SIZE_PAGES,
+            CHUNK_THRESHOLD_PAGES,
+            page_count,
+        )
 
         # 超大文档按页切片：pdf2docx 的版面分析随页数超线性变慢（911 页跑 4 分钟
         # 仍未进入逐页转换），切片后可按块推进、按块超时，耗时可估。
-        if page_count(context.source_path) > CHUNK_THRESHOLD_PAGES:
-            self._convert_pdf2docx_chunked(context)
+        # 中等篇幅（30 页起）也切片并行：论文类 PDF 常有单页几十秒的慢页，
+        # 分块后整份耗时除以并发数（实测 50 页从 12 分钟降到 1 分钟内量级）。
+        total_pages = page_count(context.source_path)
+        if total_pages > CHUNK_THRESHOLD_PAGES:
+            self._convert_pdf2docx_chunked(context, CHUNK_SIZE_PAGES)
+            context.progress(99)
+            return
+        if total_pages >= AUTO_CHUNK_THRESHOLD_PAGES:
+            logger.info("%d 页文档按 %d 页切片并行转换", total_pages, AUTO_CHUNK_SIZE_PAGES)
+            self._convert_pdf2docx_chunked(context, AUTO_CHUNK_SIZE_PAGES)
             context.progress(99)
             return
 
@@ -383,55 +397,89 @@ class PdfToDocxConverter:
             converter.close()
         context.progress(99)
 
-    def _convert_pdf2docx_chunked(self, context: ConversionContext) -> None:
+    def _convert_pdf2docx_chunked(
+        self, context: ConversionContext, chunk_size: int | None = None
+    ) -> None:
         """超页数文档：切片 → 逐块 pdf2docx（可并行）→ 合并，进度按块上报。"""
         import os
         import tempfile
 
-        from .docx_chunks import merge_docx, split_pdf
+        from .docx_chunks import CHUNK_SIZE_PAGES, merge_docx, split_pdf
 
         multi_column = self._is_multi_column(context.source_path)
         source = self._rasterized_source(context.source_path)
         workers = max(1, int(os.environ.get("CONVERT_CHUNK_WORKERS", "3")))
         with tempfile.TemporaryDirectory(prefix="pdf-chunks-") as folder:
             root = Path(folder)
-            slices = split_pdf(source, root)
+            slices = split_pdf(source, root, chunk_size or CHUNK_SIZE_PAGES)
             total = len(slices)
             docx_parts = [root / f"chunk_{index:03d}.docx" for index in range(1, total + 1)]
             if workers > 1 and total > 1:
                 from concurrent.futures import ProcessPoolExecutor, as_completed
+                from concurrent.futures.process import BrokenProcessPool
 
-                with ProcessPoolExecutor(max_workers=min(workers, total)) as pool:
-                    futures = {
-                        pool.submit(_convert_slice, str(slice_path), str(part), multi_column): index
-                        for index, (slice_path, part) in enumerate(
-                            zip(slices, docx_parts, strict=True), start=1
-                        )
-                    }
-                    for done, future in enumerate(as_completed(futures), start=1):
-                        future.result()  # 单块失败直接抛出，由上层按转换失败处理
-                        logger.info("分块转换 %d/%d 完成", done, total)
-                        context.progress(int(done * 95 / total))
+                try:
+                    with ProcessPoolExecutor(max_workers=min(workers, total)) as pool:
+                        futures = {
+                            pool.submit(
+                                _convert_slice, str(slice_path), str(part), multi_column
+                            ): index
+                            for index, (slice_path, part) in enumerate(
+                                zip(slices, docx_parts, strict=True), start=1
+                            )
+                        }
+                        for done, future in enumerate(as_completed(futures), start=1):
+                            future.result()  # 单块失败直接抛出，由上层按转换失败处理
+                            logger.info("分块转换 %d/%d 完成", done, total)
+                            context.progress(int(done * 95 / total))
+                except (BrokenProcessPool, MemoryError, OSError) as error:
+                    # 内存吃紧时多个 pdf2docx 进程会被系统杀掉（Windows 上表现为
+                    # BrokenProcessPool）。并行只是提速手段，不能成为失败原因：
+                    # 清掉半成品后按单进程顺序重跑一遍。
+                    logger.warning("分块并行失败（%s），改单进程顺序转换", error)
+                    for part in docx_parts:
+                        part.unlink(missing_ok=True)
+                    self._convert_slices_serial(slices, docx_parts, multi_column, context)
             else:
-                for index, (slice_path, part) in enumerate(
-                    zip(slices, docx_parts, strict=True), start=1
-                ):
-                    _convert_slice(str(slice_path), str(part), multi_column)
-                    logger.info("分块转换 %d/%d 完成（%s）", index, total, slice_path.name)
-                    context.progress(int(index * 95 / total))
+                self._convert_slices_serial(slices, docx_parts, multi_column, context)
             merge_docx(docx_parts, context.target_path)
 
     @staticmethod
+    def _convert_slices_serial(
+        slices: list[Path],
+        docx_parts: list[Path],
+        multi_column: bool,
+        context: ConversionContext,
+    ) -> None:
+        total = len(slices)
+        for index, (slice_path, part) in enumerate(zip(slices, docx_parts, strict=True), start=1):
+            _convert_slice(str(slice_path), str(part), multi_column)
+            logger.info("分块转换 %d/%d 完成（%s）", index, total, slice_path.name)
+            context.progress(int(index * 95 / total))
+
+    @staticmethod
     def _rasterized_source(source: Path) -> Path:
-        """返回「矢量图形组已栅格化」的 PDF；无需处理时返回原文件。"""
+        """返回预处理后的 PDF（矢量组 / 海量小图片已栅格化）；无需处理时返回原文件。"""
+        from .image_flatten import flatten_images
         from .vector_raster import rasterize_vector_groups
 
+        current = source
         try:
-            rasterized = rasterize_vector_groups(source)
+            rasterized = rasterize_vector_groups(current)
         except Exception:  # 栅格化失败不应阻断转换
             logger.warning("矢量图形组栅格化失败，按原文件转换", exc_info=True)
-            return source
-        return rasterized if rasterized is not None else source
+        else:
+            if rasterized is not None:
+                current = rasterized
+        try:
+            flattened = flatten_images(current)
+        except Exception:  # 聚块失败同样不阻断转换
+            logger.warning("图片聚块栅格化失败，按当前文件转换", exc_info=True)
+        else:
+            if flattened is not None:
+                logger.info("图片密集页已聚块栅格化：%s", source.name)
+                current = flattened
+        return current
 
     @staticmethod
     def _is_multi_column(path: Path) -> bool:

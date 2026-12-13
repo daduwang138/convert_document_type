@@ -112,6 +112,8 @@ convert-tool batch a.pdf b.pdf --template rules.json -o out
 | `CONVERT_MAX_UPLOAD_MB` / `CONVERT_MAX_BATCH_MB` | `100` / `500` | 上传限额（单文件 / 单批总量） |
 | `CONVERT_MAX_PDF_PAGES` | `200` | PDF→图片 / PDF→PPT 的页数上限（超限会提示先拆分） |
 | `CONVERT_MAX_DOCX_PAGES` / `CONVERT_MAX_SCANNED_DOCX_PAGES` | `1500` / `500` | 转 Word 页数上限（超限会报出预计耗时并建议改用 Markdown/纯文本） |
+| `CONVERT_CHUNK_WORKERS` | `3` | PDF→Word 分块并行度；内存紧张的机器可设 `1` 走单进程（并行因内存被系统杀掉时会自动退回单进程） |
+| `CONVERT_PDF_FIXED_LAYOUT` | 关 | 设 `1` 时默认走「保留原版式」（页数与源文件一致）；前端选择优先于此开关 |
 | `CONVERT_RESULT_TTL_HOURS` / `CONVERT_TASK_RETENTION_HOURS` | `24` / `72` | 结果 / 任务保留 |
 | `CONVERT_LOG_LEVEL` / `CONVERT_LOG_FILE` / `CONVERT_LOG_KEEP` | `INFO` / `1` / `30` | 日志 |
 | `CONVERT_OFFICE_COM` | `1` | 设 `0` 禁用 WPS / Office 的 COM 导出（会退回 LibreOffice 或内置排版） |

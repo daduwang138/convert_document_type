@@ -35,6 +35,10 @@ _RID_ATTRS = ("embed", "link", "id", "pict", "dm", "lo", "qs", "cs")
 # 超过该页数走分块路径；单块页数
 CHUNK_THRESHOLD_PAGES = 200
 CHUNK_SIZE_PAGES = 100
+# 中等篇幅也值得分块并行：实测论文类 PDF 有「单页 40 秒」的慢页（公式/图注密集页），
+# 页数不到 200 但整份要 3–12 分钟；30 页起按 15 页切片，3 进程并行。
+AUTO_CHUNK_THRESHOLD_PAGES = 30
+AUTO_CHUNK_SIZE_PAGES = 15
 
 _DOC_PART = "word/document.xml"
 _DOC_RELS = "word/_rels/document.xml.rels"
