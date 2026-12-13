@@ -205,20 +205,61 @@ def _pdf2docx_progress(context: ConversionContext):
         root.removeHandler(handler)
 
 
-def _convert_slice(pdf_slice: str, target_docx: str, multi_column: bool) -> None:
-    """把单个切片转成 DOCX（进程池 worker，必须顶层可 pickle）。"""
+def _convert_range(
+    pdf_path: str,
+    target_docx: str,
+    multi_column: bool,
+    *,
+    raw_exceptions: bool = True,
+) -> None:
+    """pdf2docx 转换一段页面。
+
+    `raw_exceptions=True` 让单页解析失败直接抛出，而不是像默认那样只在日志里打
+    「Ignore page N」随后把这一页静默丢掉——那等于用户拿到少一页的 Word 却毫无提示。
+    抛出的错误由上层逐页修复。
+    """
     from pdf2docx import Converter
 
-    converter = Converter(pdf_slice)
+    converter = Converter(pdf_path)
+    options = dict(SVG_FILTER)
+    if multi_column:
+        options["parse_stream_table"] = False
+    if raw_exceptions:
+        options["raw_exceptions"] = True
     try:
-        if multi_column:
-            converter.convert(
-                target_docx, start=0, end=None, parse_stream_table=False, **SVG_FILTER
-            )
-        else:
-            converter.convert(target_docx, start=0, end=None, **SVG_FILTER)
+        converter.convert(target_docx, start=0, end=None, **options)
     finally:
         converter.close()
+
+
+def _convert_page_by_page(pdf_path: Path, target_docx: Path, multi_column: bool) -> None:
+    """逐页转换并合并；pdf2docx 解析不了的单页改用固定版式落版，避免整页丢失。"""
+    import tempfile
+
+    from .docx_chunks import merge_docx, split_pdf
+    from .pdf_fixed_layout import build_fixed_layout
+
+    with tempfile.TemporaryDirectory(prefix="pdf-repair-") as folder:
+        root = Path(folder)
+        parts: list[Path] = []
+        for index, single in enumerate(split_pdf(pdf_path, root, 1)):
+            part = root / f"page_{index:05d}.docx"
+            try:
+                _convert_range(str(single), str(part), multi_column)
+            except Exception:  # noqa: BLE001 - 单页解析失败是 pdf2docx 的已知缺陷
+                logger.warning("第 %d 页 pdf2docx 解析失败，改用固定版式落版", index + 1)
+                build_fixed_layout(single, part)
+            parts.append(part)
+        merge_docx(parts, target_docx)
+
+
+def _convert_slice(pdf_slice: str, target_docx: str, multi_column: bool) -> None:
+    """把单个切片转成 DOCX（进程池 worker，必须顶层可 pickle）。"""
+    try:
+        _convert_range(pdf_slice, target_docx, multi_column)
+    except Exception:  # noqa: BLE001 - 切片里有坏页时逐页修复
+        logger.warning("切片 %s 含解析失败页，改为逐页转换修复", Path(pdf_slice).name)
+        _convert_page_by_page(Path(pdf_slice), Path(target_docx), multi_column)
 
 
 class PdfToDocxConverter:
@@ -371,8 +412,6 @@ class PdfToDocxConverter:
             context.progress(99)
             return
 
-        from pdf2docx import Converter
-
         # 双栏文档的无框「表格」解析会把两栏正文误判成大量表格，必须先关掉；
         # 线框表格解析（parse_lattice_table）保持不变。
         multi_column = self._is_multi_column(context.source_path)
@@ -380,21 +419,13 @@ class PdfToDocxConverter:
         # 矢量图形组（电子发票的椭圆监制章）先整体栅格化：否则 pdf2docx 的
         # 轮廓检测会把章切成几十块碎片插入 Word（用户看到一堆红色乱码）。
         source = self._rasterized_source(context.source_path)
-        converter = Converter(str(source))
         try:
             with _pdf2docx_progress(context):
-                if multi_column:
-                    converter.convert(
-                        str(context.target_path),
-                        start=0,
-                        end=None,
-                        parse_stream_table=False,
-                        **SVG_FILTER,
-                    )
-                else:
-                    converter.convert(str(context.target_path), start=0, end=None, **SVG_FILTER)
-        finally:
-            converter.close()
+                _convert_range(str(source), str(context.target_path), multi_column)
+        except Exception:  # noqa: BLE001 - 单页坏页不应让整份转换失败
+            logger.warning("PDF 存在 pdf2docx 解析失败的页，改为逐页转换修复", exc_info=True)
+            with _pdf2docx_progress(context):
+                _convert_page_by_page(source, context.target_path, multi_column)
         context.progress(99)
 
     def _convert_pdf2docx_chunked(

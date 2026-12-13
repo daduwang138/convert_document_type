@@ -47,6 +47,13 @@ py -3.12 -m tools.eval_fidelity_baseline --output docs/baselines/fidelity_baseli
 第一条是本轮唯一改动代码的地方，已补 `tests/test_table_fidelity_gate.py`：
 ① 守卫单元测试；② 跨页表格真实样本门禁（字符召回 ≥0.99，样本缺失时 skip）。
 
+后续又补了两类「静默丢内容」的缺陷（详见 `docs/SCALE_AUDIT.md`）：
+
+| 缺陷 | 现象 | 处置 |
+|---|---|---|
+| pdf2docx 静默丢页 | `公开-arxiv_cs_ai_01.pdf` 第 7 页被吞，日志只有一行 `Ignore page 7`，用户拿到少一页的 Word | 转换带 `raw_exceptions=True`，失败即抛出；逐页修复，失败页用固定版式落版后合并。全文无缺页（`tests/test_pdf_page_repair.py`） |
+| 图片密集页拖死转换 | 一页 2850 个图片 XObject，pdf2docx 单页超过 9 分钟 | 聚块栅格化（`image_flatten.py`，≥200 图/页）+ 30 页起分块并行（`tests/test_image_flatten.py`、`tests/test_pdf_chunk_trigger.py`） |
+
 ## 5. 手写 / 拍照 / 扫描件 OCR 基线（人工真值，仅本地）
 
 真值由人工转录首页得到（含身份证号，**真值不入库**），样本 5 份：
@@ -121,15 +128,15 @@ py -3.12 -m tools.eval_fidelity_baseline --timeout 180 `
 该类目在门禁里预留了识别规则（文件名含「病例/病历/诊断/处方/检查报告」即归入医疗），
 放进一份就能自动纳入统计。
 
-## 9. 性能：卡死已修复，一份仍偏慢
+## 9. 性能：卡死已修复，慢页已收口
 
 | 现象 | 数据 | 处置 |
 |---|---|---|
 | 个别论文转换卡死 | `公开-arxiv_cs_ai_01.pdf`（34 页）不设上限跑 **17 分钟**未返回 | 根因：`vector_raster` 对每个矢量组单独 `apply_redactions`，图形密集页上是平方级开销。改为**每页批量 redact、每页只 apply 一次**，并把这一步限定在「少量矢量组」（每页 ≤2、全份 ≤3）+ 30 秒预算，超出即跳过。**17 分钟 → 52 秒** |
-| 同类样本 | `公开-arxiv_cs_lg_02.pdf`（54 页）原先超 150 秒 | 同一次修复后 **64 秒** |
-| 仍偏慢 | `公开-arxiv_cs_cv_01.pdf`（50 页 / 32 MB 图册型论文）关掉栅格化后退回 pdf2docx，约 12 分钟 | 未解决，需页级分块 + 单页预算，列下一轮 |
+| 同类样本 | `公开-arxiv_cs_lg_02.pdf`（54 页）原先超 150 秒 | 同一次修复后 64 秒；再叠加分块并行后 **42.6 秒** |
+| 曾偏慢 | `公开-arxiv_cs_cv_01.pdf`（50 页 / 34 MB 图册型论文）12 分钟 | 已修：第 5 页挂 2850 个图片 XObject，改为**聚块栅格化**（`image_flatten.py`，≥200 图/页触发）后单页 14.7 秒；再把分块并行的触发线降到 30 页（15 页/块、3 进程），整份 **70.9 秒** |
 | 基线工具不自保 | 全量跑被打断则数据全丢 | 已加 `--timeout`（子进程隔离）与逐份落盘 checkpoint |
-| 防护缺测试 | 上限逻辑只靠人工验证 | 新增 `tests/test_vector_raster_guard.py` |
+| 防护缺测试 | 上限逻辑只靠人工验证 | 新增 `tests/test_vector_raster_guard.py`、`tests/test_image_flatten.py`、`tests/test_pdf_chunk_trigger.py` |
 
 ## 10. 小字号元素（图注 / 脚注）专项：已定位，且不是主要丢字源
 
