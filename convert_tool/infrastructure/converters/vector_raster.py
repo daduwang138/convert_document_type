@@ -19,6 +19,7 @@
 from __future__ import annotations
 
 import tempfile
+import time
 from pathlib import Path
 
 from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
@@ -28,6 +29,13 @@ _MAX_GROUP_AREA_RATIO = 0.3
 # 小于该边长的图形组是线条残留，不值得栅格化
 _MIN_GROUP_SIZE = 4.0
 _RENDER_ZOOM = 3.0
+# 这一步把局部矢量组整体栅格化：pdf2docx 不再把图形切成几十个笔画碎片，
+# 页面位图的轮廓检测也更快。逐组 apply_redactions 在图形密集页上是平方级开销
+# （实测一份 34 页论文因此跑了 17 分钟），所以下面按页批量 redact、只 apply 一次。
+_MAX_GROUPS_PER_PAGE = 2
+_MAX_GROUPS_TOTAL = 3
+# 整份文档的时间预算：超时直接放弃栅格化，不让一步后处理拖死整次转换
+_TIME_BUDGET_SECONDS = 30.0
 
 
 def _redact_flags() -> dict:
@@ -66,13 +74,15 @@ def _group_rects(page) -> list:
     return rects
 
 
-def _render_without_text(source_pdf: Path, folder: Path):
-    """生成一份删除全部文字的副本，用于渲染「纯矢量」位图。"""
+def _render_without_text(source_pdf: Path, folder: Path, pages: set[int] | None = None):
+    """生成一份删除文字（只处理有图形组的页）的副本，用于渲染「纯矢量」位图。"""
     pymupdf = load_pymupdf()
     flags = _redact_flags()
     document = pymupdf.open(str(source_pdf))
     try:
         for page_index in range(document.page_count):
+            if pages is not None and page_index not in pages:
+                continue
             page = document[page_index]
             page.add_redact_annot(page.rect)
             page.apply_redactions(
@@ -98,14 +108,29 @@ def rasterize_vector_groups(source_pdf: Path) -> Path | None:
         probe.close()
     if not any(rects_by_page):
         return None
+    total_groups = sum(len(rects) for rects in rects_by_page)
+    if total_groups > _MAX_GROUPS_TOTAL or any(
+        len(rects) > _MAX_GROUPS_PER_PAGE for rects in rects_by_page
+    ):
+        # 矢量组太密集，不是发票监制章这种局部图形，跳过以免 apply_redactions 卡死。
+        return None
 
+    deadline = time.monotonic() + _TIME_BUDGET_SECONDS
+    group_pages = {index for index, rects in enumerate(rects_by_page) if rects}
     with tempfile.TemporaryDirectory(prefix="raster-vec-") as folder:
         root = Path(folder)
         # 1) 在「无文字」副本上渲染图形组，得到只含矢量的位图。
-        clean = _render_without_text(source_pdf, root)
+        #    只对真有图形组的页去文字：全文档 apply_redactions 在密集页上极慢。
+        clean = _render_without_text(source_pdf, root, group_pages)
+        if time.monotonic() > deadline:
+            if clean is not None:
+                clean.close()
+            return None
         images: dict[tuple[int, int], Path] = {}
         try:
             for page_index, rects in enumerate(rects_by_page):
+                if time.monotonic() > deadline:
+                    return None
                 for order, rect in enumerate(rects):
                     if clean is None:
                         continue
@@ -124,20 +149,30 @@ def rasterize_vector_groups(source_pdf: Path) -> Path | None:
             return None
 
         # 2) 原文档：只移除矢量（保留文字），再贴回位图。
+        #    每页的 redact 注释先全部加上、最后只 apply 一次：逐组 apply 在
+        #    图形密集页上是平方级开销。
         document = pymupdf.open(str(source_pdf))
         try:
             for page_index, rects in enumerate(rects_by_page):
+                if time.monotonic() > deadline:
+                    # 已超时间预算：放弃栅格化，退回 pdf2docx 常规处理。
+                    return None
                 page = document[page_index]
+                pending: list[tuple] = []
                 for order, rect in enumerate(rects):
                     image_path = images.get((page_index, order))
                     if image_path is None:
                         continue
                     page.add_redact_annot(rect)
-                    page.apply_redactions(
-                        text=flags["text_none"],
-                        graphics=flags["line_art_remove"],
-                        images=flags["image_none"],
-                    )
+                    pending.append((rect, image_path))
+                if not pending:
+                    continue
+                page.apply_redactions(
+                    text=flags["text_none"],
+                    graphics=flags["line_art_remove"],
+                    images=flags["image_none"],
+                )
+                for rect, image_path in pending:
                     page.insert_image(rect, filename=str(image_path))
             output = root / "rasterized.pdf"
             document.save(str(output))

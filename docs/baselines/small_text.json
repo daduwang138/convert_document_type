@@ -1,0 +1,294 @@
+{
+  "samples": {
+    "公开-arxiv_cs_ai_01.pdf": {
+      "status": "ok",
+      "body_size": 9.9,
+      "seconds": 45.38,
+      "roles": {
+        "标题": {
+          "chars": 404,
+          "spans": 42,
+          "missing_spans": 0,
+          "recall": 1.0
+        },
+        "正文": {
+          "chars": 65931,
+          "spans": 12857,
+          "missing_spans": 10,
+          "recall": 0.9975
+        },
+        "小字号": {
+          "chars": 40836,
+          "spans": 6487,
+          "missing_spans": 35,
+          "recall": 0.9882
+        },
+        "图注表注": {
+          "chars": 361,
+          "spans": 49,
+          "missing_spans": 3,
+          "recall": 0.9418
+        },
+        "脚注": {
+          "chars": 686,
+          "spans": 144,
+          "missing_spans": 0,
+          "recall": 1.0
+        }
+      }
+    },
+    "公开-arxiv_cs_ai_02.pdf": {
+      "status": "ok",
+      "body_size": 8.0,
+      "seconds": 17.18,
+      "roles": {
+        "标题": {
+          "chars": 1395,
+          "spans": 128,
+          "missing_spans": 0,
+          "recall": 1.0
+        },
+        "图注表注": {
+          "chars": 21,
+          "spans": 3,
+          "missing_spans": 0,
+          "recall": 1.0
+        },
+        "正文": {
+          "chars": 155655,
+          "spans": 11220,
+          "missing_spans": 137,
+          "recall": 0.9597
+        },
+        "脚注": {
+          "chars": 1259,
+          "spans": 54,
+          "missing_spans": 0,
+          "recall": 1.0
+        },
+        "小字号": {
+          "chars": 59,
+          "spans": 7,
+          "missing_spans": 0,
+          "recall": 1.0
+        }
+      }
+    },
+    "公开-arxiv_cs_cl_01.pdf": {
+      "status": "ok",
+      "body_size": 10.0,
+      "seconds": 139.71,
+      "roles": {
+        "正文": {
+          "chars": 84524,
+          "spans": 10625,
+          "missing_spans": 125,
+          "recall": 0.9595
+        },
+        "标题": {
+          "chars": 367,
+          "spans": 140,
+          "missing_spans": 0,
+          "recall": 1.0
+        },
+        "小字号": {
+          "chars": 9723,
+          "spans": 3637,
+          "missing_spans": 78,
+          "recall": 0.9497
+        },
+        "脚注": {
+          "chars": 511,
+          "spans": 100,
+          "missing_spans": 2,
+          "recall": 0.9765
+        },
+        "图注表注": {
+          "chars": 139,
+          "spans": 19,
+          "missing_spans": 0,
+          "recall": 1.0
+        }
+      }
+    },
+    "公开-arxiv_cs_cl_02.pdf": {
+      "status": "ok",
+      "body_size": 10.0,
+      "seconds": 6.66,
+      "roles": {
+        "标题": {
+          "chars": 73,
+          "spans": 9,
+          "missing_spans": 0,
+          "recall": 1.0
+        },
+        "正文": {
+          "chars": 19736,
+          "spans": 3086,
+          "missing_spans": 0,
+          "recall": 1.0
+        },
+        "小字号": {
+          "chars": 9680,
+          "spans": 1895,
+          "missing_spans": 0,
+          "recall": 1.0
+        },
+        "图注表注": {
+          "chars": 4,
+          "spans": 1,
+          "missing_spans": 0,
+          "recall": 1.0
+        },
+        "脚注": {
+          "chars": 274,
+          "spans": 33,
+          "missing_spans": 0,
+          "recall": 1.0
+        }
+      }
+    },
+    "公开-arxiv_cs_cv_02.pdf": {
+      "status": "ok",
+      "body_size": 10.0,
+      "seconds": 41.68,
+      "roles": {
+        "标题": {
+          "chars": 488,
+          "spans": 28,
+          "missing_spans": 0,
+          "recall": 1.0
+        },
+        "正文": {
+          "chars": 49110,
+          "spans": 5844,
+          "missing_spans": 58,
+          "recall": 0.9705
+        },
+        "小字号": {
+          "chars": 5633,
+          "spans": 494,
+          "missing_spans": 0,
+          "recall": 1.0
+        },
+        "图注表注": {
+          "chars": 132,
+          "spans": 18,
+          "missing_spans": 0,
+          "recall": 1.0
+        },
+        "脚注": {
+          "chars": 132,
+          "spans": 20,
+          "missing_spans": 3,
+          "recall": 0.8409
+        }
+      }
+    },
+    "公开-arxiv_cs_lg_02.pdf": {
+      "status": "ok",
+      "body_size": 10.0,
+      "seconds": 63.01,
+      "roles": {
+        "标题": {
+          "chars": 167,
+          "spans": 17,
+          "missing_spans": 0,
+          "recall": 1.0
+        },
+        "正文": {
+          "chars": 130584,
+          "spans": 12339,
+          "missing_spans": 8,
+          "recall": 0.9983
+        },
+        "小字号": {
+          "chars": 52873,
+          "spans": 6823,
+          "missing_spans": 33,
+          "recall": 0.985
+        },
+        "脚注": {
+          "chars": 4125,
+          "spans": 588,
+          "missing_spans": 0,
+          "recall": 1.0
+        },
+        "图注表注": {
+          "chars": 12,
+          "spans": 3,
+          "missing_spans": 0,
+          "recall": 1.0
+        }
+      }
+    },
+    "公开-arxiv_econ_em_01.pdf": {
+      "status": "ok",
+      "body_size": 12.0,
+      "seconds": 16.14,
+      "roles": {
+        "标题": {
+          "chars": 871,
+          "spans": 135,
+          "missing_spans": 0,
+          "recall": 1.0
+        },
+        "正文": {
+          "chars": 85794,
+          "spans": 15387,
+          "missing_spans": 1,
+          "recall": 0.9996
+        },
+        "小字号": {
+          "chars": 5403,
+          "spans": 3349,
+          "missing_spans": 0,
+          "recall": 1.0
+        },
+        "脚注": {
+          "chars": 1364,
+          "spans": 339,
+          "missing_spans": 0,
+          "recall": 1.0
+        }
+      }
+    },
+    "公开-arxiv_math_na_01.pdf": {
+      "status": "ok",
+      "body_size": 10.0,
+      "seconds": 22.78,
+      "roles": {
+        "标题": {
+          "chars": 243,
+          "spans": 26,
+          "missing_spans": 0,
+          "recall": 1.0
+        },
+        "正文": {
+          "chars": 60617,
+          "spans": 5699,
+          "missing_spans": 6,
+          "recall": 0.9963
+        },
+        "小字号": {
+          "chars": 3927,
+          "spans": 2137,
+          "missing_spans": 0,
+          "recall": 1.0
+        },
+        "脚注": {
+          "chars": 539,
+          "spans": 125,
+          "missing_spans": 0,
+          "recall": 1.0
+        },
+        "图注表注": {
+          "chars": 165,
+          "spans": 23,
+          "missing_spans": 0,
+          "recall": 1.0
+        }
+      }
+    }
+  }
+}
