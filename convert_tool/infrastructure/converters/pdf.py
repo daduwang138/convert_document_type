@@ -305,6 +305,20 @@ class PdfToDocxConverter:
                     reason=f"{choice.reason}；坐标重建失败",
                 )
                 self._convert_pdf2docx(context, ir)
+        elif self._use_fixed_layout():
+            # 原始版式模式：按页面坐标落版，页数与源文件严格一致；
+            # 文字是文本框，不再参与重排，所以跳过后续保真链（链上的表格重建依赖流式段落）。
+            from .pdf_fixed_layout import build_fixed_layout
+
+            logger.info("PDF→DOCX 使用固定版式引擎（页数严格对齐）")
+            build_fixed_layout(
+                context.source_path,
+                context.target_path,
+                progress=context.progress,
+                should_abort=context.should_abort,
+            )
+            context.progress(99)
+            return
         else:
             self._convert_pdf2docx(context, ir)
 
@@ -319,6 +333,12 @@ class PdfToDocxConverter:
         changed = {result.pass_name: result.changed for result in results if result.changed}
         if changed:
             logger.info("保真链改写：%s", changed)
+
+    def _use_fixed_layout(self) -> bool:
+        """是否走「保留原始版式」引擎（`CONVERT_PDF_FIXED_LAYOUT=1`）。"""
+        from .pdf_fixed_layout import is_enabled
+
+        return is_enabled()
 
     def _convert_pdf2docx(self, context: ConversionContext, ir) -> None:
         """通用引擎：pdf2docx 生成初稿；所有修复交给统一保真链。"""

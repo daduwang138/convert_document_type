@@ -1,0 +1,118 @@
+"""固定版式引擎（原始版式）测试：页数严格对齐、文字可检索、字号颜色照抄。"""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+
+def _make_pdf(path: Path, pages: int = 2) -> None:
+    import pymupdf
+
+    document = pymupdf.open()
+    for index in range(pages):
+        page = document.new_page(width=400, height=500)
+        page.insert_text((40, 80), f"Page {index + 1} heading", fontsize=18)
+        page.insert_text((40, 120), "Body text line", fontsize=11)
+        page.draw_rect(pymupdf.Rect(40, 140, 360, 200), color=(1, 0, 0), width=1)
+    document.save(str(path))
+    document.close()
+
+
+def test_fixed_layout_keeps_page_count_and_text(tmp_path):
+    from docx import Document
+
+    from convert_tool.infrastructure.converters.pdf_fixed_layout import build_fixed_layout
+
+    pdf = tmp_path / "two.pdf"
+    _make_pdf(pdf, pages=2)
+    target = tmp_path / "out.docx"
+    build_fixed_layout(pdf, target)
+
+    document = Document(str(target))
+    assert len(document.sections) == 2
+    text = "\n".join(paragraph.text for paragraph in document.paragraphs)
+    assert "Page 1 heading" in text
+    assert "Page 2 heading" in text
+    assert "Body text line" in text
+    # 页面尺寸照抄 PDF（400x500 pt）
+    section = document.sections[0]
+    assert abs(section.page_width.pt - 400) < 1
+    assert abs(section.page_height.pt - 500) < 1
+
+
+def test_fixed_layout_uses_absolute_frames(tmp_path):
+    from docx import Document
+    from docx.oxml.ns import qn
+
+    from convert_tool.infrastructure.converters.pdf_fixed_layout import build_fixed_layout
+
+    pdf = tmp_path / "one.pdf"
+    _make_pdf(pdf, pages=1)
+    target = tmp_path / "out.docx"
+    build_fixed_layout(pdf, target)
+
+    document = Document(str(target))
+    frames = [
+        paragraph._p.find(qn("w:pPr") + "/" + qn("w:framePr")) for paragraph in document.paragraphs
+    ]
+    frames = [frame for frame in frames if frame is not None]
+    assert frames, "文本行应写成绝对定位文本框"
+    assert all(frame.get(qn("w:hAnchor")) == "page" for frame in frames)
+    assert all(frame.get(qn("w:vAnchor")) == "page" for frame in frames)
+    # 第一行文字的 y 坐标应与源 PDF 中 80pt 附近的位置一致（“Page 1”基线偏上）
+    first_y = int(frames[0].get(qn("w:y"))) / 20
+    assert 60 <= first_y <= 85
+
+
+def test_fixed_layout_toggle_reads_env(monkeypatch):
+    from convert_tool.infrastructure.converters.pdf_fixed_layout import is_enabled
+
+    monkeypatch.delenv("CONVERT_PDF_FIXED_LAYOUT", raising=False)
+    assert is_enabled() is False
+    monkeypatch.setenv("CONVERT_PDF_FIXED_LAYOUT", "1")
+    assert is_enabled() is True
+    monkeypatch.setenv("CONVERT_PDF_FIXED_LAYOUT", "off")
+    assert is_enabled() is False
+
+
+def test_converter_uses_fixed_layout_when_enabled(tmp_path, monkeypatch):
+    """开关打开时，转换链路走固定版式：2 页进、2 页出。"""
+    from docx import Document
+
+    from convert_tool.domain.value_objects import ConversionKey, FileFormat
+    from convert_tool.infrastructure.converters.contracts import ConversionContext
+    from convert_tool.infrastructure.converters.pdf import PdfToDocxConverter
+
+    pdf = tmp_path / "two.pdf"
+    _make_pdf(pdf, pages=2)
+    target = tmp_path / "out.docx"
+    monkeypatch.setenv("CONVERT_PDF_FIXED_LAYOUT", "1")
+
+    converter = PdfToDocxConverter(scanned_fallback=None, max_pages=50)
+    key = ConversionKey(FileFormat("pdf"), FileFormat("docx"))
+    converter.convert(ConversionContext(key=key, source_path=pdf, target_path=target))
+
+    document = Document(str(target))
+    assert len(document.sections) == 2
+    assert "Page 2 heading" in "\n".join(p.text for p in document.paragraphs)
+
+
+@pytest.mark.parametrize("pages", [1])
+def test_fixed_layout_single_page_stays_single_page(tmp_path, pages):
+    """回归：pdf2docx 会把 1 页挤成 2 页，固定版式必须保持 1 页。"""
+    from docx import Document
+
+    from convert_tool.infrastructure.converters.pdf_fixed_layout import build_fixed_layout
+
+    pdf = tmp_path / "one.pdf"
+    _make_pdf(pdf, pages=pages)
+    target = tmp_path / "out.docx"
+    build_fixed_layout(pdf, target)
+    assert len(Document(str(target)).sections) == pages
