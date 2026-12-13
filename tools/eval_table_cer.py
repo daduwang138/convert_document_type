@@ -12,6 +12,10 @@ OCR 会把它们连成一行，编辑距离于是把「切分不同」算成「�
 
     py -3.12 -m tools.eval_table_cer --dir tests/测试文件 --only 公开- --docs 3 --pages 4 \
         --output docs/baselines/table_cer.json --markdown docs/baselines/table_cer.md
+
+``--only`` 支持逗号分隔的多个关键词（任一命中即选）；``--pages`` 是每份文档取几页
+"有表格的页"，``--scan`` 是最多往后翻多少页去找（默认 8×--pages，报告类文档的表格
+常在几十页之后，需要显式放大）。
 """
 
 from __future__ import annotations

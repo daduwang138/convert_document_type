@@ -30,6 +30,8 @@ from docx.shared import Emu, Pt, RGBColor
 
 from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
+from .xml_text import xml_safe
+
 TWIPS_PER_PT = 20
 EMU_PER_PT = 12700
 _BACKGROUND_DPI = 150.0
@@ -73,7 +75,7 @@ def _frame(paragraph, box: Sequence[float], height: float, page_width: float) ->
 
 
 def _write_span(paragraph, span) -> None:
-    text = span.get("text", "")
+    text = xml_safe(span.get("text", ""))
     if not text:
         return
     run = paragraph.add_run(text)

@@ -104,7 +104,12 @@ def build_matrix(cells: list[CellText]) -> list[list[str]]:
 
 
 def build_matrix_with_image(image_bytes: bytes, cells: list[CellText]) -> list[list[str]]:
-    """优先按框线重建（跨行单元格不会被拆散），无框线时回退到投影聚类。"""
+    """优先按框线重建（跨行单元格不会被拆散），无框线时回退到投影聚类。
+
+    无框线的报告表（只有排版间距）试过「全宽空白带切行」的文本表格分支，实测对
+    可信数据空间发展报告 / 云计算白皮书一分未提（0.6398 / 0.8395 不变），反而在
+    正文与表格混排的页上把行切碎，已撤掉——这类表格需要结构识别模型，规则法补不上。
+    """
     from .ruling_grid import matrix_from_image_bytes
 
     matrix = matrix_from_image_bytes(image_bytes, cells)

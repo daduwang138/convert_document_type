@@ -12,6 +12,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from .xml_text import xml_safe
+
 _W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 
 # 标题拆分判定：必须相对本段正文字号，否则「大字号公文」会把正文全拆成居中标题。
@@ -126,7 +128,7 @@ def restore_reading_order(docx_path: Path, source_pdf: Path) -> int:
 
             run = OxmlElement("w:r")
             t = OxmlElement("w:t")
-            t.text = text
+            t.text = xml_safe(text)
             run.append(t)
             node.append(run)
             body.insert(index, node)
@@ -136,7 +138,7 @@ def restore_reading_order(docx_path: Path, source_pdf: Path) -> int:
             node = OxmlElement("w:p")
             run = OxmlElement("w:r")
             t = OxmlElement("w:t")
-            t.text = text
+            t.text = xml_safe(text)
             run.append(t)
             node.append(run)
             body.insert(index, node)
@@ -732,7 +734,7 @@ def _build_row(cells: list[str], column_count: int) -> object:
         if text:
             run = OxmlElement("w:r")
             t = OxmlElement("w:t")
-            t.text = text
+            t.text = xml_safe(text)
             t.set("{http://www.w3.org/XML/1998/namespace}space", "preserve")
             run.append(t)
             p.append(run)

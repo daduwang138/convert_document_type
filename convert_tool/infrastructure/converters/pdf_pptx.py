@@ -9,6 +9,7 @@ from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
 from .contracts import ConversionContext, ScannedPdfFallback
 from .text_layer import has_usable_text_layer
+from .xml_text import xml_safe
 
 _pymupdf = load_pymupdf
 
@@ -57,7 +58,8 @@ class PdfToPptxConverter:
                 sx = _SLIDE_W_PT / page_rect.width if page_rect.width else 1.0
                 sy = _SLIDE_H_PT / page_rect.height if page_rect.height else 1.0
                 for block in page.get_text("blocks"):
-                    x0, y0, x1, y1, text = block[:5]
+                    x0, y0, x1, y1, block_text = block[:5]
+                    text = xml_safe(block_text)
                     if not text.strip():
                         continue
                     box = slide.shapes.add_textbox(

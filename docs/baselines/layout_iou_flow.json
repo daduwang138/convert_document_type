@@ -3,11 +3,11 @@
   "standard": "块 IoU ≥0.90 · 阅读顺序 τ ≥0.95 视为达标；页匹配率反映流式分页漂移",
   "summary": {
     "samples": 31,
-    "evaluated": 28,
-    "mean_block_iou": 0.4346,
-    "mean_block_recall": 0.3795,
-    "mean_reading_order_tau": 0.9853,
-    "mean_page_match_rate": 0.933
+    "evaluated": 26,
+    "mean_block_iou": 0.441,
+    "mean_block_recall": 0.3881,
+    "mean_reading_order_tau": 0.9849,
+    "mean_page_match_rate": 0.9355
   },
   "samples": [
     {
@@ -127,7 +127,7 @@
       ],
       "sample": "公开-arxiv_cs_ai_01.pdf",
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 48.8,
+      "seconds": 39.7,
       "docx_mb": 1.91
     },
     {
@@ -263,7 +263,7 @@
       ],
       "sample": "公开-arxiv_cs_ai_02.pdf",
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 27.9,
+      "seconds": 28.3,
       "docx_mb": 2.41
     },
     {
@@ -399,7 +399,7 @@
       ],
       "sample": "公开-arxiv_cs_cl_01.pdf",
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 131.0,
+      "seconds": 219.3,
       "docx_mb": 1.1
     },
     {
@@ -479,7 +479,7 @@
       ],
       "sample": "公开-arxiv_cs_cl_02.pdf",
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 21.2,
+      "seconds": 11.5,
       "docx_mb": 0.18
     },
     {
@@ -607,7 +607,7 @@
       ],
       "sample": "公开-arxiv_cs_cv_01.pdf",
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 110.1,
+      "seconds": 82.8,
       "docx_mb": 35.89
     },
     {
@@ -735,7 +735,7 @@
       ],
       "sample": "公开-arxiv_cs_cv_02.pdf",
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 50.0,
+      "seconds": 49.1,
       "docx_mb": 85.03
     },
     {
@@ -863,7 +863,7 @@
       ],
       "sample": "公开-arxiv_cs_lg_01.pdf",
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 57.4,
+      "seconds": 49.5,
       "docx_mb": 85.03
     },
     {
@@ -999,7 +999,7 @@
       ],
       "sample": "公开-arxiv_cs_lg_02.pdf",
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 82.9,
+      "seconds": 55.4,
       "docx_mb": 33.38
     },
     {
@@ -1135,7 +1135,7 @@
       ],
       "sample": "公开-arxiv_econ_em_01.pdf",
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 54.0,
+      "seconds": 19.9,
       "docx_mb": 0.45
     },
     {
@@ -1271,7 +1271,7 @@
       ],
       "sample": "公开-arxiv_math_ap_01.pdf",
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 33.8,
+      "seconds": 24.5,
       "docx_mb": 0.71
     },
     {
@@ -1407,7 +1407,7 @@
       ],
       "sample": "公开-arxiv_math_na_01.pdf",
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 48.1,
+      "seconds": 24.8,
       "docx_mb": 8.35
     },
     {
@@ -1527,7 +1527,7 @@
       ],
       "sample": "公开-arxiv_math_ph_01.pdf",
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 19.2,
+      "seconds": 9.2,
       "docx_mb": 0.67
     },
     {
@@ -1663,7 +1663,7 @@
       ],
       "sample": "公开-arxiv_math_pr_01.pdf",
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 20.4,
+      "seconds": 20.1,
       "docx_mb": 0.22
     },
     {
@@ -1935,7 +1935,7 @@
       ],
       "sample": "公开-云计算白皮书2024.pdf",
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 17.8,
+      "seconds": 11.5,
       "docx_mb": 6.06
     },
     {
@@ -2063,7 +2063,7 @@
       ],
       "sample": "公开-全国数据资源调查报告2024.pdf",
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 10.5,
+      "seconds": 7.9,
       "docx_mb": 1.3
     },
     {
@@ -2183,7 +2183,7 @@
       ],
       "sample": "公开-公共云发展模式与路径研究.pdf",
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 16.4,
+      "seconds": 14.9,
       "docx_mb": 43.08
     },
     {
@@ -2263,7 +2263,7 @@
       ],
       "sample": "公开-可信数据空间发展报告.pdf",
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 18.1,
+      "seconds": 11.2,
       "docx_mb": 12.48
     },
     {
@@ -2383,7 +2383,7 @@
       ],
       "sample": "公开-可信数据空间发展行动计划征求意见稿.pdf",
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 7.2,
+      "seconds": 3.2,
       "docx_mb": 1.2
     },
     {
@@ -2407,7 +2407,7 @@
       ],
       "sample": "公开-妇女发展纲要统计监测报告2024.pdf",
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 12.3,
+      "seconds": 5.3,
       "docx_mb": 0.24
     },
     {
@@ -2521,7 +2521,7 @@
       ],
       "sample": "公开-数字中国发展报告2024.pdf",
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 19.7,
+      "seconds": 8.5,
       "docx_mb": 5.11
     },
     {
@@ -2530,252 +2530,14 @@
       "reason": "扫描件"
     },
     {
-      "status": "ok",
-      "source_pages": 15,
-      "target_pages": 123,
-      "matched_pages": 13,
-      "page_match_rate": 0.8667,
-      "block_iou": 0.3445,
-      "block_recall": 0.2379,
-      "reading_order_tau": 0.9932,
-      "pages": [
-        {
-          "source_page": 1,
-          "target_page": 1,
-          "page_similarity": 0.7554,
-          "blocks": 8,
-          "matched": 1,
-          "mean_iou": 0.4347
-        },
-        {
-          "source_page": 2,
-          "target_page": 3,
-          "page_similarity": 1.0,
-          "blocks": 3,
-          "matched": 1,
-          "mean_iou": 0.314
-        },
-        {
-          "source_page": 4,
-          "target_page": 9,
-          "page_similarity": 0.3388,
-          "blocks": 7,
-          "matched": 3,
-          "mean_iou": 0.3193
-        },
-        {
-          "source_page": 5,
-          "target_page": 10,
-          "page_similarity": 0.3836,
-          "blocks": 27,
-          "matched": 1,
-          "mean_iou": 0.2099
-        },
-        {
-          "source_page": 6,
-          "target_page": 13,
-          "page_similarity": 0.4633,
-          "blocks": 26,
-          "matched": 3,
-          "mean_iou": 0.2456
-        },
-        {
-          "source_page": 7,
-          "target_page": 17,
-          "page_similarity": 0.327,
-          "blocks": 23,
-          "matched": 5,
-          "mean_iou": 0.4047
-        },
-        {
-          "source_page": 8,
-          "target_page": 21,
-          "page_similarity": 0.3745,
-          "blocks": 14,
-          "matched": 6,
-          "mean_iou": 0.4006
-        },
-        {
-          "source_page": 9,
-          "target_page": 26,
-          "page_similarity": 0.4645,
-          "blocks": 13,
-          "matched": 3,
-          "mean_iou": 0.2933
-        },
-        {
-          "source_page": 10,
-          "target_page": 31,
-          "page_similarity": 0.3185,
-          "blocks": 16,
-          "matched": 6,
-          "mean_iou": 0.371
-        },
-        {
-          "source_page": 12,
-          "target_page": 39,
-          "page_similarity": 0.3992,
-          "blocks": 32,
-          "matched": 7,
-          "mean_iou": 0.2713
-        },
-        {
-          "source_page": 13,
-          "target_page": 43,
-          "page_similarity": 0.477,
-          "blocks": 35,
-          "matched": 10,
-          "mean_iou": 0.3481
-        },
-        {
-          "source_page": 14,
-          "target_page": 47,
-          "page_similarity": 0.4294,
-          "blocks": 41,
-          "matched": 10,
-          "mean_iou": 0.3536
-        },
-        {
-          "source_page": 15,
-          "target_page": 52,
-          "page_similarity": 0.3276,
-          "blocks": 45,
-          "matched": 13,
-          "mean_iou": 0.3588
-        }
-      ],
       "sample": "公开-电子病历规范_入院记录_WS_T_500_34.pdf",
-      "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 36.5,
-      "docx_mb": 0.21
+      "status": "skipped",
+      "reason": "扫描件"
     },
     {
-      "status": "ok",
-      "source_pages": 15,
-      "target_pages": 45,
-      "matched_pages": 14,
-      "page_match_rate": 0.9333,
-      "block_iou": 0.3582,
-      "block_recall": 0.2988,
-      "reading_order_tau": 0.9879,
-      "pages": [
-        {
-          "source_page": 1,
-          "target_page": 1,
-          "page_similarity": 0.7668,
-          "blocks": 8,
-          "matched": 3,
-          "mean_iou": 0.4874
-        },
-        {
-          "source_page": 2,
-          "target_page": 3,
-          "page_similarity": 1.0,
-          "blocks": 3,
-          "matched": 2,
-          "mean_iou": 0.3574
-        },
-        {
-          "source_page": 4,
-          "target_page": 9,
-          "page_similarity": 0.6608,
-          "blocks": 7,
-          "matched": 3,
-          "mean_iou": 0.3787
-        },
-        {
-          "source_page": 5,
-          "target_page": 13,
-          "page_similarity": 0.5601,
-          "blocks": 25,
-          "matched": 4,
-          "mean_iou": 0.4228
-        },
-        {
-          "source_page": 6,
-          "target_page": 16,
-          "page_similarity": 0.4296,
-          "blocks": 27,
-          "matched": 11,
-          "mean_iou": 0.3461
-        },
-        {
-          "source_page": 7,
-          "target_page": 18,
-          "page_similarity": 0.4407,
-          "blocks": 19,
-          "matched": 6,
-          "mean_iou": 0.4142
-        },
-        {
-          "source_page": 8,
-          "target_page": 23,
-          "page_similarity": 0.3155,
-          "blocks": 11,
-          "matched": 6,
-          "mean_iou": 0.4879
-        },
-        {
-          "source_page": 9,
-          "target_page": 27,
-          "page_similarity": 0.6777,
-          "blocks": 23,
-          "matched": 7,
-          "mean_iou": 0.3607
-        },
-        {
-          "source_page": 10,
-          "target_page": 31,
-          "page_similarity": 0.7398,
-          "blocks": 28,
-          "matched": 4,
-          "mean_iou": 0.2539
-        },
-        {
-          "source_page": 11,
-          "target_page": 34,
-          "page_similarity": 0.5891,
-          "blocks": 23,
-          "matched": 7,
-          "mean_iou": 0.3546
-        },
-        {
-          "source_page": 12,
-          "target_page": 36,
-          "page_similarity": 0.6104,
-          "blocks": 29,
-          "matched": 6,
-          "mean_iou": 0.3134
-        },
-        {
-          "source_page": 13,
-          "target_page": 38,
-          "page_similarity": 0.4901,
-          "blocks": 27,
-          "matched": 8,
-          "mean_iou": 0.2981
-        },
-        {
-          "source_page": 14,
-          "target_page": 39,
-          "page_similarity": 0.8601,
-          "blocks": 13,
-          "matched": 2,
-          "mean_iou": 0.2254
-        },
-        {
-          "source_page": 15,
-          "target_page": 40,
-          "page_similarity": 0.555,
-          "blocks": 8,
-          "matched": 6,
-          "mean_iou": 0.3169
-        }
-      ],
       "sample": "公开-电子病历规范_西药处方_WS_T_500_4.pdf",
-      "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 12.2,
-      "docx_mb": 0.09
+      "status": "skipped",
+      "reason": "扫描件"
     },
     {
       "status": "ok",
@@ -2878,7 +2640,7 @@
       ],
       "sample": "公开-病历基础模板_黑龙江.pdf",
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 35.4,
+      "seconds": 20.8,
       "docx_mb": 3.18
     },
     {
@@ -2902,7 +2664,7 @@
       ],
       "sample": "公开-统计公报75周年.pdf",
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 14.2,
+      "seconds": 9.0,
       "docx_mb": 1.32
     },
     {
@@ -2926,7 +2688,7 @@
       ],
       "sample": "公开-统计工作会议报道.pdf",
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 14.8,
+      "seconds": 7.2,
       "docx_mb": 4.07
     },
     {
@@ -2950,7 +2712,7 @@
       ],
       "sample": "公开-统计指标解释2023.pdf",
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 5.1,
+      "seconds": 2.3,
       "docx_mb": 0.04
     },
     {
@@ -2974,7 +2736,7 @@
       ],
       "sample": "公开-统计服务成效回顾2025.pdf",
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 13.3,
+      "seconds": 7.2,
       "docx_mb": 0.96
     }
   ]

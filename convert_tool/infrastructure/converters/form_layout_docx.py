@@ -29,6 +29,7 @@ from .form_layout_types import (
     Rule,
     TextRun,
 )
+from .xml_text import xml_safe
 
 
 def _hex_color(color: int) -> str:
@@ -63,6 +64,7 @@ def _sub(el, tag: str, **attrs: str):
 
 
 def _text_node(parent, text: str):
+    text = xml_safe(text)
     node = parent.makeelement(f"{_W}t", {})
     if text != text.strip() or "  " in text:
         node.set(_XML_SPACE, "preserve")
