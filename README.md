@@ -116,8 +116,25 @@ convert-tool batch a.pdf b.pdf --template rules.json -o out
 | `CONVERT_LOG_LEVEL` / `CONVERT_LOG_FILE` / `CONVERT_LOG_KEEP` | `INFO` / `1` / `30` | 日志 |
 | `CONVERT_OFFICE_COM` | `1` | 设 `0` 禁用 WPS / Office 的 COM 导出（会退回 LibreOffice 或内置排版） |
 | `CONVERT_FIREWALL` | `1` | 设 `0` 跳过防火墙放行申请（仅建议在已放行或关闭防火墙的机器上用） |
+| `CONVERT_OCR_WORKERS` | `1` | OCR 逐页并行度。单页推理已能占满多核，实测在 16 核机器上开 4 路反而更慢；仅在核数多、扫描件页数上百时可试 2 |
 
 完整环境变量、SSRF 与外部后端配置见 [docs/DESIGN.md](docs/DESIGN.md)。
+
+## 性能基线
+
+单机实测（16 逻辑核 / 32 GB，本机装 WPS + Office，`pytest` 同机跑），HTTP 层端到端，每项取 3 次中位数：
+
+| 场景 | 典型文件 | 耗时 |
+|---|---|---|
+| PDF→TXT（文本层） | 60 页 / 2.5 MB | 0.13 s（约 460 页/秒） |
+| PDF→PNG（zoom 1.6） | 60 页 / 2.5 MB | 3.0 s（约 20 页/秒，出 14 MB） |
+| PDF→Word（pdf2docx） | 25 页表格 | 6.2 s（约 0.25 秒/页） |
+| 扫描件 OCR→TXT（1 页证件） | 2304×1920 | 3.2 s |
+| 扫描件 OCR→TXT（4 页文档） | 55 行/页 | 12.5 s（约 3.1 秒/页） |
+| DOCX→PDF（走 WPS/Office COM） | 1 页 | 3.1 s（固定开销为主，与页数关系小） |
+| PPTX→PDF（39 MB 含大量图片） | 39 MB | 5.5 s |
+
+瓶颈集中在两处：**扫描件 OCR**（单页推理约 2–4 秒，占满多核，靠并行反而更慢）和 **Office COM 导出的每文件 3 秒固定开销**（每次转换都要启动一次 PowerPoint/Word 进程）。前者已通过进程内复用 OCR 引擎把单页耗时从 5.0 秒降到 3.2 秒、4 页从 19.1 秒降到 12.5 秒；后者的批量复用需要常驻 COM 宿主，尚未做。
 
 ## 已知边界
 

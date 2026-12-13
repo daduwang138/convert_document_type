@@ -116,6 +116,8 @@ class Settings:
     ocr_min_confidence: float = 0.6
     ocr_render_zoom: float = 2.0
     ocr_languages: str = ""
+    # OCR 逐页并行度：0 表示未显式指定，由引擎按核数推导（默认 4，上限 8）。
+    ocr_workers: int = 0
     tesseract_path: str | None = None
     understanding_endpoint: str | None = None
     understanding_api_key: str | None = None
@@ -172,6 +174,7 @@ class Settings:
             ocr_min_confidence=_env_float("CONVERT_OCR_MIN_CONFIDENCE", "0.6"),
             ocr_render_zoom=_env_float("CONVERT_OCR_RENDER_ZOOM", "2.0"),
             ocr_languages=os.getenv("CONVERT_OCR_LANGUAGES", ""),
+            ocr_workers=_env_int("CONVERT_OCR_WORKERS", "0"),
             tesseract_path=os.getenv("CONVERT_TESSERACT_PATH") or None,
             **_external_endpoint_fields("CONVERT_UNDERSTANDING", "understanding", "30"),
             **_external_endpoint_fields("CONVERT_FORMULA", "formula", "10"),

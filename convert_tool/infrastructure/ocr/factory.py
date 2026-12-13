@@ -75,13 +75,14 @@ def build_ocr_engine(
     storage=None,
     render_zoom: float | None = None,
     tesseract_path: str | None = None,
+    workers: int | None = None,
 ) -> OcrEngine:
     try:
         importlib.import_module("rapidocr_onnxruntime")
     except Exception:
         pass
     else:
-        return RapidOcrEngine(storage, languages, render_zoom)
+        return RapidOcrEngine(storage, languages, render_zoom, workers)
 
     executable = _resolve_tesseract(tesseract_path)
     if executable:
@@ -97,11 +98,12 @@ def build_runtime_ocr_engine(
     languages: tuple[str, ...] = (),
     storage=None,
     render_zoom: float | None = None,
-    ttl_seconds: float = 5.0,
+    ttl_seconds: float = 30.0,
     tesseract_path: str | None = None,
+    workers: int | None = None,
 ) -> OcrEngine:
     """组合根使用的入口：状态与执行都随环境变化，无需重启进程。"""
     return RuntimeOcrEngine(
-        lambda: build_ocr_engine(languages, storage, render_zoom, tesseract_path),
+        lambda: build_ocr_engine(languages, storage, render_zoom, tesseract_path, workers),
         ttl_seconds,
     )

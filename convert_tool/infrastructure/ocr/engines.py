@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+import os
 import subprocess
 import tempfile
+import threading
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 from convert_tool.domain.exceptions import ConversionError
@@ -58,6 +61,62 @@ def render_pages(document: Document | Path, storage=None, zoom: float | None = N
         ]
     finally:
         opened.close()
+
+
+def page_count(document: Document | Path, storage=None) -> int:
+    pymupdf = _pymupdf()
+    opened = pymupdf.open(resolve_source(document, storage))
+    try:
+        return opened.page_count
+    finally:
+        opened.close()
+
+
+def render_page(path: Path, index: int, zoom: float) -> bytes:
+    """单个页面的位图：每个工作线程各自开文档，避免共享 Document 对象。"""
+    pymupdf = _pymupdf()
+    opened = pymupdf.open(path)
+    try:
+        return (
+            opened[index].get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), alpha=False).tobytes("png")
+        )
+    finally:
+        opened.close()
+
+
+_RAPIDOCR_SINGLETON = None
+_RAPIDOCR_LOCK = threading.Lock()
+
+
+def rapidocr_engine():
+    """进程级复用 RapidOCR 实例：模型只加载一次，跨任务保持会话热度。
+
+    构造本身约 0.2 秒，但首次推理要额外约 1 秒建 onnxruntime 会话；
+    每次转换都新建，等于把这段开销重复付给每个任务。
+    """
+    global _RAPIDOCR_SINGLETON
+    with _RAPIDOCR_LOCK:
+        if _RAPIDOCR_SINGLETON is None:
+            from rapidocr_onnxruntime import RapidOCR
+
+            _RAPIDOCR_SINGLETON = RapidOCR()
+        return _RAPIDOCR_SINGLETON
+
+
+def default_ocr_workers() -> int:
+    """逐页并行度，默认 1（串行）。
+
+    实测：onnxruntime 默认已把单页推理压到吃满多核，再叠 4 路并行只会互相抢核，
+    4 页总耗时从 10.5 秒涨到 16.3 秒。因此默认串行，只在核数充足、页数很多时
+    由 CONVERT_OCR_WORKERS 手动开启。
+    """
+    raw = os.getenv("CONVERT_OCR_WORKERS")
+    if raw:
+        try:
+            return max(1, min(8, int(raw)))
+        except ValueError:
+            pass
+    return 1
 
 
 def _is_cjk(char: str) -> bool:
@@ -192,51 +251,77 @@ class RapidOcrEngine:
         storage=None,
         languages: tuple[str, ...] = (),
         render_zoom: float | None = None,
+        workers: int | None = None,
     ) -> None:
         self._storage = storage
         self._zoom = DEFAULT_RENDER_ZOOM if render_zoom is None else render_zoom
+        self._workers = max(1, workers if workers is not None else default_ocr_workers())
         note = f"RapidOCR 使用内置模型，语言配置 {'+'.join(languages)} 不生效" if languages else ""
+        if self._workers > 1:
+            note = (
+                f"{note}；逐页并行 {self._workers} 路" if note else f"逐页并行 {self._workers} 路"
+            )
         self._status = OcrStatus(engine="rapidocr-onnxruntime", available=True, reason=note)
 
     @property
     def status(self) -> OcrStatus:
         return self._status
 
+    def _recognize_page(self, path: Path, index: int, engine) -> OcrPage:
+        from .enhance import choose_better, safe_red_stamp, to_array, to_red_channel
+
+        image = render_page(path, index, self._zoom)
+        array, stamped = safe_red_stamp(image)
+        if array is None:
+            lines = _rapidocr_lines(engine, image)
+        else:
+            lines = _rapidocr_lines(engine, array)
+            if stamped:
+                # 红章遮挡页：再跑一遍 R 通道，择优，避免变差时回归。
+                alt = _rapidocr_lines(engine, to_array(to_red_channel(image)))
+                lines = choose_better(lines, alt)
+            lines = _recover_ids(lines, array, engine)
+        return _from_lines(_postprocess(lines), index, self._zoom)
+
     def recognize(
         self,
         document: Document,
         on_page: Callable[[int, int], None] | None = None,
     ) -> tuple[OcrPage, ...]:
-        from rapidocr_onnxruntime import RapidOCR
+        engine = rapidocr_engine()
+        path = resolve_source(document, self._storage)
+        total = page_count(document, self._storage)
+        if total == 0:
+            return ()
 
-        from .enhance import choose_better, safe_red_stamp, to_array, to_red_channel
+        if self._workers <= 1 or total == 1:
+            pages: list[OcrPage] = []
+            for index in range(total):
+                pages.append(self._recognize_page(path, index, engine))
+                if on_page is not None:
+                    on_page(index + 1, total)
+            return tuple(pages)
 
-        engine = RapidOCR()
-        pages: list[OcrPage] = []
-        images = render_pages(document, self._storage, self._zoom)
-        for index, image in enumerate(images):
-            array, stamped = safe_red_stamp(image)
-            if array is None:
-                lines = _rapidocr_lines(engine, image)
-            else:
-                lines = _rapidocr_lines(engine, array)
-                if stamped:
-                    # 红章遮挡页：再跑一遍 R 通道，择优，避免变差时回归。
-                    alt = _rapidocr_lines(engine, to_array(to_red_channel(image)))
-                    lines = choose_better(lines, alt)
-                lines = _recover_ids(lines, array, engine)
-            pages.append(_from_lines(_postprocess(lines), index, self._zoom))
-            if on_page is not None:
-                on_page(index + 1, len(images))
-        return tuple(pages)
+        results: dict[int, OcrPage] = {}
+        finished = 0
+        with ThreadPoolExecutor(max_workers=min(self._workers, total)) as pool:
+            futures = {
+                pool.submit(self._recognize_page, path, index, engine): index
+                for index in range(total)
+            }
+            for future in as_completed(futures):
+                index = futures[future]
+                results[index] = future.result()
+                finished += 1
+                if on_page is not None:
+                    on_page(finished, total)
+        return tuple(results[index] for index in range(total))
 
     def recognize_image_boxes(self, image: bytes) -> tuple[OcrLine, ...]:
-        from rapidocr_onnxruntime import RapidOCR
-
         from .enhance import choose_better, safe_red_stamp, to_array, to_red_channel
 
         array, stamped = safe_red_stamp(image)
-        engine = RapidOCR()
+        engine = rapidocr_engine()
         lines = _rapidocr_lines(engine, array if array is not None else image)
         if stamped:
             alt = _rapidocr_lines(engine, to_array(to_red_channel(image)))

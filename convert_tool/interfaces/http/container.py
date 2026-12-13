@@ -124,6 +124,7 @@ class Container:
             storage,
             settings.ocr_render_zoom,
             tesseract_path=settings.tesseract_path,
+            workers=settings.ocr_workers or None,
         )
         scanned_fallback = (
             OcrTableDocxFallback(ocr_engine, zoom=settings.ocr_render_zoom)
