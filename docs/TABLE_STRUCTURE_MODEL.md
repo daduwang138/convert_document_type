@@ -128,7 +128,7 @@ CDLA-Permissive-2.0 / Apache-2.0，`tools/fetch_table_models.py` 按 sha256 下�
 > 注意这张表是**当次对照**：同一轮里后续把 `ruling_grid` 的行边界修对、给表带加了
 > 顶部正文剥离、又按覆盖率在投影/模型之间做了仲裁（见 `docs/baselines/README.md` §14 的
 > 三补与本轮补注），主链路已经从
-> 30.43% 降到 **12.96%**。
+> 30.43% 降到 **12.12%**。
 > 也就是说 TableFormer 与「更差的那版主链路」比都落后 8–24 个点，与现在的主链路
 > 差得更多——它的可用前提是把 bbox 头算对，而不是靠聚类回推。
 
@@ -145,3 +145,4 @@ py -3.12 -m tools.eval_table_cer --only "可信数据空间,云计算白皮书,�
 
 打开后的优先级：规则法（框线）→ 投影聚类 → **TableFormer** → SLANet+。`server.spec`
 只在 `tables/models/tableformer/` 存在时才把权重打进包，没下载就还是 7.4 MB 的 SLANet+。
+

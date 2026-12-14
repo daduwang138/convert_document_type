@@ -93,6 +93,24 @@ def _sparse(matrix: list[list[str]]) -> bool:
     return filled < len(matrix) * len(matrix[0]) * 0.7
 
 
+def _grid_cells(cells: list[CellText], rows: list[list[CellText]]) -> list[CellText]:
+    """参与「列边界」估计的文本块：剔掉横跨整幅的整行标题。
+
+    列边界是拿所有块的 x 区间做并集：标题「附件2：可信数据空间试点项目典型应用
+    场景描述」横跨表格的中列和右列，一并进来就把两列缝掉了——可信数据空间 p54
+    的三列因此退化成两列，cell CER 0.58。所以剔掉「独占一行、宽度超过整幅 40%」
+    的块再试一次列边界（只作候选，见 :func:`build_matrix` 的采用条件）。
+    """
+    span = max(cell.bbox[2] for cell in cells) - min(cell.bbox[0] for cell in cells)
+    wide = {
+        id(row[0])
+        for row in rows
+        if len(row) == 1 and (row[0].bbox[2] - row[0].bbox[0]) > span * 0.4
+    }
+    kept = [cell for cell in cells if id(cell) not in wide]
+    return kept if len(kept) >= MIN_COLUMNS * MIN_ROWS else cells
+
+
 def build_matrix(cells: list[CellText]) -> list[list[str]]:
     """文本块 → 二维表格；识别不出规整行列时返回空列表。"""
     usable = [cell for cell in cells if cell.text.strip()]
@@ -100,7 +118,11 @@ def build_matrix(cells: list[CellText]) -> list[list[str]]:
         return []
     row_height = median(_height(cell) for cell in usable)
     rows = _group_rows(usable, row_height)
-    bounds = _column_bounds(usable, row_height * COLUMN_GAP_FACTOR)
+    gap = row_height * COLUMN_GAP_FACTOR
+    bounds = _column_bounds(usable, gap)
+    trimmed = _column_bounds(_grid_cells(usable, rows), gap)
+    if len(trimmed) > len(bounds) and len(trimmed) >= MIN_COLUMNS + 1:
+        bounds = trimmed
     if len(rows) < MIN_ROWS or len(bounds) < MIN_COLUMNS:
         return []
 

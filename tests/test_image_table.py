@@ -107,6 +107,21 @@ class _FakeEngine:
         return self._pages[0].boxes
 
 
+def test_wide_banner_row_does_not_merge_columns() -> None:
+    """横跨两列的标题行不能把列缝糊掉——多拆出的列只有 ≥3 列时才采用。"""
+    cells = [
+        CellText("附件：典型应用场景", (10, 10, 290, 40)),
+        CellText("领域", (10, 50, 50, 80)),
+        CellText("名称", (110, 50, 160, 80)),
+        CellText("描述", (220, 50, 300, 80)),
+        CellText("交通物流", (10, 90, 50, 120)),
+        CellText("智慧调度", (110, 90, 160, 120)),
+        CellText("整合多主体数据实现协同", (220, 90, 300, 120)),
+    ]
+    matrix = build_matrix(cells)
+    assert len(matrix[0]) == 3
+
+
 def test_sparse_matrix_asks_structure_model() -> None:
     """长格被拆成多行后，矩阵大半是空格，要判为「可疑」以便和模型结果对照。"""
     fragmented = [
