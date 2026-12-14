@@ -45,6 +45,9 @@ BAND_GAP = 3.0
 MAX_MEDIAN_CHARS = 60
 # 单页表格格数上限：真实表格极少一页超过 160 格，超过的多半是网页式多栏正文
 MAX_BAND_CELLS = 160
+# 表带端行「整行宽块」判据：块宽超过带宽这个比例、且至少这么多字，就按正文段落剥掉
+WIDE_ROW_RATIO = 0.5
+MIN_PROSE_CHARS = 12
 # 结构置信度低于此值视为模型没看懂，宁可退回规则法
 MIN_SCORE = 0.55
 # 带内文本块被模型吸收进格子的比例下限：多栏正文页上模型只吃掉一两成文本，
@@ -144,6 +147,38 @@ def _row_groups(cells: list) -> list[list]:
     return rows
 
 
+def _trim_band(band: list[list]) -> list[list]:
+    """剥掉表带顶部混进来的正文段落。
+
+    报告类 PDF 里表格上方常有一段正文（OCR 按行切成整段长块，块宽接近整幅表宽），
+    它与表体行距相连，会被 :func:`table_band` 并进同一条带——可信数据空间发展报告
+    p38 因此把上面两行正文一起喂给模型，输出的 12×4 里前两行是正文，cell CER 顶在
+    28.87%。只剥顶部、只剥「单块且宽过带宽一半、且至少 12 字」的行：
+    表单类文档（病历模板）的字段行块都很窄，底部的「注：」说明行也不动——把它剥掉
+    反而会让一张表单凑够「像表格」的条件而被误接管。
+    """
+    if len(band) < 3:
+        return band
+    left = min(cell.bbox[0] for row in band for cell in row)
+    right = max(cell.bbox[2] for row in band for cell in row)
+    width = max(right - left, 1.0)
+
+    def prose(row: list) -> bool:
+        if len(row) != 1:
+            return False
+        cell = row[0]
+        return (cell.bbox[2] - cell.bbox[0]) > width * WIDE_ROW_RATIO and len(
+            cell.text.strip()
+        ) >= MIN_PROSE_CHARS
+
+    first = 0
+    while first < len(band) - 1 and prose(band[first]):
+        first += 1
+    if first >= len(band) - 1:
+        return band
+    return band[first:]
+
+
 def table_band(cells: list) -> tuple[tuple[float, float, float, float], list] | None:
     """找「像表格」的连续行带，返回 (外接框, 带内文本块)。
 
@@ -167,6 +202,7 @@ def table_band(cells: list) -> tuple[tuple[float, float, float, float], list] | 
     best_score = (-1, -1)
     best_cells: list = []
     for band in bands:
+        band = _trim_band(band)
         flat = [cell for row in band for cell in row]
         multi_rows = sum(1 for row in band if len(row) >= MIN_ROW_CELLS)
         if len(flat) < MIN_CELLS or multi_rows < 2:

@@ -59,6 +59,38 @@ def test_table_band_rejects_too_many_cells() -> None:
     assert table_band(_cells(rows)) is None
 
 
+def test_trim_band_drops_leading_paragraph_rows() -> None:
+    """表带上方混进来的正文整段（单块、近全宽、够长）要从顶部剥掉。"""
+    prose = CellText(
+        text="语言模型“ChemDFM”的基础上，进一步构建了面向化学领域的评测基准。" * 2,
+        bbox=(0.0, 0.0, 900.0, 30.0),
+    )
+    band = [
+        [prose],
+        [_cells([["", ""]])[0]],
+        _cells([["指标", "2023年", "2024年"], ["营收", "12.3", "15.8"]])[:3],
+    ]
+    kept = learned_table._trim_band(band)
+    assert len(kept) == 2
+    assert kept[0][0].text == ""
+
+
+def test_trim_band_keeps_form_field_rows() -> None:
+    """表单字段行块很窄，末尾的「注：」说明行也不剥，否则整页表单会被误判成表格。"""
+    band = _cells(
+        [
+            ["姓名：", "张三", "性别：", "男"],
+            ["年龄：", "30", "科室：", "内科"],
+            ["备注", "", "", ""],
+        ]
+    )
+    rows = [band[index : index + 4] for index in range(0, len(band), 4)]
+    note = CellText(text="注：" + "本记录仅作参考" * 6, bbox=(0.0, 200.0, 900.0, 230.0))
+    rows.append([note])
+    kept = learned_table._trim_band(rows)
+    assert kept == rows
+
+
 def test_logic_points_restores_row_and_column_spans() -> None:
     structure = [
         "<thead>",

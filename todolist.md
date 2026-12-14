@@ -52,6 +52,20 @@
 - [x] 文档：`docs/baselines/README.md` §14、`docs/INDUSTRY_LEADER_GAP.md` 指标 4、
       `docs/LAYOUT_FIDELITY_BENCHMARK.md` §4 全部同步
 
+### 2026-12-14 表带顶部正文剥离
+
+- [x] **表带顶上粘着正文**：报告类 PDF 表格上方那段正文被 OCR 切成整段长块、与表体行距
+      相连，`table_band` 会把它一起并进同一条带。可信数据空间发展报告 p38 因此把 12×4 的
+      前两行喂成正文。新增 `_trim_band`：只剥「顶部、单块、宽过带宽一半、≥12 字」的行
+- [x] **只剥顶部、不剥底部**：病历模板底部的「注：」说明行剥掉后，整页表单反而凑够
+      「像表格」的条件被误接管（jpeg-50 从 23.36% 恶化到 81.31%）
+- [x] 数字：加权 cell CER 14.45% → **14.06%**（clean-200）、rotate-0.7 16.39% → **14.58%**，
+      jpeg-50 持平 14.65%；可信数据空间 clean 28.87% → **27.77%**、rotate 32.81% → **27.68%**，
+      15 个「样本 × 条件」格子**零变差**
+- [x] 单测：`tests/test_learned_table.py` 新增 2 条（剥顶部正文行、表单字段行与「注：」行不被误剥）
+- [x] 基线文件与文档同步（`docs/baselines/README.md` §14、`INDUSTRY_LEADER_GAP.md` 指标 4、
+      `LAYOUT_FIDELITY_BENCHMARK.md` §4、`TABLE_STRUCTURE_MODEL.md` §3）
+
 ### 2026-12-14 表格结构模型二期（TableFormer，默认关闭）
 
 ### 对标清单补齐
