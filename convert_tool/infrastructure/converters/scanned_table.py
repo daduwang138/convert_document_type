@@ -15,6 +15,7 @@ from convert_tool.infrastructure.ocr.text_normalize import normalize_decimal_rea
 from convert_tool.infrastructure.tables.image_table import (
     CellText,
     build_matrix_with_image,
+    build_table_with_image,
 )
 
 from .contracts import ConversionContext
@@ -81,12 +82,16 @@ class OcrTableDocxFallback:
                     for box in boxes
                     if box.bbox is not None and box.text.strip()
                 ]
-                matrix = build_matrix_with_image(image, cells)
+                matrix, merges = build_table_with_image(image, cells)
                 if matrix:
                     table = document.add_table(rows=len(matrix), cols=len(matrix[0]))
                     for row_index, row in enumerate(matrix):
                         for column_index, value in enumerate(row):
                             table.cell(row_index, column_index).text = value
+                    # 结构模型给出的跨行/跨列在 Word 里要真合并，否则会出现大片空格子
+                    for r0, c0, r1, c1 in merges:
+                        if r1 < len(matrix) and c1 < len(matrix[0]) and (r1 > r0 or c1 > c0):
+                            table.cell(r0, c0).merge(table.cell(r1, c1))
                     continue
                 # 单栏普通文本页不是表格：按文本框的垂直顺序写段落，避免整页丢失。
                 for cell in sorted(cells, key=lambda item: (item.bbox[1], item.bbox[0])):

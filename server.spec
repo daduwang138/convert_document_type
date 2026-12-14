@@ -29,13 +29,26 @@ RAPIDOCR_DATAS, RAPIDOCR_BINARIES, RAPIDOCR_HIDDEN = (
     collect_all("rapidocr_onnxruntime") if find_spec("rapidocr_onnxruntime") else ([], [], [])
 )
 
+# 表格结构模型（SLANet+，7.4 MB）随包分发：离线可用，不联网下载权重。
+TABLE_MODEL = [
+    (
+        str(SPEC_DIR / "convert_tool" / "infrastructure" / "tables" / "models" / "slanet-plus.onnx"),
+        "convert_tool/infrastructure/tables/models",
+    )
+]
+
+# onnxruntime 的原生 dll 与 provider 库同样是包内数据，OCR 与表格模型共用。
+ORT_DATAS, ORT_BINARIES, ORT_HIDDEN = (
+    collect_all("onnxruntime") if find_spec("onnxruntime") else ([], [], [])
+)
+
 a = Analysis(
     ["main.py"],
     pathex=[],
-    binaries=HEIF_BINARIES + RAPIDOCR_BINARIES,
+    binaries=HEIF_BINARIES + RAPIDOCR_BINARIES + ORT_BINARIES,
     # web/ 外置到 exe 同级：main.py 在 frozen 模式下从 exe 目录定位。
-    datas=HEIF_DATAS + RAPIDOCR_DATAS + [(str(Path(SPEC_DIR) / "web"), "web")],
-    hiddenimports=WINRT_MODULES + HEIF_HIDDEN + RAPIDOCR_HIDDEN + [
+    datas=HEIF_DATAS + RAPIDOCR_DATAS + ORT_DATAS + TABLE_MODEL + [(str(Path(SPEC_DIR) / "web"), "web")],
+    hiddenimports=WINRT_MODULES + HEIF_HIDDEN + RAPIDOCR_HIDDEN + ORT_HIDDEN + [
         "winrt.windows.media.ocr",
         "winrt.windows.graphics.imaging",
         "winrt.windows.storage.streams",

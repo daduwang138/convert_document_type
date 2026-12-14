@@ -17,7 +17,21 @@
 - [x] **显式模式优先于引擎启发式**：「保留原版式」不再被票据引擎抢走（军队回执 0.573 → **0.754**）
 - [x] 文档：新增 `docs/LAYOUT_FIDELITY_BENCHMARK.md`（Acrobat / WPS / ABBYY / Docling / PaddleOCR 做法与指标），
       `docs/baselines/README.md` §12 与 `docs/INDUSTRY_LEADER_GAP.md` 数字同步
-- [x] 测试：`tests/test_pdf_fixed_layout.py` 改判浮动框、新增 `tests/test_pdf_font_map.py`；全量 **1099 passed / 2 skipped**
+- [x] 测试：`tests/test_pdf_fixed_layout.py` 改判浮动框、新增 `tests/test_pdf_font_map.py`；当时全量 **1099 passed / 2 skipped**（本轮表格模型后 **1107 passed / 2 skipped**）
+
+### 2026-12-14 无框线表格上结构模型（离线）
+
+- [x] **SLANet+ 离线结构识别**：`tables/learned_table.py` + 随包权重 `slanet-plus.onnx`（7.4 MB），
+      零网络请求、CPU 0.15–0.25 s/表；不引入 `rapid_table`（它会拖进 40–90 MB 的 OpenCV），
+      预处理/解码/单元格匹配自实现
+- [x] **三条路径串行**：框线几何 → 投影聚类 → 结构模型，前两条能给表就不动模型（有框线的表一格未变）
+- [x] **两道门禁**：表带判据（≥2 排多列、短语文本、总格 6–160）挡「整页散文被当表」；
+      覆盖率（≥45%）、置信度（≥0.55）挡「模型没看懂」
+- [x] **Word 真合并**：结构模型给出的 rowspan/colspan 走 `cell.merge`，不再是空格子
+- [x] 数字：可信数据空间发展报告 cell CER 63.98% → **28.87%**，加权 42.84% → **30.43%**（clean-200）
+- [x] 打包：`server.spec` 收权重与 onnxruntime 原生库；`py -3.12 build_server.py` 出来的包自带模型
+- [x] 文档：新增 `docs/TABLE_STRUCTURE_MODEL.md`，同步 `docs/baselines/README.md` §14、`docs/INDUSTRY_LEADER_GAP.md`
+- [x] 测试：新增 `tests/test_learned_table.py`（8 条，含离线端到端）
 
 ### 对标清单补齐
 

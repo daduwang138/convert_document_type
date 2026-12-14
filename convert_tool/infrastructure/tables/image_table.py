@@ -104,18 +104,42 @@ def build_matrix(cells: list[CellText]) -> list[list[str]]:
 
 
 def build_matrix_with_image(image_bytes: bytes, cells: list[CellText]) -> list[list[str]]:
-    """优先按框线重建（跨行单元格不会被拆散），无框线时回退到投影聚类。
+    """优先按框线重建（跨行单元格不会被拆散），无框线时依次回退结构与投影聚类。
 
-    无框线的报告表（只有排版间距）试过「全宽空白带切行」的文本表格分支，实测对
-    可信数据空间发展报告 / 云计算白皮书一分未提（0.6398 / 0.8395 不变），反而在
-    正文与表格混排的页上把行切碎，已撤掉——这类表格需要结构识别模型，规则法补不上。
+    无框线的报告表（只有排版间距）先后试过「全宽空白带切行」与「按列聚类」的规则法，
+    对可信数据空间发展报告 / 云计算白皮书一分未提（cell CER 0.6398 / 0.8395 不变），
+    这类表格必须靠结构识别模型——见 :func:`build_table_with_image`。
+    """
+    return build_table_with_image(image_bytes, cells)[0]
+
+
+def build_table_with_image(
+    image_bytes: bytes, cells: list[CellText]
+) -> tuple[list[list[str]], tuple[tuple[int, int, int, int], ...]]:
+    """同 :func:`build_matrix_with_image`，但同时返回合并区（供 Word/XLSX 真合并）。
+
+    三条路径的优先级有实测依据（26 份公开样本、cell CER 加权）：
+
+    1. 画了框线的表：``ruling_grid`` 的几何最准，跨行合并也不会拆散；
+    2. 没框线但列间空白规整：投影聚类（``build_matrix``）比模型更稳，
+       带表格.pdf / 申报评审信息 p5 这类样本上规则法 CER 低于模型；
+    3. 以上都出不来表（真实报告里大量「只有排版间距」的表）：交给 SLANet+ 结构模型，
+       可信数据空间 p38 从「0 格」变 cell CER 2.45%、全国数据资源 p18 从 0 格变 11.63%。
     """
     from .ruling_grid import matrix_from_image_bytes
 
     matrix = matrix_from_image_bytes(image_bytes, cells)
     if matrix:
-        return matrix
-    return build_matrix(cells)
+        return matrix, ()
+    matrix = build_matrix(cells)
+    if matrix:
+        return matrix, ()
+    from .learned_table import structure_from_image_bytes
+
+    structure = structure_from_image_bytes(image_bytes, cells)
+    if structure is None:
+        return [], ()
+    return structure.values, structure.merges
 
 
 def extract_tables(pages) -> list[list[list[str]]]:

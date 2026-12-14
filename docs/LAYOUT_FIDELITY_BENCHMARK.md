@@ -72,17 +72,23 @@ arXiv 侧边水印这类 `dir=(0,±1)` 的文字，Word 文本框只能整体旋
 
 ---
 
-## 4. 还没做的：表格结构
+## 4. 表格结构：从「规则兜底」到「离线模型」
 
 | 路线 | 结构精度证据 | 代价 | 判断 |
 |---|---|---|---|
-| 继续用几何规则（投影 + 框线扫描，现状） | 无框线报告表 cell CER 64–84% | 0（已实现） | 只能做兜底 |
-| 引入 TableFormer（Docling，开源） | TEDS 整体 93.6 / 简单 95.4 / 复杂 90.1 | 模型百 MB 级 + 推理依赖；第三方实测有「整表判成图片」的失败模式 | 精度提升最大，适合作为可选增强包 |
-| 引入 PaddleOCR-VL / PP-StructureV3 | 表 TEDS 89.76 / 结构 TEDS 93.52；流水线版表格 Edit 0.159/0.109 | 351 MB 模型、CPU 约 0.5 s/表 | 中文场景最好，但打包体积翻倍 |
+| 继续用几何规则（投影 + 框线扫描，现状） | 无框线报告表 cell CER 64–84%，可信数据空间 p38 直接出 0 格 | 0（已实现） | 只能做兜底 |
+| **PaddleOCR SLANet+（本仓已落地）** | 官方 69.65%（wired SLANet 系列，无线框场景是强项）；本仓探针口径 \(cell CER\) 从 63.97% 降到 **41.75%**，可信数据空间 p38 变 **2.45%** | **7.4 MB** ONNX + onnxruntime（约 0.15–0.25 s/表） | ✅ 已并入主包，随包分发、全程离线 |
+| 引入 TableFormer（Docling，开源） | TEDS 整体 93.6 / 简单 95.4 / 复杂 90.1 | 模型百 MB 级 + torch 依赖；第三方实测有「整表判成图片」的失败模式 | 精度天花板更高，可作二期替换 |
+| 引入 PaddleOCR-VL / PP-StructureV3 | 表 TEDS 89.76 / 结构 TEDS 93.52 | 351 MB 模型、CPU 约 0.5 s/表 | 中文复杂表最好，但打包体积翻倍 |
 | 云 API（Acrobat / ABBYY） | Acrobat Pro 表格 TEDS 仅 65.3 | 联网 + 收费 + 隐私 | 与「离线本地」定位冲突，排除 |
 
-**建议**：把表格模型做成「离线增强包」（默认不装，装了自动接管表格页），
-而不是塞进主安装包——这样既不破 300 MB 的体积目标，又能把无框线表格的 cell CER 从 64–84% 拉到 10% 量级。
+**落地做法**（细节见 `docs/TABLE_STRUCTURE_MODEL.md`）：不引入 `rapid_table` 包（它导入期
+就 `import cv2`，打包多 40–90 MB），只保留 7.4 MB 权重，预处理/结构解码/单元格匹配在本仓
+`tables/learned_table.py` 内实现；先裁「表带」再识别，避免把整页正文当成一张大表。
+三条路径的优先级由实测决定：框线几何 → 投影聚类 → 结构模型，前两条能给表就不动。
+
+**关键回答：全程离线。** 权重随安装包分发，运行期只读本地 `.onnx`，不发任何网络请求；
+`CONVERT_TABLE_MODEL=off` 可退回纯规则法做对照。
 
 ---
 
@@ -93,7 +99,7 @@ $env:PYTHONNOUSERSITE="0"
 # 版式模式块级指标（Word COM 回转 PDF 后比对，26 份可评测样本）
 py -3.12 -m tools.eval_layout_iou --layout fixed `
     --output docs\baselines\layout_iou_fixed.json --markdown docs\baselines\layout_iou_fixed.md
-# 单元格级 CER（无框线表格的重点指标）
+# 单元格级 CER（无框线表格的重点指标）；CONVERT_TABLE_MODEL=off 可对比纯规则法
 py -3.12 -m tools.eval_table_cer --only 可信数据空间,云计算白皮书,全国数据资源,黑龙江 `
     --docs 5 --pages 2 --scan 90
 ```
