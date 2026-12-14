@@ -279,6 +279,41 @@ def _add_soft_rows(
     return merged, extra
 
 
+def _rows_uniform(ys: list[float]) -> bool:
+    """行高是否均匀（最宽不超过最窄的 1.8 倍）。
+
+    空白表单往往只有表头一行有字、数据行全空，按「空行占比」判假网格会把整张表丢掉。
+    真正该防的是「假线把内容挤到少数行」——那种网格的行高一定极不均匀。
+    """
+    spans = [ys[index + 1] - ys[index] for index in range(len(ys) - 1)]
+    spans = [span for span in spans if span > 0]
+    if not spans:
+        return False
+    return max(spans) <= min(spans) * 1.8
+
+
+def _merge_ghosts(xs: list[float]) -> list[float]:
+    """把「同一条线的重影」并成一条。
+
+    摆正倾斜扫描件时 PIL 用双三次插值重采样，1 px 线会被摊成相邻两条浅线
+    （病历 p9 摆正后 581 变成 573 与 596）。两条并列的竖线会让列数翻倍、每格落空，
+    所以相邻间距不到中位列宽 30% 的一律取中点合并。
+    """
+    if len(xs) < 3:
+        return xs
+    widths = sorted(xs[index + 1] - xs[index] for index in range(len(xs) - 1))
+    typical = widths[len(widths) // 2]
+    if typical <= 0:
+        return xs
+    merged = [xs[0]]
+    for value in xs[1:]:
+        if value - merged[-1] < typical * 0.3:
+            merged[-1] = (merged[-1] + value) / 2
+            continue
+        merged.append(value)
+    return merged
+
+
 def _grid_from_segment(
     top: int,
     bottom: int,
@@ -291,7 +326,7 @@ def _grid_from_segment(
     soft_horizontal: list[tuple[float, int, int]] | None = None,
 ) -> TableGrid | None:
     """一段竖线 → 一个网格；段内按列宽中位数把漏掉的列线补回来。"""
-    raw = _dedupe(xs_raw, max(width * 0.008, 2.0))
+    raw = _merge_ghosts(_dedupe(xs_raw, max(width * 0.008, 2.0)))
     xs = _fill_gaps(raw)
     if len(xs) - 1 < MIN_COLUMNS and cells:
         # 小表兜底：外框竖线在、列线没检出，就按文本 x 分布切列。
@@ -647,7 +682,8 @@ def matrix_from_grid(grid: TableGrid, cells: list[CellText], blank_reader=None) 
     """
     if grid.rows < (MIN_ROWS if grid.columns >= MIN_COLUMNS else 2):
         return []
-    if not MIN_COLUMNS <= grid.columns <= MAX_COLUMNS:
+    # 2 列也要放行：签章区就是「药师签名 | 日期」这种两列小表，MIN_COLUMNS=3 会把它整张拒掉。
+    if not 2 <= grid.columns <= MAX_COLUMNS:
         return []
     roots = _cell_groups(grid)
     columns = grid.columns
@@ -684,10 +720,12 @@ def matrix_from_grid(grid: TableGrid, cells: list[CellText], blank_reader=None) 
     # 过多说明横线把行切错了（摆正后的扫描件常见：2×N 条线里夹着假线，内容被挤到
     # 一半的行上），这种网格不如不要。
     empty_rows = sum(1 for line in matrix if not any(value for value in line))
-    if empty_rows > max(1, int(len(matrix) * 0.3)):
+    if empty_rows > max(1, int(len(matrix) * 0.3)) and not _rows_uniform(grid.ys):
         return []
     matrix = [line for line in matrix if any(value for value in line)]
-    if len(matrix) < 2:
+    # 空白表单常常只有表头一行有字、数据行全空，压缩后只剩 1 行——那不是假表，
+    # 签章区甚至只有 1 行 2 列（「药师签名 | 日期」）。只有 1 行 1 列才算凑出来的假网格。
+    if not matrix or (len(matrix) < 2 and len(matrix[0]) < 2):
         return []
     keep_columns = [index for index in range(len(matrix[0])) if any(line[index] for line in matrix)]
     if len(keep_columns) < 2:
@@ -969,11 +1007,12 @@ def _matrix_from_grid_object(
     image: Image.Image, grid: TableGrid, cells: list[CellText], ocr=None, rerender=None
 ) -> list[list[str]]:
     matrix = matrix_from_grid(grid, cells, _blank_reader(ocr, rerender, image))
-    # 只在框线网格「一格都落不出来」+ 能按矢量层重渲时才逐格重认。
-    # 已经能建出矩阵的页（p59 这类报告表）重认反而更差：拼图把跨行单元格裁碎、
-    # 长文本格被截断，5.6% 能打到 82%。而倾斜图上的格坐标已经和内容错开，
-    # 重认出的格位全错（全国数据资源 p17 rotate 4.39% → 60%）。
-    if ocr is None or rerender is None or matrix:
+    if ocr is None or rerender is None:
+        return matrix
+    # 能逐格重认时，矩阵「行数明显少于网格行数」就说明整行被压缩掉了（空白表单只有表头
+    # 一行有字，数据行全空），交给 refine 逐格重认能把这些空行认回来。
+    # 只有矩阵已经铺满网格时才直接用，避免 p59 那类报告表被拼图重认搞坏。
+    if matrix and len(matrix) >= max(2, (grid.rows + 1) // 2):
         return matrix
     refined = refine_matrix(image, grid, cells, ocr, rerender)
     if not refined:
@@ -993,16 +1032,24 @@ def _matrix_from_grid_object(
 
 
 def _single_table(
-    image: Image.Image, cells: list[CellText], ocr=None, rerender=None
+    image: Image.Image,
+    cells: list[CellText],
+    ocr=None,
+    rerender=None,
+    threshold: int = INK_THRESHOLD,
 ) -> list[list[str]] | None:
-    grid = detect_grid(image)
+    grid = detect_grid(image, threshold)
     if grid is None:
         return None
     return _matrix_from_grid_object(image, grid, cells, ocr, rerender) or None
 
 
 def _multi_tables(
-    image: Image.Image, cells: list[CellText], ocr=None, rerender=None
+    image: Image.Image,
+    cells: list[CellText],
+    ocr=None,
+    rerender=None,
+    threshold: int = INK_THRESHOLD,
 ) -> list[list[list[str]]]:
     """一页多表：按竖线纵向分段，逐段建表。
 
@@ -1010,7 +1057,7 @@ def _multi_tables(
     也能凑出一段 2–3 列的假网格，采信它会把原本 0.2% 的页打到 70%
     （可信数据空间行动计划实测）。
     """
-    segments = detect_grids(image, cells=cells)
+    segments = detect_grids(image, cells=cells, threshold=threshold)
     if len(segments) < 2:
         return []
     tables = []
@@ -1078,15 +1125,18 @@ def matrix_from_image_bytes(
         # 没倾斜：只有坐标系可信时才敢走「一页多表」分段。
         return [] if rerender is None else _stack_tables(_multi_tables(image, cells, ocr, rerender))
     rotated = rotate_cells(cells, angle, center)
-    matrix = _single_table(straightened, rotated, ocr, rerender)
+    # 摆正用双三次插值重采样，细线整体变浅：INK_THRESHOLD=160 下病历 p9 摆正后竖线只剩
+    # 3 条、横线 9 条（真实表格是 12 条 / 21 条），一张表都建不出来。摆正过的图统一改用
+    # 软阈值扫线与分段，并靠 _merge_ghosts 处理重影。
+    matrix = _single_table(straightened, rotated, ocr, rerender, SOFT_INK_THRESHOLD)
     if matrix:
         return matrix
-    # 一页多表需要「坐标系可信」。没倾斜时只有调用方能按矢量层重渲才可信；倾斜时
-    # 摆正后的 straightened + rotated cells 本身就是可信坐标系，可以直接分段。
-    # 早先的坑是拿**未摆正**的 image 配原 cells 去分段：坐标已经和内容错开，
-    # 切出来的段全是假的（全国数据资源 p17 rotate 实测 4.39% → 55%）。
+    tables = _multi_tables(straightened, rotated, ocr, rerender, SOFT_INK_THRESHOLD)
+    if tables:
+        return _stack_tables(tables)
+    # 一页多表需要「坐标系可信」。没倾斜时只有调用方能按矢量层重渲才可信。
     if rerender is not None:
         tables = _multi_tables(image, cells, ocr, rerender)
         if tables:
             return _stack_tables(tables)
-    return _stack_tables(_multi_tables(straightened, rotated, ocr, rerender))
+    return []
