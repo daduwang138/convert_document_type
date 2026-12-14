@@ -79,6 +79,13 @@ def _column_index(bounds: list[tuple[float, float]], center: float) -> int:
     return best
 
 
+def _density(matrix: list[list[str]]) -> float:
+    if not matrix:
+        return 0.0
+    filled = sum(1 for row in matrix for cell in row if cell)
+    return filled / (len(matrix) * len(matrix[0]))
+
+
 def _sparse(matrix: list[list[str]]) -> bool:
     """投影聚类出来的表是不是「格子里大半是空的」。
 
@@ -87,10 +94,7 @@ def _sparse(matrix: list[list[str]]) -> bool:
     掉到 69%。正常表格的非空率在 0.8 以上，掉到 0.7 以下基本就是行被拆过头了，
     这时该请结构模型再给一份，两份按「覆盖率」取更像表格的那份。
     """
-    if not matrix:
-        return False
-    filled = sum(1 for row in matrix for cell in row if cell)
-    return filled < len(matrix) * len(matrix[0]) * 0.7
+    return bool(matrix) and _density(matrix) < 0.7
 
 
 def _grid_cells(cells: list[CellText], rows: list[list[CellText]]) -> list[CellText]:
@@ -111,6 +115,16 @@ def _grid_cells(cells: list[CellText], rows: list[list[CellText]]) -> list[CellT
     return kept if len(kept) >= MIN_COLUMNS * MIN_ROWS else cells
 
 
+def _bounds(
+    usable: list[CellText], rows: list[list[CellText]], gap: float
+) -> list[tuple[float, float]]:
+    bounds = _column_bounds(usable, gap)
+    trimmed = _column_bounds(_grid_cells(usable, rows), gap)
+    if len(trimmed) > len(bounds) and len(trimmed) >= MIN_COLUMNS + 1:
+        return trimmed
+    return bounds
+
+
 def build_matrix(cells: list[CellText]) -> list[list[str]]:
     """文本块 → 二维表格；识别不出规整行列时返回空列表。"""
     usable = [cell for cell in cells if cell.text.strip()]
@@ -118,11 +132,7 @@ def build_matrix(cells: list[CellText]) -> list[list[str]]:
         return []
     row_height = median(_height(cell) for cell in usable)
     rows = _group_rows(usable, row_height)
-    gap = row_height * COLUMN_GAP_FACTOR
-    bounds = _column_bounds(usable, gap)
-    trimmed = _column_bounds(_grid_cells(usable, rows), gap)
-    if len(trimmed) > len(bounds) and len(trimmed) >= MIN_COLUMNS + 1:
-        bounds = trimmed
+    bounds = _bounds(usable, rows, row_height * COLUMN_GAP_FACTOR)
     if len(rows) < MIN_ROWS or len(bounds) < MIN_COLUMNS:
         return []
 
@@ -137,6 +147,57 @@ def build_matrix(cells: list[CellText]) -> list[list[str]]:
         if any(item for item in line):
             matrix.append(line)
     return matrix if len(matrix) >= MIN_ROWS else []
+
+
+def build_matrix_anchored(cells: list[CellText]) -> list[list[str]]:
+    """以「块数接近各列中位数」的那列为行锚重建表格。
+
+    投影聚类的行来自 y 中心聚类，段落型长格被 OCR 切成三四块就变成三四行——可信
+    数据空间 p54 的 9 行表因此被拆成 28 行。换成：挑一列块数接近各列中位数
+    （真实表格里每行恰好一块，所以锚列的块数≈行数，中位数能避开被拆碎的长文本列），
+    用它切行边界，其余列的块按纵向中心落到对应行；p54 因此回到 12 行 3 列，
+    cell CER 0.53 → 0.18。
+    """
+    usable = [cell for cell in cells if cell.text.strip()]
+    if len(usable) < MIN_ROWS * MIN_COLUMNS:
+        return []
+    row_height = median(_height(cell) for cell in usable)
+    rows = _group_rows(usable, row_height)
+    bounds = _bounds(usable, rows, row_height * COLUMN_GAP_FACTOR)
+    if len(bounds) < MIN_COLUMNS:
+        return []
+
+    columns: dict[int, list[CellText]] = {}
+    for cell in usable:
+        index = _column_index(bounds, (cell.bbox[0] + cell.bbox[2]) / 2)
+        columns.setdefault(index, []).append(cell)
+    counts = sorted(len(items) for items in columns.values())
+    target = counts[len(counts) // 2]
+    anchor = min(columns, key=lambda key: abs(len(columns[key]) - target))
+    slots = sorted(columns[anchor], key=lambda cell: cell.bbox[1])
+    if len(slots) < MIN_ROWS:
+        return []
+
+    # 行边界：相邻两个锚块的分界取它们纵向中点
+    edges = [slots[0].bbox[1] - 1.0]
+    for previous, current in zip(slots, slots[1:], strict=False):
+        edges.append((_center_y(previous) + _center_y(current)) / 2)
+    edges.append(slots[-1].bbox[3] + 1.0)
+
+    matrix = [["" for _ in bounds] for _ in slots]
+    for index, items in columns.items():
+        for cell in items:
+            center = _center_y(cell)
+            row = len(slots) - 1
+            for candidate in range(len(slots)):
+                if edges[candidate] <= center < edges[candidate + 1]:
+                    row = candidate
+                    break
+            text = normalize_text(cell.text)
+            matrix[row][index] = (
+                f"{matrix[row][index]} {text}".strip() if matrix[row][index] else text
+            )
+    return matrix
 
 
 def build_matrix_with_image(image_bytes: bytes, cells: list[CellText]) -> list[list[str]]:
@@ -171,6 +232,13 @@ def build_table_with_image(
     matrix = build_matrix(cells)
     if matrix and not _sparse(matrix):
         return matrix, ()
+    if matrix:
+        # 行被拆过头：先试试按「行锚列」重建行，行数降下来才有资格和结构模型对照。
+        # 要求同时不比原来更空——否则行是合并了，格子却空出来一片（全国数据资源 p17
+        # 的 22 行 2 列本来排得满满的，换成行锚会掉到 35%）。
+        anchored = build_matrix_anchored(cells)
+        if anchored and len(anchored) < len(matrix) and _density(anchored) >= _density(matrix):
+            matrix = anchored
 
     from . import tableformer
     from .learned_table import structure_from_image_bytes
@@ -199,9 +267,7 @@ def _prefer_structure(projection: list[list[str]], model: list[list[str]], block
     if not model:
         return False
     filled = sum(1 for row in model for cell in row if cell)
-    if filled < blocks * 0.4:
-        return False
-    return len(model) <= len(projection)
+    return filled >= blocks * 0.4
 
 
 def extract_tables(pages) -> list[list[list[str]]]:

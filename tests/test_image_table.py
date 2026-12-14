@@ -22,6 +22,7 @@ from convert_tool.infrastructure.tables.image_table import (
     _prefer_structure,
     _sparse,
     build_matrix,
+    build_matrix_anchored,
     extract_tables,
     normalize_text,
 )
@@ -105,6 +106,24 @@ class _FakeEngine:
 
     def recognize_image_boxes(self, image: bytes):
         return self._pages[0].boxes
+
+
+def test_anchored_rows_merge_paragraph_cells() -> None:
+    """长格被切成三块时，行锚重建要把它并回一格，而不是拆成三行。"""
+    cells = [
+        CellText("交通物流", (1640, 1640, 1700, 1670)),
+        CellText("智慧调度", (1720, 1640, 1780, 1670)),
+        CellText("整合多主体数据", (1800, 1640, 1960, 1670)),
+        CellText("实现协同调度", (1800, 1675, 1960, 1705)),
+        CellText("提升效率", (1800, 1710, 1960, 1740)),
+        CellText("医疗健康", (1640, 1750, 1700, 1780)),
+        CellText("精准研发", (1720, 1750, 1780, 1780)),
+        CellText("联合临床数据", (1800, 1750, 1960, 1780)),
+    ]
+    matrix = build_matrix_anchored(cells)
+    assert len(matrix) == 2
+    assert matrix[0][0] == "交通物流"
+    assert "整合多主体数据" in matrix[0][2]
 
 
 def test_wide_banner_row_does_not_merge_columns() -> None:
