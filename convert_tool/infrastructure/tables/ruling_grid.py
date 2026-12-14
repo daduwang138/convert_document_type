@@ -524,22 +524,26 @@ def _cell_groups(grid: TableGrid) -> list[int]:
     return [find(index) for index in range(total)]
 
 
-def _fill_blanks(grid: TableGrid, roots: list[int], matrix: list[list[str]], reader) -> None:
+def _fill_blanks(
+    grid: TableGrid, roots: list[int], matrix: list[list[str]], reader
+) -> set[tuple[int, int]]:
     """对矩阵里的空格按格重认一次（只填、不覆盖），最多 ``MAX_BLANK_FILL`` 格。
 
     只有并查集里的「根」格才重认：合并区里其余格位的文字本应落在根上。
+    返回被填过的格坐标，便于后续做「跨行块截断」。
     """
+    filled: set[tuple[int, int]] = set()
     if not reader:
-        return
+        return filled
     try:
         boxes = _merged_boxes(grid)
     except Exception:  # noqa: BLE001 - 拿不到格框就跳过补空
-        return
+        return filled
     columns = grid.columns
-    filled = 0
+    count = 0
     for index, root in enumerate(roots):
-        if filled >= MAX_BLANK_FILL:
-            return
+        if count >= MAX_BLANK_FILL:
+            return filled
         if root != index:
             continue
         row, column = divmod(index, columns)
@@ -548,13 +552,33 @@ def _fill_blanks(grid: TableGrid, roots: list[int], matrix: list[list[str]], rea
         bbox = boxes.get(root)
         if not bbox:
             continue
-        filled += 1
+        count += 1
         try:
             text = reader(bbox)
         except Exception:  # noqa: BLE001 - 单格失败就当空格
             continue
         if text:
             matrix[row][column] = text
+            filled.add((row, column))
+    return filled
+
+
+def _trim_duplicate_tails(matrix: list[list[str]], filled: set[tuple[int, int]]) -> None:
+    """跨行 OCR 块的尾巴在补空格里又出现时，从上方格删掉这段重复。
+
+    Windows OCR 会把「药师建议：」「药师签名：」两行连成一块，整块落在上一格；
+    下方格补空后单独认出了「药师签名：」。此时上方格的尾串正好是下方格全文，
+    去掉这段才能让两格各归其位。只在「上方严格更长且以下方全文结尾」时截断，
+    两格内容相同（如两行都写「备注」）不会触发。
+    """
+    for row, column in sorted(filled):
+        below = matrix[row][column].strip()
+        if not below or row == 0:
+            continue
+        above = matrix[row - 1][column]
+        text = above.strip()
+        if len(text) > len(below) and text.endswith(below):
+            matrix[row - 1][column] = text[: len(text) - len(below)].strip()
 
 
 def matrix_from_grid(grid: TableGrid, cells: list[CellText], blank_reader=None) -> list[list[str]]:
@@ -564,7 +588,9 @@ def matrix_from_grid(grid: TableGrid, cells: list[CellText], blank_reader=None) 
     会直接把单个字符判成非文本，`7` 整格消失）。给了它就对这些空格按格重认一次，
     只填空格、不动已有内容——补空必须在去掉空行/空列**之前**做，否则格位已经对不上。
     """
-    if grid.rows < MIN_ROWS or not MIN_COLUMNS <= grid.columns <= MAX_COLUMNS:
+    if grid.rows < (MIN_ROWS if grid.columns >= MIN_COLUMNS else 2):
+        return []
+    if not MIN_COLUMNS <= grid.columns <= MAX_COLUMNS:
         return []
     roots = _cell_groups(grid)
     columns = grid.columns
@@ -593,7 +619,9 @@ def matrix_from_grid(grid: TableGrid, cells: list[CellText], blank_reader=None) 
         matrix[anchor_row][anchor_column] = text
 
     if blank_reader is not None:
-        _fill_blanks(grid, roots, matrix, blank_reader)
+        filled = _fill_blanks(grid, roots, matrix, blank_reader)
+        if filled:
+            _trim_duplicate_tails(matrix, filled)
 
     # 整行/整列都空时去掉（页眉装饰线、表格外的边框线常带出空行）；但内部空行
     # 过多说明横线把行切错了（摆正后的扫描件常见：2×N 条线里夹着假线，内容被挤到
