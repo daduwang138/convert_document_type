@@ -348,6 +348,13 @@ py -3.12 -m tools.eval_table_cer --only 可信数据空间,云计算白皮书,�
 > 可信数据空间发展报告 p38 从「0 格」变 cell CER 2.45%（探针口径）。优先级仍是
 > 框线几何 → 投影聚类 → 结构模型，所以有框线/列对齐好的表一格没动。细节见
 > `docs/TABLE_STRUCTURE_MODEL.md`。
+>
+> 2026-12-14 再补（**没上线**）：同期试了 TableFormer（Docling，185 MB，TEDS 93.6）。
+> 结构解出来是对的，但 bbox 头的坐标换算对不上 OCR 框，格内文本只能靠一维聚类回推，
+> 官方口径全面变差（clean-200 38.46%、jpeg-50 38.17%、rotate-0.7 41.25%；
+> 可信数据空间 42.90%、全国数据资源 18.86%、病历模板 82.24%）。所以它默认关闭
+> （`CONVERT_TABLEFORMER=1` 才开），主链路仍是上表的 30.43%。明细见
+> `docs/baselines/table_cer_tableformer_experiment.json`。
 
 **关键结论：差距不在「认字」，在「认结构」。** 同一台引擎、同一批文本块，改的只是
 「怎么把文本块拼成表格」：

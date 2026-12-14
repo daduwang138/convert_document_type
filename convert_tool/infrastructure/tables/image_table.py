@@ -125,6 +125,7 @@ def build_table_with_image(
        带表格.pdf / 申报评审信息 p5 这类样本上规则法 CER 低于模型；
     3. 以上都出不来表（真实报告里大量「只有排版间距」的表）：交给 SLANet+ 结构模型，
        可信数据空间 p38 从「0 格」变 cell CER 2.45%、全国数据资源 p18 从 0 格变 11.63%。
+       TableFormer（TEDS 93.6，177 MB）默认关闭——见 :mod:`tableformer` 里的实测记录。
     """
     from .ruling_grid import matrix_from_image_bytes
 
@@ -134,8 +135,13 @@ def build_table_with_image(
     matrix = build_matrix(cells)
     if matrix:
         return matrix, ()
+    from . import tableformer
     from .learned_table import structure_from_image_bytes
 
+    if tableformer.available():
+        structure = tableformer.structure_from_image_bytes(image_bytes, cells)
+        if structure is not None:
+            return structure.values, structure.merges
     structure = structure_from_image_bytes(image_bytes, cells)
     if structure is None:
         return [], ()

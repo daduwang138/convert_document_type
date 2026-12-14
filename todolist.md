@@ -30,6 +30,11 @@
 - [x] **Word 真合并**：结构模型给出的 rowspan/colspan 走 `cell.merge`，不再是空格子
 - [x] 数字：可信数据空间发展报告 cell CER 63.98% → **28.87%**，加权 42.84% → **30.43%**（clean-200）
 - [x] 打包：`server.spec` 收权重与 onnxruntime 原生库；`py -3.12 build_server.py` 出来的包自带模型
+- [x] **二期试 TableFormer（Docling，185 MB，TEDS 93.6）**：`tables/tableformer.py` 跑通
+      （归一化 `255*mean`、tag 前缀+cache 同喂、预处理转置要还原），结构行列与真值一致
+- [ ] **TableFormer 格内文本落位**（卡在这里）：bbox 头输出被转置再翻一次，两种解释都对不上
+      OCR 框（偏移 20–50 px 且非线性），现在只能一维聚类回推，官方口径反而变差
+      （clean-200 38.46%、jpeg-50 38.17%、rotate-0.7 41.25%），因此默认关闭，等算对 bbox 再开
 - [x] 文档：新增 `docs/TABLE_STRUCTURE_MODEL.md`，同步 `docs/baselines/README.md` §14、`docs/INDUSTRY_LEADER_GAP.md`
 - [x] 测试：新增 `tests/test_learned_table.py`（8 条，含离线端到端）
 

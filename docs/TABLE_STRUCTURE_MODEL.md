@@ -71,7 +71,8 @@ Word 输出（`OcrTableDocxFallback`）拿到 `merges` 后调 `cell.merge`，跨
 * **一页多表**：只取「格数最多」的那条带，其余小表可能落到规则法条目里。
 * **手写/倾斜严重**：SLANet 训练集以印刷体为主，倾斜靠 `ruling_grid` 的纠偏，模型侧不做矫正。
 * **复杂嵌套表**：`colspan` 超过 4、多层表头仍会串一行（与 Docling 的公开失败模式同源），
-  这类要靠二期换 TableFormer 或 PaddleOCR-VL。
+  这类原本要靠二期换 TableFormer 或 PaddleOCR-VL——二期真的接了 TableFormer，但**当前接入
+  版本比 SLANet+ 更差**，见 §7。
 * **中文长表头**：模型输出以「短标签+数值」为主，超长整句表头会被拆进相邻格。
 
 ## 6. 复现
@@ -86,3 +87,46 @@ py -3.12 -m tools.eval_table_cer --only 公开- --docs 3 --pages 2 --scan 40
 ```
 
 数字口径见 `docs\baselines\README.md`；业界方案对照见 `docs\LAYOUT_FIDELITY_BENCHMARK.md` §4。
+
+## 7. 二期：TableFormer（Docling）实录——接了，但默认关
+
+选它的理由是公开指标：SLANet_plus TEDS 63.7、SLANeXt 69.65，TableFormer（accurate）
+TEDS 93.6（简单表 95.4、复杂表 90.1）。权重 185 MB（encoder 103 MB + decoder 74 MB），
+CDLA-Permissive-2.0 / Apache-2.0，`tools/fetch_table_models.py` 按 sha256 下载，不进 Git，
+**全程离线**。
+
+实现（`tables/tableformer.py`）踩出来的三条硬协议：
+
+1. 归一化是 `(p - 255*mean)/std / 255`——`normalize` 对 numpy 会先把 mean 乘 255。
+2. 自回归解码必须同时喂「完整 tag 前缀」和「累积 cache」，只喂一个就没有 `nl`。
+3. 预处理把图转成 `(C, W, H)`，网络的「行」其实是页面的「列」：OTSL 网格必须转置还原。
+
+结构本身是对的（转置还原后行列与真值一致，合成 3×3 表逐格正确、耗时 0.9–1.2 s/表），
+但**格内文本落位**这一环拿不到等价精度：bbox 头输出的是 `sigmoid` 后的 (cx,cy,w,h)，
+坐标系被那次转置再翻一次，按两种解释都对不上真值（实测偏移 20–50 px 且非线性），
+只能退化成「按模型行列数对文本块做一维聚类回推」。结果在官方口径上全面变差：
+
+| 口径 | SLANet+（默认） | 接入 TableFormer |
+|---|---|---|
+| clean-200 | 30.43% | 38.46% |
+| jpeg-50 | 31.89% | 38.17% |
+| rotate-0.7 | 32.56% | 41.25% |
+| 可信数据空间 | 28.87% | 42.90% |
+| 全国数据资源 | 4.39% | 18.86% |
+| 病历基础模板 | 24.30% | 82.24% |
+
+（`docs/baselines/table_cer_tableformer_experiment.json` 是全量明细。）
+
+所以按「不达标不上线」的规矩：**默认关闭**，代码与下载脚本留着，等把 bbox 头算对或者
+拿到表格微调数据再开。
+
+```powershell
+# 拉权重（185 MB，gitignore 排除）
+py -3.12 -m tools.fetch_table_models
+# 开 A/B
+$env:CONVERT_TABLEFORMER="1"
+py -3.12 -m tools.eval_table_cer --only "可信数据空间,云计算白皮书,全国数据资源,黑龙江" --docs 5 --pages 2 --scan 90
+```
+
+打开后的优先级：规则法（框线）→ 投影聚类 → **TableFormer** → SLANet+。`server.spec`
+只在 `tables/models/tableformer/` 存在时才把权重打进包，没下载就还是 7.4 MB 的 SLANet+。

@@ -26,3 +26,6 @@ tests/公开样本/
 tmp_*
 .workbuddy-ai/
 docs/baselines/*.docx
+
+# TableFormer 权重（185 MB，按需 tools/fetch_table_models.py 下载）
+convert_tool/infrastructure/tables/models/tableformer/

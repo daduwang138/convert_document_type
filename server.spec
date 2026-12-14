@@ -37,6 +37,16 @@ TABLE_MODEL = [
     )
 ]
 
+# TableFormer（185 MB）默认不打包：本地执行 tools/fetch_table_models.py 下载到
+# tables/models/tableformer/ 后（该目录 .gitignore 排除），构建时才自动带上，配合
+# 运行期 CONVERT_TABLEFORMER=1 启用；没下载就维持 SLANet+ 那条路径。
+TABLEFORMER_DIR = SPEC_DIR / "convert_tool" / "infrastructure" / "tables" / "models" / "tableformer"
+TABLEFORMER_MODEL = (
+    [(str(TABLEFORMER_DIR), "convert_tool/infrastructure/tables/models/tableformer")]
+    if TABLEFORMER_DIR.is_dir()
+    else []
+)
+
 # onnxruntime 的原生 dll 与 provider 库同样是包内数据，OCR 与表格模型共用。
 ORT_DATAS, ORT_BINARIES, ORT_HIDDEN = (
     collect_all("onnxruntime") if find_spec("onnxruntime") else ([], [], [])
@@ -47,7 +57,12 @@ a = Analysis(
     pathex=[],
     binaries=HEIF_BINARIES + RAPIDOCR_BINARIES + ORT_BINARIES,
     # web/ 外置到 exe 同级：main.py 在 frozen 模式下从 exe 目录定位。
-    datas=HEIF_DATAS + RAPIDOCR_DATAS + ORT_DATAS + TABLE_MODEL + [(str(Path(SPEC_DIR) / "web"), "web")],
+    datas=HEIF_DATAS
+    + RAPIDOCR_DATAS
+    + ORT_DATAS
+    + TABLE_MODEL
+    + TABLEFORMER_MODEL
+    + [(str(Path(SPEC_DIR) / "web"), "web")],
     hiddenimports=WINRT_MODULES + HEIF_HIDDEN + RAPIDOCR_HIDDEN + ORT_HIDDEN + [
         "winrt.windows.media.ocr",
         "winrt.windows.graphics.imaging",
