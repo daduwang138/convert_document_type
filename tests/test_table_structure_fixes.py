@@ -70,12 +70,53 @@ def test_spanning_cell_split_by_left_prefix():
     ]
 
 
-def test_spanning_cell_kept_when_left_is_not_a_prefix():
-    """左段重认读错（`服用时门`）时不许乱切，保持整块。"""
+def test_spanning_header_split_by_average_advance():
+    """窄表头重认识不准时按平均字宽反推切点：病历 p9 的 6/6/2。"""
+    grid = TableGrid(
+        xs=[100.0, 290.0, 484.0, 560.0],
+        ys=[100.0, 140.0],
+        left=100.0,
+        right=560.0,
+        top=100.0,
+        bottom=140.0,
+        h_lines=((100.0, 100, 560), (140.0, 100, 560)),
+        v_lines=(
+            (100.0, 100, 140),
+            (290.0, 100, 140),
+            (484.0, 100, 140),
+            (560.0, 100, 140),
+        ),
+    )
+    # 块宽 460 px、14 字 → 32.9 px/字，竖线在 290 / 484 处 → 6 / 6 / 2。
+    cells = [CellText("开始服用时间停止服用时间备注", (100, 100, 560, 140))]
+    pieces = _split_spanning_cells(grid, cells, lambda _bbox: "服用时门")
+    assert [piece.text for piece in pieces] == ["开始服用时间", "停止服用时间", "备注"]
+    assert pieces[0].bbox == (100.0, 100, 290.0, 140)
+
+
+def test_spanning_cell_kept_when_block_does_not_fill_columns():
+    """块只压住列的一部分（跨列长句、真合并格）时不许按字宽切。"""
     grid = _grid(columns=3, rows=2)
-    cells = [CellText("开始服用时间停止服用时间备注", (300, 100, 700, 140))]
+    cells = [CellText("开始服用时间停止服用时间备注", (300, 100, 460, 140))]
     pieces = _split_spanning_cells(grid, cells, lambda _bbox: "服用时门")
     assert [piece.text for piece in pieces] == ["开始服用时间停止服用时间备注"]
+
+
+def test_spanning_cell_kept_when_pieces_too_short():
+    """切点会切出单字段时放弃：一列只有 1 个字必然切错。"""
+    grid = TableGrid(
+        xs=[100.0, 300.0, 620.0],
+        ys=[100.0, 140.0],
+        left=100.0,
+        right=620.0,
+        top=100.0,
+        bottom=140.0,
+        h_lines=((100.0, 100, 620), (140.0, 100, 620)),
+        v_lines=((100.0, 100, 140), (300.0, 100, 140), (620.0, 100, 140)),
+    )
+    cells = [CellText("左列只占一个字右边全是右列的内容", (300, 100, 620, 140))]
+    pieces = _split_spanning_cells(grid, cells, lambda _bbox: "左")
+    assert [piece.text for piece in pieces] == ["左列只占一个字右边全是右列的内容"]
 
 
 def test_consume_prefix_does_not_eat_next_char():

@@ -611,6 +611,42 @@ def _consume_prefix(text: str, prefix: str, budget: int) -> str | None:
     return None
 
 
+def _split_by_advance(grid: TableGrid, cell: CellText, first: int, last: int) -> list[str] | None:
+    """按「平均字宽」把跨列块切成若干段，返回每段文字；不靠谱时返回 None。
+
+    病历表单的 `开始服用时间停止服用时间备注` 跨 3 列，逐列重认在 190 px 宽、36 px 高的
+    格子里只读得出 `服用时门` 这种残字，前缀匹配必然失败，整块只能留在第一列，另外两列
+    空着——3 个表头一起错。但中文印刷体是等宽的：块宽 454 px、14 字 → 32.4 px/字，用网格
+    竖线位置反推切点（1149 → 第 6 字、1343 → 第 12 字），正好是 6/6/2。
+
+    为了不误切真合并单元格与跨列长句，限制得很死：纯汉字、每段至少 2 字、块左右边缘要贴住
+    首末列边界（误差不超过 1.5 字宽）、字宽落在 6–90 px。真合并单元格即使被切开，落在同一个
+    并查集根上仍会被 :func:`matrix_from_grid` 拼回一格。
+    """
+    columns = last - first + 1
+    target = "".join(cell.text.split())
+    if columns < 2 or len(target) < columns * 2:
+        return None
+    if any(not ("\u4e00" <= char <= "\u9fff") for char in target):
+        return None
+    left, top, right, bottom = cell.bbox
+    advance = (right - left) / len(target)
+    if not 6.0 <= advance <= 90.0:
+        return None
+    if abs(left - grid.xs[first]) > advance * 1.5 or abs(right - grid.xs[last + 1]) > advance * 1.5:
+        return None
+    cuts = [int(round((grid.xs[column + 1] - left) / advance)) for column in range(first, last)]
+    if cuts[0] < 2 or cuts[-1] > len(target) - 2:
+        return None
+    if any(cuts[index] >= cuts[index + 1] for index in range(len(cuts) - 1)):
+        return None
+    bounds = [0, *cuts, len(target)]
+    pieces = [target[bounds[index] : bounds[index + 1]] for index in range(columns)]
+    if any(len(piece) < 2 for piece in pieces):
+        return None
+    return pieces
+
+
 def _split_spanning_cells(grid: TableGrid, cells: list[CellText], reader) -> list[CellText]:
     """把「一块文字横跨两列」的文本块按网格竖线切开，逐列重认。
 
@@ -652,6 +688,22 @@ def _split_spanning_cells(grid: TableGrid, cells: list[CellText], reader) -> lis
                     ),
                 )
                 for offset, text in enumerate(separators)
+            )
+            continue
+        # 中文印刷体等宽，逐列重认又认不准时（`服用时门`）按平均字宽反推切点。
+        by_advance = _split_by_advance(grid, cell, first, last)
+        if by_advance is not None:
+            output.extend(
+                CellText(
+                    text,
+                    (
+                        max(left, grid.xs[first + offset]),
+                        top,
+                        min(right, grid.xs[first + offset + 1]),
+                        bottom,
+                    ),
+                )
+                for offset, text in enumerate(by_advance)
             )
             continue
         pieces: list[CellText] = []
