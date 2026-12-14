@@ -106,7 +106,7 @@ CDLA-Permissive-2.0 / Apache-2.0，`tools/fetch_table_models.py` 按 sha256 下�
 坐标系被那次转置再翻一次，按两种解释都对不上真值（实测偏移 20–50 px 且非线性），
 只能退化成「按模型行列数对文本块做一维聚类回推」。结果在官方口径上全面变差：
 
-| 口径 | SLANet+（默认） | 接入 TableFormer |
+| 口径 | SLANet+（当次对照口径） | 接入 TableFormer |
 |---|---|---|
 | clean-200 | 30.43% | 38.46% |
 | jpeg-50 | 31.89% | 38.17% |
@@ -116,6 +116,11 @@ CDLA-Permissive-2.0 / Apache-2.0，`tools/fetch_table_models.py` 按 sha256 下�
 | 病历基础模板 | 24.30% | 82.24% |
 
 （`docs/baselines/table_cer_tableformer_experiment.json` 是全量明细。）
+
+> 注意这张表是**当次对照**：同一轮里后续把 `ruling_grid` 的行边界修对（见
+> `docs/baselines/README.md` §14 的三补），主链路已经从 30.43% 降到 **14.45%**。
+> 也就是说 TableFormer 与「更差的那版主链路」比都落后 8–24 个点，与现在的主链路
+> 差得更多——它的可用前提是把 bbox 头算对，而不是靠聚类回推。
 
 所以按「不达标不上线」的规矩：**默认关闭**，代码与下载脚本留着，等把 bbox 头算对或者
 拿到表格微调数据再开。

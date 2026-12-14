@@ -123,7 +123,14 @@ def _group_parallel(spans: list[tuple[float, int, int]]) -> list[tuple[float, in
 
 
 def detect_grid(image: Image.Image) -> TableGrid | None:
-    """检出页面主表格的网格；没有框线表格时返回 None。"""
+    """检出页面主表格的网格；没有框线表格时返回 None。
+
+    行边界不能只取「接近全宽」的横线：真实表格里跨行合并区的行线只覆盖部分列。
+    云计算白皮书 p59（18 行 4 列、一级指标跨 5–9 行）全宽横线只有 9 条，按全宽筛
+    只剩 8 行、四列被压成两列，cell CER 一路飙到 83.95%。所以改成：竖线定列与纵向
+    范围，再收该范围内所有「长过半格」的横线做行边界；合并仍由 :func:`_cell_groups`
+    按每条线的实际跨度判断。
+    """
     data, width, height, stride = _binary(image)
     if width < 40 or height < 40 or stride == 0:
         return None
@@ -143,6 +150,68 @@ def detect_grid(image: Image.Image) -> TableGrid | None:
     horizontal = _group_parallel(horizontal)
     vertical = _group_parallel(vertical)
 
+    # 竖线是最稳的锚：表框和列分隔线都是竖的，文字竖笔短得多。
+    tall = [item for item in vertical if item[2] - item[1] >= height * MIN_V_RUN_RATIO * 0.5]
+    if len(tall) >= MIN_COLUMNS + 1:
+        xs = _dedupe([item[0] for item in tall], max(width * 0.008, 2.0))
+        if len(xs) >= MIN_COLUMNS + 1:
+            top = min(item[1] for item in tall)
+            bottom = max(item[2] for item in tall)
+            left, right = xs[0], xs[-1]
+            if bottom - top >= height * 0.05 and right - left >= width * 0.1:
+                cell_width = (right - left) / max(len(xs) - 1, 1)
+                kept_h = [
+                    item
+                    for item in horizontal
+                    if top - height * 0.01 <= item[0] <= bottom + height * 0.01
+                    and item[2] - item[1] >= cell_width * 0.4
+                ]
+                ys = _dedupe([item[0] for item in kept_h], max(height * 0.006, 2.0))
+                if len(ys) >= MIN_ROWS + 1:
+                    guarded = _guarded_grid(xs, ys, kept_h, tall, width, height, left, right)
+                    if guarded is not None:
+                        return guarded
+
+    return _wide_line_grid(horizontal, vertical, width, height)
+
+
+def _guarded_grid(
+    xs: list[float],
+    ys: list[float],
+    kept_h: list[tuple[float, int, int]],
+    tall: list[tuple[float, int, int]],
+    width: int,
+    height: int,
+    left: float,
+    right: float,
+) -> TableGrid | None:
+    """竖线锚定方案的收尾：按 ys 收紧上下边界、剔掉越界竖线，再做规模门槛。"""
+    top, bottom = ys[0], ys[-1]
+    kept_v = [item for item in tall if left - width * 0.02 <= item[0] <= right + width * 0.02]
+    rows, columns = len(ys) - 1, len(xs) - 1
+    if not (MIN_COLUMNS <= columns <= MAX_COLUMNS and rows >= MIN_ROWS):
+        return None
+    if rows * columns > MAX_CELLS:
+        return None
+    return TableGrid(
+        xs=xs,
+        ys=ys,
+        left=left,
+        right=right,
+        top=top,
+        bottom=bottom,
+        h_lines=tuple(kept_h),
+        v_lines=tuple(kept_v),
+    )
+
+
+def _wide_line_grid(
+    horizontal: list[tuple[float, int, int]],
+    vertical: list[tuple[float, int, int]],
+    width: int,
+    height: int,
+) -> TableGrid | None:
+    """旧策略：用最长横线定表宽、只留接近全宽的横线。竖线不成网格时兜底。"""
     # 最长横线决定表格左右边界；只保留与它重叠够多的横线。
     anchor = max(horizontal, key=lambda item: item[2] - item[1])
     left, right = anchor[1], anchor[2]
@@ -285,7 +354,12 @@ def matrix_from_grid(grid: TableGrid, cells: list[CellText]) -> list[list[str]]:
         anchor_row, anchor_column = anchors[root_key]
         matrix[anchor_row][anchor_column] = text
 
-    # 整行/整列都空时去掉（页眉装饰线、表格外的边框线常带出空行）。
+    # 整行/整列都空时去掉（页眉装饰线、表格外的边框线常带出空行）；但内部空行
+    # 过多说明横线把行切错了（摆正后的扫描件常见：2×N 条线里夹着假线，内容被挤到
+    # 一半的行上），这种网格不如不要。
+    empty_rows = sum(1 for line in matrix if not any(value for value in line))
+    if empty_rows > max(1, int(len(matrix) * 0.3)):
+        return []
     matrix = [line for line in matrix if any(value for value in line)]
     if len(matrix) < 2:
         return []

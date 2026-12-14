@@ -38,6 +38,22 @@
 - [x] 文档：新增 `docs/TABLE_STRUCTURE_MODEL.md`，同步 `docs/baselines/README.md` §14、`docs/INDUSTRY_LEADER_GAP.md`
 - [x] 测试：新增 `tests/test_learned_table.py`（8 条，含离线端到端）
 
+### 2026-12-14 框线表格行边界修对（本轮的真正大头）
+
+- [x] **行边界不能只认全宽横线**：`detect_grid` 改成「竖线定列与纵向范围 → 收该范围内
+      所有长过半格的横线」，因为跨行合并区的行线只覆盖部分列。云计算白皮书 p59
+      （22 行 4 列，一级指标跨 5–9 行）原来只剩 8 行、4 列被压成 2 列，现在 22×4 逐格对齐
+- [x] **网格失效门禁**：矩阵内部空行超 30% 判网格无效（倾斜摆正后横线被插值糊断，
+      行数不足一半时硬填比不填更差）
+- [x] 数字：加权 cell CER 30.43% → **14.45%**（clean-200）、31.89% → **14.65%**（jpeg-50）、
+      32.56% → **16.39%**（rotate-0.7）；云计算白皮书 83.95% → **13.32%**、
+      病历模板 jpeg 59.81% → **23.36%**，15 个「样本 × 条件」格子**零变差**
+- [x] 基线文件重生成：`docs/baselines/table_cer.json` / `table_cer.md`
+- [x] 文档：`docs/baselines/README.md` §14、`docs/INDUSTRY_LEADER_GAP.md` 指标 4、
+      `docs/LAYOUT_FIDELITY_BENCHMARK.md` §4 全部同步
+
+### 2026-12-14 表格结构模型二期（TableFormer，默认关闭）
+
 ### 对标清单补齐
 
 - [x] PDF 转 Markdown：`PdfToMarkdownConverter`（标题/列表/表格 + 栏级阅读顺序）

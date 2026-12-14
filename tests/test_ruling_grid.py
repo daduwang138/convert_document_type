@@ -102,3 +102,42 @@ def test_skewed_scan_is_straightened_before_rebuild():
 
 def test_estimate_skew_reads_zero_on_upright_page():
     assert abs(estimate_skew(Image.open(io.BytesIO(_grid_image())))) < 0.5
+
+
+def _merged_header_image() -> bytes:
+    """4 列 × 4 行，第一列整列合并：列内行线只从第二列开始画。"""
+    image = Image.new("RGB", (WIDTH, HEIGHT), "white")
+    drawer = ImageDraw.Draw(image)
+    lefts = [40, 180, 320, 460, 560]
+    tops = [40, 130, 220, 310, 360]
+    for left in lefts:
+        drawer.line((left, tops[0], left, tops[-1]), fill="black", width=2)
+    for index, top in enumerate(tops):
+        start = lefts[1] if index not in (0, len(tops) - 1) else lefts[0]
+        drawer.line((start, top, lefts[-1], top), fill="black", width=2)
+    buffer = io.BytesIO()
+    image.save(buffer, format="PNG")
+    return buffer.getvalue()
+
+
+def test_row_bounds_keep_short_merge_lines():
+    """跨行合并区的行线只覆盖部分列，不能因为「不够全宽」就把整行丢掉。
+
+    云计算白皮书附件三就是这种表：22 行里全宽线只有 9 条，按全宽筛会把 4 列压成 2 列。
+    """
+    grid = detect_grid(Image.open(io.BytesIO(_merged_header_image())))
+    assert grid is not None
+    assert grid.columns == 4
+    assert grid.rows == 4
+    assert min(item[2] - item[1] for item in grid.h_lines if item[0] > 60) < 400
+
+
+def test_matrix_rejects_grid_with_too_many_empty_rows():
+    """内部空行过多说明横线把行切错了，宁可不要这个网格。"""
+    grid = detect_grid(Image.open(io.BytesIO(_grid_image())))
+    assert grid is not None
+    sparse = [
+        CellText("只有第一行", (60, 60, 200, 100)),
+        CellText("和第三行", (60, 300, 200, 340)),
+    ]
+    assert matrix_from_grid(grid, sparse) == []
