@@ -56,8 +56,15 @@ def edit_distance(first: str, second: str) -> int:
     return previous[-1]
 
 
-def truth_cells(page) -> list[str]:
-    """源页的表格单元格真值（按行展开，去空/去纯页码）。"""
+def truth_cells(page, override: list[str] | None = None) -> list[str]:
+    """源页的表格单元格真值（按行展开，去空/去纯页码）。
+
+    ``override`` 给了就用人工校对过的真值：``find_tables()`` 的启发式会把相邻表头
+    并成一格（全国数据资源 p18 把「指标 / 样本企业数量 / 地区」并成一格），这时它
+    算出来的不是我们的转换误差，而是它自己的切分误差。
+    """
+    if override is not None:
+        return [item for item in override if informative(item)]
     cells: list[str] = []
     for table in page.find_tables().tables:
         for row in table.extract():
@@ -66,6 +73,20 @@ def truth_cells(page) -> list[str]:
                 if len(text) >= 2 and not text.isdigit():
                     cells.append(text)
     return cells
+
+
+def load_truth_override(truth_dir: Path | None, source: Path, page_index: int) -> list[str] | None:
+    """读 ``{文档名}#p{页号}.json`` 里人工校对过的单元格列表。"""
+    if truth_dir is None:
+        return None
+    path = truth_dir / f"{source.stem}#p{page_index + 1}.json"
+    if not path.exists():
+        return None
+    data = json.loads(path.read_text(encoding="utf-8"))
+    cells = data.get("cells") if isinstance(data, dict) else data
+    if not isinstance(cells, list):
+        return None
+    return [str(item) for item in cells]
 
 
 def cell_cer(truth: list[str], predicted: list[str]) -> tuple[float, float]:
@@ -186,6 +207,12 @@ def main() -> int:
         help="每份文档最多扫多少页去找表格页（0 表示 8×--pages）",
     )
     parser.add_argument("--conditions", default=",".join(CONDITIONS))
+    parser.add_argument(
+        "--truth-dir",
+        type=Path,
+        default=None,
+        help="人工校对真值目录（{文档名}#p{页号}.json）；不给就用 find_tables()",
+    )
     parser.add_argument("--output", type=Path)
     parser.add_argument("--markdown", type=Path)
     args = parser.parse_args()
@@ -218,7 +245,7 @@ def main() -> int:
             for index, page in enumerate(document):
                 if len(pages) >= args.pages or index >= scan_limit:
                     break
-                cells = truth_cells(page)
+                cells = truth_cells(page, load_truth_override(args.truth_dir, source, index))
                 if len(cells) < 5:  # 该页没有像样的表，继续往后找
                     continue
                 pages.append((page.get_pixmap(dpi=200).tobytes("png"), cells, index))
@@ -300,7 +327,11 @@ def main() -> int:
         lines = [
             "# 表格单元格级 OCR 精度（cell CER）",
             "",
-            "真值取源 PDF 的表格单元格（`find_tables`），预测走区域识别 + 行列重建。",
+            (
+                f"真值取 `{args.truth_dir.name}` 里人工校对的单元格，预测走区域识别 + 行列重建。"
+                if args.truth_dir
+                else "真值取源 PDF 的表格单元格（`find_tables`），预测走区域识别 + 行列重建。"
+            ),
             "",
             "| 条件 | 文档 | 页数 | 单元格 CER | 单元格准确率 |",
             "|---|---|---|---|---|",

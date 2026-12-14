@@ -635,6 +635,25 @@ def _split_spanning_cells(grid: TableGrid, cells: list[CellText], reader) -> lis
         if last <= first or last >= grid.columns:
             output.append(cell)
             continue
+        # OCR 偶尔会把中间那条竖线也读出来（斜 0.7° 的病历 p9 表头读成
+        # `药品名称|商品名`）。这是最硬的信号：段数正好等于跨过的列数就直接切，
+        # 不用再逐列重认（窄格重认认不准，`服用时门` 这种错字会让前缀匹配失败）。
+        separators = [normalize_text(piece) for piece in cell.text.replace("｜", "|").split("|")]
+        separators = [piece for piece in separators if piece]
+        if len(separators) >= 2 and len(separators) == last - first + 1:
+            output.extend(
+                CellText(
+                    text,
+                    (
+                        max(left, grid.xs[first + offset]),
+                        top,
+                        min(right, grid.xs[first + offset + 1]),
+                        bottom,
+                    ),
+                )
+                for offset, text in enumerate(separators)
+            )
+            continue
         pieces: list[CellText] = []
         remaining = cell.text
         budget = max(1, int(len("".join(cell.text.split())) * 0.1))

@@ -1,0 +1,164 @@
+{
+  "tool": "eval_table_cer",
+  "standard": "单元格级 CER ≤1% 视为达标（替代被切分污染的行级 CER）",
+  "summary": {
+    "clean-200": {
+      "docs": 5,
+      "pages": 10,
+      "cell_chars": 3086,
+      "cell_cer": 0.0048,
+      "cell_accuracy": 0.9952
+    },
+    "jpeg-50": {
+      "docs": 5,
+      "pages": 10,
+      "cell_chars": 3086,
+      "cell_cer": 0.0045,
+      "cell_accuracy": 0.9955
+    },
+    "rotate-0.7": {
+      "docs": 5,
+      "pages": 10,
+      "cell_chars": 3086,
+      "cell_cer": 0.0048,
+      "cell_accuracy": 0.9952
+    }
+  },
+  "rows": [
+    {
+      "sample": "公开-云计算白皮书2024.pdf",
+      "condition": "clean-200",
+      "pages": 2,
+      "pages_ok": 2,
+      "cell_chars": 698,
+      "cell_cer": 0.0057,
+      "seconds": 24.7
+    },
+    {
+      "sample": "公开-云计算白皮书2024.pdf",
+      "condition": "jpeg-50",
+      "pages": 2,
+      "pages_ok": 2,
+      "cell_chars": 698,
+      "cell_cer": 0.0057,
+      "seconds": 14.8
+    },
+    {
+      "sample": "公开-云计算白皮书2024.pdf",
+      "condition": "rotate-0.7",
+      "pages": 2,
+      "pages_ok": 2,
+      "cell_chars": 698,
+      "cell_cer": 0.0014,
+      "seconds": 22.7
+    },
+    {
+      "sample": "公开-全国数据资源调查报告2024.pdf",
+      "condition": "clean-200",
+      "pages": 2,
+      "pages_ok": 2,
+      "cell_chars": 228,
+      "cell_cer": 0.0175,
+      "seconds": 14.8
+    },
+    {
+      "sample": "公开-全国数据资源调查报告2024.pdf",
+      "condition": "jpeg-50",
+      "pages": 2,
+      "pages_ok": 2,
+      "cell_chars": 228,
+      "cell_cer": 0.0175,
+      "seconds": 12.2
+    },
+    {
+      "sample": "公开-全国数据资源调查报告2024.pdf",
+      "condition": "rotate-0.7",
+      "pages": 2,
+      "pages_ok": 2,
+      "cell_chars": 228,
+      "cell_cer": 0.0175,
+      "seconds": 17.8
+    },
+    {
+      "sample": "公开-可信数据空间发展报告.pdf",
+      "condition": "clean-200",
+      "pages": 2,
+      "pages_ok": 2,
+      "cell_chars": 1091,
+      "cell_cer": 0.0018,
+      "seconds": 10.9
+    },
+    {
+      "sample": "公开-可信数据空间发展报告.pdf",
+      "condition": "jpeg-50",
+      "pages": 2,
+      "pages_ok": 2,
+      "cell_chars": 1091,
+      "cell_cer": 0.0009,
+      "seconds": 9.2
+    },
+    {
+      "sample": "公开-可信数据空间发展报告.pdf",
+      "condition": "rotate-0.7",
+      "pages": 2,
+      "pages_ok": 2,
+      "cell_chars": 1091,
+      "cell_cer": 0.0009,
+      "seconds": 23.6
+    },
+    {
+      "sample": "公开-可信数据空间发展行动计划征求意见稿.pdf",
+      "condition": "clean-200",
+      "pages": 2,
+      "pages_ok": 2,
+      "cell_chars": 962,
+      "cell_cer": 0.0021,
+      "seconds": 13.8
+    },
+    {
+      "sample": "公开-可信数据空间发展行动计划征求意见稿.pdf",
+      "condition": "jpeg-50",
+      "pages": 2,
+      "pages_ok": 2,
+      "cell_chars": 962,
+      "cell_cer": 0.0021,
+      "seconds": 10.9
+    },
+    {
+      "sample": "公开-可信数据空间发展行动计划征求意见稿.pdf",
+      "condition": "rotate-0.7",
+      "pages": 2,
+      "pages_ok": 2,
+      "cell_chars": 962,
+      "cell_cer": 0.0031,
+      "seconds": 25.8
+    },
+    {
+      "sample": "公开-病历基础模板_黑龙江.pdf",
+      "condition": "clean-200",
+      "pages": 2,
+      "pages_ok": 2,
+      "cell_chars": 107,
+      "cell_cer": 0.028,
+      "seconds": 143.1
+    },
+    {
+      "sample": "公开-病历基础模板_黑龙江.pdf",
+      "condition": "jpeg-50",
+      "pages": 2,
+      "pages_ok": 2,
+      "cell_chars": 107,
+      "cell_cer": 0.028,
+      "seconds": 117.1
+    },
+    {
+      "sample": "公开-病历基础模板_黑龙江.pdf",
+      "condition": "rotate-0.7",
+      "pages": 2,
+      "pages_ok": 2,
+      "cell_chars": 107,
+      "cell_cer": 0.0561,
+      "seconds": 92.6
+    }
+  ]
+}
