@@ -32,6 +32,8 @@ from .image_table import CellText, normalize_text
 
 # 灰度阈值：低于它算「墨」。
 INK_THRESHOLD = 160
+# 软阈值只用来补「浅灰行线」：这类线在 160 下整条扫不到，会把两行并成一行。
+SOFT_INK_THRESHOLD = 200
 # 一条线的最短长度占图宽/图高的比例。
 MIN_H_RUN_RATIO = 0.20
 MIN_V_RUN_RATIO = 0.08
@@ -141,15 +143,20 @@ def _group_parallel(spans: list[tuple[float, int, int]]) -> list[tuple[float, in
 
 
 def _scan_lines(
-    image: Image.Image, threshold: int = INK_THRESHOLD
+    image: Image.Image, threshold: int = INK_THRESHOLD, horizontal_only: bool = False
 ) -> tuple[list[tuple[float, int, int]], list[tuple[float, int, int]], int, int]:
-    """扫出（合并后的）横线、竖线与图宽高。"""
+    """扫出（合并后的）横线、竖线与图宽高。
+
+    ``horizontal_only`` 只算横线（关掉转置扫描），给「软阈值补行线」用。
+    """
     data, width, height, stride = _binary(image, threshold)
     if width < 40 or height < 40 or stride == 0:
         return [], [], width, height
     horizontal = _group_parallel(
         _scan(data, width, height, stride, max(2, int(width * MIN_H_RUN_RATIO / 8)))
     )
+    if horizontal_only:
+        return horizontal, [], width, height
     transposed = Image.frombytes("1", (width, height), data).transpose(Image.Transpose.TRANSPOSE)
     # 转置图的宽是原图的高，1-bit 每行 ceil(w/8) 字节；用 len//height 会在不能整除时
     # 差一个字节，整张图的行错位、竖线一条都扫不到（可信数据空间 p54 就是这样）。
@@ -238,6 +245,40 @@ def _column_gap_from_cells(
     return edges if len(edges) >= 3 else None
 
 
+def _add_soft_rows(
+    ys: list[float],
+    soft_horizontal: list[tuple[float, int, int]],
+    left: float,
+    right: float,
+    height: int,
+) -> tuple[list[float], list[tuple[float, int, int]]]:
+    """用浅灰线把「高得异常的行带」切开；返回新的行边界与被采信的软线。"""
+    if len(ys) < 2:
+        return ys, []
+    spans = [ys[index + 1] - ys[index] for index in range(len(ys) - 1)]
+    # 行数少时取偏小的那个当基准：`[53, 324]` 的中位数按大值算就永远触发不了。
+    typical = sorted(spans)[(len(spans) - 1) // 2]
+    if typical <= 0:
+        return ys, []
+    extra: list[tuple[float, int, int]] = []
+    for index, span in enumerate(spans):
+        if span <= typical * 1.5:
+            continue
+        top, bottom = ys[index], ys[index + 1]
+        margin = max(span * 0.10, typical * 0.4)
+        for line in soft_horizontal:
+            y, x0, x1 = line
+            if not (top + margin < y < bottom - margin):
+                continue
+            if x1 - x0 < (right - left) * 0.6:
+                continue
+            extra.append(line)
+    if not extra:
+        return ys, []
+    merged = _dedupe([*ys, *[line[0] for line in extra]], max(height * 0.006, 2.0))
+    return merged, extra
+
+
 def _grid_from_segment(
     top: int,
     bottom: int,
@@ -247,6 +288,7 @@ def _grid_from_segment(
     width: int,
     height: int,
     cells: list[CellText] | None = None,
+    soft_horizontal: list[tuple[float, int, int]] | None = None,
 ) -> TableGrid | None:
     """一段竖线 → 一个网格；段内按列宽中位数把漏掉的列线补回来。"""
     raw = _dedupe(xs_raw, max(width * 0.008, 2.0))
@@ -269,6 +311,15 @@ def _grid_from_segment(
     ]
     # 段本身的上下沿就是表格的行边界（签章区只有中间一条横线）。
     ys = _dedupe([top, *[item[0] for item in kept_h], bottom], max(height * 0.006, 2.0))
+    # 浅灰细线（灰度 160–200）在 INK_THRESHOLD=160 下整条扫不到，一段里就会出现
+    # 一个高得离谱的行带——病历签章区「药师建议：」与「药师签名：」因此被并成一格。
+    # 只有行高明显不均时才拿软阈值线补：行高超过中位数 1.5 倍，且软线落在带内、
+    # 够长、离上下沿不太近。
+    if soft_horizontal:
+        ys, soft_h = _add_soft_rows(ys, soft_horizontal, left, right, height)
+        # 补出来的行线必须同时进 h_lines，否则并查集认为上下两行之间没有分隔线，
+        # 又把刚切开的格子并回一个合并格。
+        kept_h = [*kept_h, *soft_h]
     rows = len(ys) - 1
     min_rows = MIN_ROWS if columns >= MIN_COLUMNS else 2
     if rows < min_rows or rows * columns > MAX_CELLS:
@@ -304,8 +355,14 @@ def detect_grids(
     if len(horizontal) < 2 or len(vertical) < 2:
         return []
     grids: list[TableGrid] = []
+    soft: list[tuple[float, int, int]] = []
+    if cells:
+        try:
+            soft = _scan_lines(image, SOFT_INK_THRESHOLD, horizontal_only=True)[0]
+        except Exception:  # noqa: BLE001 - 软扫描失败就不补行线
+            soft = []
     for top, bottom, xs in _segments(vertical, height):
-        grid = _grid_from_segment(top, bottom, xs, vertical, horizontal, width, height, cells)
+        grid = _grid_from_segment(top, bottom, xs, vertical, horizontal, width, height, cells, soft)
         if grid is not None:
             grids.append(grid)
     return grids
