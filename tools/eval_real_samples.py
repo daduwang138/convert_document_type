@@ -51,7 +51,7 @@ def registry():
     storage = LocalFileStorage(Path(tempfile.mkdtemp(prefix="eval-real-storage-")))
     engine = build_runtime_ocr_engine(storage=storage)
     fallback = (
-        OcrTableDocxFallback(engine, zoom=2.0)
+        OcrTableDocxFallback(engine)
         if has_box_recognition(engine)
         else OcrEditableDocxFallback(engine, storage)
     )

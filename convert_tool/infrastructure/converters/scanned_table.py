@@ -21,6 +21,11 @@ from convert_tool.infrastructure.tables.pdf_rerender import make_renderers, open
 
 from .contracts import ConversionContext
 
+# 表格页单独用 200 dpi 渲染：144 dpi（zoom=2.0）下 1 px 细线几乎消失、8 pt 小字也认不准，
+# 病历表单 p9 实测 200 dpi 的 cell CER 12.05%，144 dpi 崩到 77.11%。只影响扫描件表格
+# 这条链路，普通扫描件仍按 Settings.ocr_render_zoom 走。
+TABLE_RENDER_ZOOM = 200.0 / 72.0
+
 
 def has_box_recognition(engine: OcrEngine) -> bool:
     """引擎是否支持带坐标的区域级识别。"""
@@ -61,7 +66,7 @@ class OcrTableDocxFallback:
     有表格的页写成 Word 表格；没有表格的页写成段落。
     """
 
-    def __init__(self, engine: OcrEngine, zoom: float = 2.0) -> None:
+    def __init__(self, engine: OcrEngine, zoom: float = TABLE_RENDER_ZOOM) -> None:
         if not has_box_recognition(engine):
             raise ConversionError("当前 OCR 引擎不支持区域级识别，无法重建表格")
         self._engine = engine

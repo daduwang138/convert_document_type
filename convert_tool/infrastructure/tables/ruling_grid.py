@@ -58,6 +58,8 @@ MAX_STRIP_CELLS = 24
 # 拼图里仍没认到的格子逐格重认。精度优先：宁可多认几格，也不让窄格留着空格
 # （单格重认约 50 ms，一页表顶多几十格，代价可以接受）。
 MAX_CELL_RETRY = 32
+# 矩阵非空时，对空格逐格补认的上限。只填空格，稳赚不赔但会多花 OCR 调用。
+MAX_BLANK_FILL = 24
 # 逐格重认的字数相对原块不能掉到这个比例以下（掉了就是坏图上丢了字）。
 REFINE_MIN_GAIN = 0.6
 # 格与格之间的留白占格高的比例：Windows OCR 按行聚合，留窄了会把两格连成一块。
@@ -522,8 +524,46 @@ def _cell_groups(grid: TableGrid) -> list[int]:
     return [find(index) for index in range(total)]
 
 
-def matrix_from_grid(grid: TableGrid, cells: list[CellText]) -> list[list[str]]:
-    """按网格把文本块落到单元格里；同格多行拼接，合并单元格并成一格。"""
+def _fill_blanks(grid: TableGrid, roots: list[int], matrix: list[list[str]], reader) -> None:
+    """对矩阵里的空格按格重认一次（只填、不覆盖），最多 ``MAX_BLANK_FILL`` 格。
+
+    只有并查集里的「根」格才重认：合并区里其余格位的文字本应落在根上。
+    """
+    if not reader:
+        return
+    try:
+        boxes = _merged_boxes(grid)
+    except Exception:  # noqa: BLE001 - 拿不到格框就跳过补空
+        return
+    columns = grid.columns
+    filled = 0
+    for index, root in enumerate(roots):
+        if filled >= MAX_BLANK_FILL:
+            return
+        if root != index:
+            continue
+        row, column = divmod(index, columns)
+        if matrix[row][column]:
+            continue
+        bbox = boxes.get(root)
+        if not bbox:
+            continue
+        filled += 1
+        try:
+            text = reader(bbox)
+        except Exception:  # noqa: BLE001 - 单格失败就当空格
+            continue
+        if text:
+            matrix[row][column] = text
+
+
+def matrix_from_grid(grid: TableGrid, cells: list[CellText], blank_reader=None) -> list[list[str]]:
+    """按网格把文本块落到单元格里；同格多行拼接，合并单元格并成一格。
+
+    ``blank_reader`` 用来补空格：逐格 OCR 偶尔会漏掉孤立的小字（200 dpi 下 Windows OCR
+    会直接把单个字符判成非文本，`7` 整格消失）。给了它就对这些空格按格重认一次，
+    只填空格、不动已有内容——补空必须在去掉空行/空列**之前**做，否则格位已经对不上。
+    """
     if grid.rows < MIN_ROWS or not MIN_COLUMNS <= grid.columns <= MAX_COLUMNS:
         return []
     roots = _cell_groups(grid)
@@ -551,6 +591,9 @@ def matrix_from_grid(grid: TableGrid, cells: list[CellText]) -> list[list[str]]:
         text = " ".join(normalize_text(item.text) for item in cell_items).strip()
         anchor_row, anchor_column = anchors[root_key]
         matrix[anchor_row][anchor_column] = text
+
+    if blank_reader is not None:
+        _fill_blanks(grid, roots, matrix, blank_reader)
 
     # 整行/整列都空时去掉（页眉装饰线、表格外的边框线常带出空行）；但内部空行
     # 过多说明横线把行切错了（摆正后的扫描件常见：2×N 条线里夹着假线，内容被挤到
@@ -795,10 +838,47 @@ def refine_matrix(
     return [[line[index] for index in keep_columns] for line in matrix]
 
 
+def _blank_reader(ocr, rerender, image: Image.Image | None = None):
+    """给「空格补认」用的读字器：一格一图重渲后单独 OCR。
+
+    放大后的孤立单字（`7`）会被 Windows OCR 判成非文本，所以重渲认不到时再从原图
+    裁格、缩到 0.7 倍再认一次——多尺度是唯一能同时照顾小字与孤立字符的办法。
+    """
+    if ocr is None or rerender is None:
+        return None
+
+    def read_boxes(data: bytes) -> str:
+        words = [
+            normalize_text(box.text) for box in ocr.recognize_image_boxes(data) if box.text.strip()
+        ]
+        return " ".join(words).strip()
+
+    def read(bbox: tuple[float, float, float, float]) -> str:
+        data = rerender(bbox)
+        text = read_boxes(data) if data else ""
+        if text or image is None:
+            return text
+        left, top = int(bbox[0]) + 2, int(bbox[1]) + 2
+        right, bottom = int(bbox[2]) - 2, int(bbox[3]) - 2
+        if right - left < 8 or bottom - top < 8:
+            return ""
+        crop = image.crop((left, top, right, bottom))
+        scale = 0.7
+        crop = crop.resize(
+            (max(1, int(crop.width * scale)), max(1, int(crop.height * scale))),
+            Image.Resampling.LANCZOS,
+        )
+        buffer = io.BytesIO()
+        crop.save(buffer, format="PNG")
+        return read_boxes(buffer.getvalue())
+
+    return read
+
+
 def _matrix_from_grid_object(
     image: Image.Image, grid: TableGrid, cells: list[CellText], ocr=None, rerender=None
 ) -> list[list[str]]:
-    matrix = matrix_from_grid(grid, cells)
+    matrix = matrix_from_grid(grid, cells, _blank_reader(ocr, rerender, image))
     # 只在框线网格「一格都落不出来」+ 能按矢量层重渲时才逐格重认。
     # 已经能建出矩阵的页（p59 这类报告表）重认反而更差：拼图把跨行单元格裁碎、
     # 长文本格被截断，5.6% 能打到 82%。而倾斜图上的格坐标已经和内容错开，

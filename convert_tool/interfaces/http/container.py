@@ -129,7 +129,8 @@ class Container:
             workers=settings.ocr_workers or None,
         )
         scanned_fallback = (
-            OcrTableDocxFallback(ocr_engine, zoom=settings.ocr_render_zoom)
+            # 不传 settings.ocr_render_zoom：表格页按 200 dpi 渲染，细线与 8 pt 小字才稳。
+            OcrTableDocxFallback(ocr_engine)
             if has_box_recognition(ocr_engine)
             else OcrEditableDocxFallback(ocr_engine, storage)
         )
