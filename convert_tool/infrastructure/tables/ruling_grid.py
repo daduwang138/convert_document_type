@@ -436,7 +436,9 @@ def detect_grid(image: Image.Image, threshold: int = INK_THRESHOLD) -> TableGrid
                     and item[2] - item[1] >= cell_width * 0.4
                 ]
                 ys = _dedupe([item[0] for item in kept_h], max(height * 0.006, 2.0))
-                if len(ys) >= MIN_ROWS + 1:
+                # 两行的小表也要认：云计算白皮书 p60 就是 2 行 4 列的指标说明表，
+                # 按 MIN_ROWS+1 条横线筛会整张丢掉，退给结构模型后一格吃掉两列。
+                if len(ys) >= MIN_ROWS:
                     guarded = _guarded_grid(xs, ys, kept_h, tall, width, height, left, right)
                     if guarded is not None:
                         return guarded
@@ -458,7 +460,7 @@ def _guarded_grid(
     top, bottom = ys[0], ys[-1]
     kept_v = [item for item in tall if left - width * 0.02 <= item[0] <= right + width * 0.02]
     rows, columns = len(ys) - 1, len(xs) - 1
-    if not (MIN_COLUMNS <= columns <= MAX_COLUMNS and rows >= MIN_ROWS):
+    if not (MIN_COLUMNS <= columns <= MAX_COLUMNS and rows >= 2):
         return None
     if rows * columns > MAX_CELLS:
         return None
@@ -510,7 +512,7 @@ def _wide_line_grid(
     xs = _dedupe([item[0] for item in kept_v], max(width * 0.008, 2.0))
     ys = _dedupe([item[0] for item in kept_h], max(height * 0.006, 2.0))
     rows, columns = len(ys) - 1, len(xs) - 1
-    if not (MIN_COLUMNS <= columns <= MAX_COLUMNS and rows >= MIN_ROWS):
+    if not (MIN_COLUMNS <= columns <= MAX_COLUMNS and rows >= 2):
         return None
     if rows * columns > MAX_CELLS:
         return None
@@ -564,6 +566,99 @@ def _index_of(bounds: list[float], value: float) -> int:
         if value < bounds[index + 1]:
             return index
     return len(bounds) - 2
+
+
+def _distance(first: str, second: str) -> int:
+    """编辑距离（跨列块切分的采信判据用）。"""
+    if first == second:
+        return 0
+    if not first or not second:
+        return len(first) or len(second)
+    previous = list(range(len(second) + 1))
+    for row_index, first_char in enumerate(first, start=1):
+        current = [row_index] + [0] * len(second)
+        for column_index, second_char in enumerate(second, start=1):
+            current[column_index] = min(
+                previous[column_index] + 1,
+                current[column_index - 1] + 1,
+                previous[column_index - 1] + (0 if first_char == second_char else 1),
+            )
+        previous = current
+    return previous[-1]
+
+
+def _consume_prefix(text: str, prefix: str, budget: int) -> str | None:
+    """把 ``text`` 按 ``prefix`` 切掉前面一段，返回剩下的原文；不像前缀时返回 None。
+
+    比「逐段重认再拼回去」稳得多：右列重认常把换行顺序读反（`Snowflake…PolarDB、S`），
+    一拼就过不了闸门。这里只信左段重认的**长度**，右段直接沿用整块 OCR 的原文。
+    """
+    key = "".join(prefix.split())
+    if not key:
+        return None
+    marked = [(index, char) for index, char in enumerate(text) if not char.isspace()]
+    target = "".join(char for _, char in marked)
+    # 从「最接近左段字数」的切点往外试：从大到小试会把右段开头的字（`Pol`）一起吃掉。
+    candidates = sorted(
+        range(max(1, len(key) - budget), min(len(target), len(key) + budget) + 1),
+        key=lambda size: abs(size - len(key)),
+    )
+    for size in candidates:
+        if size >= len(marked):
+            continue
+        if _distance(target[:size], key) <= budget:
+            return text[marked[size][0] :].strip()
+    return None
+
+
+def _split_spanning_cells(grid: TableGrid, cells: list[CellText], reader) -> list[CellText]:
+    """把「一块文字横跨两列」的文本块按网格竖线切开，逐列重认。
+
+    Windows OCR 会把并排两列的两段文字并成一行（云计算白皮书 p60 的
+    「数据服务云化部署比例 | PolarDB、Snowflake 等…」），一块文字压住两列，
+    按中心点落格只能整块塞进左边那格，右边那格空着，两格一起错。
+
+    只在**切完能拼回原文**时才采信（切出的各段去掉空白拼起来，与原串的编辑距离
+    ≤ max(2, 10%)）：真正的跨列合并单元格切开后拼不回原串，保持整块——何况
+    即使切开，落在同一个并查集根上时 :func:`matrix_from_grid` 仍会拼回一格。
+    """
+    if reader is None or not cells:
+        return cells
+    output: list[CellText] = []
+    for cell in cells:
+        if not cell.text.strip():
+            output.append(cell)
+            continue
+        left, top, right, bottom = cell.bbox
+        first = _index_of(grid.xs, left + 1.0)
+        last = _index_of(grid.xs, max(right - 1.0, left + 1.0))
+        if last <= first or last >= grid.columns:
+            output.append(cell)
+            continue
+        pieces: list[CellText] = []
+        remaining = cell.text
+        budget = max(1, int(len("".join(cell.text.split())) * 0.1))
+        ok = True
+        for column in range(first, last):
+            x0 = max(left, grid.xs[column] + 2.0)
+            x1 = min(right, grid.xs[column + 1] - 2.0)
+            if x1 - x0 < 8.0 or bottom - top < 8.0:
+                ok = False
+                break
+            head = normalize_text(reader((x0, top + 1.0, x1, bottom - 1.0)))
+            tail = _consume_prefix(remaining, head, budget)
+            if tail is None:
+                ok = False
+                break
+            pieces.append(CellText(head, (x0, top, x1, bottom)))
+            remaining = tail
+        if not ok or not remaining:
+            output.append(cell)
+            continue
+        x0 = max(left, grid.xs[last] + 2.0)
+        pieces.append(CellText(remaining, (x0, top, min(right, grid.xs[last + 1] - 2.0), bottom)))
+        output.extend(pieces)
+    return output
 
 
 def _separated(
@@ -680,7 +775,7 @@ def matrix_from_grid(grid: TableGrid, cells: list[CellText], blank_reader=None) 
     会直接把单个字符判成非文本，`7` 整格消失）。给了它就对这些空格按格重认一次，
     只填空格、不动已有内容——补空必须在去掉空行/空列**之前**做，否则格位已经对不上。
     """
-    if grid.rows < (MIN_ROWS if grid.columns >= MIN_COLUMNS else 2):
+    if grid.rows < 2:
         return []
     # 2 列也要放行：签章区就是「药师签名 | 日期」这种两列小表，MIN_COLUMNS=3 会把它整张拒掉。
     if not 2 <= grid.columns <= MAX_COLUMNS:
@@ -720,9 +815,13 @@ def matrix_from_grid(grid: TableGrid, cells: list[CellText], blank_reader=None) 
     # 过多说明横线把行切错了（摆正后的扫描件常见：2×N 条线里夹着假线，内容被挤到
     # 一半的行上），这种网格不如不要。
     empty_rows = sum(1 for line in matrix if not any(value for value in line))
-    if empty_rows > max(1, int(len(matrix) * 0.3)) and not _rows_uniform(grid.ys):
+    uniform = _rows_uniform(grid.ys)
+    if empty_rows > max(1, int(len(matrix) * 0.3)) and not uniform:
         return []
-    matrix = [line for line in matrix if any(value for value in line)]
+    # 行高均匀的网格里空行是「这一格 OCR 没认出来」，不是假线：病历 p13 的 `III`
+    # 整页 OCR 就丢了，删掉这行会让后面每一行都错位（20.83% → 4.8%）。
+    if not uniform:
+        matrix = [line for line in matrix if any(value for value in line)]
     # 空白表单常常只有表头一行有字、数据行全空，压缩后只剩 1 行——那不是假表，
     # 签章区甚至只有 1 行 2 列（「药师签名 | 日期」）。只有 1 行 1 列才算凑出来的假网格。
     if not matrix or (len(matrix) < 2 and len(matrix[0]) < 2):
@@ -1006,7 +1105,8 @@ def _blank_reader(ocr, rerender, image: Image.Image | None = None):
 def _matrix_from_grid_object(
     image: Image.Image, grid: TableGrid, cells: list[CellText], ocr=None, rerender=None
 ) -> list[list[str]]:
-    matrix = matrix_from_grid(grid, cells, _blank_reader(ocr, rerender, image))
+    reader = _blank_reader(ocr, rerender, image)
+    matrix = matrix_from_grid(grid, _split_spanning_cells(grid, cells, reader), reader)
     if ocr is None or rerender is None:
         return matrix
     # 能逐格重认时，矩阵「行数明显少于网格行数」就说明整行被压缩掉了（空白表单只有表头

@@ -42,6 +42,25 @@ def _height(cell: CellText) -> float:
     return max(cell.bbox[3] - cell.bbox[1], 1.0)
 
 
+def _edit_distance(first: str, second: str) -> int:
+    """两串的编辑距离（够用就好，不做位并行优化）。"""
+    if first == second:
+        return 0
+    if not first or not second:
+        return len(first) or len(second)
+    previous = list(range(len(second) + 1))
+    for row_index, first_char in enumerate(first, start=1):
+        current = [row_index] + [0] * len(second)
+        for column_index, second_char in enumerate(second, start=1):
+            current[column_index] = min(
+                previous[column_index] + 1,
+                current[column_index - 1] + 1,
+                previous[column_index - 1] + (0 if first_char == second_char else 1),
+            )
+        previous = current
+    return previous[-1]
+
+
 def _group_rows(cells: list[CellText], row_height: float) -> list[list[CellText]]:
     rows: list[list[CellText]] = []
     for cell in sorted(cells, key=_center_y):
@@ -202,14 +221,24 @@ def build_matrix_anchored(cells: list[CellText]) -> list[list[str]]:
     edges.append(groups[-1][-1].bbox[3] + 1.0)
 
     matrix = [["" for _ in bounds] for _ in groups]
+    # 表标题（「附件2：……」）在锚列第一块之上，页码在最后一块很远的下方。原先两者都落进
+    # 「找不到行就用最后一行」的兜底分支，末格被拼成「标题 + 正文 + 页码」的怪物
+    # （可信数据空间 p54 一格吃掉 38 字）。标题一律丢；末行以下只在「离得够近」时并入。
+    tail_limit = pitch * 1.5 if pitch > 0 else row_height * 2.0
     for index, items in columns.items():
         for cell in items:
             center = _center_y(cell)
-            row = len(groups) - 1
+            if center < edges[0]:
+                continue
+            row = -1
             for candidate in range(len(groups)):
                 if edges[candidate] <= center < edges[candidate + 1]:
                     row = candidate
                     break
+            if row < 0:
+                if center >= edges[-1] + tail_limit:
+                    continue
+                row = len(groups) - 1
             text = normalize_text(cell.text)
             matrix[row][index] = (
                 f"{matrix[row][index]} {text}".strip() if matrix[row][index] else text
