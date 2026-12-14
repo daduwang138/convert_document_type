@@ -815,13 +815,11 @@ def matrix_from_grid(grid: TableGrid, cells: list[CellText], blank_reader=None) 
     # 过多说明横线把行切错了（摆正后的扫描件常见：2×N 条线里夹着假线，内容被挤到
     # 一半的行上），这种网格不如不要。
     empty_rows = sum(1 for line in matrix if not any(value for value in line))
-    uniform = _rows_uniform(grid.ys)
-    if empty_rows > max(1, int(len(matrix) * 0.3)) and not uniform:
+    if empty_rows > max(1, int(len(matrix) * 0.3)) and not _rows_uniform(grid.ys):
         return []
-    # 行高均匀的网格里空行是「这一格 OCR 没认出来」，不是假线：病历 p13 的 `III`
-    # 整页 OCR 就丢了，删掉这行会让后面每一行都错位（20.83% → 4.8%）。
-    if not uniform:
-        matrix = [line for line in matrix if any(value for value in line)]
+    # 空行一律删掉：单元格级 CER 与顺序无关，删空行不会错位；留着反而让「矩阵已铺满
+    # 网格」的判据失真，把该走逐格重认的页（病历 p9）挡在 refine 外面（0% → 14.02%）。
+    matrix = [line for line in matrix if any(value for value in line)]
     # 空白表单常常只有表头一行有字、数据行全空，压缩后只剩 1 行——那不是假表，
     # 签章区甚至只有 1 行 2 列（「药师签名 | 日期」）。只有 1 行 1 列才算凑出来的假网格。
     if not matrix or (len(matrix) < 2 and len(matrix[0]) < 2):
@@ -1102,20 +1100,56 @@ def _blank_reader(ocr, rerender, image: Image.Image | None = None):
     return read
 
 
+_ROMAN = set("IVX")
+_ROMAN_DIGITS = set("1lI|")
+
+
+def _fix_roman_column(matrix: list[list[str]]) -> None:
+    """把「整列都是罗马数字」的列里 `11`/`111` 认回 `II`/`III`。
+
+    OCR 对裸竖笔的 `I` 一律读成数字 `1`（病历 p13 的 `II`→`11`、`III`→`111`），
+    逐格重渲也分不清。判据看列内上下文：同一列里已经有 `IV`/`VI` 这类多字母罗马数字，
+    说明这一列装的就是罗马序号，那么全是 `1`/`l`/`|` 的格子只能是 `I` 的连写。
+    只看单字母（`V`）不做数——避免把真数字列改坏。
+    """
+    if not matrix:
+        return
+    columns = max(len(row) for row in matrix)
+    for column in range(columns):
+        texts = [row[column] if column < len(row) else "" for row in matrix]
+        stripped = ["".join(text.split()) for text in texts]
+        evidence = [
+            text
+            for text in stripped
+            if len(text) >= 2 and all(char in _ROMAN for char in text) and text != "II"
+        ]
+        if not evidence:
+            continue
+        for index, text in enumerate(stripped):
+            if len(text) < 2 or not all(char in _ROMAN_DIGITS for char in text):
+                continue
+            row = matrix[index]
+            if column < len(row):
+                row[column] = "I" * len(text)
+
+
 def _matrix_from_grid_object(
     image: Image.Image, grid: TableGrid, cells: list[CellText], ocr=None, rerender=None
 ) -> list[list[str]]:
     reader = _blank_reader(ocr, rerender, image)
     matrix = matrix_from_grid(grid, _split_spanning_cells(grid, cells, reader), reader)
     if ocr is None or rerender is None:
+        _fix_roman_column(matrix)
         return matrix
     # 能逐格重认时，矩阵「行数明显少于网格行数」就说明整行被压缩掉了（空白表单只有表头
     # 一行有字，数据行全空），交给 refine 逐格重认能把这些空行认回来。
     # 只有矩阵已经铺满网格时才直接用，避免 p59 那类报告表被拼图重认搞坏。
     if matrix and len(matrix) >= max(2, (grid.rows + 1) // 2):
+        _fix_roman_column(matrix)
         return matrix
     refined = refine_matrix(image, grid, cells, ocr, rerender)
     if not refined:
+        _fix_roman_column(matrix)
         return matrix
     # 质量闸门：重认后字数比原块在格内的字数掉太多，说明拼图在坏图上丢了字
     # （病历 JPEG q50 实测 23% → 51%），宁可退回原矩阵。
@@ -1127,7 +1161,9 @@ def _matrix_from_grid_object(
     )
     got = sum(len(value.strip()) for row in refined for value in row)
     if inside > 0 and got < inside * REFINE_MIN_GAIN:
+        _fix_roman_column(matrix)
         return matrix
+    _fix_roman_column(refined)
     return refined
 
 
@@ -1178,6 +1214,21 @@ def _stack_tables(tables: list[list[list[str]]]) -> list[list[str]]:
     return [row + [""] * (columns - len(row)) for table in tables for row in table]
 
 
+def _recognize(ocr, image: Image.Image) -> list[CellText]:
+    """整图重认一次，返回文本块（坐标就是这张图的坐标）。"""
+    buffer = io.BytesIO()
+    image.save(buffer, format="PNG")
+    try:
+        boxes = ocr.recognize_image_boxes(buffer.getvalue())
+    except Exception:  # noqa: BLE001 - 认不出来就退回原坐标系
+        return []
+    return [
+        CellText(normalize_text(box.text), box.bbox)
+        for box in boxes
+        if box.bbox is not None and box.text.strip()
+    ]
+
+
 def _clean_page(image: Image.Image, page_image) -> Image.Image:
     """取干净整页图做扫描；尺寸不一致（旋转/缩放后的位图）时退回原图。"""
     try:
@@ -1224,7 +1275,18 @@ def matrix_from_image_bytes(
     if not angle:
         # 没倾斜：只有坐标系可信时才敢走「一页多表」分段。
         return [] if rerender is None else _stack_tables(_multi_tables(image, cells, ocr, rerender))
+    # 文字也在摆正图上重认：斜 0.7° 的整页 OCR 会把「药品名称」「商品名」读成
+    # `药品口名称`「|商品名」，摆正后同样一段文字一次就读对了。只换坐标系、
+    # 不换图（rotate_cells）等于把倾斜造成的认字错白白留着（病历 rotate 14.95%）。
     rotated = rotate_cells(cells, angle, center)
+    if ocr is not None:
+        aligned = _recognize(ocr, straightened)
+        # 只在摆正重认没丢字时才换：重采样可能把细笔画糊掉，认出来的字数明显变少就
+        # 说明这次重认更差（可信数据空间行动计划 rotate 实测会从 0% 掉到 0.31%）。
+        before = sum(len(cell.text.strip()) for cell in cells)
+        after = sum(len(cell.text.strip()) for cell in aligned)
+        if aligned and after >= before * 0.95:
+            rotated = aligned
     # 摆正用双三次插值重采样，细线整体变浅：INK_THRESHOLD=160 下病历 p9 摆正后竖线只剩
     # 3 条、横线 9 条（真实表格是 12 条 / 21 条），一张表都建不出来。摆正过的图统一改用
     # 软阈值扫线与分段，并靠 _merge_ghosts 处理重影。

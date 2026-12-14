@@ -207,9 +207,16 @@ def build_matrix_anchored(cells: list[CellText]) -> list[list[str]]:
         for previous, current in zip(slots, slots[1:], strict=False)
     ]
     pitch = median(gaps) if gaps else 0.0
+    # 「同一格换行」的缝永远小于一行字高（1.5–1.8 倍行高），「真行距」在样本里
+    # 是 3 倍行高以上。只按行距中位数取 0.6 会在 JPEG q50 下判错：p54 的
+    # 「医药流通联合反欺诈与风险管 / 理」缝 57 px，阈值 55.2 px，差 2 px 就散成两格。
+    # 取「行高 2 倍」与「行距 0.85 倍」的较小值兜底，保证永不越过真行距。
+    merge_limit = pitch * ANCHOR_MERGE_RATIO
+    if pitch > 0:
+        merge_limit = max(merge_limit, min(row_height * 2.0, pitch * 0.85))
     groups: list[list[CellText]] = [[slots[0]]]
     for gap, current in zip(gaps, slots[1:], strict=False):
-        if pitch > 0 and gap < pitch * ANCHOR_MERGE_RATIO:
+        if pitch > 0 and gap < merge_limit:
             groups[-1].append(current)
         else:
             groups.append([current])
