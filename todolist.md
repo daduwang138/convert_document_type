@@ -87,6 +87,23 @@
 - [x] 剩余：药师建议区 3 格（2×2）仍缺——那一片只扫到 1 条竖线，`MIN_COLUMNS=3` 挡掉
 - [x] 测试：全量 1122 passed / 2 skipped
 
+### 2026-12-14 第二轮：干净整页图扫线 + 2 列小表兜底（4.11% → 4.02%）
+
+- [x] **线检测改在干净整页图上做**：JPEG q50 把 1 px 细线糊掉，`_segments` 会把相邻两张表
+      并成一张（病历 p9 jpeg-50 一度 62.65%）。`matrix_from_image_bytes` 新增 `page_image`
+      参数，PDF 矢量层按同 dpi 重渲整页（`eval_table_cer.make_page_rerender`）只用于扫线，
+      文本块坐标仍取自位图；像素尺寸不一致（旋转条件）自动退回原位图
+- [x] 竖线检不出时用文本块 x 分布兜底切列（`_column_gap_from_cells`），救回病历 2 列 2 行签章表
+- [x] 段顶/段底并入行边界；`MAX_CELL_RETRY` 8 → 32（精度优先，允许多花 OCR 调用）
+- [x] 数字：加权 cell CER 4.11% → **4.02%**（clean-200）、5.83% → **4.83%**（jpeg-50）、
+      rotate 4.08% 持平；病历 p9 jpeg-50 62.65% → **12.05%**（与 clean 一致）、
+      全国数据资源 jpeg-50 13.16% → **4.39%**；15 个格子零变差
+- [x] 产品链路接上：`converters/scanned_table.py` 打开源 PDF，按同一 `zoom` 构造 `rerender` 与
+      `page_image`（`tables/pdf_rerender.make_renderers`）后传给 `build_table_with_image`；
+      非 PDF 源或单页渲染失败自动退回不重渲
+- [x] 仍未解决：药师建议区把「药师建议：」「药师签名：」判成一格（2 格，约占该页 9%）；
+      p13 罗马数字 `II`→`11`、`III`→`IV`（OCR 层，需字表后处理）
+
 ### 2026-12-14 锚块合并（行数回到真值）
 
 - [x] **行锚自己也会被拆**：「基于临床数据的创新药智能研 / 发」是两块、间距 52 px，正常行距

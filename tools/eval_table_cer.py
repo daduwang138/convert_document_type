@@ -142,7 +142,17 @@ def make_rerender(page, dpi: int = 200, zoom: float = 6.0):
     return render
 
 
-def predicted_cells(engine, image, rerender=None) -> list[str]:
+def make_page_rerender(page, dpi: int = 200):
+    """整页从矢量层重渲一张干净图，给线检测用（尺寸与位图一致的 dpi 渲染）。
+
+    1 px 细线在 JPEG q50 下几乎被抹平，段划分会把相邻两张表并成一张
+    （病历模板 jpeg-50 实测 12.05% → 62.65%）。文本块坐标取自位图，所以重渲图的
+    像素尺寸必须和位图完全相同。
+    """
+    return page.get_pixmap(dpi=dpi).tobytes("png")
+
+
+def predicted_cells(engine, image, rerender=None, page_image=None) -> list[str]:
     from convert_tool.infrastructure.ocr.text_normalize import normalize_decimal_reads
     from convert_tool.infrastructure.tables.image_table import (
         CellText,
@@ -157,7 +167,7 @@ def predicted_cells(engine, image, rerender=None) -> list[str]:
         for box in boxes
         if box.bbox is not None and box.text.strip()
     ]
-    matrix = build_matrix_with_image(buffer.getvalue(), cells, engine, rerender)
+    matrix = build_matrix_with_image(buffer.getvalue(), cells, engine, rerender, page_image)
     if not matrix:
         return [informative(box.text) for box in boxes if box.text.strip()]
     return [informative(value) for row in matrix for value in row if value.strip()]
@@ -228,7 +238,13 @@ def main() -> int:
                         if condition.startswith("rotate")
                         else make_rerender(document[page_index])
                     )
-                    predicted = predicted_cells(engine, image, rerender)
+                    # 线检测用矢量层重渲的干净整页图；旋转条件尺寸已变，只能直接扫位图。
+                    page_image = (
+                        None
+                        if condition.startswith("rotate")
+                        else make_page_rerender(document[page_index])
+                    )
+                    predicted = predicted_cells(engine, image, rerender, page_image)
                     page_chars = sum(len(cell) for cell in cells)
                     page_cer, page_match = cell_cer(cells, predicted)
                     total_chars += page_chars

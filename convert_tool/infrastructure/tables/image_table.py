@@ -218,7 +218,7 @@ def build_matrix_anchored(cells: list[CellText]) -> list[list[str]]:
 
 
 def build_matrix_with_image(
-    image_bytes: bytes, cells: list[CellText], ocr=None, rerender=None
+    image_bytes: bytes, cells: list[CellText], ocr=None, rerender=None, page_image=None
 ) -> list[list[str]]:
     """优先按框线重建（跨行单元格不会被拆散），无框线时依次回退结构与投影聚类。
 
@@ -226,11 +226,11 @@ def build_matrix_with_image(
     对可信数据空间发展报告 / 云计算白皮书一分未提（cell CER 0.6398 / 0.8395 不变），
     这类表格必须靠结构识别模型——见 :func:`build_table_with_image`。
     """
-    return build_table_with_image(image_bytes, cells, ocr, rerender)[0]
+    return build_table_with_image(image_bytes, cells, ocr, rerender, page_image)[0]
 
 
 def build_table_with_image(
-    image_bytes: bytes, cells: list[CellText], ocr=None, rerender=None
+    image_bytes: bytes, cells: list[CellText], ocr=None, rerender=None, page_image=None
 ) -> tuple[list[list[str]], tuple[tuple[int, int, int, int], ...]]:
     """同 :func:`build_matrix_with_image`，但同时返回合并区（供 Word/XLSX 真合并）。
 
@@ -245,7 +245,7 @@ def build_table_with_image(
     """
     from .ruling_grid import matrix_from_image_bytes
 
-    matrix = matrix_from_image_bytes(image_bytes, cells, ocr, rerender)
+    matrix = matrix_from_image_bytes(image_bytes, cells, ocr, rerender, page_image)
     if matrix:
         return matrix, ()
     matrix = build_matrix(cells)

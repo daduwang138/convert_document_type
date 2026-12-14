@@ -17,6 +17,7 @@ from convert_tool.infrastructure.tables.image_table import (
     build_matrix_with_image,
     build_table_with_image,
 )
+from convert_tool.infrastructure.tables.pdf_rerender import make_renderers, open_document
 
 from .contracts import ConversionContext
 
@@ -72,31 +73,54 @@ class OcrTableDocxFallback:
         images = render_document_images(context, self._zoom)
         context.abort_if_requested()
 
+        # PDF 源可以按矢量层重出「干净整页图」和「逐格高清图」：前者救切表（细线被压缩糊掉
+        # 时相邻两张表会并成一张），后者救认字（位图裁格只剩糊像素）。
+        pages = open_document(context.source_path)
+        renderers = []
+        if pages is not None:
+            for index in range(pages.page_count):
+                try:
+                    renderers.append(make_renderers(pages[index], self._zoom))
+                except Exception:  # noqa: BLE001 - 单页渲染失败就退回不带重渲
+                    renderers.append((None, None))
+        if len(renderers) != len(images):
+            renderers = []
+
         document = DocxDocument()
         recognize_boxes = getattr(self._engine, "recognize_image_boxes")  # noqa: B009 - 可选方法不在协议中
-        for index, image in enumerate(images):
-            try:
-                boxes = recognize_boxes(image)
-                cells = [
-                    CellText(normalize_decimal_reads(box.text), box.bbox)
-                    for box in boxes
-                    if box.bbox is not None and box.text.strip()
-                ]
-                matrix, merges = build_table_with_image(image, cells)
-                if matrix:
-                    table = document.add_table(rows=len(matrix), cols=len(matrix[0]))
-                    for row_index, row in enumerate(matrix):
-                        for column_index, value in enumerate(row):
-                            table.cell(row_index, column_index).text = value
-                    # 结构模型给出的跨行/跨列在 Word 里要真合并，否则会出现大片空格子
-                    for r0, c0, r1, c1 in merges:
-                        if r1 < len(matrix) and c1 < len(matrix[0]) and (r1 > r0 or c1 > c0):
-                            table.cell(r0, c0).merge(table.cell(r1, c1))
-                    continue
-                # 单栏普通文本页不是表格：按文本框的垂直顺序写段落，避免整页丢失。
-                for cell in sorted(cells, key=lambda item: (item.bbox[1], item.bbox[0])):
-                    document.add_paragraph(cell.text.strip())
-            finally:
-                # 表格分支会 continue，故用 finally 保证每页都上报进度。
-                context.progress((index + 1) * 100 / len(images) if images else 100)
-        document.save(str(context.target_path))
+        try:
+            for index, image in enumerate(images):
+                try:
+                    rerender, page_image = renderers[index] if renderers else (None, None)
+                    boxes = recognize_boxes(image)
+                    cells = [
+                        CellText(normalize_decimal_reads(box.text), box.bbox)
+                        for box in boxes
+                        if box.bbox is not None and box.text.strip()
+                    ]
+                    matrix, merges = build_table_with_image(
+                        image, cells, self._engine, rerender, page_image
+                    )
+                    if matrix:
+                        table = document.add_table(rows=len(matrix), cols=len(matrix[0]))
+                        for row_index, row in enumerate(matrix):
+                            for column_index, value in enumerate(row):
+                                table.cell(row_index, column_index).text = value
+                        # 结构模型给出的跨行/跨列在 Word 里要真合并，否则会出现大片空格子
+                        for r0, c0, r1, c1 in merges:
+                            if r1 < len(matrix) and c1 < len(matrix[0]) and (r1 > r0 or c1 > c0):
+                                table.cell(r0, c0).merge(table.cell(r1, c1))
+                        continue
+                    # 单栏普通文本页不是表格：按文本框的垂直顺序写段落，避免整页丢失。
+                    for cell in sorted(cells, key=lambda item: (item.bbox[1], item.bbox[0])):
+                        document.add_paragraph(cell.text.strip())
+                finally:
+                    # 表格分支会 continue，故用 finally 保证每页都上报进度。
+                    context.progress((index + 1) * 100 / len(images) if images else 100)
+            document.save(str(context.target_path))
+        finally:
+            if pages is not None:
+                try:
+                    pages.close()
+                except Exception:  # noqa: BLE001
+                    pass

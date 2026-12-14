@@ -55,8 +55,9 @@ FILL_GAP_RATIO = 2.2
 # 一次拼图最多拼多少格：22×4=88 格、长文本格 300 px 宽的表拼出来两万多像素，
 # OCR 直接读崩（云计算白皮书 p59 实测 5.60% → 82%）。
 MAX_STRIP_CELLS = 24
-# 拼图里仍没认到的格子逐格重认，上限控制单页耗时。
-MAX_CELL_RETRY = 8
+# 拼图里仍没认到的格子逐格重认。精度优先：宁可多认几格，也不让窄格留着空格
+# （单格重认约 50 ms，一页表顶多几十格，代价可以接受）。
+MAX_CELL_RETRY = 32
 # 逐格重认的字数相对原块不能掉到这个比例以下（掉了就是坏图上丢了字）。
 REFINE_MIN_GAIN = 0.6
 # 格与格之间的留白占格高的比例：Windows OCR 按行聚合，留窄了会把两格连成一块。
@@ -204,6 +205,37 @@ def _segments(
     return [(item[0], item[1], sorted(item[2])) for item in merged if item[1] - item[0] >= floor]
 
 
+def _column_gap_from_cells(
+    cells: list[CellText], left: float, right: float, top: float, bottom: float
+) -> list[float] | None:
+    """竖线没检出时，用文本块的 x 分布把列拍出来（2 列签章区这类小表）。
+
+    病历表单底部的「药师签名：| 日期：」是 2×2 小表，段里只扫到外框两条竖线，
+    `MIN_COLUMNS=3` 直接判无效，那 3 个格在评测里全算错。这类表没有列线可依，
+    但同一列的文字 x 中心是聚在一起的，按间距切开就是列。
+    """
+    centres = sorted(
+        (cell.bbox[0] + cell.bbox[2]) / 2
+        for cell in cells
+        if cell.text.strip()
+        and left <= (cell.bbox[0] + cell.bbox[2]) / 2 <= right
+        and top <= (cell.bbox[1] + cell.bbox[3]) / 2 <= bottom
+    )
+    if len(centres) < 2:
+        return None
+    gaps = [centres[index + 1] - centres[index] for index in range(len(centres) - 1)]
+    typical = sorted(gaps)[len(gaps) // 2]
+    if typical <= 0:
+        return None
+    breaks = [
+        (centres[index] + centres[index + 1]) / 2
+        for index in range(len(centres) - 1)
+        if gaps[index] > max(typical * 3, (right - left) * 0.15)
+    ]
+    edges = [left, *breaks, right]
+    return edges if len(edges) >= 3 else None
+
+
 def _grid_from_segment(
     top: int,
     bottom: int,
@@ -212,12 +244,18 @@ def _grid_from_segment(
     horizontal: list[tuple[float, int, int]],
     width: int,
     height: int,
+    cells: list[CellText] | None = None,
 ) -> TableGrid | None:
     """一段竖线 → 一个网格；段内按列宽中位数把漏掉的列线补回来。"""
     raw = _dedupe(xs_raw, max(width * 0.008, 2.0))
     xs = _fill_gaps(raw)
+    if len(xs) - 1 < MIN_COLUMNS and cells:
+        # 小表兜底：外框竖线在、列线没检出，就按文本 x 分布切列。
+        guessed = _column_gap_from_cells(cells, xs[0], xs[-1], top, bottom)
+        if guessed is not None:
+            xs = guessed
     columns = len(xs) - 1
-    if not MIN_COLUMNS <= columns <= MAX_COLUMNS:
+    if columns < 2 or columns > MAX_COLUMNS:
         return None
     left, right = xs[0], xs[-1]
     cell_width = (right - left) / columns
@@ -227,16 +265,18 @@ def _grid_from_segment(
         if top - height * 0.01 <= item[0] <= bottom + height * 0.01
         and item[2] - item[1] >= cell_width * 0.4
     ]
-    ys = _dedupe([item[0] for item in kept_h], max(height * 0.006, 2.0))
+    # 段本身的上下沿就是表格的行边界（签章区只有中间一条横线）。
+    ys = _dedupe([top, *[item[0] for item in kept_h], bottom], max(height * 0.006, 2.0))
     rows = len(ys) - 1
-    if rows < MIN_ROWS or rows * columns > MAX_CELLS:
+    min_rows = MIN_ROWS if columns >= MIN_COLUMNS else 2
+    if rows < min_rows or rows * columns > MAX_CELLS:
         return None
     # 段的几何门槛：报告类页面里零散的分隔线也能凑出一段，但它们又矮又窄、
     # 横线长短不齐。真表单（病历 11 列 × 3 行）段高占页 8% 以上、横线几乎满宽。
     if bottom - top < height * 0.08 or right - left < width * 0.4:
         return None
     full_rows = sum(1 for item in kept_h if item[2] - item[1] >= (right - left) * 0.7)
-    if full_rows < rows:
+    if full_rows + 2 < rows:
         return None
     kept_v = [item for item in vertical if item[0] in raw]
     # 补出来的列线也要进 v_lines，否则 _cell_groups 认为这几格之间没有分隔线，
@@ -254,14 +294,16 @@ def _grid_from_segment(
     )
 
 
-def detect_grids(image: Image.Image, threshold: int = INK_THRESHOLD) -> list[TableGrid]:
+def detect_grids(
+    image: Image.Image, threshold: int = INK_THRESHOLD, cells: list[CellText] | None = None
+) -> list[TableGrid]:
     """一页多表：按竖线纵向分段，逐段建网格。单表页通常只回来一个。"""
     horizontal, vertical, width, height = _scan_lines(image, threshold)
     if len(horizontal) < 2 or len(vertical) < 2:
         return []
     grids: list[TableGrid] = []
     for top, bottom, xs in _segments(vertical, height):
-        grid = _grid_from_segment(top, bottom, xs, vertical, horizontal, width, height)
+        grid = _grid_from_segment(top, bottom, xs, vertical, horizontal, width, height, cells)
         if grid is not None:
             grids.append(grid)
     return grids
@@ -798,7 +840,7 @@ def _multi_tables(
     也能凑出一段 2–3 列的假网格，采信它会把原本 0.2% 的页打到 70%
     （可信数据空间行动计划实测）。
     """
-    segments = detect_grids(image)
+    segments = detect_grids(image, cells=cells)
     if len(segments) < 2:
         return []
     tables = []
@@ -819,19 +861,42 @@ def _stack_tables(tables: list[list[list[str]]]) -> list[list[str]]:
     return [row + [""] * (columns - len(row)) for table in tables for row in table]
 
 
+def _clean_page(image: Image.Image, page_image) -> Image.Image:
+    """取干净整页图做扫描；尺寸不一致（旋转/缩放后的位图）时退回原图。"""
+    try:
+        clean = page_image if isinstance(page_image, Image.Image) else None
+        if clean is None:
+            clean = Image.open(io.BytesIO(page_image))
+            clean.load()
+    except Exception:  # noqa: BLE001 - 干净图坏了就按原图走
+        return image
+    if clean.size != image.size:
+        return image
+    return clean.convert(image.mode)
+
+
 def matrix_from_image_bytes(
-    image_bytes: bytes, cells: list[CellText], ocr=None, rerender=None
+    image_bytes: bytes, cells: list[CellText], ocr=None, rerender=None, page_image=None
 ) -> list[list[str]]:
     """渲染图 + 文本块 → 表格；检不出框线时返回空列表。
 
     ``ocr`` 与 ``rerender`` 用来救「空白表单表头被 OCR 连成一块」：前者按格重认，
     后者让每格从 PDF 矢量层按高 dpi 重出图。见 :func:`refine_matrix`。
+
+    ``page_image`` 是同尺寸的干净整页图（PDF 矢量层重渲，不经过 JPEG 与旋转插值）。
+    扫描用的位图在 JPEG q50 下 1 px 细线几乎被抹平，段划分会把两张相邻表并成一张
+    （病历模板 jpeg-50 实测 12.05% → 62.65%）；此时线检测改在干净图上做，文本块
+    坐标仍与位图一一对应。
     """
     try:
-        image = Image.open(io.BytesIO(image_bytes))
-        image.load()
+        opened = Image.open(io.BytesIO(image_bytes))
+        opened.load()
     except Exception:  # noqa: BLE001 - 图坏了就当没表格，交给上层回退
         return []
+
+    image: Image.Image = opened
+    if page_image is not None:
+        image = _clean_page(image, page_image)
 
     matrix = _single_table(image, cells, ocr, rerender)
     if matrix:
