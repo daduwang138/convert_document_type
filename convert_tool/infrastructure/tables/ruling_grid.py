@@ -46,6 +46,21 @@ MAX_COLUMNS = 12
 MIN_ROWS = 3
 # 倾斜纠正的下限：小于这个角度不值得旋转（也不该在这里兜底）。
 MIN_SKEW = 0.2
+# 一页多表时按竖线纵向区间切段：短于页高这个比例的段当作线的小毛刺忽略。
+SEGMENT_MIN_RATIO = 0.03
+# 上下相邻两段的竖线集合重合度低于它，就认为换了张表（病历表单 11 列 vs 8 列）。
+SEGMENT_OVERLAP_RATIO = 0.5
+# 相邻列边界间距超过「中位列宽」的多少倍时，认为中间漏了线、均分补回。
+FILL_GAP_RATIO = 2.2
+# 一次拼图最多拼多少格：22×4=88 格、长文本格 300 px 宽的表拼出来两万多像素，
+# OCR 直接读崩（云计算白皮书 p59 实测 5.60% → 82%）。
+MAX_STRIP_CELLS = 24
+# 拼图里仍没认到的格子逐格重认，上限控制单页耗时。
+MAX_CELL_RETRY = 8
+# 逐格重认的字数相对原块不能掉到这个比例以下（掉了就是坏图上丢了字）。
+REFINE_MIN_GAIN = 0.6
+# 格与格之间的留白占格高的比例：Windows OCR 按行聚合，留窄了会把两格连成一块。
+STRIP_GAP_RATIO = 0.35
 
 
 @dataclass(frozen=True)
@@ -122,6 +137,136 @@ def _group_parallel(spans: list[tuple[float, int, int]]) -> list[tuple[float, in
     return merged
 
 
+def _scan_lines(
+    image: Image.Image, threshold: int = INK_THRESHOLD
+) -> tuple[list[tuple[float, int, int]], list[tuple[float, int, int]], int, int]:
+    """扫出（合并后的）横线、竖线与图宽高。"""
+    data, width, height, stride = _binary(image, threshold)
+    if width < 40 or height < 40 or stride == 0:
+        return [], [], width, height
+    horizontal = _group_parallel(
+        _scan(data, width, height, stride, max(2, int(width * MIN_H_RUN_RATIO / 8)))
+    )
+    transposed = Image.frombytes("1", (width, height), data).transpose(Image.Transpose.TRANSPOSE)
+    # 转置图的宽是原图的高，1-bit 每行 ceil(w/8) 字节；用 len//height 会在不能整除时
+    # 差一个字节，整张图的行错位、竖线一条都扫不到（可信数据空间 p54 就是这样）。
+    transposed_stride = (transposed.width + 7) // 8
+    vertical = _group_parallel(
+        _scan(
+            transposed.tobytes(),
+            transposed.width,
+            transposed.height,
+            transposed_stride,
+            max(2, int(height * MIN_V_RUN_RATIO / 8)),
+        )
+    )
+    return horizontal, vertical, width, height
+
+
+def _segments(
+    vertical: list[tuple[float, int, int]], height: int
+) -> list[tuple[int, int, list[float]]]:
+    """沿 y 扫「活跃竖线集合」，把一页切成若干上下叠放的表格。
+
+    一页常有多张框线表（病历表单是 11 列 + 8 列 + 2×2 三张），整页扫出来的 xs
+    是三条边界的并集：11 列的表加 8 列的表凑成 15 列，超出 :data:`MAX_COLUMNS`
+    直接判「找错了」，一张都建不出来。按竖线纵向区间分段后各算各的。
+    """
+    events: list[tuple[int, int, float]] = []
+    for x, start, end in vertical:
+        events.append((start, 1, x))
+        events.append((end, -1, x))
+    events.sort()
+    active: set[float] = set()
+    spans: list[tuple[int, int, frozenset[float]]] = []
+    last_y: int | None = None
+    for y, delta, x in events:
+        if last_y is not None and y > last_y and active:
+            spans.append((last_y, y, frozenset(active)))
+        if delta > 0:
+            active.add(x)
+        else:
+            active.discard(x)
+        last_y = y
+
+    floor = height * SEGMENT_MIN_RATIO
+    merged: list[list] = []
+    for top, bottom, xs in spans:
+        if merged:
+            previous = merged[-1][2]
+            union = previous | xs
+            similar = len(previous & xs) / max(len(union), 1) >= SEGMENT_OVERLAP_RATIO
+            if similar:
+                merged[-1][1] = max(merged[-1][1], bottom)
+                merged[-1][2] = union
+                continue
+        merged.append([top, bottom, set(xs)])
+    return [(item[0], item[1], sorted(item[2])) for item in merged if item[1] - item[0] >= floor]
+
+
+def _grid_from_segment(
+    top: int,
+    bottom: int,
+    xs_raw: list[float],
+    vertical: list[tuple[float, int, int]],
+    horizontal: list[tuple[float, int, int]],
+    width: int,
+    height: int,
+) -> TableGrid | None:
+    """一段竖线 → 一个网格；段内按列宽中位数把漏掉的列线补回来。"""
+    raw = _dedupe(xs_raw, max(width * 0.008, 2.0))
+    xs = _fill_gaps(raw)
+    columns = len(xs) - 1
+    if not MIN_COLUMNS <= columns <= MAX_COLUMNS:
+        return None
+    left, right = xs[0], xs[-1]
+    cell_width = (right - left) / columns
+    kept_h = [
+        item
+        for item in horizontal
+        if top - height * 0.01 <= item[0] <= bottom + height * 0.01
+        and item[2] - item[1] >= cell_width * 0.4
+    ]
+    ys = _dedupe([item[0] for item in kept_h], max(height * 0.006, 2.0))
+    rows = len(ys) - 1
+    if rows < MIN_ROWS or rows * columns > MAX_CELLS:
+        return None
+    # 段的几何门槛：报告类页面里零散的分隔线也能凑出一段，但它们又矮又窄、
+    # 横线长短不齐。真表单（病历 11 列 × 3 行）段高占页 8% 以上、横线几乎满宽。
+    if bottom - top < height * 0.08 or right - left < width * 0.4:
+        return None
+    full_rows = sum(1 for item in kept_h if item[2] - item[1] >= (right - left) * 0.7)
+    if full_rows < rows:
+        return None
+    kept_v = [item for item in vertical if item[0] in raw]
+    # 补出来的列线也要进 v_lines，否则 _cell_groups 认为这几格之间没有分隔线，
+    # 会把它们并成一个合并单元格（GLU / HbA1C / UA 三格又被合成一格）。
+    kept_v += [(x, top, bottom) for x in xs if x not in raw]
+    return TableGrid(
+        xs=xs,
+        ys=ys,
+        left=left,
+        right=right,
+        top=ys[0],
+        bottom=ys[-1],
+        h_lines=tuple(kept_h),
+        v_lines=tuple(kept_v),
+    )
+
+
+def detect_grids(image: Image.Image, threshold: int = INK_THRESHOLD) -> list[TableGrid]:
+    """一页多表：按竖线纵向分段，逐段建网格。单表页通常只回来一个。"""
+    horizontal, vertical, width, height = _scan_lines(image, threshold)
+    if len(horizontal) < 2 or len(vertical) < 2:
+        return []
+    grids: list[TableGrid] = []
+    for top, bottom, xs in _segments(vertical, height):
+        grid = _grid_from_segment(top, bottom, xs, vertical, horizontal, width, height)
+        if grid is not None:
+            grids.append(grid)
+    return grids
+
+
 def detect_grid(image: Image.Image, threshold: int = INK_THRESHOLD) -> TableGrid | None:
     """检出页面主表格的网格；没有框线表格时返回 None。
 
@@ -131,23 +276,7 @@ def detect_grid(image: Image.Image, threshold: int = INK_THRESHOLD) -> TableGrid
     范围，再收该范围内所有「长过半格」的横线做行边界；合并仍由 :func:`_cell_groups`
     按每条线的实际跨度判断。
     """
-    data, width, height, stride = _binary(image, threshold)
-    if width < 40 or height < 40 or stride == 0:
-        return None
-
-    horizontal = _scan(data, width, height, stride, max(2, int(width * MIN_H_RUN_RATIO / 8)))
-    transposed = Image.frombytes("1", (width, height), data).transpose(Image.Transpose.TRANSPOSE)
-    transposed_data = transposed.tobytes()
-    # 转置图的宽是原图的高，1-bit 每行 ceil(w/8) 字节；用 len//height 会在不能整除时
-    # 差一个字节，整张图的行错位、竖线一条都扫不到（可信数据空间 p54 就是这样）。
-    transposed_stride = (transposed.width + 7) // 8
-    vertical = _scan(
-        transposed_data,
-        transposed.width,
-        transposed.height,
-        transposed_stride,
-        max(2, int(height * MIN_V_RUN_RATIO / 8)),
-    )
+    horizontal, vertical, width, height = _scan_lines(image, threshold)
     if len(horizontal) < 2 or len(vertical) < 2:
         return None
 
@@ -268,6 +397,29 @@ def _dedupe(values: list[float], tolerance: float) -> list[float]:
         if not kept or value - kept[-1] > tolerance:
             kept.append(value)
     return kept
+
+
+def _fill_gaps(xs: list[float], ratio: float = FILL_GAP_RATIO) -> list[float]:
+    """列边界里被文字压断的线，按「中位列宽」均分补回来。
+
+    表头每列只有两三个字时（ALT / UA / GLU 这类），字几乎顶满列宽，竖线被压出
+    几像素断口就过不了长度门槛。实测病历表单 11 列只检出 9 条，1018→1302 这段
+    本该是三列（真值 1118 / 1224），少两条列线会让三个表头并进一格。
+    只在间距超过中位列宽 ``ratio`` 倍时才补，正常宽列不受影响。
+    """
+    if len(xs) < 3:
+        return xs
+    gaps = [xs[index + 1] - xs[index] for index in range(len(xs) - 1)]
+    median = sorted(gaps)[len(gaps) // 2]
+    if median <= 0:
+        return xs
+    filled = [xs[0]]
+    for left, right in zip(xs, xs[1:], strict=False):
+        steps = max(1, round((right - left) / median)) if right - left > median * ratio else 1
+        for step in range(1, steps):
+            filled.append(left + (right - left) * step / steps)
+        filled.append(right)
+    return filled
 
 
 def _index_of(bounds: list[float], value: float) -> int:
@@ -438,26 +590,268 @@ def _straighten(image: Image.Image) -> tuple[Image.Image, float, tuple[float, fl
     return straightened, angle, center
 
 
-def _matrix_from_page(image: Image.Image, cells: list[CellText]) -> list[list[str]]:
+def _merged_boxes(grid: TableGrid) -> dict[int, tuple[float, float, float, float]]:
+    """每个（合并）单元格的包围盒：key 是并查集代表元。"""
+    roots = _cell_groups(grid)
+    columns = grid.columns
+    boxes: dict[int, list[float]] = {}
+    for row in range(grid.rows):
+        for column in range(columns):
+            root = roots[row * columns + column]
+            x0, y0 = grid.xs[column], grid.ys[row]
+            x1, y1 = grid.xs[column + 1], grid.ys[row + 1]
+            if root not in boxes:
+                boxes[root] = [x0, y0, x1, y1]
+                continue
+            target = boxes[root]
+            target[0] = min(target[0], x0)
+            target[1] = min(target[1], y0)
+            target[2] = max(target[2], x1)
+            target[3] = max(target[3], y1)
+    return {key: (value[0], value[1], value[2], value[3]) for key, value in boxes.items()}
+
+
+def _occupied_roots(
+    grid: TableGrid, cells: list[CellText]
+) -> tuple[set[int], dict[int, tuple[int, int]]]:
+    """哪些（合并）格上压着文字，以及每格的代表位置。"""
+    roots = _cell_groups(grid)
+    columns = grid.columns
+    anchors: dict[int, tuple[int, int]] = {}
+    for row in range(grid.rows):
+        for column in range(columns):
+            root = roots[row * columns + column]
+            if root not in anchors:
+                anchors[root] = (row, column)
+    occupied: set[int] = set()
+    for cell in cells:
+        if not cell.text.strip():
+            continue
+        left = max(cell.bbox[0], grid.left)
+        right = min(cell.bbox[2], grid.right)
+        top = max(cell.bbox[1], grid.top)
+        bottom = min(cell.bbox[3], grid.bottom)
+        if right <= left or bottom <= top:
+            continue
+        # 用「相交」而不是「中心落入」：被 OCR 连成一块的跨列文字，中心只落在其中
+        # 一格，旁边被连走的格（「商品名」「备注」）就永远拿不到重认机会。
+        row_from = _index_of(grid.ys, top)
+        row_to = _index_of(grid.ys, max(bottom - 1, top))
+        column_from = _index_of(grid.xs, left)
+        column_to = _index_of(grid.xs, max(right - 1, left))
+        for row in range(row_from, row_to + 1):
+            for column in range(column_from, column_to + 1):
+                occupied.add(roots[row * columns + column])
+    return occupied, anchors
+
+
+def refine_matrix(
+    image: Image.Image,
+    grid: TableGrid,
+    cells: list[CellText],
+    ocr,
+    rerender=None,
+) -> list[list[str]]:
+    """按网格逐格裁图、拼成一条长图重认，再落回格子。
+
+    Windows OCR 按「行」聚合，表头相邻两格只隔十几像素就连成一块
+    （病历表单「开始服用时间停止服用时间备注」被认成一格、「HbA1C UA GLU」被认成
+    一格），几何再准也分不开。一格一图裁出来、横向拼开留足白，实测 11 个表头
+    认回 11 个块、8 个表头认回 8 个块，字全对。
+
+    传入 ``rerender`` 时每格从 PDF 矢量层按高 dpi 重出图，而不是在整页位图上裁：
+    图像页（扫描件）重渲只是放大已有像素，矢量页则能绕开 JPEG 压缩与旋转插值，
+    8 pt 小字直接回到清晰状态。
+    """
+    occupied, anchors = _occupied_roots(grid, cells)
+    if not occupied:
+        return []
+    boxes = _merged_boxes(grid)
+
+    crops: list[tuple[int, Image.Image]] = []
+    for root in sorted(occupied, key=lambda key: anchors[key]):
+        x0, y0, x1, y1 = boxes[root]
+        crop = None
+        if rerender is not None:
+            try:
+                data = rerender((x0, y0, x1, y1))
+            except Exception:  # noqa: BLE001 - 重渲失败就退回位图裁剪
+                data = None
+            if data:
+                crop = Image.open(io.BytesIO(data)).convert("RGB")
+        if crop is None:
+            padding = max(1, int((y1 - y0) * 0.06))
+            left, top = int(x0) + 3, int(y0) + padding
+            right, bottom = int(x1) - 3, int(y1) - padding
+            if right - left < 6 or bottom - top < 6:
+                continue
+            crop = image.crop((left, top, right, bottom))
+        if crop.width < 6 or crop.height < 6:
+            continue
+        crops.append((root, crop))
+    if not crops:
+        return []
+    if len(crops) > MAX_STRIP_CELLS:
+        return []
+
+    gap = max(40, int(max(crop.height for _, crop in crops) * STRIP_GAP_RATIO))
+    height = max(crop.height for _, crop in crops) + 16
+    width = sum(crop.width for _, crop in crops) + gap * (len(crops) + 1)
+    strip = Image.new("RGB", (width, height), "white")
+    spans: list[tuple[int, int, int]] = []
+    cursor = gap
+    for root, crop in crops:
+        strip.paste(crop, (cursor, (height - crop.height) // 2))
+        spans.append((cursor, cursor + crop.width, root))
+        cursor += crop.width + gap
+
+    buffer = io.BytesIO()
+    strip.save(buffer, format="PNG")
+    try:
+        boxes_in_strip = ocr.recognize_image_boxes(buffer.getvalue())
+    except Exception:  # noqa: BLE001 - 重认失败就退回原矩阵
+        return []
+
+    texts: dict[int, list[str]] = {}
+    for box in boxes_in_strip:
+        if not box.text.strip() or box.bbox is None:
+            continue
+        centre = (box.bbox[0] + box.bbox[2]) / 2
+        for left, right, root in spans:
+            if left <= centre <= right:
+                texts.setdefault(root, []).append(box.text)
+                break
+
+    # 拼图里没认到字的格子单独再认一遍：窄格（「备注」「商品名」只有两个字宽）
+    # 仍可能被相邻格连走，整条拼图重做不如按格补。
+    retried = 0
+    for root, crop in crops:
+        if root in texts or retried >= MAX_CELL_RETRY:
+            continue
+        retried += 1
+        buffer = io.BytesIO()
+        crop.save(buffer, format="PNG")
+        try:
+            boxes_one = ocr.recognize_image_boxes(buffer.getvalue())
+        except Exception:  # noqa: BLE001 - 单格失败就当空格
+            continue
+        words = [box.text for box in boxes_one if box.text.strip()]
+        if words:
+            texts[root] = words
+
+    columns = grid.columns
+    matrix = [["" for _ in range(columns)] for _ in range(grid.rows)]
+    for root, items in texts.items():
+        row, column = anchors[root]
+        matrix[row][column] = " ".join(normalize_text(item) for item in items).strip()
+    if not any(any(value for value in line) for line in matrix):
+        return []
+    keep_columns = [index for index in range(columns) if any(line[index] for line in matrix)]
+    if len(keep_columns) < 2:
+        return []
+    matrix = [line for line in matrix if any(value for value in line)]
+    return [[line[index] for index in keep_columns] for line in matrix]
+
+
+def _matrix_from_grid_object(
+    image: Image.Image, grid: TableGrid, cells: list[CellText], ocr=None, rerender=None
+) -> list[list[str]]:
+    matrix = matrix_from_grid(grid, cells)
+    # 只在框线网格「一格都落不出来」+ 能按矢量层重渲时才逐格重认。
+    # 已经能建出矩阵的页（p59 这类报告表）重认反而更差：拼图把跨行单元格裁碎、
+    # 长文本格被截断，5.6% 能打到 82%。而倾斜图上的格坐标已经和内容错开，
+    # 重认出的格位全错（全国数据资源 p17 rotate 4.39% → 60%）。
+    if ocr is None or rerender is None or matrix:
+        return matrix
+    refined = refine_matrix(image, grid, cells, ocr, rerender)
+    if not refined:
+        return matrix
+    # 质量闸门：重认后字数比原块在格内的字数掉太多，说明拼图在坏图上丢了字
+    # （病历 JPEG q50 实测 23% → 51%），宁可退回原矩阵。
+    inside = sum(
+        len(cell.text.strip())
+        for cell in cells
+        if grid.left <= (cell.bbox[0] + cell.bbox[2]) / 2 <= grid.right
+        and grid.top <= (cell.bbox[1] + cell.bbox[3]) / 2 <= grid.bottom
+    )
+    got = sum(len(value.strip()) for row in refined for value in row)
+    if inside > 0 and got < inside * REFINE_MIN_GAIN:
+        return matrix
+    return refined
+
+
+def _single_table(
+    image: Image.Image, cells: list[CellText], ocr=None, rerender=None
+) -> list[list[str]] | None:
     grid = detect_grid(image)
     if grid is None:
+        return None
+    return _matrix_from_grid_object(image, grid, cells, ocr, rerender) or None
+
+
+def _multi_tables(
+    image: Image.Image, cells: list[CellText], ocr=None, rerender=None
+) -> list[list[list[str]]]:
+    """一页多表：按竖线纵向分段，逐段建表。
+
+    只有确实切成**两张以上**有效表时才采信：报告类页面里零散的分隔线与正文笔画
+    也能凑出一段 2–3 列的假网格，采信它会把原本 0.2% 的页打到 70%
+    （可信数据空间行动计划实测）。
+    """
+    segments = detect_grids(image)
+    if len(segments) < 2:
         return []
-    return matrix_from_grid(grid, cells)
+    tables = []
+    for segment in segments:
+        matrix = _matrix_from_grid_object(image, segment, cells, ocr, rerender)
+        if matrix:
+            tables.append(matrix)
+    return tables if len(tables) >= 2 else []
 
 
-def matrix_from_image_bytes(image_bytes: bytes, cells: list[CellText]) -> list[list[str]]:
-    """渲染图 + 文本块 → 表格；检不出框线时返回空列表。"""
+def _stack_tables(tables: list[list[list[str]]]) -> list[list[str]]:
+    """多表按顺序上下拼接，短的补空列（空串会被上层当空格过滤掉）。"""
+    if not tables:
+        return []
+    if len(tables) == 1:
+        return tables[0]
+    columns = max(len(row) for table in tables for row in table)
+    return [row + [""] * (columns - len(row)) for table in tables for row in table]
+
+
+def matrix_from_image_bytes(
+    image_bytes: bytes, cells: list[CellText], ocr=None, rerender=None
+) -> list[list[str]]:
+    """渲染图 + 文本块 → 表格；检不出框线时返回空列表。
+
+    ``ocr`` 与 ``rerender`` 用来救「空白表单表头被 OCR 连成一块」：前者按格重认，
+    后者让每格从 PDF 矢量层按高 dpi 重出图。见 :func:`refine_matrix`。
+    """
     try:
         image = Image.open(io.BytesIO(image_bytes))
         image.load()
     except Exception:  # noqa: BLE001 - 图坏了就当没表格，交给上层回退
         return []
-    matrix = _matrix_from_page(image, cells)
+
+    matrix = _single_table(image, cells, ocr, rerender)
     if matrix:
         return matrix
 
     # 倾斜扫描件：竖线在逐行扫描里断成小段，一根线都找不到。先摆正再试一次。
     straightened, angle, center = _straighten(image)
     if not angle:
+        # 没倾斜：只有坐标系可信时才敢走「一页多表」分段。
+        return [] if rerender is None else _stack_tables(_multi_tables(image, cells, ocr, rerender))
+    rotated = rotate_cells(cells, angle, center)
+    matrix = _single_table(straightened, rotated, ocr, rerender)
+    if matrix:
+        return matrix
+    # 一页多表只在「坐标系可信」时才做（调用方能按矢量层重渲）：分段靠竖线纵向
+    # 区间，倾斜图上的坐标已经和内容错开，切出来的段全是假的——全国数据资源 p17
+    # rotate 实测 4.39% → 55%。
+    if rerender is None:
         return []
-    return _matrix_from_page(straightened, rotate_cells(cells, angle, center))
+    tables = _multi_tables(image, cells, ocr, rerender) or _multi_tables(
+        straightened, rotated, ocr, rerender
+    )
+    return _stack_tables(tables)

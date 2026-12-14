@@ -122,7 +122,27 @@ def degrade(page_bytes: bytes, condition: str):
     raise ValueError(f"未知条件 {condition}")
 
 
-def predicted_cells(engine, image) -> list[str]:
+def make_rerender(page, dpi: int = 200, zoom: float = 6.0):
+    """把「200 dpi 图像像素」坐标换回 PDF 点，按高 dpi 重出每格的图。
+
+    逐格重认要用它绕开 JPEG 压缩与旋转插值：矢量页重出的是干净的 8 pt 字，
+    在整页位图上裁只能拿到被 q50 糊掉的像素。
+    """
+    from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
+
+    pymupdf = load_pymupdf()
+    scale = 72.0 / dpi
+    matrix = pymupdf.Matrix(zoom, zoom)
+
+    def render(bbox: tuple[float, float, float, float]) -> bytes:
+        rect = pymupdf.Rect(bbox[0] * scale, bbox[1] * scale, bbox[2] * scale, bbox[3] * scale)
+        rect.normalize()
+        return page.get_pixmap(clip=rect, matrix=matrix).tobytes("png")
+
+    return render
+
+
+def predicted_cells(engine, image, rerender=None) -> list[str]:
     from convert_tool.infrastructure.ocr.text_normalize import normalize_decimal_reads
     from convert_tool.infrastructure.tables.image_table import (
         CellText,
@@ -137,7 +157,7 @@ def predicted_cells(engine, image) -> list[str]:
         for box in boxes
         if box.bbox is not None and box.text.strip()
     ]
-    matrix = build_matrix_with_image(buffer.getvalue(), cells)
+    matrix = build_matrix_with_image(buffer.getvalue(), cells, engine, rerender)
     if not matrix:
         return [informative(box.text) for box in boxes if box.text.strip()]
     return [informative(value) for row in matrix for value in row if value.strip()]
@@ -182,7 +202,7 @@ def main() -> int:
         if used_docs >= args.docs:
             break
         document = pymupdf.open(str(source))
-        pages: list[tuple[bytes, list[str]]] = []
+        pages: list[tuple[bytes, list[str], int]] = []
         try:
             scan_limit = args.scan or args.pages * 8
             for index, page in enumerate(document):
@@ -191,41 +211,48 @@ def main() -> int:
                 cells = truth_cells(page)
                 if len(cells) < 5:  # 该页没有像样的表，继续往后找
                     continue
-                pages.append((page.get_pixmap(dpi=200).tobytes("png"), cells))
+                pages.append((page.get_pixmap(dpi=200).tobytes("png"), cells, index))
+            if not pages:
+                continue
+            used_docs += 1
+            for condition in conditions:
+                started = time.perf_counter()
+                total_distance = 0.0
+                total_chars = 0
+                matched_pages = 0
+                for page_bytes, cells, page_index in pages:
+                    image = degrade(page_bytes, condition)
+                    # 旋转条件改了画布尺寸，图像坐标与 PDF 对不上，只能走位图裁格。
+                    rerender = (
+                        None
+                        if condition.startswith("rotate")
+                        else make_rerender(document[page_index])
+                    )
+                    predicted = predicted_cells(engine, image, rerender)
+                    page_chars = sum(len(cell) for cell in cells)
+                    page_cer, page_match = cell_cer(cells, predicted)
+                    total_chars += page_chars
+                    total_distance += page_cer * page_chars
+                    matched_pages += 1 if page_match >= 0.5 else 0
+                cer = total_distance / total_chars if total_chars else None
+                row = {
+                    "sample": source.name,
+                    "condition": condition,
+                    "pages": len(pages),
+                    "pages_ok": matched_pages,
+                    "cell_chars": total_chars,
+                    "cell_cer": round(cer, 4) if cer is not None else None,
+                    "seconds": round(time.perf_counter() - started, 1),
+                }
+                rows.append(row)
+                print(
+                    f"{source.name[:30]:32s} {condition:11s} {len(pages)} 页"
+                    f" 单元格CER {row['cell_cer']:.4f} 可用页 {matched_pages}/{len(pages)}"
+                    f" {row['seconds']}s",
+                    flush=True,
+                )
         finally:
             document.close()
-        if not pages:
-            continue
-        used_docs += 1
-        for condition in conditions:
-            started = time.perf_counter()
-            total_distance = 0.0
-            total_chars = 0
-            matched_pages = 0
-            for page_bytes, cells in pages:
-                image = degrade(page_bytes, condition)
-                predicted = predicted_cells(engine, image)
-                page_cer, page_match = cell_cer(cells, predicted)
-                total_chars += sum(len(cell) for cell in cells)
-                total_distance += page_cer * sum(len(cell) for cell in cells)
-                matched_pages += 1 if page_match >= 0.5 else 0
-            cer = total_distance / total_chars if total_chars else None
-            row = {
-                "sample": source.name,
-                "condition": condition,
-                "pages": len(pages),
-                "pages_ok": matched_pages,
-                "cell_chars": total_chars,
-                "cell_cer": round(cer, 4) if cer is not None else None,
-                "seconds": round(time.perf_counter() - started, 1),
-            }
-            rows.append(row)
-            print(
-                f"{source.name[:30]:32s} {condition:11s} {len(pages)} 页"
-                f" 单元格CER {row['cell_cer']:.4f} 可用页 {matched_pages}/{len(pages)}"
-                f" {row['seconds']}s",
-                flush=True,
-            )
 
     summary = {}
     for condition in conditions:
