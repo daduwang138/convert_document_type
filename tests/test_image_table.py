@@ -108,6 +108,26 @@ class _FakeEngine:
         return self._pages[0].boxes
 
 
+def test_anchor_merges_split_cells() -> None:
+    """锚列里被 OCR 切开的同一格（间距远小于行距）要并回一行。"""
+    cells = [
+        CellText("基于临床数据的创新药智能研", (1720, 1266, 1900, 1297)),
+        CellText("发", (1720, 1349, 1760, 1385)),
+        CellText("医药流通联合反欺诈与风险管", (1720, 1508, 1900, 1541)),
+        CellText("理", (1720, 1596, 1760, 1628)),
+        CellText("医保基金联合监管", (1720, 1933, 1900, 1965)),
+        CellText("甲", (1640, 1266, 1700, 1297)),
+        CellText("乙", (1640, 1508, 1700, 1541)),
+        CellText("丙", (1640, 1933, 1700, 1965)),
+        CellText("描述一", (1920, 1266, 2100, 1297)),
+        CellText("描述二", (1920, 1508, 2100, 1541)),
+        CellText("描述三", (1920, 1933, 2100, 1965)),
+    ]
+    matrix = build_matrix_anchored(cells)
+    assert len(matrix) == 3
+    assert "发" in matrix[0][1]
+
+
 def test_anchored_rows_merge_paragraph_cells() -> None:
     """长格被切成三块时，行锚重建要把它并回一格，而不是拆成三行。"""
     cells = [

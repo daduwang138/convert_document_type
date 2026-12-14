@@ -15,6 +15,8 @@ from statistics import median
 ROW_TOLERANCE = 0.8
 # 列间空白至少要有这么宽（按行高倍数）才切开，避免把同一格内的字拆开。
 COLUMN_GAP_FACTOR = 0.55
+# 行锚列里，相邻两块间距小于「行距中位数」这个比例时并成同一行（OCR 把一格切成两块的缝）。
+ANCHOR_MERGE_RATIO = 0.6
 MIN_ROWS = 2
 MIN_COLUMNS = 2
 
@@ -155,8 +157,11 @@ def build_matrix_anchored(cells: list[CellText]) -> list[list[str]]:
     投影聚类的行来自 y 中心聚类，段落型长格被 OCR 切成三四块就变成三四行——可信
     数据空间 p54 的 9 行表因此被拆成 28 行。换成：挑一列块数接近各列中位数
     （真实表格里每行恰好一块，所以锚列的块数≈行数，中位数能避开被拆碎的长文本列），
-    用它切行边界，其余列的块按纵向中心落到对应行；p54 因此回到 12 行 3 列，
-    cell CER 0.53 → 0.18。
+    用它切行边界，其余列的块按纵向中心落到对应行。
+
+    锚列自己也会被拆：「基于临床数据的创新药智能研 / 发」是两块，间距 52 px，而正常
+    行距 132 px。所以先把间距不到**行距中位数 0.6 倍**的相邻锚块并成一行——p54 因此
+    从 12 行回到真值的 9 行，cell CER 0.21 → 0.07。
     """
     usable = [cell for cell in cells if cell.text.strip()]
     if len(usable) < MIN_ROWS * MIN_COLUMNS:
@@ -178,18 +183,30 @@ def build_matrix_anchored(cells: list[CellText]) -> list[list[str]]:
     if len(slots) < MIN_ROWS:
         return []
 
-    # 行边界：相邻两个锚块的分界取它们纵向中点
-    edges = [slots[0].bbox[1] - 1.0]
-    for previous, current in zip(slots, slots[1:], strict=False):
-        edges.append((_center_y(previous) + _center_y(current)) / 2)
-    edges.append(slots[-1].bbox[3] + 1.0)
+    gaps = [
+        current.bbox[1] - previous.bbox[3]
+        for previous, current in zip(slots, slots[1:], strict=False)
+    ]
+    pitch = median(gaps) if gaps else 0.0
+    groups: list[list[CellText]] = [[slots[0]]]
+    for gap, current in zip(gaps, slots[1:], strict=False):
+        if pitch > 0 and gap < pitch * ANCHOR_MERGE_RATIO:
+            groups[-1].append(current)
+        else:
+            groups.append([current])
 
-    matrix = [["" for _ in bounds] for _ in slots]
+    # 行边界：相邻两行的分界取上一行末块与下一行首块的纵向中点
+    edges = [groups[0][0].bbox[1] - 1.0]
+    for upper, lower in zip(groups, groups[1:], strict=False):
+        edges.append((_center_y(upper[-1]) + _center_y(lower[0])) / 2)
+    edges.append(groups[-1][-1].bbox[3] + 1.0)
+
+    matrix = [["" for _ in bounds] for _ in groups]
     for index, items in columns.items():
         for cell in items:
             center = _center_y(cell)
-            row = len(slots) - 1
-            for candidate in range(len(slots)):
+            row = len(groups) - 1
+            for candidate in range(len(groups)):
                 if edges[candidate] <= center < edges[candidate + 1]:
                     row = candidate
                     break
