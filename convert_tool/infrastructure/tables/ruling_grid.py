@@ -843,8 +843,9 @@ def _blank_reader(ocr, rerender, image: Image.Image | None = None):
 
     放大后的孤立单字（`7`）会被 Windows OCR 判成非文本，所以重渲认不到时再从原图
     裁格、缩到 0.7 倍再认一次——多尺度是唯一能同时照顾小字与孤立字符的办法。
+    没有 ``rerender``（倾斜图走不了矢量重渲）时只剩位图裁格这一条路。
     """
-    if ocr is None or rerender is None:
+    if ocr is None or (rerender is None and image is None):
         return None
 
     def read_boxes(data: bytes) -> str:
@@ -854,15 +855,19 @@ def _blank_reader(ocr, rerender, image: Image.Image | None = None):
         return " ".join(words).strip()
 
     def read(bbox: tuple[float, float, float, float]) -> str:
-        data = rerender(bbox)
-        text = read_boxes(data) if data else ""
-        if text or image is None:
-            return text
+        if rerender is not None:
+            data = rerender(bbox)
+            text = read_boxes(data) if data else ""
+            if text or image is None:
+                return text
+        source = image
+        if source is None:
+            return ""
         left, top = int(bbox[0]) + 2, int(bbox[1]) + 2
         right, bottom = int(bbox[2]) - 2, int(bbox[3]) - 2
         if right - left < 8 or bottom - top < 8:
             return ""
-        crop = image.crop((left, top, right, bottom))
+        crop = source.crop((left, top, right, bottom))
         scale = 0.7
         crop = crop.resize(
             (max(1, int(crop.width * scale)), max(1, int(crop.height * scale))),
@@ -991,12 +996,12 @@ def matrix_from_image_bytes(
     matrix = _single_table(straightened, rotated, ocr, rerender)
     if matrix:
         return matrix
-    # 一页多表只在「坐标系可信」时才做（调用方能按矢量层重渲）：分段靠竖线纵向
-    # 区间，倾斜图上的坐标已经和内容错开，切出来的段全是假的——全国数据资源 p17
-    # rotate 实测 4.39% → 55%。
-    if rerender is None:
-        return []
-    tables = _multi_tables(image, cells, ocr, rerender) or _multi_tables(
-        straightened, rotated, ocr, rerender
-    )
-    return _stack_tables(tables)
+    # 一页多表需要「坐标系可信」。没倾斜时只有调用方能按矢量层重渲才可信；倾斜时
+    # 摆正后的 straightened + rotated cells 本身就是可信坐标系，可以直接分段。
+    # 早先的坑是拿**未摆正**的 image 配原 cells 去分段：坐标已经和内容错开，
+    # 切出来的段全是假的（全国数据资源 p17 rotate 实测 4.39% → 55%）。
+    if rerender is not None:
+        tables = _multi_tables(image, cells, ocr, rerender)
+        if tables:
+            return _stack_tables(tables)
+    return _stack_tables(_multi_tables(straightened, rotated, ocr, rerender))
