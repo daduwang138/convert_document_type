@@ -19,6 +19,8 @@ from convert_tool.infrastructure.converters.contracts import ConversionContext
 from convert_tool.infrastructure.converters.image_table import ImageTableToXlsxConverter
 from convert_tool.infrastructure.tables.image_table import (
     CellText,
+    _prefer_structure,
+    _sparse,
     build_matrix,
     extract_tables,
     normalize_text,
@@ -103,6 +105,28 @@ class _FakeEngine:
 
     def recognize_image_boxes(self, image: bytes):
         return self._pages[0].boxes
+
+
+def test_sparse_matrix_asks_structure_model() -> None:
+    """长格被拆成多行后，矩阵大半是空格，要判为「可疑」以便和模型结果对照。"""
+    fragmented = [
+        ["卫星遥感", "129"],
+        ["", "植被覆盖变化监测、"],
+        ["", "耕地土壤墒情数据"],
+        ["", "作物生长"],
+    ]
+    assert _sparse(fragmented) is True
+    dense = [["卫星遥感", "129"], ["交通物流", "128"]]
+    assert _sparse(dense) is False
+
+
+def test_prefer_structure_needs_coverage() -> None:
+    """模型只填出零星几格时不能采信——可信数据空间 p54 是 7 格覆盖 19%，比投影差。"""
+    projection = [["a", "b", "c"]] * 9
+    thin = [["a", "b"], ["", "c"]]
+    assert _prefer_structure(projection, thin, 37) is False
+    thick = [["a", "b", "c"]] * 9
+    assert _prefer_structure(projection, thick, 20) is True
 
 
 def test_converter_writes_xlsx_with_bold_header(tmp_path):

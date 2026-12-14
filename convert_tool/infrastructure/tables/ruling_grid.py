@@ -74,9 +74,9 @@ class TableGrid:
         return max(len(self.xs) - 1, 0)
 
 
-def _binary(image: Image.Image) -> tuple[bytes, int, int, int]:
+def _binary(image: Image.Image, threshold: int = INK_THRESHOLD) -> tuple[bytes, int, int, int]:
     """二值化成 1-bit 并返回 (字节, 宽, 高, 每行字节数)。"""
-    bitmap = image.convert("L").point(lambda value: 0 if value < INK_THRESHOLD else 255, "1")
+    bitmap = image.convert("L").point(lambda value: 0 if value < threshold else 255, "1")
     width, height = bitmap.size
     data = bitmap.tobytes()
     stride = len(data) // height if height else 0
@@ -122,7 +122,7 @@ def _group_parallel(spans: list[tuple[float, int, int]]) -> list[tuple[float, in
     return merged
 
 
-def detect_grid(image: Image.Image) -> TableGrid | None:
+def detect_grid(image: Image.Image, threshold: int = INK_THRESHOLD) -> TableGrid | None:
     """检出页面主表格的网格；没有框线表格时返回 None。
 
     行边界不能只取「接近全宽」的横线：真实表格里跨行合并区的行线只覆盖部分列。
@@ -131,17 +131,21 @@ def detect_grid(image: Image.Image) -> TableGrid | None:
     范围，再收该范围内所有「长过半格」的横线做行边界；合并仍由 :func:`_cell_groups`
     按每条线的实际跨度判断。
     """
-    data, width, height, stride = _binary(image)
+    data, width, height, stride = _binary(image, threshold)
     if width < 40 or height < 40 or stride == 0:
         return None
 
     horizontal = _scan(data, width, height, stride, max(2, int(width * MIN_H_RUN_RATIO / 8)))
     transposed = Image.frombytes("1", (width, height), data).transpose(Image.Transpose.TRANSPOSE)
+    transposed_data = transposed.tobytes()
+    # 转置图的宽是原图的高，1-bit 每行 ceil(w/8) 字节；用 len//height 会在不能整除时
+    # 差一个字节，整张图的行错位、竖线一条都扫不到（可信数据空间 p54 就是这样）。
+    transposed_stride = (transposed.width + 7) // 8
     vertical = _scan(
-        transposed.tobytes(),
-        height,
-        width,
-        len(transposed.tobytes()) // width if width else 0,
+        transposed_data,
+        transposed.width,
+        transposed.height,
+        transposed_stride,
         max(2, int(height * MIN_V_RUN_RATIO / 8)),
     )
     if len(horizontal) < 2 or len(vertical) < 2:

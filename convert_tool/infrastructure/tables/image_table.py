@@ -79,6 +79,20 @@ def _column_index(bounds: list[tuple[float, float]], center: float) -> int:
     return best
 
 
+def _sparse(matrix: list[list[str]]) -> bool:
+    """投影聚类出来的表是不是「格子里大半是空的」。
+
+    报告表里的长格会被 OCR 切成三四行，投影法就当成三四个独立行：可信数据空间
+    p38 的 10 行表被拆成 34 行（73 个非空格铺在 136 格里），cell CER 从 0.35%
+    掉到 69%。正常表格的非空率在 0.8 以上，掉到 0.7 以下基本就是行被拆过头了，
+    这时该请结构模型再给一份，两份按「覆盖率」取更像表格的那份。
+    """
+    if not matrix:
+        return False
+    filled = sum(1 for row in matrix for cell in row if cell)
+    return filled < len(matrix) * len(matrix[0]) * 0.7
+
+
 def build_matrix(cells: list[CellText]) -> list[list[str]]:
     """文本块 → 二维表格；识别不出规整行列时返回空列表。"""
     usable = [cell for cell in cells if cell.text.strip()]
@@ -133,8 +147,9 @@ def build_table_with_image(
     if matrix:
         return matrix, ()
     matrix = build_matrix(cells)
-    if matrix:
+    if matrix and not _sparse(matrix):
         return matrix, ()
+
     from . import tableformer
     from .learned_table import structure_from_image_bytes
 
@@ -144,8 +159,27 @@ def build_table_with_image(
             return structure.values, structure.merges
     structure = structure_from_image_bytes(image_bytes, cells)
     if structure is None:
-        return [], ()
+        return matrix, ()
+    if matrix and not _prefer_structure(matrix, structure.values, len(cells)):
+        return matrix, ()
     return structure.values, structure.merges
+
+
+def _prefer_structure(projection: list[list[str]], model: list[list[str]], blocks: int) -> bool:
+    """两份结果都像表时选哪一份。
+
+    投影聚类擅长「列整齐」，但会把段落型单元格拆成多个单格行；结构模型擅长
+    「行列跨度」，但在彩色底纹表上容易把整列并列、丢字。判据是**覆盖率**：
+    模型填出的非空格不到文本块的四成，说明它只认出了表头和零星几格（可信数据
+    空间 p54 是 7/37），这时投影聚类的 28 行 3 列反而更完整；覆盖率够（p38 是
+    42/40、p56 是 19/33）才用模型的网格，因为它给出的行列才是对的。
+    """
+    if not model:
+        return False
+    filled = sum(1 for row in model for cell in row if cell)
+    if filled < blocks * 0.4:
+        return False
+    return len(model) <= len(projection)
 
 
 def extract_tables(pages) -> list[list[list[str]]]:

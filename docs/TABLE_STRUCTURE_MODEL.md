@@ -34,8 +34,13 @@ p1 规则 9.41% vs 模型 21.96%）。所以本仓的策略是三条路径按优
 build_table_with_image(image_bytes, cells)
   ① ruling_grid.matrix_from_image_bytes   有框线 → 几何最准，直接返回
   ② build_matrix(cells)                   列间空白规整 → 比模型稳，直接返回
-  ③ learned_table.structure_from_image_bytes  前两条都空 → 裁表带 + SLANet+
+  ③ learned_table.structure_from_image_bytes  ①空，或②的行被拆得过碎 → 裁表带 + SLANet+
 ```
+
+②③ 之间有一道**仲裁**（`image_table._sparse` / `_prefer_structure`）：投影结果非空率
+低于 0.7 说明段落型长格被拆成了多个单格行（可信数据空间 p38 是 73/136），这时请结构模型
+再给一份，按覆盖率取舍——模型填出的非空格不到文本块四成便不采信（p54 是 7/37，保留投影
+的 28 行 3 列），够四成才用模型的网格（p38 是 42/40、p56 是 19/33）。
 
 ③ 的流程：
 
@@ -120,9 +125,10 @@ CDLA-Permissive-2.0 / Apache-2.0，`tools/fetch_table_models.py` 按 sha256 下�
 
 （`docs/baselines/table_cer_tableformer_experiment.json` 是全量明细。）
 
-> 注意这张表是**当次对照**：同一轮里后续把 `ruling_grid` 的行边界修对、又给表带加了
-> 顶部正文剥离（见 `docs/baselines/README.md` §14 的三补与本轮补注），主链路已经从
-> 30.43% 降到 **14.06%**。
+> 注意这张表是**当次对照**：同一轮里后续把 `ruling_grid` 的行边界修对、给表带加了
+> 顶部正文剥离、又按覆盖率在投影/模型之间做了仲裁（见 `docs/baselines/README.md` §14 的
+> 三补与本轮补注），主链路已经从
+> 30.43% 降到 **12.96%**。
 > 也就是说 TableFormer 与「更差的那版主链路」比都落后 8–24 个点，与现在的主链路
 > 差得更多——它的可用前提是把 bbox 头算对，而不是靠聚类回推。
 

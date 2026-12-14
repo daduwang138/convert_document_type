@@ -66,6 +66,21 @@
 - [x] 基线文件与文档同步（`docs/baselines/README.md` §14、`INDUSTRY_LEADER_GAP.md` 指标 4、
       `LAYOUT_FIDELITY_BENCHMARK.md` §4、`TABLE_STRUCTURE_MODEL.md` §3）
 
+### 2026-12-14 投影 / 结构模型按覆盖率仲裁
+
+- [x] **两条路径各有所长**：投影聚类列整齐但把段落型长格拆成多行（可信数据空间 p38 的
+      10 行表被拆成 34 行、73 个非空格铺在 136 格里）；结构模型行列对但彩色底纹表上会并列
+      丢字（p54 只填出 7 格 / 37 块）
+- [x] `image_table._sparse`：投影结果非空率 <0.7 时判「行被拆过头」，再请结构模型给一份
+- [x] `image_table._prefer_structure`：模型非空格 ≥ 文本块四成才采信，否则保留投影结果
+- [x] 修掉 `ruling_grid` 转置图行宽算错（`len//宽` 不能整除时差一个字节，竖线一条都扫不到）
+- [x] 数字：加权 cell CER 14.06% → **12.96%**（clean-200）、14.65% → **13.54%**（jpeg-50）、
+      14.58% → **12.67%**（rotate-0.7）；云计算白皮书 13.32% → **8.45%**（rotate 13.75% → 5.30%），
+      15 个「样本 × 条件」格子**零变差**
+- [x] 单测：`tests/test_image_table.py` 新增 2 条（稀疏判定、模型覆盖率门槛）
+- [x] 基线文件与文档同步（`docs/baselines/README.md` §14、`INDUSTRY_LEADER_GAP.md` 指标 4、
+      `LAYOUT_FIDELITY_BENCHMARK.md` §4、`TABLE_STRUCTURE_MODEL.md` §3）
+
 ### 2026-12-14 表格结构模型二期（TableFormer，默认关闭）
 
 ### 对标清单补齐
