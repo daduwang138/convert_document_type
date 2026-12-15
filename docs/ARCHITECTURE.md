@@ -33,7 +33,7 @@ infrastructure   →  domain（实现端口）
 | `domain/` | `ConversionTask` 聚合根（状态机）、值对象、19 个 Protocol、异常 | 7 文件 / 807 行 |
 | `application/` | 20 个 UseCase、DTO、上传策略 | 19 文件 / 1666 行 |
 | `infrastructure/` | 转换器、23 项操作、OCR、存储、探测、可观测 | 95 文件 / 12678 行 |
-| `interfaces/http/` | 15 个端点、组合根、错误信封 | 6 文件 / 1124 行 |
+| `interfaces/http/` | 15 个端点、组合根、错误信封 | 6 文件 |
 | `config/` | `Settings.from_env()`（28 个环境变量 + SSRF 校验） | 2 文件 / 183 行 |
 
 以上规模为 2026-12-11 实测快照；新增模块后会变化，不要当作硬断言。
@@ -370,7 +370,7 @@ GET /api/transformations  ← 合并 conversion + operation + ocr
 - 三层接口验证：同步直调路由 → 孙进程 ASGI `TestClient` 全栈 → 孙进程 `uvicorn` + `httpx` 真实 TCP。
 - 移植矩阵：用孙进程模拟 1/2/4/8/16/64 核、自定义存储路径与绑定地址，剔除宿主 `CONVERT_*` 变量。
 - 静态检查：`ruff check` + `ruff format --check` + `mypy`（162 源文件），三项均通过。
-- 当前基线：1331 passed / 2 skipped（以 `py -3.12 -m pytest` 实测为准，数字会随用例增减变化）。
+- 当前基线：1335 passed / 2 skipped（以 `py -3.12 -m pytest` 实测为准，数字会随用例增减变化）。
 - 性能基线：`py -3.12 -m tools.bench_perf`（100 页 PDF→Word 15.8 s、911 页 134 s，含文字兜底 pass；口径见 `docs/baselines/README.md` §17/§19）。
 
 ## 9. 已知边界

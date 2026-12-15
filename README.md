@@ -33,7 +33,7 @@ py -3.12 build_server.py
 
 产物在 `dist/文档转换服务/`：内置 Python 与构建机上已安装的依赖，包含 `web/`、`storage/`、`使用说明.txt` 和启动 / 停止脚本。分发整个目录，双击 `文档转换服务.exe`（或运行 `start.bat`）即启动服务并打开浏览器；控制台关闭即停止，也可用 `stop.bat`。默认端口占用时顺延到 8000–8009，实际地址以控制台打印为准。`web/` 可单独替换前端资源，`storage/` 保存任务数据与 PID。
 
-非 Windows 用 `python3.12 build_server.py`，分发目录后运行 `start.sh` / `stop.sh`。浏览器模式包不包含公式模型；需要 OCR 时本机需有 RapidOCR（`.[ocr-rapid]`，构建前装好，模型会随包打进 `_internal/rapidocr_onnxruntime/`）或 Tesseract。Office → PDF 高保真要装 LibreOffice（Windows 上装 WPS / Microsoft Office 也可以，程序会自动走 COM 导出）。按需追加的 Python 依赖需在**构建前**安装，否则对应能力在包内标为不可用。
+非 Windows 用 `python3.12 build_server.py`，分发目录后运行 `start.sh` / `stop.sh`。浏览器模式包不包含公式模型；需要 OCR 时构建机需先装好 RapidOCR（`.[ocr-rapid]`，模型会随包打进 `_internal/rapidocr_onnxruntime/`）、Tesseract 或 Windows OCR（`.[ocr-windows]`）。Office → PDF 高保真要装 LibreOffice（Windows 上装 WPS / Microsoft Office 也可以，程序会自动走 COM 导出）。按需追加的 Python 依赖需在**构建前**安装，否则对应能力在包内标为不可用。
 
 ### 出安装包（可选）
 
@@ -61,7 +61,7 @@ powershell -ExecutionPolicy Bypass -File build_installer.ps1   # 需 Inno Setup 
 ## 能力概览
 
 - **格式转换（96 条）**：图片互转 / 图片→PDF / 表格截图→Excel；PDF→图片（PNG / JPG / JPEG 2000 / TIFF）/ 文本 / Markdown / **HTML（语义或保真双模式）** / **XML（结构树）** / **RTF** / Word / PPT / Excel；Word、Excel、PPT → PNG / JPG（先排版 PDF 再逐页渲染）；Office / 文本→PDF；Word→文本 / MD / HTML；Excel→CSV / JSON / **HTML** / **XML（SpreadsheetML 或结构树）**；CSV / JSON / Excel 互通；Markdown→HTML / 文本 / Word / PDF / **JSON(AST)** / **LaTeX**；HTML→文本；邮件（EML）→ 文本 / Markdown / HTML；EPUB → 文本 / Markdown / HTML（无 DRM）；CBZ 漫画 → PDF。每条带保真度标签（高保真 / 无损 / 尽力还原），「能力说明」页可查看可用状态与原因。Office → PDF / 图片按「本机 WPS / Microsoft Office（COM 导出，版式与原文一致）→ LibreOffice → 内置排版兜底（仅 Word）」的顺序自动选路，不需要额外装 Python 依赖；一条可用路径都没探测到时能力标为不可用并提示装套件（Excel / PPT 转图片无内置兜底，会明确报错）。**ODT → PDF** 例外：WPS 的 COM 打开 `.odt` 会挂起，所以只有 LibreOffice 或真 Microsoft Word 才走 COM，否则解析 `content.xml` 用内置排版（不装套件也能转）。Excel → JSON 单表输出二维数组、多表输出 `{表名: 二维数组}`；Excel → CSV 是单表格式，只导出活动工作表。
-- **文档操作（23 项 / 7 类）**：合并 / 拆分 / 旋转 / 裁剪 / 页码 / 水印 / 压缩 / 加密 / 脱敏 / 表单填写 / 文字替换 / 块级编辑 / 差异比较 / 大纲 / 字段抽取 / 发票台账 / 分类归档；分类为页面与版面、图片处理、压缩与归档、安全与表单、内容编辑、比较与分析、数据抽取。**块级编辑**（`pdf_edit_content`）一套参数覆盖改字、删字、换图、贴图、批注：改字继承原字号与颜色，长文本可自动缩字号塞回原框，擦除时保留表格框线与底纹。分类为页面与版面、图片处理、压缩与归档、安全与表单、内容编辑、比较与分析、数据抽取。**混合合并**支持 Word、PPT、Excel、图片与 PDF 按顺序并成一份 PDF（每份一个书签），也可以选「混合合并 → 图片」按同一页序逐页导出 PNG/JPG 打包 ZIP；**多图合成一张**支持网格、纵向长图、横向长图；**Word 真合并**输出可编辑 .docx、**PPT 真合并**输出可编辑 .pptx（与混合合并的拍平 PDF 互补）。
+- **文档操作（23 项 / 7 类）**：合并 / 拆分 / 旋转 / 裁剪 / 页码 / 水印 / 压缩 / 加密 / 脱敏 / 表单填写 / 文字替换 / 块级编辑 / 差异比较 / 大纲 / 字段抽取 / 发票台账 / 分类归档；分类为页面与版面、图片处理、压缩与归档、安全与表单、内容编辑、比较与分析、数据抽取。**块级编辑**（`pdf_edit_content`）一套参数覆盖改字、删字、换图、贴图、批注：改字继承原字号与颜色，长文本可自动缩字号塞回原框，擦除时保留表格框线与底纹。**混合合并**支持 Word、PPT、Excel、图片与 PDF 按顺序并成一份 PDF（每份一个书签），也可以选「混合合并 → 图片」按同一页序逐页导出 PNG/JPG 打包 ZIP；**多图合成一张**支持网格、纵向长图、横向长图；**Word 真合并**输出可编辑 .docx、**PPT 真合并**输出可编辑 .pptx（与混合合并的拍平 PDF 互补）。
 - **OCR 与版面分析**：扫描件→可搜索 PDF / TXT、版面分析、公式识别（可插拔链，候选需人工校对）。
 
 实现文件映射与端点细节见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
@@ -85,12 +85,13 @@ convert-tool batch a.pdf b.pdf --template rules.json -o out
 | GET | `/api/metrics` | Prometheus 指标（免鉴权） |
 | GET | `/api/transformations` | 统一能力表，前端唯一数据源 |
 | POST | `/api/conversions` | 多文件上传 + `target_format`；可选 `password` 解密加密 PDF；可选 `layout=flow\|fixed` 指定 PDF→Word 落版方式（前端"可编辑 / 保留原版式"二选一），后台执行 |
-| GET | `/api/tasks?ids=a,b&limit=200` | 批量查询进度；`limit` 只取最近 N 条并回 `X-Total-Count` |
-| POST | `/api/tasks/{id}/cancel` | 协作式取消 |
-| POST | `/api/tasks/{id}/resume` | 断点续传 |
-| GET | `/api/tasks/{id}/result` | 下载单个结果 |
+| GET | `/api/tasks` | 批量查询进度；支持 `?ids=a,b`，`limit` 只取最近 N 条并回 `X-Total-Count` |
+| GET | `/api/tasks/{task_id}/result` | 下载单个结果 |
+| POST | `/api/tasks/{task_id}/cancel` | 协作式取消 |
+| POST | `/api/tasks/{task_id}/resume` | 断点续传 |
 | POST | `/api/tasks/archive` | 打包下载（≤50 个 / 200 MB） |
-| DELETE | `/api/tasks/{id}` / `/api/tasks?ids=a,b` | 删除 / 批量删除 |
+| DELETE | `/api/tasks/{task_id}` | 删除单个任务 |
+| DELETE | `/api/tasks` | 批量删除（`?ids=a,b`） |
 | POST | `/api/operations` | 文档操作，直接返回结果 |
 | POST | `/api/ocr/analyze` | 文本层与版面分析 |
 | POST | `/api/ocr` | 扫描件→可搜索 PDF / TXT（同步） |

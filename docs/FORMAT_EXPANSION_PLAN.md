@@ -105,7 +105,7 @@ HEIC 也能转出。所以这条只需要在文档/界面里写清"jpeg=jpg"，�
 | **P1** | PDF→HTML（语义+保真双模式）、Excel→HTML、Markdown→JSON/LaTeX、混合合并（统一 PDF，另出「→ 图片」入口）、多图合成一张 | 8 天 | ✅ 2026-12-15 完成 |
 | **P2** | PDF→RTF、PDF→XML、Excel→XML、DOCX/PPTX 真合并 | 6 天 | ✅ 2026-12-15 完成 |
 
-每批完成即跑全量回归（当前 1331 passed / 2 skipped）、更新 `docs/CONVERSION_MATRIX.md` 与
+每批完成即跑全量回归（当前 1335 passed / 2 skipped）、更新 `docs/CONVERSION_MATRIX.md` 与
 `todolist.md`，并按老规矩 commit + push。
 
 ---

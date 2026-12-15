@@ -5,6 +5,17 @@
 
 ## ✅ 已完成（对标清单 28 项 + 路线图 P0 八项）
 
+### 2026-12-16 第三十七轮：系统性一致性审计 + 文档门禁（1335 passed）
+
+- [x] **新增自动门禁** `tests/test_docs_consistency.py`（4 条）：能力数量与质量分布对照实测、README/ARCHITECTURE
+      端点表对照 `routers.py`、运行时环境变量对照 DESIGN 完整参考、活跃文档无已下线功能残留。
+- [x] **修复漂移**：README 端点表改为与路由一致的 15 行（`{task_id}`），去掉重复句，OCR 依赖补 Windows OCR；
+      DESIGN OCR 优先级补 Windows OCR 并补齐 22 个缺失环境变量 + `LIBREOFFICE_PATH`；
+      CONVERSION_MATRIX §6.1 由 77 条改写为 96 条分组，修正 HTML→PDF、Office 导出、PDF 大纲、块级编辑、旧格式等过时状态；
+      CAPABILITY_INVENTORY 质量分布 64/16/16 → 63/16/17，§5.3 改为块级编辑已落地，删除“未提交 GitHub”错误说明；
+      ARCHITECTURE 去掉易漂移的源码行数。
+- [x] **验证**：门禁 4 passed；全量 **1335 passed / 2 skipped**（269.85 s）；ruff check/format、mypy 162 源文件全绿。
+
 ### 2026-12-16 第三十六轮：下线「文档解析」前后端（可恢复，1331 passed）
 
 - [x] **决定**：用户确认「文档解析」输出质量差（表格占位、扫描件不 OCR、公式/图片仅标记）

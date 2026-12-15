@@ -1246,3 +1246,19 @@ validate、页/帧结构断言、表格尺寸断言、基线 JSON/MD 一致性�
 - **测试**：删除 6 个解析/传输测试文件（`test_understanding*.py`、`test_http_understanding.py`、
   `test_http_transport.py`），更新前后端能力契约与端到端用例，并新增前端无残留入口与端点不存在的回归断言。
   全量 **1331 passed / 2 skipped**（303.96 s），ruff check/format 与 mypy 162 源文件全绿。
+
+### 21.11 系统一致性审计与文档门禁（第三十七轮）
+
+针对「文档总是等用户才发现过期」做全仓一致性审计，并新增 `tests/test_docs_consistency.py` 4 条门禁测试：
+
+- **能力数量/质量标签门禁**：以 `Container.list_transformations` 实测为唯一事实来源，校验 120 条（96 转换 + 23 操作 + 1 OCR）与 96 条转换的 `high/lossless/best_effort` 分布；
+  同步修正 `CAPABILITY_INVENTORY.md` 还原度分布 64/16/16 → **63/16/17**（原文档与代码不符）。
+- **API 端点门禁**：解析 README / ARCHITECTURE 的端点表与 `routers.py` 实际 15 条路由逐条比对；
+  README 路径参数 `{id}` → `{task_id}` 对齐，并把合并行拆成与路由一一对应的 15 行（去掉 `?ids=...` 混入路径列）。
+- **环境变量门禁**：AST 扫描运行时读取的 `CONVERT_*` / `LIBREOFFICE_PATH`，要求 `DESIGN.md` §完整环境变量参考全覆盖；
+  补齐 22 个缺失项及 `LIBREOFFICE_PATH`。
+- **过时表述清理**：`CONVERSION_MATRIX.md` §6.1 由 77 条改写为与注册表一致的 96 条分组，修正 HTML→PDF/Office 导出/PDF 大纲/块级编辑/旧格式等过时状态；
+  `CAPABILITY_INVENTORY.md` §5.3 改为「块级编辑已落地，完整重排不做」，删除「未提交 GitHub」错误说明；
+  README 去掉重复句，OCR 依赖说明补 Windows OCR，DESIGN OCR 优先级补 Windows OCR，ARCHITECTURE 去掉易漂移的源码行数。
+- **验证**：`tests/test_docs_consistency.py` 4 passed；全量 **1335 passed / 2 skipped**（269.85 s），ruff check/format、mypy 162 源文件全绿。
+  此后新增路由、环境变量、能力数量或质量标签而未同步文档，会在提交前直接失败。
