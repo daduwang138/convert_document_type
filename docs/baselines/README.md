@@ -1240,6 +1240,9 @@ validate、页/帧结构断言、表格尺寸断言、基线 JSON/MD 一致性�
 - **前端移除**：页签与面板、`state.understanding/parseFile`、解析/导出函数与事件、`KIND_LABEL.understanding`
   及对应样式；静态资源版本号 `style.css/app.js` 46→47、`core.js` 4→5。
 - **能力矩阵**：121 → **120**（96 转换 + 23 操作 + 1 OCR）；HTTP API 17 → **15** 个端点。
+- **打包使用说明**：`build_server.py` 生成的 `使用说明.txt` 同步更新为 120 项能力（96 转换 + 23 操作 + 1 OCR）、
+  三个页签、14 条 Office 高保真依赖说明（6 条 Office→PDF + 8 条 PPT/Excel→PNG/JPG）与「打包版不含公式模型」；
+  README 打包产物列表补 `使用说明.txt`，`tests/test_server_launcher.py` 增加文案回归断言。
 - **测试**：删除 6 个解析/传输测试文件（`test_understanding*.py`、`test_http_understanding.py`、
   `test_http_transport.py`），更新前后端能力契约与端到端用例，并新增前端无残留入口与端点不存在的回归断言。
   全量 **1331 passed / 2 skipped**（303.96 s），ruff check/format 与 mypy 162 源文件全绿。

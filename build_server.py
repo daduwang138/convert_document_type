@@ -66,12 +66,16 @@ INSTRUCTIONS = """文档格式转换器 使用说明
   直接关闭控制台窗口，或双击「stop.bat」。
 
 四、能做什么
-  96 项能力，除下面 7 条外全部开箱可用（不需要联网、不上传文件）：
-      doc / odt / rtf / xls / xlsx / ppt / pptx → PDF
-  这 7 条需要本机装有 WPS、Microsoft Office 或 LibreOffice 才能高保真导出；
-  没装时它们会显示为「不可用」并说明原因，其余 PDF、图片、OCR、
-  Word/Excel/PPT 反向转换、公式识别等都不受影响。
+  共 120 项能力（96 项格式转换 + 23 项文档操作 + 1 项 OCR），
+  不需要联网、不上传文件。页面顶部三个页签：格式转换 / 文档操作 / 能力说明。
+  其中 14 条 Office 高保真转换需要本机装有 WPS、Microsoft Office 或 LibreOffice：
+      doc / rtf / xls / xlsx / ppt / pptx → PDF
+      ppt / pptx / xls / xlsx → PNG / JPG 图片
+  没装时这些能力会显示为「不可用」并说明原因；其余 PDF、图片、OCR、
+  Word/Excel/PPT 反向转换（docx → PDF/PNG/JPG 有内置排版兜底）、
+  合并/拆分/脱敏等文档操作都不受影响。
   docx → PDF 即使没装 Office 也能转，只是改用程序内置排版，版式可能有差异。
+  打包版不含公式模型（pix2tex）；公式识别按启发式/当前 OCR 兜底并提示需人工校对。
 
 五、文件与数据
   上传的临时文件、转换结果、任务记录都保存在本目录的 storage\\ 里，

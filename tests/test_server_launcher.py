@@ -52,12 +52,19 @@ def test_write_pid_uses_storage_dir(tmp_path):
     assert path.read_text(encoding="utf-8") == str(os.getpid())
 
 
-def test_windows_launcher_avoids_non_ascii_exe_name():
-    from build_server import START_BAT, STOP_BAT
+def test_windows_launcher_and_packaged_instructions_are_current():
+    from build_server import INSTRUCTIONS, START_BAT, STOP_BAT
 
     assert START_BAT.isascii()
     assert STOP_BAT.isascii()
     assert 'for %%F in ("*.exe")' in START_BAT
+    assert "120 项能力（96 项格式转换 + 23 项文档操作 + 1 项 OCR）" in INSTRUCTIONS
+    assert "页面顶部三个页签：格式转换 / 文档操作 / 能力说明" in INSTRUCTIONS
+    assert "14 条 Office 高保真转换" in INSTRUCTIONS
+    assert "打包版不含公式模型（pix2tex）" in INSTRUCTIONS
+    assert "文档解析" not in INSTRUCTIONS
+    assert "understanding" not in INSTRUCTIONS
+    assert "96 项能力，" not in INSTRUCTIONS
 
 
 def test_browser_opens_after_health_ready(monkeypatch):

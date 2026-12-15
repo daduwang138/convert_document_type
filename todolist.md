@@ -24,6 +24,8 @@
 - [x] **文档同步**：README、ARCHITECTURE、DESIGN、CAPABILITY_INVENTORY、CONVERSION_MATRIX、
       TEST_DESIGN、PRODUCT_ROADMAP、PROJECT_GOALS、INDUSTRY_LEADER_GAP、LAYOUT_FEASIBILITY、
       FORMAT_EXPANSION_PLAN、baselines §21.10、本文件；FORMAT_EXPANSION_PLAN 保留历史定位并标注已下线。
+      打包配套的 `使用说明.txt`（`build_server.py` 生成）同步为 **120 项能力 / 三个页签 / 14 条 Office 依赖说明 /
+      打包版不含公式模型**，README 打包产物列表补 `使用说明.txt`，并加回归断言。
 - [x] **恢复方式**：`git revert <本次提交>` 或从 `37f758d` 及更早历史取回完整实现与测试。
 
 ### 2026-12-15 第二十六轮：表格结构指标落地 + 界面标题纠偏
