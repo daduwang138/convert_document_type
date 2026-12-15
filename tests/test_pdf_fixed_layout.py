@@ -194,3 +194,21 @@ def test_span_segments_leaves_text_with_full_glyph_coverage():
     segments = _span_segments(_span("f(x)=x+1"))
     assert len(segments) == 1
     assert segments[0][1] == "Times New Roman"
+
+
+@pytest.mark.parametrize(
+    ("text", "cjk", "expected"),
+    [
+        ("中文正文", True, 4),
+        ("“十五五”", True, 5),  # 中文语境下引号是全角，这是中文报告行宽偏差的主因
+        ("“十五五”", False, 3),  # 西文 span 里引号仍是半角
+        ("（上接1版）", True, 5),  # 两个全角括号 + 三个汉字，数字不算
+        ("共4.7%", True, 1),
+        ("。、〈〉", True, 4),
+        ("test 123", True, 0),
+    ],
+)
+def test_wide_char_count(text, cjk, expected):
+    from convert_tool.infrastructure.converters.pdf_fixed_layout import _wide_char_count
+
+    assert _wide_char_count(text, cjk) == expected

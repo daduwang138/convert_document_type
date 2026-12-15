@@ -226,6 +226,52 @@ def _measure_font(target: str = "Times New Roman", bold: bool = False):
     return font
 
 
+_CJK_FONTS = frozenset(
+    {
+        "SimSun",
+        "SimHei",
+        "KaiTi",
+        "FangSong",
+        "Microsoft YaHei",
+        "NSimSun",
+        "STSong",
+        "STKaiti",
+        "STFangsong",
+        "STHeiti",
+    }
+)
+
+
+def _is_cjk_font(font: str) -> bool:
+    return font in _CJK_FONTS
+
+
+def _is_wide_char(char: str, cjk_font: bool) -> bool:
+    """这个字符在目标字体里是不是全角（1 em）。
+
+    中文行的 `“ ” — … ·` 落在通用标点区（U+2000–U+206F），原来被当成拉丁字符查
+    Helvetica 表，`“` 只算 0.33 em，而中文字体里它是全角 1 em——一行 20 字里两个引号
+    就差 6.7%，正是中文报告类行宽 5–10% 偏差的来源。西文 span 里这些标点仍是半角，
+    所以要不要算全角取决于字体。
+    """
+    code = ord(char)
+    if 0x4E00 <= code <= 0x9FFF or 0x3400 <= code <= 0x4DBF:
+        return True
+    if 0x3000 <= code <= 0x303F:  # CJK 标点（。、〈〉）
+        return True
+    if 0xFF01 <= code <= 0xFF60 or 0xFFE0 <= code <= 0xFFE6:  # 全角 ASCII 与全角符号
+        return True
+    if cjk_font and 0x2000 <= code <= 0x206F:  # 中文语境下的通用标点（“”—…）
+        return True
+    if cjk_font and 0x00B7 == code:  # 中文间隔号
+        return True
+    return False
+
+
+def _wide_char_count(text: str, cjk_font: bool) -> int:
+    return sum(1 for char in text if _is_wide_char(char, cjk_font))
+
+
 def _line_tracking(line) -> int:
     """按「源行宽 − 目标字体自然宽」摊到每个字符，单位 twips（1/20 pt）。
 
@@ -255,12 +301,15 @@ def _line_tracking(line) -> int:
         # 按 `_span_segments` 的切片量：缺字形字符落 Cambria Math，用它的表量
         for seg_text, seg_font in _span_segments(span):
             measure = _measure_font(seg_font, bold)
-            latin = "".join(char for char in seg_text if not ("\u4e00" <= char <= "\u9fff"))
+            wide = _wide_char_count(seg_text, _is_cjk_font(seg_font))
+            latin = "".join(
+                char for char in seg_text if not _is_wide_char(char, _is_cjk_font(seg_font))
+            )
             try:
                 natural += measure.text_length(latin, fontsize=span_size)
             except Exception:  # noqa: BLE001 - 度量表缺失时退回不补偿
                 return 0
-            natural += (len(seg_text) - len(latin)) * span_size
+            natural += wide * span_size
             total_chars += len(seg_text)
     if not total_chars:
         return 0
