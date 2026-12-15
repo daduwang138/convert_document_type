@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import math
 import tempfile
+import zipfile
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
@@ -83,9 +84,6 @@ def merge_documents(
     sources: Sequence[Path], target: Path, params: Mapping[str, str] | None = None
 ) -> None:
     """按传入顺序合并任意来源，输出一份 PDF（每个来源一个一级书签）。"""
-    if not sources:
-        raise InvalidOperationInputError("混合合并至少需要 1 个文件")
-    pymupdf = _pymupdf()
     options = dict(params or {})
     keep_bookmarks = str(options.get("bookmark", "on")).strip().lower() not in (
         "off",
@@ -94,25 +92,77 @@ def merge_documents(
         "no",
     )
     with tempfile.TemporaryDirectory(prefix="convert-merge-") as raw:
-        prepared = _normalized_pdfs(sources, Path(raw))
-        merged = pymupdf.open()
+        _merge_to_pdf(sources, target, Path(raw), keep_bookmarks)
+
+
+def merge_documents_images(
+    sources: Sequence[Path], target: Path, params: Mapping[str, str] | None = None
+) -> None:
+    """混合合并 + 逐页出图：每页一张 PNG/JPG，打包成 ZIP（`page_001.png`）。
+
+    与 `merge_documents` 共用同一套规范化与合并逻辑，只在落盘这一步换成栅格化，
+    所以两者的页序、页数、页面尺寸完全一致。
+
+    params：
+    - `format`：`png`（默认，无损）/ `jpg`
+    - `dpi`：栅格化分辨率，默认 150，夹在 72–600
+    - `quality`：JPG 质量，默认 88（仅 jpg 生效）
+    """
+    options = dict(params or {})
+    image_format = str(options.get("format", "png")).strip().lower()
+    if image_format in ("jpeg", "jpg"):
+        image_format, ext = "jpg", "jpg"
+    else:
+        image_format, ext = "png", "png"
+    dpi = min(600, max(72, int(options.get("dpi", 150) or 150)))
+    quality = min(100, max(30, int(options.get("quality", 88) or 88)))
+    pymupdf = _pymupdf()
+    with tempfile.TemporaryDirectory(prefix="convert-merge-img-") as raw:
+        work = Path(raw)
+        merged_path = work / "merged.pdf"
+        _merge_to_pdf(sources, merged_path, work, False)
+        document = pymupdf.open(str(merged_path))
         try:
-            toc: list[list] = []
-            for order, (path, title) in enumerate(prepared, start=1):
-                document = pymupdf.open(str(path))
-                try:
-                    if document.page_count == 0:
-                        raise ConversionError(f"{title} 没有可合并的页面")
-                    offset = merged.page_count
-                    merged.insert_pdf(document)
-                    toc.append([1, title or f"文件 {order}", offset + 1])
-                finally:
-                    document.close()
-            if toc and keep_bookmarks:
-                merged.set_toc(toc)
-            merged.save(str(target), garbage=4, deflate=True)
+            if document.page_count == 0:
+                raise ConversionError("合并后没有可导出的页面")
+            with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
+                for index in range(document.page_count):
+                    pixmap = document[index].get_pixmap(dpi=dpi, alpha=False)
+                    name = f"page_{index + 1:03d}.{ext}"
+                    if image_format == "jpg":
+                        archive.writestr(name, pixmap.tobytes("jpeg", jpg_quality=quality))
+                    else:
+                        archive.writestr(name, pixmap.tobytes("png"))
         finally:
-            merged.close()
+            document.close()
+
+
+def _merge_to_pdf(
+    sources: Sequence[Path], target: Path, workdir: Path, keep_bookmarks: bool
+) -> None:
+    """混合合并的公共实现：规范化 → 顺序并入 → 写书签 → 落盘。"""
+    if not sources:
+        raise InvalidOperationInputError("混合合并至少需要 1 个文件")
+    pymupdf = _pymupdf()
+    prepared = _normalized_pdfs(sources, workdir)
+    merged = pymupdf.open()
+    try:
+        toc: list[list] = []
+        for order, (path, title) in enumerate(prepared, start=1):
+            document = pymupdf.open(str(path))
+            try:
+                if document.page_count == 0:
+                    raise ConversionError(f"{title} 没有可合并的页面")
+                offset = merged.page_count
+                merged.insert_pdf(document)
+                toc.append([1, title or f"文件 {order}", offset + 1])
+            finally:
+                document.close()
+        if toc and keep_bookmarks:
+            merged.set_toc(toc)
+        merged.save(str(target), garbage=4, deflate=True)
+    finally:
+        merged.close()
 
 
 def image_collage(

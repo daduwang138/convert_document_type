@@ -13,7 +13,7 @@
 | ⬜ 值得补 | 当前没有，本地实现成本可控，建议排期 |
 | ⛔ 不做 | 专用软件已覆盖、属逆向收费重灾区，或存在法律/技术前提 |
 
-当前实现规模：**96 条转换能力 · 21 项文档操作 · 1 项 OCR + 1 项文档解析**（`GET /api/transformations` 实测 119 条）。
+当前实现规模：**96 条转换能力 · 22 项文档操作 · 1 项 OCR + 1 项文档解析**（`GET /api/transformations` 实测 120 条）。
 
 ---
 
@@ -38,8 +38,8 @@
 | PPT → Word（讲义大纲） | ⛔ 不做 | PPT / WPS 自带「创建讲义」 |
 | XMind 等思维导图 → PDF/图片 | ⛔ 不做 | 专用软件导出即可 |
 | DWG（CAD）→ PDF | ⛔ 不做 | 需 CAD 引擎 |
-| CSV / JSON / XML / YAML 互转 | ◐ 部分 | 有 `csv/json/xlsx` 三向；**无 XML / YAML**（标准库可实现，但本工具场景少） |
-| Excel → JSON / XML | ◐ 部分 | JSON ✅，XML ❌ |
+| CSV / JSON / XML / YAML 互转 | ◐ 部分 | 有 `csv/json/xlsx` 三向与 `xlsx → xml`；**无 XML / YAML 的解析入向**（标准库可实现，但本工具场景少） |
+| Excel → JSON / XML / HTML / 图片 | ✅ 本地可用 | JSON（按 sheet 结构）、XML（`spreadsheetml` Excel 2003 XML 或自定义 `structure`，`CONVERT_SPREADSHEET_XML_MODE` 切换）、HTML（样式内联）、PNG/JPG |
 | 旧格式 .doc/.xls/.ppt → 新格式 | ⛔ 不做 | Office / WPS「另存为」直接做；本工具直接吃旧格式转 PDF 即可（需 LibreOffice） |
 | WPS 私有格式 .wps/.et/.dps → Office | ⛔ 不做 | 格式未公开，靠 WPS 自身另存 |
 
@@ -76,7 +76,7 @@
 | 漫画包（.cbz）→ PDF | ✅ 本地可用 | `CbzToPdfConverter`：zip 内图片按文件名顺序合成多页 PDF；CBR（rar）需外部解压器，不做 |
 | OFD → PDF（电子发票/公文） | ⬜ 已立项待样本 | `docs/OFD_FEASIBILITY.md`：只读方向 4–6 周（zipfile + ElementTree 解析 + PyMuPDF 渲染），**前置条件是有真实 OFD 样本** |
 | PDF → PDF/A | ✅ 需外部程序 | `pdf_optimize` 的 `mode=pdfa`（Ghostscript）；未装时执行期明确报错 |
-| PDF 压缩 / 合并 / 拆分 / 加水印 | ✅ 本地可用 | 页面级操作无损；重采样压缩属有损（`pdf_optimize` 分档） |
+| PDF 压缩 / 合并 / 拆分 / 加水印 | ✅ 本地可用 | 页面级操作无损；重采样压缩属有损（`pdf_optimize` 分档）；**混合合并**（Word/PPT/Excel/图片/PDF → 一份 PDF，另可「→ 图片」逐页 PNG/JPG 打 ZIP）、**Word/PPT 真合并**（可编辑 .docx/.pptx）、**多图合成一张**（网格/纵向/横向） |
 
 ---
 

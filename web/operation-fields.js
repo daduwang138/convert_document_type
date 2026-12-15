@@ -31,6 +31,11 @@ const OPERATION_FIELDS = {
   merge_documents: [
     { key: 'bookmark', label: '书签（每个来源一个一级书签）', type: 'select', options: [['on', '开启'], ['off', '关闭']], default: 'on' },
   ],
+  merge_documents_images: [
+    { key: 'format', label: '图片格式', type: 'select', options: [['png', 'PNG（无损）'], ['jpg', 'JPG（体积小）']], default: 'png' },
+    { key: 'dpi', label: '分辨率 DPI（72–600）', type: 'number', default: '150', min: 72, max: 600 },
+    { key: 'quality', label: 'JPG 质量（仅 JPG 生效）', type: 'number', default: '88', min: 30, max: 100 },
+  ],
   merge_word: [],
   merge_presentation: [],
   image_collage: [

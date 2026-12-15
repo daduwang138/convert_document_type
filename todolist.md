@@ -5,6 +5,26 @@
 
 ## ✅ 已完成（对标清单 28 项 + 路线图 P0 八项）
 
+### 2026-12-15 第二十五轮：补齐「混合合并 → 图片」，并把过时数字全部纠偏
+
+- [x] **缺口**：格式扩展清单要求「混合合并默认输出 PDF，但也要支持图片格式」，此前只做了
+  PDF 版（`merge_documents`），图片输出没有入口。
+- [x] **实现**：新增操作 `merge_documents_images`（「混合合并 → 图片」），与 PDF 版共用
+  `_merge_to_pdf()` 的规范化/页序/书签逻辑，只在落盘换成逐页栅格化：每页一张 PNG（默认无损）
+  或 JPG，打包 ZIP（`page_001.png`）；参数 `format` / `dpi`（72–600，默认 150）/ `quality`（默认 88，仅 JPG）。
+- [x] **实测**：两份 PDF（各 2 页）+ 一张 PNG → PDF 版 5 页、书签 3 条；图片版 ZIP 5 张
+  `page_001..005.png`/`.jpg`，页面尺寸与 PDF 版一致。
+- [x] **注册与界面**：枚举 `MERGE_DOCUMENTS_IMAGES`、`operations/factory.py` 三处（分类 / 能力 / 处理器 / 探针）、
+  `web/operation-fields.js` 三个参数。操作数 **22**、能力矩阵 **120**。
+- [x] **测试**：`tests/test_merge_operations.py` +2（ZIP 页数与命名、DPI 生效），
+  `test_p0_operations.py` / `test_watermark_auto.py` 的操作集合与计数同步到 22。
+- [x] **文档纠偏（发现即改）**：`INDUSTRY_LEADER_GAP.md` 里「无安装包 / 无 LICENSE / 1226 测试 /
+  24→15、89 对 / 119 项能力 / 944 测试」等过时数字全部改成实测值（安装包 141.6 MB v1.0.3 带 SHA256、
+  LICENSE + tag `v1.0.0–v1.0.3` 已有、1240 测试、24→18、96 对、120 项）；
+  `CONVERSION_MATRIX.md` 的「Excel → JSON/XML：XML ❌」「无 XML」改为实际已支持；
+  `CAPABILITY_INVENTORY.md` / `README.md` / `PROJECT_GOALS.md` / `TEST_DESIGN.md` /
+  `FORMAT_EXPANSION_PLAN.md` 的操作数与测试数同步。
+
 ### 2026-12-15 第二十四轮：短行行宽按绝对容差判，版面指标达标（0.944/0.878 → 0.9526/0.9169）
 
 - [x] **问题定位**：`arxiv_math_pr_01` 前 10 页 688 个匹配行里 138 行（20.1%）不满足严格对齐，

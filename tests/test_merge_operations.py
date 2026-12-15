@@ -5,7 +5,11 @@ from __future__ import annotations
 import pytest
 
 from convert_tool.domain.exceptions import ConversionError, InvalidOperationInputError
-from convert_tool.infrastructure.operations.merge import image_collage, merge_documents
+from convert_tool.infrastructure.operations.merge import (
+    image_collage,
+    merge_documents,
+    merge_documents_images,
+)
 
 
 def _png(path, size, color):
@@ -43,6 +47,37 @@ def test_merge_pdf_and_image_keeps_page_count_and_bookmarks(tmp_path):
         assert titles == ["a", "b"]
     finally:
         merged.close()
+
+
+def test_merge_documents_images_zips_one_image_per_page(tmp_path):
+    """混合合并出图：页序/页数与 PDF 版一致，每页一张图片，打包成 ZIP。"""
+    import zipfile
+
+    first = _pdf(tmp_path / "a.pdf", pages=2)
+    second = _png(tmp_path / "b.png", (200, 300), "red")
+    pdf_out = tmp_path / "merged.pdf"
+    merge_documents([first, second], pdf_out)
+
+    for fmt, ext in (("png", "png"), ("jpg", "jpg")):
+        out = tmp_path / f"merged_{fmt}.zip"
+        merge_documents_images([first, second], out, {"format": fmt, "dpi": "96"})
+        with zipfile.ZipFile(out) as archive:
+            names = sorted(archive.namelist())
+        assert names == [f"page_00{i}.{ext}" for i in (1, 2, 3)]
+
+
+def test_merge_documents_images_respects_dpi(tmp_path):
+    import zipfile
+
+    from PIL import Image
+
+    out = tmp_path / "out.zip"
+    source = _pdf(tmp_path / "one.pdf", pages=1)
+    merge_documents_images([source], out, {"format": "png", "dpi": "72"})
+    with zipfile.ZipFile(out) as archive:
+        payload = archive.read("page_001.png")
+    # 72 dpi 下 300×400 pt 的页面约 300×400 像素
+    assert 280 <= Image.open(__import__("io").BytesIO(payload)).width <= 320
 
 
 def test_merge_rejects_unsupported_source(tmp_path):

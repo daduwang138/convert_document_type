@@ -73,6 +73,7 @@ HEIC 也能转出。所以这条只需要在文档/界面里写清"jpeg=jpg"，�
 | Word + Word | **PDF**（可选 DOCX） | DOCX 真合并走现有 `docx_chunks` 的 OPC 级合并 + 分节符，保留段落/样式/编号 |
 | PPT + PPT | **PDF**（可选 PPTX） | PPTX 真合并用 python-pptx 复制幻灯片，**母版差异会导致样式漂移**，需在界面明示 |
 | Word + PDF + 图片 混合 | **PDF** | 按用户拖拽顺序落页，每来源一个书签 |
+| 同上，要图片 | **ZIP（每页一张 PNG/JPG）** | 独立入口「混合合并 → 图片」（`merge_documents_images`），与 PDF 版同一套规范化与页序，`dpi` 默认 150 |
 
 - 页码连续、书签按来源文件、可选生成目录页。
 - 工作量：混合合并 + 统一入口 2 天；DOCX/PPTX 真合并各 1 天（可放 P2）。
@@ -99,10 +100,10 @@ HEIC 也能转出。所以这条只需要在文档/界面里写清"jpeg=jpg"，�
 | 批次 | 内容 | 估时 | 状态 |
 |---|---|---|---|
 | **P0** | 解析缓存缺陷修复、PDF→JPEG/JPEG2000、Word→PNG（含 pptx→图片）、Excel→图片、图片互转文档说明 | 3 天 | ✅ 2026-12-15 完成（`1493b1c`） |
-| **P1** | PDF→HTML（语义+保真双模式）、Excel→HTML、Markdown→JSON/LaTeX、混合合并（统一 PDF）、多图合成一张 | 8 天 | ✅ 2026-12-15 完成 |
+| **P1** | PDF→HTML（语义+保真双模式）、Excel→HTML、Markdown→JSON/LaTeX、混合合并（统一 PDF，另出「→ 图片」入口）、多图合成一张 | 8 天 | ✅ 2026-12-15 完成 |
 | **P2** | PDF→RTF、PDF→XML、Excel→XML、DOCX/PPTX 真合并 | 6 天 | ✅ 2026-12-15 完成 |
 
-每批完成即跑全量回归（当前 1226 passed / 2 skipped）、更新 `docs/CONVERSION_MATRIX.md` 与
+每批完成即跑全量回归（当前 1240 passed / 2 skipped）、更新 `docs/CONVERSION_MATRIX.md` 与
 `todolist.md`，并按老规矩 commit + push。
 
 ---

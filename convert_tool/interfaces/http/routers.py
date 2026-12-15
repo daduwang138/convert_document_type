@@ -300,6 +300,8 @@ def run_operation(
     gap: str | None = Form(None),
     background: str | None = Form(None),
     max_width: str | None = Form(None),
+    format: str | None = Form(None),
+    quality: str | None = Form(None),
 ):
     try:
         operation_type = OperationType(operation)
@@ -339,6 +341,8 @@ def run_operation(
             "gap": gap,
             "background": background,
             "max_width": max_width,
+            "format": format,
+            "quality": quality,
         }.items()
         if value is not None
     }
