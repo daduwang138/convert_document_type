@@ -103,7 +103,11 @@ def _cmd_convert(args: argparse.Namespace) -> int:
         if extension and extension != target.extension:
             # 转换器改变了实际输出格式（如多页 PNG 打包 ZIP）；
             # replace 而非 rename：Windows 下目标已存在时 rename 会抛 FileExistsError。
+            # 非 PNG 的打包结果带上目标格式，避免同一份源同时导出 jpg/jp2 时同名覆盖。
+            tag = f"_{target.value}" if target.value not in ("png", "zip") else ""
             renamed = destination.with_suffix(extension)
+            if tag:
+                renamed = renamed.with_name(f"{source.stem}{tag}{extension}")
             destination.replace(renamed)
             destination = renamed
         print(f"完成：{source.name} → {destination}")

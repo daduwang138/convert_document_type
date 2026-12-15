@@ -142,6 +142,8 @@ class Container:
             render_zoom=settings.render_zoom,
             max_pdf_pages=settings.max_pdf_pages,
             max_image_pages=settings.max_image_pages,
+            jpeg_quality=settings.image_jpeg_quality,
+            jp2_lossless=settings.image_jp2_lossless,
             max_pptx_pages=settings.max_pptx_pages,
             max_docx_pages=settings.max_docx_pages,
             max_scanned_docx_pages=settings.max_scanned_docx_pages,

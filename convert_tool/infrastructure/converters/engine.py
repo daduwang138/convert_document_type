@@ -97,9 +97,13 @@ class LocalConversionRunner:
         final_ref = BlobRef(f"{task.id}{extension}")
         final_path = self._storage.path_of_ref(final_ref)
         context.target_path.rename(final_path)
+        # 多页/多帧图片打包 ZIP 时，若目标格式不是 PNG，文件名带上目标格式：
+        # 同一份 PDF 同时导出 JPG 与 JPEG2000 会得到两个同名 zip 互相覆盖。
+        target = task.target_format.value
+        tag = f"_{target}" if extension == ".zip" and target not in ("png", "zip") else ""
         return Document(
             file_id=task.id,
-            name=f"{Path(task.source.name).stem}{extension}",
+            name=f"{Path(task.source.name).stem}{tag}{extension}",
             format=FileFormat(extension.removeprefix(".")),
             size=final_path.stat().st_size,
         )

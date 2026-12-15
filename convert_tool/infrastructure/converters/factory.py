@@ -33,6 +33,7 @@ from .markup import (
     MarkdownToTextConverter,
 )
 from .office import LibreOfficeConverter
+from .office_image import OfficeToImageConverter, SpreadsheetToImageConverter
 from .pdf import PdfToDocxConverter, PdfToImageConverter, PdfToTextConverter
 from .pdf_markdown import PdfToMarkdownConverter
 from .pdf_pptx import PdfToPptxConverter
@@ -64,6 +65,8 @@ def build_converter_registry(
     render_zoom: float = 1.6,
     max_pdf_pages: int = 200,
     max_image_pages: int = 2000,
+    jpeg_quality: int = 90,
+    jp2_lossless: bool = True,
     max_pptx_pages: int = 2000,
     max_docx_pages: int = 1500,
     max_scanned_docx_pages: int = 500,
@@ -237,7 +240,12 @@ def build_converter_registry(
         prober=all_of(image_table, heic),
     )
 
-    image_converter = PdfToImageConverter(zoom=render_zoom, max_pages=max_image_pages)
+    image_converter = PdfToImageConverter(
+        zoom=render_zoom,
+        max_pages=max_image_pages,
+        jpeg_quality=jpeg_quality,
+        jp2_lossless=jp2_lossless,
+    )
     register(
         ("pdf",),
         "png",
@@ -254,6 +262,59 @@ def build_converter_registry(
         "PDF 全部页 → 多页 TIFF",
         prober=pdf_image,
     )
+    register(
+        ("pdf",),
+        "jpg",
+        image_converter,
+        Quality.HIGH,
+        "PDF → JPEG 图片（质量 90、4:4:4；多页自动打包 ZIP）",
+        prober=pdf_image,
+    )
+    register(
+        ("pdf",),
+        "jp2",
+        image_converter,
+        Quality.LOSSLESS,
+        "PDF → JPEG 2000 图片（默认无损；多页自动打包 ZIP）",
+        prober=pdf_image,
+    )
+
+    # Word / Excel / PPT → 图片：先排版成 PDF（Office/LibreOffice 优先）再逐页渲染。
+    office_image = OfficeToImageConverter(DocxToPdfConverter(office_engine), image_converter)
+    for image_target in ("png", "jpg"):
+        register(
+            ("docx",),
+            image_target,
+            office_image,
+            Quality.BEST_EFFORT,
+            f"Word → {image_target.upper()} 图片（优先 WPS/Office，否则内置排版，版式可能有差异）",
+            prober=docx_pdf,
+            hint=_OFFICE_PDF_HINT_EITHER,
+        )
+        register(
+            ("pptx", "ppt"),
+            image_target,
+            SpreadsheetToImageConverter(
+                LibreOfficeConverter(office_engine), image_converter, office_engine
+            ),
+            Quality.HIGH,
+            f"PPT → {image_target.upper()} 图片（需本机 WPS/Office 或 LibreOffice，按页出图）",
+            prober=office_pdf_prober("pptx"),
+            hint=_OFFICE_PDF_HINT,
+            hint_available=_OFFICE_PDF_HINT_AVAILABLE,
+        )
+        register(
+            ("xlsx", "xls"),
+            image_target,
+            SpreadsheetToImageConverter(
+                LibreOfficeConverter(office_engine), image_converter, office_engine
+            ),
+            Quality.HIGH,
+            f"Excel → {image_target.upper()} 图片（需本机 WPS/Office 或 LibreOffice，按打印区域出图）",
+            prober=office_pdf_prober("xlsx"),
+            hint=_OFFICE_PDF_HINT,
+            hint_available=_OFFICE_PDF_HINT_AVAILABLE,
+        )
     register(
         ("pdf",),
         "txt",

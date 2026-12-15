@@ -5,6 +5,33 @@
 
 ## ✅ 已完成（对标清单 28 项 + 路线图 P0 八项）
 
+### 2026-12-15 格式扩展 P0：图片目标打通 + 解析串内容修复
+
+- [x] **Word / Excel / PPT → PNG / JPG 一条龙**：新增 `converters/office_image.py`，
+      `OfficeToImageConverter` 两段式（先排版成 PDF，再逐页渲染，进度 60%/40%），
+      `SpreadsheetToImageConverter` 在套件缺失时明确报错而不产错版图。
+      注册 docx→png/jpg（内置兜底）、pptx/ppt/xlsx/xls→png/jpg（需 WPS/Office/LibreOffice），
+      转换能力 77 → **89 条**
+- [x] **PDF → JPG / JPEG 2000**：`PdfToImageConverter` 重构出 `_encode_page()`，
+      JPEG `quality=90, subsampling=0` 避免黑字彩边，JP2 默认无损（`CONVERT_IMAGE_JP2_LOSSLESS`），
+      另增 `CONVERT_IMAGE_JPEG_QUALITY`；多页 ZIP 文件名按目标格式加后缀（`_jpg` / `_jp2`），
+      同源同时导出三种图片不再互相覆盖
+- [x] **别名补全**：`jpe→jpg`、`jpeg2000→jp2`、`j2k→jp2`
+- [x] **文档解析下载串内容修复**（用户报的 `_解析.docx` 里是别的文档）：
+      根因不在转换，而在前端 `addFiles()` 只追加、解析取 `state.files[0]`（历史最老那份）。
+      改为独立文件选择器 `#understand-pick` + 结果绑定文件指纹（`source_key`），
+      换文件即清空、导出前三处统一校验，解析期间换文件丢弃结果
+- [x] 测试：新增 `tests/test_office_image.py`（4 条，含"无套件时不留临时 PDF"与"缺套件报错文案"），
+      `tests/test_converters.py` +3 条（jpg/jp2 识别、多页 ZIP 后缀、别名），
+      前端探针加 `parseClearedOnSwitch` / `parseExportDisabledAfterSwitch` / `parseUsesDedicatedPicker`；
+      全量 **1193 passed / 2 skipped**
+- [x] 真实样本验证：docx→png 经 Word COM 渲染（标题/段落/表格逐项目视确认）、
+      xlsx→png、pptx→png、PDF→jpg/jp2（单页 953×1348、20 页 ZIP）全部正确
+- [x] 文档：新增 `docs/FORMAT_EXPANSION_PLAN.md`（验收口径 + P0/P1/P2 分批 + 已确认决策），
+      同步 `docs/CAPABILITY_INVENTORY.md`、`docs/CONVERSION_MATRIX.md`、`docs/ARCHITECTURE.md`、本文件
+- [ ] **待办（P1）**：PDF→HTML 双模式、Excel→HTML、Markdown→JSON/LaTeX、混合合并支持 PDF/图片两种输出
+- [ ] **待办（P2）**：PDF→RTF、PDF→XML、Excel→XML、DOCX/PPTX 真合并、多图合成一张
+
 ### 2026-12-14 对标业界顶尖方案：固定版式重构
 
 - [x] **框架 → 浮动文本框**：每行一个 `wp:anchor` + `w:txbxContent`，正文流只留 1 磅空段落。

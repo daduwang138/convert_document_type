@@ -210,7 +210,10 @@ def test_frontend_review_export_is_wired():
     source = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
     html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
 
-    assert "state.understanding = { ...payload, source_name: file.name }" in source
+    # 解析结果必须连文件指纹一起存：只有 source_name 无法判断结果是否属于当前文件，
+    # 会导致「解析 A、下载到 B 的内容」。
+    assert "source_key: sourceKey" in source
+    assert "source_key !== parseFileKey(state.parseFile)" in source
     assert "review_notes: understandNotes.value.trim()" in source
     assert "understanding.json" in source
     assert "understandExport.addEventListener('click', exportUnderstanding)" in source

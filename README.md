@@ -60,7 +60,7 @@ powershell -ExecutionPolicy Bypass -File build_installer.ps1   # 需 Inno Setup 
 
 ## 能力概览
 
-- **格式转换（77 条）**：图片互转 / 图片→PDF / 表格截图→Excel；PDF→图片 / 文本 / Markdown / Word / PPT / Excel；Office / 文本→PDF；Word→文本 / MD / HTML；Excel / CSV / JSON 互通；MD→HTML / 文本 / Word / PDF；HTML→文本；邮件（EML）→ 文本 / Markdown / HTML；EPUB → 文本 / Markdown / HTML（无 DRM）；CBZ 漫画 → PDF。每条带保真度标签（高保真 / 无损 / 尽力还原），「能力说明」页可查看可用状态与原因。Office → PDF 按「本机 WPS / Microsoft Office（COM 导出，版式与原文一致）→ LibreOffice → 内置排版兜底」的顺序自动选路，不需要额外装 Python 依赖；一条可用路径都没探测到时能力标为不可用并提示装套件。
+- **格式转换（89 条）**：图片互转 / 图片→PDF / 表格截图→Excel；PDF→图片（PNG / JPG / JPEG 2000 / TIFF）/ 文本 / Markdown / Word / PPT / Excel；Word、Excel、PPT → PNG / JPG（先排版 PDF 再逐页渲染）；Office / 文本→PDF；Word→文本 / MD / HTML；Excel / CSV / JSON 互通；MD→HTML / 文本 / Word / PDF；HTML→文本；邮件（EML）→ 文本 / Markdown / HTML；EPUB → 文本 / Markdown / HTML（无 DRM）；CBZ 漫画 → PDF。每条带保真度标签（高保真 / 无损 / 尽力还原），「能力说明」页可查看可用状态与原因。Office → PDF / 图片按「本机 WPS / Microsoft Office（COM 导出，版式与原文一致）→ LibreOffice → 内置排版兜底（仅 Word）」的顺序自动选路，不需要额外装 Python 依赖；一条可用路径都没探测到时能力标为不可用并提示装套件（Excel / PPT 转图片无内置兜底，会明确报错）。
 - **文档操作（17 项 / 6 类）**：页面与版面、压缩与归档、安全与表单、内容编辑（查找替换文字）、比较与分析（差异 / 评分 / 自动大纲）、数据抽取（字段抽取 / 发票台账 / 智能分类）。
 - **OCR 与解析**：扫描件→可搜索 PDF / TXT、版面分析、结构化解析（PDF / DOCX）、公式识别（可插拔链，候选需人工校对）。
 

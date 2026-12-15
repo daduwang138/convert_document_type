@@ -13,7 +13,7 @@
 | ⬜ 值得补 | 当前没有，本地实现成本可控，建议排期 |
 | ⛔ 不做 | 专用软件已覆盖、属逆向收费重灾区，或存在法律/技术前提 |
 
-当前实现规模：**77 条转换能力 · 17 项文档操作 · 1 项 OCR + 1 项文档解析**（`GET /api/transformations` 实测 96 条）。
+当前实现规模：**89 条转换能力 · 17 项文档操作 · 1 项 OCR + 1 项文档解析**（`GET /api/transformations` 实测 108 条）。
 
 ---
 
@@ -25,12 +25,12 @@
 | PPT → PDF | ✅ 本地可用 | `LibreOfficeConverter` + `OfficeEngine`：LibreOffice 或本机 WPS / PowerPoint COM 导出（`SaveAs(..., 32)`）；都没有则不可用。**不必自研**（PPT 版式还原成本极高，交给套件更准） |
 | Excel → PDF | ✅ 本地可用 | 同上，走 `ExportAsFixedFormat`；分页/打印区域属 Excel 自身设置 |
 | 图片 → PDF | ✅ 本地可用 | `ImageToPdfConverter`：原图位流直嵌（`insert_image(stream=...)`），JPEG 仍是 JPEG、PNG 仍是 PNG；多帧（多页 TIFF / GIF）逐页，页面尺寸按 DPI 换算 |
-| PDF → 图片 | ✅ 本地可用 | `PdfToImageConverter`：单页 PNG / 多页自动打 ZIP / 多页 TIFF。DPI 由 `CONVERT_RENDER_ZOOM` 控制，默认 1.6（≈115 DPI），打印场景建议设 4.2（≈300 DPI） |
+| PDF → 图片 | ✅ 本地可用 | `PdfToImageConverter`：PNG / JPG（quality 90、4:4:4 无抽样）/ JPEG 2000（默认无损）/ TIFF；单页直出，多页自动打 ZIP（jpg、jp2、png 同源时文件名带格式后缀避免互相覆盖）。DPI 由 `CONVERT_RENDER_ZOOM` 控制，默认 1.6（≈115 DPI），打印场景建议设 4.2（≈300 DPI） |
 | Markdown → HTML / PDF / Word | ◐ 部分 | `md → pdf` 已补：复用 `md → html` 子集 + PyMuPDF Story 排版，无需 pandoc/LibreOffice；表格尚未解析，故标「尽力还原」 |
 | HTML → PDF | ✅ 需外部程序 | `HtmlToPdfConverter`：LibreOffice 时高保真，否则内置 PyMuPDF Story；复杂 CSS 分页仍有瑕疵 |
 | Word → HTML / Markdown | ✅ 本地可用 | `docx → md` / `docx → html`：保留标题层级、列表、粗斜体、表格；不导出图片与视觉样式 |
 | Excel ↔ CSV | ✅ 本地可用 | `xlsx ↔ csv`，另支持 `csv/json/xlsx` 三向互转 |
-| Word / PPT / Excel → 图片 | ◐ 部分 | 无一条龙入口，手动两步（先转 PDF 再转 PNG）；`pdf → png` 已具备 |
+| Word / PPT / Excel → 图片 | ✅ 本地可用 | `docx/pptx/ppt/xlsx/xls → png/jpg` 已连成一条龙（`OfficeToImageConverter`：先排版成 PDF 再逐页渲染，页面尺寸与分页由套件决定）。docx 无套件时有内置排版兜底（尽力还原）；Excel / PPT 无内置渲染器，缺套件时明确报错而不是产出错版图 |
 | SVG → PDF / PNG | ⛔ 不做 | 需 cairosvg/Inkscape 依赖，非文档转换核心，用 Inkscape 更合适 |
 | LaTeX → PDF | ⛔ 不做 | 需完整 TeX 发行版，属排版工具职责 |
 | Word / Markdown → EPUB | ⛔ 不做 | calibre 更专业；EPUB 是流式重排，与「页」模型冲突 |

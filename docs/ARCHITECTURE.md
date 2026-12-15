@@ -61,9 +61,10 @@ convert_tool/
 │   ├── validation.py          MagicNumberValidator（文件头校验）
 │   ├── image_support.py       统一图片读取入口（HEIC 注册）
 │   ├── converters/            格式转换器 + factory.py 注册表 + engine.py 执行器
-│   │   ├── factory.py         77 条转换能力的唯一注册点
+│   │   ├── factory.py         89 条转换能力的唯一注册点
 │   │   ├── registry.py        ConverterRegistry（按 key 索引 + 探针叠加）
 │   │   ├── image*.py          图片互转 / 图片→PDF / 截图表格→Excel
+│   │   ├── office_image.py    Word/Excel/PPT→图片（两段式：先 PDF 再逐页渲染）
 │   │   ├── markdown_pdf.py    md→pdf（PyMuPDF Story）
 │   │   └── docx_pdf.py        docx→pdf（LibreOffice / WPS / Office 优先 + 内置兜底）
 │   ├── operations/            17 项文档操作
@@ -221,7 +222,7 @@ GET /api/transformations  ← 合并 conversion + operation + ocr + understandin
 
 双击 `run.bat`（或打包后的 `文档转换服务.exe`）启动本地服务，服务就绪后自动打开浏览器访问 `http://127.0.0.1:<port>/`；CLI 入口直接装配同一套能力，不经 HTTP。
 
-## 4. 格式化能力 → 实现文件映射（事实：77 条转换能力 / 17 项文档操作）
+## 4. 格式化能力 → 实现文件映射（事实：89 条转换能力 / 17 项文档操作）
 
 所有注册集中在 `convert_tool/infrastructure/converters/factory.py`（`build_converter_registry`），探测由 `infrastructure/probers.py` 提供。可用性按运行时探测，未安装依赖的能力自动标记不可用，不阻塞其余能力。
 
@@ -235,7 +236,7 @@ GET /api/transformations  ← 合并 conversion + operation + ocr + understandin
 | heic/heif → png/jpg/bmp/tiff/webp | `PillowImageConverter` | `converters/image_formats.py` | PIL + pillow-heif | ✓ |
 | png/jpg/bmp/tiff/webp → xlsx（表格截图） | `ImageTableToXlsxConverter` | `converters/image_table.py` | 运行时 OCR + openpyxl | ✓ |
 | heic/heif → xlsx（表格截图） | `ImageTableToXlsxConverter` | `converters/image_table.py` | 运行时 OCR + openpyxl + pillow-heif | ✓ |
-| pdf → png（单页 PNG / 多页自动 ZIP） / tiff | `PdfToImageConverter` | `converters/pdf.py` | PyMuPDF+PIL | ✓ |
+| pdf → png（单页 PNG / 多页自动 ZIP） / tiff / jpg / jp2 | `PdfToImageConverter`（`_encode_page`：PNG 直取、JPEG quality=90 无抽样、JP2 默认无损） | `converters/pdf.py` | PyMuPDF+PIL | ✓ |
 | pdf → txt | `PdfToTextConverter` | `converters/pdf.py` | PyMuPDF | ✓ |
 | pdf → md（标题/列表/表格） | `PdfToMarkdownConverter` | `converters/pdf_markdown.py` | PyMuPDF | ✓ |
 | pdf → xlsx（表格） | `PdfToXlsxConverter` | `converters/table.py` | PyMuPDF+openpyxl | ✓ |
@@ -249,6 +250,7 @@ GET /api/transformations  ← 合并 conversion + operation + ocr + understandin
 | doc/odt/rtf/xls/xlsx/ppt/pptx → pdf | `LibreOfficeConverter` + `OfficeEngine`（LibreOffice / WPS / Microsoft Office 任一条） | `converters/office.py`、`external/office_engine.py` | `soffice` 或 Office COM ProgID | ✓（本机走 Microsoft Office COM） |
 | docx → pdf | `DocxToPdfConverter`（`OfficeEngine` 优先，否则内置渲染） | `converters/docx_pdf.py` | python-docx + PyMuPDF | ✓ |
 | html / txt → pdf | `HtmlToPdfConverter` / `TextToPdfConverter`（LibreOffice 时高保真，否则 PyMuPDF Story） | `converters/markdown_pdf.py` | PyMuPDF | ✓ |
+| docx / pptx / ppt / xlsx / xls → png / jpg | `OfficeToImageConverter` / `SpreadsheetToImageConverter`（两段式：先排版 PDF 再逐页渲染；进度按 60% / 40% 分配） | `converters/office_image.py` | 同 → pdf 的探测 + PyMuPDF | ✓（docx 有内置兜底，Excel/PPT 缺套件时明确报错） |
 
 **Office 导出的选路顺序**：`OfficeEngine.convert_to` 先用 LibreOffice（版式还原最完整），失败或未安装时退到本机 WPS / Microsoft Office 的 COM 导出（`external/office_com.py`），两者都没有才由调用方降级到内置排版。COM 这条路径**不引入 Python 依赖**：探测用 `winreg` 读 `HKCR\<ProgID>\CLSID`（`Word.Application`/`KWPS.Application`、`Excel.Application`/`KET.Application`、`PowerPoint.Application`/`KWPP.Application`），转换时生成一段带 UTF-8 BOM 的 `.ps1`（PowerShell 5.1 只认 BOM）交给 `powershell.exe`，Word 走 `ExportAsFixedFormat`、Excel 走 `ExportAsFixedFormat(0)`、PowerPoint 走 `SaveAs(..., 32)`。
 

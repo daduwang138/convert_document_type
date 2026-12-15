@@ -134,6 +134,46 @@ def test_pdf_single_page_png_returns_png(tmp_path):
     assert out.read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
 
 
+def test_pdf_single_page_jpeg_and_jpeg2000(tmp_path):
+    """PDF→JPEG / JPEG 2000：单页各得一张图，格式必须能被 Pillow 识别。"""
+    from PIL import Image
+
+    single = tmp_path / "one.pdf"
+    _make_multi_page_pdf(single, 1)
+
+    jpeg = tmp_path / "out.jpg"
+    assert PdfToImageConverter().convert(context(single, "pdf", jpeg, "jpg")) is None
+    assert Image.open(jpeg).format == "JPEG"
+
+    jp2 = tmp_path / "out.jp2"
+    assert PdfToImageConverter().convert(context(single, "pdf", jp2, "jp2")) is None
+    assert Image.open(jp2).format == "JPEG2000"
+
+
+def test_pdf_multi_page_jpeg_jp2_pack_zip_with_own_extension(tmp_path):
+    """多页 JPEG / JPEG 2000 打包 ZIP，包内后缀与目标格式一致。"""
+    import zipfile
+
+    pdf = tmp_path / "multi.pdf"
+    _make_multi_page_pdf(pdf, 2)
+
+    for target in ("jpg", "jp2"):
+        archive_path = tmp_path / f"pages.{target}"
+        actual = PdfToImageConverter().convert(context(pdf, "pdf", archive_path, target))
+        assert actual == ".zip"
+        with zipfile.ZipFile(archive_path) as archive:
+            names = archive.namelist()
+        assert names == [f"page_001.{target}", f"page_002.{target}"]
+
+
+def test_jpeg_and_jp2_aliases_resolve():
+    from convert_tool.domain.value_objects import FileFormat
+
+    assert FileFormat("jpeg").value == "jpg"
+    assert FileFormat("JPEG2000").value == "jp2"
+    assert FileFormat("j2k").value == "jp2"
+
+
 def test_runner_renames_multi_page_png_result_to_zip(tmp_path):
     import io
     import zipfile

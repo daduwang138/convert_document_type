@@ -8,6 +8,9 @@ from .exceptions import UnsupportedFormatError
 
 _ALIASES: Mapping[str, str] = {
     "jpeg": "jpg",
+    "jpe": "jpg",
+    "jpeg2000": "jp2",
+    "j2k": "jp2",
     "heif": "heic",
     "tif": "tiff",
     "htm": "html",

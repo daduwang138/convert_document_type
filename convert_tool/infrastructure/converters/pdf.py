@@ -41,6 +41,8 @@ def _page_count(document, target: str, max_pages: int) -> int:
     if count > max_pages:
         env_hint = {
             "png": "CONVERT_MAX_IMAGE_PAGES",
+            "jpg": "CONVERT_MAX_IMAGE_PAGES",
+            "jp2": "CONVERT_MAX_IMAGE_PAGES",
             "tiff": "CONVERT_MAX_IMAGE_PAGES",
             "pptx": "CONVERT_MAX_PPTX_PAGES",
         }.get(target, "CONVERT_MAX_PDF_PAGES")
@@ -72,6 +74,43 @@ def _render_pages(
             report(int((index + 1) * 100 / count))
 
 
+def _encode_page(pixmap, target: str, jpeg_quality: int, jp2_lossless: bool) -> bytes:
+    """把像素图编码成目标格式字节；PNG 走 PyMuPDF 内置编码（最快）。"""
+    if target == "png":
+        return pixmap.tobytes("png")
+    import io as _io
+
+    from PIL import Image
+
+    image = Image.frombytes("RGB", (pixmap.width, pixmap.height), pixmap.samples)
+    buffer = _io.BytesIO()
+    if target == "jpg":
+        # 文档以文字为主，4:4:4 不做色度抽样，避免黑字边缘出现彩色杂边。
+        image.save(buffer, format="JPEG", quality=jpeg_quality, subsampling=0, optimize=True)
+    else:
+        image.save(buffer, format="JPEG2000", irreversible=not jp2_lossless)
+    return buffer.getvalue()
+
+
+def _render_encoded_pages(
+    document,
+    zoom: float,
+    count: int,
+    target: str,
+    jpeg_quality: int,
+    jp2_lossless: bool,
+    abort: Callable[[], None],
+    report: Callable[[int], None] | None = None,
+):
+    matrix = _pymupdf().Matrix(zoom, zoom)
+    for index in range(count):
+        abort()
+        pixmap = document[index].get_pixmap(matrix=matrix, alpha=False)
+        yield _encode_page(pixmap, target, jpeg_quality, jp2_lossless)
+        if report is not None and count:
+            report(int((index + 1) * 100 / count))
+
+
 def _write_png(pages: PngPages, target: Path) -> None:
     first = next(pages, None)
     if first is None:
@@ -95,13 +134,69 @@ def _write_tiff(pages: PngPages, target: Path) -> None:
     )
 
 
-def _write_zip(pages: PngPages, target: Path) -> None:
+def _write_zip(pages: PngPages, target: Path, extension: str = "png") -> None:
     with zipfile.ZipFile(target, "w", zipfile.ZIP_STORED) as archive:
         for index, data in enumerate(pages, start=1):
-            archive.writestr(f"page_{index:03d}.png", data)
+            archive.writestr(f"page_{index:03d}.{extension}", data)
 
 
 _WRITERS = {"png": _write_png, "tiff": _write_tiff, "zip": _write_zip}
+
+
+class PdfToImageConverter:
+    """PDF → 位图：PNG / JPEG / JPEG2000 / 多页 TIFF。
+
+    单页输出一张图；多页 PNG/JPEG/JPEG2000 无法装进单张图片，自动打 ZIP；
+    TIFF 本身就是多页容器，直接写多页文件。
+    """
+
+    def __init__(
+        self,
+        zoom: float = 1.6,
+        max_pages: int = 200,
+        jpeg_quality: int = 90,
+        jp2_lossless: bool = True,
+    ) -> None:
+        self._zoom = zoom
+        self._max_pages = max_pages
+        self._jpeg_quality = jpeg_quality
+        self._jp2_lossless = jp2_lossless
+
+    def convert(self, context: ConversionContext) -> str | None:
+        target = context.key.target.value
+        if target not in ("png", "jpg", "jp2", "tiff"):
+            raise ConversionError(f"不支持的图片目标格式: {target}")
+
+        document = _pymupdf().open(context.source_path)
+        try:
+            _ensure_decryptable(document)
+            count = _page_count(document, target, self._max_pages)
+            if target == "tiff":
+                pages = _render_pages(
+                    document, self._zoom, count, context.abort_if_requested, context.progress
+                )
+                _write_tiff(pages, context.target_path)
+                return None
+            pages = _render_encoded_pages(
+                document,
+                self._zoom,
+                count,
+                target,
+                self._jpeg_quality,
+                self._jp2_lossless,
+                context.abort_if_requested,
+                context.progress,
+            )
+            if count == 1:
+                first = next(pages, None)
+                if first is None:
+                    raise ConversionError("PDF 中没有可导出的页面")
+                context.target_path.write_bytes(first)
+                return None
+            _write_zip(pages, context.target_path, target)
+            return ".zip"
+        finally:
+            document.close()
 
 
 class PdfToTextConverter:
@@ -129,35 +224,6 @@ class PdfToTextConverter:
                 "请先进行 OCR，或改用 PNG / TIFF / ZIP 导出"
             )
         context.target_path.write_text("\n\n".join(pages), encoding="utf-8")
-
-
-class PdfToImageConverter:
-    def __init__(self, zoom: float = 1.6, max_pages: int = 200) -> None:
-        self._zoom = zoom
-        self._max_pages = max_pages
-
-    def convert(self, context: ConversionContext) -> str | None:
-        target = context.key.target.value
-        if target not in ("png", "tiff"):
-            raise ConversionError(f"不支持的图片目标格式: {target}")
-
-        document = _pymupdf().open(context.source_path)
-        try:
-            count = _page_count(document, target, self._max_pages)
-            pages = _render_pages(
-                document, self._zoom, count, context.abort_if_requested, context.progress
-            )
-            if target == "png":
-                if count == 1:
-                    _write_png(pages, context.target_path)
-                    return None
-                # 多页 PNG 无法放进单张图片，自动打包为 ZIP。
-                _write_zip(pages, context.target_path)
-                return ".zip"
-            _write_tiff(pages, context.target_path)
-            return None
-        finally:
-            document.close()
 
 
 # pdf2docx 用 OpenCV 轮廓检测圈出页面上的「图形区域」：区域内路径若全为横平竖直
