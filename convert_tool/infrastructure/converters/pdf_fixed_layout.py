@@ -141,15 +141,48 @@ def _is_math_symbol(char: str) -> bool:
     )
 
 
-def _run_xml(span, tracking: int = 0) -> str:
+def _line_baseline(line) -> float | None:
+    """行基线：取行内最大字号 span 的 origin.y（其余 span 都是围绕它排的）。"""
+    spans = line.get("spans") or []
+    if not spans:
+        return None
+    main = max(spans, key=lambda item: float(item.get("size") or 0.0))
+    origin = main.get("origin")
+    return float(origin[1]) if origin else None
+
+
+def _span_position(span, baseline: float | None, main_size: float) -> int | None:
+    """span 相对行基线的抬升量，单位 half-points（Word 的 `w:position`）。
+
+    只对「比行主字号小、且基线明显偏离」的 span 返回偏移——这是 PDF 里上下标的
+    全部特征：LaTeX 的上标是 0.73 倍字号、抬高 0.18 em，下标压低 0.24 em。
+    实测 Word 严格按这个值抬：position=12 的 8.5 pt 数字比正文基线高 6.00 pt。
+
+    不写 `w:vertAlign`：它只有「上标/下标」两档固定规格，抬升量由 Word 定，
+    而 PDF 里每种公式的偏移各不相同。整行都是小字（脚注行、图内标签）时
+    `main_size` 就是那个小字号，比值不触发，不会被误判成上下标。
+    """
+    origin = span.get("origin")
+    if baseline is None or not origin:
+        return None
+    size = float(span.get("size") or 0.0)
+    if size <= 0.0 or size >= main_size * 0.95:
+        return None
+    offset = baseline - float(origin[1])
+    if abs(offset) <= main_size * 0.08:
+        return None
+    return round(offset * 2)
+
+
+def _run_xml(span, tracking: int = 0, position: int | None = None) -> str:
     """一个 span 写成若干 run：字体按 `_span_segments` 的切片确定。"""
     segments = _span_segments(span)
     if not segments:
         return ""
-    return "".join(_segment_xml(span, text, name, tracking) for text, name in segments)
+    return "".join(_segment_xml(span, text, name, tracking, position) for text, name in segments)
 
 
-def _segment_xml(span, raw: str, name: str, tracking: int = 0) -> str:
+def _segment_xml(span, raw: str, name: str, tracking: int = 0, position: int | None = None) -> str:
     text = xml_safe(raw)
     if not text:
         return ""
@@ -170,6 +203,8 @@ def _segment_xml(span, raw: str, name: str, tracking: int = 0) -> str:
     )
     half_points = max(2, round(size * 2))
     rpr.append(f'<w:sz w:val="{half_points}"/><w:szCs w:val="{half_points}"/>')
+    if position:
+        rpr.append(f'<w:position w:val="{position}"/>')
     if tracking:
         rpr.append(f'<w:spacing w:val="{tracking}"/>')
     rpr.append("<w:noProof/>")
@@ -329,7 +364,14 @@ def _line_paragraph_xml(line) -> str:
     tracking = _line_tracking(line)
     # 不再用 distribute：它和字距补偿是同一件事的两个做法，同时开会互相覆盖——
     # distribute 强制撑满框宽，把按度量算出来的字距抹掉，图内小字还会被拉散。
-    runs = "".join(_run_xml(span, tracking) for span in line.get("spans", []))
+    baseline = _line_baseline(line)
+    main_size = max(
+        (float(span.get("size") or 10.0) for span in line.get("spans", [])), default=10.0
+    )
+    runs = "".join(
+        _run_xml(span, tracking, _span_position(span, baseline, main_size))
+        for span in line.get("spans", [])
+    )
     if not runs:
         return ""
     return (

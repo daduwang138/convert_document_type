@@ -212,3 +212,43 @@ def test_wide_char_count(text, cjk, expected):
     from convert_tool.infrastructure.converters.pdf_fixed_layout import _wide_char_count
 
     assert _wide_char_count(text, cjk) == expected
+
+
+def _line(spans: list[dict]) -> dict:
+    return {"spans": spans, "bbox": (72.0, 72.0, 300.0, 86.0), "dir": (1.0, 0.0)}
+
+
+def test_span_position_reads_superscript_offset():
+    """上标按「行基线 − span 基线」写成 w:position，单位 half-points。"""
+    from convert_tool.infrastructure.converters.pdf_fixed_layout import (
+        _line_baseline,
+        _span_position,
+    )
+
+    main = _span("E = mc", size=12.0)
+    main["origin"] = (72.0, 84.0)
+    sup = _span("2", size=8.6)
+    sup["origin"] = (110.0, 78.0)  # 比正文基线高 6 pt
+    line = _line([main, sup])
+
+    assert _line_baseline(line) == 84.0
+    assert _span_position(sup, 84.0, 12.0) == 12  # 6 pt → 12 half-points
+    assert _span_position(main, 84.0, 12.0) is None
+
+
+def test_span_position_reads_subscript_and_ignores_noise():
+    from convert_tool.infrastructure.converters.pdf_fixed_layout import _span_position
+
+    sub = _span("i", size=8.4)
+    sub["origin"] = (110.0, 86.8)  # 低于基线 2.8 pt
+    assert _span_position(sub, 84.0, 12.0) == -6
+
+    # 偏移不到 0.08 em：属基线抖动，不写
+    tiny = _span("x", size=8.4)
+    tiny["origin"] = (110.0, 84.6)
+    assert _span_position(tiny, 84.0, 12.0) is None
+
+    # 与主字号相当：这一行本来就是小字第（脚注行/图内标签），不是上下标
+    same = _span("note", size=11.8)
+    same["origin"] = (110.0, 78.0)
+    assert _span_position(same, 84.0, 12.0) is None
