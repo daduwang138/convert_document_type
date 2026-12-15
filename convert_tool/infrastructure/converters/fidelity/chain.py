@@ -144,6 +144,12 @@ def _page_header(context: FidelityContext, document: DocxTarget | None = None) -
     return promote_page_headers(_target(context, document), context.source_pdf)
 
 
+def _vertical_text(context: FidelityContext, document: DocxTarget | None = None) -> int:
+    from .vertical_text import restore_vertical_text
+
+    return restore_vertical_text(_target(context, document), context.source_pdf)
+
+
 def _passes() -> tuple[FidelityPass, ...]:
     """按执行顺序声明全部 pass。"""
     return (
@@ -182,6 +188,11 @@ def _passes() -> tuple[FidelityPass, ...]:
             frozenset({PageKind.BODY, PageKind.MIXED}),
             _page_header,
         ),
+        # 竖排中文（表格里 90° 的表头）：pdf2docx 只排行，这类字逐字成行、整块丢失。
+        # 补成 Word 竖排单元格（tbRlV），位置锚在它上方最近的一段正文之后。
+        # 不限页型：标注为 form 的页也可能仍由正文引擎落版（如四/六级监考规程）。
+        # 固定版式产物没有正文段落，pass 内部会自行跳过。
+        FidelityPass("vertical_text", _BOTH_ENGINES, _ALL_PAGES, _vertical_text),
         # 字体 pass 对两引擎都生效：坐标引擎通常已自带正确字体，此处是空操作；
         # pdf2docx 引擎则借此补上此前缺失的字体/字号/颜色保真。
         FidelityPass("font", _BOTH_ENGINES, _ALL_PAGES, _font),
