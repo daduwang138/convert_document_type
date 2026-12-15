@@ -104,18 +104,52 @@ def _run_xml(span) -> str:
     return f'<w:r>{"".join(rpr)}<w:t xml:space="preserve">{escape(text)}</w:t></w:r>'
 
 
+def _line_box_height(line) -> float:
+    """行框高：**只用字号推**，不吃 PDF 的 bbox 高度。
+
+    实测规律（Word exact 行距下）：基线 = 框顶 + 0.8 × 行距，而框顶 = 基线 − 行距 + 0.24 × 字号，
+    所以 `dy = −0.2 × 行距 + 0.24 × 字号`。取 `行距 = 1.18 × 字号` 时 dy ≈ 0，
+    与字体无关（Graphik 描述符正常、SourceHanSans 报 2.86 em，同字号 dy 都是 −3.3 pt，
+    因为源 bbox 被坏描述符撑到 2.86 em 时 dy 就变成 −0.33 em）。
+
+    必须和 `_line_paragraph_xml` 用**同一个值**：只改框高不改行距，文字会被行距推下去
+    （实测 dy 从 −3.4 pt 变 +12.3 pt）。
+    """
+    size = max((float(span.get("size") or 10.0) for span in line.get("spans", [])), default=10.0)
+    return max(size * _LINE_BOX_RATIO, 1.0)
+
+
+def _needs_distribute(line) -> bool:
+    """这一行要不要两端（分散）对齐。
+
+    源 PDF 的英文正文多是两端对齐，行宽里含额外词间距；我们按单空格重排后行会短
+    9–10%（arXiv 实测 dw 中位 0.09），而行宽偏差是这类样本唯一的失分项（dy、dx 已≈0）。
+    框宽本来就等于源行宽，让 Word 分散对齐到框宽就能把词间距补回来。
+
+    只对「拉丁文为主、词多」的行动手：中文行分散对齐会把字距拉开，比短一点更难看。
+    """
+    text = "".join(str(span.get("text") or "") for span in line.get("spans", []))
+    stripped = text.strip()
+    if stripped.count(" ") < 3:
+        return False
+    cjk = sum(1 for char in stripped if "\u4e00" <= char <= "\u9fff")
+    return cjk / max(len(stripped), 1) < 0.2
+
+
 def _line_paragraph_xml(line) -> str:
-    """框内唯一一段：行距 exact = 行高，缩进归零（位置由外框决定）。"""
-    height = max(float(line["bbox"][3]) - float(line["bbox"][1]), 1.0)
+    """框内唯一一段：行距 exact = 行框高，缩进归零（位置由外框决定）。"""
+    height = _line_box_height(line)
     runs = "".join(_run_xml(span) for span in line.get("spans", []))
     if not runs:
         return ""
+    align = '<w:jc w:val="distribute"/>' if _needs_distribute(line) else ""
     return (
         "<w:p><w:pPr>"
         '<w:snapToGrid w:val="0"/>'
         f'<w:spacing w:before="0" w:after="0" w:line="{max(round(height * TWIPS_PER_PT), 20)}" '
         'w:lineRule="exact"/>'
         '<w:ind w:left="0" w:right="0" w:firstLine="0"/>'
+        f"{align}"
         "</w:pPr>"
         f"{runs}</w:p>"
     )
@@ -137,11 +171,9 @@ def _box_xml(line, *, shape_id: int, page_width: float, page_height: float) -> s
     """
     left = max(float(line["bbox"][0]), 0.0)
     right = min(float(line["bbox"][2]), page_width)
-    bottom = min(float(line["bbox"][3]), page_height)
-    top = max(float(line["bbox"][1]), 0.0)
     width = max(right - left + _BOX_PADDING, 4.0)
-    height = max(bottom - top, 6.0)
-    # 横排：按基线反推框顶，行高不足时抬高到字号的固定倍数，避免被裁。
+    # 框高只由字号推（见 `_line_box_height`），不再吃 PDF 的 bbox 高度。
+    height = _line_box_height(line)
     size = max((float(span.get("size") or 10.0) for span in line.get("spans", [])), default=10.0)
     origin = next(
         (
@@ -151,9 +183,12 @@ def _box_xml(line, *, shape_id: int, page_width: float, page_height: float) -> s
         ),
         None,
     )
-    height = max(height, size * _LINE_BOX_RATIO)
-    if origin is not None:
-        top = origin - height + size * _ASCENT_TRIM
+    height = _line_box_height(line)
+    top = (
+        origin - height + size * _ASCENT_TRIM
+        if origin is not None
+        else max(float(line["bbox"][1]), 0.0)
+    )
     top = max(top, 0.0)
     inner = _line_paragraph_xml(line)
     if not inner:

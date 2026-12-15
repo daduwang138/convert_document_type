@@ -30,10 +30,44 @@ from convert_tool.infrastructure.converters.pdf_font_map import map_font  # noqa
         ("FZShuSong-Z01", "SimSun"),
         ("FZKai-Z03", "KaiTi"),
         ("FZHei-B01", "SimHei"),
+        # 方正型号名（不带拼音）——中文报告类的主力正文，原来全落到 Arial
+        ("FZBSK--GBK1-0", "SimSun"),
+        ("FZSSJW--GB1-0", "SimSun"),
+        ("FZFSK--GBK1-0", "FangSong"),
+        ("FZKTJW--GB1-0", "KaiTi"),
+        # LaTeX 衬线：NimbusRom / Charter / Computer Modern 的罗马体都是 Times 类，
+        # 落到 Arial 会让行宽比源宽 9% 以上（arXiv 实测 dw 中位 +0.094）
+        ("NimbusRomNo9L-Regu", "Times New Roman"),
+        ("NimbusRomNo9L-Medi", "Times New Roman"),
+        ("NimbusSanL-Regu", "Arial"),
+        ("CharterBT-Roman", "Times New Roman"),
+        ("CMR10", "Times New Roman"),
+        ("CMBX12", "Times New Roman"),
+        ("CMSS10", "Arial"),
+        ("TeXGyreTermes-Regular", "Times New Roman"),
+        ("LMRoman10-Regular", "Times New Roman"),
     ],
 )
 def test_map_font(name, expected):
     assert map_font(name) == expected
+
+
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [
+        ("宋体", "SimSun"),
+        ("黑体", "SimHei"),
+        ("楷体", "KaiTi"),
+        ("仿宋_GB2312", "FangSong"),
+        ("微软雅黑", "Microsoft YaHei"),
+    ],
+)
+def test_map_font_repairs_utf8_as_latin1(name, expected):
+    """字体名若把 UTF-8 字节当 Latin-1 塞进 PDF，PyMuPDF 解出来是 `å®‹ä½“` 这类乱码。
+
+    不修就一路落到 Arial，中文连字形都变了。
+    """
+    assert map_font(name.encode("utf-8").decode("latin-1")) == expected
 
 
 def test_map_font_falls_back_to_sans():

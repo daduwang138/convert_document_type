@@ -90,7 +90,24 @@ _ALIASES: dict[str, str] = {
     "dejavuserif": "Times New Roman",
 }
 
-_SERIF_HINTS = ("times", "serif", "roman", "garamond", "georgia", "baskerville", "book")
+_SERIF_HINTS = (
+    "times",
+    "serif",
+    "roman",
+    "garamond",
+    "georgia",
+    "baskerville",
+    "book",
+    # URW 的 Times 克隆，`NimbusRomNo9L-Regu` 归一后是 `nimbusromno9lregu`，
+    # 里面没有 "roman"（是 rom-no），原来落到默认无衬线 Arial，行宽比源宽 9.4%。
+    "nimbusrom",
+    # Bitstream Charter（LaTeX/老论文常见衬线体），原来也落到 Arial。
+    "charter",
+    "palatino",
+    "century",
+    "bookantiqua",
+    "minion",
+)
 _MONO_HINTS = ("mono", "courier", "consol", "code", "typewriter", "menlo")
 _MATH_HINTS = ("math", "cmmi", "cmsy", "cmsl", "msam", "msbm", "symbol", "mtmi", "mtsy")
 _CJK_HINTS = (
@@ -101,6 +118,23 @@ _CJK_HINTS = (
     ("song", "SimSun"),
     ("sun", "SimSun"),
     ("ming", "SimSun"),
+    # 方正字库的英文型号名（FZBSK 报宋 / FZSSJW 书宋 / FZFSK 仿宋 / FZKTJW 楷体），
+    # 名字里既没有拼音也没有中文，原来一律落到 Arial——中文靠 Word 的 fallback 兜，
+    # 字形与字宽都不对。这两万多字符是中文报告类的主力正文字体。
+    ("fzbsk", "SimSun"),
+    ("fzssk", "SimSun"),
+    ("fzssjw", "SimSun"),
+    ("fzfs", "FangSong"),
+    ("fzkt", "KaiTi"),
+    ("fzht", "SimHei"),
+    ("fzst", "SimSun"),
+    # 中文名的字面（配合 `_repair_mojibake` 修好的 `宋体`/`黑体`/`仿宋_GB2312`）
+    # 顺序要紧：`仿宋` 也含 `宋`、`微软雅黑` 也含 `黑`，更具体的必须在前。
+    ("雅黑", "Microsoft YaHei"),
+    ("楷", "KaiTi"),
+    ("仿", "FangSong"),
+    ("宋", "SimSun"),
+    ("黑", "SimHei"),
 )
 _SUFFIX = re.compile(
     r"^(?:[a-z]{6}\+)?(.+?)(?:-(?:regular|bold|italic|oblique|light|medium|black))?$"
@@ -120,10 +154,26 @@ def _has_cjk(name: str) -> bool:
     return any("\u4e00" <= char <= "\u9fff" for char in name)
 
 
+def _repair_mojibake(name: str) -> str:
+    """`å®ä½` → `宋体`。
+
+    PDF 的字体名是 Latin-1 单字节编码，有些生成器把 UTF-8 字节直接塞进去，
+    PyMuPDF 按 Latin-1 解出来就是乱码。这类名字里没有中文，会一路落到 Arial。
+    """
+    if _has_cjk(name):
+        return name
+    try:
+        fixed = name.encode("latin-1").decode("utf-8")
+    except (UnicodeEncodeError, UnicodeDecodeError):
+        return name
+    return fixed if _has_cjk(fixed) else name
+
+
 def map_font(name: str | None) -> str:
     """把 PDF 字体名映射到一个用户机器上几乎一定存在的字体。"""
     if not name:
         return _DEFAULT_SANS
+    name = _repair_mojibake(name)
     if _has_cjk(name):
         for hint, target in _CJK_HINTS:
             if hint in name:
@@ -139,6 +189,13 @@ def map_font(name: str | None) -> str:
     for hint, target in _CJK_HINTS:
         if hint in key:
             return target
+    # LaTeX 的 Computer Modern 与 TeX Gyre 系列：CMR/CMBX/CMTI 是衬线，CMSS 是无衬线。
+    # 它们的名字里既没有 serif 也没有 roman，原来统一落到 Arial，行宽比源宽 9% 以上。
+    # CMMI/CMSY 是数学符号，交给下面的 `_MATH_HINTS`。
+    if key.startswith("texgyre"):
+        return _DEFAULT_SANS if "heros" in key or "adventor" in key else _DEFAULT_SERIF
+    if key.startswith(("cmr", "cmbx", "cmti", "cmss")):
+        return _DEFAULT_SANS if key.startswith("cmss") else _DEFAULT_SERIF
     for hint in _MATH_HINTS:
         if hint in key:
             return _DEFAULT_MATH
