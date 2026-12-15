@@ -32,7 +32,7 @@ infrastructure   →  domain（实现端口）
 |---|---|---|
 | `domain/` | `ConversionTask` 聚合根（状态机）、值对象、19 个 Protocol、异常 | 7 文件 / 807 行 |
 | `application/` | 20 个 UseCase、DTO、上传策略 | 19 文件 / 1666 行 |
-| `infrastructure/` | 转换器、17 项操作、OCR、存储、探测、可观测 | 95 文件 / 12678 行 |
+| `infrastructure/` | 转换器、22 项操作、OCR、存储、探测、可观测 | 95 文件 / 12678 行 |
 | `interfaces/http/` | 17 个端点、组合根、错误信封 | 6 文件 / 1124 行 |
 | `config/` | `Settings.from_env()`（28 个环境变量 + SSRF 校验） | 2 文件 / 183 行 |
 
@@ -70,7 +70,7 @@ convert_tool/
 │   │   ├── spreadsheet_html.py Excel→HTML（合并单元格/样式/多 sheet）
 │   │   ├── markdown_pdf.py    md→pdf（PyMuPDF Story）
 │   │   └── docx_pdf.py        docx→pdf（LibreOffice / WPS / Office 优先 + 内置兜底）
-│   ├── operations/            21 项文档操作
+│   ├── operations/            22 项文档操作
 │   │   ├── factory.py         注册表构建
 │   │   ├── registry.py        OperationRegistry（run / run_paths）
 │   │   ├── params.py          11 个冻结参数值对象（from_mapping 边界校验）
@@ -225,7 +225,7 @@ GET /api/transformations  ← 合并 conversion + operation + ocr + understandin
 
 双击 `run.bat`（或打包后的 `文档转换服务.exe`）启动本地服务，服务就绪后自动打开浏览器访问 `http://127.0.0.1:<port>/`；CLI 入口直接装配同一套能力，不经 HTTP。
 
-## 4. 格式化能力 → 实现文件映射（事实：96 条转换能力 / 21 项文档操作）
+## 4. 格式化能力 → 实现文件映射（事实：96 条转换能力 / 22 项文档操作）
 
 所有注册集中在 `convert_tool/infrastructure/converters/factory.py`（`build_converter_registry`），探测由 `infrastructure/probers.py` 提供。可用性按运行时探测，未安装依赖的能力自动标记不可用，不阻塞其余能力。
 
@@ -287,7 +287,7 @@ GET /api/transformations  ← 合并 conversion + operation + ocr + understandin
 | json → xlsx | `JsonToXlsxConverter` | `converters/data.py` | openpyxl | ✓ |
 | json ↔ csv | `JsonToCsvConverter` / `CsvToJsonConverter` | `converters/data.py` | stdlib | ✓ |
 
-### 4.5 页面级操作（17 项，按 6 类分组）
+### 4.5 页面级操作（22 项，按 7 类分组）
 
 注册于 `infrastructure/operations/factory.py`，实现按家族拆在 `infrastructure/operations/` 下（`pages.py` / `optimize.py` / `security.py` / `compare.py` / `extraction_ops.py` 等）。签名统一为 `handler(sources, target, params)`；带参操作先用 `params.py` 的值对象 `from_mapping` 在边界一次性解析校验，内部只读字段。界面参数定义集中在 `web/operation-fields.js`，浏览器页面（`app.js`）使用这一份，`tests/test_operation_fields_shared.py` 断言其与路由 `Form` 字段一致。
 
@@ -302,6 +302,11 @@ GET /api/transformations  ← 合并 conversion + operation + ocr + understandin
 | 页面与版面 | `add_page_numbers` | — | `add_page_numbers` |
 | 页面与版面 | `add_watermark` | — | `add_watermark` |
 | 页面与版面 | `images_to_pdf` | — | `images_to_pdf` |
+| 页面与版面 | `merge_documents` | `bookmarks` | `merge_documents`（Word/PPT/Excel/图片/PDF → 一份 PDF，每份一个书签） |
+| 页面与版面 | `merge_documents_images` | `format=png\|jpg`、`dpi`、`quality` | `merge_documents_images`（同一页序逐页出图，打包 ZIP；与 `merge_documents` 共用 `_merge_to_pdf`） |
+| 页面与版面 | `merge_word` | — | `merge_word_documents`（多份 .docx/.doc/.rtf → 可编辑 .docx） |
+| 页面与版面 | `merge_presentations` | — | `merge_presentations`（多份 .pptx/.ppt → 可编辑 .pptx） |
+| 图片处理 | `image_collage` | `layout=grid\|vertical\|horizontal`、`columns`、`gap`、`background` | `image_collage` |
 | 压缩与归档 | `pdf_optimize` | `mode=basic\|strong\|pdfa\|enhance` | `pdf_optimize` → `compress_pdf` / `optimize_pdf` / `pdf_to_pdfa` / `enhance_scan` |
 | 安全与表单 | `pdf_password` | `action=encrypt\|decrypt` | `pdf_password` → `encrypt_pdf` / `decrypt_pdf` |
 | 安全与表单 | `content_cleanup` | `mode=watermark\|text\|sensitive` | `content_cleanup` → `remove_watermark` / `redact_pdf` / `smart_redact` |

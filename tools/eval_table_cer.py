@@ -35,6 +35,16 @@ def informative(text: str) -> str:
     return "".join(char for char in text if not char.isspace())
 
 
+def informative_cell(text: str) -> bool:
+    """参与 F1 的「有信息单元格」：去空白后 ≥2 字且不是纯数字。
+
+    纯数字格（页码、序号）在 PDF 文本层与 OCR 之间常常多出/少掉一个，把它算进
+    precision 会把结构误差混进认字误差，所以两侧用同一套过滤。
+    """
+    text = informative(text)
+    return len(text) >= 2 and not text.isdigit()
+
+
 def edit_distance(first: str, second: str) -> int:
     if first == second:
         return 0
@@ -75,6 +85,27 @@ def truth_cells(page, override: list[str] | None = None) -> list[str]:
     return cells
 
 
+def truth_shape(page, cells: list[str]) -> tuple[int, int] | None:
+    """真值表结构：贡献单元格最多的那张表的 (行数, 列数)。
+
+    结构一致率只看「这张表应该几行几列」，不追合并区（合并区由 Word 表格的
+    ``w:gridSpan`` 承载，硬对会把正常的合并判成错格）。
+    """
+    best: tuple[int, int] | None = None
+    best_cells = 0
+    for table in page.find_tables().tables:
+        rows = table.extract()
+        if not rows:
+            continue
+        count = sum(1 for row in rows for value in row if informative_cell(value or ""))
+        if count > best_cells:
+            best_cells = count
+            best = (len(rows), max((len(row) for row in rows), default=0))
+    if best is None and cells:
+        return None
+    return best
+
+
 def load_truth_override(truth_dir: Path | None, source: Path, page_index: int) -> list[str] | None:
     """读 ``{文档名}#p{页号}.json`` 里人工校对过的单元格列表。"""
     if truth_dir is None:
@@ -89,10 +120,16 @@ def load_truth_override(truth_dir: Path | None, source: Path, page_index: int) -
     return [str(item) for item in cells]
 
 
-def cell_cer(truth: list[str], predicted: list[str]) -> tuple[float, float]:
-    """单元格级 CER 与命中率。"""
+def cell_cer(truth: list[str], predicted: list[str]) -> dict[str, float]:
+    """单元格级 CER、命中率与结构 F1（precision / recall / F1）。
+
+    匹配是「一对一贪心」：每个真值格找字符集最接近、且尚未被占用的预测格。
+    precision 的分母只数**有信息**的预测格（同样的 ≥2 字、非纯数字），
+    否则 OCR 把表头拆出来的碎片会一律算成假阳性。
+    """
+    predicted_ok = [item for item in predicted if informative_cell(item)]
     if not truth:
-        return 0.0, 1.0
+        return {"cer": 0.0, "precision": 1.0, "recall": 1.0, "f1": 1.0}
     used: set[int] = set()
     total_distance = 0
     total_chars = 0
@@ -117,7 +154,15 @@ def cell_cer(truth: list[str], predicted: list[str]) -> tuple[float, float]:
         used.add(best_index)
         matched += 1
         total_distance += edit_distance(predicted[best_index], cell)
-    return total_distance / total_chars, matched / len(truth)
+    recall = matched / len(truth)
+    precision = matched / len(predicted_ok) if predicted_ok else 0.0
+    f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+    return {
+        "cer": total_distance / total_chars,
+        "precision": precision,
+        "recall": recall,
+        "f1": f1,
+    }
 
 
 def degrade(page_bytes: bytes, condition: str):
@@ -173,11 +218,13 @@ def make_page_rerender(page, dpi: int = 200):
     return page.get_pixmap(dpi=dpi).tobytes("png")
 
 
-def predicted_cells(engine, image, rerender=None, page_image=None) -> list[str]:
+def predicted_cells(
+    engine, image, rerender=None, page_image=None
+) -> tuple[list[str], tuple[int, int] | None]:
     from convert_tool.infrastructure.ocr.text_normalize import normalize_decimal_reads
     from convert_tool.infrastructure.tables.image_table import (
         CellText,
-        build_matrix_with_image,
+        build_table_with_image,
     )
 
     buffer = io.BytesIO()
@@ -188,10 +235,11 @@ def predicted_cells(engine, image, rerender=None, page_image=None) -> list[str]:
         for box in boxes
         if box.bbox is not None and box.text.strip()
     ]
-    matrix = build_matrix_with_image(buffer.getvalue(), cells, engine, rerender, page_image)
+    matrix, _merges = build_table_with_image(buffer.getvalue(), cells, engine, rerender, page_image)
     if not matrix:
-        return [informative(box.text) for box in boxes if box.text.strip()]
-    return [informative(value) for row in matrix for value in row if value.strip()]
+        return [informative(box.text) for box in boxes if box.text.strip()], None
+    shape = (len(matrix), max((len(row) for row in matrix), default=0))
+    return [informative(value) for row in matrix for value in row if value.strip()], shape
 
 
 def main() -> int:
@@ -239,7 +287,7 @@ def main() -> int:
         if used_docs >= args.docs:
             break
         document = pymupdf.open(str(source))
-        pages: list[tuple[bytes, list[str], int]] = []
+        pages: list[tuple[bytes, list[str], int, tuple[int, int] | None]] = []
         try:
             scan_limit = args.scan or args.pages * 8
             for index, page in enumerate(document):
@@ -248,7 +296,8 @@ def main() -> int:
                 cells = truth_cells(page, load_truth_override(args.truth_dir, source, index))
                 if len(cells) < 5:  # 该页没有像样的表，继续往后找
                     continue
-                pages.append((page.get_pixmap(dpi=200).tobytes("png"), cells, index))
+                shape = None if args.truth_dir else truth_shape(page, cells)
+                pages.append((page.get_pixmap(dpi=200).tobytes("png"), cells, index, shape))
             if not pages:
                 continue
             used_docs += 1
@@ -257,7 +306,12 @@ def main() -> int:
                 total_distance = 0.0
                 total_chars = 0
                 matched_pages = 0
-                for page_bytes, cells, page_index in pages:
+                truth_count = 0
+                predicted_count = 0
+                matched_count = 0
+                structure_pages = 0
+                structure_ok = 0
+                for page_bytes, cells, page_index, truth_page_shape in pages:
                     image = degrade(page_bytes, condition)
                     # 旋转条件改了画布尺寸，图像坐标与 PDF 对不上，只能走位图裁格。
                     rerender = (
@@ -271,13 +325,25 @@ def main() -> int:
                         if condition.startswith("rotate")
                         else make_page_rerender(document[page_index])
                     )
-                    predicted = predicted_cells(engine, image, rerender, page_image)
+                    predicted, predicted_shape = predicted_cells(
+                        engine, image, rerender, page_image
+                    )
                     page_chars = sum(len(cell) for cell in cells)
-                    page_cer, page_match = cell_cer(cells, predicted)
+                    scores = cell_cer(cells, predicted)
                     total_chars += page_chars
-                    total_distance += page_cer * page_chars
-                    matched_pages += 1 if page_match >= 0.5 else 0
+                    total_distance += scores["cer"] * page_chars
+                    matched_pages += 1 if scores["recall"] >= 0.5 else 0
+                    truth_count += len(cells)
+                    matched_count += round(scores["recall"] * len(cells))
+                    predicted_count += sum(1 for item in predicted if informative_cell(item))
+                    if truth_page_shape is not None:
+                        structure_pages += 1
+                        if predicted_shape == truth_page_shape:
+                            structure_ok += 1
                 cer = total_distance / total_chars if total_chars else None
+                precision = matched_count / predicted_count if predicted_count else 0.0
+                recall = matched_count / truth_count if truth_count else 1.0
+                f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
                 row = {
                     "sample": source.name,
                     "condition": condition,
@@ -285,12 +351,20 @@ def main() -> int:
                     "pages_ok": matched_pages,
                     "cell_chars": total_chars,
                     "cell_cer": round(cer, 4) if cer is not None else None,
+                    "truth_cells": truth_count,
+                    "predicted_cells": predicted_count,
+                    "cell_precision": round(precision, 4),
+                    "cell_recall": round(recall, 4),
+                    "cell_f1": round(f1, 4),
+                    "structure_pages": structure_pages,
+                    "structure_ok": structure_ok,
                     "seconds": round(time.perf_counter() - started, 1),
                 }
                 rows.append(row)
                 print(
                     f"{source.name[:30]:32s} {condition:11s} {len(pages)} 页"
-                    f" 单元格CER {row['cell_cer']:.4f} 可用页 {matched_pages}/{len(pages)}"
+                    f" 单元格CER {row['cell_cer']:.4f} F1 {row['cell_f1']:.4f}"
+                    f" 结构 {structure_ok}/{structure_pages} 可用页 {matched_pages}/{len(pages)}"
                     f" {row['seconds']}s",
                     flush=True,
                 )
@@ -306,17 +380,33 @@ def main() -> int:
             continue
         chars = sum(row["cell_chars"] for row in subset)
         weighted = sum(row["cell_cer"] * row["cell_chars"] for row in subset) / chars
+        truth_total = sum(row["truth_cells"] for row in subset)
+        predicted_cells_total = sum(row["predicted_cells"] for row in subset)
+        matched = sum(round(row["cell_recall"] * row["truth_cells"]) for row in subset)
+        precision = matched / predicted_cells_total if predicted_cells_total else 0.0
+        recall = matched / truth_total if truth_total else 1.0
+        f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+        structure_pages = sum(row["structure_pages"] for row in subset)
+        structure_ok = sum(row["structure_ok"] for row in subset)
         summary[condition] = {
             "docs": len(subset),
             "pages": sum(row["pages"] for row in subset),
             "cell_chars": chars,
             "cell_cer": round(weighted, 4),
             "cell_accuracy": round(1 - weighted, 4),
+            "cell_precision": round(precision, 4),
+            "cell_recall": round(recall, 4),
+            "cell_f1": round(f1, 4),
+            "structure_pages": structure_pages,
+            "structure_rate": round(structure_ok / structure_pages, 4) if structure_pages else None,
         }
 
     payload = {
         "tool": "eval_table_cer",
-        "standard": "单元格级 CER ≤1% 视为达标（替代被切分污染的行级 CER）",
+        "standard": (
+            "单元格级 CER ≤1% 视为达标（替代被切分污染的行级 CER）；"
+            "单元格文本 F1 ≥0.95 与结构一致率（行列数完全一致）为指标 4 的另两半"
+        ),
         "summary": summary,
         "rows": rows,
     }
@@ -333,13 +423,16 @@ def main() -> int:
                 else "真值取源 PDF 的表格单元格（`find_tables`），预测走区域识别 + 行列重建。"
             ),
             "",
-            "| 条件 | 文档 | 页数 | 单元格 CER | 单元格准确率 |",
-            "|---|---|---|---|---|",
+            "| 条件 | 文档 | 页数 | 单元格 CER | 单元格准确率 | 单元格 F1 | 结构一致率 |",
+            "|---|---|---|---|---|---|---|",
         ]
         for condition, item in summary.items():
+            structure = (
+                f"{item['structure_rate']:.2%}" if item["structure_rate"] is not None else "—"
+            )
             lines.append(
                 f"| {condition} | {item['docs']} | {item['pages']} | **{item['cell_cer']:.2%}** "
-                f"| {item['cell_accuracy']:.2%} |"
+                f"| {item['cell_accuracy']:.2%} | {item['cell_f1']:.4f} | {structure} |"
             )
         args.markdown.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(json.dumps(summary, ensure_ascii=False, indent=2))
