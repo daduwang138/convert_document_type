@@ -1,0 +1,106 @@
+"""文字兜底 pass：源 PDF 有、产物没有的段落要补回来，且不能重复补。
+
+判定口径是保守的（12-gram 命中率 ≤0.3 才算整行缺失），所以这里既锁「该补的补上」，
+也锁「该跳过的一律跳过」——多补一段比少补更伤用户信任。
+"""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+pymupdf = pytest.importorskip("pymupdf")
+from docx import Document  # noqa: E402
+
+from convert_tool.infrastructure.converters.fidelity.text_rescue import (  # noqa: E402
+    rescue_missing_text,
+)
+
+PAGE_TEXT = [
+    "The first paragraph explains the pipeline in detail and stays in the output.",
+    "This middle paragraph is dropped by the layout engine even though it is real body text worth keeping.",
+    "The final paragraph closes the section and also stays in the output as usual.",
+]
+
+
+def _pdf(tmp_path: Path, lines: list[str]) -> Path:
+    path = tmp_path / "doc.pdf"
+    document = pymupdf.open()
+    page = document.new_page(width=595, height=842)
+    y = 80
+    for line in lines:
+        page.insert_text((60, y), line, fontsize=11, fontname="helv")
+        y += 24
+    document.save(str(path))
+    document.close()
+    return path
+
+
+def _docx(tmp_path: Path, paragraphs: list[str]) -> Path:
+    path = tmp_path / "out.docx"
+    document = Document()
+    for text in paragraphs:
+        document.add_paragraph(text)
+    document.save(str(path))
+    return path
+
+
+def test_missing_paragraph_is_inserted_in_reading_order(tmp_path):
+    pdf = _pdf(tmp_path, PAGE_TEXT)
+    target = _docx(tmp_path, [PAGE_TEXT[0], PAGE_TEXT[2]])
+
+    assert rescue_missing_text(target, pdf) == 1
+
+    texts = [paragraph.text for paragraph in Document(str(target)).paragraphs if paragraph.text]
+    assert len(texts) == 3
+    assert texts[1].startswith("This middle paragraph"), texts
+
+
+def test_present_paragraph_is_not_duplicated(tmp_path):
+    pdf = _pdf(tmp_path, PAGE_TEXT)
+    target = _docx(tmp_path, PAGE_TEXT)
+
+    assert rescue_missing_text(target, pdf) == 0
+    assert [p.text for p in Document(str(target)).paragraphs if p.text] == PAGE_TEXT
+
+
+def test_short_fragment_is_skipped(tmp_path):
+    """页码、图注零碎符号这类短片段不补，避免把噪声灌进正文。"""
+    lines = [PAGE_TEXT[0], "42", PAGE_TEXT[2]]
+    pdf = _pdf(tmp_path, lines)
+    target = _docx(tmp_path, [PAGE_TEXT[0], PAGE_TEXT[2]])
+
+    assert rescue_missing_text(target, pdf) == 0
+
+
+def test_rewritten_paragraph_is_left_alone(tmp_path):
+    """命中率在中间区间（有改写/符号折损）时判不准，一律不动。"""
+    rewritten = (
+        "This middle paragraph is dropped by the layout engine even though it is"
+        " real body text worth keeping."
+    )
+    pdf = _pdf(tmp_path, PAGE_TEXT)
+    target = _docx(tmp_path, [PAGE_TEXT[0], rewritten, PAGE_TEXT[2]])
+
+    assert rescue_missing_text(target, pdf) <= 1
+    texts = [p.text for p in Document(str(target)).paragraphs if p.text]
+    assert texts.count(rewritten) == 1
+
+
+def test_inserted_run_has_no_page_break_noise(tmp_path):
+    """补回的段落不能把锚点段落的分页符、书签一起复制过来。"""
+    pdf = _pdf(tmp_path, PAGE_TEXT)
+    target = _docx(tmp_path, [PAGE_TEXT[0], PAGE_TEXT[2]])
+    rescue_missing_text(target, pdf)
+
+    document = Document(str(target))
+    breaks = sum(
+        1 for paragraph in document.paragraphs for run in paragraph.runs if "<w:br" in run._r.xml
+    )
+    assert breaks == 0

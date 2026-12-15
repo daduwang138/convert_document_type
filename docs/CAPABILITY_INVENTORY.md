@@ -181,7 +181,7 @@
 | 911 页 / 111MB | → **Word** | **110 秒**（输出 180MB；2026-12-15 复测，分块 6 进程 + 单次落盘） |
 | 229 页 / 245MB 扫描 | → Word（OCR） | **约 16 分钟** |
 
-**pdf2docx 自带的多进程无效，按页切片的多进程有效**（`multi_processing` 实测 819s vs 单进程 830s，仅 1.3%）。现改为按页切片 + `ProcessPoolExecutor` + zip 级合并，再叠加「保真链一次加载/一次落盘」：830 s → 208 s → 151 s → **110 s**，100 页文本层 **13.0 s**（口径见 `docs/baselines/README.md` §17）。仍保留「页数保护 + 耗时预估 + 建议替代路径」（`CONVERT_MAX_DOCX_PAGES` / `CONVERT_MAX_SCANNED_DOCX_PAGES`）。
+**pdf2docx 自带的多进程无效，按页切片的多进程有效**（`multi_processing` 实测 819s vs 单进程 830s，仅 1.3%）。现改为按页切片 + `ProcessPoolExecutor` + zip 级合并，再叠加「保真链一次加载/一次落盘」：830 s → 208 s → 151 s → **134 s**（含文字兜底 pass），100 页文本层 **15.8 s**（口径见 `docs/baselines/README.md` §17）。仍保留「页数保护 + 耗时预估 + 建议替代路径」（`CONVERT_MAX_DOCX_PAGES` / `CONVERT_MAX_SCANNED_DOCX_PAGES`）。
 
 ### 5.6 其他
 

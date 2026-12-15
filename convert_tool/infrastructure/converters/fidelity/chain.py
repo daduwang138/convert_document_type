@@ -132,6 +132,12 @@ def _font(context: FidelityContext, document: DocxTarget | None = None) -> int:
     return apply_source_fonts(_target(context, document), context.source_pdf)
 
 
+def _text_rescue(context: FidelityContext, document: DocxTarget | None = None) -> int:
+    from .text_rescue import rescue_missing_text
+
+    return rescue_missing_text(_target(context, document), context.source_pdf)
+
+
 def _passes() -> tuple[FidelityPass, ...]:
     """按执行顺序声明全部 pass。"""
     return (
@@ -154,6 +160,14 @@ def _passes() -> tuple[FidelityPass, ...]:
         ),
         FidelityPass("table_header", _BODY_ENGINE, _ALL_PAGES, _table_header),
         FidelityPass("title", _BODY_ENGINE, _ALL_PAGES, _title),
+        # 文字兜底：pdf2docx 会把图注、公式标签、跨界段落判成图形丢字，最后一步按
+        # 源页补回（保守口径，判不准就不动）。放在 font 之前，补回的段落一并拿字体。
+        FidelityPass(
+            "text_rescue",
+            _BODY_ENGINE,
+            frozenset({PageKind.BODY, PageKind.MIXED}),
+            _text_rescue,
+        ),
         # 字体 pass 对两引擎都生效：坐标引擎通常已自带正确字体，此处是空操作；
         # pdf2docx 引擎则借此补上此前缺失的字体/字号/颜色保真。
         FidelityPass("font", _BOTH_ENGINES, _ALL_PAGES, _font),

@@ -1,0 +1,255 @@
+"""兜底 pass：把源 PDF 里有、产物里没有的文字补回正文。
+
+为什么需要：pdf2docx 的版面分析是**有损**的——它会把图注、公式标签、跨界段落整段判成
+「图形的一部分」而只留一张图，也会在密集双栏里丢掉判定重叠的行。`docs/baselines`
+的实测里，英文 arXiv 论文的字符召回只有 0.90（中文报告 0.99+），丢的正是这些段。
+字丢了但没人报错，是保真工具最不可接受的失败方式。
+
+判定口径（保守优先，宁可少补也不要重复）：
+
+1. 源页每行取「正文实义字符」（字母/数字/中日韩），按 12-gram 在产物里查；
+2. 一行的 12-gram 命中率 **≥ 0.7 视为已在产物里**，**≤ 0.3 视为整行缺失**，
+   中间区间（改写、公式符号折损）一律跳过——判不准就不要动；
+3. 连续缺失行合段，段内实义字符少于 `MIN_RUN_CHARS` 不补（页码、图注零碎符号）；
+4. 插入位置按上下文锚定：找前一行在产物里所在的段落插入其后，找不到就找后一行插入其前；
+5. 新段落的段落属性与首 run 的字体属性复制自锚点段落，版面观感与原正文一致。
+
+适用范围：只在 pdf2docx 正文引擎上跑；固定版式/表单引擎用文本框落版，补段落会破坏坐标。
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Sequence
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:  # pragma: no cover - 仅类型检查
+    from ..docx_session import DocxTarget
+
+NGRAM = 12
+PRESENT_RATIO = 0.7
+ABSENT_RATIO = 0.3
+MIN_RUN_CHARS = 40
+ANCHOR_CHARS = 24
+_CONTENT = re.compile(r"[0-9A-Za-z\u4e00-\u9fff]")
+
+
+def rescue_missing_text(
+    document: DocxTarget,
+    source_pdf: Path,
+    *,
+    max_pages: int = 2000,
+) -> int:
+    """把源 PDF 有、DOCX 没有的文字按阅读顺序插回。返回插入的段数。"""
+    from ..docx_session import commit_docx, load_docx
+
+    target, owned = load_docx(document)
+    try:
+        changed = _rescue(target, Path(source_pdf), max_pages=max_pages)
+    finally:
+        if owned:
+            commit_docx(target, document, owned=owned)
+    return changed
+
+
+def _rescue(document: Any, source_pdf: Path, *, max_pages: int) -> int:
+    paragraphs = [paragraph for paragraph in document.paragraphs]
+    if not paragraphs:
+        return 0
+    index = _ParagraphIndex(paragraphs)
+    if not index.grams:
+        return 0
+
+    pymupdf = _pymupdf()
+    pdf = pymupdf.open(str(source_pdf))
+    inserted = 0
+    try:
+        for page_number in range(min(pdf.page_count, max_pages)):
+            lines = _reading_lines(pdf[page_number])
+            if not lines:
+                continue
+            status = [_line_status(index, text) for text in lines]
+            for start, stop in _absent_runs(status):
+                run = lines[start:stop]
+                text = _join(run)
+                if len(_content_only(text)) < MIN_RUN_CHARS:
+                    continue
+                anchor = _anchor(index, lines, status, start, stop)
+                if anchor is None:
+                    continue
+                paragraph, where = anchor
+                _insert(document, paragraph, text, where)
+                index.add(text)
+                inserted += 1
+    finally:
+        pdf.close()
+    return inserted
+
+
+class _ParagraphIndex:
+    """产物正文的 n-gram 索引 + 段落级缓存，用于判定「这段文字在不在产物里」。"""
+
+    def __init__(self, paragraphs: Sequence[Any]) -> None:
+        self._paragraphs = list(paragraphs)
+        self._texts = [_normalize(paragraph.text) for paragraph in self._paragraphs]
+        self.grams: set[str] = set()
+        for text in self._texts:
+            self._add_grams(text)
+
+    def _add_grams(self, text: str) -> None:
+        if len(text) < NGRAM:
+            return
+        for start in range(len(text) - NGRAM + 1):
+            self.grams.add(text[start : start + NGRAM])
+
+    def add(self, text: str) -> None:
+        self._add_grams(_normalize(text))
+
+    def hit_ratio(self, text: str) -> float:
+        if len(text) < NGRAM:
+            return 1.0
+        total = len(text) - NGRAM + 1
+        hit = sum(1 for i in range(total) if text[i : i + NGRAM] in self.grams)
+        return hit / total
+
+    def find(self, needle: str, *, from_end: bool = False) -> Any:
+        """找包含 needle 的段落；`from_end` 用尾部匹配（前一行锚点用）。"""
+        if not needle:
+            return None
+        for paragraph, text in zip(
+            reversed(self._paragraphs) if from_end else self._paragraphs,
+            reversed(self._texts) if from_end else self._texts,
+            strict=True,
+        ):
+            if not text:
+                continue
+            if (from_end and text.endswith(needle)) or (not from_end and text.startswith(needle)):
+                return paragraph
+        for paragraph, text in zip(self._paragraphs, self._texts, strict=True):
+            if needle in text:
+                return paragraph
+        return None
+
+
+def _anchor(
+    index: _ParagraphIndex,
+    lines: Sequence[str],
+    status: Sequence[str],
+    start: int,
+    stop: int,
+) -> tuple[Any, str] | None:
+    """缺失段落的插入锚点：优先「前一行所在段落之后」，其次「后一行所在段落之前」。"""
+    for position in range(start - 1, -1, -1):
+        if status[position] != "present":
+            continue
+        needle = _normalize(lines[position])[-ANCHOR_CHARS:]
+        paragraph = index.find(needle, from_end=True)
+        if paragraph is not None:
+            return paragraph, "after"
+        break
+    for position in range(stop, len(lines)):
+        if status[position] != "present":
+            continue
+        needle = _normalize(lines[position])[:ANCHOR_CHARS]
+        paragraph = index.find(needle)
+        if paragraph is not None:
+            return paragraph, "before"
+        break
+    return None
+
+
+def _insert(document: Any, anchor: Any, text: str, where: str) -> None:
+    """在锚点段落前/后插入一段纯文本，样式复制自锚点。"""
+    import copy
+
+    from docx.text.paragraph import Paragraph
+
+    element = copy.deepcopy(anchor._p)
+    for child in list(element):
+        if (
+            child.tag.endswith("}r")
+            or child.tag.endswith("}hyperlink")
+            or child.tag.endswith("}bookmarkStart")
+        ):
+            element.remove(child)
+    paragraph = Paragraph(element, anchor._parent)
+    run = paragraph.add_run(text)
+    source_run = next((item for item in anchor.runs if item.text.strip()), None)
+    if source_run is not None and source_run._r.rPr is not None:
+        run._r.insert(0, copy.deepcopy(source_run._r.rPr))
+    if where == "after":
+        anchor._p.addnext(element)
+    else:
+        anchor._p.addprevious(element)
+
+
+def _line_status(index: _ParagraphIndex, text: str) -> str:
+    content = _normalize(text)
+    if len(content) < NGRAM:
+        return "present"  # 太短的行（页码、单字）不参与判定
+    ratio = index.hit_ratio(content)
+    if ratio >= PRESENT_RATIO:
+        return "present"
+    if ratio <= ABSENT_RATIO:
+        return "absent"
+    return "ambiguous"
+
+
+def _absent_runs(status: Sequence[str]) -> list[tuple[int, int]]:
+    runs: list[tuple[int, int]] = []
+    start: int | None = None
+    for position, value in enumerate(status):
+        if value == "absent":
+            if start is None:
+                start = position
+        elif start is not None:
+            runs.append((start, position))
+            start = None
+    if start is not None:
+        runs.append((start, len(status)))
+    return runs
+
+
+def _reading_lines(page: Any) -> list[str]:
+    """按页内阅读顺序取行文本（块顺序即 PyMuPDF 的阅读顺序，块内按纵坐标）。"""
+    lines: list[str] = []
+    for block in page.get_text("dict")["blocks"]:
+        if block.get("type") != 0:
+            continue
+        for line in sorted(block.get("lines", []), key=lambda item: item["bbox"][1]):
+            text = "".join(span.get("text", "") for span in line.get("spans", []))
+            if _content_only(text):
+                lines.append(text)
+    return lines
+
+
+def _join(lines: Sequence[str]) -> str:
+    """行合并：中日韩直接相连，拉丁文之间补空格。"""
+    parts = [line.strip() for line in lines if line.strip()]
+    if not parts:
+        return ""
+    joined = parts[0]
+    for part in parts[1:]:
+        cjk = _is_cjk(joined[-1:]) or _is_cjk(part[:1])
+        joined += ("" if cjk else " ") + part
+    # 行尾连字符断词：`con-` + `tainer` → `container`
+    return re.sub(r"(\w)- (?=\w)", r"\1", joined)
+
+
+def _is_cjk(char: str) -> bool:
+    return bool(char) and "\u2e80" <= char <= "\u9fff"
+
+
+def _content_only(text: str) -> str:
+    return "".join(_CONTENT.findall(text))
+
+
+def _normalize(text: str) -> str:
+    return _content_only(text).lower()
+
+
+def _pymupdf():
+    from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
+
+    return load_pymupdf()

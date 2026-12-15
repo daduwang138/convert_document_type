@@ -134,8 +134,8 @@ convert-tool batch a.pdf b.pdf --template rules.json -o out
 | PDF→TXT（文本层） | 60 页 / 2.5 MB | 0.13 s（约 460 页/秒） |
 | PDF→PNG（zoom 1.6） | 60 页 / 2.5 MB | 3.0 s（约 20 页/秒，出 14 MB） |
 | PDF→Word（pdf2docx） | 25 页表格 | 6.2 s（约 0.25 秒/页） |
-| PDF→Word（pdf2docx，分块并行） | 100 页文本层 | 13.0 s（约 0.13 秒/页，6 进程） |
-| PDF→Word（超大文档） | 911 页 / 111 MB | 110 s（输出 180 MB，字符召回 0.9996） |
+| PDF→Word（pdf2docx，分块并行） | 100 页文本层 | 15.8 s（约 0.16 秒/页，6 进程；含文字兜底 pass） |
+| PDF→Word（超大文档） | 911 页 / 111 MB | 134 s（输出 180 MB，字符召回 0.9996；含文字兜底 pass） |
 | PDF→Word（图册型论文） | 54 页 / 35 MB（单页 4955 条矢量路径） | 30.1 s（单页 20.6 s 是硬下限） |
 | 扫描件 OCR→TXT（1 页证件） | 2304×1920 | 3.2 s |
 | 扫描件 OCR→TXT（4 页文档） | 55 行/页 | 12.5 s（约 3.1 秒/页） |
