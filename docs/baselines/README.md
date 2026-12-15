@@ -47,6 +47,12 @@ py -3.12 -m tools.eval_fidelity_baseline --output docs/baselines/fidelity_baseli
 第一条是本轮唯一改动代码的地方，已补 `tests/test_table_fidelity_gate.py`：
 ① 守卫单元测试；② 跨页表格真实样本门禁（字符召回 ≥0.99，样本缺失时 skip）。
 
+> **2026-12-15 跟进（flow 表格收尾）**：A/B 全 25 页开/关 `restore_degenerate_tables`
+> 表结构零差异（守卫拦截全部误替换、且仅在实际替换时存盘）；顺手消除「覆盖校验前先按全局
+> 最大列扩网格」的顺序隐患——无候选替换时不再动 `tblGrid`/`gridSpan`，目标列只取本表矩阵。
+> 另新增 `table_header` pass 给高置信明细表首行写 `w:tblHeader`（跨页自动重复列名），
+> 评审样本 5 张明细表命中、标签/意见表单零误标，文本不变。详见 `todolist.md` 第十九轮。
+
 后续又补了三类「静默丢内容 / 整份失败」的缺陷（详见 `docs/SCALE_AUDIT.md`）：
 
 | 缺陷 | 现象 | 处置 |

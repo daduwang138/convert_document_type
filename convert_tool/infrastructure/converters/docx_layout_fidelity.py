@@ -556,6 +556,98 @@ def restore_degenerate_tables(docx_path: Path, source_pdf: Path) -> int:
     return replaced
 
 
+# ---- 跨页重复表头 ----
+
+_HEADER_MAX_CELL_CHARS = 12
+_HEADER_BAD_MARKS = ("。", "！", "？", "；", ";", "!", "?")
+_HEADER_MIN_SAME_ROWS = 2
+# CT_TrPr 中排在 tblHeader 之前的子元素（仅列常见项）；遇到其余元素即插到其前。
+_TR_HEADER_BEFORE = {
+    "cnfStyle",
+    "divId",
+    "gridBefore",
+    "gridAfter",
+    "wBefore",
+    "wAfter",
+    "cantSplit",
+    "trHeight",
+}
+
+
+def restore_repeated_table_headers(docx_path: Path) -> int:
+    """给「列名 + 同构数据行」的明细表首行加跨页重复表头，返回标记表数。
+
+    pdf2docx 不写 ``w:tblHeader``，长表在 Word/WPS 里跨页后下一页没有列名。
+    只标记高置信明细表：首行多列、每格短且单段、无整句标点，并且其后至少有
+    两行的物理合并结构（gridSpan 序列）与首行一致。键值表单、意见栏、竖排
+    标签表因文本长/多段或行结构不一致而被排除。Word 仅在表格真正跨页时重复，
+    单页表设置该标记没有可见副作用。
+    """
+    try:
+        from docx import Document
+    except ImportError:  # pragma: no cover - 可选依赖
+        return 0
+
+    document = Document(str(docx_path))
+    marked = 0
+    for table in document.tables:
+        if _mark_repeated_header(table):
+            marked += 1
+    if marked:
+        document.save(str(docx_path))
+    return marked
+
+
+def _row_grid_spans(tr) -> tuple[int, ...]:
+    spans = []
+    for tc in tr.findall(f"{_W}tc"):
+        node = tc.find(f"{_W}tcPr/{_W}gridSpan")
+        spans.append(int(node.get(f"{_W}val")) if node is not None else 1)
+    return tuple(spans)
+
+
+def _looks_like_column_header(tr) -> bool:
+    cells = tr.findall(f"{_W}tc")
+    if len(cells) < 2:
+        return False
+    for tc in cells:
+        text = _cell_text(tc)
+        if not text or len(text) > _HEADER_MAX_CELL_CHARS:
+            return False
+        # 列名通常只有一段；多段往往是「姓/名」竖排标签拼在同一合并格里。
+        if len(tc.findall(f"{_W}p")) > 1:
+            return False
+        if any(mark in text for mark in _HEADER_BAD_MARKS):
+            return False
+    return True
+
+
+def _mark_repeated_header(table) -> bool:
+    rows = table._tbl.findall(f"{_W}tr")
+    if len(rows) < 3:
+        return False
+    header, body = rows[0], rows[1:]
+    if header.find(f"{_W}trPr/{_W}tblHeader") is not None:
+        return False
+    if not _looks_like_column_header(header):
+        return False
+    signature = _row_grid_spans(header)
+    same = sum(1 for tr in body if _row_grid_spans(tr) == signature)
+    if same < _HEADER_MIN_SAME_ROWS:
+        return False
+
+    tr_pr = header.get_or_add_trPr()
+    node = tr_pr.makeelement(f"{_W}tblHeader", {f"{_W}val": "true"})
+    for child in tr_pr:
+        local = child.tag.split("}", 1)[-1]
+        if local not in _TR_HEADER_BEFORE:
+            child.addprevious(node)
+            break
+    else:
+        tr_pr.append(node)
+    return True
+
+
 def _restore_table(table, rebuilt_bands: list[list[list[str]]]) -> int:
     """替换单张表里的退化行；返回替换的行数。"""
     rows = list(table.rows)
@@ -563,38 +655,35 @@ def _restore_table(table, rebuilt_bands: list[list[list[str]]]) -> int:
     degenerate_indices = [
         index for index, row in enumerate(rows) if _row_is_degenerate(row, column_count)
     ]
-    import sys as _sys
-
-    print(
-        f"[DEBUG] rows={len(rows)} cols={column_count} degenerate={degenerate_indices} bands={len(rebuilt_bands)}",
-        file=_sys.stderr,
-    )
     if not degenerate_indices:
         return 0
-    if len(degenerate_indices) > len(rebuilt_bands):
-        return 0  # 带不够，无法一一对应
 
-    target_columns = max(len(row) for matrix in rebuilt_bands for row in matrix)
-    current_columns = column_count
-    print(
-        f"[DEBUG] target_columns={target_columns} current_columns={current_columns}",
-        file=_sys.stderr,
-    )
-    if target_columns > current_columns:
-        _expand_grid(table, target_columns, current_columns)
-        _rescale_spans(table, target_columns, current_columns)
-
+    # 退化行按 y 顺序与检测出的带一一对应。覆盖不足（多为整段叙述/填写区被
+    # 误判成明细行）的带不替换，但仍消耗一个带位，避免后续行整体错位。
+    candidates: list[tuple[object, list[list[str]]]] = []
     band_cursor = 0
-    replaced = 0
     for row_index in degenerate_indices:
         if band_cursor >= len(rebuilt_bands):
             break
         matrix = rebuilt_bands[band_cursor]
         band_cursor += 1
-        if not _matrix_covers_row(rows[row_index], matrix):
-            # 重建矩阵装不下原行文字（多为整段叙述被误判成退化行），保留原行。
-            continue
-        _replace_degenerate_row(table, rows[row_index], matrix, target_columns)
+        if _matrix_covers_row(rows[row_index], matrix):
+            candidates.append((rows[row_index], matrix))
+
+    if not candidates:
+        # 没有一行真要替换时绝不能动 tblGrid / gridSpan：否则会把原本正常、
+        # 只是含多行文本合并格的表单按无关带的列数重排（跨页评审表 A/B 实测）。
+        return 0
+
+    # 目标列数只取本表实际采用矩阵的最大值，不使用跨表/跨页的全局最大列。
+    target_columns = max(len(line) for _row, matrix in candidates for line in matrix)
+    if target_columns > column_count:
+        _expand_grid(table, target_columns, column_count)
+        _rescale_spans(table, target_columns, column_count)
+
+    replaced = 0
+    for row, matrix in candidates:
+        _replace_degenerate_row(table, row, matrix, target_columns)
         replaced += 1
     return replaced
 

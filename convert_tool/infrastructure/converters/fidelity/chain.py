@@ -105,6 +105,12 @@ def _degenerate_tables(context: FidelityContext) -> int:
     return restore_degenerate_tables(context.docx_path, context.source_pdf)
 
 
+def _table_header(context: FidelityContext) -> int:
+    from ..docx_layout_fidelity import restore_repeated_table_headers
+
+    return restore_repeated_table_headers(context.docx_path)
+
+
 def _title(context: FidelityContext) -> int:
     from ..docx_layout_fidelity import restore_title_center
 
@@ -137,6 +143,7 @@ def _passes() -> tuple[FidelityPass, ...]:
             frozenset({PageKind.FORM, PageKind.MIXED}),
             _degenerate_tables,
         ),
+        FidelityPass("table_header", _BODY_ENGINE, _ALL_PAGES, _table_header),
         FidelityPass("title", _BODY_ENGINE, _ALL_PAGES, _title),
         # 字体 pass 对两引擎都生效：坐标引擎通常已自带正确字体，此处是空操作；
         # pdf2docx 引擎则借此补上此前缺失的字体/字号/颜色保真。

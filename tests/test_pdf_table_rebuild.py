@@ -256,6 +256,147 @@ def test_restore_degenerate_tables_skips_normal_table(tmp_path):
     assert moved == 0
 
 
+def test_restore_degenerate_tables_no_cover_keeps_grid(tmp_path):
+    """矩阵覆盖不足时不得扩 tblGrid / 重缩放 gridSpan。
+
+    单列填写/叙述表可能被全局最大列数的无关带命中；若先扩网格再做覆盖校验，
+    即使一行都不替换也会污染原本正常的合并结构。
+    """
+    from docx import Document
+
+    from convert_tool.infrastructure.converters.docx_layout_fidelity import (
+        _restore_table,
+    )
+
+    path = tmp_path / "no-cover.docx"
+    _make_degenerate_docx(
+        path,
+        ["这是一段较长的个人情况说明文字\t附带填写项", "第二段叙述内容\t另一项"],
+        column_count=1,
+    )
+    document = Document(str(path))
+    table = document.tables[0]
+
+    def grid_signature():
+        grid_cols = [col.get(f"{W}w") for col in table._tbl.findall(f"{W}tblGrid/{W}gridCol")]
+        spans = []
+        for tr in table._tbl.findall(f"{W}tr"):
+            for tc in tr.findall(f"{W}tc"):
+                node = tc.find(f"{W}tcPr/{W}gridSpan")
+                spans.append(node.get(f"{W}val") if node is not None else "1")
+        return grid_cols, spans
+
+    before = grid_signature()
+    # 3 列矩阵且几乎不覆盖原行字符，覆盖度远低于 0.85。
+    moved = _restore_table(table, [[["无关", "矩阵", "列"], ["x", "y", "z"]]])
+    after = grid_signature()
+
+    assert moved == 0
+    assert after == before
+    assert len(after[0]) == 1  # tblGrid 仍只有一列（宽度值不关心，前后相等即可）
+    assert after[1] == ["1"]
+
+
+# ---- 跨页重复表头 ----
+
+
+def _has_repeat_header(path: Path) -> bool:
+    from docx import Document
+
+    document = Document(str(path))
+    tr = document.tables[0]._tbl.findall(f"{W}tr")[0]
+    return tr.find(f"{W}trPr/{W}tblHeader") is not None
+
+
+def test_repeated_header_marked_for_data_grid(tmp_path):
+    """短列名 + 多行同构数据的明细表应标记跨页重复表头。"""
+    from docx import Document
+
+    from convert_tool.infrastructure.converters.docx_layout_fidelity import (
+        restore_repeated_table_headers,
+    )
+
+    path = tmp_path / "grid.docx"
+    document = Document()
+    table = document.add_table(rows=4, cols=3)
+    for col, value in enumerate(["日期", "科目", "成绩"]):
+        table.cell(0, col).text = value
+    for row in range(1, 4):
+        for col in range(3):
+            table.cell(row, col).text = f"{row}-{col}"
+    document.save(str(path))
+
+    assert restore_repeated_table_headers(path) == 1
+    assert _has_repeat_header(path)
+
+
+def test_repeated_header_skipped_for_long_form_label(tmp_path):
+    """首行是长句/说明标签的意见栏不应标记为表头。"""
+    from docx import Document
+
+    from convert_tool.infrastructure.converters.docx_layout_fidelity import (
+        restore_repeated_table_headers,
+    )
+
+    path = tmp_path / "form.docx"
+    document = Document()
+    table = document.add_table(rows=3, cols=2)
+    table.cell(0, 0).text = "系（部）审查推荐意见（包括思想政治条件、工作态度等）"
+    table.cell(0, 1).text = "同意"
+    for row in (1, 2):
+        table.cell(row, 0).text = "负责人签字"
+        table.cell(row, 1).text = ""
+    document.save(str(path))
+
+    assert restore_repeated_table_headers(path) == 0
+    assert not _has_repeat_header(path)
+
+
+def test_repeated_header_skipped_when_structure_differs(tmp_path):
+    """首行与后续合并结构不一致（键值/合并表单）时不标记。"""
+    from docx import Document
+
+    from convert_tool.infrastructure.converters.docx_layout_fidelity import (
+        restore_repeated_table_headers,
+    )
+
+    path = tmp_path / "merged-form.docx"
+    document = Document()
+    table = document.add_table(rows=3, cols=3)
+    for col, value in enumerate(["姓名", "性别", "民族"]):
+        table.cell(0, col).text = value
+    # 后续行整行合并，gridSpan 与首行不同，且没有两行与首行同构。
+    table.cell(1, 0).merge(table.cell(1, 2)).text = "个人简历内容"
+    table.cell(2, 0).merge(table.cell(2, 2)).text = "奖惩情况内容"
+    document.save(str(path))
+
+    assert restore_repeated_table_headers(path) == 0
+    assert not _has_repeat_header(path)
+
+
+def test_repeated_header_idempotent(tmp_path):
+    """已有 tblHeader 时不重复添加，二次执行返回 0。"""
+    from docx import Document
+
+    from convert_tool.infrastructure.converters.docx_layout_fidelity import (
+        restore_repeated_table_headers,
+    )
+
+    path = tmp_path / "idem.docx"
+    document = Document()
+    table = document.add_table(rows=3, cols=3)
+    for col, value in enumerate(["日期", "科目", "成绩"]):
+        table.cell(0, col).text = value
+    document.save(str(path))
+
+    assert restore_repeated_table_headers(path) == 1
+    assert restore_repeated_table_headers(path) == 0
+
+    document = Document(str(path))
+    tr_pr = document.tables[0]._tbl.findall(f"{W}tr")[0].find(f"{W}trPr")
+    assert len(tr_pr.findall(f"{W}tblHeader")) == 1
+
+
 def _make_table_docx(path: Path, rows: list[list[str]]) -> None:
     from docx import Document
 
