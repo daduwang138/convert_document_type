@@ -85,6 +85,11 @@ def test_docs_and_packaging_match_live_capability_counts(tmp_path):
     assert f"| `high` 高保真 | {quality['high']} |" in inventory
     assert f"| `lossless` 无损 | {quality['lossless']} |" in inventory
     assert f"| `best_effort` 尽力还原 | {quality['best_effort']} |" in inventory
+    conversion_items = [item for item in items if item.kind == "conversion"]
+    sources = {item.source for item in conversion_items}
+    targets = {item.target for item in conversion_items}
+    assert (len(sources), len(targets)) == (24, 18)
+    assert "24 种源格式 → 18 种目标格式" in inventory
 
     matrix = (ROOT / "docs" / "CONVERSION_MATRIX.md").read_text(encoding="utf-8")
     assert (
@@ -142,3 +147,22 @@ def test_active_docs_do_not_reference_removed_understanding_feature():
         text = (ROOT / relative).read_text(encoding="utf-8")
         for token in removed:
             assert token not in text, f"{relative} 仍引用已下线功能：{token}"
+
+
+def test_installer_distribution_is_completely_removed():
+    assert not (ROOT / "build_installer.ps1").exists()
+    assert not (ROOT / "installer").exists()
+
+    workflow = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    for token in ("build_installer", "Inno Setup", "installer/", "setup.exe"):
+        assert token not in workflow, f"release.yml 仍包含安装版流程：{token}"
+    assert "绿色免安装" in workflow
+    assert "convert-tool-*.zip" in workflow
+
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    for token in ("build_installer", "Inno Setup", "setup.exe", "安装包"):
+        assert token not in readme, f"README 仍包含安装版说明：{token}"
+    assert "只保留绿色免安装版" in readme
+
+    assert "安装包" not in INSTRUCTIONS
+    assert "绿色免安装版" in INSTRUCTIONS

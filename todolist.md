@@ -5,6 +5,15 @@
 
 ## ✅ 已完成（对标清单 28 项 + 路线图 P0 八项）
 
+### 2026-12-16 第三十八轮：移除安装版，仅保留绿色版（1336 passed）
+
+- [x] **删除安装版代码与产物**：`build_installer.ps1`、`installer/convert-tool.iss`、`installer/ChineseSimplified.isl`、本地 `dist/installer/`。
+- [x] **Release 流程**：`.github/workflows/release.yml` 去掉 Inno Setup 安装/构建与安装包产物，只发布绿色版 zip + SHA256，Release 文案改为绿色免安装说明。
+- [x] **说明与文档**：`build_server.py` 生成的 `使用说明.txt` 标明「绿色免安装版」并移除安装包建议；README 与 `打包.md` 删除安装包章节；
+      `docs/INDUSTRY_LEADER_GAP.md` 改为仅绿色版规划，顺带修正质量分布 63/16/17、三个 Tab；零散「安装包」措辞改为绿色版分发包；历史记录标注已移除。
+- [x] **自动门禁**：`test_docs_consistency.py` 新增安装版彻底移除断言，并把 24 源/18 目标格式数纳入能力数量门禁。
+- [x] **验证**：全量 **1336 passed / 2 skipped**（285.70 s）；ruff check/format、mypy 162 源文件全绿。
+
 ### 2026-12-16 第三十七轮：系统性一致性审计 + 文档门禁（1335 passed）
 
 - [x] **新增自动门禁** `tests/test_docs_consistency.py`（4 条）：能力数量与质量分布对照实测、README/ARCHITECTURE
@@ -1194,8 +1203,8 @@
 产品路线图：M1–M3 全完成 · M4/M5 前置验证完成，待材料
 质量基线：1056 passed · 2 skipped · ruff/mypy/format 全绿（数字以实测为准）
 能力：96 项 · 77 条转换 · 本机 0 条不可用（Office→PDF 走 WPS/Office COM）
-发布：v1.0.0（tag 已推，Actions 产 Windows 免安装包）
-安装包：dist/installer/convert-tool-1.0.0-setup.exe（141.6 MB，未签名）
+发布：v1.0.0（tag 已推，Actions 产 Windows 绿色版 zip）
+安装包产物：已随第三十八轮移除（现仅保留绿色版）
 Git：origin/main 同步
 ```
 
@@ -1204,10 +1213,10 @@ Git：origin/main 同步
 - [x] **Office → PDF 内置引擎**：`OfficeEngine`（LibreOffice → WPS / Microsoft Office COM → 内置排版），PowerShell 脚本 + 以产物为准，`doctor` 显示引擎
 - [x] **打包断点①**：`server.spec` 用 `collect_all` 收 `rapidocr_onnxruntime` 的 `config.yaml` 与三个 ONNX 模型，否则扫描件 OCR 报 `No such file`
 - [x] **打包断点②**：上传限额贯穿路由层与用例落盘层（`Container` 统一实例化，6 个用例透传），避免 `CONVERT_MAX_UPLOAD_MB` 被兜底默认 100 MB 压回
-- [x] **Inno Setup 安装包**：`installer/convert-tool.iss` + `build_installer.ps1`，`PrivilegesRequired=lowest` 免 UAC，自带简体中文语言文件
+- [x] ~~**Inno Setup 安装包**~~（2026-12-16 第三十八轮移除，仅保留绿色版）
 - [x] **LICENSE / tag / CI**：MIT、`v1.0.0`、`.github/workflows/release.yml`（tag 触发跑测试 + 打包 + 发布）
 - [x] **38 份真实样本全量回归**：72 个任务，66 成功，6 例为策略拒绝（加密 PDF 需密码 / 超 100 MB 上传上限）
-- [ ] **代码签名**：无 EV/OV 证书，安装包与 exe 均为未签名，SmartScreen 会拦一次；脚本已留 `-Sign` 位
+- [ ] **代码签名**：无 EV/OV 证书，exe 未签名，SmartScreen 会拦一次；仅保留绿色版，无安装器
 
 ## 备注
 

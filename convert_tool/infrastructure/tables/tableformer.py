@@ -6,7 +6,7 @@
 （encoder 103 MB + decoder 74 MB）。
 
 **全程离线**：权重不进 Git（`tools/fetch_table_models.py` 一次性拉到
-`tables/models/tableformer/`，打包时随 `server.spec` 带进安装包），运行期只读本地
+`tables/models/tableformer/`，打包时随 `server.spec` 带进绿色版分发包），运行期只读本地
 `.onnx`，不联网、不调 API。
 
 实现取舍（两处都是实测踩出来的）：

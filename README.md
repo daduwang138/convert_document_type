@@ -31,17 +31,9 @@ py -3.12 -m pip install -e . && py -3.12 -m pip install pyinstaller
 py -3.12 build_server.py
 ```
 
-产物在 `dist/文档转换服务/`：内置 Python 与构建机上已安装的依赖，包含 `web/`、`storage/`、`使用说明.txt` 和启动 / 停止脚本。分发整个目录，双击 `文档转换服务.exe`（或运行 `start.bat`）即启动服务并打开浏览器；控制台关闭即停止，也可用 `stop.bat`。默认端口占用时顺延到 8000–8009，实际地址以控制台打印为准。`web/` 可单独替换前端资源，`storage/` 保存任务数据与 PID。
+产物在 `dist/文档转换服务/`：内置 Python 与构建机上已安装的依赖，包含 `web/`、`storage/`、`使用说明.txt` 和启动 / 停止脚本。**只保留绿色免安装版**：分发整个目录（或压缩成 zip），双击 `文档转换服务.exe`（或运行 `start.bat`）即启动服务并打开浏览器，不需要安装、不写注册表、不进入「卸载程序」；控制台关闭即停止，也可用 `stop.bat`。默认端口占用时顺延到 8000–8009，实际地址以控制台打印为准。`web/` 可单独替换前端资源，`storage/` 保存任务数据与 PID。
 
-非 Windows 用 `python3.12 build_server.py`，分发目录后运行 `start.sh` / `stop.sh`。浏览器模式包不包含公式模型；需要 OCR 时构建机需先装好 RapidOCR（`.[ocr-rapid]`，模型会随包打进 `_internal/rapidocr_onnxruntime/`）、Tesseract 或 Windows OCR（`.[ocr-windows]`）。Office → PDF 高保真要装 LibreOffice（Windows 上装 WPS / Microsoft Office 也可以，程序会自动走 COM 导出）。按需追加的 Python 依赖需在**构建前**安装，否则对应能力在包内标为不可用。
-
-### 出安装包（可选）
-
-```powershell
-powershell -ExecutionPolicy Bypass -File build_installer.ps1   # 需 Inno Setup 6，脚本自动定位 ISCC
-```
-
-产物为 `dist/installer/convert-tool-<版本>-setup.exe` 与同名 `.sha256`。安装包按「当前用户」安装到 `%LOCALAPPDATA%\Programs\文档格式转换器`，**不需要管理员权限、不弹 UAC**（程序把 `storage/` 写在安装目录里，装进 `Program Files` 会因无写权限启动失败）。未签名包首次运行可能被 SmartScreen 拦一次；拿到代码签名证书后加 `-Sign` 重跑，或用 `signtool` 手动签 `setup.exe` 与 `文档转换服务.exe`。打 tag `v*` 推送后，GitHub Actions（`.github/workflows/release.yml`）会在 windows-latest 跑测试、打包并发布 zip 与校验和。
+非 Windows 用 `python3.12 build_server.py`，分发目录后运行 `start.sh` / `stop.sh`。浏览器模式包不包含公式模型；需要 OCR 时构建机需先装好 RapidOCR（`.[ocr-rapid]`，模型会随包打进 `_internal/rapidocr_onnxruntime/`）、Tesseract 或 Windows OCR（`.[ocr-windows]`）。Office → PDF 高保真要装 LibreOffice（Windows 上装 WPS / Microsoft Office 也可以，程序会自动走 COM 导出）。按需追加的 Python 依赖需在**构建前**安装，否则对应能力在包内标为不可用。打 tag `v*` 推送后，GitHub Actions（`.github/workflows/release.yml`）会在 windows-latest 跑测试、打包并发布绿色版 zip 与校验和。
 
 页面顶部三个页签（格式转换 / 文档操作 / 能力说明）支持 `?tab=convert|caps|ops` 直达，便于收藏与分享指定页签。
 

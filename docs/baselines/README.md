@@ -1262,3 +1262,18 @@ validate、页/帧结构断言、表格尺寸断言、基线 JSON/MD 一致性�
   README 去掉重复句，OCR 依赖说明补 Windows OCR，DESIGN OCR 优先级补 Windows OCR，ARCHITECTURE 去掉易漂移的源码行数。
 - **验证**：`tests/test_docs_consistency.py` 4 passed；全量 **1335 passed / 2 skipped**（269.85 s），ruff check/format、mypy 162 源文件全绿。
   此后新增路由、环境变量、能力数量或质量标签而未同步文档，会在提交前直接失败。
+
+### 21.12 移除安装版，仅保留绿色免安装版（第三十八轮）
+
+经确认只保留绿色免安装版（`dist/文档转换服务/` 目录或 zip），全面移除 Inno Setup 安装版：
+
+- **删除文件**：`build_installer.ps1`、`installer/convert-tool.iss`、`installer/ChineseSimplified.isl` 及本地 `dist/installer/` 产物。
+- **CI/Release**：`.github/workflows/release.yml` 去掉 Inno Setup 安装与构建步骤、安装包产物路径与 Release 文案，仅保留绿色版 zip + SHA256。
+- **说明与文档**：`build_server.py` 使用说明改为「绿色免安装版：整目录复制即可用，不写卸载程序」；
+  README、`打包.md` 删除安装包章节并说明只分发绿色目录/zip；`docs/INDUSTRY_LEADER_GAP.md` 的分发/签名规划改为仅绿色版；
+  零散「随安装包分发」表述同步为「随绿色版分发包」；todolist 历史安装版记录标注已移除。
+- **能力口径顺带修正**：`CAPABILITY_INVENTORY.md` 源/目标格式数 24→16 改为实测 **24→18**；
+  `INDUSTRY_LEADER_GAP.md` 质量分布 64/16/16 与四个 Tab 同步为实测 63/16/17 与三个 Tab。
+- **自动门禁**：`tests/test_docs_consistency.py` 新增「安装版文件/流程/README/使用说明彻底移除」断言，
+  并把源/目标格式数纳入能力门禁。
+- **验证**：全量 **1336 passed / 2 skipped**（285.70 s），ruff check/format、mypy 162 源文件全绿。

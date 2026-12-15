@@ -62,6 +62,9 @@ def test_windows_launcher_and_packaged_instructions_are_current():
     assert "页面顶部三个页签：格式转换 / 文档操作 / 能力说明" in INSTRUCTIONS
     assert "14 条 Office 高保真转换" in INSTRUCTIONS
     assert "打包版不含公式模型（pix2tex）" in INSTRUCTIONS
+    assert "绿色免安装版" in INSTRUCTIONS
+    assert "不需要安装" in INSTRUCTIONS
+    assert "安装包" not in INSTRUCTIONS
     assert "文档解析" not in INSTRUCTIONS
     assert "understanding" not in INSTRUCTIONS
     assert "96 项能力，" not in INSTRUCTIONS

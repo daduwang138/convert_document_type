@@ -1,6 +1,6 @@
 name: Release
 
-# 打 tag（v1.0.0 起）即产出 Windows 免安装包 + 安装包 + SHA256；
+# 打 tag（v1.0.0 起）即产出 Windows 绿色免安装包（zip）+ SHA256；
 # 手动 workflow_dispatch 只构建不发布，便于先验证产物。
 on:
   push:
@@ -70,14 +70,6 @@ jobs:
           $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
           "$hash  $zip" | Out-File "$zip.sha256" -Encoding ascii
 
-      - name: Install Inno Setup
-        shell: pwsh
-        run: choco install innosetup -y --no-progress
-
-      - name: Build installer
-        shell: pwsh
-        run: powershell -NoProfile -ExecutionPolicy Bypass -File build_installer.ps1
-
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -86,8 +78,6 @@ jobs:
           path: |
             convert-tool-*.zip
             convert-tool-*.zip.sha256
-            dist/installer/*.exe
-            dist/installer/*.sha256
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
@@ -96,15 +86,10 @@ jobs:
           files: |
             convert-tool-*.zip
             convert-tool-*.zip.sha256
-            dist/installer/*.exe
-            dist/installer/*.sha256
           generate_release_notes: true
           body: |
-            本地文档转换器 Windows 分发包，两种形态任选：
+            本地文档转换器 Windows 绿色免安装版（便携目录）：
 
-            - **安装包** `convert-tool-*-setup.exe`：双击安装到当前用户目录，不需要管理员权限；开始菜单会出现「文档格式转换器」，安装完自动打开页面。
-            - **免安装版** `convert-tool-*-windows-x64.zip`：解压后双击 `文档转换服务.exe`，适合放 U 盘或共享盘。
-
-            两者都需要 Windows 10/11 x64，自带 Python 运行时，不需要另装 Python。首次启动会弹一次防火墙放行（允许本机回环即可），页面地址以控制台打印的 `http://localhost:端口/` 为准。
-
-            包未做代码签名，SmartScreen 可能提示一次，点「更多信息 → 仍要运行」即可。校验下载：`certutil -hashfile <文件> SHA256` 与同名 `.sha256` 对比。
+            - 下载 `convert-tool-*-windows-x64.zip`，解压后双击 `文档转换服务.exe`（或 `start.bat`）即可启动，不需要安装，不会写入「卸载程序」。整个目录可放 U 盘或共享盘直接使用。
+            - 需要 Windows 10/11 x64，自带 Python 运行时，不需要另装 Python。首次启动会弹一次防火墙放行（允许本机回环即可），页面地址以控制台打印的 `http://localhost:端口/` 为准。
+            - 包未做代码签名，SmartScreen 可能提示一次，点「更多信息 → 仍要运行」即可。校验下载：`certutil -hashfile <文件> SHA256` 与同名 `.sha256` 对比。
