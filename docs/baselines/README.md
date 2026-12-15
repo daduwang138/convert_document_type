@@ -1200,3 +1200,28 @@ validate、页/帧结构断言、表格尺寸断言、基线 JSON/MD 一致性�
   空/垃圾、截断 PNG→PDF、取消信号保留、缺文件提示、编程错误不被伪装、消息不含临时路径）。
 - **保留的宽松行为**：html/md/txt/eml 纯文本输入对垃圾字节按普通文本处理，不报错。
 - **全量回归**：1353 passed / 2 skipped（251.3 s），ruff check/format 与 mypy 168 源文件全绿。
+
+### 21.9 文档容器坏输入、缺失源文件与 CSV/JSON 控制字符（第三十五轮）
+
+继续对非 PDF/图片格式做坏输入探测后发现：
+
+- **docx**：`docx→txt` 抛原始 `PackageNotFoundError`；`docx→md/html` 的中文
+  `ConversionError` 里仍带 `C:\...\Temp\...` 临时路径。
+- **xlsx**：`xlsx→csv/json/html/xml` 抛英文 `BadZipFile: File is not a zip file`。
+- **缺失源文件**：md/html/txt/csv/json/epub/cbz/docx/xlsx 等直接抛带服务器路径的
+  `FileNotFoundError` / `PackageNotFoundError`。
+- **CSV/JSON 控制字符**：含 NUL / `\x01` 时 `csv→xlsx` 抛 `IllegalCharacterError`。
+
+修法：
+
+1. `input_guard.py` 增加 `container_error` / `load_docx_document` / `load_spreadsheet`，
+   docx 三处加载与 openpyxl 四处加载统一走中文错误（缺失 / 空 / 损坏三分，不回显临时路径）。
+2. 新增 `SourceCheckedConverter` 在 `factory.register()` 统一包装全部 96 条能力：
+   进入转换器前检查源文件存在；docx/xlsx/pptx 额外校验非空且 `zipfile.is_zipfile`，
+   坏容器不送进 WPS / Office COM。runner 对缺失源文件保留原始上传文件名提示。
+3. `text.py` 的 `xml_compatible` 公开复用：`csv→xlsx`、`json→xlsx` 写单元格前剔除
+   XML 1.0 非法控制字符（保留 tab / 换行 / 回车），不再抛英文 openpyxl 异常。
+
+测试：`tests/test_corrupt_inputs.py` 扩到 65 条（docx/xlsx 空与垃圾输入、docx/xlsx/pptx
+→ pdf/png 坏容器拦截、CSV/JSON 控制字符净化、runner 缺失源文件不含路径）；全量
+**1382 passed / 2 skipped**（258.8 s），ruff check/format 与 mypy 168 源文件全绿。

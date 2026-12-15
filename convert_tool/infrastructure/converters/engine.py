@@ -15,6 +15,7 @@ from convert_tool.domain.value_objects import ConversionKey, Document, FileForma
 
 from ..persistence.local_storage import LocalFileStorage
 from .contracts import ConversionContext
+from .input_guard import SourceCheckedConverter
 from .registry import ConverterRegistry
 
 logger = logging.getLogger(__name__)
@@ -54,6 +55,8 @@ class LocalConversionRunner:
             type(converter).__name__,
         )
         try:
+            if isinstance(converter, SourceCheckedConverter) and not context.source_path.is_file():
+                raise ConversionError(f"源文件不存在或已被删除：{task.source.name}")
             actual_extension = converter.convert(context)
             self._storage.validate_result(allocated)
             logger.debug(

@@ -4,6 +4,7 @@ import re
 
 from ..analysis.formula import looks_like_formula, to_latex
 from .contracts import ConversionContext
+from .input_guard import load_docx_document
 from .omml import add_formula_paragraph
 
 # 与 markup.py 的 Markdown 子集保持一致，避免两处解析口径漂移。
@@ -14,7 +15,8 @@ _MD_ORDERED = re.compile(r"^\s*\d+[.)]\s+(.*)$")
 _MD_INLINE = re.compile(r"(\*\*[^*]+\*\*|(?<!\*)\*[^*]+\*(?!\*)|`[^`]+`)")
 
 
-def _xml_compatible(text: str) -> str:
+def xml_compatible(text: str) -> str:
+    """移除 XML 1.0 不允许的控制字符（写 xlsx / docx 前统一净化）。"""
     return "".join(
         char
         for char in text
@@ -45,9 +47,7 @@ def _chrome_lines(document) -> tuple[list[str], list[str]]:
 
 class DocxToTextConverter:
     def convert(self, context: ConversionContext) -> None:
-        from docx import Document as DocxDocument
-
-        document = DocxDocument(str(context.source_path))
+        document = load_docx_document(context.source_path)
         headers, footers = _chrome_lines(document)
         lines = [*headers, *(paragraph.text for paragraph in document.paragraphs)]
         for table in document.tables:
@@ -63,14 +63,14 @@ def _add_inline(paragraph, text: str) -> None:
         if not part:
             continue
         if part.startswith("**") and part.endswith("**"):
-            paragraph.add_run(_xml_compatible(part[2:-2])).bold = True
+            paragraph.add_run(xml_compatible(part[2:-2])).bold = True
         elif part.startswith("`") and part.endswith("`"):
-            run = paragraph.add_run(_xml_compatible(part[1:-1]))
+            run = paragraph.add_run(xml_compatible(part[1:-1]))
             run.font.name = "Consolas"
         elif part.startswith("*") and part.endswith("*"):
-            paragraph.add_run(_xml_compatible(part[1:-1])).italic = True
+            paragraph.add_run(xml_compatible(part[1:-1])).italic = True
         else:
-            paragraph.add_run(_xml_compatible(part))
+            paragraph.add_run(xml_compatible(part))
 
 
 class TextToDocxConverter:
@@ -84,10 +84,10 @@ class TextToDocxConverter:
             context.abort_if_requested()
             # 公式优先：即使 Markdown 标题里含公式也不拆样式，交给 OMML 链。
             if looks_like_formula(line):
-                add_formula_paragraph(document, to_latex(_xml_compatible(line)))
+                add_formula_paragraph(document, to_latex(xml_compatible(line)))
                 continue
             if not markdown:
-                document.add_paragraph(_xml_compatible(line))
+                document.add_paragraph(xml_compatible(line))
                 continue
 
             heading = _MD_HEADING.match(line)

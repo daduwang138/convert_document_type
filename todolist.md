@@ -39,6 +39,31 @@
 - [x] 文档：`docs/baselines/README.md` 新增 §16（口径 + 三档数字 + 三页成因 + 三条回退记录）、
   `table_cer.json` / `table_cer.md` 重跑覆盖。
 
+### 2026-12-16 第三十五轮：文档容器坏输入 + 缺失源文件 + CSV/JSON 控制字符（1382 passed）
+
+- [x] **继续探测坏输入暴露的问题**：
+      ① docx→txt 直接抛 `PackageNotFoundError`（带临时路径），docx→md/html 的中文
+      `ConversionError` 里仍夹着临时路径；
+      ② xlsx→csv/json/html/xml 抛英文 `BadZipFile: File is not a zip file`；
+      ③ 缺失源文件时 md/html/txt/csv/json/epub/cbz/docx/xlsx 等转换器直接抛带服务器
+      路径的 `FileNotFoundError` / `PackageNotFoundError`；
+      ④ CSV/JSON 含 NUL 等控制字符时 `csv→xlsx` 抛 `IllegalCharacterError`。
+- [x] **修法**：
+      ① `input_guard.py` 增加 `container_error`、`load_docx_document`、`load_spreadsheet`
+      （缺失/空/损坏统一成带文件名的中文 `ConversionError`，不回显临时路径），
+      docx_markup、text（docx→txt）、docx_pdf 内置渲染与 spreadsheet 系列全部改走；
+      ② 新增 `SourceCheckedConverter` 并在 `factory.register()` 统一包装所有 96 条能力：
+      进入转换器前检查源文件存在；对 docx/xlsx/pptx 额外校验非空且是合法 ZIP，
+      坏容器不送进 WPS/Office COM（避免弹窗、超时与英文 COM 报错）；runner 保留原始
+      上传文件名用于缺失提示；
+      ③ `text.py` 的 `xml_compatible` 公开复用，csv→xlsx 与 json→xlsx 写单元格前
+      剔除 XML 1.0 非法控制字符（保留 tab/换行/回车）。
+- [x] **测试**：`tests/test_corrupt_inputs.py` 36 → 65 条（新增 docx/xlsx 空与垃圾输入、
+      docx/xlsx/pptx→pdf/png 坏容器拦截、CSV/JSON 控制字符净化、runner 缺失源文件）。
+      全量 **1382 passed / 2 skipped**（258.8 s）；ruff check/format、mypy 168 源文件全过。
+- [x] **文档**：`docs/baselines/README.md` §21.9、`ARCHITECTURE.md`、`INDUSTRY_LEADER_GAP.md`、
+      `FORMAT_EXPANSION_PLAN.md`、`todolist.md` 同步。
+
 ### 2026-12-16 第三十四轮：损坏/空输入的错误契约（1353 passed）
 
 - [x] **抓出的问题**：非 Office 转换器对损坏/空文件直接抛第三方原生异常——

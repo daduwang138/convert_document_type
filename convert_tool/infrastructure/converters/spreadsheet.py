@@ -6,12 +6,12 @@ from pathlib import Path
 from typing import Any
 
 from .contracts import ConversionContext
+from .input_guard import load_spreadsheet
+from .text import xml_compatible
 
 
 def _read_rows(path: Path) -> list[list[Any]]:
-    from openpyxl import load_workbook
-
-    workbook = load_workbook(path, read_only=True, data_only=True)
+    workbook = load_spreadsheet(path, read_only=True, data_only=True)
     try:
         return [list(row) for row in workbook.active.iter_rows(values_only=True)]
     finally:
@@ -20,9 +20,7 @@ def _read_rows(path: Path) -> list[list[Any]]:
 
 def _read_sheets(path: Path) -> dict[str, list[list[Any]]]:
     """按工作表名读出全部行；多表工作簿导出 JSON 时不丢后面的表。"""
-    from openpyxl import load_workbook
-
-    workbook = load_workbook(path, read_only=True, data_only=True)
+    workbook = load_spreadsheet(path, read_only=True, data_only=True)
     try:
         return {
             sheet.title: [list(row) for row in sheet.iter_rows(values_only=True)]
@@ -64,7 +62,8 @@ class CsvToXlsxConverter:
         workbook = Workbook()
         sheet = workbook.active
         for row in rows:
-            sheet.append(row)
+            context.abort_if_requested()
+            sheet.append([xml_compatible(cell) for cell in row])
             for cell in sheet[sheet.max_row]:
                 if cell.data_type == "f" and isinstance(cell.value, str):
                     cell.data_type = "s"

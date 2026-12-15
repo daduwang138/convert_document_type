@@ -17,6 +17,7 @@ from xml.etree import ElementTree as ET
 from xml.sax.saxutils import escape
 
 from .contracts import ConversionContext
+from .input_guard import load_spreadsheet
 
 _SS_NS = "urn:schemas-microsoft-com:office:spreadsheet"
 _DEFAULT_WIDTH = "60"
@@ -53,9 +54,7 @@ def _merged_origins(sheet) -> dict[tuple[int, int], tuple[int, int]]:
 
 
 def spreadsheetml(path: Path) -> str:
-    from openpyxl import load_workbook
-
-    workbook = load_workbook(path, data_only=True)
+    workbook = load_spreadsheet(path, data_only=True)
     try:
         sheets: list[str] = []
         for sheet in workbook.worksheets:
@@ -105,10 +104,9 @@ def spreadsheetml(path: Path) -> str:
 
 
 def structure_xml(path: Path) -> str:
-    from openpyxl import load_workbook
     from openpyxl.utils import get_column_letter
 
-    workbook = load_workbook(path, data_only=True)
+    workbook = load_spreadsheet(path, data_only=True)
     try:
         root = ET.Element("workbook", {"source": path.name})
         for sheet in workbook.worksheets:

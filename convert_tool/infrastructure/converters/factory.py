@@ -25,6 +25,7 @@ from .ebook import EpubToHtmlConverter, EpubToMarkdownConverter, EpubToTextConve
 from .image import ImageToPdfConverter
 from .image_formats import LOSSLESS_TARGETS, PillowImageConverter
 from .image_table import ImageTableToXlsxConverter
+from .input_guard import SourceCheckedConverter
 from .mail import EmlToHtmlConverter, EmlToMarkdownConverter, EmlToTextConverter
 from .markdown_ast import MarkdownToJsonConverter, MarkdownToLatexConverter
 from .markdown_pdf import HtmlToPdfConverter, MarkdownToPdfConverter, TextToPdfConverter
@@ -159,12 +160,13 @@ def build_converter_registry(
     ) -> None:
         if prober is not None:
             available, reason = prober()
+        checked = SourceCheckedConverter(converter)
         for source in sources:
             key = ConversionKey(FileFormat(source), FileFormat(target))
             registrations.append(
                 ConversionRegistration(
                     key=key,
-                    converter=converter,
+                    converter=checked,
                     quality=quality,
                     label=label,
                     available=available,

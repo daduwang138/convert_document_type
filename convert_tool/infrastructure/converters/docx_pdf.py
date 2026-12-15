@@ -15,6 +15,7 @@ from collections.abc import Sequence
 from convert_tool.domain.exceptions import TaskCancelledError
 
 from .contracts import ConversionContext
+from .input_guard import load_docx_document
 
 _W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 
@@ -57,7 +58,7 @@ class DocxToPdfConverter:
         import docx
         import pymupdf
 
-        document = docx.Document(str(context.source_path))
+        document = load_docx_document(context.source_path)
         font = pymupdf.Font(FONT_NAME)
         pdf = pymupdf.open()
         max_width = PAGE_WIDTH - 2 * MARGIN

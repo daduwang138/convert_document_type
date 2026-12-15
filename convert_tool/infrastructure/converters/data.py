@@ -8,6 +8,7 @@ from typing import Any
 from convert_tool.domain.exceptions import ConversionError
 
 from .contracts import ConversionContext
+from .text import xml_compatible
 
 
 def _load_json(path: Path) -> Any:
@@ -57,7 +58,7 @@ class JsonToXlsxConverter:
         sheet = workbook.active
         for row in rows:
             context.abort_if_requested()
-            sheet.append([_scalar(value) for value in row])
+            sheet.append([xml_compatible(_scalar(value)) for value in row])
             for cell in sheet[sheet.max_row]:
                 if cell.data_type == "f" and isinstance(cell.value, str):
                     cell.data_type = "s"

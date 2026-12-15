@@ -7,9 +7,8 @@
 
 from __future__ import annotations
 
-from convert_tool.domain.exceptions import ConversionError
-
 from .contracts import ConversionContext
+from .input_guard import load_docx_document
 
 HEADING_PREFIX = "heading"
 LIST_BULLET = "list bullet"
@@ -223,22 +222,12 @@ def docx_to_html(document, title: str = "文档") -> str:
 
 class DocxToMarkdownConverter:
     def convert(self, context: ConversionContext) -> None:
-        import docx
-
-        try:
-            document = docx.Document(str(context.source_path))
-        except Exception as error:  # 损坏或非 docx 容器
-            raise ConversionError(f"无法读取 Word 文档: {error}") from error
+        document = load_docx_document(context.source_path)
         context.target_path.write_text(docx_to_markdown(document), encoding="utf-8")
 
 
 class DocxToHtmlConverter:
     def convert(self, context: ConversionContext) -> None:
-        import docx
-
-        try:
-            document = docx.Document(str(context.source_path))
-        except Exception as error:
-            raise ConversionError(f"无法读取 Word 文档: {error}") from error
+        document = load_docx_document(context.source_path)
         html = docx_to_html(document, title=context.source_path.stem)
         context.target_path.write_text(html, encoding="utf-8")

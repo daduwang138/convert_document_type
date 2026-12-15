@@ -1,8 +1,9 @@
 """把第三方库对损坏/空输入抛出的原生异常翻译成带文件名的中文 ConversionError。
 
-原始异常（PIL 的 ``UnidentifiedImageError``、PyMuPDF 的 ``EmptyFileError``）带着
-服务器上的临时路径且是英文，直接冒到任务失败信息里既难看又泄露路径。转换器入口
-统一用这里的上下文管理器或装饰器包一层；已经是 DomainError 的（含取消信号）原样放行。
+原始异常（PIL 的 ``UnidentifiedImageError``、PyMuPDF 的 ``EmptyFileError``、
+python-docx / openpyxl 的 ``PackageNotFoundError`` / ``BadZipFile``）带着服务器上的
+临时路径且是英文，直接冒到任务失败信息里既难看又泄露路径。转换器入口统一用这里的
+上下文管理器、装饰器或加载器包一层；已经是 DomainError 的（含取消信号）原样放行。
 """
 
 from __future__ import annotations
@@ -17,6 +18,8 @@ import pymupdf
 from PIL import Image as _PILImage
 
 from convert_tool.domain.exceptions import ConversionError, DomainError
+
+from .contracts import ConversionContext, Converter
 
 # 只翻译文件/解码类异常，避免把转换器自身的编程错误（KeyError/AttributeError/NameError 等）
 # 伪装成“文件损坏”。PyMuPDF 的绑定层错误（FzErrorBase）与高层错误（RuntimeError）
@@ -103,3 +106,104 @@ def guard_image[F: Callable[..., Any]](method: F) -> F:
             return method(self, context, *args, **kwargs)
 
     return cast(F, wrapper)
+
+
+_OOXML_KINDS = {
+    "docx": ("Word", "Word 文档", ".docx"),
+    "xlsx": ("Excel", "Excel 表格", ".xlsx"),
+    "pptx": ("PowerPoint", "PowerPoint 演示文稿", ".pptx"),
+}
+
+
+class SourceCheckedConverter:
+    """注册表统一包装：进入任何转换器前先确认源文件还在、OOXML 容器未损坏。
+
+    坏 OOXML 提前拦住，避免送进 WPS / Office COM 后弹窗、超时或返回带临时路径的英文报错。
+    """
+
+    def __init__(self, inner: Converter) -> None:
+        self._inner = inner
+
+    def convert(self, context: ConversionContext) -> str | None:
+        path = context.source_path
+        if not path.is_file():
+            raise ConversionError(f"源文件不存在或已被删除：{path.name}")
+        kinds = _OOXML_KINDS.get(context.key.source.value)
+        if kinds is not None:
+            import zipfile
+
+            kind, label, extension = kinds
+            try:
+                size = path.stat().st_size
+            except OSError:
+                size = 0
+            if size == 0:
+                raise ConversionError(f"{kind} 文件为空：{path.name}")
+            if not zipfile.is_zipfile(path):
+                raise ConversionError(
+                    f"无法读取 {label}「{path.name}」：文件已损坏或不是有效的 {extension}"
+                )
+        return self._inner.convert(context)
+
+
+def container_error(
+    kind: str,
+    label: str,
+    path: Path,
+    extension: str,
+    error: BaseException,
+) -> ConversionError:
+    """生成损坏/空/缺失容器文件的统一中文错误（不回显第三方库的临时路径）。"""
+    if isinstance(error, FileNotFoundError) or not path.exists():
+        return ConversionError(f"{kind} 文件不存在：{path.name}")
+    try:
+        empty = path.is_file() and path.stat().st_size == 0
+    except OSError:
+        empty = False
+    if empty:
+        return ConversionError(f"{kind} 文件为空：{path.name}")
+    return ConversionError(f"无法读取 {label}「{path.name}」：文件已损坏或不是有效的 {extension}")
+
+
+def load_docx_document(path: Path) -> Any:
+    """打开 docx；缺失/空/损坏/非 zip 容器统一转成中文 ConversionError。"""
+    import zipfile
+
+    from docx import Document
+    from docx.opc.exceptions import PackageNotFoundError
+
+    if not path.is_file():
+        raise ConversionError(f"Word 文件不存在：{path.name}")
+    try:
+        return Document(str(path))
+    except (
+        OSError,
+        ValueError,
+        KeyError,
+        SyntaxError,
+        zipfile.BadZipFile,
+        PackageNotFoundError,
+    ) as error:
+        raise container_error("Word", "Word 文档", path, ".docx", error) from error
+
+
+def load_spreadsheet(path: Path, **kwargs: Any) -> Any:
+    """打开 xlsx；缺失/空/损坏/非 zip 容器统一转成中文 ConversionError。"""
+    import zipfile
+
+    from openpyxl import load_workbook
+    from openpyxl.utils.exceptions import InvalidFileException
+
+    if not path.is_file():
+        raise ConversionError(f"Excel 文件不存在：{path.name}")
+    try:
+        return load_workbook(path, **kwargs)
+    except (
+        OSError,
+        ValueError,
+        KeyError,
+        SyntaxError,
+        zipfile.BadZipFile,
+        InvalidFileException,
+    ) as error:
+        raise container_error("Excel", "Excel 表格", path, ".xlsx", error) from error

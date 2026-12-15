@@ -14,9 +14,11 @@ from __future__ import annotations
 
 import datetime as dt
 from html import escape
+from pathlib import Path
 from typing import Any
 
 from .contracts import ConversionContext
+from .input_guard import load_spreadsheet
 
 # 常见 Excel 内置数字格式 ID → 说明（只用于把「看起来像什么」写进 title，不影响排版）
 _PERCENT_FORMATS = ("0%", "0.00%")
@@ -174,9 +176,7 @@ def _anchor(name: str) -> str:
 
 
 def spreadsheet_to_html(source_path: str) -> str:
-    from openpyxl import load_workbook
-
-    workbook = load_workbook(source_path, data_only=True)
+    workbook = load_spreadsheet(Path(source_path), data_only=True)
     try:
         parts: list[str] = []
         nav: list[str] = []
