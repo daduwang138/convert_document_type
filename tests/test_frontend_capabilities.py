@@ -42,7 +42,7 @@ def test_frontend_waits_for_service_before_loading():
     # 直接双击 HTML 会走 file://，必须给出明确提示。
     assert "location.protocol === 'file:'" in app
     # 静态资源版本号必须随脚本更新递增。
-    assert "app.js?v=46" in html
+    assert "app.js?v=47" in html
 
 
 def test_pdf_password_input_is_wired():
@@ -69,10 +69,24 @@ def test_transformation_endpoint_carries_operation_result_name(tmp_path):
     finally:
         container.close()
 
-    assert {item.kind for item in items} == {"conversion", "operation", "ocr", "understanding"}
+    assert {item.kind for item in items} == {"conversion", "operation", "ocr"}
     operations = [item for item in items if item.kind == "operation"]
     assert operations
     assert all(item.result_name for item in operations)
     managed = next(item for item in operations if item.identifier == "manage_pages")
     assert managed.result_name == "managed.pdf"
     assert all(item.result_name is None for item in items if item.kind == "conversion")
+
+
+def test_removed_document_understanding_has_no_frontend_entry():
+    html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+    app = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+    core = (ROOT / "web" / "core.js").read_text(encoding="utf-8")
+    style = (ROOT / "web" / "style.css").read_text(encoding="utf-8")
+
+    for text in (html, app, core, style):
+        assert "文档解析" not in text
+        assert "understanding" not in text
+        assert "understand-" not in text
+    assert 'data-tab="parse"' not in html
+    assert "/api/understand" not in app

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light" />
   <title>文档格式转换器</title>
-  <link rel="stylesheet" href="/static/style.css?v=46" />
+  <link rel="stylesheet" href="/static/style.css?v=47" />
 </head>
 <body>
   <header class="topbar">
@@ -26,10 +26,6 @@
           <button class="tab-btn" data-tab="ops" role="tab">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3"/><path d="M1 14h6M9 8h6M17 16h6"/></svg>
             <span>文档操作</span>
-          </button>
-          <button class="tab-btn" data-tab="parse" role="tab">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/><path d="M9 15h6M9 11h2"/></svg>
-            <span>文档解析</span>
           </button>
           <button class="tab-btn" data-tab="caps" role="tab">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
@@ -182,38 +178,6 @@
       </div>
     </section>
 
-    <!-- 文档解析 -->
-    <section class="tab-panel" data-tab="parse">
-      <div class="card">
-        <div class="card-head">
-          <div>
-            <h2 class="card-title"><span class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/><path d="M9 15h6M9 11h2"/></svg></span>文档解析</h2>
-            <p class="card-desc">支持 PDF 与 DOCX，结构化解析标题、章节、键值、表格与图像候选，结果供人工校对后可导出。</p>
-          </div>
-          <button id="understand-btn" class="btn btn-primary" type="button">选择文件并解析</button>
-        </div>
-        <div class="parse-pick">
-          <input id="understand-file" class="visually-hidden" type="file" accept=".pdf,.docx" />
-          <button id="understand-pick" class="btn btn-ghost" type="button">选择要解析的文件</button>
-          <span id="understand-target" class="hint">未选择文件（仅解析这一个文件，与上方批量列表无关）</span>
-        </div>
-        <div class="parse-grid">
-          <pre id="understand-result" class="understand-result">尚未解析</pre>
-          <div class="parse-side">
-            <label class="param-field" for="understand-notes">
-              <span class="field-label">校对备注</span>
-              <textarea id="understand-notes" class="notes-input" rows="5" placeholder="校对备注（导出时写入 review_notes）"></textarea>
-            </label>
-            <div class="export-row">
-              <button id="understand-export-md" class="btn btn-ghost" type="button" disabled>导出 Markdown</button>
-              <button id="understand-export-docx" class="btn btn-ghost" type="button" disabled>导出 Word</button>
-              <button id="understand-export" class="btn btn-ghost" type="button" disabled>导出 JSON</button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
     <!-- 能力说明 -->
     <section class="tab-panel" data-tab="caps">
       <div class="card">
@@ -244,7 +208,7 @@
 
   <div id="toast" class="toast" role="status"></div>
   <script src="/static/operation-fields.js?v=9"></script>
-  <script src="/static/core.js?v=4"></script>
-  <script src="/static/app.js?v=46"></script>
+  <script src="/static/core.js?v=5"></script>
+  <script src="/static/app.js?v=47"></script>
 </body>
 </html>

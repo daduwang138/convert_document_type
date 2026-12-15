@@ -1225,3 +1225,21 @@ validate、页/帧结构断言、表格尺寸断言、基线 JSON/MD 一致性�
 测试：`tests/test_corrupt_inputs.py` 扩到 65 条（docx/xlsx 空与垃圾输入、docx/xlsx/pptx
 → pdf/png 坏容器拦截、CSV/JSON 控制字符净化、runner 缺失源文件不含路径）；全量
 **1382 passed / 2 skipped**（258.8 s），ruff check/format 与 mypy 168 源文件全绿。
+
+### 21.10 下线「文档解析」前后端（第三十六轮）
+
+「文档解析」（`POST /api/understand`、`/api/understand/export`）默认使用启发式提取：
+表格只给占位符、图片/公式只给标记、扫描件不 OCR，导出结果对用户实际价值低，且与
+「格式转换」的可编辑输出重复。经确认将前后端代码整体下线，需要时可通过 git revert 本提交恢复。
+
+- **后端移除**：`ParseDocumentUseCase`、`ExportUnderstandingDocxUseCase`、`infrastructure/understanding/`
+  （启发式 / DOCX / HTTP 三个 provider），`InsightKind` / `DocumentInsight` / `DocumentUnderstanding` /
+  `DocumentUnderstandingProvider` 及对应 DTO、Schema、路由、依赖装配、`Settings.understanding_*` 与
+  `kind="understanding"` 能力项。保留 `DocumentAnalysis` 与 `/api/ocr/analyze` 支撑 OCR 版面分析；
+  外部端点 SSRF 校验继续服务 `CONVERT_FORMULA_ENDPOINT`。
+- **前端移除**：页签与面板、`state.understanding/parseFile`、解析/导出函数与事件、`KIND_LABEL.understanding`
+  及对应样式；静态资源版本号 `style.css/app.js` 46→47、`core.js` 4→5。
+- **能力矩阵**：121 → **120**（96 转换 + 23 操作 + 1 OCR）；HTTP API 17 → **15** 个端点。
+- **测试**：删除 6 个解析/传输测试文件（`test_understanding*.py`、`test_http_understanding.py`、
+  `test_http_transport.py`），更新前后端能力契约与端到端用例，并新增前端无残留入口与端点不存在的回归断言。
+  全量 **1331 passed / 2 skipped**（303.96 s），ruff check/format 与 mypy 162 源文件全绿。

@@ -11,7 +11,7 @@ MFQ（邰晓梅提出的结构化测试分析方法）分三阶段：**KYM**（K
 | 维度 | 内容 |
 |---|---|
 | **C**ustomer | 本地桌面用户，核心动作是上传文档、选能力、拿结果/打包下载；痛点是"格式不支持""扫描件没文本""任务卡住""结果莫名消失" |
-| **I**nfo | 转换能力由 `converters/factory.py` 注册表驱动（96 条能力）；文档操作 23 项（部分带参数），数量以 `GET /api/transformations` 实测为准；OCR、结构化解析（PDF/DOCX）两条旁路；外部依赖 LibreOffice / Tesseract / pix2tex / Ghostscript / HTTP 模型均可在运行时缺失 |
+| **I**nfo | 转换能力由 `converters/factory.py` 注册表驱动（96 条能力）；文档操作 23 项（部分带参数），数量以 `GET /api/transformations` 实测为准；OCR、版面分析两条旁路；外部依赖 LibreOffice / Tesseract / pix2tex / Ghostscript / HTTP 模型均可在运行时缺失 |
 | **T**ask | 验证「上传 → 转换/OCR/操作 → 下载/归档」主链路及异常路径；不验证第三方库自身的正确性，只验证本工具对它的适配与降级 |
 | **C**onstraint | Python 3.12；本地文件系统；单实例（文件锁）；浏览器可匿名加载首页，API 可选 Bearer token |
 | **T**est Environment | Windows / Linux 双平台；依赖可装可不装，能力矩阵随环境变化；测试用临时目录隔离 |
@@ -85,7 +85,7 @@ MFQ（邰晓梅提出的结构化测试分析方法）分三阶段：**KYM**（K
 
 - **文档样本**：最小 PDF（1 页文本层）、扫描件模拟（图片页）、带表格/公式的 PDF、多帧 TIFF、非法扩展名但合法内容、合法扩展名但内容不符。
 - **任务样本**：五状态各一；带 artifacts/stages 的失败任务；超保留窗口的终态任务；被并发更新的任务（版本号错配）。
-- **依赖样本**：PIL/PyMuPDF/LibreOffice 可用与不可用两种；HTTP 后端在线/离线/慢响应/响应超大。
+- **依赖样本**：PIL/PyMuPDF/LibreOffice 可用与不可用两种；OCR 引擎在线/离线；公式 HTTP 模型在线/离线/慢响应/响应超大。
 - **并发样本**：8 线程同时读引擎状态；两线程同时取消/完成同一任务；清理与执行交叉。
 
 ## 6. 覆盖追踪表
@@ -112,7 +112,6 @@ MFQ（邰晓梅提出的结构化测试分析方法）分三阶段：**KYM**（K
 | MD-安全操作 | 已覆盖 | `tests/test_pdf_security.py`：加解密往返与错密码、密文底层删除、表单填写与字段提示、精细压缩、缺参校验 |
 | MD-扩展操作 | 已覆盖 | `tests/test_pdf_extras.py`：Markdown 结构、比较（相同/差异/单文件）、增强（含非法阈值）、PDF/A 缺依赖提示 |
 | MD-扫描件PPT | 已覆盖 | `tests/test_pdf_pptx.py`：文本层按坐标还原、扫描件 OCR 回退、无回退报错 |
-| MD-DOCX解析 | 已覆盖 | `tests/test_understanding_docx.py`：样式层级/键值/表格、按格式路由、非法格式与缺后端 |
 | MD-自动脱敏 | 已覆盖 | `tests/test_smart_redact.py`：身份证 MOD 11-2、银行卡 Luhn、类型过滤、误报防护（订单号）、底层删除 |
 | MD-质量评分 | 已覆盖 | `tests/test_quality_report.py`：同文件满分、丢字降召回、缺页/空页标记、参数校验 |
 | MD-字段抽取 | 已覆盖 | `tests/test_extraction.py`：发票/合同/简历模板全字段、部分命中 missing、模板不匹配、扫描件提示 |
@@ -122,7 +121,6 @@ MFQ（邰晓梅提出的结构化测试分析方法）分三阶段：**KYM**（K
 | MD-页面管理 | 已覆盖 | `tests/test_pdf_operations.py`：页码表达式、删除/提取/重排、全删拒绝、重排非全排列 |
 | QC-CLI | 已覆盖 | `tests/test_cli.py`：info/convert/ops/batch 四命令、退出码语义、模板校验、单文件失败隔离、损坏文件兜底 |
 | FI-批量模板 | 已覆盖 | `tests/test_cli.py::test_batch_*`：规则套用到多文件、含逗号参数值、部分失败继续、多输入操作禁止 |
-| MD-解析导出 | 已覆盖 | `tests/test_understanding_export.py`：结构化 DOCX 内容、空条目仍有效 |
 | MD-操作注册完整性 | 已覆盖 | `tests/test_p0_operations.py::test_operation_capabilities_are_listed`（数量与集合断言） |
 | FI-03 | 已覆盖 | `tests/test_mfq_fi.py::test_fi03_recovery_does_not_revive_terminal_tasks`、`test_fi03_recovery_clears_stale_cancel_marker` |
 | FI-04 | 已覆盖 | `tests/test_mfq_fi.py::test_fi04_protected_blobs_cover_nonterminal_tasks`、`test_fi04_purge_skips_tasks_updated_after_snapshot` |

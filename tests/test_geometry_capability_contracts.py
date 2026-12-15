@@ -150,9 +150,9 @@ def test_parser_keeps_raw_pixel_coordinates():
 
 
 def test_compose_transformations_without_capabilities():
-    items = compose_transformations((), (), OcrStatusSnapshot("none", False, ""), ())
+    items = compose_transformations((), (), OcrStatusSnapshot("none", False, ""))
 
-    assert [item.kind for item in items] == ["ocr", "understanding"]
+    assert [item.kind for item in items] == ["ocr"]
 
 
 def test_ocr_transformation_reflects_runtime_status():
@@ -168,7 +168,7 @@ def test_ocr_transformation_reflects_runtime_status():
     )
 
     items = compose_transformations(
-        (), (), OcrStatusSnapshot("none", False, "缺少运行时"), (), descriptor
+        (), (), OcrStatusSnapshot("none", False, "缺少运行时"), descriptor
     )
     ocr_item = next(item for item in items if item.kind == "ocr")
 
@@ -186,7 +186,7 @@ def test_aggregate_case_has_no_hardcoded_metadata():
     assert "扫描件" not in source
 
 
-def test_container_aggregates_four_capability_kinds(tmp_path):
+def test_container_aggregates_three_capability_kinds(tmp_path):
     from convert_tool.config.settings import Settings
     from convert_tool.interfaces.http.container import Container
 
@@ -199,6 +199,6 @@ def test_container_aggregates_four_capability_kinds(tmp_path):
     )
     try:
         kinds = {item.kind for item in container.list_transformations.execute()}
-        assert kinds == {"conversion", "operation", "ocr", "understanding"}
+        assert kinds == {"conversion", "operation", "ocr"}
     finally:
         container.close()

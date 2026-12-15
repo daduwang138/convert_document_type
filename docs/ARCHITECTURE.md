@@ -33,7 +33,7 @@ infrastructure   →  domain（实现端口）
 | `domain/` | `ConversionTask` 聚合根（状态机）、值对象、19 个 Protocol、异常 | 7 文件 / 807 行 |
 | `application/` | 20 个 UseCase、DTO、上传策略 | 19 文件 / 1666 行 |
 | `infrastructure/` | 转换器、23 项操作、OCR、存储、探测、可观测 | 95 文件 / 12678 行 |
-| `interfaces/http/` | 17 个端点、组合根、错误信封 | 6 文件 / 1124 行 |
+| `interfaces/http/` | 15 个端点、组合根、错误信封 | 6 文件 / 1124 行 |
 | `config/` | `Settings.from_env()`（28 个环境变量 + SSRF 校验） | 2 文件 / 183 行 |
 
 以上规模为 2026-12-11 实测快照；新增模块后会变化，不要当作硬断言。
@@ -45,15 +45,15 @@ convert_tool/
 ├── domain/                    纯标准库，不 import 任何框架
 │   ├── entities.py            ConversionTask 状态机
 │   ├── value_objects.py       FileFormat / ConversionKey / OperationType / Quality
-│   ├── ports.py               19 个 Protocol（依赖边界）
+│   ├── ports.py               18 个 Protocol（依赖边界）
 │   ├── exceptions.py          DomainError 子类（自动注册错误码）
 │   └── services.py            ConversionPolicy
 │
 ├── application/               只依赖 domain 端口
 │   ├── dto.py                 SourceContent / OperationSnapshot
 │   ├── upload.py              UploadPolicy（限额校验）
-│   └── use_cases/             20 个用例：conversion / operations / ocr /
-│                              understanding / queries / deletion / expiration /
+│   └── use_cases/             用例：conversion / operations / ocr /
+│                              queries / deletion / expiration /
 │                              cancellation / resume / recovery / transformations
 │
 ├── infrastructure/            第三方库一律函数内延迟导入
@@ -77,7 +77,6 @@ convert_tool/
 │   │   └── pages / optimize / security / compare / extraction*.py  各家族 handler
 │   ├── ocr/                   RapidOCR → Tesseract → Windows OCR 三级回退
 │   ├── analysis/              版面分析、公式识别
-│   ├── understanding/         启发式 + HTTP 外部解析
 │   ├── persistence/           LocalFileStorage、JSON/SQLite 任务仓储、janitor
 │   ├── execution/             GatedTaskExecutor、SemaphoreGate、SingleInstanceGuard
 │   ├── tables/                表格识别（行聚类 + 列投影）
@@ -85,7 +84,7 @@ convert_tool/
 │
 ├── interfaces/http/
 │   ├── container.py           唯一组合根
-│   ├── routers.py             17 个端点
+│   ├── routers.py             15 个端点
 │   ├── app.py                 create_app：异常注册、请求 ID、生命周期
 │   └── dependencies.py        ReadDep / WorkDep / TaskControlDep / ArchiveDep
 │
@@ -199,7 +198,7 @@ ConverterRegistry(registrations, probers)   OperationRegistry(...)
    │   prober() → 5s TTL 缓存               │   同上
    │   replace(reg, available, reason)      │
    ▼                                         ▼
-GET /api/transformations  ← 合并 conversion + operation + ocr + understanding
+GET /api/transformations  ← 合并 conversion + operation + ocr
    ▼
 前端 splitCapabilityView() → 目标下拉 / 操作列表 / 能力说明页
 ```
@@ -331,22 +330,17 @@ GET /api/transformations  ← 合并 conversion + operation + ocr + understandin
 - 公式识别链：`infrastructure/analysis/recognizers.py`，优先级 外部 HTTP 模型(3) → 进程内 pix2tex(4) → 启发式(10) → Windows OCR(20)。pix2tex 通过 `InProcessPix2TexRecognizer` 在本进程加载一次模型；可选常驻服务 `tools/formula_service.py` 供多进程共享。评测基线见 `tools/eval_pix2tex.py`。
 - 版面分析：`infrastructure/analysis/pdf_analysis.py`（文本块 / 表格 / 图片 / 页眉页脚区域，图片公式只送宽扁图、单页预算跨页共享）。
 
-### 4.7 文档解析（结构化理解）
-
-`infrastructure/understanding/`：`heuristic.py` 为 PDF 本地启发式实现，`http_provider.py` 为外部 AI HTTP 后端（契约 `POST {"filename","content_base64"}` → `{"page_count","provider","summary","insights","warnings"}`），`docx_provider.py` 直接读取 DOCX 的 Heading 样式与表格（精度高于 PDF 启发式）。后端通过 `formats` 声明支持的源格式，`ParseDocumentUseCase` 按文件格式路由可用后端，同格式内按注册顺序失败回退。当前支持 `pdf` / `docx`。
-
-## 5. API 端点（17 个）
+## 5. API 端点（15 个）
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
 | GET | `/api/health` | 健康检查与任务计数 |
 | GET | `/api/metrics` | Prometheus 指标（免鉴权） |
-| GET | `/api/transformations` | 唯一能力数据源（conversion/operation/ocr/understanding） |
+| GET | `/api/transformations` | 唯一能力数据源（conversion/operation/ocr） |
 | POST | `/api/conversions` | 多文件上传 + `target_format`，返回 `task_ids` |
 | POST | `/api/ocr/pipeline` | OCR 流水线，返回 `task_ids` |
 | POST | `/api/ocr/analyze` | 版面分析 |
 | POST | `/api/ocr` | 扫描件 → 可搜索 PDF 或 TXT（同步） |
-| POST | `/api/understand` | 结构化解析 |
 | POST | `/api/operations` | 页面级操作 |
 | GET | `/api/tasks` | 批量任务查询 |
 | GET | `/api/tasks/{task_id}/result` | 结果下载 |
@@ -355,7 +349,6 @@ GET /api/transformations  ← 合并 conversion + operation + ocr + understandin
 | POST | `/api/tasks/archive` | 打包下载（≤50 个 / 200MB） |
 | DELETE | `/api/tasks/{task_id}` | 删除任务并回收文件 |
 | DELETE | `/api/tasks` | 批量删除（`?ids=a,b`） |
-| POST | `/api/understand/export` | 解析条目导出为可编辑 Word |
 
 ## 6. 状态与并发
 
@@ -368,7 +361,7 @@ GET /api/transformations  ← 合并 conversion + operation + ocr + understandin
 
 - 结构化 JSON 日志（`infrastructure/observability.py`）+ `X-Request-ID`；每次启动在 `storage/logs/` 新建 `app-<时间>-<pid>.log`（`CONVERT_LOG_LEVEL=DEBUG` 打开调试日志，`CONVERT_LOG_FILE=0` 只走 stderr，`CONVERT_LOG_KEEP` 控制保留份数）。
 - Prometheus 指标（`observability_metrics.py`）：请求数 / 耗时直方图 / 活跃任务 / 状态迁移；label 使用路由模板避免无界基数。
-- 外部 HTTP 后端（AI 解析 / 公式模型）内置轻量熔断（`infrastructure/resilience.py`）：连续 5 次失败短路 30 秒，失败时回退本地。
+- 外部 HTTP 公式模型后端内置轻量熔断（`infrastructure/resilience.py`）：连续 5 次失败短路 30 秒，失败时回退本地。
 - 认证：默认回环无需 token；非回环绑定强制 `CONVERT_API_TOKEN`，401 保持原 envelope（不被 500 吞）。前端 token 通过 `?token=` 初始化到 sessionStorage，所有 API 请求与结果下载均走 `apiFetch`。
 
 ## 8. 测试策略
@@ -376,8 +369,8 @@ GET /api/transformations  ← 合并 conversion + operation + ocr + understandin
 - 单元 / 契约：领域状态机、用例编排、适配器、错误 envelope。
 - 三层接口验证：同步直调路由 → 孙进程 ASGI `TestClient` 全栈 → 孙进程 `uvicorn` + `httpx` 真实 TCP。
 - 移植矩阵：用孙进程模拟 1/2/4/8/16/64 核、自定义存储路径与绑定地址，剔除宿主 `CONVERT_*` 变量。
-- 静态检查：`ruff check` + `ruff format --check` + `mypy`（168 源文件），三项均通过。
-- 当前基线：1382 passed / 2 skipped（以 `py -3.12 -m pytest` 实测为准，数字会随用例增减变化）。
+- 静态检查：`ruff check` + `ruff format --check` + `mypy`（162 源文件），三项均通过。
+- 当前基线：1331 passed / 2 skipped（以 `py -3.12 -m pytest` 实测为准，数字会随用例增减变化）。
 - 性能基线：`py -3.12 -m tools.bench_perf`（100 页 PDF→Word 15.8 s、911 页 134 s，含文字兜底 pass；口径见 `docs/baselines/README.md` §17/§19）。
 
 ## 9. 已知边界
@@ -394,7 +387,7 @@ GET /api/transformations  ← 合并 conversion + operation + ocr + understandin
 
 1. `domain/value_objects.py` — 认清 `FileFormat` / `ConversionKey` / `Quality`
 2. `interfaces/http/container.py` — 装配全景，依赖怎么接起来
-3. `infrastructure/converters/factory.py` — 77 条能力长什么样
+3. `infrastructure/converters/factory.py` — 96 条能力长什么样
 4. `infrastructure/converters/engine.py` — 一条转换的完整生命周期（最短路径）
 5. `infrastructure/operations/params.py` — 参数边界校验的范式
 6. `web/core.js` — 浏览器页面共用的纯逻辑
@@ -405,7 +398,7 @@ GET /api/transformations  ← 合并 conversion + operation + ocr + understandin
 |---|---|
 | 新增格式转换 | 写 `infrastructure/converters/xxx.py` 实现 `convert(context)`，在 `converters/factory.py` 加 `register(...)` 并给 `prober` |
 | 新增文档操作 | `params.py` 加参数值对象 → 写 handler → `operations/factory.py` 注册能力/处理器/探针 → 路由加 `Form` 参数 → `web/operation-fields.js` 加字段 |
-| 新增 OCR / 解析后端 | 实现 `OcrEngine` / `DocumentUnderstandingProvider`，在组合根插到链上（用例已内置按序回退） |
+| 新增 OCR 后端 | 实现 `OcrEngine`，在组合根插到回退链上 |
 
 前端与接口层通常无需改动——能力会自动出现在 `/api/transformations` 与能力说明页。
 

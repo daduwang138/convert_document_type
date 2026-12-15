@@ -369,9 +369,8 @@ def test_http_model_precedes_in_process_backend():
 def test_formula_endpoint_error_names_its_own_variable(monkeypatch):
     monkeypatch.setenv("CONVERT_FORMULA_ENDPOINT", "http://127.0.0.1:1234/f")
 
-    with pytest.raises(ValueError, match="CONVERT_FORMULA_ENDPOINT") as raised:
+    with pytest.raises(ValueError, match="CONVERT_FORMULA_ENDPOINT"):
         Settings.from_env()
-    assert "CONVERT_UNDERSTANDING" not in str(raised.value)
 
 
 def test_image_formula_detection_rejects_plain_caption():

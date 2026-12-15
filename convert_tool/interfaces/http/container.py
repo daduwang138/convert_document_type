@@ -36,8 +36,6 @@ from convert_tool.application.use_cases.queries import (
 from convert_tool.application.use_cases.recovery import RecoverInterruptedTasksUseCase
 from convert_tool.application.use_cases.resume import ResumeTaskUseCase
 from convert_tool.application.use_cases.transformations import ListTransformationsUseCase
-from convert_tool.application.use_cases.understanding import ParseDocumentUseCase
-from convert_tool.application.use_cases.understanding_export import ExportUnderstandingDocxUseCase
 from convert_tool.config.settings import Settings
 from convert_tool.domain.services import ConversionPolicy
 from convert_tool.domain.value_objects import BlobRef, Document, TaskStatus
@@ -69,15 +67,6 @@ from convert_tool.infrastructure.persistence.json_task_repository import (
 from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
 from convert_tool.infrastructure.persistence.sqlite_task_repository import (
     SqliteTaskRepository,
-)
-from convert_tool.infrastructure.understanding.docx_provider import (
-    DocxUnderstandingProvider,
-)
-from convert_tool.infrastructure.understanding.heuristic import (
-    HeuristicUnderstandingProvider,
-)
-from convert_tool.infrastructure.understanding.http_provider import (
-    HttpUnderstandingProvider,
 )
 from convert_tool.infrastructure.validation import MagicNumberValidator
 
@@ -170,17 +159,6 @@ class Container:
                 settings.formula_timeout,
             ),
         )
-        understanding_providers: list = [HeuristicUnderstandingProvider(analyzer)]
-        if settings.understanding_endpoint:
-            understanding_providers.insert(
-                0,
-                HttpUnderstandingProvider(
-                    settings.understanding_endpoint,
-                    storage,
-                    settings.understanding_api_key,
-                    settings.understanding_timeout,
-                ),
-            )
         ocr_writer = PyMuPdfSearchableWriter(storage)
         runner = LocalConversionRunner(storage, registry, CancellationProbe(tasks))
         policy = ConversionPolicy(registry)
@@ -230,17 +208,10 @@ class Container:
             settings.ocr_min_confidence,
             upload_policy=self.upload_policy,
         )
-        self.parse_document = ParseDocumentUseCase(
-            storage,
-            [*understanding_providers, DocxUnderstandingProvider(storage)],
-            upload_policy=self.upload_policy,
-        )
-        self.export_understanding = ExportUnderstandingDocxUseCase()
         self.list_transformations = ListTransformationsUseCase(
             self.list_capabilities,
             self.list_operations,
             self.ocr_status,
-            understanding_providers,
         )
         self.run_operation = RunDocumentOperationUseCase(
             operations, operations, storage, upload_policy=self.upload_policy
@@ -268,8 +239,6 @@ class Container:
             cancel_task=self.cancel_task,
             resume_task=self.resume_task,
             delete_tasks=self.delete_tasks,
-            parse_document=self.parse_document,
-            export_understanding=self.export_understanding,
             locate_result=self.locate_result,
             build_archive=self.build_archive,
             path_for=self.path_for,

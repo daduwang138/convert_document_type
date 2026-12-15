@@ -101,8 +101,6 @@ const state = {
   pollFailures: 0,
   pollController: null,
   pollGeneration: 0,
-  understanding: null,
-  parseFile: null,
 };
 
 const $ = (id) => document.getElementById(id);
@@ -141,15 +139,6 @@ const operationHint = $('operation-hint');
 const operationParams = $('operation-params');
 
 const ocrStatusNode = $('ocr-status');
-const understandBtn = $('understand-btn');
-const understandResult = $('understand-result');
-const understandNotes = $('understand-notes');
-const understandExport = $('understand-export');
-const understandExportMd = $('understand-export-md');
-const understandExportDocx = $('understand-export-docx');
-const understandPick = $('understand-pick');
-const understandFile = $('understand-file');
-const understandTarget = $('understand-target');
 
 
 function downloadBlob(blob, filename) {
@@ -417,7 +406,7 @@ function renderMatrix() {
   const onlyAvailable = $('cap-only-available').checked;
   body.innerHTML = '';
   let shown = 0;
-  for (const kind of ['conversion', 'operation', 'ocr', 'understanding']) {
+  for (const kind of ['conversion', 'operation', 'ocr']) {
     const items = state.transformations.filter((item) => item.kind === kind);
     const matched = items.filter((item) =>
       (!onlyAvailable || item.available)
@@ -1164,187 +1153,6 @@ function setOperationFiles(incoming) {
   updateOperationHint();
 }
 
-function parseFileKey(file) {
-  return `${file.name}:${file.size}:${file.lastModified}`;
-}
-
-function renderUnderstandTarget() {
-  if (!state.parseFile) {
-    understandTarget.textContent = '未选择文件（仅解析这一个文件，与「格式转换」的批量列表无关）';
-    understandTarget.className = 'hint';
-    return;
-  }
-  const stale = state.understanding && state.understanding.source_key !== parseFileKey(state.parseFile);
-  understandTarget.textContent = stale
-    ? `待解析：${state.parseFile.name}（下方结果属于另一个文件，请重新解析）`
-    : `待解析：${state.parseFile.name}`;
-  understandTarget.className = stale ? 'hint error' : 'hint';
-}
-
-function resetUnderstanding(message) {
-  state.understanding = null;
-  understandExport.disabled = true;
-  understandExportMd.disabled = true;
-  understandExportDocx.disabled = true;
-  understandResult.textContent = message || '尚未解析';
-  renderUnderstandTarget();
-}
-
-function setUnderstandFile(file) {
-  state.parseFile = file || null;
-  // 换文件必然让旧结果失效：不清空就会出现「解析 A、下载到 B 的内容」。
-  resetUnderstanding();
-}
-
-async function understandDocument() {
-  const file = state.parseFile;
-  if (!file) {
-    toast('请先选择要解析的文件', true);
-    understandFile.click();
-    return;
-  }
-  if (!['pdf', 'docx'].includes(formatOf(file.name))) {
-    toast('文档解析支持 PDF 与 DOCX', true);
-    return;
-  }
-  const form = new FormData();
-  form.append('files', file);
-  const sourceKey = parseFileKey(file);
-  const stale = state.understanding;
-  state.understanding = null;
-  understandExport.disabled = true;
-  understandExportMd.disabled = true;
-  understandExportDocx.disabled = true;
-  understandBtn.disabled = true;
-  understandResult.textContent = `正在解析 ${file.name}…`;
-  try {
-    const response = await apiFetch('/api/understand', { method: 'POST', body: form });
-    const payload = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(errorMessage(payload, '解析失败'));
-    // 解析期间用户可能又换了文件：此时结果已不对应当前选择，直接丢弃，避免串内容。
-    if (!state.parseFile || parseFileKey(state.parseFile) !== sourceKey) {
-      understandResult.textContent = '文件已更换，本次解析结果已丢弃，请重新解析';
-      renderUnderstandTarget();
-      return;
-    }
-    const lines = [
-      payload.summary,
-      `解析后端：${payload.provider}`,
-      ...(payload.warnings || []).map((item) => `提示：${item}`),
-      ...(payload.insights || []).slice(0, 12).map((item) => {
-        const prefix = item.key ? `${item.key}: ` : '';
-        const note = item.note ? ` — ${item.note}` : '';
-        return `[${item.kind}] ${prefix}${item.text}${note}`;
-      }),
-    ];
-    understandResult.textContent = lines.join('\n');
-    state.understanding = { ...payload, source_name: file.name, source_key: sourceKey };
-    understandExport.disabled = false;
-    understandExportMd.disabled = false;
-    understandExportDocx.disabled = false;
-    renderUnderstandTarget();
-  } catch (error) {
-    state.understanding = stale && stale.source_key === sourceKey ? stale : null;
-    understandExport.disabled = !state.understanding;
-    understandExportMd.disabled = !state.understanding;
-    understandExportDocx.disabled = !state.understanding;
-    understandResult.textContent = `解析失败：${error.message}`;
-    toast(error.message, true);
-  } finally {
-    understandBtn.disabled = false;
-  }
-}
-
-function understandingIsCurrent() {
-  if (!state.understanding) { toast('请先解析文档', true); return false; }
-  if (!state.parseFile) { toast('请先选择要解析的文件', true); return false; }
-  if (state.understanding.source_key !== parseFileKey(state.parseFile)) {
-    toast('当前结果是另一个文件的，请重新解析后再导出', true);
-    renderUnderstandTarget();
-    return false;
-  }
-  return true;
-}
-
-function insightLabel(kind) {
-  return { table: '表格区域', formula: '疑似公式', image: '图像区域' }[kind] || kind;
-}
-
-function insightsToMarkdown() {
-  const payload = state.understanding;
-  const notes = understandNotes.value.trim();
-  const lines = [`# ${payload.source_name || '文档解析结果'}`, ''];
-  lines.push(`> 解析后端：${payload.provider} · ${payload.summary}`, '');
-  for (const item of payload.insights || []) {
-    const page = `第 ${item.page + 1} 页`;
-    if (item.key && item.value) {
-      lines.push(`- **${item.key}**：${item.value}（${page}）`);
-    } else if (item.kind === 'title') {
-      lines.push(`## ${item.text}`);
-    } else if (item.kind === 'section') {
-      lines.push(`### ${item.text}`);
-    } else if (['table', 'formula', 'image'].includes(item.kind)) {
-      lines.push(`> [${insightLabel(item.kind)}] ${item.text}（${page}）${item.note ? ` — ${item.note}` : ''}`);
-    } else if (item.text) {
-      lines.push(`${item.text}（${page}）`);
-    }
-  }
-  if ((payload.warnings || []).length) {
-    lines.push('', '## 提示', ...payload.warnings.map((item) => `- ${item}`));
-  }
-  if (notes) {
-    lines.push('', '## 校对备注', ...notes.split('\n'));
-  }
-  return lines.join('\n') + '\n';
-}
-
-function exportUnderstandingMarkdown() {
-  if (!understandingIsCurrent()) return;
-  const name = `${state.understanding.source_name || '文档解析'}_解析.md`;
-  downloadBlob(new Blob([insightsToMarkdown()], { type: 'text/markdown;charset=utf-8' }), name);
-  toast('Markdown 已导出');
-}
-
-async function exportUnderstandingDocx() {
-  if (!understandingIsCurrent()) return;
-  understandExportDocx.disabled = true;
-  try {
-    const response = await apiFetch('/api/understand/export', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        insights: state.understanding.insights || [],
-        review_notes: understandNotes.value.trim(),
-        source_name: state.understanding.source_name || '文档解析',
-      }),
-    });
-    if (!response.ok) throw new Error(await apiErrorMessage(response, '导出 Word 失败'));
-    const disposition = response.headers.get('content-disposition') || '';
-    const match = disposition.match(/filename\*=UTF-8''([^;]+)/i);
-    const name = match ? decodeURIComponent(match[1]) : '解析结果.docx';
-    downloadBlob(await response.blob(), name);
-    toast('Word 已导出');
-  } catch (error) {
-    toast(error.message, true);
-  } finally {
-    understandExportDocx.disabled = false;
-  }
-}
-
-function exportUnderstanding() {
-  if (!understandingIsCurrent()) return;
-  const output = {
-    ...state.understanding,
-    review_notes: understandNotes.value.trim(),
-    reviewed_at: new Date().toISOString(),
-  };
-  downloadBlob(
-    new Blob([JSON.stringify(output, null, 2)], { type: 'application/json' }),
-    'understanding.json'
-  );
-  toast('校对结果已导出');
-}
-
 async function runOperation() {
   const operation = operationSelect.value;
   if (!operation || !state.operationFiles.length) return;
@@ -1391,16 +1199,6 @@ operationInput.addEventListener('change', () => {
 });
 operationSelect.addEventListener('change', updateOperationHint);
 operationRun.addEventListener('click', runOperation);
-understandBtn.addEventListener('click', understandDocument);
-understandExport.addEventListener('click', exportUnderstanding);
-understandPick.addEventListener('click', () => understandFile.click());
-understandFile.addEventListener('change', () => {
-  const picked = understandFile.files && understandFile.files[0];
-  understandFile.value = '';
-  if (picked) setUnderstandFile(picked);
-});
-understandExportMd.addEventListener('click', exportUnderstandingMarkdown);
-understandExportDocx.addEventListener('click', exportUnderstandingDocx);
 
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {

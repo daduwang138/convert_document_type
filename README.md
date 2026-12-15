@@ -20,7 +20,7 @@ python3.12 -m pip install -e . && python3.12 main.py  # Linux / macOS
 
 按需追加 extra：`pip install -e .[formula,ocr-rapid,ocr-windows,pdf2docx,heic]`（OCR 引擎优先级：RapidOCR > Tesseract > Windows OCR，精度首选 `ocr-rapid`）；开发测试用 `.[dev]`。`requirements.lock` 仅为实测版本快照，不作安装入口。浏览器自动打开 `http://127.0.0.1:8000`。
 
-**安全**：默认绑定 `127.0.0.1` 免认证；设非回环地址（如 `0.0.0.0`）**必须**同时设 `CONVERT_API_TOKEN`，否则启动失败。`/api/health`、`/api/metrics` 免鉴权。本地转换 / OCR / 公式**都不需要任何外部 API key**；`CONVERT_UNDERSTANDING_API_KEY` / `CONVERT_FORMULA_API_KEY` 仅在主动接外部服务时才需要。
+**安全**：默认绑定 `127.0.0.1` 免认证；设非回环地址（如 `0.0.0.0`）**必须**同时设 `CONVERT_API_TOKEN`，否则启动失败。`/api/health`、`/api/metrics` 免鉴权。本地转换 / OCR / 公式**都不需要任何外部 API key**；`CONVERT_FORMULA_API_KEY` 仅在主动接外部公式服务时才需要。
 
 **存储**：任务默认 `storage/tasks.sqlite3`（`CONVERT_TASK_STORE=json` 可切回，首次自动迁移）；上传与结果按 TTL 清理，重启后任务不丢失。
 
@@ -43,7 +43,7 @@ powershell -ExecutionPolicy Bypass -File build_installer.ps1   # 需 Inno Setup 
 
 产物为 `dist/installer/convert-tool-<版本>-setup.exe` 与同名 `.sha256`。安装包按「当前用户」安装到 `%LOCALAPPDATA%\Programs\文档格式转换器`，**不需要管理员权限、不弹 UAC**（程序把 `storage/` 写在安装目录里，装进 `Program Files` 会因无写权限启动失败）。未签名包首次运行可能被 SmartScreen 拦一次；拿到代码签名证书后加 `-Sign` 重跑，或用 `signtool` 手动签 `setup.exe` 与 `文档转换服务.exe`。打 tag `v*` 推送后，GitHub Actions（`.github/workflows/release.yml`）会在 windows-latest 跑测试、打包并发布 zip 与校验和。
 
-页面顶部四个页签（格式转换 / 文档操作 / 文档解析 / 能力说明）支持 `?tab=convert|caps|ops|parse` 直达，便于收藏与分享指定页签。
+页面顶部三个页签（格式转换 / 文档操作 / 能力说明）支持 `?tab=convert|caps|ops` 直达，便于收藏与分享指定页签。
 
 **打开页面必须用控制台打印的 `http://localhost:端口/` 地址**，不要直接双击 `web/index.html`：`file://` 协议无法调用本地 API。冷启动需加载依赖与迁移数据库，页面会先显示「正在等待本地服务启动…」并在服务就绪后自动加载，属正常现象。浏览器在 `/api/health` 返回 200 后才自动打开；若本机代理或防火墙拦截健康检查，会再用 TCP 端口探测复核：端口未监听时只在控制台打印诊断、不打开错误页；端口已监听但回环超时（防火墙丢包）时仍打开浏览器，并提示按控制台给出的命令放行本程序。Windows 首次运行会弹 UAC 申请入站放行：**提权在后台线程进行，不会挡住服务启动**（UAC 不点也能先起来，最坏情况是浏览器连不上）；最多等 30 秒，没点或点「否」不影响服务启动，控制台会打印以管理员身份补加规则的命令，放行后重启本程序即可。若提示已有实例运行，先执行 `stop.bat` 再启动；端口全被占用时可用 `CONVERT_PORT` 指定其它端口。
 
@@ -62,7 +62,7 @@ powershell -ExecutionPolicy Bypass -File build_installer.ps1   # 需 Inno Setup 
 
 - **格式转换（96 条）**：图片互转 / 图片→PDF / 表格截图→Excel；PDF→图片（PNG / JPG / JPEG 2000 / TIFF）/ 文本 / Markdown / **HTML（语义或保真双模式）** / **XML（结构树）** / **RTF** / Word / PPT / Excel；Word、Excel、PPT → PNG / JPG（先排版 PDF 再逐页渲染）；Office / 文本→PDF；Word→文本 / MD / HTML；Excel→CSV / JSON / **HTML** / **XML（SpreadsheetML 或结构树）**；CSV / JSON / Excel 互通；Markdown→HTML / 文本 / Word / PDF / **JSON(AST)** / **LaTeX**；HTML→文本；邮件（EML）→ 文本 / Markdown / HTML；EPUB → 文本 / Markdown / HTML（无 DRM）；CBZ 漫画 → PDF。每条带保真度标签（高保真 / 无损 / 尽力还原），「能力说明」页可查看可用状态与原因。Office → PDF / 图片按「本机 WPS / Microsoft Office（COM 导出，版式与原文一致）→ LibreOffice → 内置排版兜底（仅 Word）」的顺序自动选路，不需要额外装 Python 依赖；一条可用路径都没探测到时能力标为不可用并提示装套件（Excel / PPT 转图片无内置兜底，会明确报错）。**ODT → PDF** 例外：WPS 的 COM 打开 `.odt` 会挂起，所以只有 LibreOffice 或真 Microsoft Word 才走 COM，否则解析 `content.xml` 用内置排版（不装套件也能转）。Excel → JSON 单表输出二维数组、多表输出 `{表名: 二维数组}`；Excel → CSV 是单表格式，只导出活动工作表。
 - **文档操作（23 项 / 7 类）**：合并 / 拆分 / 旋转 / 裁剪 / 页码 / 水印 / 压缩 / 加密 / 脱敏 / 表单填写 / 文字替换 / 块级编辑 / 差异比较 / 大纲 / 字段抽取 / 发票台账 / 分类归档；分类为页面与版面、图片处理、压缩与归档、安全与表单、内容编辑、比较与分析、数据抽取。**块级编辑**（`pdf_edit_content`）一套参数覆盖改字、删字、换图、贴图、批注：改字继承原字号与颜色，长文本可自动缩字号塞回原框，擦除时保留表格框线与底纹。分类为页面与版面、图片处理、压缩与归档、安全与表单、内容编辑、比较与分析、数据抽取。**混合合并**支持 Word、PPT、Excel、图片与 PDF 按顺序并成一份 PDF（每份一个书签），也可以选「混合合并 → 图片」按同一页序逐页导出 PNG/JPG 打包 ZIP；**多图合成一张**支持网格、纵向长图、横向长图；**Word 真合并**输出可编辑 .docx、**PPT 真合并**输出可编辑 .pptx（与混合合并的拍平 PDF 互补）。
-- **OCR 与解析**：扫描件→可搜索 PDF / TXT、版面分析、结构化解析（PDF / DOCX）、公式识别（可插拔链，候选需人工校对）。
+- **OCR 与版面分析**：扫描件→可搜索 PDF / TXT、版面分析、公式识别（可插拔链，候选需人工校对）。
 
 实现文件映射与端点细节见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
 
@@ -95,8 +95,6 @@ convert-tool batch a.pdf b.pdf --template rules.json -o out
 | POST | `/api/ocr/analyze` | 文本层与版面分析 |
 | POST | `/api/ocr` | 扫描件→可搜索 PDF / TXT（同步） |
 | POST | `/api/ocr/pipeline` | 阶段化 OCR 流水线 |
-| POST | `/api/understand` | 结构化解析 PDF / DOCX |
-| POST | `/api/understand/export` | 解析条目导出可编辑 Word |
 
 交互式文档：`/api/docs`。
 

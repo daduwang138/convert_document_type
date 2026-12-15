@@ -42,13 +42,10 @@ def test_asgi_health_and_catalogues(e2e: dict) -> None:
     assert e2e["transformations"]["count"] > 0
 
 
-def test_asgi_analysis_and_understanding(e2e: dict) -> None:
+def test_asgi_analysis(e2e: dict) -> None:
     assert e2e["analyze"]["status"] == 200
     assert e2e["analyze"]["page_count"] == 1
     assert e2e["analyze"]["region_count"] >= 1
-    assert e2e["understand"]["status"] == 200
-    assert e2e["understand"]["provider"]
-    assert e2e["understand"]["insight_count"] >= 1
 
 
 def test_asgi_conversion_result_and_archive(e2e: dict) -> None:

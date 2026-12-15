@@ -47,7 +47,7 @@ def test_compose_transformations_passes_hint():
         hint="建议用 WPS 导出",
     )
     items = compose_transformations(
-        [conversion], [], OcrStatusSnapshot(engine="none", available=False, reason=""), []
+        [conversion], [], OcrStatusSnapshot(engine="none", available=False, reason="")
     )
     conversion_item = next(item for item in items if item.kind == "conversion")
     assert conversion_item.hint == "建议用 WPS 导出"

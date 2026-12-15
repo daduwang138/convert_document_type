@@ -119,12 +119,11 @@ def test_transformations_endpoint_merges_capabilities(tmp_path):
     container = Container(settings_for(tmp_path))
     try:
         items = list_transformations(container)
-        assert {item.kind for item in items} == {"conversion", "operation", "ocr", "understanding"}
+        assert {item.kind for item in items} == {"conversion", "operation", "ocr"}
         conversions = [item for item in items if item.kind == "conversion"]
         operations = [item for item in items if item.kind == "operation"]
         ocr = [item for item in items if item.kind == "ocr"]
-        understanding = [item for item in items if item.kind == "understanding"]
-        assert len(items) == (len(conversions) + len(operations) + len(ocr) + len(understanding))
+        assert len(items) == (len(conversions) + len(operations) + len(ocr))
         assert conversions and operations and len(ocr) == 1
         assert ocr[0].identifier == "ocr"
         identifiers = {item.identifier for item in conversions}

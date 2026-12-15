@@ -5,6 +5,27 @@
 
 ## ✅ 已完成（对标清单 28 项 + 路线图 P0 八项）
 
+### 2026-12-16 第三十六轮：下线「文档解析」前后端（可恢复，1331 passed）
+
+- [x] **决定**：用户确认「文档解析」输出质量差（表格占位、扫描件不 OCR、公式/图片仅标记）
+      且与「格式转换」的可编辑输出重复，要求连同代码整体下线，后续需要时经 git 恢复。
+- [x] **后端下线**：删除 `ParseDocumentUseCase`、`ExportUnderstandingDocxUseCase`、
+      `infrastructure/understanding/`（启发式 / DOCX / HTTP provider）与领域 `InsightKind` /
+      `DocumentInsight` / `DocumentUnderstanding` / `DocumentUnderstandingProvider`；清理 DTO、
+      Schema、`/api/understand` 与 `/api/understand/export` 路由、依赖视图、组合根装配、
+      `Settings.understanding_*` 配置与 `kind="understanding"` 能力项。保留 `DocumentAnalysis`
+      与 `/api/ocr/analyze`；`validate_external_endpoint` 继续用于公式模型端点校验。
+- [x] **前端下线**：移除「文档解析」页签与面板、`web/app.js` 解析/导出逻辑与事件、
+      `core.js` 的 `understanding` 标签、对应样式；缓存版本 46→47（core 4→5）。
+- [x] **测试**：删除 `test_understanding*.py`、`test_http_understanding.py`、`test_http_transport.py`；
+      更新 ASGI / 端点依赖 / 前端渲染与能力契约测试；新增「无解析入口残留」「路由不存在」回归断言。
+      能力矩阵 121→120（96 转换 + 23 操作 + 1 OCR），HTTP 端点 17→15。
+      全量 **1331 passed / 2 skipped**（303.96 s），ruff check/format、mypy 162 源文件全绿。
+- [x] **文档同步**：README、ARCHITECTURE、DESIGN、CAPABILITY_INVENTORY、CONVERSION_MATRIX、
+      TEST_DESIGN、PRODUCT_ROADMAP、PROJECT_GOALS、INDUSTRY_LEADER_GAP、LAYOUT_FEASIBILITY、
+      FORMAT_EXPANSION_PLAN、baselines §21.10、本文件；FORMAT_EXPANSION_PLAN 保留历史定位并标注已下线。
+- [x] **恢复方式**：`git revert <本次提交>` 或从 `37f758d` 及更早历史取回完整实现与测试。
+
 ### 2026-12-15 第二十六轮：表格结构指标落地 + 界面标题纠偏
 
 - [x] **指标 4 的后半句补齐**：`tools/eval_table_cer.py` 除 cell CER 外，新出「单元格 F1」

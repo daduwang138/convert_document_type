@@ -55,8 +55,8 @@ def validate_external_endpoint(
     value: str | None,
     allow_private: bool = False,
     *,
-    name: str = "CONVERT_UNDERSTANDING_ENDPOINT",
-    private_flag: str = "CONVERT_UNDERSTANDING_ALLOW_PRIVATE",
+    name: str = "CONVERT_EXTERNAL_ENDPOINT",
+    private_flag: str = "CONVERT_EXTERNAL_ALLOW_PRIVATE",
 ) -> str | None:
     """外部端点是唯一会把上传文档发往外部的配置，需显式防 SSRF。
 
@@ -131,10 +131,6 @@ class Settings:
     # OCR 逐页并行度：0 表示未显式指定，由引擎按核数推导（默认 4，上限 8）。
     ocr_workers: int = 0
     tesseract_path: str | None = None
-    understanding_endpoint: str | None = None
-    understanding_api_key: str | None = None
-    understanding_timeout: float = 30.0
-    understanding_allow_private: bool = False
     formula_endpoint: str | None = None
     formula_api_key: str | None = None
     formula_timeout: float = 10.0
@@ -197,7 +193,6 @@ class Settings:
             ocr_languages=os.getenv("CONVERT_OCR_LANGUAGES", ""),
             ocr_workers=_env_int("CONVERT_OCR_WORKERS", "0"),
             tesseract_path=os.getenv("CONVERT_TESSERACT_PATH") or None,
-            **_external_endpoint_fields("CONVERT_UNDERSTANDING", "understanding", "30"),
             **_external_endpoint_fields("CONVERT_FORMULA", "formula", "10"),
             libreoffice_path=os.getenv("LIBREOFFICE_PATH") or None,
             task_store=os.getenv("CONVERT_TASK_STORE", "sqlite").lower(),

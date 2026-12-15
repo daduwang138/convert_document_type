@@ -36,7 +36,7 @@ Docling（PDF→结构化 HTML/JSON）、Aspose（格式覆盖最全）。
 |---|---|---|---|
 | **JPEG** | 复用 `PdfToImageConverter` 增加 jpg 目标（`jpeg` 已是别名，注册 jpg 即自动可得） | 与 PNG 同源，质量参数 90 | 0.2 天 |
 | **JPEG2000** | 同上，Pillow 已确认 `jpg_2000=True`；可无损或有损(rate) | 档案级 | 0.3 天 |
-| **HTML（双模式）** | ①语义模式：复用结构化解析（标题/段落/键值/表格/图片候选）→ HTML5 + `<table rowspan/colspan>`；②保真模式：绝对定位 div + 字体字号颜色 + 可选背景图，页尺寸走 `@page` | 语义=可编辑可检索；保真≈pdf2htmlEX | 3–4 天 |
+| **HTML（双模式）** | ①语义模式：复用 PDF 文本块、阅读顺序与表格提取 → HTML5 + `<table rowspan/colspan>`；②保真模式：绝对定位 div + 字体字号颜色 + 可选背景图，页尺寸走 `@page` | 语义=可编辑可检索；保真≈pdf2htmlEX | 3–4 天 |
 | **RTF** | 首选 `pdf→docx`（现有最佳）→ Word/WPS COM 另存 `wdFormatRTF`；无套件时降级自写 RTF 1.9 写出器（fonttbl/colortbl、`\trowd` 表格、`\pngblip` 图片） | Word 打开无错、文本 100%、表格行列一致 | 2 天 |
 | **XML** | **待定**，见决策点 1。默认按"通用结构 XML"实现，与语义 HTML 共用同一中间模型 | 结构完整、可 XSD 校验 | 2 天 |
 
@@ -82,6 +82,8 @@ HEIC 也能转出。所以这条只需要在文档/界面里写清"jpeg=jpg"，�
 
 ## 四、"解析不对"缺陷（已定位到入口，非引擎）
 
+> 历史记录：当时的「文档解析」入口及其前后端已于 2026-12-16 第三十六轮整体下线（可从 git 历史恢复）。需要可编辑文档请使用「格式转换」的 PDF → DOCX / HTML / XML 等能力。
+
 实测：`利用正射影像立体像对的无人机测图系统.pdf` 用 CLI 转 DOCX，222 段、内容完全正确（正文即无人机测图论文）。
 
 所以你看到「测试进度的跟踪方法、电子设备、计算机可读介质」+ 文件名 `xxx_解析.docx`，
@@ -103,7 +105,7 @@ HEIC 也能转出。所以这条只需要在文档/界面里写清"jpeg=jpg"，�
 | **P1** | PDF→HTML（语义+保真双模式）、Excel→HTML、Markdown→JSON/LaTeX、混合合并（统一 PDF，另出「→ 图片」入口）、多图合成一张 | 8 天 | ✅ 2026-12-15 完成 |
 | **P2** | PDF→RTF、PDF→XML、Excel→XML、DOCX/PPTX 真合并 | 6 天 | ✅ 2026-12-15 完成 |
 
-每批完成即跑全量回归（当前 1382 passed / 2 skipped）、更新 `docs/CONVERSION_MATRIX.md` 与
+每批完成即跑全量回归（当前 1331 passed / 2 skipped）、更新 `docs/CONVERSION_MATRIX.md` 与
 `todolist.md`，并按老规矩 commit + push。
 
 ---
@@ -115,7 +117,7 @@ HEIC 也能转出。所以这条只需要在文档/界面里写清"jpeg=jpg"，�
 | 1 | PDF→XML、Excel→XML 要哪种 XML？ | **通用结构 XML**（块类型/表格单元格/坐标）；另附 `docx→XML` 导出 WordprocessingML |
 | 2 | Word→图片、PDF→RTF 是否允许依赖本机 Office/WPS？ | **允许**；缺失时降级并明确提示「未装 Office，版式可能有差异」 |
 | 3 | 混合合并默认输出？ | **默认 PDF，同时支持输出图片**（每页 PNG，多页打 ZIP）；纯 Word / PPT 另提供"真合并"为 DOCX / PPTX |
-| 4 | 「解析不对」的 DOCX 来自哪个入口？ | **Web「文档解析」页下载所得** → 按第四节修缓存串结果缺陷 |
+| 4 | 「解析不对」的 DOCX 来自哪个入口？ | **Web「文档解析」页下载所得** → 当时按第四节修复了缓存串结果缺陷；该入口现已下线 |
 
 > 图片作为合并输出时，页面尺寸沿用各来源原始尺寸（PDF 页按 pt、图片按 DPI 换算），
 > 与 PDF 输出保持同一套页面模型，避免"合并成 PDF"和"合并成图片"版式不一致。

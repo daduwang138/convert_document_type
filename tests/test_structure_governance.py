@@ -138,9 +138,7 @@ def test_transformation_view_uses_capability_quality():
         def execute(self):
             return OcrStatusSnapshot(engine="none", available=False, reason="")
 
-    items = ListTransformationsUseCase(
-        FakeConversions(), FakeOperations(), FakeStatus(), ()
-    ).execute()
+    items = ListTransformationsUseCase(FakeConversions(), FakeOperations(), FakeStatus()).execute()
 
     operation_item = next(item for item in items if item.kind == "operation")
     assert operation_item.quality == "best_effort"

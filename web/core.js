@@ -12,7 +12,6 @@
     conversion: '格式转换',
     operation: '文档操作',
     ocr: 'OCR',
-    understanding: '文档解析',
   };
 
   const STATUS_TEXT = {

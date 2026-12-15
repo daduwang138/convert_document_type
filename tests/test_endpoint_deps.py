@@ -60,7 +60,9 @@ def test_endpoints_use_coarse_grained_views():
     routes = [route for route in router.routes if isinstance(route, APIRoute)]
     by_key = {(sorted(route.methods)[0], route.path): route for route in routes}
 
-    assert len(by_key) == 17
+    assert len(by_key) == 15
+    assert ("POST", "/understand") not in by_key
+    assert ("POST", "/understand/export") not in by_key
     assert endpoint_view(by_key[("GET", "/metrics")]) == set()
 
     read_only = (
@@ -77,8 +79,6 @@ def test_endpoints_use_coarse_grained_views():
         ("POST", "/ocr"),
         ("POST", "/ocr/analyze"),
         ("POST", "/ocr/pipeline"),
-        ("POST", "/understand"),
-        ("POST", "/understand/export"),
         ("POST", "/operations"),
     )
     for key in workers:

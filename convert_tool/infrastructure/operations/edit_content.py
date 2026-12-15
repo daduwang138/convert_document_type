@@ -293,7 +293,7 @@ def _not_found_message(replacements: tuple[tuple[str, str], ...], page_count: in
     return (
         f"未在文档中找到需要改动的文字：{wanted}（已检索 {page_count} 页）。"
         "若文字是扫描图或跨行断开的短语，请改用 pdf_edit_text 的等长替换，"
-        "或先用文档解析确认该段是否为文本层。"
+        "或先确认该页是否包含可编辑文本层。"
     )
 
 

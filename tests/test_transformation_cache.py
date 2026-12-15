@@ -36,7 +36,7 @@ class OnlineOcr:
 
 
 def build_use_case(capabilities) -> ListTransformationsUseCase:
-    return ListTransformationsUseCase(capabilities, EmptyOperations(), OnlineOcr(), ())
+    return ListTransformationsUseCase(capabilities, EmptyOperations(), OnlineOcr())
 
 
 def test_cache_avoids_repeated_capability_calls():
@@ -47,7 +47,7 @@ def test_cache_avoids_repeated_capability_calls():
     second = use_case.execute()
 
     assert first == second
-    assert len(first) == 3  # conversion + ocr + understanding
+    assert len(first) == 2  # conversion + ocr
     assert capabilities.calls == 1
 
 

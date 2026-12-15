@@ -88,7 +88,7 @@ page.get_text()  →  RIGHT-1 | LEFT-1 | RIGHT-2 | LEFT-2
 
 1. **自研两阶段阅读顺序**（优先）
    - 利用现有 `page.get_text("dict")` 的 bbox，按 x 投影检测栏边界，再做「栏分组 → 栏内 y 排序 → 栏间定序」
-   - 零新增依赖，可直接复用在 `PdfToMarkdownConverter` 与文档解析中
+   - 零新增依赖，可直接复用在 `PdfToMarkdownConverter` 等栏级排序场景
    - 工作量 2–3 周，可用真实多栏样本验证
 
 2. **模型增强（可选，后置）**

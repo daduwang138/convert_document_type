@@ -13,7 +13,7 @@
 **决策规则**：高重要 + 低难度立即做；高重要 + 高难度规划投入；低重要 + 低难度顺手做；低重要 + 高难度不做。
 
 **当前基础盘点**（决定难度的关键）：
-- 已有端口：`Converter`、`OperationHandler`、`OcrEngine`（三引擎）、`DocumentUnderstandingProvider`
+- 已有端口：`Converter`、`OperationHandler`、`OcrEngine`（三引擎）
 - 已有能力：PDF→MD/DOCX/PPTX/XLSX、OCR 隐藏文本层写回、表格跨页合并、redaction 底层删除、页面管理、比较（文本 diff）
 - 已有基础设施：`GatedTaskExecutor`（批量并发）、`TaskRepository`（CAS + 持久化）、统一能力表、CLI 友好的 `/api/*`
 

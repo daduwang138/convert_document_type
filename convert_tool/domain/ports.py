@@ -10,7 +10,6 @@ from .value_objects import (
     ConversionKey,
     Document,
     DocumentAnalysis,
-    DocumentUnderstanding,
     FileFormat,
     OcrPage,
     OcrStatus,
@@ -173,20 +172,3 @@ class FormulaRecognizer(Protocol):
     def priority(self) -> int: ...
 
     def recognize(self, text: str = "", image: bytes | None = None) -> str: ...
-
-
-class DocumentUnderstandingProvider(Protocol):
-    """可插拔的文档解析后端：本地启发式或外部 AI 模型实现同一契约。"""
-
-    @property
-    def name(self) -> str: ...
-
-    @property
-    def available(self) -> bool: ...
-
-    @property
-    def formats(self) -> tuple[str, ...]:
-        """该后端支持的源格式（小写扩展名，如 ("pdf",)）。"""
-        ...
-
-    def parse(self, document: Document) -> DocumentUnderstanding: ...

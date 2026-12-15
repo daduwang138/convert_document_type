@@ -62,17 +62,6 @@ def main() -> None:
         }
 
         response = client.post(
-            "/api/understand",
-            files=[("files", ("sample.pdf", pdf, "application/pdf"))],
-        )
-        understanding = response.json() if response.status_code == 200 else {}
-        results["understand"] = {
-            "status": response.status_code,
-            "provider": understanding.get("provider"),
-            "insight_count": len(understanding.get("insights", [])),
-        }
-
-        response = client.post(
             "/api/conversions",
             files=[("files", ("sample.pdf", pdf, "application/pdf"))],
             data={"target_format": "txt"},

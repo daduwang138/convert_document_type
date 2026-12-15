@@ -6,8 +6,6 @@ from typing import BinaryIO
 from convert_tool.domain.entities import ConversionTask
 from convert_tool.domain.value_objects import (
     Capability,
-    DocumentInsight,
-    DocumentUnderstanding,
     OperationCapability,
 )
 
@@ -108,7 +106,7 @@ class TaskSnapshot:
 
 @dataclass(frozen=True)
 class TransformationSnapshot:
-    """统一「可执行转换」视图：转换 / 文档操作 / OCR / 结构化解析的公共投影。"""
+    """统一「可执行转换」视图：格式转换 / 文档操作 / OCR 的公共投影。"""
 
     kind: str
     source: str
@@ -148,54 +146,3 @@ class CapabilitySnapshot:
             reason=capability.reason,
             hint=capability.hint,
         )
-
-
-@dataclass(frozen=True)
-class DocumentInsightSnapshot:
-    kind: str
-    text: str
-    page: int
-    bbox: tuple[float, float, float, float] | None = None
-    key: str | None = None
-    value: str | None = None
-    note: str = ""
-
-    @classmethod
-    def from_insight(cls, insight: DocumentInsight) -> DocumentInsightSnapshot:
-        return cls(
-            kind=insight.kind.value,
-            text=insight.text,
-            page=insight.page,
-            bbox=insight.bbox,
-            key=insight.key,
-            value=insight.value,
-            note=insight.note,
-        )
-
-
-@dataclass(frozen=True)
-class DocumentUnderstandingSnapshot:
-    page_count: int
-    provider: str
-    summary: str
-    insights: tuple[DocumentInsightSnapshot, ...] = ()
-    warnings: tuple[str, ...] = ()
-
-    @classmethod
-    def from_result(cls, result: DocumentUnderstanding) -> DocumentUnderstandingSnapshot:
-        return cls(
-            page_count=result.page_count,
-            provider=result.provider,
-            summary=result.summary,
-            insights=tuple(DocumentInsightSnapshot.from_insight(item) for item in result.insights),
-            warnings=tuple(result.warnings),
-        )
-
-
-@dataclass(frozen=True)
-class UnderstandingExportRequest:
-    """解析结果导出请求：由前端回传已校对的 insights。"""
-
-    insights: tuple[DocumentInsightSnapshot, ...] = ()
-    review_notes: str = ""
-    source_name: str = "解析结果"

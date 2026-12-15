@@ -287,33 +287,3 @@ class OcrStatus:
 @dataclass(frozen=True)
 class BlobRef:
     token: str
-
-
-class InsightKind(str, Enum):
-    TITLE = "title"
-    SECTION = "section"
-    PARAGRAPH = "paragraph"
-    KEY_VALUE = "key_value"
-    TABLE = "table"
-    FORMULA = "formula"
-    IMAGE = "image"
-
-
-@dataclass(frozen=True)
-class DocumentInsight:
-    kind: InsightKind
-    text: str
-    page: int
-    bbox: tuple[float, float, float, float] | None = None
-    key: str | None = None
-    value: str | None = None
-    note: str = ""
-
-
-@dataclass(frozen=True)
-class DocumentUnderstanding:
-    page_count: int
-    provider: str
-    summary: str
-    insights: tuple[DocumentInsight, ...] = ()
-    warnings: tuple[str, ...] = ()

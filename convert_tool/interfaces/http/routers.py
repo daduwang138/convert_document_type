@@ -12,12 +12,9 @@ from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from starlette.background import BackgroundTask
 
 from convert_tool.application.dto import (
-    DocumentInsightSnapshot,
-    DocumentUnderstandingSnapshot,
     SourceContent,
     TaskSnapshot,
     TransformationSnapshot,
-    UnderstandingExportRequest,
 )
 from convert_tool.application.upload import UploadPolicy, enforce_upload_limits
 from convert_tool.application.use_cases.ocr import DocumentAnalysisSnapshot
@@ -43,7 +40,6 @@ from .schemas import (
     BatchResponse,
     DeleteResponse,
     HealthResponse,
-    UnderstandingExportRequestSchema,
 )
 
 router = APIRouter()
@@ -176,31 +172,6 @@ def analyze_document(
 ):
     sources = _prepare_pdf_sources(_collect_sources(files, container.upload_policy), password)
     return container.executor.run(lambda: container.analyze_document.execute(sources))
-
-
-@router.post("/understand", response_model=DocumentUnderstandingSnapshot)
-def understand_document(
-    container: WorkDep,
-    files: list[UploadFile] = File(...),
-    password: str | None = Form(None),
-):
-    sources = _prepare_pdf_sources(_collect_sources(files, container.upload_policy), password)
-    return container.executor.run(lambda: container.parse_document.execute(sources))
-
-
-@router.post("/understand/export")
-def export_understanding(container: WorkDep, payload: UnderstandingExportRequestSchema):
-    request = UnderstandingExportRequest(
-        insights=tuple(DocumentInsightSnapshot(**item.model_dump()) for item in payload.insights),
-        review_notes=payload.review_notes,
-        source_name=payload.source_name,
-    )
-    content = container.export_understanding.execute(request)
-    return Response(
-        content=content,
-        media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        headers={"Content-Disposition": _attachment(f"{Path(payload.source_name).stem}_解析.docx")},
-    )
 
 
 @router.post("/ocr")

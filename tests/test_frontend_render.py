@@ -135,32 +135,6 @@ const interaction = {};
   interaction.batchCount = text('selected-count');
   interaction.batchVisible = !document.getElementById('batch-bar').hidden;
 
-  // 文档解析导出：Markdown 结构。
-  state.understanding = {
-    source_name: 'sample.pdf',
-    provider: 'heuristic',
-    summary: '摘要',
-    insights: [
-      { kind: 'title', text: 'Sample Title', page: 0 },
-      { kind: 'key_value', key: 'A', value: 'B', page: 1 },
-    ],
-  };
-  interaction.markdown = insightsToMarkdown();
-  interaction.exportDisabled = document.getElementById('understand-export').disabled;
-
-  // 文档解析不得串文件：换文件必须清空旧结果，导出按钮跟着禁用。
-  const fileA = new File(['aaa'], 'old.pdf', { type: 'application/pdf', lastModified: 1 });
-  const fileB = new File(['bbb'], 'new.pdf', { type: 'application/pdf', lastModified: 2 });
-  setUnderstandFile(fileA);
-  state.understanding = { source_name: 'old.pdf', source_key: parseFileKey(fileA), insights: [] };
-  interaction.parseHeldForA = state.understanding !== null;
-  setUnderstandFile(fileB);
-  interaction.parseClearedOnSwitch = state.understanding === null;
-  interaction.parseExportDisabledAfterSwitch =
-    document.getElementById('understand-export-docx').disabled;
-  interaction.parseTargetText = text('understand-target');
-  interaction.parseUsesDedicatedPicker = !!document.getElementById('understand-file');
-
   // 轮询退避：直接读共享内核。
   interaction.viewModel = window.ConvertCore.taskViewModel({
     id: 'vm', source_name: 'a.pdf', source_format: 'pdf', target_format: 'docx',
@@ -354,25 +328,6 @@ def test_select_all_only_picks_terminal_tasks(rendered):
     assert interaction["selectedAfterAll"] == [f"task-{index}" for index in range(7, 0, -1)]
     assert interaction["batchVisible"] is True
     assert interaction["batchCount"] == "已选 7 项"
-
-
-def test_understanding_markdown_export_shape(rendered):
-    interaction = rendered["interaction"]
-    markdown = interaction["markdown"]
-    assert markdown.startswith("# sample.pdf")
-    assert "## Sample Title" in markdown
-    assert "A" in markdown and "B" in markdown
-    assert interaction["exportDisabled"] is True
-
-
-def test_understanding_never_reuses_previous_file_result(rendered):
-    """换文件必须让旧解析结果失效，否则导出的 Word 会是上一份文档的内容。"""
-    interaction = rendered["interaction"]
-    assert interaction["parseUsesDedicatedPicker"] is True
-    assert interaction["parseHeldForA"] is True
-    assert interaction["parseClearedOnSwitch"] is True
-    assert interaction["parseExportDisabledAfterSwitch"] is True
-    assert "new.pdf" in interaction["parseTargetText"]
 
 
 def test_task_view_model_is_shared_between_frontends(rendered):
