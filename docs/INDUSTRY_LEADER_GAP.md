@@ -58,7 +58,7 @@
 | Office→PDF | 已补 WPS / Microsoft Office COM 兜底，本机 7 条全部可用（LibreOffice 未装时自动退到 COM） | 干净机器只要装了 WPS/Office 即可用 |
 | 公式识别 | 可选 `pix2tex`，但 PyInstaller 已显式排除 torch | **打包版没有公式能力** |
 | 打包产物 | `dist/文档格式转换器` 453 MB，exe 27 MB，onedir | 无安装包、无签名、无自动更新 |
-| 加密 PDF 输入 | 直接报错「请先解密」 | 缺密码输入流，行业标配缺失 |
+| 加密 PDF 输入 | 已收口：上传识别 `needs_pass` → 前端要密码 → 解密副本再转 | 已有密码输入流（2026-12-15 复核） |
 | 开源治理 | **无 LICENSE**、无 git tag、无 Release、无 CHANGELOG | 「免费开源」承诺目前法律上不成立 |
 | CI | 仅 `windows-latest`，跑 lint/类型/测试/smoke，**不产包** | 无跨平台、无产物门禁 |
 | 前端 | 单页原生 JS，四个 Tab；**无暗色主题、无多语言** | 目标 §6.2 明文要求，未做 |
@@ -79,7 +79,7 @@ py -3.12 -m pytest -q                    # 944 passed
 
 | 维度 | 现状（实测/文档） | 标杆水平 | 分 | 差在哪 |
 |---|---|---|---|---|
-| 格式广度 | 24→15，89 对 | CloudConvert 221 格式/11 类、32k+ 对 | **2.0** | 缺 ODS/ODP/XPS/PS/EPUB 写/MOBI/DJVU/CAD/音视频/压缩包；PDF→HTML/XML/RTF、Excel→XML、MD→JSON/LaTeX 待补 |
+| 格式广度 | 24→15，89 对 | CloudConvert 221 格式/11 类、32k+ 对 | **2.0** | 缺 ODS/ODP/XPS/PS/EPUB 写/MOBI/DJVU/CAD/音视频/压缩包（PDF→HTML/XML/RTF、Excel→XML、MD→JSON/LaTeX 已于 2026-12-15 补齐） |
 | PDF→Word 保真 | 字符召回 0.9995，版式未达标，公式非 OMML | Acrobat/ABBYY 近原版，公式可编辑 | **2.5** | 浮动图环绕、跨页表、公式、装饰线、竖排小字 |
 | OCR | 中英、印刷体强、手写有限、无表格结构模型 | ABBYY：百级语种 + 手写 + 版面模型 | **2.5** | 语种、表格结构、去畸变、多栏行序未接线 |
 | PDF 编辑 | 页面级 + 等长文字替换 | Acrobat/PDFelement 全量改字换图 | **1.5** | 无文字块重绘、无批注/高亮、无表单创建 |
@@ -101,11 +101,11 @@ py -3.12 -m pytest -q                    # 944 passed
 
 | # | 事项 | 现状证据 | 做成什么样 | 工期 | 验收 |
 |---|---|---|---|---|---|
-| 1 | **Office→PDF 内置引擎** | 干净机器 7 条不可用 | 安装包内置 LibreOffice 精简运行时（约 +180 MB，可做成下载式组件）；或探测本机 WPS/Office COM 走自动化 | 1–1.5 周 | 干净 Windows 上 96 项 100% 可用 |
+| 1 | **Office→PDF 内置引擎** | 干净机器 7 条不可用；**已做**本机 WPS/Office COM 自动化探测（装了 Office/WPS 即可用），**仍缺**内置引擎 | 安装包内置 LibreOffice 精简运行时（约 +180 MB，可做成下载式组件）；COM 侧继续扩 WPS 分支 | 1–1.5 周 | 干净 Windows 上 96 项 100% 可用 |
 | 2 | **安装包 + 代码签名 + 自动更新** | 只有 onedir 目录 | Inno Setup 打包、EV 证书签名、增量更新通道、卸载项、`convert://` 文件关联、右键「用本工具转换」 | 1 周 | 双击安装 ≤3 步；SmartScreen 无警告；可自动升到 1.0.1 |
 | 3 | **体积瘦身 453→≤300 MB** | winrt + onnxruntime + 全量 PIL 全打进去 | 拆可选组件（OCR 模型、HEIC、公式按需下载）；剪无用 DLL | 3–5 天 | 安装包 ≤300 MB，核心转换不受影响 |
-| 4 | **加密 PDF 输入流** | `_ensure_decryptable` 直接抛错 | 上传时识别 `needs_pass` → 前端弹密码 → 解密副本再转 | 2 天 | 加密 PDF 能走完 PDF→Word |
-| 5 | **LICENSE + Release 流程** | 无 LICENSE、无 tag | 选 MIT/Apache-2.0（或 AGPL 双许可）；打 v1.0.0 tag；CI 产 Windows/Linux 包并附 SHA256 | 2 天 | 仓库首页可下载，许可证合规 |
+| 4 | **加密 PDF 输入流** ✅ | **已完成**：`routers._prepare_pdf_sources` 识别 `needs_pass`，抛 `PdfPasswordRequiredError` / `PdfPasswordInvalidError`，前端 `pdf_password_required` 弹密码后重传 | — | 已完成 | 加密 PDF 能走完 PDF→Word |
+| 5 | **LICENSE + Release 流程** ✅ | **已完成**：LICENSE + v1.0.0 tag + CI 产包（含 SHA256） | — | 已完成 | 仓库首页可下载，许可证合规 |
 | 6 | **打包版端到端门禁** | 只验证过「能启动」 | 无头驱动打包 exe：拖入→转换→下载→校验字节，纳入 CI | 3 天 | 每次发版自动跑通 5 条主链路 |
 
 > 第 1 条是全局最优先。用户第一次用的 80% 是 Office→PDF，而这一条在**任何没装 LibreOffice 的机器上都是灰的**。
