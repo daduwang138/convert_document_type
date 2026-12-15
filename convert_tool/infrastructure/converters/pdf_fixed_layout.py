@@ -77,14 +77,85 @@ def _shrink(paragraph) -> None:
     paragraph._p.append(run)
 
 
+_MATH_FALLBACK = "Cambria Math"
+_GLYPH_COVER: dict[tuple[str, str], bool] = {}
+
+
+def _has_glyph(font_name: str, char: str) -> bool:
+    """目标字体里有没有这个字符的字形（结果按「字体+字符」缓存）。"""
+    key = (font_name, char)
+    cached = _GLYPH_COVER.get(key)
+    if cached is None:
+        try:
+            cached = bool(_measure_font(font_name).has_glyph(ord(char)))
+        except Exception:  # noqa: BLE001 - 度量表缺失时按「有」处理，保持原字体
+            cached = True
+        _GLYPH_COVER[key] = cached
+    return cached
+
+
+def _span_segments(span) -> list[tuple[str, str]]:
+    """把 span 文本按目标字体切片：目标字体缺字形的字符单独走 Cambria Math。
+
+    Times New Roman 没有 `∥ ↦ ∇ ∗` 这些关系符号，Word/LibreOffice 会自行 fallback
+    到别的字体（本机实测落 MS-UIGothic），而字距补偿按 Times 量出的宽度与它不一致。
+    显式切成 Cambria Math 的 run，字形、度量、渲染三者就都确定了。
+
+    只处理非 CJK 的高码位字符：中文的度量表是借拉丁表近似的（见 `_measure_font`），
+    拿它查 `has_glyph` 会把整段中文误判成缺字形。
+    """
+    raw = str(span.get("text") or "")
+    if not raw:
+        return []
+    base = map_font(span.get("font"))
+    segments: list[tuple[str, str]] = []
+    buffer: list[str] = []
+    current = base
+    for char in raw:
+        target = base
+        # ASCII 与拉丁-1 必然有字形；只对数学符号区块查表（装饰方块 `■`、项目符号
+        # 这类字符切走只会让行宽偏离，不值得）
+        if _is_math_symbol(char) and base != _MATH_FALLBACK:
+            if not _has_glyph(base, char):
+                target = _MATH_FALLBACK
+        if target != current and buffer:
+            segments.append(("".join(buffer), current))
+            buffer = []
+        current = target
+        buffer.append(char)
+    if buffer:
+        segments.append(("".join(buffer), current))
+    return segments
+
+
+def _is_math_symbol(char: str) -> bool:
+    """数学运算符、杂项技术符号与箭头：这些才值得为字形另选字体。"""
+    code = ord(char)
+    return (
+        0x2100 <= code <= 0x214F  # Letterlike（ℓ ℝ ℏ）
+        or 0x2190 <= code <= 0x21FF  # 箭头（↦ →）
+        or 0x2200 <= code <= 0x22FF  # 数学运算符（∀ ∈ ∑ ∥ ∇）
+        or 0x27C0 <= code <= 0x27EF  # 杂项数学符号 A
+        or 0x2A00 <= code <= 0x2AFF  # 补充数学运算符
+        or 0x1D400 <= code <= 0x1D7FF  # 数学字母数字符号
+    )
+
+
 def _run_xml(span, tracking: int = 0) -> str:
-    text = xml_safe(span.get("text", ""))
+    """一个 span 写成若干 run：字体按 `_span_segments` 的切片确定。"""
+    segments = _span_segments(span)
+    if not segments:
+        return ""
+    return "".join(_segment_xml(span, text, name, tracking) for text, name in segments)
+
+
+def _segment_xml(span, raw: str, name: str, tracking: int = 0) -> str:
+    text = xml_safe(raw)
     if not text:
         return ""
     size = float(span.get("size") or 10.0)
     flags = span.get("flags", 0)
     color = int(span.get("color", 0) or 0)
-    name = map_font(span.get("font"))
     rpr = ["<w:rPr>"]
     rpr.append(
         f'<w:rFonts w:ascii="{escape(name)}" w:hAnsi="{escape(name)}" '
@@ -179,19 +250,18 @@ def _line_tracking(line) -> int:
     natural = 0.0
     total_chars = 0
     for span in spans:
-        span_text = str(span.get("text") or "")
-        if not span_text:
-            continue
         span_size = float(span.get("size") or size)
         bold = bool(span.get("flags", 0) & 16)
-        measure = _measure_font(map_font(span.get("font")), bold)
-        latin = "".join(char for char in span_text if not ("\u4e00" <= char <= "\u9fff"))
-        try:
-            natural += measure.text_length(latin, fontsize=span_size)
-        except Exception:  # noqa: BLE001 - 度量表缺失时退回不补偿
-            return 0
-        natural += (len(span_text) - len(latin)) * span_size
-        total_chars += len(span_text)
+        # 按 `_span_segments` 的切片量：缺字形字符落 Cambria Math，用它的表量
+        for seg_text, seg_font in _span_segments(span):
+            measure = _measure_font(seg_font, bold)
+            latin = "".join(char for char in seg_text if not ("\u4e00" <= char <= "\u9fff"))
+            try:
+                natural += measure.text_length(latin, fontsize=span_size)
+            except Exception:  # noqa: BLE001 - 度量表缺失时退回不补偿
+                return 0
+            natural += (len(seg_text) - len(latin)) * span_size
+            total_chars += len(seg_text)
     if not total_chars:
         return 0
     if natural <= 1.0:

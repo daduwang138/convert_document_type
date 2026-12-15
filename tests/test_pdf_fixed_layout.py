@@ -159,3 +159,38 @@ def test_fixed_layout_maps_embedded_font_names(tmp_path):
         "SimSun",
         "Microsoft YaHei",
     }
+
+
+def _span(text: str, font: str = "NimbusRomNo9L-Regu", size: float = 10.0) -> dict:
+    return {"text": text, "font": font, "size": size, "flags": 0, "color": 0}
+
+
+def test_span_segments_splits_math_symbols_times_lacks():
+    """Times 没有 `∥ ∈ ↦` 的字形，要单独切成 Cambria Math，避免 Word 自行 fallback。"""
+    from convert_tool.infrastructure.converters.pdf_fixed_layout import (
+        _MATH_FALLBACK,
+        _span_segments,
+    )
+
+    segments = _span_segments(_span("ab∥cd"))
+    assert [text for text, _ in segments] == ["ab", "∥", "cd"]
+    assert segments[1][1] == _MATH_FALLBACK
+    assert segments[0][1] == "Times New Roman"
+
+
+def test_span_segments_keeps_chinese_and_decorations():
+    """中文与装饰方块不参与切分：它们的度量表是近似值，切了只会让行宽偏离。"""
+    from convert_tool.infrastructure.converters.pdf_fixed_layout import _span_segments
+
+    for text in ("中文正文", "■ 项目符号", "“引号”——破折号"):
+        segments = _span_segments(_span(text, font="SimSun"))
+        assert len(segments) == 1
+        assert segments[0][0] == text
+
+
+def test_span_segments_leaves_text_with_full_glyph_coverage():
+    from convert_tool.infrastructure.converters.pdf_fixed_layout import _span_segments
+
+    segments = _span_segments(_span("f(x)=x+1"))
+    assert len(segments) == 1
+    assert segments[0][1] == "Times New Roman"
