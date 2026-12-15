@@ -2,7 +2,15 @@
 
 from __future__ import annotations
 
-from tools.eval_table_cer import cell_cer, edit_distance, informative, informative_cell
+from tools.eval_table_cer import (
+    _trim_empty,
+    cell_cer,
+    edit_distance,
+    informative,
+    informative_cell,
+)
+
+trim_empty = _trim_empty
 
 
 def test_edit_distance_basic():
@@ -75,3 +83,15 @@ def test_cell_cer_empty_truth_is_perfect():
     scores = cell_cer([], ["随便", "两个"])
     assert scores["cer"] == 0.0
     assert scores["f1"] == 1.0
+
+
+def test_trim_empty_drops_blank_border_rows_and_columns():
+    """全空的行列不计入结构：find_tables 常把版面留白认成「最左一列空列」。"""
+    rows = [
+        ["", "数智云化水平", "比例"],
+        ["", "", "署比例"],
+        ["", "甲", "乙"],
+    ]
+    assert trim_empty(rows) == (3, 2)
+    assert trim_empty([["", ""], ["", ""]]) == (0, 0)
+    assert trim_empty([["甲", "乙"], ["丙", "丁"]]) == (2, 2)

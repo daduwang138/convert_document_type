@@ -85,8 +85,27 @@ def truth_cells(page, override: list[str] | None = None) -> list[str]:
     return cells
 
 
+def _trim_empty(rows: list[list[str]]) -> tuple[int, int]:
+    """去掉整行/整列都为空的边角后给 (行数, 列数)。
+
+    `find_tables` 常给出「最左边一列全空」的框（版面留白被当成列），拿它去要求预测
+    侧也出这一列，比的是检测噪声不是结构——云计算白皮书 p60 的真值就是 2×4，
+    第 0 列整列空着，而我们 2×3 的内容一格不差。
+    """
+    kept_rows = [row for row in rows if any(informative(cell or "") for cell in row)]
+    if not kept_rows:
+        return 0, 0
+    width = max(len(row) for row in kept_rows)
+    kept_columns = [
+        index
+        for index in range(width)
+        if any(informative(row[index]) for row in kept_rows if index < len(row))
+    ]
+    return len(kept_rows), len(kept_columns)
+
+
 def truth_shape(page, cells: list[str]) -> tuple[int, int] | None:
-    """真值表结构：贡献单元格最多的那张表的 (行数, 列数)。
+    """真值表结构：贡献单元格最多的那张表的 (行数, 列数)，已去掉全空行列。
 
     结构一致率只看「这张表应该几行几列」，不追合并区（合并区由 Word 表格的
     ``w:gridSpan`` 承载，硬对会把正常的合并判成错格）。
@@ -103,13 +122,13 @@ def truth_shape(page, cells: list[str]) -> tuple[int, int] | None:
     best: tuple[int, int] | None = None
     best_cells = 0
     for table in tables:
-        rows = table.extract()
+        rows = [[str(value or "") for value in row] for row in table.extract()]
         if not rows:
             continue
-        count = sum(1 for row in rows for value in row if informative_cell(value or ""))
+        count = sum(1 for row in rows for value in row if informative_cell(value))
         if count > best_cells:
             best_cells = count
-            best = (len(rows), max((len(row) for row in rows), default=0))
+            best = _trim_empty(rows)
     if best is None and cells:
         return None
     return best
@@ -247,7 +266,7 @@ def predicted_cells(
     matrix, _merges = build_table_with_image(buffer.getvalue(), cells, engine, rerender, page_image)
     if not matrix:
         return [informative(box.text) for box in boxes if box.text.strip()], None
-    shape = (len(matrix), max((len(row) for row in matrix), default=0))
+    shape = _trim_empty([[informative(value) for value in row] for row in matrix])
     return [informative(value) for row in matrix for value in row if value.strip()], shape
 
 
