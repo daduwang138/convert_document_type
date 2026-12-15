@@ -188,3 +188,23 @@ def test_heic_to_png_and_pdf(tmp_path):
         assert document.extract_image(images[0][0])["ext"] == "png"
     finally:
         document.close()
+
+
+def test_webp_to_pdf_embeds_png_bitstream(tmp_path):
+    """PyMuPDF 不认 WEBP 容器：必须经 Pillow 转 PNG 位流再嵌入，否则报 FzErrorFormat。"""
+    if "webp" not in [name.lower() for name in Image.registered_extensions().values()]:
+        pytest.skip("当前 Pillow 未编译 WEBP 支持")
+    source = tmp_path / "a.webp"
+    Image.new("RGB", (32, 24), (200, 30, 60)).save(source, format="WEBP")
+    target = tmp_path / "a.pdf"
+
+    ImageToPdfConverter().convert(_ctx(source, "webp", target, "pdf"))
+
+    document = pymupdf.open(target)
+    try:
+        assert document.page_count == 1
+        images = document[0].get_images(full=True)
+        assert images and document.extract_image(images[0][0])["ext"] == "png"
+        assert document[0].rect.height > 0
+    finally:
+        document.close()

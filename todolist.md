@@ -39,6 +39,41 @@
 - [x] 文档：`docs/baselines/README.md` 新增 §16（口径 + 三档数字 + 三页成因 + 三条回退记录）、
   `table_cer.json` / `table_cer.md` 重跑覆盖。
 
+### 2026-12-16 第三十二轮：全能力格式矩阵 + 非 PDF 语料 56 份（96 条 pass 95 / fail 0）
+
+- [x] **补非 PDF 语料**（`tools/fetch_format_corpus.py`，落在 `tests/测试文件/`，已 gitignore 不入库）：
+      公开下载 28 份（15 份 gov.cn 预算/决算/许可证式样、10 份 Apache POI test-data、Gutenberg
+      epub/txt、交通部网页）+ 合成 28 份（md/csv/json/xml/txt/html/rtf/odt/eml/epub/cbz、
+      docx/xlsx/pptx、7 种图片样张、6 张表格截图），共 **56 份**；清单与 sha256 记
+      `format_corpus.local.json`。
+- [x] **全能力端到端矩阵**（`tools/eval_format_matrix.py`）：遍历 96 条能力、每对最多 3 份样本，
+      校验输出有效性 + 字符多重集召回。最终 **96 条：pass 95 / warn 1 / fail 0 / 无样本 0**，
+      78 条可比召回样本均值 **0.9988**、最低 **0.9828**；唯一 warn 是 `pdf→xlsx`（目标只承载表格，
+      标题/图注 20 字天然不在 XLSX 里）；`pptx→pdf` POI 页脚演示为本机 WPS 把文字栅格化的
+      环境行为（JSON 标 `note`，不计召回）。
+- [x] **修掉的真实缺陷**：
+      ①`webp→pdf` FzErrorFormat → 非直嵌容器先 Pillow 转 PNG 位流；
+      ②`odt→pdf` 被本机 WPS COM 打开 `.odt` 挂起（180 s 超时）→ 新建 `converters/odt_pdf.py`
+      （LibreOffice → 仅真 Microsoft Word COM，`office_com._progid_is_wps` 读 `CLSID\LocalServer32`
+      路径 → `content.xml` 转 python-docx 内置排版），`merge.py` 真合并 `.odt` 分支同改；
+      ③`xlsx→html` 首行合并区 `MergedCell` 无 `column_letter` 崩溃 → `get_column_letter`；
+      ④整站 HTML→PDF 被 `<link>/<style>/<script>` 截断（0.2821）→ Story 前 `_sanitize_html` 变 1.0；
+      ⑤`html_to_text` 计入 `display:none` 重复附件列表与 `<title>` → 跳过隐藏块、评测去 `<head>`；
+      ⑥`xlsx→json` 多表静默丢表 → 单表数组 / 多表 `{表名: 二维数组}`（CSV 仍单表并写进文档）；
+      ⑦仅页眉 docx 转出空文件 → `docx→txt` 带页眉页脚，正文为空时 md/html 兜底。
+- [x] **评测口径修正**：docx 真值只取正文；CSV 按单元格；Markdown 真值只留字母数字+汉字
+      （去语法/链接/围栏语言名）；EPUB 跳 `nav/toc` 与 `<head><title>`；RTF 按 `\ansicpg`
+      解码 `\'xx`（936→GBK）并删 `\fonttbl` 等组（`pdf→rtf` 0.6392→1.0）；图片表格只取
+      「表格」截图并补 heic。
+- [x] **测试**：新增 `tests/test_odt_pdf.py` 5 条，扩展 `test_html_text_pdf` / `test_image_formats` /
+      `test_office_com` / `test_converters`；全量 **1303 passed / 2 skipped**（258.9 s），
+      ruff check/format 全绿、mypy **167 源文件**无问题。
+- [x] **文档同步**：`docs/baselines/README.md` 新增 §21（语料/矩阵/结果/缺陷前后数字/口径/边界）；
+      `format_matrix.json/.md` 产物；`INDUSTRY_LEADER_GAP.md` 指标 1 改实测口径
+      （无套件 84/96=87.5%，12 条依赖外部引擎，`odt→pdf` 已移出；装 WPS 96/96）并新增 §11；
+      `docs/ARCHITECTURE.md` 4.1/4.2/4.3 映射与 §8 计数；`docs/DESIGN.md` 减少依赖段；
+      `README.md` 能力概览补 ODT 例外与 JSON/CSV 口径。
+
 ### 2026-12-16 第三十一轮：竖排表头 pass + 语料扩到 52 份（指标 3 达标）
 
 - [x] **新增保真链 pass `vertical_text`**（第 14 个 pass，`fidelity/vertical_text.py`）：表格里

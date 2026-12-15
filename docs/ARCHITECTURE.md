@@ -233,7 +233,7 @@ GET /api/transformations  ← 合并 conversion + operation + ocr + understandin
 
 | 转换 | 实现类 | 实现文件 | 依赖探测 | 当前可用 |
 |---|---|---|---|---|
-| jpg/png/webp/bmp/tiff/gif → pdf | `ImageToPdfConverter`（原图位流直嵌，多帧逐页） | `converters/image.py` | PyMuPDF + PIL | ✓ |
+| jpg/png/webp/bmp/tiff/gif → pdf | `ImageToPdfConverter`（JPEG/PNG/BMP/GIF/TIFF/JPX/JP2 原图位流直嵌；WEBP 等 PyMuPDF 不认的容器先经 Pillow 转 PNG 位流；多帧逐页） | `converters/image.py` | PyMuPDF + PIL | ✓ |
 | heic/heif → pdf | `ImageToPdfConverter`（HEIC 先解码为 PNG，其余位流直嵌） | `converters/image.py` | PyMuPDF + PIL + pillow-heif | ✓ |
 | png/jpg/bmp/tiff/webp 互转（20 方向） | `PillowImageConverter` | `converters/image_formats.py` | PIL | ✓ |
 | heic/heif → png/jpg/bmp/tiff/webp | `PillowImageConverter` | `converters/image_formats.py` | PIL + pillow-heif | ✓ |
@@ -250,21 +250,24 @@ GET /api/transformations  ← 合并 conversion + operation + ocr + understandin
 
 | 转换 | 实现类 | 实现文件 | 依赖探测 | 当前可用 |
 |---|---|---|---|---|
-| doc/odt/rtf/xls/xlsx/ppt/pptx → pdf | `LibreOfficeConverter` + `OfficeEngine`（LibreOffice / WPS / Microsoft Office 任一条） | `converters/office.py`、`external/office_engine.py` | `soffice` 或 Office COM ProgID | ✓（本机走 Microsoft Office COM） |
+| doc/rtf/xls/xlsx/ppt/pptx → pdf | `LibreOfficeConverter` + `OfficeEngine`（LibreOffice / WPS / Microsoft Office 任一条） | `converters/office.py`、`external/office_engine.py` | `soffice` 或 Office COM ProgID | ✓（本机走 Microsoft Office COM） |
+| odt → pdf | `OdtToPdfConverter`（LibreOffice → **仅真 Microsoft Word COM**（`is_wps` 排除 WPS，WPS 打开 .odt 会挂起）→ 解析 `content.xml` 转 DOCX 后内置排版） | `converters/odt_pdf.py` | Python 标准库 + python-docx + PyMuPDF（无 Office 也可用） | ✓ |
 | docx → pdf | `DocxToPdfConverter`（`OfficeEngine` 优先，否则内置渲染） | `converters/docx_pdf.py` | python-docx + PyMuPDF | ✓ |
-| html / txt → pdf | `HtmlToPdfConverter` / `TextToPdfConverter`（LibreOffice 时高保真，否则 PyMuPDF Story） | `converters/markdown_pdf.py` | PyMuPDF | ✓ |
+| html / txt → pdf | `HtmlToPdfConverter` / `TextToPdfConverter`（LibreOffice 时高保真，否则 PyMuPDF Story；排版前去掉 `<script>/<style>/<noscript>/<link>`，否则整站页会中途截断） | `converters/markdown_pdf.py` | PyMuPDF | ✓ |
 | docx / pptx / ppt / xlsx / xls → png / jpg | `OfficeToImageConverter` / `SpreadsheetToImageConverter`（两段式：先排版 PDF 再逐页渲染；进度按 60% / 40% 分配） | `converters/office_image.py` | 同 → pdf 的探测 + PyMuPDF | ✓（docx 有内置兜底，Excel/PPT 缺套件时明确报错） |
 
 **Office 导出的选路顺序**：`OfficeEngine.convert_to` 先用 LibreOffice（版式还原最完整），失败或未安装时退到本机 WPS / Microsoft Office 的 COM 导出（`external/office_com.py`），两者都没有才由调用方降级到内置排版。COM 这条路径**不引入 Python 依赖**：探测用 `winreg` 读 `HKCR\<ProgID>\CLSID`（`Word.Application`/`KWPS.Application`、`Excel.Application`/`KET.Application`、`PowerPoint.Application`/`KWPP.Application`），转换时生成一段带 UTF-8 BOM 的 `.ps1`（PowerShell 5.1 只认 BOM）交给 `powershell.exe`，Word 走 `ExportAsFixedFormat`、Excel 走 `ExportAsFixedFormat(0)`、PowerPoint 走 `SaveAs(..., 32)`。
 
-两个实现细节决定了这条路径稳不稳：① Office 在导出完成后释放 COM 常抛 `0x800706BE`（RPC 失败），所以**以产物文件为准**而不是退出码；② 清理阶段（`Close`/`Quit`）的错误全部 `try{}catch{}` 吞掉，不让它把已成功的导出判成失败。已知边界：加密文件会让 Office 弹密码框并卡到 180 秒超时（报错提示先解密）；非 Windows 与未装套件的机器直接判不可用。
+两个实现细节决定了这条路径稳不稳：① Office 在导出完成后释放 COM 常抛 `0x800706BE`（RPC 失败），所以**以产物文件为准**而不是退出码；② 清理阶段（`Close`/`Quit`）的错误全部 `try{}catch{}` 吞掉，不让它把已成功的导出判成失败。已知边界：加密文件会让 Office 弹密码框并卡到 180 秒超时（报错提示先解密）；非 Windows 与未装套件的机器直接判不可用。WPS 会把 `Word.Application` 也注册到 `wps.exe /Automation`，`office_com._progid_is_wps()` 读 `CLSID\LocalServer32` 可执行路径区分真 Word 与 WPS；`odt → pdf` 据此跳过 WPS（WPS 的 `Documents.Open(.odt)` 会挂起）。
+
+`xlsx → html` 用 `openpyxl.utils.get_column_letter` 算列宽（首行落在合并区时 `MergedCell` 没有 `column_letter`）；`xlsx → json` 单表输出二维数组、多表输出 `{表名: 二维数组}`，`xlsx → csv` 只导出活动工作表（CSV 单表语义）。
 
 ### 4.3 文本 / 标记（纯 Python）
 
 | 转换 | 实现类 | 实现文件 | 依赖探测 | 当前可用 |
 |---|---|---|---|---|
-| docx → txt | `DocxToTextConverter` | `converters/text.py` | python-docx | ✓ |
-| docx → md / html（标题/列表/表格） | `DocxToMarkdownConverter` / `DocxToHtmlConverter` | `converters/docx_markup.py` | python-docx | ✓ |
+| docx → txt | `DocxToTextConverter`（含页眉/页脚文字，页眉居前页脚居后） | `converters/text.py` | python-docx | ✓ |
+| docx → md / html（标题/列表/表格；正文为空时用页眉/页脚兜底） | `DocxToMarkdownConverter` / `DocxToHtmlConverter` | `converters/docx_markup.py` | python-docx | ✓ |
 | txt/md → docx | `TextToDocxConverter` | `converters/text.py` | python-docx | ✓ |
 | md → html / txt | `MarkdownToHtmlConverter` / `MarkdownToTextConverter` | `converters/markup.py` | stdlib | ✓ |
 | md → pdf（Story 内置排版，中文/分页/文本层） | `MarkdownToPdfConverter` | `converters/markdown_pdf.py` | PyMuPDF | ✓ |
@@ -373,8 +376,8 @@ GET /api/transformations  ← 合并 conversion + operation + ocr + understandin
 - 单元 / 契约：领域状态机、用例编排、适配器、错误 envelope。
 - 三层接口验证：同步直调路由 → 孙进程 ASGI `TestClient` 全栈 → 孙进程 `uvicorn` + `httpx` 真实 TCP。
 - 移植矩阵：用孙进程模拟 1/2/4/8/16/64 核、自定义存储路径与绑定地址，剔除宿主 `CONVERT_*` 变量。
-- 静态检查：`ruff check` + `ruff format --check` + `mypy`（165 源文件），三项均通过。
-- 当前基线：1284 passed / 2 skipped（以 `py -3.12 -m pytest` 实测为准，数字会随用例增减变化）。
+- 静态检查：`ruff check` + `ruff format --check` + `mypy`（167 源文件），三项均通过。
+- 当前基线：1303 passed / 2 skipped（以 `py -3.12 -m pytest` 实测为准，数字会随用例增减变化）。
 - 性能基线：`py -3.12 -m tools.bench_perf`（100 页 PDF→Word 15.8 s、911 页 134 s，含文字兜底 pass；口径见 `docs/baselines/README.md` §17/§19）。
 
 ## 9. 已知边界

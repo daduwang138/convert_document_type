@@ -249,3 +249,45 @@ def test_real_word_export_end_to_end(tmp_path):
     assert target.stat().st_size > 1000
     text = "".join(page.get_text() for page in pymupdf.open(target))
     assert "COM-E2E-MARKER" in text
+
+
+def test_is_wps_reads_com_server_path_not_progid_name(monkeypatch):
+    """WPS 也注册 Word.Application：要靠 CLSID\\LocalServer32 的可执行路径分辨。"""
+
+    class FakeKey:
+        def __init__(self, value):
+            self.value = value
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return False
+
+    def fake_open(_root, subkey):
+        if subkey == r"Word.Application\CLSID":
+            return FakeKey("{000209FF-0000-0000-C000-000000000046}")
+        if subkey == r"CLSID\{000209FF-0000-0000-C000-000000000046}\LocalServer32":
+            return FakeKey(r'"D:\Kingsoft\WPS Office\12.1\office6\wps.exe" /Automation')
+        raise OSError
+
+    def fake_query(key, _name):
+        return (key.value, 1)
+
+    winreg = pytest.importorskip("winreg")
+
+    monkeypatch.setattr(office_com.os, "name", "nt")
+    monkeypatch.setattr(winreg, "OpenKey", fake_open)
+    monkeypatch.setattr(winreg, "QueryValueEx", fake_query)
+
+    assert office_com._progid_is_wps("Word.Application") is True
+
+
+def test_runner_is_wps_uses_progid_for_family(monkeypatch):
+    runner = OfficeComRunner()
+    runner._progids = {"word": "Word.Application"}
+    monkeypatch.setattr(office_com, "_progid_is_wps", lambda progid: progid == "Word.Application")
+
+    assert runner.progid_for(FileFormat("docx")) == "Word.Application"
+    assert runner.is_wps(FileFormat("docx")) is True
+    assert runner.is_wps(FileFormat("png")) is False

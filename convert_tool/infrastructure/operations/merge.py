@@ -275,6 +275,12 @@ _WD_FORMAT_DOCX = 16
 
 def _to_docx(source: Path, target: Path) -> None:
     """非 docx 的 Word 家族先转成 docx，才能走 OPC 级拼装。"""
+    if source.suffix.lower() == ".odt":
+        # WPS COM 打开 .odt 会挂起；ODT 走内置解析（与 odt→pdf 同一套），不依赖 Office。
+        from convert_tool.infrastructure.converters.odt_pdf import odt_to_docx
+
+        odt_to_docx(source).save(str(target))
+        return
     from convert_tool.infrastructure.external.office_com import OfficeComRunner
 
     com = OfficeComRunner()

@@ -19,6 +19,8 @@ from .contracts import MAX_IMAGE_FRAMES, ConversionContext
 
 DEFAULT_DPI = 96.0
 MAX_PAGE_POINTS = 14400.0  # PDF 单边上限（200 英寸）
+# PyMuPDF 的 insert_image 能直接识别的容器；其余（WEBP、HEIC）先经 Pillow 转 PNG 位流。
+_RAW_EMBED = frozenset({"JPEG", "PNG", "BMP", "GIF", "TIFF", "JPX", "JP2"})
 
 
 def _dpi_of(image) -> tuple[float, float]:
@@ -66,13 +68,13 @@ def embed_images_to_pdf(
                     buffer = io.BytesIO()
                     frame.save(buffer, format="PNG")
                     pages.append((buffer.getvalue(), _page_size(frame.size, dpi)))
-            elif image.format == "HEIF":
-                # PyMuPDF 不认识 HEIC 容器，先无损解码为 PNG 再嵌入。
+            elif image.format in _RAW_EMBED:
+                pages.append((path.read_bytes(), _page_size(image.size, dpi)))
+            else:
+                # PyMuPDF 不认识 WEBP / HEIC 容器，先无损解码为 PNG 再嵌入。
                 buffer = io.BytesIO()
                 image.save(buffer, format="PNG")
                 pages.append((buffer.getvalue(), _page_size(image.size, dpi)))
-            else:
-                pages.append((path.read_bytes(), _page_size(image.size, dpi)))
 
     if not pages:
         raise ConversionError("图片中没有可导出的帧")

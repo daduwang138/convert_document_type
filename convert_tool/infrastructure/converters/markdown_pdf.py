@@ -6,7 +6,23 @@
 
 from __future__ import annotations
 
+import re
+
 from .contracts import ConversionContext
+
+# MuPDF Story 不认外部样式表与脚本：原样喂带 <link>/<script> 的政府网页会中途
+# 排版失败只产出前 1/3 文字（实测 577/1740 字）。排版前把这类非正文节点整体去掉。
+_NON_RENDERED = re.compile(r"(?is)<(script|style|noscript)\b[^>]*>.*?</\1\s*>")
+_COMMENT = re.compile(r"(?s)<!--.*?-->")
+_LINK_TAG = re.compile(r"(?is)<link\b[^>]*>")
+
+
+def _sanitize_html(html: str) -> str:
+    """去掉不渲染的 script/style/noscript、注释与 <link>，保证 Story 能排完整篇。"""
+    cleaned = _COMMENT.sub("", html)
+    cleaned = _NON_RENDERED.sub("", cleaned)
+    return _LINK_TAG.sub("", cleaned)
+
 
 PAGE_WIDTH = 595.28  # A4
 PAGE_HEIGHT = 841.89
@@ -34,7 +50,7 @@ def _render_html(context: ConversionContext, html: str) -> None:
     import pymupdf
 
     context.abort_if_requested()
-    story = pymupdf.Story(html=html, user_css=_CSS)
+    story = pymupdf.Story(html=_sanitize_html(html), user_css=_CSS)
     mediabox = pymupdf.Rect(0, 0, PAGE_WIDTH, PAGE_HEIGHT)
     content = pymupdf.Rect(MARGIN, MARGIN, PAGE_WIDTH - MARGIN, PAGE_HEIGHT - MARGIN)
 

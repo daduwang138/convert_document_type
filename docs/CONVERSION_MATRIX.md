@@ -39,7 +39,7 @@
 | XMind 等思维导图 → PDF/图片 | ⛔ 不做 | 专用软件导出即可 |
 | DWG（CAD）→ PDF | ⛔ 不做 | 需 CAD 引擎 |
 | CSV / JSON / XML / YAML 互转 | ◐ 部分 | 有 `csv/json/xlsx` 三向与 `xlsx → xml`；**无 XML / YAML 的解析入向**（标准库可实现，但本工具场景少） |
-| Excel → JSON / XML / HTML / 图片 | ✅ 本地可用 | JSON（按 sheet 结构）、XML（`spreadsheetml` Excel 2003 XML 或自定义 `structure`，`CONVERT_SPREADSHEET_XML_MODE` 切换）、HTML（样式内联）、PNG/JPG |
+| Excel → JSON / XML / HTML / 图片 | ✅ 本地可用 | JSON（单表输出二维数组、多表输出 `{表名: 二维数组}`）、XML（`spreadsheetml` Excel 2003 XML 或自定义 `structure`，`CONVERT_SPREADSHEET_XML_MODE` 切换）、HTML（样式内联，支持合并单元格与列宽）、PNG/JPG；CSV 为单表格式只导出活动工作表 |
 | 旧格式 .doc/.xls/.ppt → 新格式 | ⛔ 不做 | Office / WPS「另存为」直接做；本工具直接吃旧格式转 PDF 即可（需 LibreOffice） |
 | WPS 私有格式 .wps/.et/.dps → Office | ⛔ 不做 | 格式未公开，靠 WPS 自身另存 |
 
@@ -120,7 +120,7 @@
 - **图片互转（20）**：PNG / JPG / BMP / TIFF / WebP 两两互转（透明底、EXIF、DPI、多帧 ZIP）
 - **HEIC → 栅格图片（5）**：HEIC / HEIF → PNG / JPG / BMP / TIFF / WebP（需 `pillow-heif`）
 - **图片表格 → Excel（6）**：PNG / JPG / BMP / TIFF / WebP / HEIC → XLSX（OCR 重建行列）
-- **Office / 文本 / HTML → PDF（11）**：DOCX / DOC / PPT / PPTX / XLS / XLSX / ODT / RTF（LibreOffice 或 WPS / Office COM 导出，均缺时 DOCX 走内置排版）、TXT / HTML（LibreOffice 时高保真，否则 PyMuPDF Story）、MD（PyMuPDF Story 内置排版）
+- **Office / 文本 / HTML → PDF（11）**：DOCX / DOC / PPT / PPTX / XLS / XLSX / ODT / RTF（LibreOffice 或 WPS / Office COM 导出，均缺时 DOCX / ODT 走内置排版；ODT 跳过 WPS COM，仅 LibreOffice / 真 Word 走 COM）、TXT / HTML（LibreOffice 时高保真，否则 PyMuPDF Story，排版前去掉 script/style/link）、MD（PyMuPDF Story 内置排版）
 - **结构化互转（6）**：CSV / JSON / XLSX 两两互转（6 个方向）
 - **文本/标记（8）**：MD → HTML / TXT / DOCX，TXT → DOCX，DOCX → TXT / MD / HTML，HTML → TXT
 

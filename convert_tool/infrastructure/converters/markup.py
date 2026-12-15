@@ -108,20 +108,60 @@ def markdown_to_html(source: str) -> str:
     )
 
 
+_VOID_TAGS = frozenset(
+    {
+        "area",
+        "base",
+        "br",
+        "col",
+        "embed",
+        "hr",
+        "img",
+        "input",
+        "link",
+        "meta",
+        "source",
+        "track",
+        "wbr",
+    }
+)
+_DISPLAY_NONE = re.compile(r"display\s*:\s*none", re.IGNORECASE)
+
+
+def _is_hidden(tag: str, attrs: list[tuple[str, str | None]]) -> bool:
+    """带 `hidden` 属性或内联 `display:none` 的节点不可见：政府网页常用它藏一份
+    给脚本用的重复附件列表，抽正文时不能算进去（浏览器/排版引擎都不显示）。"""
+    if tag in _VOID_TAGS:
+        return False
+    for name, value in attrs:
+        if name == "hidden":
+            return True
+        if name == "style" and value and _DISPLAY_NONE.search(value):
+            return True
+    return False
+
+
 class _TextExtractor(HTMLParser):
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self.parts: list[str] = []
         self._skip = 0
+        self._hidden: list[str] = []
 
     def handle_starttag(self, tag: str, attrs: Any) -> None:
         if tag in ("script", "style"):
+            self._skip += 1
+        elif self._skip == 0 and _is_hidden(tag, attrs):
+            self._hidden.append(tag)
             self._skip += 1
         if tag in ("p", "div", "br", "li", "tr", "h1", "h2", "h3", "h4", "h5", "h6"):
             self.parts.append("\n")
 
     def handle_endtag(self, tag: str) -> None:
         if tag in ("script", "style") and self._skip:
+            self._skip -= 1
+        elif self._hidden and tag == self._hidden[-1]:
+            self._hidden.pop()
             self._skip -= 1
         if tag in ("p", "div", "li", "tr", "blockquote"):
             self.parts.append("\n")

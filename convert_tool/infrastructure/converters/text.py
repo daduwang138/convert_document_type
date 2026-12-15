@@ -25,15 +25,35 @@ def _xml_compatible(text: str) -> str:
     )
 
 
+def _chrome_lines(document) -> tuple[list[str], list[str]]:
+    """页眉/页脚文字：纯文本导出时不能整段丢掉（只有页眉的文档会变成空文件）。"""
+    headers: list[str] = []
+    footers: list[str] = []
+    seen: set[str] = set()
+    for section in document.sections:
+        for part, bucket in ((section.header, headers), (section.footer, footers)):
+            lines = [paragraph.text.strip() for paragraph in part.paragraphs]
+            for table in part.tables:
+                for row in table.rows:
+                    lines.append("\t".join(cell.text.strip() for cell in row.cells))
+            for line in lines:
+                if line and line not in seen:
+                    seen.add(line)
+                    bucket.append(line)
+    return headers, footers
+
+
 class DocxToTextConverter:
     def convert(self, context: ConversionContext) -> None:
         from docx import Document as DocxDocument
 
         document = DocxDocument(str(context.source_path))
-        lines = [paragraph.text for paragraph in document.paragraphs]
+        headers, footers = _chrome_lines(document)
+        lines = [*headers, *(paragraph.text for paragraph in document.paragraphs)]
         for table in document.tables:
             for row in table.rows:
                 lines.append("\t".join(cell.text for cell in row.cells))
+        lines.extend(footers)
         context.target_path.write_text("\n".join(lines), encoding="utf-8")
 
 

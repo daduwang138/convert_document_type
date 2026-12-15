@@ -141,6 +141,27 @@ def _progid_registered(progid: str) -> bool:
         return False
 
 
+def _progid_is_wps(progid: str) -> bool:
+    """判断 ProgID 背后的 COM 服务器是不是 WPS。
+
+    WPS 会把 `Word.Application` 也注册到自己的 `wps.exe /Automation` 上，光看 ProgID
+    名字分不出是微软 Office 还是 WPS；这里读 `CLSID\\LocalServer32` 的可执行路径。
+    """
+    if os.name != "nt":
+        return False
+    try:
+        import winreg
+
+        with winreg.OpenKey(winreg.HKEY_CLASSES_ROOT, rf"{progid}\CLSID") as key:
+            clsid = str(winreg.QueryValueEx(key, "")[0])
+        with winreg.OpenKey(winreg.HKEY_CLASSES_ROOT, rf"CLSID\{clsid}\LocalServer32") as key:
+            command = str(winreg.QueryValueEx(key, "")[0])
+    except (OSError, ImportError):
+        return False
+    lowered = command.lower()
+    return "kingsoft" in lowered or "\\wps.exe" in lowered
+
+
 def com_disabled() -> bool:
     """`CONVERT_OFFICE_COM=0` 时整体禁用 COM 兜底。
 
@@ -189,6 +210,16 @@ class OfficeComRunner:
     def supports(self, source: FileFormat) -> bool:
         family = family_for(source)
         return bool(family and family in self._progids)
+
+    def progid_for(self, source: FileFormat) -> str | None:
+        """该格式所用家族的 ProgID（如 `KWPS.Application` / `Word.Application`），无则 None。"""
+        family = family_for(source)
+        return self._progids.get(family) if family else None
+
+    def is_wps(self, source: FileFormat) -> bool:
+        """该格式的 COM 引擎是不是 WPS（WPS 会占着 `Word.Application` 这个 ProgID）。"""
+        progid = self.progid_for(source)
+        return bool(progid and _progid_is_wps(progid))
 
     def describe(self) -> str:
         """给 doctor / 能力说明用的一行描述。"""

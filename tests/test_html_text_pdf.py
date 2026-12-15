@@ -60,3 +60,44 @@ def test_html_to_pdf_capability_available_without_libreoffice():
         capability = registry.find(ConversionKey(FileFormat(source), FileFormat("pdf")))
         assert capability is not None
         assert capability.available is True
+
+
+def test_html_to_pdf_sanitizes_external_css_and_scripts(tmp_path):
+    """带外部 <link>/<script> 的整站页面：原样喂 Story 会中途失败只排出前几段。"""
+    paragraphs = "".join(
+        f"<p>正文段落 {index:03d} 用于验证整篇都能排进 PDF。</p>" for index in range(1, 81)
+    )
+    source = tmp_path / "gov.html"
+    source.write_text(
+        "<!doctype html><html><head><meta charset='utf-8'><title>标题</title>"
+        "<link rel='stylesheet' href='../../../images/missing_style.css'>"
+        "<style>p{color:#333}</style><script>var appendix='<a href=\"x.docx\">附件</a>';</script>"
+        f"</head><body>{paragraphs}<p>最后一段结尾 2026</p></body></html>",
+        encoding="utf-8",
+    )
+    target = tmp_path / "gov.pdf"
+
+    HtmlToPdfConverter(_NoRunner()).convert(
+        ConversionContext(ConversionKey(FileFormat("html"), FileFormat("pdf")), source, target)
+    )
+
+    text = _text(target)
+    assert "正文段落 001" in text
+    assert "正文段落 080" in text
+    assert "最后一段结尾 2026" in text
+
+
+def test_html_to_text_skips_display_none_and_hidden_blocks():
+    from convert_tool.infrastructure.converters.markup import html_to_text
+
+    text = html_to_text(
+        "<html><body><p>可见正文</p>"
+        "<ol style='padding-left:20px; display: none;'><li>隐藏的重复附件列表</li></ol>"
+        "<div hidden>隐藏属性内容</div>"
+        "<p>结尾</p></body></html>"
+    )
+
+    assert "可见正文" in text
+    assert "结尾" in text
+    assert "隐藏的重复附件列表" not in text
+    assert "隐藏属性内容" not in text

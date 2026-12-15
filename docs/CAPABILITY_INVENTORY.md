@@ -62,12 +62,13 @@
 | DOCX | → PDF | 尽力还原 | 有 LibreOffice 或 WPS / Office 时高保真，否则内置渲染 |
 | DOCX | → PNG / JPG | 尽力还原 | 两段式：先排版成 PDF（Word COM 优先）再逐页渲染；**分页由套件决定**，多页打包 ZIP |
 | PPT / PPTX / XLS / XLSX | → PNG / JPG | 高保真 | 同上两段式，必须依赖 WPS / Microsoft Office / LibreOffice；缺套件时明确报错不产错版图 |
-| DOC / PPT / PPTX / XLS / XLSX / ODT / RTF | → PDF | 高保真 | 依赖 LibreOffice 或 WPS / Microsoft Office（COM 导出，版式与原文一致） |
+| DOC / PPT / PPTX / XLS / XLSX / RTF | → PDF | 高保真 | 依赖 LibreOffice 或 WPS / Microsoft Office（COM 导出，版式与原文一致） |
+| ODT | → PDF | 尽力还原 | LibreOffice / 真 Microsoft Word COM 优先（WPS 打开 .odt 会挂起，已跳过），否则解析 content.xml 内置排版 |
 | TXT / MD | → Word | 高保真 | |
 | MD | → HTML | 高保真 | |
 | MD / HTML / TXT | → PDF | 尽力还原 | 无 LibreOffice 时用内置 Story 排版；**MD 表格尚未解析** |
 | CSV / JSON | → Excel / CSV / JSON | 高保真 | 首行为表头 |
-| XLSX | → CSV / JSON / PDF | 高保真 | |
+| XLSX | → CSV / JSON / PDF | 高保真 | CSV 为单表格式，只导出活动工作表；JSON 多表输出 `{表名: 二维数组}` |
 | XLSX | → HTML | 高保真 | 合并单元格 rowspan/colspan、列宽行高、字体/填充/边框、数字格式与百分比；多 sheet 带导航 |
 | XLSX | → XML | 高保真 | 默认 SpreadsheetML 2003（`<?mso-application progid="Excel.Sheet"?>`，Excel / WPS 双击可开，实测 Excel 打开还原表名/合并区/数值）；`CONVERT_SPREADSHEET_XML_MODE=structure` 输出带 `ref`/`rowspan`/`colspan`/`type` 的结构树 |
 | MD | → JSON | 高保真 | AST 结构树：标题/段落/列表/代码/表格/公式，带源码行号，便于回溯与入库 |
@@ -85,7 +86,7 @@
 | 页面管理 | 高保真 | 合并 / 删除 / 提取 / 重排（`1-3,5` 语法） |
 | 混合合并 | 高保真 | Word / PPT / Excel / 图片 / PDF 按拖入顺序合成一份 PDF，每个来源一个一级书签；Office 来源强制走 WPS / Office / LibreOffice 真实排版，缺套件明确报错（不静默降级） |
 | 混合合并 → 图片 | 高保真 | 与「混合合并」同一套规范化与页序，落盘改为逐页栅格化：每页一张 PNG（默认，无损）/ JPG，打包 ZIP；`dpi` 72–600（默认 150）、`quality` 30–100（默认 88，仅 JPG） |
-| Word 真合并 | 高保真 | 多份 `.docx/.doc/.rtf/.odt` → 一份可编辑 `.docx`（OPC 级拼装，保留各自样式/图片，来源间分页）；`.doc/.rtf/.odt` 需 WPS / Office 先转 docx |
+| Word 真合并 | 高保真 | 多份 `.docx/.doc/.rtf/.odt` → 一份可编辑 `.docx`（OPC 级拼装，保留各自样式/图片，来源间分页）；`.doc/.rtf` 需 WPS / Office 先转 docx，`.odt` 直接解析 content.xml |
 | PPT 真合并 | 高保真 | 多份 `.pptx/.ppt` → 一份可编辑 `.pptx`（PowerPoint `Slides.InsertFromFile`，各页沿用原设计）；缺 PowerPoint / WPS 演示时明确报错 |
 | 多图合成一张 | 高保真 | 网格（默认按张数开方）/ 纵向长图 / 横向长图，可设列数、间距、底色、最大宽度；等比居中、不做裁剪 |
 | 拆分 PDF | 高保真 | 逐页打包 ZIP |

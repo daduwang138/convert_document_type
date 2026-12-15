@@ -251,3 +251,98 @@ def test_unavailable_converter_is_rejected():
     assert registry.find(key).available is False
     with pytest.raises(UnsupportedConversionError, match="缺少测试依赖"):
         registry.resolve(key)
+
+
+def test_spreadsheet_to_html_handles_merged_cells_in_first_row(tmp_path):
+    """首行落在合并区时是 MergedCell，没有 column_letter，列宽仍要能算出来。"""
+    pytest.importorskip("openpyxl")
+    from openpyxl import Workbook
+
+    from convert_tool.infrastructure.converters.spreadsheet_html import (
+        SpreadsheetToHtmlConverter,
+    )
+
+    source = tmp_path / "merged.xlsx"
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet["A1"] = "合并标题"
+    sheet.merge_cells("A1:B1")
+    sheet["A2"], sheet["B2"] = "项目", "金额"
+    sheet["A3"], sheet["B3"] = "格式矩阵", 96
+    sheet.column_dimensions["A"].width = 20
+    workbook.save(source)
+
+    target = tmp_path / "merged.html"
+    SpreadsheetToHtmlConverter().convert(context(source, "xlsx", target, "html"))
+
+    html = target.read_text(encoding="utf-8")
+    assert 'colspan="2"' in html
+    assert "合并标题" in html
+    assert "格式矩阵" in html
+
+
+def test_spreadsheet_to_json_exports_every_sheet(tmp_path):
+    pytest.importorskip("openpyxl")
+    from openpyxl import Workbook
+
+    source = tmp_path / "multi.xlsx"
+    workbook = Workbook()
+    first = workbook.active
+    first.title = "概览"
+    first.append(["项目", "数量"])
+    first.append(["矩阵", 96])
+    second = workbook.create_sheet("明细")
+    second.append(["编号", "说明"])
+    second.append([1, "第二张表"])
+    workbook.save(source)
+
+    target = tmp_path / "multi.json"
+    SpreadsheetToJsonConverter().convert(context(source, "xlsx", target, "json"))
+
+    payload = json.loads(target.read_text(encoding="utf-8"))
+    assert set(payload) == {"概览", "明细"}
+    assert payload["概览"][1] == ["矩阵", 96]
+    assert payload["明细"][1] == [1, "第二张表"]
+
+
+def test_docx_to_text_keeps_header_and_footer(tmp_path):
+    pytest.importorskip("docx")
+    from docx import Document
+
+    document = Document()
+    document.sections[0].header.paragraphs[0].text = "页眉单位名称"
+    document.add_paragraph("正文第一段")
+    document.sections[0].footer.paragraphs[0].text = "页脚第 1 页"
+    source = tmp_path / "header.docx"
+    document.save(source)
+
+    target = tmp_path / "header.txt"
+    DocxToTextConverter().convert(context(source, "docx", target, "txt"))
+
+    text = target.read_text(encoding="utf-8")
+    assert "页眉单位名称" in text
+    assert "正文第一段" in text
+    assert "页脚第 1 页" in text
+
+
+def test_docx_header_only_falls_back_to_header_in_markdown_and_html(tmp_path):
+    pytest.importorskip("docx")
+    from docx import Document
+
+    from convert_tool.infrastructure.converters.docx_markup import (
+        DocxToHtmlConverter,
+        DocxToMarkdownConverter,
+    )
+
+    document = Document()
+    document.sections[0].header.paragraphs[0].text = "仅页眉的文档标题"
+    source = tmp_path / "header_only.docx"
+    document.save(source)
+
+    markdown = tmp_path / "header_only.md"
+    DocxToMarkdownConverter().convert(context(source, "docx", markdown, "md"))
+    assert "仅页眉的文档标题" in markdown.read_text(encoding="utf-8")
+
+    html = tmp_path / "header_only.html"
+    DocxToHtmlConverter().convert(context(source, "docx", html, "html"))
+    assert "仅页眉的文档标题" in html.read_text(encoding="utf-8")

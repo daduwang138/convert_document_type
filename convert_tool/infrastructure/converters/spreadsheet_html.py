@@ -105,6 +105,8 @@ def _format_value(value: Any, number_format: str) -> str:
 
 
 def _sheet_html(sheet: Any) -> tuple[str, int, int]:
+    from openpyxl.utils import get_column_letter
+
     spans: dict[tuple[int, int], tuple[int, int]] = {}
     covered: set[tuple[int, int]] = set()
     for region in sheet.merged_cells.ranges:
@@ -121,7 +123,8 @@ def _sheet_html(sheet: Any) -> tuple[str, int, int]:
 
     widths: list[str] = []
     for column in range(1, max_column + 1):
-        letter = sheet.cell(row=1, column=column).column_letter
+        # 第 1 行落在合并区里时是 MergedCell，没有 column_letter，必须用工具函数换算
+        letter = get_column_letter(column)
         dimension = sheet.column_dimensions.get(letter)
         width = getattr(dimension, "width", None)
         if isinstance(width, (int, float)) and width > 0:

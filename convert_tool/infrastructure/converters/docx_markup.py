@@ -86,6 +86,14 @@ def _table_rows(table) -> list[list[str]]:
     return [[cell.text.strip().replace("\n", " ") for cell in row.cells] for row in table.rows]
 
 
+def _chrome_lines(document) -> list[str]:
+    """正文为空时兜底：只有页眉/页脚的 Word 转 Markdown/HTML 也不该得到空文件。"""
+    from .text import _chrome_lines as chrome_lines
+
+    headers, footers = chrome_lines(document)
+    return [*headers, *footers]
+
+
 def docx_to_markdown(document) -> str:
     lines: list[str] = []
     previous_was_list = False
@@ -139,6 +147,10 @@ def docx_to_markdown(document) -> str:
         lines.append("")
         previous_was_list = False
 
+    if not any(line.strip() for line in lines):
+        for text in _chrome_lines(document):
+            lines.append(text)
+            lines.append("")
     return "\n".join(lines).strip() + "\n"
 
 
@@ -193,6 +205,9 @@ def docx_to_html(document, title: str = "文档") -> str:
         body.append(f"<p>{text}</p>")
     close_list()
 
+    if not body:
+        for text in _chrome_lines(document):
+            body.append(f"<p>{_escape_html(text)}</p>")
     content = "\n".join(body)
     return (
         "<!DOCTYPE html>\n"

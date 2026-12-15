@@ -33,6 +33,7 @@ from .markup import (
     MarkdownToHtmlConverter,
     MarkdownToTextConverter,
 )
+from .odt_pdf import OdtToPdfConverter
 from .office import LibreOfficeConverter
 from .office_image import OfficeToImageConverter, SpreadsheetToImageConverter
 from .pdf import PdfToDocxConverter, PdfToImageConverter, PdfToTextConverter
@@ -391,7 +392,7 @@ def build_converter_registry(
         prober=pptx,
     )
     register(
-        ("doc", "odt", "rtf"),
+        ("doc", "rtf"),
         "pdf",
         LibreOfficeConverter(office_engine),
         Quality.HIGH,
@@ -399,6 +400,15 @@ def build_converter_registry(
         prober=office_pdf_prober("doc"),
         hint=_OFFICE_PDF_HINT,
         hint_available=_OFFICE_PDF_HINT_AVAILABLE,
+    )
+    register(
+        ("odt",),
+        "pdf",
+        OdtToPdfConverter(office_engine),
+        Quality.BEST_EFFORT,
+        "ODT → PDF（有 LibreOffice / Word 走它，否则内置排版）",
+        prober=docx_pdf,
+        hint=_OFFICE_PDF_HINT_EITHER,
     )
     register(
         ("xls", "xlsx"),

@@ -1,0 +1,2563 @@
+{
+  "generated_at": "2026-12-16 04:30:26",
+  "corpus": {
+    "bmp": [
+      "格式-合成-表格截图.bmp",
+      "格式-合成-样张.bmp"
+    ],
+    "cbz": [
+      "格式-合成-漫画样张.cbz"
+    ],
+    "csv": [
+      "格式-合成-数据表.csv"
+    ],
+    "doc": [
+      "格式-公开-POI示例文档.doc",
+      "格式-公开-POI复杂页眉页脚.doc",
+      "格式-公开-南溪区预算公开说明.doc"
+    ],
+    "docx": [
+      "格式-公开-POI示例文档.docx",
+      "格式-公开-POI页眉页脚.docx",
+      "格式-公开-莆田仲裁公告附件.docx"
+    ],
+    "eml": [
+      "格式-合成-会议通知.eml"
+    ],
+    "epub": [
+      "格式-合成-技术手册.epub",
+      "格式-公开-爱丽丝梦游仙境.epub"
+    ],
+    "gif": [
+      "格式-合成-样张.gif"
+    ],
+    "heic": [
+      "格式-合成-样张.heic",
+      "格式-合成-表格截图.heic"
+    ],
+    "html": [
+      "格式-合成-公告页.html",
+      "格式-公开-交通部网约车通知.html"
+    ],
+    "jp2": [
+      "格式-合成-样张.jp2"
+    ],
+    "jpg": [
+      "格式-合成-样张.jpg",
+      "格式-合成-表格截图.jpg"
+    ],
+    "json": [
+      "格式-合成-配置.json"
+    ],
+    "md": [
+      "格式-合成-技术方案.md"
+    ],
+    "odt": [
+      "格式-合成-simple-test.odt",
+      "格式-合成-说明文档.odt"
+    ],
+    "pdf": [
+      "公开-统计指标解释2023.pdf",
+      "公开-arxiv_cs_cl_02.pdf",
+      "公开-妇女发展纲要统计监测报告2024.pdf"
+    ],
+    "png": [
+      "格式-合成-样张.png",
+      "格式-合成-表格截图.png"
+    ],
+    "ppt": [
+      "格式-公开-POI中文演示.ppt"
+    ],
+    "pptx": [
+      "格式-合成-演示文稿.pptx",
+      "格式-公开-POI裁剪位图演示.pptx",
+      "格式-公开-POI页脚演示.pptx"
+    ],
+    "rtf": [
+      "格式-合成-工作汇报.rtf"
+    ],
+    "tiff": [
+      "格式-合成-表格截图.tiff",
+      "格式-合成-样张.tiff"
+    ],
+    "txt": [
+      "格式-合成-放假通知.txt",
+      "格式-公开-爱丽丝梦游仙境.txt"
+    ],
+    "webp": [
+      "格式-合成-样张.webp",
+      "格式-合成-表格截图.webp"
+    ],
+    "xls": [
+      "格式-公开-仙游县三公经费统计表.xls",
+      "格式-公开-龙山区三公经费表.xls",
+      "格式-公开-龙山区公共预算支出决算表.xls"
+    ],
+    "xlsx": [
+      "格式-合成-多表工作簿.xlsx",
+      "格式-公开-翠屏区项目绩效自评表.xlsx",
+      "格式-公开-南溪区预算绩效目标表.xlsx"
+    ],
+    "xml": [
+      "格式-合成-图书目录.xml"
+    ]
+  },
+  "summary": {
+    "pairs": 96,
+    "pass": 95,
+    "warn": 1,
+    "fail": 0,
+    "no_sample": 0,
+    "recall_mean": 0.9988,
+    "recall_min": 0.9828,
+    "recall_count": 78
+  },
+  "rows": [
+    {
+      "pair": "jpg->pdf",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-样张.jpg",
+          "seconds": 0.01,
+          "suffix": ".pdf",
+          "bytes": 102363,
+          "valid": true,
+          "detail": "1 页",
+          "ok": true
+        },
+        {
+          "source": "格式-合成-表格截图.jpg",
+          "seconds": 0.0,
+          "suffix": ".pdf",
+          "bytes": 120348,
+          "valid": true,
+          "detail": "1 页",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "png->pdf",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-样张.png",
+          "seconds": 0.05,
+          "suffix": ".pdf",
+          "bytes": 59780,
+          "valid": true,
+          "detail": "1 页",
+          "ok": true
+        },
+        {
+          "source": "格式-合成-表格截图.png",
+          "seconds": 0.02,
+          "suffix": ".pdf",
+          "bytes": 77145,
+          "valid": true,
+          "detail": "1 页",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "webp->pdf",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-样张.webp",
+          "seconds": 0.11,
+          "suffix": ".pdf",
+          "bytes": 265218,
+          "valid": true,
+          "detail": "1 页",
+          "ok": true
+        },
+        {
+          "source": "格式-合成-表格截图.webp",
+          "seconds": 0.07,
+          "suffix": ".pdf",
+          "bytes": 273951,
+          "valid": true,
+          "detail": "1 页",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "bmp->pdf",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-表格截图.bmp",
+          "seconds": 0.03,
+          "suffix": ".pdf",
+          "bytes": 77466,
+          "valid": true,
+          "detail": "1 页",
+          "ok": true
+        },
+        {
+          "source": "格式-合成-样张.bmp",
+          "seconds": 0.08,
+          "suffix": ".pdf",
+          "bytes": 60250,
+          "valid": true,
+          "detail": "1 页",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "tiff->pdf",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-表格截图.tiff",
+          "seconds": 0.03,
+          "suffix": ".pdf",
+          "bytes": 77145,
+          "valid": true,
+          "detail": "1 页",
+          "ok": true
+        },
+        {
+          "source": "格式-合成-样张.tiff",
+          "seconds": 0.06,
+          "suffix": ".pdf",
+          "bytes": 59780,
+          "valid": true,
+          "detail": "1 页",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "gif->pdf",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-样张.gif",
+          "seconds": 0.06,
+          "suffix": ".pdf",
+          "bytes": 55755,
+          "valid": true,
+          "detail": "1 页",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "heic->pdf",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-样张.heic",
+          "seconds": 0.1,
+          "suffix": ".pdf",
+          "bytes": 120328,
+          "valid": true,
+          "detail": "1 页",
+          "ok": true
+        },
+        {
+          "source": "格式-合成-表格截图.heic",
+          "seconds": 0.07,
+          "suffix": ".pdf",
+          "bytes": 144699,
+          "valid": true,
+          "detail": "1 页",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "png->jpg",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-样张.png",
+          "seconds": 0.02,
+          "suffix": ".jpg",
+          "bytes": 102131,
+          "valid": true,
+          "detail": "1240x1754",
+          "ok": true
+        },
+        {
+          "source": "格式-合成-表格截图.png",
+          "seconds": 0.01,
+          "suffix": ".jpg",
+          "bytes": 123897,
+          "valid": true,
+          "detail": "1560x540",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "png->bmp",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-样张.png",
+          "seconds": 0.01,
+          "suffix": ".bmp",
+          "bytes": 6524934,
+          "valid": true,
+          "detail": "1240x1754",
+          "ok": true
+        },
+        {
+          "source": "格式-合成-表格截图.png",
+          "seconds": 0.01,
+          "suffix": ".bmp",
+          "bytes": 2527254,
+          "valid": true,
+          "detail": "1560x540",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "png->tiff",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-样张.png",
+          "seconds": 0.02,
+          "suffix": ".tiff",
+          "bytes": 164724,
+          "valid": true,
+          "detail": "1240x1754",
+          "ok": true
+        },
+        {
+          "source": "格式-合成-表格截图.png",
+          "seconds": 0.01,
+          "suffix": ".tiff",
+          "bytes": 107206,
+          "valid": true,
+          "detail": "1560x540",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "png->webp",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-样张.png",
+          "seconds": 0.18,
+          "suffix": ".webp",
+          "bytes": 45760,
+          "valid": true,
+          "detail": "1240x1754",
+          "ok": true
+        },
+        {
+          "source": "格式-合成-表格截图.png",
+          "seconds": 0.1,
+          "suffix": ".webp",
+          "bytes": 57472,
+          "valid": true,
+          "detail": "1560x540",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "jpg->png",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-样张.jpg",
+          "seconds": 0.1,
+          "suffix": ".png",
+          "bytes": 331630,
+          "valid": true,
+          "detail": "1240x1754",
+          "ok": true
+        },
+        {
+          "source": "格式-合成-表格截图.jpg",
+          "seconds": 0.09,
+          "suffix": ".png",
+          "bytes": 332734,
+          "valid": true,
+          "detail": "1560x540",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "jpg->bmp",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-样张.jpg",
+          "seconds": 0.01,
+          "suffix": ".bmp",
+          "bytes": 6524934,
+          "valid": true,
+          "detail": "1240x1754",
+          "ok": true
+        },
+        {
+          "source": "格式-合成-表格截图.jpg",
+          "seconds": 0.01,
+          "suffix": ".bmp",
+          "bytes": 2527254,
+          "valid": true,
+          "detail": "1560x540",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "jpg->tiff",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-样张.jpg",
+          "seconds": 0.03,
+          "suffix": ".tiff",
+          "bytes": 581296,
+          "valid": true,
+          "detail": "1240x1754",
+          "ok": true
+        },
+        {
+          "source": "格式-合成-表格截图.jpg",
+          "seconds": 0.02,
+          "suffix": ".tiff",
+          "bytes": 490612,
+          "valid": true,
+          "detail": "1560x540",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "jpg->webp",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-样张.jpg",
+          "seconds": 0.2,
+          "suffix": ".webp",
+          "bytes": 54696,
+          "valid": true,
+          "detail": "1240x1754",
+          "ok": true
+        },
+        {
+          "source": "格式-合成-表格截图.jpg",
+          "seconds": 0.12,
+          "suffix": ".webp",
+          "bytes": 67472,
+          "valid": true,
+          "detail": "1560x540",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "bmp->png",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-表格截图.bmp",
+          "seconds": 0.06,
+          "suffix": ".png",
+          "bytes": 88934,
+          "valid": true,
+          "detail": "1560x540",
+          "ok": true
+        },
+        {
+          "source": "格式-合成-样张.bmp",
+          "seconds": 0.07,
+          "suffix": ".png",
+          "bytes": 69761,
+          "valid": true,
+          "detail": "1240x1754",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "bmp->jpg",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-表格截图.bmp",
+          "seconds": 0.01,
+          "suffix": ".jpg",
+          "bytes": 123897,
+          "valid": true,
+          "detail": "1560x540",
+          "ok": true
+        },
+        {
+          "source": "格式-合成-样张.bmp",
+          "seconds": 0.02,
+          "suffix": ".jpg",
+          "bytes": 102131,
+          "valid": true,
+          "detail": "1240x1754",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "bmp->tiff",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-表格截图.bmp",
+          "seconds": 0.01,
+          "suffix": ".tiff",
+          "bytes": 107258,
+          "valid": true,
+          "detail": "1560x540",
+          "ok": true
+        },
+        {
+          "source": "格式-合成-样张.bmp",
+          "seconds": 0.03,
+          "suffix": ".tiff",
+          "bytes": 164776,
+          "valid": true,
+          "detail": "1240x1754",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "bmp->webp",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-表格截图.bmp",
+          "seconds": 0.1,
+          "suffix": ".webp",
+          "bytes": 57472,
+          "valid": true,
+          "detail": "1560x540",
+          "ok": true
+        },
+        {
+          "source": "格式-合成-样张.bmp",
+          "seconds": 0.18,
+          "suffix": ".webp",
+          "bytes": 45760,
+          "valid": true,
+          "detail": "1240x1754",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "tiff->png",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-表格截图.tiff",
+          "seconds": 0.06,
+          "suffix": ".png",
+          "bytes": 88934,
+          "valid": true,
+          "detail": "1560x540",
+          "ok": true
+        },
+        {
+          "source": "格式-合成-样张.tiff",
+          "seconds": 0.07,
+          "suffix": ".png",
+          "bytes": 69761,
+          "valid": true,
+          "detail": "1240x1754",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "tiff->jpg",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-表格截图.tiff",
+          "seconds": 0.01,
+          "suffix": ".jpg",
+          "bytes": 123897,
+          "valid": true,
+          "detail": "1560x540",
+          "ok": true
+        },
+        {
+          "source": "格式-合成-样张.tiff",
+          "seconds": 0.02,
+          "suffix": ".jpg",
+          "bytes": 102131,
+          "valid": true,
+          "detail": "1240x1754",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "tiff->bmp",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-表格截图.tiff",
+          "seconds": 0.01,
+          "suffix": ".bmp",
+          "bytes": 2527254,
+          "valid": true,
+          "detail": "1560x540",
+          "ok": true
+        },
+        {
+          "source": "格式-合成-样张.tiff",
+          "seconds": 0.01,
+          "suffix": ".bmp",
+          "bytes": 6524934,
+          "valid": true,
+          "detail": "1240x1754",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "tiff->webp",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-表格截图.tiff",
+          "seconds": 0.1,
+          "suffix": ".webp",
+          "bytes": 57472,
+          "valid": true,
+          "detail": "1560x540",
+          "ok": true
+        },
+        {
+          "source": "格式-合成-样张.tiff",
+          "seconds": 0.18,
+          "suffix": ".webp",
+          "bytes": 45760,
+          "valid": true,
+          "detail": "1240x1754",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "webp->png",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-样张.webp",
+          "seconds": 0.11,
+          "suffix": ".png",
+          "bytes": 244254,
+          "valid": true,
+          "detail": "1240x1754",
+          "ok": true
+        },
+        {
+          "source": "格式-合成-表格截图.webp",
+          "seconds": 0.09,
+          "suffix": ".png",
+          "bytes": 255635,
+          "valid": true,
+          "detail": "1560x540",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "webp->jpg",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-样张.webp",
+          "seconds": 0.04,
+          "suffix": ".jpg",
+          "bytes": 101740,
+          "valid": true,
+          "detail": "1240x1754",
+          "ok": true
+        },
+        {
+          "source": "格式-合成-表格截图.webp",
+          "seconds": 0.02,
+          "suffix": ".jpg",
+          "bytes": 123786,
+          "valid": true,
+          "detail": "1560x540",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "webp->bmp",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-样张.webp",
+          "seconds": 0.03,
+          "suffix": ".bmp",
+          "bytes": 6524934,
+          "valid": true,
+          "detail": "1240x1754",
+          "ok": true
+        },
+        {
+          "source": "格式-合成-表格截图.webp",
+          "seconds": 0.01,
+          "suffix": ".bmp",
+          "bytes": 2527254,
+          "valid": true,
+          "detail": "1560x540",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "webp->tiff",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-样张.webp",
+          "seconds": 0.04,
+          "suffix": ".tiff",
+          "bytes": 496698,
+          "valid": true,
+          "detail": "1240x1754",
+          "ok": true
+        },
+        {
+          "source": "格式-合成-表格截图.webp",
+          "seconds": 0.02,
+          "suffix": ".tiff",
+          "bytes": 411442,
+          "valid": true,
+          "detail": "1560x540",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "heic->png",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-样张.heic",
+          "seconds": 0.11,
+          "suffix": ".png",
+          "bytes": 124195,
+          "valid": true,
+          "detail": "1240x1754",
+          "ok": true
+        },
+        {
+          "source": "格式-合成-表格截图.heic",
+          "seconds": 0.08,
+          "suffix": ".png",
+          "bytes": 144039,
+          "valid": true,
+          "detail": "1560x540",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "heic->jpg",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-样张.heic",
+          "seconds": 0.04,
+          "suffix": ".jpg",
+          "bytes": 101951,
+          "valid": true,
+          "detail": "1240x1754",
+          "ok": true
+        },
+        {
+          "source": "格式-合成-表格截图.heic",
+          "seconds": 0.03,
+          "suffix": ".jpg",
+          "bytes": 123035,
+          "valid": true,
+          "detail": "1560x540",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "heic->bmp",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-样张.heic",
+          "seconds": 0.04,
+          "suffix": ".bmp",
+          "bytes": 6524934,
+          "valid": true,
+          "detail": "1240x1754",
+          "ok": true
+        },
+        {
+          "source": "格式-合成-表格截图.heic",
+          "seconds": 0.02,
+          "suffix": ".bmp",
+          "bytes": 2527254,
+          "valid": true,
+          "detail": "1560x540",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "heic->tiff",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-样张.heic",
+          "seconds": 0.05,
+          "suffix": ".tiff",
+          "bytes": 264238,
+          "valid": true,
+          "detail": "1240x1754",
+          "ok": true
+        },
+        {
+          "source": "格式-合成-表格截图.heic",
+          "seconds": 0.03,
+          "suffix": ".tiff",
+          "bytes": 202492,
+          "valid": true,
+          "detail": "1560x540",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "heic->webp",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-样张.heic",
+          "seconds": 0.2,
+          "suffix": ".webp",
+          "bytes": 45486,
+          "valid": true,
+          "detail": "1240x1754",
+          "ok": true
+        },
+        {
+          "source": "格式-合成-表格截图.heic",
+          "seconds": 0.12,
+          "suffix": ".webp",
+          "bytes": 57300,
+          "valid": true,
+          "detail": "1560x540",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "png->xlsx",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-表格截图.png",
+          "seconds": 1.89,
+          "suffix": ".xlsx",
+          "bytes": 5330,
+          "valid": true,
+          "detail": "OK",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "jpg->xlsx",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-表格截图.jpg",
+          "seconds": 0.94,
+          "suffix": ".xlsx",
+          "bytes": 5329,
+          "valid": true,
+          "detail": "OK",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "bmp->xlsx",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-表格截图.bmp",
+          "seconds": 0.71,
+          "suffix": ".xlsx",
+          "bytes": 5330,
+          "valid": true,
+          "detail": "OK",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "tiff->xlsx",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-表格截图.tiff",
+          "seconds": 0.71,
+          "suffix": ".xlsx",
+          "bytes": 5330,
+          "valid": true,
+          "detail": "OK",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "webp->xlsx",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-表格截图.webp",
+          "seconds": 0.84,
+          "suffix": ".xlsx",
+          "bytes": 5329,
+          "valid": true,
+          "detail": "OK",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "heic->xlsx",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-表格截图.heic",
+          "seconds": 0.93,
+          "suffix": ".xlsx",
+          "bytes": 5330,
+          "valid": true,
+          "detail": "OK",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "pdf->png",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "公开-统计指标解释2023.pdf",
+          "seconds": 0.05,
+          "suffix": ".png",
+          "bytes": 230197,
+          "valid": true,
+          "detail": "953x1348",
+          "ok": true
+        },
+        {
+          "source": "公开-arxiv_cs_cl_02.pdf",
+          "seconds": 0.32,
+          "suffix": ".zip",
+          "bytes": 2393582,
+          "valid": true,
+          "detail": "8 张图片",
+          "ok": true
+        },
+        {
+          "source": "公开-妇女发展纲要统计监测报告2024.pdf",
+          "seconds": 0.23,
+          "suffix": ".png",
+          "bytes": 1442127,
+          "valid": true,
+          "detail": "1627x2350",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "pdf->tiff",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "公开-统计指标解释2023.pdf",
+          "seconds": 0.05,
+          "suffix": ".tiff",
+          "bytes": 236016,
+          "valid": true,
+          "detail": "953x1348",
+          "ok": true
+        },
+        {
+          "source": "公开-arxiv_cs_cl_02.pdf",
+          "seconds": 0.44,
+          "suffix": ".tiff",
+          "bytes": 2795616,
+          "valid": true,
+          "detail": "980x1268",
+          "ok": true
+        },
+        {
+          "source": "公开-妇女发展纲要统计监测报告2024.pdf",
+          "seconds": 0.27,
+          "suffix": ".tiff",
+          "bytes": 1659098,
+          "valid": true,
+          "detail": "1627x2350",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "pdf->jpg",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "公开-统计指标解释2023.pdf",
+          "seconds": 0.03,
+          "suffix": ".jpg",
+          "bytes": 209489,
+          "valid": true,
+          "detail": "953x1348",
+          "ok": true
+        },
+        {
+          "source": "公开-arxiv_cs_cl_02.pdf",
+          "seconds": 0.19,
+          "suffix": ".zip",
+          "bytes": 2745413,
+          "valid": true,
+          "detail": "8 张图片",
+          "ok": true
+        },
+        {
+          "source": "公开-妇女发展纲要统计监测报告2024.pdf",
+          "seconds": 0.12,
+          "suffix": ".jpg",
+          "bytes": 1427240,
+          "valid": true,
+          "detail": "1627x2350",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "pdf->jp2",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "公开-统计指标解释2023.pdf",
+          "seconds": 0.18,
+          "suffix": ".jp2",
+          "bytes": 754043,
+          "valid": true,
+          "detail": "953x1348",
+          "ok": true
+        },
+        {
+          "source": "公开-arxiv_cs_cl_02.pdf",
+          "seconds": 1.65,
+          "suffix": ".zip",
+          "bytes": 9664274,
+          "valid": true,
+          "detail": "8 张图片",
+          "ok": true
+        },
+        {
+          "source": "公开-妇女发展纲要统计监测报告2024.pdf",
+          "seconds": 0.84,
+          "suffix": ".jp2",
+          "bytes": 5293754,
+          "valid": true,
+          "detail": "1627x2350",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "docx->png",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-公开-POI示例文档.docx",
+          "seconds": 4.26,
+          "suffix": ".zip",
+          "bytes": 29943,
+          "valid": true,
+          "detail": "2 张图片",
+          "ok": true
+        },
+        {
+          "source": "格式-公开-POI页眉页脚.docx",
+          "seconds": 1.93,
+          "suffix": ".zip",
+          "bytes": 23936,
+          "valid": true,
+          "detail": "3 张图片",
+          "ok": true
+        },
+        {
+          "source": "格式-公开-莆田仲裁公告附件.docx",
+          "seconds": 2.13,
+          "suffix": ".zip",
+          "bytes": 330631,
+          "valid": true,
+          "detail": "2 张图片",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "pptx->png",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-演示文稿.pptx",
+          "seconds": 0.56,
+          "suffix": ".zip",
+          "bytes": 224863,
+          "valid": true,
+          "detail": "4 张图片",
+          "ok": true
+        },
+        {
+          "source": "格式-公开-POI裁剪位图演示.pptx",
+          "seconds": 0.18,
+          "suffix": ".png",
+          "bytes": 274555,
+          "valid": true,
+          "detail": "1152x864",
+          "ok": true
+        },
+        {
+          "source": "格式-公开-POI页脚演示.pptx",
+          "seconds": 1.87,
+          "suffix": ".zip",
+          "bytes": 3469316,
+          "valid": true,
+          "detail": "11 张图片",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "ppt->png",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-公开-POI中文演示.ppt",
+          "seconds": 0.1,
+          "suffix": ".png",
+          "bytes": 19527,
+          "valid": true,
+          "detail": "1152x864",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "xlsx->png",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-多表工作簿.xlsx",
+          "seconds": 4.29,
+          "suffix": ".zip",
+          "bytes": 62806,
+          "valid": true,
+          "detail": "2 张图片",
+          "ok": true
+        },
+        {
+          "source": "格式-公开-翠屏区项目绩效自评表.xlsx",
+          "seconds": 4.16,
+          "suffix": ".png",
+          "bytes": 129651,
+          "valid": true,
+          "detail": "953x1347",
+          "ok": true
+        },
+        {
+          "source": "格式-公开-南溪区预算绩效目标表.xlsx",
+          "seconds": 4.44,
+          "suffix": ".zip",
+          "bytes": 1379740,
+          "valid": true,
+          "detail": "8 张图片",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "xls->png",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-公开-仙游县三公经费统计表.xls",
+          "seconds": 4.1,
+          "suffix": ".png",
+          "bytes": 23044,
+          "valid": true,
+          "detail": "1347x953",
+          "ok": true
+        },
+        {
+          "source": "格式-公开-龙山区三公经费表.xls",
+          "seconds": 4.16,
+          "suffix": ".png",
+          "bytes": 94829,
+          "valid": true,
+          "detail": "953x1347",
+          "ok": true
+        },
+        {
+          "source": "格式-公开-龙山区公共预算支出决算表.xls",
+          "seconds": 4.26,
+          "suffix": ".png",
+          "bytes": 146808,
+          "valid": true,
+          "detail": "953x1347",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "docx->jpg",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-公开-POI示例文档.docx",
+          "seconds": 2.09,
+          "suffix": ".zip",
+          "bytes": 54741,
+          "valid": true,
+          "detail": "2 张图片",
+          "ok": true
+        },
+        {
+          "source": "格式-公开-POI页眉页脚.docx",
+          "seconds": 2.42,
+          "suffix": ".zip",
+          "bytes": 49920,
+          "valid": true,
+          "detail": "3 张图片",
+          "ok": true
+        },
+        {
+          "source": "格式-公开-莆田仲裁公告附件.docx",
+          "seconds": 2.62,
+          "suffix": ".zip",
+          "bytes": 313060,
+          "valid": true,
+          "detail": "2 张图片",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "pptx->jpg",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-演示文稿.pptx",
+          "seconds": 0.34,
+          "suffix": ".zip",
+          "bytes": 232481,
+          "valid": true,
+          "detail": "4 张图片",
+          "ok": true
+        },
+        {
+          "source": "格式-公开-POI裁剪位图演示.pptx",
+          "seconds": 1.48,
+          "suffix": ".jpg",
+          "bytes": 115541,
+          "valid": true,
+          "detail": "1152x864",
+          "ok": true
+        },
+        {
+          "source": "格式-公开-POI页脚演示.pptx",
+          "seconds": 1.74,
+          "suffix": ".zip",
+          "bytes": 2199553,
+          "valid": true,
+          "detail": "11 张图片",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "ppt->jpg",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-公开-POI中文演示.ppt",
+          "seconds": 0.1,
+          "suffix": ".jpg",
+          "bytes": 25023,
+          "valid": true,
+          "detail": "1152x864",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "xlsx->jpg",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-多表工作簿.xlsx",
+          "seconds": 4.1,
+          "suffix": ".zip",
+          "bytes": 73438,
+          "valid": true,
+          "detail": "2 张图片",
+          "ok": true
+        },
+        {
+          "source": "格式-公开-翠屏区项目绩效自评表.xlsx",
+          "seconds": 4.12,
+          "suffix": ".jpg",
+          "bytes": 143733,
+          "valid": true,
+          "detail": "953x1347",
+          "ok": true
+        },
+        {
+          "source": "格式-公开-南溪区预算绩效目标表.xlsx",
+          "seconds": 4.29,
+          "suffix": ".zip",
+          "bytes": 1208448,
+          "valid": true,
+          "detail": "8 张图片",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "xls->jpg",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-公开-仙游县三公经费统计表.xls",
+          "seconds": 3.93,
+          "suffix": ".jpg",
+          "bytes": 49189,
+          "valid": true,
+          "detail": "1347x953",
+          "ok": true
+        },
+        {
+          "source": "格式-公开-龙山区三公经费表.xls",
+          "seconds": 4.14,
+          "suffix": ".jpg",
+          "bytes": 110388,
+          "valid": true,
+          "detail": "953x1347",
+          "ok": true
+        },
+        {
+          "source": "格式-公开-龙山区公共预算支出决算表.xls",
+          "seconds": 4.1,
+          "suffix": ".jpg",
+          "bytes": 178151,
+          "valid": true,
+          "detail": "953x1347",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "pdf->txt",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "公开-统计指标解释2023.pdf",
+          "seconds": 0.01,
+          "suffix": ".txt",
+          "bytes": 3515,
+          "valid": true,
+          "detail": "1420 字符",
+          "ok": true,
+          "recall": 1.0
+        },
+        {
+          "source": "公开-arxiv_cs_cl_02.pdf",
+          "seconds": 0.08,
+          "suffix": ".txt",
+          "bytes": 39157,
+          "valid": true,
+          "detail": "37838 字符",
+          "ok": true,
+          "recall": 1.0
+        },
+        {
+          "source": "公开-妇女发展纲要统计监测报告2024.pdf",
+          "seconds": 0.06,
+          "suffix": ".txt",
+          "bytes": 24609,
+          "valid": true,
+          "detail": "9023 字符",
+          "ok": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "pair": "pdf->md",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "公开-统计指标解释2023.pdf",
+          "seconds": 0.04,
+          "suffix": ".md",
+          "bytes": 3631,
+          "valid": true,
+          "detail": "1441 字符",
+          "ok": true,
+          "recall": 1.0
+        },
+        {
+          "source": "公开-arxiv_cs_cl_02.pdf",
+          "seconds": 0.98,
+          "suffix": ".md",
+          "bytes": 41260,
+          "valid": true,
+          "detail": "38911 字符",
+          "ok": true,
+          "recall": 0.9998
+        },
+        {
+          "source": "公开-妇女发展纲要统计监测报告2024.pdf",
+          "seconds": 0.34,
+          "suffix": ".md",
+          "bytes": 25481,
+          "valid": true,
+          "detail": "9515 字符",
+          "ok": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "pair": "pdf->xlsx",
+      "status": "warn",
+      "samples": [
+        {
+          "source": "公开-统计指标解释2023.pdf",
+          "seconds": 0.13,
+          "suffix": ".xlsx",
+          "bytes": 6969,
+          "valid": true,
+          "detail": "OK",
+          "ok": true,
+          "recall": 0.9828
+        },
+        {
+          "source": "公开-arxiv_cs_cl_02.pdf",
+          "seconds": 3.97,
+          "suffix": ".xlsx",
+          "bytes": 46766,
+          "valid": true,
+          "detail": "OK",
+          "ok": true,
+          "recall": 0.9943
+        },
+        {
+          "source": "公开-妇女发展纲要统计监测报告2024.pdf",
+          "seconds": 1.49,
+          "suffix": ".xlsx",
+          "bytes": 21183,
+          "valid": true,
+          "detail": "OK",
+          "ok": true,
+          "recall": 0.9902
+        }
+      ]
+    },
+    {
+      "pair": "pdf->html",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "公开-统计指标解释2023.pdf",
+          "seconds": 0.04,
+          "suffix": ".html",
+          "bytes": 4244,
+          "valid": true,
+          "detail": "OK",
+          "ok": true,
+          "recall": 0.9983
+        },
+        {
+          "source": "公开-arxiv_cs_cl_02.pdf",
+          "seconds": 0.94,
+          "suffix": ".html",
+          "bytes": 41923,
+          "valid": true,
+          "detail": "OK",
+          "ok": true,
+          "recall": 0.9998
+        },
+        {
+          "source": "公开-妇女发展纲要统计监测报告2024.pdf",
+          "seconds": 0.3,
+          "suffix": ".html",
+          "bytes": 26850,
+          "valid": true,
+          "detail": "OK",
+          "ok": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "pair": "pdf->xml",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "公开-统计指标解释2023.pdf",
+          "seconds": 0.04,
+          "suffix": ".xml",
+          "bytes": 5340,
+          "valid": true,
+          "detail": "OK",
+          "ok": true,
+          "recall": 0.9983
+        },
+        {
+          "source": "公开-arxiv_cs_cl_02.pdf",
+          "seconds": 0.97,
+          "suffix": ".xml",
+          "bytes": 67954,
+          "valid": true,
+          "detail": "OK",
+          "ok": true,
+          "recall": 0.9998
+        },
+        {
+          "source": "公开-妇女发展纲要统计监测报告2024.pdf",
+          "seconds": 0.3,
+          "suffix": ".xml",
+          "bytes": 43228,
+          "valid": true,
+          "detail": "OK",
+          "ok": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "pair": "pdf->rtf",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "公开-统计指标解释2023.pdf",
+          "seconds": 5.04,
+          "suffix": ".rtf",
+          "bytes": 135019,
+          "valid": true,
+          "detail": "OK",
+          "ok": true,
+          "recall": 1.0
+        },
+        {
+          "source": "公开-arxiv_cs_cl_02.pdf",
+          "seconds": 11.15,
+          "suffix": ".rtf",
+          "bytes": 734305,
+          "valid": true,
+          "detail": "OK",
+          "ok": true,
+          "recall": 0.9998
+        },
+        {
+          "source": "公开-妇女发展纲要统计监测报告2024.pdf",
+          "seconds": 7.22,
+          "suffix": ".rtf",
+          "bytes": 837642,
+          "valid": true,
+          "detail": "OK",
+          "ok": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "pair": "pdf->docx",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "公开-统计指标解释2023.pdf",
+          "seconds": 0.46,
+          "suffix": ".docx",
+          "bytes": 45032,
+          "valid": true,
+          "detail": "OK",
+          "ok": true,
+          "recall": 1.0
+        },
+        {
+          "source": "公开-arxiv_cs_cl_02.pdf",
+          "seconds": 6.36,
+          "suffix": ".docx",
+          "bytes": 186692,
+          "valid": true,
+          "detail": "OK",
+          "ok": true,
+          "recall": 1.0
+        },
+        {
+          "source": "公开-妇女发展纲要统计监测报告2024.pdf",
+          "seconds": 2.42,
+          "suffix": ".docx",
+          "bytes": 255436,
+          "valid": true,
+          "detail": "OK",
+          "ok": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "pair": "pdf->pptx",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "公开-统计指标解释2023.pdf",
+          "seconds": 0.05,
+          "suffix": ".pptx",
+          "bytes": 31899,
+          "valid": true,
+          "detail": "OK",
+          "ok": true,
+          "recall": 1.0
+        },
+        {
+          "source": "公开-arxiv_cs_cl_02.pdf",
+          "seconds": 0.17,
+          "suffix": ".pptx",
+          "bytes": 61298,
+          "valid": true,
+          "detail": "OK",
+          "ok": true,
+          "recall": 1.0
+        },
+        {
+          "source": "公开-妇女发展纲要统计监测报告2024.pdf",
+          "seconds": 0.1,
+          "suffix": ".pptx",
+          "bytes": 41724,
+          "valid": true,
+          "detail": "OK",
+          "ok": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "pair": "doc->pdf",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-公开-POI示例文档.doc",
+          "seconds": 1.98,
+          "suffix": ".pdf",
+          "bytes": 36808,
+          "valid": true,
+          "detail": "2 页",
+          "ok": true
+        },
+        {
+          "source": "格式-公开-POI复杂页眉页脚.doc",
+          "seconds": 2.45,
+          "suffix": ".pdf",
+          "bytes": 69893,
+          "valid": true,
+          "detail": "2 页",
+          "ok": true
+        },
+        {
+          "source": "格式-公开-南溪区预算公开说明.doc",
+          "seconds": 2.84,
+          "suffix": ".pdf",
+          "bytes": 274001,
+          "valid": true,
+          "detail": "13 页",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "rtf->pdf",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-工作汇报.rtf",
+          "seconds": 2.28,
+          "suffix": ".pdf",
+          "bytes": 69633,
+          "valid": true,
+          "detail": "1 页",
+          "ok": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "pair": "odt->pdf",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-simple-test.odt",
+          "seconds": 0.05,
+          "suffix": ".pdf",
+          "bytes": 9371,
+          "valid": true,
+          "detail": "1 页",
+          "ok": true,
+          "recall": 1.0
+        },
+        {
+          "source": "格式-合成-说明文档.odt",
+          "seconds": 0.08,
+          "suffix": ".pdf",
+          "bytes": 29937,
+          "valid": true,
+          "detail": "1 页",
+          "ok": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "pair": "xls->pdf",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-公开-仙游县三公经费统计表.xls",
+          "seconds": 4.57,
+          "suffix": ".pdf",
+          "bytes": 43632,
+          "valid": true,
+          "detail": "1 页",
+          "ok": true
+        },
+        {
+          "source": "格式-公开-龙山区三公经费表.xls",
+          "seconds": 4.37,
+          "suffix": ".pdf",
+          "bytes": 68888,
+          "valid": true,
+          "detail": "1 页",
+          "ok": true
+        },
+        {
+          "source": "格式-公开-龙山区公共预算支出决算表.xls",
+          "seconds": 4.43,
+          "suffix": ".pdf",
+          "bytes": 73609,
+          "valid": true,
+          "detail": "1 页",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "xlsx->pdf",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-多表工作簿.xlsx",
+          "seconds": 4.63,
+          "suffix": ".pdf",
+          "bytes": 47022,
+          "valid": true,
+          "detail": "2 页",
+          "ok": true,
+          "recall": 0.9937
+        },
+        {
+          "source": "格式-公开-翠屏区项目绩效自评表.xlsx",
+          "seconds": 4.87,
+          "suffix": ".pdf",
+          "bytes": 162744,
+          "valid": true,
+          "detail": "1 页",
+          "ok": true,
+          "recall": 0.9975
+        },
+        {
+          "source": "格式-公开-南溪区预算绩效目标表.xlsx",
+          "seconds": 4.86,
+          "suffix": ".pdf",
+          "bytes": 139928,
+          "valid": true,
+          "detail": "8 页",
+          "ok": true,
+          "recall": 0.9987
+        }
+      ]
+    },
+    {
+      "pair": "ppt->pdf",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-公开-POI中文演示.ppt",
+          "seconds": 0.09,
+          "suffix": ".pdf",
+          "bytes": 47822,
+          "valid": true,
+          "detail": "1 页",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "pptx->pdf",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-演示文稿.pptx",
+          "seconds": 0.25,
+          "suffix": ".pdf",
+          "bytes": 123480,
+          "valid": true,
+          "detail": "4 页",
+          "ok": true,
+          "recall": 1.0
+        },
+        {
+          "source": "格式-公开-POI裁剪位图演示.pptx",
+          "seconds": 0.1,
+          "suffix": ".pdf",
+          "bytes": 128050,
+          "valid": true,
+          "detail": "1 页",
+          "ok": true
+        },
+        {
+          "source": "格式-公开-POI页脚演示.pptx",
+          "note": "本机 WPS 将该演示的文字栅格化为图片（输出有效、版面正确但无文本层），属环境行为",
+          "seconds": 1.25,
+          "suffix": ".pdf",
+          "bytes": 4733719,
+          "valid": true,
+          "detail": "11 页",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "pair": "html->pdf",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-公告页.html",
+          "seconds": 0.16,
+          "suffix": ".pdf",
+          "bytes": 1756357,
+          "valid": true,
+          "detail": "1 页",
+          "ok": true,
+          "recall": 1.0
+        },
+        {
+          "source": "格式-公开-交通部网约车通知.html",
+          "seconds": 0.2,
+          "suffix": ".pdf",
+          "bytes": 1823603,
+          "valid": true,
+          "detail": "4 页",
+          "ok": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "pair": "txt->pdf",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-放假通知.txt",
+          "seconds": 0.15,
+          "suffix": ".pdf",
+          "bytes": 1756499,
+          "valid": true,
+          "detail": "1 页",
+          "ok": true,
+          "recall": 1.0
+        },
+        {
+          "source": "格式-公开-爱丽丝梦游仙境.txt",
+          "seconds": 0.74,
+          "suffix": ".pdf",
+          "bytes": 823738,
+          "valid": true,
+          "detail": "403 页",
+          "ok": true,
+          "recall": 0.9949
+        }
+      ]
+    },
+    {
+      "pair": "docx->pdf",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-公开-POI示例文档.docx",
+          "seconds": 2.61,
+          "suffix": ".pdf",
+          "bytes": 36807,
+          "valid": true,
+          "detail": "2 页",
+          "ok": true,
+          "recall": 1.0
+        },
+        {
+          "source": "格式-公开-POI页眉页脚.docx",
+          "seconds": 2.84,
+          "suffix": ".pdf",
+          "bytes": 24863,
+          "valid": true,
+          "detail": "3 页",
+          "ok": true
+        },
+        {
+          "source": "格式-公开-莆田仲裁公告附件.docx",
+          "seconds": 5.87,
+          "suffix": ".pdf",
+          "bytes": 110495,
+          "valid": true,
+          "detail": "2 页",
+          "ok": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "pair": "docx->txt",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-公开-POI示例文档.docx",
+          "seconds": 0.0,
+          "suffix": ".txt",
+          "bytes": 146,
+          "valid": true,
+          "detail": "136 字符",
+          "ok": true,
+          "recall": 1.0
+        },
+        {
+          "source": "格式-公开-POI页眉页脚.docx",
+          "seconds": 0.0,
+          "suffix": ".txt",
+          "bytes": 41,
+          "valid": true,
+          "detail": "29 字符",
+          "ok": true
+        },
+        {
+          "source": "格式-公开-莆田仲裁公告附件.docx",
+          "seconds": 0.0,
+          "suffix": ".txt",
+          "bytes": 2278,
+          "valid": true,
+          "detail": "889 字符",
+          "ok": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "pair": "docx->md",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-公开-POI示例文档.docx",
+          "seconds": 0.0,
+          "suffix": ".md",
+          "bytes": 156,
+          "valid": true,
+          "detail": "140 字符",
+          "ok": true,
+          "recall": 1.0
+        },
+        {
+          "source": "格式-公开-POI页眉页脚.docx",
+          "seconds": 0.0,
+          "suffix": ".md",
+          "bytes": 37,
+          "valid": true,
+          "detail": "31 字符",
+          "ok": true
+        },
+        {
+          "source": "格式-公开-莆田仲裁公告附件.docx",
+          "seconds": 0.01,
+          "suffix": ".md",
+          "bytes": 2165,
+          "valid": true,
+          "detail": "825 字符",
+          "ok": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "pair": "docx->html",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-公开-POI示例文档.docx",
+          "seconds": 0.0,
+          "suffix": ".html",
+          "bytes": 519,
+          "valid": true,
+          "detail": "OK",
+          "ok": true,
+          "recall": 1.0
+        },
+        {
+          "source": "格式-公开-POI页眉页脚.docx",
+          "seconds": 0.0,
+          "suffix": ".html",
+          "bytes": 385,
+          "valid": true,
+          "detail": "OK",
+          "ok": true
+        },
+        {
+          "source": "格式-公开-莆田仲裁公告附件.docx",
+          "seconds": 0.01,
+          "suffix": ".html",
+          "bytes": 2802,
+          "valid": true,
+          "detail": "OK",
+          "ok": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "pair": "txt->docx",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-放假通知.txt",
+          "seconds": 0.02,
+          "suffix": ".docx",
+          "bytes": 37357,
+          "valid": true,
+          "detail": "OK",
+          "ok": true,
+          "recall": 1.0
+        },
+        {
+          "source": "格式-公开-爱丽丝梦游仙境.txt",
+          "seconds": 2.44,
+          "suffix": ".docx",
+          "bytes": 331911,
+          "valid": true,
+          "detail": "OK",
+          "ok": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "pair": "md->docx",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-技术方案.md",
+          "seconds": 0.03,
+          "suffix": ".docx",
+          "bytes": 37547,
+          "valid": true,
+          "detail": "OK",
+          "ok": true,
+          "recall": 0.9915
+        }
+      ]
+    },
+    {
+      "pair": "xlsx->csv",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-多表工作簿.xlsx",
+          "seconds": 0.01,
+          "suffix": ".csv",
+          "bytes": 391,
+          "valid": true,
+          "detail": "7 行",
+          "ok": true,
+          "recall": 1.0
+        },
+        {
+          "source": "格式-公开-翠屏区项目绩效自评表.xlsx",
+          "seconds": 0.01,
+          "suffix": ".csv",
+          "bytes": 2558,
+          "valid": true,
+          "detail": "33 行",
+          "ok": true,
+          "recall": 1.0
+        },
+        {
+          "source": "格式-公开-南溪区预算绩效目标表.xlsx",
+          "seconds": 0.02,
+          "suffix": ".csv",
+          "bytes": 13959,
+          "valid": true,
+          "detail": "99 行",
+          "ok": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "pair": "xlsx->json",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-多表工作簿.xlsx",
+          "seconds": 0.0,
+          "suffix": ".json",
+          "bytes": 1323,
+          "valid": true,
+          "detail": "OK",
+          "ok": true,
+          "recall": 1.0
+        },
+        {
+          "source": "格式-公开-翠屏区项目绩效自评表.xlsx",
+          "seconds": 0.01,
+          "suffix": ".json",
+          "bytes": 6145,
+          "valid": true,
+          "detail": "OK",
+          "ok": true,
+          "recall": 1.0
+        },
+        {
+          "source": "格式-公开-南溪区预算绩效目标表.xlsx",
+          "seconds": 0.02,
+          "suffix": ".json",
+          "bytes": 26060,
+          "valid": true,
+          "detail": "OK",
+          "ok": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "pair": "xlsx->html",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-多表工作簿.xlsx",
+          "seconds": 0.01,
+          "suffix": ".html",
+          "bytes": 5324,
+          "valid": true,
+          "detail": "OK",
+          "ok": true,
+          "recall": 1.0
+        },
+        {
+          "source": "格式-公开-翠屏区项目绩效自评表.xlsx",
+          "seconds": 0.03,
+          "suffix": ".html",
+          "bytes": 47905,
+          "valid": true,
+          "detail": "OK",
+          "ok": true,
+          "recall": 0.9988
+        },
+        {
+          "source": "格式-公开-南溪区预算绩效目标表.xlsx",
+          "seconds": 0.08,
+          "suffix": ".html",
+          "bytes": 218171,
+          "valid": true,
+          "detail": "OK",
+          "ok": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "pair": "xlsx->xml",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-多表工作簿.xlsx",
+          "seconds": 0.0,
+          "suffix": ".xml",
+          "bytes": 3092,
+          "valid": true,
+          "detail": "OK",
+          "ok": true,
+          "recall": 1.0
+        },
+        {
+          "source": "格式-公开-翠屏区项目绩效自评表.xlsx",
+          "seconds": 0.03,
+          "suffix": ".xml",
+          "bytes": 12338,
+          "valid": true,
+          "detail": "OK",
+          "ok": true,
+          "recall": 1.0
+        },
+        {
+          "source": "格式-公开-南溪区预算绩效目标表.xlsx",
+          "seconds": 0.07,
+          "suffix": ".xml",
+          "bytes": 62646,
+          "valid": true,
+          "detail": "OK",
+          "ok": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "pair": "csv->xlsx",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-数据表.csv",
+          "seconds": 0.01,
+          "suffix": ".xlsx",
+          "bytes": 5513,
+          "valid": true,
+          "detail": "OK",
+          "ok": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "pair": "json->xlsx",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-配置.json",
+          "seconds": 0.01,
+          "suffix": ".xlsx",
+          "bytes": 5240,
+          "valid": true,
+          "detail": "OK",
+          "ok": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "pair": "json->csv",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-配置.json",
+          "seconds": 0.0,
+          "suffix": ".csv",
+          "bytes": 699,
+          "valid": true,
+          "detail": "8 行",
+          "ok": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "pair": "csv->json",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-数据表.csv",
+          "seconds": 0.0,
+          "suffix": ".json",
+          "bytes": 1461,
+          "valid": true,
+          "detail": "OK",
+          "ok": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "pair": "md->pdf",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-技术方案.md",
+          "seconds": 0.15,
+          "suffix": ".pdf",
+          "bytes": 1756832,
+          "valid": true,
+          "detail": "1 页",
+          "ok": true,
+          "recall": 0.9944
+        }
+      ]
+    },
+    {
+      "pair": "md->html",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-技术方案.md",
+          "seconds": 0.0,
+          "suffix": ".html",
+          "bytes": 1364,
+          "valid": true,
+          "detail": "OK",
+          "ok": true,
+          "recall": 0.9915
+        }
+      ]
+    },
+    {
+      "pair": "md->txt",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-技术方案.md",
+          "seconds": 0.0,
+          "suffix": ".txt",
+          "bytes": 1043,
+          "valid": true,
+          "detail": "591 字符",
+          "ok": true,
+          "recall": 0.9915
+        }
+      ]
+    },
+    {
+      "pair": "md->json",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-技术方案.md",
+          "seconds": 0.0,
+          "suffix": ".json",
+          "bytes": 5178,
+          "valid": true,
+          "detail": "OK",
+          "ok": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "pair": "md->latex",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-技术方案.md",
+          "seconds": 0.0,
+          "suffix": ".tex",
+          "bytes": 1670,
+          "valid": true,
+          "detail": "1180 字符",
+          "ok": true,
+          "recall": 0.9915
+        }
+      ]
+    },
+    {
+      "pair": "html->txt",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-公告页.html",
+          "seconds": 0.0,
+          "suffix": ".txt",
+          "bytes": 945,
+          "valid": true,
+          "detail": "338 字符",
+          "ok": true,
+          "recall": 1.0
+        },
+        {
+          "source": "格式-公开-交通部网约车通知.html",
+          "seconds": 0.0,
+          "suffix": ".txt",
+          "bytes": 4458,
+          "valid": true,
+          "detail": "1667 字符",
+          "ok": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "pair": "eml->txt",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-会议通知.eml",
+          "seconds": 0.01,
+          "suffix": ".txt",
+          "bytes": 677,
+          "valid": true,
+          "detail": "310 字符",
+          "ok": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "pair": "eml->md",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-会议通知.eml",
+          "seconds": 0.0,
+          "suffix": ".md",
+          "bytes": 702,
+          "valid": true,
+          "detail": "324 字符",
+          "ok": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "pair": "eml->html",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-会议通知.eml",
+          "seconds": 0.0,
+          "suffix": ".html",
+          "bytes": 881,
+          "valid": true,
+          "detail": "OK",
+          "ok": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "pair": "epub->txt",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-技术手册.epub",
+          "seconds": 0.0,
+          "suffix": ".txt",
+          "bytes": 779,
+          "valid": true,
+          "detail": "277 字符",
+          "ok": true,
+          "recall": 1.0
+        },
+        {
+          "source": "格式-公开-爱丽丝梦游仙境.epub",
+          "seconds": 0.04,
+          "suffix": ".txt",
+          "bytes": 755238,
+          "valid": true,
+          "detail": "733211 字符",
+          "ok": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "pair": "epub->md",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-技术手册.epub",
+          "seconds": 0.0,
+          "suffix": ".md",
+          "bytes": 781,
+          "valid": true,
+          "detail": "281 字符",
+          "ok": true,
+          "recall": 1.0
+        },
+        {
+          "source": "格式-公开-爱丽丝梦游仙境.epub",
+          "seconds": 0.04,
+          "suffix": ".md",
+          "bytes": 761756,
+          "valid": true,
+          "detail": "737283 字符",
+          "ok": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "pair": "epub->html",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-技术手册.epub",
+          "seconds": 0.0,
+          "suffix": ".html",
+          "bytes": 1172,
+          "valid": true,
+          "detail": "OK",
+          "ok": true,
+          "recall": 1.0
+        },
+        {
+          "source": "格式-公开-爱丽丝梦游仙境.epub",
+          "seconds": 0.01,
+          "suffix": ".html",
+          "bytes": 871560,
+          "valid": true,
+          "detail": "OK",
+          "ok": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "pair": "cbz->pdf",
+      "status": "pass",
+      "samples": [
+        {
+          "source": "格式-合成-漫画样张.cbz",
+          "seconds": 0.14,
+          "suffix": ".pdf",
+          "bytes": 174068,
+          "valid": true,
+          "detail": "3 页",
+          "ok": true
+        }
+      ]
+    }
+  ]
+}

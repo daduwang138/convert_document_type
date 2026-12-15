@@ -18,7 +18,23 @@ def _read_rows(path: Path) -> list[list[Any]]:
         workbook.close()
 
 
+def _read_sheets(path: Path) -> dict[str, list[list[Any]]]:
+    """按工作表名读出全部行；多表工作簿导出 JSON 时不丢后面的表。"""
+    from openpyxl import load_workbook
+
+    workbook = load_workbook(path, read_only=True, data_only=True)
+    try:
+        return {
+            sheet.title: [list(row) for row in sheet.iter_rows(values_only=True)]
+            for sheet in workbook.worksheets
+        }
+    finally:
+        workbook.close()
+
+
 class SpreadsheetToCsvConverter:
+    """CSV 是单表格式：只导出活动工作表（多表工作簿请选 HTML/JSON 目标）。"""
+
     def convert(self, context: ConversionContext) -> None:
         with context.target_path.open("w", newline="", encoding="utf-8-sig") as stream:
             writer = csv.writer(stream)
@@ -27,10 +43,13 @@ class SpreadsheetToCsvConverter:
 
 
 class SpreadsheetToJsonConverter:
+    """单表工作簿输出二维数组；多表工作簿输出 `{表名: 二维数组}`，避免静默丢表。"""
+
     def convert(self, context: ConversionContext) -> None:
-        rows = _read_rows(context.source_path)
+        sheets = _read_sheets(context.source_path)
+        payload: Any = next(iter(sheets.values())) if len(sheets) == 1 else sheets
         context.target_path.write_text(
-            json.dumps(rows, ensure_ascii=False, indent=2, default=str),
+            json.dumps(payload, ensure_ascii=False, indent=2, default=str),
             encoding="utf-8",
         )
 
