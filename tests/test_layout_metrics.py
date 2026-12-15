@@ -142,3 +142,23 @@ def test_line_cer_matches_lines_regardless_of_order():
     cer_missing, match_rate_missing = line_cer(["第一行内容"], truth)
     assert match_rate_missing == pytest.approx(1 / 3)
     assert cer_missing > 0.5  # 缺两行按全长计错
+
+
+def test_short_lines_use_absolute_width_tolerance():
+    """2 字公式碎片的行宽只有 9–10 pt，5% 相对阈值不到 0.5 pt（低于测量噪声），
+    这时必须按 1.5 pt 绝对容差判，否则同一行会被记成「行宽差 15%」。"""
+    source = [
+        {"key": "∥2", "bx": 100.0, "by": 200.0, "width": 9.7, "size": 10.9},
+        {"key": "abcdef", "bx": 100.0, "by": 220.0, "width": 40.0, "size": 10.0},
+    ]
+    # 短行宽 10.4（差 0.7 pt = 7.2%，相对判不过、绝对判得过）
+    target = [
+        {"key": "∥2", "bx": 100.0, "by": 200.0, "width": 10.4, "size": 11.0},
+        # 长行同样 7.2% 的相对偏差必须仍然判不过（40 → 42.9 pt）
+        {"key": "abcdef", "bx": 100.0, "by": 220.0, "width": 42.9, "size": 10.0},
+    ]
+    score, aligned, matched = line_position(source, target)
+    assert matched == 2
+    assert aligned == pytest.approx(0.5)  # 只有短行算严格对齐
+    # 短行 dw 分项按 0.7/3.0 给到 0.94 分，长行按 2.9/4.0 给到 0.28 分
+    assert score == pytest.approx(0.881, abs=0.01)

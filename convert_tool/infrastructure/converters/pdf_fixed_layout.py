@@ -217,6 +217,11 @@ def _segment_xml(
     if position:
         rpr.append(f'<w:position w:val="{position}"/>')
     if tracking:
+        # 字距按 **run 自己的字号** 再夹一次：行级夹的是「行内最大 span 字号 × 0.2」，
+        # 一行里混着 50 pt 巨型括号与 11 pt 正文时，行级夹会给正文放行 10 pt/字，
+        # 实测把 `E∥v∥` 这种公式碎片撑到源宽的 2.5 倍（单页 dw 偏差 +15 pt）。
+        limit = max(1, round(size * 0.2 * 20))
+        tracking = max(-limit, min(limit, tracking))
         rpr.append(f'<w:spacing w:val="{tracking}"/>')
     rpr.append("<w:noProof/>")
     rpr.append("</w:rPr>")

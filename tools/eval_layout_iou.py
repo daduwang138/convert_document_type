@@ -309,6 +309,9 @@ def _assign_pairs(cost: list[list[float]]) -> list[tuple[int, int]]:
     ]
 
 
+_SHORT_LINE_SLACK_PT = 1.5
+
+
 def line_position(source_lines: list[dict], target_lines: list[dict]) -> tuple[float, float, int]:
     """按行比较「字画在哪里」：返回（位置分, 严格对齐率, 匹配行数）。
 
@@ -373,12 +376,18 @@ def line_position(source_lines: list[dict], target_lines: list[dict]) -> tuple[f
     aligned = 0
     for line, target in pairs:
         dy, dx, dw = _line_deltas(line, target)
+        # 短行必须按**绝对宽度**判：5% 相对阈值在 10 pt 宽的行上只有 0.5 pt，
+        # 低于 PDF 文本提取的 bearing 噪声（2 字公式碎片 `∥2` 量出 9.7 pt，
+        # 同字号同字形的另一端可能量成 10.4 pt）。短行放宽到 1.5 pt 绝对容差。
+        width = max(float(line["width"]), 1.0)
+        dw_abs = abs(dw) * width
+        dw_score_span = max(0.10 * width, 2 * _SHORT_LINE_SLACK_PT)
         scores.append(
             0.5 * max(0.0, 1 - dy / 0.5)
             + 0.25 * max(0.0, 1 - dx / 8.0)
-            + 0.25 * max(0.0, 1 - dw / 0.10)
+            + 0.25 * max(0.0, 1 - dw_abs / dw_score_span)
         )
-        if dy <= 0.15 and dx <= 1.5 and dw <= 0.05:
+        if dy <= 0.15 and dx <= 1.5 and (abs(dw) <= 0.05 or dw_abs <= _SHORT_LINE_SLACK_PT):
             aligned += 1
     return sum(scores) / len(scores), aligned / len(scores), len(pairs)
 
