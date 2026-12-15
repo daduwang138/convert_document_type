@@ -64,7 +64,7 @@ def page_blocks(page) -> list[tuple[float, float, float, float, str]]:
 
 
 def extract(path: Path, max_pages: int | None = None):
-    """PDF → (每页文本, 每页块列表)。"""
+    """PDF → (每页文本, 每页块列表, 每页行锚点)。"""
     pymupdf = _pymupdf()
     document = pymupdf.open(str(path))
     try:
@@ -72,7 +72,7 @@ def extract(path: Path, max_pages: int | None = None):
         for index, page in enumerate(document):
             if max_pages is not None and index >= max_pages:
                 break
-            pages.append((page.get_text("text"), page_blocks(page)))
+            pages.append((page.get_text("text"), page_blocks(page), page_lines(page)))
         return pages
     finally:
         document.close()
@@ -115,10 +115,11 @@ def kendall_tau(first_order: list[int], second_order: list[int]) -> float:
 
 
 def page_spans(pages) -> list[tuple[int, int]]:
-    """按实义字符累计，给每页算全文偏移区间。"""
+    """按实义字符累计，给每页算全文偏移区间。只取每页第一项（正文），容忍 2/3 元组。"""
     spans = []
     cursor = 0
-    for text, _ in pages:
+    for page in pages:
+        text = page[0]
         length = len(informative(text))
         spans.append((cursor, cursor + length))
         cursor += length
@@ -178,6 +179,89 @@ def match_blocks(source_blocks, target_blocks):
     return pairs
 
 
+def page_lines(page) -> list[dict]:
+    """行级锚点：基线原点（``span.origin``）+ 行宽 + 字号。
+
+    不用 bbox 中心：bbox 高度会被源 PDF 的字体描述符撑大（同一行源 28.6 pt、
+    Word 导回 9.9 pt，而两侧行距都是 18.0 pt），拿它算 IoU 上限只有 0.35，
+    测出来的是字体元数据差异，不是版面差异。基线原点不受描述符影响。
+    """
+    rows = []
+    for block in page.get_text("dict")["blocks"]:
+        if block.get("type") != 0:
+            continue
+        for line in block["lines"]:
+            text = "".join(span["text"] for span in line["spans"])
+            key = informative(text)
+            if not key:
+                continue
+            span = next((item for item in line["spans"] if item.get("origin")), None)
+            if span is None:
+                continue
+            x0, _, x1, _ = line["bbox"]
+            rows.append(
+                {
+                    "key": key,
+                    "bx": float(span["origin"][0]),
+                    "by": float(span["origin"][1]),
+                    "width": float(x1) - float(x0),
+                    "size": float(span.get("size") or 0.0),
+                }
+            )
+    rows.sort(key=lambda item: (item["by"], item["bx"]))
+    return rows
+
+
+def line_position(source_lines: list[dict], target_lines: list[dict]) -> tuple[float, float, int]:
+    """按行比较「字画在哪里」：返回（位置分, 严格对齐率, 匹配行数）。
+
+    分三项加权，全部与字体描述符无关：
+    - 纵向 `dy`（按该页行距归一化）：半行以内线性给分，超出记 0；
+    - 横向 `dx`（磅）：8 pt 以内线性给分；
+    - 行宽相对误差 `dw`：10% 以内线性给分。
+    """
+    if not source_lines:
+        return 0.0, 0.0, 0
+    # 归一化基准取「字号 × 1.2」而不是相邻行距中位数：海报/图表页有大量并排行
+    # （同一 y 上十几个小标签），相邻行距中位数会被压到 1–2 pt，dy 一除就爆。
+    sizes = sorted(item["size"] for item in source_lines if item["size"] > 1.0)
+    if sizes:
+        pitch = sizes[len(sizes) // 2] * 1.2
+    else:
+        gaps = [
+            second["by"] - first["by"]
+            for first, second in zip(source_lines, source_lines[1:], strict=False)
+        ]
+        gaps = sorted(item for item in gaps if item > 2.0)
+        pitch = gaps[len(gaps) // 2] if gaps else 14.0
+    buckets: dict[str, list[dict]] = {}
+    for line in target_lines:
+        buckets.setdefault(line["key"], []).append(line)
+    taken: dict[str, int] = {}
+    scores = []
+    aligned = 0
+    for line in source_lines:
+        bucket = buckets.get(line["key"])
+        if not bucket:
+            continue
+        index = taken.get(line["key"], 0)
+        target = bucket[min(index, len(bucket) - 1)]
+        taken[line["key"]] = index + 1
+        dy = abs(target["by"] - line["by"]) / pitch
+        dx = abs(target["bx"] - line["bx"])
+        dw = abs(target["width"] - line["width"]) / max(line["width"], 1.0)
+        scores.append(
+            0.5 * max(0.0, 1 - dy / 0.5)
+            + 0.25 * max(0.0, 1 - dx / 8.0)
+            + 0.25 * max(0.0, 1 - dw / 0.10)
+        )
+        if dy <= 0.15 and dx <= 1.5 and dw <= 0.05:
+            aligned += 1
+    if not scores:
+        return 0.0, 0.0, 0
+    return sum(scores) / len(scores), aligned / len(scores), len(scores)
+
+
 def evaluate(source: Path, output_pdf: Path, max_pages: int) -> dict:
     source_pages = extract(source, max_pages)
     target_pages = extract(output_pdf)
@@ -199,6 +283,12 @@ def evaluate(source: Path, output_pdf: Path, max_pages: int) -> dict:
     matched_blocks_total = 0
     taus = []
     per_page = []
+    position_sum = 0.0
+    position_pages = 0
+    aligned_sum = 0.0
+    line_matches = 0
+    source_lines_cache = {index: item[2] for index, item in enumerate(source_pages)}
+    target_lines_cache = {index: item[2] for index, item in enumerate(target_pages)}
     for source_index, target_index, page_score in matches:
         source_blocks = source_pages[source_index][1]
         target_blocks = target_pages[target_index][1]
@@ -211,6 +301,14 @@ def evaluate(source: Path, output_pdf: Path, max_pages: int) -> dict:
         source_order = [source_index_in_page for source_index_in_page, _, _ in pairs]
         target_order = [target_index_in_page for _, target_index_in_page, _ in pairs]
         taus.append(kendall_tau(source_order, target_order))
+        position, aligned, lines_matched = line_position(
+            source_lines_cache[source_index], target_lines_cache[target_index]
+        )
+        if lines_matched:
+            position_sum += position
+            aligned_sum += aligned
+            line_matches += lines_matched
+            position_pages += 1
         per_page.append(
             {
                 "source_page": source_index + 1,
@@ -221,6 +319,9 @@ def evaluate(source: Path, output_pdf: Path, max_pages: int) -> dict:
                 "mean_iou": round(
                     sum(score for _, _, score in pairs) / len(pairs) if pairs else 0.0, 4
                 ),
+                "line_position": round(position, 4),
+                "line_aligned": round(aligned, 4),
+                "lines": lines_matched,
             }
         )
 
@@ -235,6 +336,9 @@ def evaluate(source: Path, output_pdf: Path, max_pages: int) -> dict:
         if source_blocks_total
         else 0.0,
         "reading_order_tau": round(sum(taus) / len(taus), 4) if taus else 0.0,
+        "line_position": round(position_sum / position_pages, 4) if position_pages else 0.0,
+        "line_aligned": round(aligned_sum / position_pages, 4) if position_pages else 0.0,
+        "lines_matched": line_matches,
         "pages": per_page,
     }
 
@@ -324,6 +428,7 @@ def main() -> int:
             if row["status"] == "ok":
                 line += (
                     f" 块IoU {row['block_iou']:.3f} 块召回 {row['block_recall']:.3f}"
+                    f" 位置分 {row['line_position']:.3f} 对齐 {row['line_aligned']:.2f}"
                     f" 顺序τ {row['reading_order_tau']:.3f} 页匹配 {row['page_match_rate']:.2f}"
                     f" {row['seconds']}s"
                 )
@@ -345,10 +450,19 @@ def main() -> int:
         "mean_page_match_rate": round(sum(row["page_match_rate"] for row in ok) / len(ok), 4)
         if ok
         else 0.0,
+        "mean_line_position": round(sum(row["line_position"] for row in ok) / len(ok), 4)
+        if ok
+        else 0.0,
+        "mean_line_aligned": round(sum(row["line_aligned"] for row in ok) / len(ok), 4)
+        if ok
+        else 0.0,
     }
     payload = {
         "tool": "eval_layout_iou",
-        "standard": "块 IoU ≥0.90 · 阅读顺序 τ ≥0.95 视为达标；页匹配率反映流式分页漂移",
+        "standard": (
+            "行位置分（基线锚）≥0.90 · 阅读顺序 τ ≥0.95 视为达标；"
+            "块 IoU 受源 PDF 字体描述符影响，只作历史对照；页匹配率反映流式分页漂移"
+        ),
         "summary": summary,
         "samples": rows,
     }
@@ -357,27 +471,31 @@ def main() -> int:
         args.output.write_text(text + "\n", encoding="utf-8")
     if args.markdown:
         lines = [
-            "# 版面相似度基线（块 IoU / 阅读顺序 τ）",
+            "# 版面相似度基线（块 IoU / 行位置分 / 阅读顺序 τ）",
             "",
             f"- 评测样本：{summary['samples']} 份（成功 {summary['evaluated']} 份）",
-            f"- 平均文本块 IoU：**{summary['mean_block_iou']}**（目标 ≥0.90）",
+            f"- 平均行位置分：**{summary['mean_line_position']}**（基线锚，抗字体描述符干扰，目标 ≥0.90）",
+            f"- 平均严格对齐率：**{summary['mean_line_aligned']}**（dy≤0.15 行距、dx≤1.5 pt、行宽误差≤5%）",
+            f"- 平均文本块 IoU：{summary['mean_block_iou']}（受 bbox 高度污染，只作历史对照）",
             f"- 平均块召回：**{summary['mean_block_recall']}**",
             f"- 平均阅读顺序 Kendall τ：**{summary['mean_reading_order_tau']}**（目标 ≥0.95）",
             f"- 平均页匹配率：{summary['mean_page_match_rate']}（流式排版会分页漂移）",
             "",
-            "| 样本 | 状态 | 块 IoU | 块召回 | 顺序 τ | 页匹配 | 源页/目标页 | 耗时 |",
-            "|---|---|---|---|---|---|---|---|",
+            "| 样本 | 状态 | 行位置分 | 严格对齐 | 块 IoU | 块召回 | 顺序 τ | 页匹配 | 源页/目标页 | 耗时 |",
+            "|---|---|---|---|---|---|---|---|---|---|",
         ]
         for row in rows:
             if row["status"] == "ok":
                 lines.append(
-                    f"| {row['sample']} | ok | {row['block_iou']:.3f} | {row['block_recall']:.3f} "
+                    f"| {row['sample']} | ok | {row['line_position']:.3f} "
+                    f"| {row['line_aligned']:.2f} | {row['block_iou']:.3f} "
+                    f"| {row['block_recall']:.3f} "
                     f"| {row['reading_order_tau']:.3f} | {row['page_match_rate']:.2f} "
                     f"| {row['source_pages']}/{row['target_pages']} | {row['seconds']}s |"
                 )
             else:
                 lines.append(
-                    f"| {row['sample']} | {row['status']} | — | — | — | — | — | "
+                    f"| {row['sample']} | {row['status']} | — | — | — | — | — | — | — | "
                     f"{row.get('reason', '')[:40]} |"
                 )
         args.markdown.write_text("\n".join(lines) + "\n", encoding="utf-8")

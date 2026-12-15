@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import pytest
 
-from tools.eval_layout_iou import iou, kendall_tau, match_pages, page_spans
+from tools.eval_layout_iou import iou, kendall_tau, line_position, match_pages, page_spans
 from tools.eval_ocr_cer import edit_distance, line_cer
 
 
@@ -45,6 +45,35 @@ def test_match_pages_tolerates_reflow():
     assert pairs[1] == 2  # B 被并到第 3 页，仍能对上
     assert len(matches) == 2  # 第 3 页只能用一次，源第 3 页落空
     assert 2 not in pairs
+
+
+def test_line_position_perfect_and_shifted():
+    """行位置分只用基线/行首/行宽三项，与字体描述符无关，可被手算验算。"""
+    source = [
+        {"key": "甲乙丙丁", "bx": 100.0, "by": 700.0, "width": 40.0, "size": 10.0},
+        {"key": "戊己庚辛", "bx": 100.0, "by": 688.0, "width": 40.0, "size": 10.0},
+    ]
+    # 完全重合 → 1.0，两行都严格对齐
+    assert line_position(source, list(source)) == pytest.approx((1.0, 1.0, 2))
+    # 整页下移半行（pitch = 10×1.2 = 12，dy = 6 / 12 = 0.5）→ 纵向分归零，其余满分
+    shifted = [dict(item, by=item["by"] - 6.0) for item in source]
+    score, aligned, matched = line_position(source, shifted)
+    assert score == pytest.approx(0.5)  # 0.5×0 + 0.25 + 0.25
+    assert aligned == 0.0  # dy 0.5 > 0.15，不算严格对齐
+    assert matched == 2
+
+
+def test_line_position_missing_line_is_not_penalized():
+    """目标页里找不到对应行时跳过而不是记 0 —— 公式/图内文字本来就没有对应文本行。"""
+    source = [
+        {"key": "甲乙丙丁", "bx": 100.0, "by": 700.0, "width": 40.0, "size": 10.0},
+        {"key": "只在源里有", "bx": 100.0, "by": 688.0, "width": 40.0, "size": 10.0},
+    ]
+    target = [dict(source[0])]
+    score, aligned, matched = line_position(source, target)
+    assert matched == 1
+    assert score == pytest.approx(1.0)
+    assert aligned == 1.0
 
 
 def test_edit_distance_basic():
