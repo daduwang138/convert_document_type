@@ -12,6 +12,7 @@ from convert_tool.domain.value_objects import LayoutMode
 from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
 from .contracts import ConversionContext, ScannedPdfFallback
+from .input_guard import guard_pdf
 from .text_layer import has_usable_text_layer
 
 logger = logging.getLogger(__name__)
@@ -162,6 +163,7 @@ class PdfToImageConverter:
         self._jpeg_quality = jpeg_quality
         self._jp2_lossless = jp2_lossless
 
+    @guard_pdf
     def convert(self, context: ConversionContext) -> str | None:
         target = context.key.target.value
         if target not in ("png", "jpg", "jp2", "tiff"):
@@ -203,6 +205,7 @@ class PdfToTextConverter:
     def __init__(self, scanned_fallback: ScannedPdfFallback | None = None) -> None:
         self._scanned_fallback = scanned_fallback
 
+    @guard_pdf
     def convert(self, context: ConversionContext) -> None:
         document = _pymupdf().open(context.source_path)
         try:
@@ -375,6 +378,7 @@ class PdfToDocxConverter:
             )
         return count
 
+    @guard_pdf
     def convert(self, context: ConversionContext) -> None:
         pymupdf = _pymupdf()
         probe = pymupdf.open(context.source_path)

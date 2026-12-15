@@ -19,6 +19,7 @@ from typing import Any
 from convert_tool.domain.exceptions import ConversionError
 
 from .contracts import ConversionContext
+from .input_guard import guard_pdf
 from .pdf_font_map import map_font
 
 logger = logging.getLogger(__name__)
@@ -487,6 +488,7 @@ class PdfToHtmlConverter:
     def __init__(self, mode: str = "semantic") -> None:
         self._mode = "fixed" if str(mode).strip().lower() == "fixed" else "semantic"
 
+    @guard_pdf
     def convert(self, context: ConversionContext) -> None:
         context.abort_if_requested()
         renderer = _fixed_html if self._mode == "fixed" else _semantic_html

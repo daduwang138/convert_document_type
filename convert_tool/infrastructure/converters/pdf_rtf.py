@@ -23,6 +23,7 @@ from convert_tool.domain.exceptions import ConversionError
 from convert_tool.domain.value_objects import ConversionKey, FileFormat
 
 from .contracts import ConversionContext
+from .input_guard import guard_pdf
 
 
 def _pymupdf():
@@ -363,6 +364,7 @@ def _fallback_rtf(path: Path, context: ConversionContext) -> str:
 
 
 class PdfToRtfConverter:
+    @guard_pdf
     def convert(self, context: ConversionContext) -> None:
         context.abort_if_requested()
         rtf = _office_rtf(context.source_path)

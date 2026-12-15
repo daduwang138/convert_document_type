@@ -26,6 +26,7 @@ from xml.sax.saxutils import escape as _escape  # noqa: F401  （保留给将来
 from convert_tool.domain.exceptions import ConversionError
 
 from .contracts import ConversionContext
+from .input_guard import guard_pdf
 from .pdf_html import page_semantic_blocks
 
 
@@ -120,6 +121,7 @@ def pdf_to_structure_xml(path: Path, context: ConversionContext) -> str:
 
 
 class PdfToXmlConverter:
+    @guard_pdf
     def convert(self, context: ConversionContext) -> None:
         context.abort_if_requested()
         xml = pdf_to_structure_xml(context.source_path, context)

@@ -6,6 +6,7 @@ from dataclasses import dataclass, replace
 from convert_tool.domain.exceptions import ConversionError
 
 from .contracts import ConversionContext
+from .input_guard import guard_pdf
 from .pdf import _pymupdf
 
 _DETECTION_ERRORS = (AttributeError, RuntimeError, ValueError, TypeError)
@@ -206,6 +207,7 @@ def _merge_cross_page_tables(
 
 
 class PdfToXlsxConverter:
+    @guard_pdf
     def convert(self, context: ConversionContext) -> None:
         from openpyxl import Workbook
 

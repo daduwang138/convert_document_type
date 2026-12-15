@@ -14,6 +14,7 @@ from convert_tool.domain.value_objects import OcrLine
 
 from ..image_support import open_image, register_heif_support
 from .contracts import MAX_IMAGE_FRAMES, ConversionContext
+from .input_guard import guard_image
 
 # 表格截图二次识别放大倍数：1x 下单个数字/小字号字（如只有「3」的序号格）检测器会漏，
 # 1.5x 能检出。精度优先，多跑一遍 OCR 可接受；放大后最长边超过上限就跳过，避免大图吃内存。
@@ -126,6 +127,7 @@ class ImageTableToXlsxConverter:
     def __init__(self, ocr_engine) -> None:
         self._engine = ocr_engine
 
+    @guard_image
     def convert(self, context: ConversionContext) -> None:
         import openpyxl
         from openpyxl.styles import Font

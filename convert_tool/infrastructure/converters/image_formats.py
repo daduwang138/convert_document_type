@@ -16,6 +16,7 @@ from convert_tool.domain.exceptions import ConversionError
 
 from ..image_support import open_image
 from .contracts import MAX_IMAGE_FRAMES, ConversionContext
+from .input_guard import guard_image
 
 LOSSLESS_TARGETS = ("png", "bmp", "tiff")
 DEFAULT_QUALITY = 90
@@ -26,6 +27,7 @@ class PillowImageConverter:
         self._target = target
         self._quality = quality
 
+    @guard_image
     def convert(self, context: ConversionContext) -> str | None:
         from PIL import ImageOps, ImageSequence
 

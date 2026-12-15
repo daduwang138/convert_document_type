@@ -41,4 +41,10 @@ def open_image(path: Path) -> Any:
             raise ConversionError(
                 "缺少依赖 pillow-heif，无法读取 HEIC/HEIF 图片，请执行: pip install pillow-heif"
             ) from error
-        raise
+        raise ConversionError(
+            f"无法读取图片「{path.name}」：文件为空、已损坏或不是有效的图片"
+        ) from error
+    except FileNotFoundError as error:
+        raise ConversionError(f"图片文件不存在：{path.name}") from error
+    except OSError as error:
+        raise ConversionError(f"无法读取图片「{path.name}」：文件已损坏或无法解码") from error

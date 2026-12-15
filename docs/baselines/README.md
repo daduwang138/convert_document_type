@@ -1175,3 +1175,28 @@ py -3.12 -m tools.eval_format_matrix --output docs/baselines/format_matrix.json 
 （`normalize_text` 数字-中文缝、双遍 OCR 合并补漏/去重/压多框跳过、放大第二遍把坐标还原）、
 `tests/test_eval_format_matrix.py`（RTF GBK 解码、docx 正文口径、CSV/HTML/EPUB 抽取、
 validate、页/帧结构断言、表格尺寸断言、基线 JSON/MD 一致性与 fail=0 门禁）。
+
+### 21.8 损坏/空输入的错误契约（第三十四轮）
+
+第三十二、三十三轮覆盖的是「有效样本能不能转对」，本轮补的是「坏文件怎么报错」。
+
+- **问题**：空/垃圾/截断输入在图片与 PDF 转换器里会直接冒第三方原生异常：
+  Pillow 的英文 `UnidentifiedImageError`/`OSError`，PyMuPDF 的 `EmptyFileError`/
+  `FileDataError`/`FzErrorFormat`，异常文本里带服务器临时路径。
+  尤其是截断 PNG 走 `png→pdf` 原图直嵌时，`insert_image/save` 抛的
+  `FzErrorFormat` 继承自 `FzErrorBase(Exception)`，不在 `RuntimeError` 链上。
+- **修法**：新增 `converters/input_guard.py`（`image_errors` / `pdf_errors` 上下文管理器 +
+  `guard_image` / `guard_pdf` 装饰器），统一翻译成带源文件名的中文 `ConversionError`：
+  空 PDF「PDF 文件为空」、损坏 PDF「无法打开 PDF：文件可能已损坏或不是有效的 PDF」、
+  损坏图片「无法读取图片：文件为空、已损坏或不是有效的图片」。
+  `DomainError`（含取消信号）原样放行；只捕获文件/解码类异常
+  （`OSError/ValueError/RuntimeError/EOFError/SyntaxError/PIL.DecompressionBombError/
+  PyMuPDF FzErrorBase`），不吞 `KeyError/AttributeError/NameError` 等编程错误；
+  PDF 兜底消息对源路径脱敏并截断。`image_support.open_image` 同步改抛中文错误。
+- **覆盖**：`image.py`、`image_formats.py`、`image_table.py`、`pdf.py`、`pdf_markdown.py`、
+  `pdf_html.py`、`pdf_xml.py`、`pdf_rtf.py`、`pdf_pptx.py`、`table.py::PdfToXlsxConverter`
+  的 `convert` 入口全部加装饰器。
+- **测试**：`tests/test_corrupt_inputs.py` 36 条（5 种图片能力 × 空/垃圾、11 种 PDF 能力 ×
+  空/垃圾、截断 PNG→PDF、取消信号保留、缺文件提示、编程错误不被伪装、消息不含临时路径）。
+- **保留的宽松行为**：html/md/txt/eml 纯文本输入对垃圾字节按普通文本处理，不报错。
+- **全量回归**：1353 passed / 2 skipped（251.3 s），ruff check/format 与 mypy 168 源文件全绿。

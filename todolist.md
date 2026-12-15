@@ -39,6 +39,34 @@
 - [x] 文档：`docs/baselines/README.md` 新增 §16（口径 + 三档数字 + 三页成因 + 三条回退记录）、
   `table_cer.json` / `table_cer.md` 重跑覆盖。
 
+### 2026-12-16 第三十四轮：损坏/空输入的错误契约（1353 passed）
+
+- [x] **抓出的问题**：非 Office 转换器对损坏/空文件直接抛第三方原生异常——
+      图片抛 Pillow 的英文 `UnidentifiedImageError`/`OSError`，PDF 抛 PyMuPDF 的
+      `EmptyFileError`/`FileDataError`，且异常文本里带服务器临时路径；
+      截断 PNG 走 `png→pdf` 原图直嵌时还会在 PyMuPDF 绑定层抛 `FzErrorFormat`
+      （`FzErrorBase` 继承链独立于高层 `RuntimeError`，容易漏网）。
+- [x] **统一守卫**（新增 `converters/input_guard.py`）：`image_errors(path)` /
+      `pdf_errors(path)` 上下文管理器与 `guard_image` / `guard_pdf` 装饰器，
+      把文件/解码类异常翻译成带源文件名的中文 `ConversionError`：
+      空 PDF「PDF 文件为空」、损坏 PDF「无法打开 PDF：文件可能已损坏或不是有效的 PDF」、
+      损坏图片「无法读取图片：文件为空、已损坏或不是有效的图片」；
+      `DomainError`（含取消信号）原样放行；只捕获 `OSError/ValueError/RuntimeError/
+      EOFError/SyntaxError/PIL.DecompressionBombError/PyMuPDF FzErrorBase`，
+      不吞 `KeyError/AttributeError/NameError` 等编程错误；PDF 兜底消息把源路径脱敏并截断。
+- [x] **落点**：`image_support.open_image` 同步改抛中文 `ConversionError`（保留 HEIF 缺依赖的
+      专属提示）；`image.py`、`image_formats.py`、`image_table.py`、`pdf.py`、
+      `pdf_markdown.py`、`pdf_html.py`、`pdf_xml.py`、`pdf_rtf.py`、`pdf_pptx.py`、
+      `table.py::PdfToXlsxConverter` 的 `convert` 全部加装饰器。
+- [x] **测试**：新增 `tests/test_corrupt_inputs.py` 36 条——5 种图片能力 × 空/垃圾、
+      11 种 PDF 能力 × 空/垃圾、截断 PNG→PDF、取消信号保留、缺文件提示、
+      编程错误不被伪装；消息均校验不含临时目录路径。
+- [x] **边界**：纯文本类输入（html/md/txt/eml）对垃圾字节按普通文本宽松处理，不报错，
+      属预期行为。
+- [x] **回归与文档**：全量 **1353 passed / 2 skipped**（251.3 s），ruff check/format、
+      mypy 168 源文件全过；`docs/baselines/README.md` §21.8、`ARCHITECTURE.md`、
+      `INDUSTRY_LEADER_GAP.md`、`FORMAT_EXPANSION_PLAN.md`、`todolist.md` 同步。
+
 ### 2026-12-16 第三十三轮：矩阵加结构断言 + 表格截图双遍 OCR（1317 passed）
 
 - [x] **矩阵补强**（`tools/eval_format_matrix.py`）：

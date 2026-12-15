@@ -16,6 +16,7 @@ from convert_tool.domain.exceptions import ConversionError
 
 from ..image_support import open_image
 from .contracts import MAX_IMAGE_FRAMES, ConversionContext
+from .input_guard import guard_image
 
 DEFAULT_DPI = 96.0
 MAX_PAGE_POINTS = 14400.0  # PDF 单边上限（200 英寸）
@@ -91,5 +92,6 @@ def embed_images_to_pdf(
 
 
 class ImageToPdfConverter:
+    @guard_image
     def convert(self, context: ConversionContext) -> None:
         embed_images_to_pdf([context.source_path], context.target_path)

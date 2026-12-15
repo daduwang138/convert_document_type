@@ -8,6 +8,7 @@ from convert_tool.domain.exceptions import ConversionError
 from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
 from .contracts import ConversionContext, ScannedPdfFallback
+from .input_guard import guard_pdf
 from .reading_order import order_blocks
 from .text_layer import has_usable_text_layer
 
@@ -138,6 +139,7 @@ class PdfToMarkdownConverter:
     def __init__(self, scanned_fallback: ScannedPdfFallback | None = None) -> None:
         self._scanned_fallback = scanned_fallback
 
+    @guard_pdf
     def convert(self, context: ConversionContext) -> None:
         pymupdf = _pymupdf()
         document = pymupdf.open(context.source_path)

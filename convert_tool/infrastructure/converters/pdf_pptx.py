@@ -8,6 +8,7 @@ from convert_tool.domain.exceptions import ConversionError
 from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
 from .contracts import ConversionContext, ScannedPdfFallback
+from .input_guard import guard_pdf
 from .text_layer import has_usable_text_layer
 from .xml_text import xml_safe
 
@@ -27,6 +28,7 @@ class PdfToPptxConverter:
         self._scanned_fallback = scanned_fallback
         self._max_pages = max_pages
 
+    @guard_pdf
     def convert(self, context: ConversionContext) -> None:
         if not self._has_text_layer(context.source_path):
             if self._scanned_fallback is None:
