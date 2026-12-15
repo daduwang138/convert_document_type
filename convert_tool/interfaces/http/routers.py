@@ -294,6 +294,12 @@ def run_operation(
     template: str | None = Form(None),
     min_fields: str | None = Form(None),
     replacements: str | None = Form(None),
+    bookmark: str | None = Form(None),
+    direction: str | None = Form(None),
+    columns: str | None = Form(None),
+    gap: str | None = Form(None),
+    background: str | None = Form(None),
+    max_width: str | None = Form(None),
 ):
     try:
         operation_type = OperationType(operation)
@@ -327,6 +333,12 @@ def run_operation(
             "template": template,
             "min_fields": min_fields,
             "replacements": replacements,
+            "bookmark": bookmark,
+            "direction": direction,
+            "columns": columns,
+            "gap": gap,
+            "background": background,
+            "max_width": max_width,
         }.items()
         if value is not None
     }

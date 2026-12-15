@@ -86,6 +86,7 @@ def test_transformations_expose_operation_category(tmp_path):
 
     assert {item.category for item in items} == {
         "页面与版面",
+        "图片处理",
         "压缩与归档",
         "安全与表单",
         "内容编辑",

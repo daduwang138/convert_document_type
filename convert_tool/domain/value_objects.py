@@ -16,7 +16,12 @@ _ALIASES: Mapping[str, str] = {
     "htm": "html",
     "text": "txt",
     "markdown": "md",
+    "tex": "latex",
+    "ltx": "latex",
 }
+
+# 落盘后缀与内部标识不一致的目标格式（其余格式直接用 .<标识>）
+_EXTENSIONS: Mapping[str, str] = {"latex": ".tex"}
 
 
 @dataclass(frozen=True)
@@ -39,7 +44,8 @@ class FileFormat:
 
     @property
     def extension(self) -> str:
-        return f".{self.value}"
+        # 少数目标的落盘后缀与内部标识不同（LaTeX 源文件惯例是 .tex）
+        return _EXTENSIONS.get(self.value, f".{self.value}")
 
     def __str__(self) -> str:
         return self.value
@@ -129,6 +135,10 @@ class OperationType(str, Enum):
     ADD_PAGE_NUMBERS = "add_page_numbers"
     ADD_WATERMARK = "add_watermark"
     IMAGES_TO_PDF = "images_to_pdf"
+    # 任意来源（Word / PPT / Excel / 图片 / PDF）按顺序合成一份 PDF
+    MERGE_DOCUMENTS = "merge_documents"
+    # 多张图片拼成一张（网格/纵向/横向），不做滤镜
+    IMAGE_COLLAGE = "image_collage"
 
     # 压缩与归档（含扫描件增强）
     PDF_OPTIMIZE = "pdf_optimize"

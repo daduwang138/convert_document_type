@@ -13,7 +13,7 @@
 | ⬜ 值得补 | 当前没有，本地实现成本可控，建议排期 |
 | ⛔ 不做 | 专用软件已覆盖、属逆向收费重灾区，或存在法律/技术前提 |
 
-当前实现规模：**89 条转换能力 · 17 项文档操作 · 1 项 OCR + 1 项文档解析**（`GET /api/transformations` 实测 108 条）。
+当前实现规模：**93 条转换能力 · 19 项文档操作 · 1 项 OCR + 1 项文档解析**（`GET /api/transformations` 实测 114 条）。
 
 ---
 
@@ -26,7 +26,8 @@
 | Excel → PDF | ✅ 本地可用 | 同上，走 `ExportAsFixedFormat`；分页/打印区域属 Excel 自身设置 |
 | 图片 → PDF | ✅ 本地可用 | `ImageToPdfConverter`：原图位流直嵌（`insert_image(stream=...)`），JPEG 仍是 JPEG、PNG 仍是 PNG；多帧（多页 TIFF / GIF）逐页，页面尺寸按 DPI 换算 |
 | PDF → 图片 | ✅ 本地可用 | `PdfToImageConverter`：PNG / JPG（quality 90、4:4:4 无抽样）/ JPEG 2000（默认无损）/ TIFF；单页直出，多页自动打 ZIP（jpg、jp2、png 同源时文件名带格式后缀避免互相覆盖）。DPI 由 `CONVERT_RENDER_ZOOM` 控制，默认 1.6（≈115 DPI），打印场景建议设 4.2（≈300 DPI） |
-| Markdown → HTML / PDF / Word | ◐ 部分 | `md → pdf` 已补：复用 `md → html` 子集 + PyMuPDF Story 排版，无需 pandoc/LibreOffice；表格尚未解析，故标「尽力还原」 |
+| Markdown → JSON / LaTeX | ✅ 本地可用 | `md → json` 输出带源码行号的 AST（标题/段落/列表/代码/表格/公式）；`md → latex` 输出 `.tex`（中文自动 `ctexart`、表格 `tabular+booktabs`、公式原样透传），无需 pandoc/TeX 运行时 |
+| Word / Excel / PPT → HTML | ✅ 本地可用 | `docx → html`、`xlsx → html`（合并单元格/列宽行高/字体填充边框/多 sheet 导航）；`pdf → html` 另有语义与保真双模式 |
 | HTML → PDF | ✅ 需外部程序 | `HtmlToPdfConverter`：LibreOffice 时高保真，否则内置 PyMuPDF Story；复杂 CSS 分页仍有瑕疵 |
 | Word → HTML / Markdown | ✅ 本地可用 | `docx → md` / `docx → html`：保留标题层级、列表、粗斜体、表格；不导出图片与视觉样式 |
 | Excel ↔ CSV | ✅ 本地可用 | `xlsx ↔ csv`，另支持 `csv/json/xlsx` 三向互转 |

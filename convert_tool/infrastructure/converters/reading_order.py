@@ -120,7 +120,17 @@ def order_blocks(blocks: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
 
     columns = detect_columns(narrow, page_width)
     if columns is None:
-        return sorted(items, key=_y_x_key)
+        # 栏间距常只有 10–20 pt（远小于页宽的 5%），x 区间法会漏判；
+        # 此时用左边缘双峰兜底，按两簇中心的中点切分。单栏文档左边缘成单峰，不会误切。
+        if not looks_multi_column(narrow, page_width):
+            return sorted(items, key=_y_x_key)
+        centers = _two_cluster_centers(
+            [_bbox(block)[0] for block in narrow if _bbox(block)[2] - _bbox(block)[0] > 20]
+        )
+        if centers is None:
+            return sorted(items, key=_y_x_key)
+        divider = (centers[0] + centers[1]) / 2
+        columns = [(0.0, divider), (divider, page_width)]
 
     groups: list[list[dict[str, Any]]] = [[] for _ in columns]
     for block in narrow:

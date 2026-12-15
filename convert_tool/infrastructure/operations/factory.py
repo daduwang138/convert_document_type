@@ -9,6 +9,7 @@ from ..external.ghostscript import GhostscriptRunner
 from ..probers import Prober, dependency_probe, missing_dependency_reason
 from .compare import generate_outline, pdf_compare
 from .extraction_ops import classify_archive, extract_fields, invoice_ledger
+from .merge import image_collage, merge_documents
 from .optimize import pdf_optimize
 from .pages import (
     add_page_numbers,
@@ -35,6 +36,8 @@ _OPERATION_CATEGORIES: dict[OperationType, str] = {
     OperationType.ADD_PAGE_NUMBERS: "页面与版面",
     OperationType.ADD_WATERMARK: "页面与版面",
     OperationType.IMAGES_TO_PDF: "页面与版面",
+    OperationType.MERGE_DOCUMENTS: "页面与版面",
+    OperationType.IMAGE_COLLAGE: "图片处理",
     OperationType.PDF_OPTIMIZE: "压缩与归档",
     OperationType.PDF_PASSWORD: "安全与表单",
     OperationType.CONTENT_CLEANUP: "安全与表单",
@@ -140,6 +143,28 @@ def build_operation_registry(storage=None) -> OperationRegistry:
             "merged_images.pdf",
             pdf,
             1,
+            None,
+            pil_ready,
+            image_reason,
+            _IMAGE_FORMATS,
+        ),
+        OperationCapability(
+            OperationType.MERGE_DOCUMENTS,
+            "混合合并（Word/PPT/Excel/图片/PDF → 一份 PDF，每份一个书签）",
+            "merged.pdf",
+            pdf,
+            1,
+            None,
+            pymupdf_ready,
+            pdf_reason,
+            ("pdf", "docx", "doc", "pptx", "ppt", "xlsx", "xls", "odt", "rtf") + _IMAGE_FORMATS,
+        ),
+        OperationCapability(
+            OperationType.IMAGE_COLLAGE,
+            "多张图片合成一张（网格/纵向/横向，可设列数、间距、底色）",
+            "collage.png",
+            FileFormat("png"),
+            2,
             None,
             pil_ready,
             image_reason,
@@ -264,6 +289,8 @@ def build_operation_registry(storage=None) -> OperationRegistry:
         OperationType.ADD_PAGE_NUMBERS: add_page_numbers,
         OperationType.ADD_WATERMARK: add_watermark,
         OperationType.IMAGES_TO_PDF: images_to_pdf,
+        OperationType.MERGE_DOCUMENTS: merge_documents,
+        OperationType.IMAGE_COLLAGE: image_collage,
         OperationType.PDF_OPTIMIZE: lambda sources, target, params: pdf_optimize(
             sources, target, params, ghostscript
         ),
@@ -285,6 +312,8 @@ def build_operation_registry(storage=None) -> OperationRegistry:
         OperationType.ADD_PAGE_NUMBERS: pymupdf,
         OperationType.ADD_WATERMARK: pymupdf,
         OperationType.IMAGES_TO_PDF: pil,
+        OperationType.MERGE_DOCUMENTS: pymupdf,
+        OperationType.IMAGE_COLLAGE: pil,
         OperationType.PDF_OPTIMIZE: pymupdf,
         OperationType.PDF_PASSWORD: pymupdf,
         OperationType.CONTENT_CLEANUP: pymupdf,

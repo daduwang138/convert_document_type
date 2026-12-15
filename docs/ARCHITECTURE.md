@@ -61,13 +61,16 @@ convert_tool/
 │   ├── validation.py          MagicNumberValidator（文件头校验）
 │   ├── image_support.py       统一图片读取入口（HEIC 注册）
 │   ├── converters/            格式转换器 + factory.py 注册表 + engine.py 执行器
-│   │   ├── factory.py         89 条转换能力的唯一注册点
+│   │   ├── factory.py         93 条转换能力的唯一注册点
 │   │   ├── registry.py        ConverterRegistry（按 key 索引 + 探针叠加）
 │   │   ├── image*.py          图片互转 / 图片→PDF / 截图表格→Excel
 │   │   ├── office_image.py    Word/Excel/PPT→图片（两段式：先 PDF 再逐页渲染）
+│   │   ├── pdf_html.py        PDF→HTML（语义排版 / 绝对定位保真双模式）
+│   │   ├── markdown_ast.py    Markdown→JSON(AST) / LaTeX
+│   │   ├── spreadsheet_html.py Excel→HTML（合并单元格/样式/多 sheet）
 │   │   ├── markdown_pdf.py    md→pdf（PyMuPDF Story）
 │   │   └── docx_pdf.py        docx→pdf（LibreOffice / WPS / Office 优先 + 内置兜底）
-│   ├── operations/            17 项文档操作
+│   ├── operations/            19 项文档操作
 │   │   ├── factory.py         注册表构建
 │   │   ├── registry.py        OperationRegistry（run / run_paths）
 │   │   ├── params.py          11 个冻结参数值对象（from_mapping 边界校验）
@@ -222,7 +225,7 @@ GET /api/transformations  ← 合并 conversion + operation + ocr + understandin
 
 双击 `run.bat`（或打包后的 `文档转换服务.exe`）启动本地服务，服务就绪后自动打开浏览器访问 `http://127.0.0.1:<port>/`；CLI 入口直接装配同一套能力，不经 HTTP。
 
-## 4. 格式化能力 → 实现文件映射（事实：89 条转换能力 / 17 项文档操作）
+## 4. 格式化能力 → 实现文件映射（事实：93 条转换能力 / 19 项文档操作）
 
 所有注册集中在 `convert_tool/infrastructure/converters/factory.py`（`build_converter_registry`），探测由 `infrastructure/probers.py` 提供。可用性按运行时探测，未安装依赖的能力自动标记不可用，不阻塞其余能力。
 
@@ -266,6 +269,12 @@ GET /api/transformations  ← 合并 conversion + operation + ocr + understandin
 | md → html / txt | `MarkdownToHtmlConverter` / `MarkdownToTextConverter` | `converters/markup.py` | stdlib | ✓ |
 | md → pdf（Story 内置排版，中文/分页/文本层） | `MarkdownToPdfConverter` | `converters/markdown_pdf.py` | PyMuPDF | ✓ |
 | html → txt | `HtmlToTextConverter` | `converters/markup.py` | stdlib | ✓ |
+| md → json（AST，带源码行号） | `MarkdownToJsonConverter` | `converters/markdown_ast.py` | stdlib | ✓ |
+| md → latex（`.tex`，中文自动 ctexart） | `MarkdownToLatexConverter` | `converters/markdown_ast.py` | stdlib | ✓ |
+| xlsx → html（合并单元格/样式/多 sheet） | `SpreadsheetToHtmlConverter` | `converters/spreadsheet_html.py` | openpyxl | ✓ |
+| pdf → html（语义 / 保真双模式） | `PdfToHtmlConverter`（`CONVERT_PDF_HTML_MODE`） | `converters/pdf_html.py` | PyMuPDF | ✓ |
+| 混合合并（Word/PPT/Excel/图片/PDF → PDF） | `merge_documents` | `operations/merge.py` | PyMuPDF + 套件 | ✓ |
+| 多图合成一张（网格/纵向/横向） | `image_collage` | `operations/merge.py` | Pillow | ✓ |
 
 可疑公式行写回 Word 可编辑 OMML 对象：`converters/omml.py`。
 

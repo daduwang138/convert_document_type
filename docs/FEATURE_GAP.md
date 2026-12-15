@@ -22,6 +22,9 @@
 | PDF 转 JPEG 2000 | `PdfToImageConverter`（`jp2_lossless=True` 默认无损，多页 ZIP 带 `_jp2` 后缀） |
 | PDF 转 TIFF | `PdfToImageConverter`（多页 TIFF，上限 50 页） |
 | Word / Excel / PPT 转图片 | `OfficeToImageConverter`（先排版 PDF 再逐页渲染；docx 有内置兜底，xlsx/pptx 需 WPS / Office / LibreOffice） |
+| PDF 转 HTML | `PdfToHtmlConverter`（语义模式：段落/标题/列表/真表格；`CONVERT_PDF_HTML_MODE=fixed` 切绝对定位保真） |
+| Excel 转 HTML | `SpreadsheetToHtmlConverter`（合并单元格/列宽行高/字体填充边框/多 sheet 导航） |
+| Markdown 转 JSON / LaTeX | `MarkdownToJsonConverter`（AST + 源码行号）/ `MarkdownToLatexConverter`（`.tex`，中文自动 ctexart） |
 | Word 转 PDF | `LibreOfficeConverter`（docx → pdf） |
 | PowerPoint 转 PDF | `LibreOfficeConverter`（ppt/pptx → pdf） |
 | Excel 转 PDF | `LibreOfficeConverter`（xls/xlsx → pdf） |
@@ -34,6 +37,8 @@
 | 功能 | 实现 |
 |---|---|
 | 合并 PDF | `MERGE_PDF` |
+| 混合合并（Word/PPT/Excel/图片/PDF） | `MERGE_DOCUMENTS`（按拖入顺序并成一份 PDF，每份一个书签） |
+| 多图合成一张 | `IMAGE_COLLAGE`（网格/纵向/横向，可设列数、间距、底色、最大宽度） |
 | 拆分 PDF | `SPLIT_PDF`（逐页 ZIP） |
 | 压缩 PDF | `COMPRESS_PDF` |
 | 添加页码 | `ADD_PAGE_NUMBERS`（位置、起始页码） |

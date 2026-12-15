@@ -326,6 +326,7 @@ def test_operations_have_ui_categories():
     assert all(item.category and item.category != "其他" for item in items)
     assert {item.category for item in items} == {
         "页面与版面",
+        "图片处理",
         "压缩与归档",
         "安全与表单",
         "内容编辑",

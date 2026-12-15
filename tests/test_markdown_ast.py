@@ -1,0 +1,149 @@
+"""Markdown → JSON（AST）与 Markdown → LaTeX：保真约束（不丢字、结构可回溯）。"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from convert_tool.domain.value_objects import ConversionKey, FileFormat
+from convert_tool.infrastructure.converters.contracts import ConversionContext
+from convert_tool.infrastructure.converters.markdown_ast import (
+    MarkdownToJsonConverter,
+    MarkdownToLatexConverter,
+    escape_latex,
+    parse_inline,
+    parse_markdown,
+)
+
+_SAMPLE = """# 转换测试
+
+正文含 **加粗**、*斜体*、`code` 与 [链接](https://example.com/s?q=1)。
+
+- 列表项一
+- 列表项二
+
+1. 第一步
+2. 第二步
+
+| 姓名 | 成绩 |
+| :--- | ---: |
+| 张三 | 91 |
+
+```python
+print("hello")
+```
+
+> 引用内容
+
+$$E = mc^2$$
+"""
+
+
+def _context(source: Path, target: Path, target_format: str) -> ConversionContext:
+    return ConversionContext(
+        ConversionKey(FileFormat(source.suffix.lstrip(".")), FileFormat(target_format)),
+        source,
+        target,
+    )
+
+
+def test_parse_blocks_keeps_order_and_line_numbers():
+    blocks = parse_markdown(_SAMPLE)
+    assert [block.kind for block in blocks] == [
+        "heading",
+        "paragraph",
+        "list",
+        "list",
+        "table",
+        "code",
+        "quote",
+        "math",
+    ]
+    assert blocks[0].line == 1
+    assert blocks[1].line == 3
+    assert [block.line for block in blocks] == sorted(block.line for block in blocks)
+
+
+def test_parse_inline_splits_spans():
+    spans = parse_inline("前 **粗** 后 `代码` 与 [链接](https://a.example/x)")
+    assert [span.kind for span in spans] == ["text", "strong", "text", "code", "text", "link"]
+    link = spans[-1]
+    assert (link.text, link.href) == ("链接", "https://a.example/x")
+
+
+def test_table_captures_alignment_and_rows():
+    table = next(block for block in parse_markdown(_SAMPLE) if block.kind == "table")
+    assert table.header == ["姓名", "成绩"]
+    assert table.aligns == ["left", "right"]
+    assert table.rows == [["张三", "91"]]
+
+
+def test_json_output_is_valid_and_round_trips_text(tmp_path):
+    source = tmp_path / "sample.md"
+    source.write_text(_SAMPLE, encoding="utf-8")
+    out = tmp_path / "sample.json"
+
+    MarkdownToJsonConverter().convert(_context(source, out, "json"))
+    payload = json.loads(out.read_text(encoding="utf-8"))
+
+    assert payload["block_count"] == len(payload["blocks"]) == 8
+    assert payload["source"] == "sample.md"
+    types = [block["type"] for block in payload["blocks"]]
+    assert types[0] == "heading" and payload["blocks"][0]["level"] == 1
+    assert "加粗" in payload["blocks"][1]["text"]
+    assert payload["blocks"][4]["header"] == ["姓名", "成绩"]
+    assert payload["blocks"][5]["lang"] == "python"
+    assert payload["blocks"][7]["text"] == "E = mc^2"
+
+
+def test_latex_output_escapes_and_passes_math_through(tmp_path):
+    source = tmp_path / "sample.md"
+    source.write_text("# 标题\n\n## 小节\n\n折扣 5% & 变量 a_b，公式 $x^2$\n", encoding="utf-8")
+    out = tmp_path / "sample.tex"
+
+    MarkdownToLatexConverter().convert(_context(source, out, "latex"))
+    text = out.read_text(encoding="utf-8")
+
+    assert r"\documentclass[UTF8]{ctexart}" in text  # 有中文就走 ctex
+    assert r"\subsection{小节}" in text
+    assert r"5\% \& 变量 a\_b" in text
+    assert "$x^2$" in text  # 行内公式原样透传，不被转义
+    assert text.rstrip().endswith(r"\end{document}")
+
+
+def test_latex_uses_title_once(tmp_path):
+    source = tmp_path / "sample.md"
+    source.write_text("# 唯一标题\n\n正文\n", encoding="utf-8")
+    out = tmp_path / "sample.tex"
+
+    MarkdownToLatexConverter().convert(_context(source, out, "latex"))
+    text = out.read_text(encoding="utf-8")
+
+    assert r"\title{唯一标题}" in text
+    assert r"\section{唯一标题}" not in text
+
+
+def test_latex_structure_for_lists_tables_and_code(tmp_path):
+    source = tmp_path / "sample.md"
+    source.write_text(_SAMPLE, encoding="utf-8")
+    out = tmp_path / "sample.tex"
+
+    MarkdownToLatexConverter().convert(_context(source, out, "latex"))
+    text = out.read_text(encoding="utf-8")
+
+    assert r"\begin{itemize}" in text and r"\begin{enumerate}" in text
+    assert r"\begin{tabular}{lr}" in text and r"\toprule" in text
+    assert r"\begin{verbatim}" in text
+    assert r"\[" in text and "E = mc^2" in text
+
+
+def test_escape_latex_covers_all_special_chars():
+    raw = "&%#_${}~^" + "\\"
+    assert escape_latex(raw) == (
+        r"\&\%\#\_\$\{\}\textasciitilde{}\textasciicircum{}\textbackslash{}"
+    )
+
+
+def test_latex_target_lands_on_tex_suffix():
+    assert FileFormat("tex") == FileFormat("latex") == FileFormat("ltx")
+    assert FileFormat("latex").extension == ".tex"

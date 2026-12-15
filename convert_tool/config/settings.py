@@ -117,6 +117,8 @@ class Settings:
     # PDF → JPEG 编码质量（1–95）；JPEG 2000 默认无损（档案用途），可切有损换体积。
     image_jpeg_quality: int = 90
     image_jp2_lossless: bool = True
+    # PDF → HTML 的落版方式：semantic（语义化，可编辑可检索）/ fixed（绝对定位，接近原版式）
+    pdf_html_mode: str = "semantic"
     # None 表示未显式指定，由 __post_init__ 按 CPU 核数推导；避免默认值在
     # 模块导入时被固化（直接实例化与 from_env 走同一条解析路径）。
     max_concurrent_batches: int | None = None
@@ -178,6 +180,7 @@ class Settings:
             image_jpeg_quality=_env_int("CONVERT_IMAGE_JPEG_QUALITY", "90"),
             image_jp2_lossless=os.getenv("CONVERT_IMAGE_JP2_LOSSLESS", "1").strip().lower()
             not in ("0", "false", "no", "off"),
+            pdf_html_mode=os.getenv("CONVERT_PDF_HTML_MODE", "semantic").strip().lower(),
             max_concurrent_batches=(
                 _env_int("CONVERT_MAX_CONCURRENT_BATCHES", concurrency_raw)
                 if concurrency_raw

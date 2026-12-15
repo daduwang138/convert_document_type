@@ -26,6 +26,7 @@ from .image import ImageToPdfConverter
 from .image_formats import LOSSLESS_TARGETS, PillowImageConverter
 from .image_table import ImageTableToXlsxConverter
 from .mail import EmlToHtmlConverter, EmlToMarkdownConverter, EmlToTextConverter
+from .markdown_ast import MarkdownToJsonConverter, MarkdownToLatexConverter
 from .markdown_pdf import HtmlToPdfConverter, MarkdownToPdfConverter, TextToPdfConverter
 from .markup import (
     HtmlToTextConverter,
@@ -35,6 +36,7 @@ from .markup import (
 from .office import LibreOfficeConverter
 from .office_image import OfficeToImageConverter, SpreadsheetToImageConverter
 from .pdf import PdfToDocxConverter, PdfToImageConverter, PdfToTextConverter
+from .pdf_html import PdfToHtmlConverter
 from .pdf_markdown import PdfToMarkdownConverter
 from .pdf_pptx import PdfToPptxConverter
 from .registry import ConversionRegistration, ConverterRegistry
@@ -43,6 +45,7 @@ from .spreadsheet import (
     SpreadsheetToCsvConverter,
     SpreadsheetToJsonConverter,
 )
+from .spreadsheet_html import SpreadsheetToHtmlConverter
 from .table import PdfToXlsxConverter
 from .text import DocxToTextConverter, TextToDocxConverter
 
@@ -67,6 +70,7 @@ def build_converter_registry(
     max_image_pages: int = 2000,
     jpeg_quality: int = 90,
     jp2_lossless: bool = True,
+    pdf_html_mode: str = "semantic",
     max_pptx_pages: int = 2000,
     max_docx_pages: int = 1500,
     max_scanned_docx_pages: int = 500,
@@ -341,6 +345,15 @@ def build_converter_registry(
     )
     register(
         ("pdf",),
+        "html",
+        PdfToHtmlConverter(pdf_html_mode),
+        Quality.HIGH,
+        "PDF → HTML（语义模式：段落/标题/列表/真表格，可选中可检索；"
+        "CONVERT_PDF_HTML_MODE=fixed 切绝对定位保真模式）",
+        prober=pymupdf,
+    )
+    register(
+        ("pdf",),
         "docx",
         PdfToDocxConverter(
             scanned_fallback, max_pages=max_docx_pages, max_scanned_pages=max_scanned_docx_pages
@@ -461,6 +474,14 @@ def build_converter_registry(
         prober=openpyxl,
     )
     register(
+        ("xlsx",),
+        "html",
+        SpreadsheetToHtmlConverter(),
+        Quality.HIGH,
+        "Excel → HTML（合并单元格/列宽行高/字体填充边框，多 sheet 带导航）",
+        prober=openpyxl,
+    )
+    register(
         ("csv",),
         "xlsx",
         CsvToXlsxConverter(),
@@ -514,6 +535,22 @@ def build_converter_registry(
         MarkdownToTextConverter(),
         Quality.HIGH,
         "Markdown → 纯文本",
+        prober=stdlib,
+    )
+    register(
+        ("md",),
+        "json",
+        MarkdownToJsonConverter(),
+        Quality.HIGH,
+        "Markdown → JSON 结构树（标题/段落/列表/代码/表格/公式，带源码行号）",
+        prober=stdlib,
+    )
+    register(
+        ("md",),
+        "latex",
+        MarkdownToLatexConverter(),
+        Quality.HIGH,
+        "Markdown → LaTeX 源文件（含中文用 ctexart，公式原样透传）",
         prober=stdlib,
     )
     register(

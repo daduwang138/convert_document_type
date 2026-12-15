@@ -5,6 +5,34 @@
 
 ## ✅ 已完成（对标清单 28 项 + 路线图 P0 八项）
 
+### 2026-12-15 格式扩展 P1：HTML / JSON / LaTeX 与合并
+
+- [x] **Markdown → JSON**：`converters/markdown_ast.py` 先解析成块级 AST（标题/段落/列表/代码/表格/公式/
+      引用/分隔线，带 1 起的源码行号），再导 JSON；行内样式拆成 `text/strong/em/code/link/math` 片段
+- [x] **Markdown → LaTeX**：同一份 AST 出 `.tex`——标题→`\section`（一级标题只出 `\title`，不重复成 `\section`）、
+      列表→`itemize/enumerate`、表格→`tabular{lr}+booktabs`、代码→`verbatim`、公式原样透传；
+      有中文自动用 `ctexart`；`& % # _ $ { } ~ ^ \` 全量转义
+- [x] **目标格式后缀**：`latex` 落盘用 `.tex`（新增 `_EXTENSIONS` 映射），别名 `tex/ltx`
+- [x] **Excel → HTML**：`converters/spreadsheet_html.py`——合并区 rowspan/colspan、列宽行高、
+      字体/填充/边框、数字格式与百分比、多 sheet 导航；空单元格不刷无意义样式
+- [x] **PDF → HTML 双模式**：`converters/pdf_html.py`
+      · 语义模式（默认）：按「同栏 + 同字号 + 行距 < 0.65 倍字号 + 无缩进」把相邻行并成段落，
+      同基线的碎片（公式上下标、拆开的英文词）先并成一行；标题按字号分层，表格真 `<table>`，
+      页脚纯数字页码不进正文
+      · 保真模式（`CONVERT_PDF_HTML_MODE=fixed`）：逐 span 绝对定位 + 字体/字号/颜色 + `@page` 页尺寸
+- [x] **阅读顺序补强**：双栏文档栏间距常只有 10–20 pt（远小于页宽 5%），x 区间法漏判 →
+      `order_blocks` 在 `detect_columns` 失败时用左边缘双峰（`looks_multi_column`）兜底切栏
+- [x] **混合合并**：`operations/merge.py`——Word / PPT / Excel / 图片 / PDF 按传入顺序并成一份 PDF，
+      每个来源一个一级书签；Office 来源只走 WPS / Office / LibreOffice 真实排版，缺套件明确报错
+- [x] **多图合成一张**：网格（默认按张数开方）/ 纵向长图 / 横向长图，可设列数、间距、底色、最大宽度；
+      等比居中不裁剪，输出 PNG / JPG / WebP 按目标后缀
+- [x] 测试：新增 `tests/test_markdown_ast.py`（9 条）、`tests/test_pdf_html.py`（5 条）、
+      `tests/test_merge_operations.py`（8 条）；全量 **1215 passed / 2 skipped**
+- [x] 真实样本：docx + 2 张 jpg + 1 份 PDF 合并得 4 页 4 书签、顺序正确；两张证件照 2×2 合成目视确认无错位
+- [x] 文档：同步 `CAPABILITY_INVENTORY` / `CONVERSION_MATRIX` / `ARCHITECTURE` / `FEATURE_GAP` /
+      `INDUSTRY_LEADER_GAP` / `TEST_DESIGN` / `PROJECT_GOALS` / README（93 转换 / 19 操作 / 114 项）
+- [ ] **待办（P2）**：PDF→RTF、PDF→XML（通用结构 XML）、Excel→XML、DOCX/PPTX 真合并
+
 ### 2026-12-15 格式扩展 P0：图片目标打通 + 解析串内容修复
 
 - [x] **Word / Excel / PPT → PNG / JPG 一条龙**：新增 `converters/office_image.py`，

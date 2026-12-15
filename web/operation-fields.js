@@ -28,6 +28,16 @@ const OPERATION_FIELDS = {
     { key: 'opacity', label: '透明度 %', type: 'number', default: '15', min: 1, max: 100 },
   ],
   images_to_pdf: [],
+  merge_documents: [
+    { key: 'bookmark', label: '书签（每个来源一个一级书签）', type: 'select', options: [['on', '开启'], ['off', '关闭']], default: 'on' },
+  ],
+  image_collage: [
+    { key: 'direction', label: '排列方式', type: 'select', options: [['grid', '网格（默认按张数开方）'], ['vertical', '纵向长图'], ['horizontal', '横向长图']], default: 'grid' },
+    { key: 'columns', label: '列数（网格时生效，留空自动）', type: 'number', default: '', min: 1, max: 20 },
+    { key: 'gap', label: '间距像素', type: 'number', default: '12', min: 0, max: 200 },
+    { key: 'background', label: '底色（如 #ffffff / white / black）', type: 'text', default: '#ffffff' },
+    { key: 'max_width', label: '成图最大宽度（像素）', type: 'number', default: '4000', min: 200, max: 20000 },
+  ],
   pdf_optimize: [
     { key: 'mode', label: '方式', type: 'select', options: [['basic', '基础压缩'], ['strong', '强力压缩（图片重采样）'], ['pdfa', '转 PDF/A 归档'], ['enhance', '扫描件增强（去灰底）']], default: 'basic' },
     { key: 'level', label: '压缩强度（强力压缩时生效）', type: 'select', options: [['low', '轻度（画质优先）'], ['medium', '均衡'], ['high', '强力（体积优先）']], default: 'medium' },
