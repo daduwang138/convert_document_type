@@ -105,7 +105,21 @@ class _FakeEngine:
         self._pages = pages
 
     def recognize_image_boxes(self, image: bytes):
-        return self._pages[0].boxes
+        import io
+
+        from PIL import Image
+
+        # 真实 OCR 返回的坐标跟图片像素成比例；假引擎按 300px 基准宽度随图缩放
+        with Image.open(io.BytesIO(image)) as bitmap:
+            factor = bitmap.width / 300.0
+        return tuple(
+            OcrLine(
+                text=box.text,
+                bbox=tuple(value * factor for value in box.bbox),
+                confidence=box.confidence,
+            )
+            for box in self._pages[0].boxes
+        )
 
 
 def test_anchor_merges_split_cells() -> None:
@@ -235,3 +249,93 @@ def test_capability_registered_when_ocr_available():
     assert "表格截图" in capability.label
     if not capability.available:
         assert capability.reason
+
+
+def test_normalize_text_joins_cjk_and_number_gaps():
+    assert normalize_text("100 页与911页样本") == "100页与911页样本"
+    assert normalize_text("第 3 行") == "第3行"
+    assert normalize_text("Hello World") == "Hello World"
+
+
+def test_merge_ocr_lines_fills_missed_single_character_cell():
+    """1x 漏掉单独的数字「3」，1.5x 补回来且原框坐标还原到原图尺度。"""
+    from convert_tool.infrastructure.converters.image_table import merge_ocr_lines
+
+    primary = [
+        OcrLine("序号", (56, 58, 150, 115)),
+        OcrLine("2", (56, 253, 88, 302)),
+        OcrLine("4", (56, 446, 88, 490)),
+    ]
+    secondary = [
+        OcrLine("3", (57 * 1.5, 350 * 1.5, 86 * 1.5, 395 * 1.5)),
+        OcrLine("4", (56 * 1.5, 446 * 1.5, 88 * 1.5, 490 * 1.5)),
+    ]
+
+    merged = merge_ocr_lines(primary, secondary, 1.5)
+
+    texts = [line.text for line in merged]
+    assert texts.count("4") == 1
+    three = next(line for line in merged if line.text == "3")
+    assert three.bbox is not None
+    assert three.bbox[0] == pytest.approx(57)
+    assert three.bbox[3] == pytest.approx(395)
+
+
+def test_merge_ocr_lines_keeps_more_complete_text_and_skips_multi_hits():
+    from convert_tool.infrastructure.converters.image_table import merge_ocr_lines
+
+    primary = [
+        OcrLine("100页", (100, 100, 200, 140)),
+        OcrLine("甲", (300, 100, 340, 140)),
+        OcrLine("乙", (360, 100, 400, 140)),
+    ]
+    secondary = [
+        OcrLine("100 页与911页样本", (100 * 1.5, 100 * 1.5, 260 * 1.5, 140 * 1.5)),
+        OcrLine("甲乙", (300 * 1.5, 100 * 1.5, 400 * 1.5, 140 * 1.5)),
+    ]
+
+    merged = merge_ocr_lines(primary, secondary, 1.5)
+
+    texts = [line.text for line in merged]
+    assert "100 页与911页样本" in texts
+    assert "100页" not in texts
+    # 一个二次框压到两个主框时保守跳过，避免把甲乙重复记两遍
+    assert texts.count("甲") == 1 and texts.count("乙") == 1 and "甲乙" not in texts
+
+
+def test_recognize_table_cells_runs_second_pass_on_upscaled_frame(monkeypatch):
+    from PIL import Image
+
+    import convert_tool.infrastructure.converters.image_table as converter
+
+    seen_sizes: list[tuple[int, int]] = []
+
+    def fake_recognize(payload: bytes):
+        import io
+
+        with Image.open(io.BytesIO(payload)) as bitmap:
+            seen_sizes.append(bitmap.size)
+            scale = bitmap.width / 100.0
+        boxes = [OcrLine("2", (10 * scale, 60 * scale, 20 * scale, 80 * scale))]
+        if len(seen_sizes) == 2:
+            boxes.append(OcrLine("3", (10 * scale, 30 * scale, 20 * scale, 50 * scale)))
+        return tuple(boxes)
+
+    original = converter._upscaled_png
+    frames: list[bytes] = []
+
+    def fake_upscale(frame: bytes, scale: float) -> bytes:
+        frames.append(frame)
+        return original(frame, scale)
+
+    monkeypatch.setattr(converter, "_upscaled_png", fake_upscale)
+    import io
+
+    buffer = io.BytesIO()
+    Image.new("RGB", (100, 100), "white").save(buffer, format="PNG")
+
+    merged = converter.recognize_table_cells(fake_recognize, buffer.getvalue())
+
+    assert seen_sizes[0] == (100, 100)
+    assert seen_sizes[1] == (150, 150)
+    assert sorted(line.text for line in merged) == ["2", "3"]

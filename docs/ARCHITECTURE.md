@@ -237,8 +237,8 @@ GET /api/transformations  ← 合并 conversion + operation + ocr + understandin
 | heic/heif → pdf | `ImageToPdfConverter`（HEIC 先解码为 PNG，其余位流直嵌） | `converters/image.py` | PyMuPDF + PIL + pillow-heif | ✓ |
 | png/jpg/bmp/tiff/webp 互转（20 方向） | `PillowImageConverter` | `converters/image_formats.py` | PIL | ✓ |
 | heic/heif → png/jpg/bmp/tiff/webp | `PillowImageConverter` | `converters/image_formats.py` | PIL + pillow-heif | ✓ |
-| png/jpg/bmp/tiff/webp → xlsx（表格截图） | `ImageTableToXlsxConverter` | `converters/image_table.py` | 运行时 OCR + openpyxl | ✓ |
-| heic/heif → xlsx（表格截图） | `ImageTableToXlsxConverter` | `converters/image_table.py` | 运行时 OCR + openpyxl + pillow-heif | ✓ |
+| png/jpg/bmp/tiff/webp → xlsx（表格截图） | `ImageTableToXlsxConverter`（1x + 1.5x 双遍 OCR 按框重叠合并补漏，如单字序号；`normalize_text` 去中文缝隙） | `converters/image_table.py`、`tables/image_table.py` | 运行时 OCR + openpyxl | ✓ |
+| heic/heif → xlsx（表格截图） | `ImageTableToXlsxConverter`（同上） | `converters/image_table.py`、`tables/image_table.py` | 运行时 OCR + openpyxl + pillow-heif | ✓ |
 | pdf → png（单页 PNG / 多页自动 ZIP） / tiff / jpg / jp2 | `PdfToImageConverter`（`_encode_page`：PNG 直取、JPEG quality=90 无抽样、JP2 默认无损） | `converters/pdf.py` | PyMuPDF+PIL | ✓ |
 | pdf → txt | `PdfToTextConverter` | `converters/pdf.py` | PyMuPDF | ✓ |
 | pdf → md（标题/列表/表格） | `PdfToMarkdownConverter` | `converters/pdf_markdown.py` | PyMuPDF | ✓ |
@@ -377,7 +377,7 @@ GET /api/transformations  ← 合并 conversion + operation + ocr + understandin
 - 三层接口验证：同步直调路由 → 孙进程 ASGI `TestClient` 全栈 → 孙进程 `uvicorn` + `httpx` 真实 TCP。
 - 移植矩阵：用孙进程模拟 1/2/4/8/16/64 核、自定义存储路径与绑定地址，剔除宿主 `CONVERT_*` 变量。
 - 静态检查：`ruff check` + `ruff format --check` + `mypy`（167 源文件），三项均通过。
-- 当前基线：1303 passed / 2 skipped（以 `py -3.12 -m pytest` 实测为准，数字会随用例增减变化）。
+- 当前基线：1317 passed / 2 skipped（以 `py -3.12 -m pytest` 实测为准，数字会随用例增减变化）。
 - 性能基线：`py -3.12 -m tools.bench_perf`（100 页 PDF→Word 15.8 s、911 页 134 s，含文字兜底 pass；口径见 `docs/baselines/README.md` §17/§19）。
 
 ## 9. 已知边界

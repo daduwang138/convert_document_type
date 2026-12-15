@@ -58,6 +58,16 @@ ENVIRONMENT_NOTES = {
         "格式-公开-POI页脚演示.pptx",
     ): "本机 WPS 将该演示的文字栅格化为图片（输出有效、版面正确但无文本层），属环境行为",
 }
+# 合成「表格截图」的真值：图片→Excel 的 OCR 结果按单元格文本比对（此前只校验文件能打开）
+TABLE_SHOT_CELLS = [
+    ["序号", "项目", "负责人", "进度", "备注"],
+    ["1", "格式矩阵评测", "张工", "已完成", "覆盖96条转换能力"],
+    ["2", "保真基线回归", "李工", "进行中", "字符召回率统计"],
+    ["3", "性能压测", "王工", "待开始", "100页与911页样本"],
+    ["4", "界面走查", "赵工", "已完成", "浅色主题与紧凑布局"],
+]
+TABLE_SHOT_TEXT = "\n".join(cell for row in TABLE_SHOT_CELLS for cell in row)
+TABLE_SHOT_TARGETS = {"xlsx"}
 
 _SUFFIX = {
     "latex": ".tex",
@@ -345,6 +355,56 @@ def validate(path: Path) -> tuple[bool, str]:
     return True, "未校验格式"
 
 
+def _image_frames(path: Path) -> int:
+    with Image.open(path) as image:
+        return int(getattr(image, "n_frames", 1))
+
+
+def _pdf_pages(path: Path) -> int:
+    with pymupdf.open(str(path)) as document:
+        return document.page_count
+
+
+def _structural_error(source: str, target: str, sample: Path, actual: Path) -> str | None:
+    """除「文件能打开」外的结构断言：页数/帧数守恒、表格图片→Excel 至少 2×2。"""
+    suffix = actual.suffix.lower()
+    if source == "pdf" and target in {"png", "jpg", "tiff", "jp2"}:
+        expected = _pdf_pages(sample)
+        if suffix == ".zip":
+            with zipfile.ZipFile(actual) as archive:
+                count = len([name for name in archive.namelist() if not name.endswith("/")])
+        else:
+            count = _image_frames(actual)
+        if count != expected:
+            return f"输出 {count} 页/帧，与源 PDF {expected} 页不符"
+    if source in IMAGE_SOURCES and target == "pdf":
+        expected = _image_frames(sample)
+        count = _pdf_pages(actual)
+        if count != expected:
+            return f"输出 PDF {count} 页，与源图片 {expected} 帧不符"
+    if source in IMAGE_SOURCES and target in TABLE_SHOT_TARGETS and "表格截图" in sample.name:
+        from openpyxl import load_workbook
+
+        workbook = load_workbook(str(actual), read_only=True, data_only=True)
+        try:
+            sheet = workbook.active
+            rows = sum(
+                1 for row in sheet.iter_rows(values_only=True) if any(c is not None for c in row)
+            )
+            columns = max(
+                (
+                    sum(1 for cell in row if cell is not None)
+                    for row in sheet.iter_rows(values_only=True)
+                ),
+                default=0,
+            )
+        finally:
+            workbook.close()
+        if rows < 2 or columns < 2:
+            return f"表格识别结果只有 {rows} 行 × {columns} 列"
+    return None
+
+
 def corpus_by_format(directory: Path) -> dict[str, list[Path]]:
     """按源格式归集样本：优先 `格式-` 前缀；PDF 只取中小体积、有文本层的公开样本。"""
     buckets: dict[str, list[Path]] = {}
@@ -429,27 +489,43 @@ def run(directory: Path = SAMPLE_DIR) -> dict:
                     record["valid"] = valid
                     record["detail"] = detail
                     record["ok"] = valid
-                    if valid and source not in NO_TEXT_SOURCE and not note:
-                        truth = extract_text(sample)
-                        if truth and source == "md":
-                            truth = _markdown_text(truth)
-                        if truth and source in {"xlsx", "xlsm"} and target == "csv":
-                            # CSV 是单表格式，只导活动工作表：真值也只比活动工作表
-                            from openpyxl import load_workbook
+                    if valid and not note:
+                        structural = _structural_error(source, target, sample, actual)
+                        if structural:
+                            record["ok"] = False
+                            record["error"] = structural
+                            record["detail"] = f"{detail}；{structural}"
+                        elif (
+                            source in IMAGE_SOURCES
+                            and target in TABLE_SHOT_TARGETS
+                            and "表格截图" in sample.name
+                        ):
+                            produced = extract_text(actual)
+                            if produced is not None:
+                                record["recall"] = round(char_recall(TABLE_SHOT_TEXT, produced), 4)
+                        elif source not in NO_TEXT_SOURCE:
+                            truth = extract_text(sample)
+                            if truth and source == "md":
+                                truth = _markdown_text(truth)
+                            if truth and source in {"xlsx", "xlsm"} and target == "csv":
+                                # CSV 是单表格式，只导活动工作表：真值也只比活动工作表
+                                from openpyxl import load_workbook
 
-                            workbook = load_workbook(str(sample), read_only=True, data_only=True)
-                            try:
-                                truth = "\n".join(
-                                    str(cell)
-                                    for row in workbook.active.iter_rows(values_only=True)
-                                    for cell in row
-                                    if cell is not None
+                                workbook = load_workbook(
+                                    str(sample), read_only=True, data_only=True
                                 )
-                            finally:
-                                workbook.close()
-                        produced = extract_text(actual)
-                        if truth and produced is not None and len(truth.strip()) > 10:
-                            record["recall"] = round(char_recall(truth, produced), 4)
+                                try:
+                                    truth = "\n".join(
+                                        str(cell)
+                                        for row in workbook.active.iter_rows(values_only=True)
+                                        for cell in row
+                                        if cell is not None
+                                    )
+                                finally:
+                                    workbook.close()
+                            produced = extract_text(actual)
+                            if truth and produced is not None and len(truth.strip()) > 10:
+                                record["recall"] = round(char_recall(truth, produced), 4)
                     if not valid:
                         record["error"] = detail
                 except Exception as error:  # noqa: BLE001 - 单样本失败照实记录

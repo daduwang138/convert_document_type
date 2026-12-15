@@ -1094,11 +1094,14 @@ Word 里就是一条竖排标签。
 ### 21.2 矩阵：`tools/eval_format_matrix.py`
 
 遍历 `build_converter_registry().capabilities()` 的 96 条能力，每对取最多 3 份样本
-（PDF 只取 `公开-` 前缀、≤2.5 MB、≤12 页、文本层 ≥200 字的），逐条做两件事：
+（PDF 只取 `公开-` 前缀、≤2.5 MB、≤12 页、文本层 ≥200 字的），逐条做三件事：
 
 1. **输出有效性**：文件存在且非空，PDF 能打开有页、ZIP 内图片逐张可解码、docx/pptx/xlsx
    主部件存在、XML/JSON 可解析、CSV 有行、RTF 有 `{\rtf` 头、HTML 有标签、文本非空；
-2. **字符召回**：源与产物都能抽文本时按字符多重集召回；图片目标没有文本，只校验可解码。
+2. **结构守恒**：`pdf→png/jpg/tiff/jp2` 输出的页/帧数（ZIP 图片数或多帧 TIFF 帧数）必须等于
+   源 PDF 页数；`image→pdf` 页数等于源图帧数；`表格截图→xlsx` 至少 2 行 × 2 列；
+3. **字符召回**：源与产物都能抽文本时按字符多重集召回；图片目标没有文本（表格截图→xlsx
+   除外：按合成表格的 25 个单元格文本比对）；环境注样本不计召回。
 
 判定：`pass` = 全部有效且召回 ≥ 0.99；`warn` = 有效但召回 [0.9, 0.99)；`fail` = 任一样本
 失败或无样本。结果写 `docs/baselines/format_matrix.json` / `.md`。
@@ -1108,13 +1111,13 @@ $env:PYTHONNOUSERSITE="0"
 py -3.12 -m tools.eval_format_matrix --output docs/baselines/format_matrix.json --markdown docs/baselines/format_matrix.md
 ```
 
-### 21.3 结果：96 条 pass 95 / warn 1 / fail 0，召回均值 0.9988
+### 21.3 结果：96 条 pass 95 / warn 1 / fail 0，召回均值 0.9989
 
 | 指标 | 数值 |
 |---|---|
 | 能力总数 / 有语料 | 96 / 96（无样本 0） |
 | pass / warn / fail | **95 / 1 / 0** |
-| 可比召回样本 | 78 条样本，均值 **0.9988**，最低 **0.9828** |
+| 可比召回样本 | 84 条样本，均值 **0.9989**，最低 **0.9828** |
 
 唯一 warn：`pdf->xlsx`（统计指标解释 0.9828 / arXiv 0.9943 / 妇女纲要 0.9902）。差值不是
 丢字，是 PDF→Excel 只导出表格：文档标题与图注里的 20 个字（「50 Population 主要统计指标解释」）
@@ -1127,6 +1130,10 @@ py -3.12 -m tools.eval_format_matrix --output docs/baselines/format_matrix.json 
 
 ### 21.4 本轮修掉的真实缺陷（都有前后数字）
 
+> 本表合并第三十二、三十三轮：第三十三轮在矩阵里加入结构守恒（页/帧数）与表格截图
+> 单元格召回断言后，又抓出「表格截图→Excel 漏单字格」并修复；同时给矩阵工具补了
+> `tests/test_eval_format_matrix.py` 单测与基线产物一致性门禁。
+
 | 缺陷 | 现象 | 修法 | 效果 |
 |---|---|---|---|
 | `webp→pdf` 直接报 `FzErrorFormat` | PyMuPDF `insert_image` 不认 WEBP 容器 | `image.py` 罗列可直嵌容器（JPEG/PNG/BMP/GIF/TIFF/JPX/JP2），其余（WEBP/HEIC）先 Pillow 转 PNG 位流 | 0 → 1.0（0.07 s） |
@@ -1136,6 +1143,7 @@ py -3.12 -m tools.eval_format_matrix --output docs/baselines/format_matrix.json 
 | `html→txt` 把隐藏重复块当正文 | 政府网页用 `<ol style="display:none">` 藏一份给脚本用的重复附件列表，`<title>` 也是浏览器标题 | `_TextExtractor` 跳过 `hidden`/内联 `display:none` 节点；评测对 HTML 真值去掉 `<head>` | 政府网页召回 0.9606 → **1.0000**（评测与产品口径一致） |
 | 多表工作簿 `xlsx→json` 静默丢表 | 只导出活动工作表，第 2 张表内容消失 | 单表输出二维数组（兼容原格式），多表输出 `{表名: 二维数组}`；`xlsx→csv` 属单表格式仍只导活动表并在文档写明 | 多表 JSON 0.7358 → **1.0000**；CSV 真值按活动表比对 |
 | 只有页眉的 docx 转出空文件 | `docx→txt/md/html` 只读正文，POI 页眉页脚样本正文为空 → 0 字符 | `text.py` 增加页眉/页脚抽取，`docx→txt` 始终带上页眉/页脚；`docx→md/html` 正文为空时才用页眉/页脚兜底 | 0 字符 → 有内容，`docx→md` fail → pass |
+| 表格截图→Excel 漏掉单字格「3」 | 1x OCR 在 PNG/BMP/TIFF/HEIC 截图上看不到只有一位的序号「3」，25 格填 24 格（单元格召回 0.989）；JPG/WebP 因压缩差异反而能检出 | `converters/image_table.py` 增加 1.5x 二次识别并按框重叠合并（同一格取更完整文本、一个二次框压多主框时跳过）；`tables/image_table.py` 的 `normalize_text` 同时去掉「数字/字母 ↔ 中文」之间的 OCR 空隙（`100 页`→`100页`） | 6 种截图格式 0.989 → **全部 1.0000**（25/25 格），耗时 +1–2 s/张 |
 
 ### 21.5 评测口径修正（不是产品改动，避免误判）
 
@@ -1144,7 +1152,10 @@ py -3.12 -m tools.eval_format_matrix --output docs/baselines/format_matrix.json 
   URL 与 ``` 围栏语言名）；**EPUB 跳过 `nav/toc` 与 `<head><title>`**（目录重复章节标题）。
 - **RTF 按 `\ansicpg` 解码 `\'xx` 字节串（936→GBK）并删 `\fonttbl` 等非正文组**：
   `pdf→rtf` 0.6392 → 1.0、`rtf→pdf` 0.9725 → 1.0；此前 cp1252 逐字节解中文是乱码。
-- 图片表格 → Excel 的候选只取文件名含「表格」的截图（补上 heic）；PDF 样本须有文本层。
+- 图片表格 → Excel 的候选只取文件名含「表格」的截图（补上 heic）；PDF 样本须有文本层；
+  表格截图的真值取 `TABLE_SHOT_CELLS`（25 格），按字符多重集算召回，并要求识别结果 ≥ 2×2。
+- 页/帧结构断言只对确定性关系做比较：PDF→图片按源 PDF 页数、图片→PDF 按源图帧数；
+  Office→图片（docx/pptx/xlsx→png）不强行对齐页数（引擎渲染差异不属于格式转换缺陷）。
 
 ### 21.6 未改动的已知边界
 
@@ -1152,6 +1163,7 @@ py -3.12 -m tools.eval_format_matrix --output docs/baselines/format_matrix.json 
 - 真 Microsoft Word / LibreOffice 缺失时 `doc/rtf/xls/xlsx/ppt/pptx` 等 12 条 Office 依赖能力
   仍不可用（`odt→pdf` 已脱离依赖）；装 WPS 后 96/96 可用。
 - 本机 WPS 对 `POI页脚演示.pptx` 的文本栅格化问题见 21.3 环境注。
+- 表格截图→Excel 的双遍 OCR 只覆盖规整截图；倾斜、反光、手写仍会降级（能力标签「尽力还原」）。
 
 ### 21.7 门禁与测试
 
@@ -1159,4 +1171,7 @@ py -3.12 -m tools.eval_format_matrix --output docs/baselines/format_matrix.json 
 无 Office 可用）、`tests/test_html_text_pdf.py`（外部 CSS/脚本整页完整排版、隐藏块跳过）、
 `tests/test_image_formats.py`（webp→pdf 转 PNG 位流）、`tests/test_office_com.py`
 （`_progid_is_wps` 读注册表路径、`is_wps`）、`tests/test_converters.py`（合并单元格 xlsx→html、
-多表 json、docx 页眉页脚进 txt、仅页眉 docx 兜底 md/html）。
+多表 json、docx 页眉页脚进 txt、仅页眉 docx 兜底 md/html）、`tests/test_image_table.py`
+（`normalize_text` 数字-中文缝、双遍 OCR 合并补漏/去重/压多框跳过、放大第二遍把坐标还原）、
+`tests/test_eval_format_matrix.py`（RTF GBK 解码、docx 正文口径、CSV/HTML/EPUB 抽取、
+validate、页/帧结构断言、表格尺寸断言、基线 JSON/MD 一致性与 fail=0 门禁）。

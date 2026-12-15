@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-16 04:30:26",
+  "generated_at": "2026-12-16 04:45:38",
   "corpus": {
     "bmp": [
       "格式-合成-表格截图.bmp",
@@ -108,9 +108,9 @@
     "warn": 1,
     "fail": 0,
     "no_sample": 0,
-    "recall_mean": 0.9988,
+    "recall_mean": 0.9989,
     "recall_min": 0.9828,
-    "recall_count": 78
+    "recall_count": 84
   },
   "rows": [
     {
@@ -119,7 +119,7 @@
       "samples": [
         {
           "source": "格式-合成-样张.jpg",
-          "seconds": 0.01,
+          "seconds": 0.02,
           "suffix": ".pdf",
           "bytes": 102363,
           "valid": true,
@@ -176,7 +176,7 @@
         },
         {
           "source": "格式-合成-表格截图.webp",
-          "seconds": 0.07,
+          "seconds": 0.08,
           "suffix": ".pdf",
           "bytes": 273951,
           "valid": true,
@@ -263,7 +263,7 @@
         },
         {
           "source": "格式-合成-表格截图.heic",
-          "seconds": 0.07,
+          "seconds": 0.06,
           "suffix": ".pdf",
           "bytes": 144699,
           "valid": true,
@@ -350,7 +350,7 @@
       "samples": [
         {
           "source": "格式-合成-样张.png",
-          "seconds": 0.18,
+          "seconds": 0.19,
           "suffix": ".webp",
           "bytes": 45760,
           "valid": true,
@@ -446,7 +446,7 @@
       "samples": [
         {
           "source": "格式-合成-样张.jpg",
-          "seconds": 0.2,
+          "seconds": 0.21,
           "suffix": ".webp",
           "bytes": 54696,
           "valid": true,
@@ -527,7 +527,7 @@
         },
         {
           "source": "格式-合成-样张.bmp",
-          "seconds": 0.03,
+          "seconds": 0.02,
           "suffix": ".tiff",
           "bytes": 164776,
           "valid": true,
@@ -551,7 +551,7 @@
         },
         {
           "source": "格式-合成-样张.bmp",
-          "seconds": 0.18,
+          "seconds": 0.19,
           "suffix": ".webp",
           "bytes": 45760,
           "valid": true,
@@ -758,7 +758,7 @@
       "samples": [
         {
           "source": "格式-合成-样张.heic",
-          "seconds": 0.11,
+          "seconds": 0.1,
           "suffix": ".png",
           "bytes": 124195,
           "valid": true,
@@ -782,7 +782,7 @@
       "samples": [
         {
           "source": "格式-合成-样张.heic",
-          "seconds": 0.04,
+          "seconds": 0.05,
           "suffix": ".jpg",
           "bytes": 101951,
           "valid": true,
@@ -878,12 +878,13 @@
       "samples": [
         {
           "source": "格式-合成-表格截图.png",
-          "seconds": 1.89,
+          "seconds": 3.39,
           "suffix": ".xlsx",
-          "bytes": 5330,
+          "bytes": 5329,
           "valid": true,
           "detail": "OK",
-          "ok": true
+          "ok": true,
+          "recall": 1.0
         }
       ]
     },
@@ -893,12 +894,13 @@
       "samples": [
         {
           "source": "格式-合成-表格截图.jpg",
-          "seconds": 0.94,
+          "seconds": 2.09,
           "suffix": ".xlsx",
-          "bytes": 5329,
+          "bytes": 5330,
           "valid": true,
           "detail": "OK",
-          "ok": true
+          "ok": true,
+          "recall": 1.0
         }
       ]
     },
@@ -908,12 +910,13 @@
       "samples": [
         {
           "source": "格式-合成-表格截图.bmp",
-          "seconds": 0.71,
+          "seconds": 1.56,
           "suffix": ".xlsx",
           "bytes": 5330,
           "valid": true,
           "detail": "OK",
-          "ok": true
+          "ok": true,
+          "recall": 1.0
         }
       ]
     },
@@ -923,12 +926,13 @@
       "samples": [
         {
           "source": "格式-合成-表格截图.tiff",
-          "seconds": 0.71,
+          "seconds": 1.4,
           "suffix": ".xlsx",
           "bytes": 5330,
           "valid": true,
           "detail": "OK",
-          "ok": true
+          "ok": true,
+          "recall": 1.0
         }
       ]
     },
@@ -938,12 +942,13 @@
       "samples": [
         {
           "source": "格式-合成-表格截图.webp",
-          "seconds": 0.84,
+          "seconds": 1.68,
           "suffix": ".xlsx",
-          "bytes": 5329,
+          "bytes": 5330,
           "valid": true,
           "detail": "OK",
-          "ok": true
+          "ok": true,
+          "recall": 1.0
         }
       ]
     },
@@ -953,12 +958,13 @@
       "samples": [
         {
           "source": "格式-合成-表格截图.heic",
-          "seconds": 0.93,
+          "seconds": 1.49,
           "suffix": ".xlsx",
-          "bytes": 5330,
+          "bytes": 5329,
           "valid": true,
           "detail": "OK",
-          "ok": true
+          "ok": true,
+          "recall": 1.0
         }
       ]
     },
@@ -968,7 +974,7 @@
       "samples": [
         {
           "source": "公开-统计指标解释2023.pdf",
-          "seconds": 0.05,
+          "seconds": 0.06,
           "suffix": ".png",
           "bytes": 230197,
           "valid": true,
@@ -977,7 +983,7 @@
         },
         {
           "source": "公开-arxiv_cs_cl_02.pdf",
-          "seconds": 0.32,
+          "seconds": 0.31,
           "suffix": ".zip",
           "bytes": 2393582,
           "valid": true,
@@ -986,7 +992,7 @@
         },
         {
           "source": "公开-妇女发展纲要统计监测报告2024.pdf",
-          "seconds": 0.23,
+          "seconds": 0.2,
           "suffix": ".png",
           "bytes": 1442127,
           "valid": true,
@@ -1010,7 +1016,7 @@
         },
         {
           "source": "公开-arxiv_cs_cl_02.pdf",
-          "seconds": 0.44,
+          "seconds": 0.43,
           "suffix": ".tiff",
           "bytes": 2795616,
           "valid": true,
@@ -1034,7 +1040,7 @@
       "samples": [
         {
           "source": "公开-统计指标解释2023.pdf",
-          "seconds": 0.03,
+          "seconds": 0.02,
           "suffix": ".jpg",
           "bytes": 209489,
           "valid": true,
@@ -1052,7 +1058,7 @@
         },
         {
           "source": "公开-妇女发展纲要统计监测报告2024.pdf",
-          "seconds": 0.12,
+          "seconds": 0.11,
           "suffix": ".jpg",
           "bytes": 1427240,
           "valid": true,
@@ -1067,7 +1073,7 @@
       "samples": [
         {
           "source": "公开-统计指标解释2023.pdf",
-          "seconds": 0.18,
+          "seconds": 0.17,
           "suffix": ".jp2",
           "bytes": 754043,
           "valid": true,
@@ -1076,7 +1082,7 @@
         },
         {
           "source": "公开-arxiv_cs_cl_02.pdf",
-          "seconds": 1.65,
+          "seconds": 1.61,
           "suffix": ".zip",
           "bytes": 9664274,
           "valid": true,
@@ -1085,7 +1091,7 @@
         },
         {
           "source": "公开-妇女发展纲要统计监测报告2024.pdf",
-          "seconds": 0.84,
+          "seconds": 0.83,
           "suffix": ".jp2",
           "bytes": 5293754,
           "valid": true,
@@ -1100,7 +1106,7 @@
       "samples": [
         {
           "source": "格式-公开-POI示例文档.docx",
-          "seconds": 4.26,
+          "seconds": 4.45,
           "suffix": ".zip",
           "bytes": 29943,
           "valid": true,
@@ -1109,7 +1115,7 @@
         },
         {
           "source": "格式-公开-POI页眉页脚.docx",
-          "seconds": 1.93,
+          "seconds": 1.76,
           "suffix": ".zip",
           "bytes": 23936,
           "valid": true,
@@ -1118,7 +1124,7 @@
         },
         {
           "source": "格式-公开-莆田仲裁公告附件.docx",
-          "seconds": 2.13,
+          "seconds": 2.18,
           "suffix": ".zip",
           "bytes": 330631,
           "valid": true,
@@ -1151,7 +1157,7 @@
         },
         {
           "source": "格式-公开-POI页脚演示.pptx",
-          "seconds": 1.87,
+          "seconds": 1.82,
           "suffix": ".zip",
           "bytes": 3469316,
           "valid": true,
@@ -1166,7 +1172,7 @@
       "samples": [
         {
           "source": "格式-公开-POI中文演示.ppt",
-          "seconds": 0.1,
+          "seconds": 0.12,
           "suffix": ".png",
           "bytes": 19527,
           "valid": true,
@@ -1181,7 +1187,7 @@
       "samples": [
         {
           "source": "格式-合成-多表工作簿.xlsx",
-          "seconds": 4.29,
+          "seconds": 4.77,
           "suffix": ".zip",
           "bytes": 62806,
           "valid": true,
@@ -1190,7 +1196,7 @@
         },
         {
           "source": "格式-公开-翠屏区项目绩效自评表.xlsx",
-          "seconds": 4.16,
+          "seconds": 3.99,
           "suffix": ".png",
           "bytes": 129651,
           "valid": true,
@@ -1199,7 +1205,7 @@
         },
         {
           "source": "格式-公开-南溪区预算绩效目标表.xlsx",
-          "seconds": 4.44,
+          "seconds": 4.59,
           "suffix": ".zip",
           "bytes": 1379740,
           "valid": true,
@@ -1214,7 +1220,7 @@
       "samples": [
         {
           "source": "格式-公开-仙游县三公经费统计表.xls",
-          "seconds": 4.1,
+          "seconds": 3.99,
           "suffix": ".png",
           "bytes": 23044,
           "valid": true,
@@ -1223,7 +1229,7 @@
         },
         {
           "source": "格式-公开-龙山区三公经费表.xls",
-          "seconds": 4.16,
+          "seconds": 4.02,
           "suffix": ".png",
           "bytes": 94829,
           "valid": true,
@@ -1232,7 +1238,7 @@
         },
         {
           "source": "格式-公开-龙山区公共预算支出决算表.xls",
-          "seconds": 4.26,
+          "seconds": 4.13,
           "suffix": ".png",
           "bytes": 146808,
           "valid": true,
@@ -1247,7 +1253,7 @@
       "samples": [
         {
           "source": "格式-公开-POI示例文档.docx",
-          "seconds": 2.09,
+          "seconds": 2.07,
           "suffix": ".zip",
           "bytes": 54741,
           "valid": true,
@@ -1256,7 +1262,7 @@
         },
         {
           "source": "格式-公开-POI页眉页脚.docx",
-          "seconds": 2.42,
+          "seconds": 2.41,
           "suffix": ".zip",
           "bytes": 49920,
           "valid": true,
@@ -1265,7 +1271,7 @@
         },
         {
           "source": "格式-公开-莆田仲裁公告附件.docx",
-          "seconds": 2.62,
+          "seconds": 2.6,
           "suffix": ".zip",
           "bytes": 313060,
           "valid": true,
@@ -1280,7 +1286,7 @@
       "samples": [
         {
           "source": "格式-合成-演示文稿.pptx",
-          "seconds": 0.34,
+          "seconds": 0.35,
           "suffix": ".zip",
           "bytes": 232481,
           "valid": true,
@@ -1289,7 +1295,7 @@
         },
         {
           "source": "格式-公开-POI裁剪位图演示.pptx",
-          "seconds": 1.48,
+          "seconds": 1.44,
           "suffix": ".jpg",
           "bytes": 115541,
           "valid": true,
@@ -1298,7 +1304,7 @@
         },
         {
           "source": "格式-公开-POI页脚演示.pptx",
-          "seconds": 1.74,
+          "seconds": 1.73,
           "suffix": ".zip",
           "bytes": 2199553,
           "valid": true,
@@ -1313,7 +1319,7 @@
       "samples": [
         {
           "source": "格式-公开-POI中文演示.ppt",
-          "seconds": 0.1,
+          "seconds": 0.11,
           "suffix": ".jpg",
           "bytes": 25023,
           "valid": true,
@@ -1328,7 +1334,7 @@
       "samples": [
         {
           "source": "格式-合成-多表工作簿.xlsx",
-          "seconds": 4.1,
+          "seconds": 4.13,
           "suffix": ".zip",
           "bytes": 73438,
           "valid": true,
@@ -1337,7 +1343,7 @@
         },
         {
           "source": "格式-公开-翠屏区项目绩效自评表.xlsx",
-          "seconds": 4.12,
+          "seconds": 4.13,
           "suffix": ".jpg",
           "bytes": 143733,
           "valid": true,
@@ -1346,7 +1352,7 @@
         },
         {
           "source": "格式-公开-南溪区预算绩效目标表.xlsx",
-          "seconds": 4.29,
+          "seconds": 4.36,
           "suffix": ".zip",
           "bytes": 1208448,
           "valid": true,
@@ -1361,7 +1367,7 @@
       "samples": [
         {
           "source": "格式-公开-仙游县三公经费统计表.xls",
-          "seconds": 3.93,
+          "seconds": 4.09,
           "suffix": ".jpg",
           "bytes": 49189,
           "valid": true,
@@ -1370,7 +1376,7 @@
         },
         {
           "source": "格式-公开-龙山区三公经费表.xls",
-          "seconds": 4.14,
+          "seconds": 4.11,
           "suffix": ".jpg",
           "bytes": 110388,
           "valid": true,
@@ -1379,7 +1385,7 @@
         },
         {
           "source": "格式-公开-龙山区公共预算支出决算表.xls",
-          "seconds": 4.1,
+          "seconds": 6.31,
           "suffix": ".jpg",
           "bytes": 178151,
           "valid": true,
@@ -1394,7 +1400,7 @@
       "samples": [
         {
           "source": "公开-统计指标解释2023.pdf",
-          "seconds": 0.01,
+          "seconds": 0.02,
           "suffix": ".txt",
           "bytes": 3515,
           "valid": true,
@@ -1404,7 +1410,7 @@
         },
         {
           "source": "公开-arxiv_cs_cl_02.pdf",
-          "seconds": 0.08,
+          "seconds": 0.09,
           "suffix": ".txt",
           "bytes": 39157,
           "valid": true,
@@ -1440,7 +1446,7 @@
         },
         {
           "source": "公开-arxiv_cs_cl_02.pdf",
-          "seconds": 0.98,
+          "seconds": 0.97,
           "suffix": ".md",
           "bytes": 41260,
           "valid": true,
@@ -1466,7 +1472,7 @@
       "samples": [
         {
           "source": "公开-统计指标解释2023.pdf",
-          "seconds": 0.13,
+          "seconds": 0.12,
           "suffix": ".xlsx",
           "bytes": 6969,
           "valid": true,
@@ -1476,9 +1482,9 @@
         },
         {
           "source": "公开-arxiv_cs_cl_02.pdf",
-          "seconds": 3.97,
+          "seconds": 3.91,
           "suffix": ".xlsx",
-          "bytes": 46766,
+          "bytes": 46767,
           "valid": true,
           "detail": "OK",
           "ok": true,
@@ -1486,7 +1492,7 @@
         },
         {
           "source": "公开-妇女发展纲要统计监测报告2024.pdf",
-          "seconds": 1.49,
+          "seconds": 1.5,
           "suffix": ".xlsx",
           "bytes": 21183,
           "valid": true,
@@ -1558,7 +1564,7 @@
         },
         {
           "source": "公开-妇女发展纲要统计监测报告2024.pdf",
-          "seconds": 0.3,
+          "seconds": 0.31,
           "suffix": ".xml",
           "bytes": 43228,
           "valid": true,
@@ -1574,9 +1580,9 @@
       "samples": [
         {
           "source": "公开-统计指标解释2023.pdf",
-          "seconds": 5.04,
+          "seconds": 5.71,
           "suffix": ".rtf",
-          "bytes": 135019,
+          "bytes": 135029,
           "valid": true,
           "detail": "OK",
           "ok": true,
@@ -1584,7 +1590,7 @@
         },
         {
           "source": "公开-arxiv_cs_cl_02.pdf",
-          "seconds": 11.15,
+          "seconds": 11.53,
           "suffix": ".rtf",
           "bytes": 734305,
           "valid": true,
@@ -1594,9 +1600,9 @@
         },
         {
           "source": "公开-妇女发展纲要统计监测报告2024.pdf",
-          "seconds": 7.22,
+          "seconds": 7.36,
           "suffix": ".rtf",
-          "bytes": 837642,
+          "bytes": 837566,
           "valid": true,
           "detail": "OK",
           "ok": true,
@@ -1610,7 +1616,7 @@
       "samples": [
         {
           "source": "公开-统计指标解释2023.pdf",
-          "seconds": 0.46,
+          "seconds": 0.45,
           "suffix": ".docx",
           "bytes": 45032,
           "valid": true,
@@ -1620,7 +1626,7 @@
         },
         {
           "source": "公开-arxiv_cs_cl_02.pdf",
-          "seconds": 6.36,
+          "seconds": 6.35,
           "suffix": ".docx",
           "bytes": 186692,
           "valid": true,
@@ -1630,7 +1636,7 @@
         },
         {
           "source": "公开-妇女发展纲要统计监测报告2024.pdf",
-          "seconds": 2.42,
+          "seconds": 2.41,
           "suffix": ".docx",
           "bytes": 255436,
           "valid": true,
@@ -1656,7 +1662,7 @@
         },
         {
           "source": "公开-arxiv_cs_cl_02.pdf",
-          "seconds": 0.17,
+          "seconds": 0.16,
           "suffix": ".pptx",
           "bytes": 61298,
           "valid": true,
@@ -1682,7 +1688,7 @@
       "samples": [
         {
           "source": "格式-公开-POI示例文档.doc",
-          "seconds": 1.98,
+          "seconds": 2.06,
           "suffix": ".pdf",
           "bytes": 36808,
           "valid": true,
@@ -1691,7 +1697,7 @@
         },
         {
           "source": "格式-公开-POI复杂页眉页脚.doc",
-          "seconds": 2.45,
+          "seconds": 2.41,
           "suffix": ".pdf",
           "bytes": 69893,
           "valid": true,
@@ -1700,7 +1706,7 @@
         },
         {
           "source": "格式-公开-南溪区预算公开说明.doc",
-          "seconds": 2.84,
+          "seconds": 2.82,
           "suffix": ".pdf",
           "bytes": 274001,
           "valid": true,
@@ -1715,7 +1721,7 @@
       "samples": [
         {
           "source": "格式-合成-工作汇报.rtf",
-          "seconds": 2.28,
+          "seconds": 2.53,
           "suffix": ".pdf",
           "bytes": 69633,
           "valid": true,
@@ -1757,7 +1763,7 @@
       "samples": [
         {
           "source": "格式-公开-仙游县三公经费统计表.xls",
-          "seconds": 4.57,
+          "seconds": 4.6,
           "suffix": ".pdf",
           "bytes": 43632,
           "valid": true,
@@ -1766,7 +1772,7 @@
         },
         {
           "source": "格式-公开-龙山区三公经费表.xls",
-          "seconds": 4.37,
+          "seconds": 4.29,
           "suffix": ".pdf",
           "bytes": 68888,
           "valid": true,
@@ -1775,7 +1781,7 @@
         },
         {
           "source": "格式-公开-龙山区公共预算支出决算表.xls",
-          "seconds": 4.43,
+          "seconds": 4.39,
           "suffix": ".pdf",
           "bytes": 73609,
           "valid": true,
@@ -1790,7 +1796,7 @@
       "samples": [
         {
           "source": "格式-合成-多表工作簿.xlsx",
-          "seconds": 4.63,
+          "seconds": 4.8,
           "suffix": ".pdf",
           "bytes": 47022,
           "valid": true,
@@ -1800,7 +1806,7 @@
         },
         {
           "source": "格式-公开-翠屏区项目绩效自评表.xlsx",
-          "seconds": 4.87,
+          "seconds": 4.7,
           "suffix": ".pdf",
           "bytes": 162744,
           "valid": true,
@@ -1810,7 +1816,7 @@
         },
         {
           "source": "格式-公开-南溪区预算绩效目标表.xlsx",
-          "seconds": 4.86,
+          "seconds": 4.83,
           "suffix": ".pdf",
           "bytes": 139928,
           "valid": true,
@@ -1826,7 +1832,7 @@
       "samples": [
         {
           "source": "格式-公开-POI中文演示.ppt",
-          "seconds": 0.09,
+          "seconds": 0.2,
           "suffix": ".pdf",
           "bytes": 47822,
           "valid": true,
@@ -1841,7 +1847,7 @@
       "samples": [
         {
           "source": "格式-合成-演示文稿.pptx",
-          "seconds": 0.25,
+          "seconds": 0.2,
           "suffix": ".pdf",
           "bytes": 123480,
           "valid": true,
@@ -1851,7 +1857,7 @@
         },
         {
           "source": "格式-公开-POI裁剪位图演示.pptx",
-          "seconds": 0.1,
+          "seconds": 0.11,
           "suffix": ".pdf",
           "bytes": 128050,
           "valid": true,
@@ -1876,7 +1882,7 @@
       "samples": [
         {
           "source": "格式-合成-公告页.html",
-          "seconds": 0.16,
+          "seconds": 0.17,
           "suffix": ".pdf",
           "bytes": 1756357,
           "valid": true,
@@ -1912,9 +1918,9 @@
         },
         {
           "source": "格式-公开-爱丽丝梦游仙境.txt",
-          "seconds": 0.74,
+          "seconds": 0.81,
           "suffix": ".pdf",
-          "bytes": 823738,
+          "bytes": 823737,
           "valid": true,
           "detail": "403 页",
           "ok": true,
@@ -1928,7 +1934,7 @@
       "samples": [
         {
           "source": "格式-公开-POI示例文档.docx",
-          "seconds": 2.61,
+          "seconds": 2.56,
           "suffix": ".pdf",
           "bytes": 36807,
           "valid": true,
@@ -1938,7 +1944,7 @@
         },
         {
           "source": "格式-公开-POI页眉页脚.docx",
-          "seconds": 2.84,
+          "seconds": 2.96,
           "suffix": ".pdf",
           "bytes": 24863,
           "valid": true,
@@ -1947,7 +1953,7 @@
         },
         {
           "source": "格式-公开-莆田仲裁公告附件.docx",
-          "seconds": 5.87,
+          "seconds": 5.78,
           "suffix": ".pdf",
           "bytes": 110495,
           "valid": true,
@@ -2078,7 +2084,7 @@
         },
         {
           "source": "格式-公开-爱丽丝梦游仙境.txt",
-          "seconds": 2.44,
+          "seconds": 2.23,
           "suffix": ".docx",
           "bytes": 331911,
           "valid": true,
@@ -2130,7 +2136,7 @@
         },
         {
           "source": "格式-公开-南溪区预算绩效目标表.xlsx",
-          "seconds": 0.02,
+          "seconds": 0.01,
           "suffix": ".csv",
           "bytes": 13959,
           "valid": true,
@@ -2166,7 +2172,7 @@
         },
         {
           "source": "格式-公开-南溪区预算绩效目标表.xlsx",
-          "seconds": 0.02,
+          "seconds": 0.01,
           "suffix": ".json",
           "bytes": 26060,
           "valid": true,
@@ -2182,7 +2188,7 @@
       "samples": [
         {
           "source": "格式-合成-多表工作簿.xlsx",
-          "seconds": 0.01,
+          "seconds": 0.0,
           "suffix": ".html",
           "bytes": 5324,
           "valid": true,
@@ -2202,7 +2208,7 @@
         },
         {
           "source": "格式-公开-南溪区预算绩效目标表.xlsx",
-          "seconds": 0.08,
+          "seconds": 0.07,
           "suffix": ".html",
           "bytes": 218171,
           "valid": true,
@@ -2256,7 +2262,7 @@
           "source": "格式-合成-数据表.csv",
           "seconds": 0.01,
           "suffix": ".xlsx",
-          "bytes": 5513,
+          "bytes": 5514,
           "valid": true,
           "detail": "OK",
           "ok": true,
@@ -2270,9 +2276,9 @@
       "samples": [
         {
           "source": "格式-合成-配置.json",
-          "seconds": 0.01,
+          "seconds": 0.0,
           "suffix": ".xlsx",
-          "bytes": 5240,
+          "bytes": 5241,
           "valid": true,
           "detail": "OK",
           "ok": true,

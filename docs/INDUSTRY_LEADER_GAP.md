@@ -8,7 +8,7 @@
 
 ## 0. 三句话结论
 
-1. **能力表已经不弱，弱的是"证据"和"交付"**：121 项能力、96 条转换、1303 个测试全绿，但对外拿不出一个可复现的精度数字，用户也不能双击装好。
+1. **能力表已经不弱，弱的是"证据"和"交付"**：121 项能力、96 条转换、1317 个测试全绿，但对外拿不出一个可复现的精度数字，用户也不能双击装好。
 2. **最致命的不是缺功能，是干净机器上 7 条核心转换直接不可用**（Office→PDF 全部依赖外部 LibreOffice，本机实测未安装），这直接击穿「双击即用」承诺。**2026-12-15 已补 WPS / Microsoft Office COM 兜底**，本机走 Office COM 后 Office→PDF、Office→图片均可跑通。
 3. **能拿第一的战场是"中文 + 离线 + 桌面零门槛"，不是格式数量**：CloudConvert 221 种格式、Stirling PDF 60+ 工具，正面拼广度是死路；拼中文公文/发票/OFD/信创 + 可验证保真，才是别人不做的空档。
 
@@ -52,7 +52,7 @@
 | 能力矩阵 | 121 项（96 转换 + 23 操作 + OCR + 解析） | 数量对标 Stirling 的 60+ 工具，不吃亏 |
 | 转换覆盖 | 24 种源格式 → 18 种目标，96 条 | 对比 CloudConvert 221 种格式，广度差一个量级 |
 | 质量标签 | 高保真 64 / 无损 16 / **尽力还原 16** | 15 条「不保证版式」正是核心场景（PDF→Word/PPT） |
-| 测试 | **1303 passed / 2 skipped**，约 259 s，全绿 | 「没坏」有保障；「比别人好」无证据 |
+| 测试 | **1317 passed / 2 skipped**，约 252 s，全绿 | 「没坏」有保障；「比别人好」无证据 |
 | 真实样本 | 29 份，其中文本层 PDF 15 份；保真门禁实际覆盖 **1 份** | 证据厚度不足 |
 | OCR | RapidOCR 可用；语种仅 `chi_sim` + `eng`；无表格结构模型 | 对 ABBYY 百级语种是硬伤 |
 | Office→PDF | 已补 WPS / Microsoft Office COM 兜底，本机 7 条全部可用（LibreOffice 未装时自动退到 COM） | 干净机器只要装了 WPS/Office 即可用 |
@@ -70,7 +70,7 @@ $env:PYTHONNOUSERSITE="0"
 cd E:\zwl\convert
 py -3.12 -m convert_tool.doctor          # 引擎探测：OCR 可用 / LibreOffice 未找到
 py -3.12 -m convert_tool.cli info        # 94 可用 / 7 不可用
-py -3.12 -m pytest -q                    # 1303 passed
+py -3.12 -m pytest -q                    # 1317 passed
 py -3.12 -m tools.bench_perf             # 100 页 PDF→Word 15.8 s（指标 7）
 ```
 
@@ -88,7 +88,7 @@ py -3.12 -m tools.bench_perf             # 100 页 PDF→Word 15.8 s（指标 7�
 | 合规标准 | PDF/A 仅靠 Ghostscript（本机不可用），无 PDF/UA | Stirling 内置 veraPDF 校验与 PDF/UA | **1.5** | 无 PDF/UA、PDF/X、无合规校验报告 |
 | 分发体验 | 安装包 141.6 MB（Inno Setup）+ SHA256；无签名、无自动更新 | 商业软件安装包 + 签名 + 自动更新 | **2.0** | 无安装包、SmartScreen 必拦、无托盘/右键菜单/文件关联 |
 | 性能 | 911 页→Word **134 s**（830 s 单进程 → 134 s 分块并行 + 单次落盘 + 文字兜底）；100 页 15.8 s；229 页扫描 16 min；并发 ≤5 | 商业引擎多线程 + 首屏预览 | **3.5** | 图册型单页尖峰（20.6 s/页）无解、无流式/分段交付 |
-| 可验证质量 | 1303 测试 + 2 个门禁脚本 + 1 份真实样本 | 公开基准集 + 公开评测数字 | **2.0** | 无对外可复现数字，无法宣称第一 |
+| 可验证质量 | 1317 测试 + 2 个门禁脚本 + 1 份真实样本 | 公开基准集 + 公开评测数字 | **2.0** | 无对外可复现数字，无法宣称第一 |
 | 开源生态 | LICENSE + v1.0.3 tag + CI 产包；缺 CHANGELOG/贡献指南，单作者 | Stirling 94k star、数百贡献者 | **1.5** | 「免费开源」缺最基础的三件套 |
 | 中文/信创差异化 | 中文界面、发票坐标重建已能做到召回 1.000 | 无人做 | **3.0（潜力 5）** | 缺 OFD、公文规范、国产平台适配 |
 
@@ -385,8 +385,9 @@ Acrobat（`Retain Page Layout`）、WPS（「以文本框形式还原内容」�
   test-data / Gutenberg / 交通部网页；28 份合成：md/csv/json/xml/txt/html/rtf/odt/eml/epub/cbz、
   docx/xlsx/pptx、7 种图片格式与 6 张表格截图），全部落在 `tests/测试文件/`（gitignore，不入库）。
 - **矩阵**：`tools/eval_format_matrix.py` 遍历 96 条能力，每条最多 3 份样本，校验输出有效性 +
-  字符召回。最终结果：**96 条 pass 95 / warn 1 / fail 0 / 无样本 0**，78 条可比召回样本
-  均值 **0.9988**、最低 **0.9828**。
+  字符召回。最终结果：**96 条 pass 95 / warn 1 / fail 0 / 无样本 0**，84 条可比召回样本
+  均值 **0.9989**、最低 **0.9828**。结构断言同时校验页/帧数守恒（PDF→图片页数=源 PDF 页数、
+  图片→PDF 页数=源图帧数）与表格截图→Excel 至少 2×2 格。
 - **唯一 warn**：`pdf→xlsx`（0.9828–0.9943）——XLSX 目标只承载表格，PDF 里的标题/图注等
   非表格文字天然不在产物中，不是丢字。
 - **修掉的真实缺陷**：webp→pdf 直嵌失败（改先转 PNG 位流）；odt→pdf 被本机 WPS COM 挂起
@@ -394,7 +395,10 @@ Acrobat（`Retain Page Layout`）、WPS（「以文本框形式还原内容」�
   0.05 s / 召回 1.0）；xlsx→html 合并单元格 `MergedCell.column_letter` 崩溃；无 LibreOffice 时
   整站 HTML→PDF 被 `<link>/<style>/<script>` 截断（0.2821 → 1.0）；`display:none` 隐藏块与
   `<title>` 被计入正文；xlsx→json 多表静默丢表（多表改 `{表名: 二维数组}`）；仅页眉 docx
-  转出空文件（页眉/页脚进 txt，正文为空时 md/html 兜底）。
+  转出空文件（页眉/页脚进 txt，正文为空时 md/html 兜底）；表格截图→Excel 在 1x OCR 下漏掉
+  单字序号格「3」（PNG/BMP/TIFF/HEIC 0.989）→ `converters/image_table.py` 1.5x 双遍 OCR
+  按框重叠合并 + `normalize_text` 去数字-中文缝隙后 6 种截图 **全部 1.0000（25/25 格）**，
+  并给矩阵工具补 `tests/test_eval_format_matrix.py` 单测与基线 fail=0 门禁。
 
 指标 1 的口径同步改为实测：无 Office/WPS/LibreOffice 的干净 Windows 上 96 项里 **84 条可用
 （87.5%）**，12 条依赖外部引擎（doc/rtf/xls/xlsx/ppt/pptx → pdf 与 xls/xlsx/ppt/pptx → png/jpg）；

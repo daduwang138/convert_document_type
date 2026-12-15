@@ -10,9 +10,17 @@ import io
 from pathlib import Path
 
 from convert_tool.domain.exceptions import ConversionError
+from convert_tool.domain.value_objects import OcrLine
 
-from ..image_support import open_image
+from ..image_support import open_image, register_heif_support
 from .contracts import MAX_IMAGE_FRAMES, ConversionContext
+
+# 表格截图二次识别放大倍数：1x 下单个数字/小字号字（如只有「3」的序号格）检测器会漏，
+# 1.5x 能检出。精度优先，多跑一遍 OCR 可接受；放大后最长边超过上限就跳过，避免大图吃内存。
+TABLE_OCR_SCALE = 1.5
+TABLE_OCR_MAX_EDGE = 6000
+# 两次识别落在同一格的判定：交集占较小框面积的比例
+SAME_CELL_OVERLAP = 0.5
 
 
 def _frame_images(path: Path) -> list[bytes]:
@@ -31,6 +39,87 @@ def _frame_images(path: Path) -> list[bytes]:
             frame.save(buffer, format="PNG")
             frames.append(buffer.getvalue())
         return frames
+
+
+def _area(bbox: tuple[float, float, float, float]) -> float:
+    return max(bbox[2] - bbox[0], 0.0) * max(bbox[3] - bbox[1], 0.0)
+
+
+def _overlap(
+    first: tuple[float, float, float, float], second: tuple[float, float, float, float]
+) -> float:
+    width = max(0.0, min(first[2], second[2]) - max(first[0], second[0]))
+    height = max(0.0, min(first[3], second[3]) - max(first[1], second[1]))
+    smaller = min(_area(first), _area(second))
+    return (width * height) / smaller if smaller > 0 else 0.0
+
+
+def _upscaled_png(frame: bytes, scale: float) -> bytes | None:
+    from PIL import Image
+
+    register_heif_support()
+    try:
+        with Image.open(io.BytesIO(frame)) as image:
+            rgb = image.convert("RGB")
+            width, height = rgb.size
+            if max(width, height) * scale > TABLE_OCR_MAX_EDGE:
+                return None
+            resized = rgb.resize(
+                (round(width * scale), round(height * scale)), Image.Resampling.LANCZOS
+            )
+            buffer = io.BytesIO()
+            resized.save(buffer, format="PNG")
+            return buffer.getvalue()
+    except Exception:  # 放大只用于补漏，任何解码异常都不应让主流程失败
+        return None
+
+
+def merge_ocr_lines(
+    primary: list[OcrLine], secondary: list[OcrLine], scale: float
+) -> list[OcrLine]:
+    """合并 1x 与放大后的两遍识别：同一格只留文本更完整的那份，只补主识别漏掉的框。
+
+    二次识别坐标除以 scale 还原到原图尺度。若一个二次框同时压到多个主框（两遍切分
+    方式不同），保守跳过不合并，避免整行文字重复。
+    """
+    merged = [line for line in primary if line.bbox is not None]
+    for line in secondary:
+        if line.bbox is None or not line.text.strip():
+            continue
+        bbox = (
+            line.bbox[0] / scale,
+            line.bbox[1] / scale,
+            line.bbox[2] / scale,
+            line.bbox[3] / scale,
+        )
+        hits = [
+            index
+            for index, existing in enumerate(merged)
+            if existing.bbox is not None and _overlap(existing.bbox, bbox) >= SAME_CELL_OVERLAP
+        ]
+        if not hits:
+            merged.append(OcrLine(text=line.text, bbox=bbox, confidence=line.confidence))
+        elif len(hits) == 1:
+            index = hits[0]
+            existing = merged[index]
+            if len(line.text.strip()) > len(existing.text.strip()):
+                merged[index] = OcrLine(
+                    text=line.text, bbox=existing.bbox, confidence=line.confidence
+                )
+    return merged
+
+
+def recognize_table_cells(recognize, frame: bytes) -> list[OcrLine]:
+    """对单帧图片做 1x + 1.5x 两遍 OCR 并合并结果。"""
+    primary = list(recognize(frame))
+    upscaled = _upscaled_png(frame, TABLE_OCR_SCALE)
+    if upscaled is None:
+        return primary
+    try:
+        secondary = list(recognize(upscaled))
+    except Exception:  # 二次识别失败只丢补漏机会，主结果照常使用
+        return primary
+    return merge_ocr_lines(primary, secondary, TABLE_OCR_SCALE)
 
 
 class ImageTableToXlsxConverter:
@@ -57,7 +146,7 @@ class ImageTableToXlsxConverter:
         tables: list[list[list[str]]] = []
         for frame in _frame_images(context.source_path):
             try:
-                boxes = recognize(frame)
+                boxes = recognize_table_cells(recognize, frame)
             except ConversionError:
                 raise
             except Exception as error:  # 引擎内部异常统一转成业务错误

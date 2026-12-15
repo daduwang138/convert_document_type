@@ -39,6 +39,28 @@
 - [x] 文档：`docs/baselines/README.md` 新增 §16（口径 + 三档数字 + 三页成因 + 三条回退记录）、
   `table_cer.json` / `table_cer.md` 重跑覆盖。
 
+### 2026-12-16 第三十三轮：矩阵加结构断言 + 表格截图双遍 OCR（1317 passed）
+
+- [x] **矩阵补强**（`tools/eval_format_matrix.py`）：
+      ① 结构断言：`pdf→png/jpg/tiff/jp2` 输出页/帧数须等于源 PDF 页数（ZIP 图片数或多帧 TIFF
+      帧数）、`image→pdf` 页数须等于源图帧数、`表格截图→xlsx` 须至少 2 行×2 列；
+      ② 表格截图真值 `TABLE_SHOT_CELLS`（25 格）按字符召回计分，不再只校验 xlsx 能打开。
+      复跑结果：**96 条 pass 95 / warn 1 / fail 0**，84 条可比样本均值 **0.9989**、最低 0.9828。
+- [x] **抓出并修复的精度缺陷**：1x OCR 在 PNG/BMP/TIFF/HEIC 表格截图上漏掉单字序号格「3」
+      （24/25 格，召回 0.989；JPG/WebP 因压缩差异反而检出）。
+      修法：`converters/image_table.py` 增加 1.5x 二次识别（`_upscaled_png`，放大后最长边
+      >6000 放弃补漏）+ `merge_ocr_lines` 按框重叠合并（同格取更完整文本、一个二次框压多个
+      主框时保守跳过、坐标除回原图尺度）；`tables/image_table.py` 的 `normalize_text` 同时
+      去除「数字/字母 ↔ 中文」OCR 空隙（`100 页`→`100页`，纯英文空格保留）。
+      效果：6 种截图格式 0.989 → **全部 1.0000**（25/25 格），单张耗时约 1.4–3.4 s。
+- [x] **单测**：`tests/test_eval_format_matrix.py`（11 条：RTF GBK 解码与 fonttbl 剔除、
+      Markdown 真值规则、docx 只取正文、CSV/HTML/EPUB 口径、validate、页/帧结构断言、
+      表格尺寸断言、基线 JSON/MD 一致且 fail=0）；`tests/test_image_table.py` 增
+      normalize 边界、合并补漏/去重/多框跳过、识别双遍放大（假引擎按图宽缩放坐标）。
+- [x] **回归与文档**：全量 **1317 passed / 2 skipped**（251.6 s），ruff check/format、mypy
+      167 源文件全过；`docs/baselines/README.md` §21.2–21.7、`format_matrix.json/.md`、
+      `INDUSTRY_LEADER_GAP.md` §11、`ARCHITECTURE.md` 4.1、`todolist.md` 同步。
+
 ### 2026-12-16 第三十二轮：全能力格式矩阵 + 非 PDF 语料 56 份（96 条 pass 95 / fail 0）
 
 - [x] **补非 PDF 语料**（`tools/fetch_format_corpus.py`，落在 `tests/测试文件/`，已 gitignore 不入库）：

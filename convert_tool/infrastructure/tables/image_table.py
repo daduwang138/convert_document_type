@@ -20,7 +20,12 @@ ANCHOR_MERGE_RATIO = 0.6
 MIN_ROWS = 2
 MIN_COLUMNS = 2
 
-_CJK_GAP = re.compile(r"(?<=[\u4e00-\u9fff])\s+(?=[\u4e00-\u9fff])")
+# 中文字符之间，以及中文与数字/字母相邻处的空格都是 OCR 拆字噪音：
+# 「研 发 部」→「研发部」、「100 页」→「100页」。纯英文短语的空格保留。
+_CJK_GAP = re.compile(
+    r"(?<=[\u4e00-\u9fff0-9A-Za-z])[ \t]+(?=[\u4e00-\u9fff])"
+    r"|(?<=[\u4e00-\u9fff])[ \t]+(?=[0-9A-Za-z])"
+)
 
 
 @dataclass(frozen=True)
