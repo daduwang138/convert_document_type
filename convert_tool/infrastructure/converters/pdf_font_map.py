@@ -108,7 +108,17 @@ _SERIF_HINTS = (
     "bookantiqua",
     "minion",
 )
-_MONO_HINTS = ("mono", "courier", "consol", "code", "typewriter", "menlo")
+_MONO_HINTS = (
+    "mono",
+    "courier",
+    "consol",
+    "code",
+    "typewriter",
+    "menlo",
+    # URW 的 Courier 克隆（arXiv 代码块）。归一后是 `nimbusmonlregu`，里面没有 "mono"，
+    # 原来落 Arial，等宽字用比例字体渲染，代码行短 20%。
+    "nimbusmon",
+)
 _MATH_HINTS = ("math", "cmmi", "cmsy", "cmsl", "msam", "msbm", "symbol", "mtmi", "mtsy")
 _CJK_HINTS = (
     ("yahei", "Microsoft YaHei"),
@@ -128,6 +138,8 @@ _CJK_HINTS = (
     ("fzkt", "KaiTi"),
     ("fzht", "SimHei"),
     ("fzst", "SimSun"),
+    # 方正兰亭黑（FZLTXHK/FZLTHK/FZLTZH）：微软雅黑的字形来源
+    ("fzlt", "Microsoft YaHei"),
     # 中文名的字面（配合 `_repair_mojibake` 修好的 `宋体`/`黑体`/`仿宋_GB2312`）
     # 顺序要紧：`仿宋` 也含 `宋`、`微软雅黑` 也含 `黑`，更具体的必须在前。
     ("雅黑", "Microsoft YaHei"),
@@ -196,6 +208,10 @@ def map_font(name: str | None) -> str:
         return _DEFAULT_SANS if "heros" in key or "adventor" in key else _DEFAULT_SERIF
     if key.startswith(("cmr", "cmbx", "cmti", "cmss")):
         return _DEFAULT_SANS if key.startswith("cmss") else _DEFAULT_SERIF
+    # 方正字库的未知型号（FZ 前缀），按宋体兜底。落 Arial 的话中文只能靠 Word 的 fallback，
+    # 字宽变成 0.92 em，整行短 7%（公共云实测 dw −0.073）。
+    if key.startswith("fz"):
+        return _DEFAULT_CJK
     for hint in _MATH_HINTS:
         if hint in key:
             return _DEFAULT_MATH

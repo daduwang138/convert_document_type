@@ -235,18 +235,32 @@ def line_position(source_lines: list[dict], target_lines: list[dict]) -> tuple[f
         gaps = sorted(item for item in gaps if item > 2.0)
         pitch = gaps[len(gaps) // 2] if gaps else 14.0
     buckets: dict[str, list[dict]] = {}
+    prefixes: dict[str, list[dict]] = {}
     for line in target_lines:
         buckets.setdefault(line["key"], []).append(line)
+        # 整行对不上时退回「行首 8 个字」：目标页里相邻几行常被合成一行
+        # （公共云 p1/p2 整页 0 匹配，但页相似度 1.00），文字明明在，只是被并了。
+        if len(line["key"]) >= 6:
+            prefixes.setdefault(line["key"][:8], []).append(line)
     taken: dict[str, int] = {}
+    used_by_prefix: set[int] = set()
     scores = []
     aligned = 0
     for line in source_lines:
         bucket = buckets.get(line["key"])
+        matched_key = line["key"]
+        if not bucket and len(line["key"]) >= 6:
+            candidate = prefixes.get(line["key"][:8])
+            if candidate and len(candidate) == 1:  # 前缀唯一才敢用，否则可能错配
+                if id(candidate[0]) not in used_by_prefix:  # 一个目标行只算一次
+                    used_by_prefix.add(id(candidate[0]))
+                    bucket = candidate
+                    matched_key = f"~{line['key'][:8]}"
         if not bucket:
             continue
-        index = taken.get(line["key"], 0)
+        index = taken.get(matched_key, 0)
         target = bucket[min(index, len(bucket) - 1)]
-        taken[line["key"]] = index + 1
+        taken[matched_key] = index + 1
         dy = abs(target["by"] - line["by"]) / pitch
         dx = abs(target["bx"] - line["bx"])
         dw = abs(target["width"] - line["width"]) / max(line["width"], 1.0)
@@ -262,13 +276,26 @@ def line_position(source_lines: list[dict], target_lines: list[dict]) -> tuple[f
     return sum(scores) / len(scores), aligned / len(scores), len(scores)
 
 
+def align_pages(source_pages, target_pages) -> list[tuple[int, int, float]]:
+    """先把页配对。
+
+    页数相同就**按页号直接配**：保留原版式模式的承诺就是页数严格 1:1，
+    这时再按文本区间模糊匹配反而会配错——arXiv 第 19 页起整体偏移一页
+    （`src19→tgt20`），把本来对齐的页算成错位。页数不同才退回文本匹配。
+    """
+    if len(source_pages) == len(target_pages):
+        return [(index, index, 1.0) for index in range(len(source_pages))]
+    return match_pages(source_pages, target_pages)
+
+
 def evaluate(source: Path, output_pdf: Path, max_pages: int) -> dict:
     source_pages = extract(source, max_pages)
     target_pages = extract(output_pdf)
     if not source_pages:
         return {"status": "skipped", "reason": "源 PDF 无文本层或无可评页"}
 
-    matches = match_pages(source_pages, target_pages)
+    aligned_by_page = len(source_pages) == len(target_pages)
+    matches = align_pages(source_pages, target_pages)
     if not matches:
         return {
             "status": "skipped",
@@ -339,6 +366,7 @@ def evaluate(source: Path, output_pdf: Path, max_pages: int) -> dict:
         "line_position": round(position_sum / position_pages, 4) if position_pages else 0.0,
         "line_aligned": round(aligned_sum / position_pages, 4) if position_pages else 0.0,
         "lines_matched": line_matches,
+        "align": "page" if aligned_by_page else "text",
         "pages": per_page,
     }
 

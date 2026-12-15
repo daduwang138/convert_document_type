@@ -40,6 +40,9 @@ from convert_tool.infrastructure.converters.pdf_font_map import map_font  # noqa
         ("NimbusRomNo9L-Regu", "Times New Roman"),
         ("NimbusRomNo9L-Medi", "Times New Roman"),
         ("NimbusSanL-Regu", "Arial"),
+        # URW 的 Courier 克隆：arXiv 代码块，落到 Arial 会让代码行短 20%
+        ("NimbusMonL-Regu", "Courier New"),
+        ("NimbusMonoPS-Regular", "Courier New"),
         ("CharterBT-Roman", "Times New Roman"),
         ("CMR10", "Times New Roman"),
         ("CMBX12", "Times New Roman"),

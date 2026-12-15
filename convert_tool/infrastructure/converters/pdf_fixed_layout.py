@@ -77,7 +77,7 @@ def _shrink(paragraph) -> None:
     paragraph._p.append(run)
 
 
-def _run_xml(span) -> str:
+def _run_xml(span, tracking: int = 0) -> str:
     text = xml_safe(span.get("text", ""))
     if not text:
         return ""
@@ -99,6 +99,8 @@ def _run_xml(span) -> str:
     )
     half_points = max(2, round(size * 2))
     rpr.append(f'<w:sz w:val="{half_points}"/><w:szCs w:val="{half_points}"/>')
+    if tracking:
+        rpr.append(f'<w:spacing w:val="{tracking}"/>')
     rpr.append("<w:noProof/>")
     rpr.append("</w:rPr>")
     return f'<w:r>{"".join(rpr)}<w:t xml:space="preserve">{escape(text)}</w:t></w:r>'
@@ -117,6 +119,48 @@ def _line_box_height(line) -> float:
     """
     size = max((float(span.get("size") or 10.0) for span in line.get("spans", [])), default=10.0)
     return max(size * _LINE_BOX_RATIO, 1.0)
+
+
+_TRACKING_FONT: object | None = None
+
+
+def _measure_font():
+    """Times-Roman 的度量表（标准 14 字体之一，PyMuPDF 自带，与 Times New Roman 同宽）。"""
+    global _TRACKING_FONT
+    if _TRACKING_FONT is None:
+        _TRACKING_FONT = load_pymupdf().Font(fontname="tiro")
+    return _TRACKING_FONT
+
+
+def _line_tracking(line) -> int:
+    """按「源行宽 − 目标字体自然宽」摊到每个字符，单位 twips（1/20 pt）。
+
+    英文正文在源 PDF 里多是两端对齐，行宽里含额外词间距；按单空格重排后整行会短 6–9%
+    （arXiv 实测 `dw` 中位 −0.064），而行宽偏差是这类样本唯一的失分项（dy/dx 已≈0）。
+    用字距把差额摊回去：视觉上略松，但行末位置对了。
+
+    不做字距的情况：中文（宽度由字号定，拉了反而丑）、差额超过 0.15 em（字体判错的信号）。
+    """
+    spans = line.get("spans") or []
+    text = "".join(str(span.get("text") or "") for span in spans)
+    if len(text) < 2:
+        return 0
+    if any("\u4e00" <= char <= "\u9fff" for char in text):
+        return 0
+    size = max((float(span.get("size") or 10.0) for span in spans), default=10.0)
+    width = float(line["bbox"][2]) - float(line["bbox"][0])
+    if width <= 1.0 or size <= 1.0:
+        return 0
+    try:
+        natural = _measure_font().text_length(text, fontsize=size)
+    except Exception:  # noqa: BLE001 - 度量表缺失时退回不补偿
+        return 0
+    if natural <= 1.0:
+        return 0
+    extra = (width - natural) / len(text)
+    if abs(extra) > size * 0.15:
+        return 0
+    return round(extra * TWIPS_PER_PT)
 
 
 def _needs_distribute(line) -> bool:
@@ -139,7 +183,8 @@ def _needs_distribute(line) -> bool:
 def _line_paragraph_xml(line) -> str:
     """框内唯一一段：行距 exact = 行框高，缩进归零（位置由外框决定）。"""
     height = _line_box_height(line)
-    runs = "".join(_run_xml(span) for span in line.get("spans", []))
+    tracking = _line_tracking(line)
+    runs = "".join(_run_xml(span, tracking) for span in line.get("spans", []))
     if not runs:
         return ""
     align = '<w:jc w:val="distribute"/>' if _needs_distribute(line) else ""
