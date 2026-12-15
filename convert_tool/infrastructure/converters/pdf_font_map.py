@@ -17,6 +17,11 @@ _DEFAULT_SANS = "Arial"
 _DEFAULT_SERIF = "Times New Roman"
 _DEFAULT_MONO = "Courier New"
 _DEFAULT_MATH = "Cambria Math"
+# TeX 正文数学（CMMI/CMSY、STIX）落 Times：Computer Modern 数学斜体的字宽本来就按 Times
+# 设计（两者 x-height 与斜体步进接近），而 Cambria Math 的字符宽度表更宽更统一。
+# 实测 arxiv_math_pr_01 第 6 页：Cambria Math 的 dw 均值 0.108 / p90 0.251，
+# Times New Roman 只有 0.047 / 0.121，且命中率更高（39 → 46 行）。
+_DEFAULT_MATH_TEXT = "Times New Roman"
 _DEFAULT_CJK = "SimSun"
 
 _ALIASES: dict[str, str] = {
@@ -77,13 +82,13 @@ _ALIASES: dict[str, str] = {
     "notoserifcjk": "SimSun",
     "sourcehansans": "Microsoft YaHei",
     "sourcehanserif": "SimSun",
-    # 数学 / 符号
-    "cmmi": _DEFAULT_MATH,
-    "cmsy": _DEFAULT_MATH,
+    # 数学 / 符号：AMS 与 Adobe Symbol 的私有字形不在 Times 里，留给 Cambria Math
+    "cmmi": _DEFAULT_MATH_TEXT,
+    "cmsy": _DEFAULT_MATH_TEXT,
     "msam": _DEFAULT_MATH,
     "msbm": _DEFAULT_MATH,
-    "stix": _DEFAULT_MATH,
-    "stixmath": _DEFAULT_MATH,
+    "stix": _DEFAULT_MATH_TEXT,
+    "stixmath": _DEFAULT_MATH_TEXT,
     "symbol": _DEFAULT_MATH,
     "wingdings": "Segoe UI Symbol",
     "dejavusans": "Arial",
@@ -119,7 +124,25 @@ _MONO_HINTS = (
     # 原来落 Arial，等宽字用比例字体渲染，代码行短 20%。
     "nimbusmon",
 )
-_MATH_HINTS = ("math", "cmmi", "cmsy", "cmsl", "msam", "msbm", "symbol", "mtmi", "mtsy")
+_MATH_HINTS = (
+    # Latin Modern / Computer Modern 数学（LMMathItalic10 / LMMathSymbols10 /
+    # LMMathExtension10）：名字里含 `math`，若不先拦下来会落到下面的 Cambria Math，
+    # 而它们的字宽其实按 Times 设计。EUFM（Euler Fraktur 花体）同理。
+    ("lmmat", _DEFAULT_MATH_TEXT),
+    ("eufm", _DEFAULT_MATH_TEXT),
+    # TeX 正文数学：字宽按 Times 设计
+    ("cmmi", _DEFAULT_MATH_TEXT),
+    ("cmsy", _DEFAULT_MATH_TEXT),
+    ("cmsl", _DEFAULT_MATH_TEXT),
+    ("cmex", _DEFAULT_MATH_TEXT),
+    ("mtmi", _DEFAULT_MATH_TEXT),
+    ("mtsy", _DEFAULT_MATH_TEXT),
+    # 通用数学字体名与 AMS/Adobe 私有符号
+    ("math", _DEFAULT_MATH),
+    ("msam", _DEFAULT_MATH),
+    ("msbm", _DEFAULT_MATH),
+    ("symbol", _DEFAULT_MATH),
+)
 _CJK_HINTS = (
     ("yahei", "Microsoft YaHei"),
     ("hei", "SimHei"),
@@ -220,9 +243,9 @@ def map_font(name: str | None) -> str:
     # 字宽变成 0.92 em，整行短 7%（公共云实测 dw −0.073）。
     if key.startswith("fz"):
         return _DEFAULT_CJK
-    for hint in _MATH_HINTS:
+    for hint, target in _MATH_HINTS:
         if hint in key:
-            return _DEFAULT_MATH
+            return target
     for hint in _MONO_HINTS:
         if hint in key:
             return _DEFAULT_MONO

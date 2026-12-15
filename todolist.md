@@ -123,6 +123,34 @@
 - [x] 仍未解决：p13 罗马数字 `II`→`11`、`III`→`IV`（7 格里 2 格）；病历 rotate 仍 22.43%
       （倾斜下拿不到矢量层，用不上软阈值补行线）
 
+### 2026-12-15 第十二轮：数学字体改落 Times（0.926 → 0.932，对齐 0.824 → 0.850）
+
+- [x] **先试「公式行转 OMML」，判定这条路不通**：`omml.py` 已有的 `latex_to_omml` 能把
+      `f(x)=x^2+1` 生成 `m:sSup`，塞进浮动文本框也能渲染（探针从 972 字节 0 文本修到正常出图，
+      根因是框的 `<w:r>` 上没声明 `xmlns:m`）。但导出 PDF 后**字符提不出来**——Cambria Math
+      缺 ToUnicode，`f(x)=x2+1` 变成 `() = 2 + 1`。版面指标按文本匹配，公式行会整体失效；
+      而且它换来的是「可编辑性」不是「版面精度」，与这条产品线的承诺不符。已记录不再投入
+- [x] **真因：数学字体一律落 Cambria Math**。`LMMathItalic10`/`LMMathSymbols10`/
+      `LMMathExtension10`/`CMMI`/`CMSY`/`EUFM` 的名字里含 `math`，被最早的 hint 全部吃走。
+      但 Computer Modern / Latin Modern 的数学字宽本来就**按 Times 设计**，Cambria Math 的
+      字符表普遍更宽
+- [x] **改法**：新增 `_DEFAULT_MATH_TEXT = "Times New Roman"`，`_MATH_HINTS` 从「纯子串列表」
+      改成「(子串, 目标) 列表」，`lmmat`/`eufm`/`cmmi`/`cmsy`/`cmsl`/`cmex`/`mtmi`/`mtsy`
+      落 Times，`msam`/`msbm`/`symbol`（AMS 与 Adobe 私有字形，Times 里没有）留 Cambria Math。
+      顺序要紧：`lmmat` 必须在 `math` 之前
+- [x] **单页实测**：`arxiv_math_pr_01` p6 dw 均值 0.108 → **0.047**、p90 0.251 → **0.121**，
+      命中行 39 → 46；`arxiv_math_ap_01` p3 0.203 → **0.032**、p90 0.514 → **0.059**
+- [x] **连带把块 IoU 也拉起来了**：0.7579 → **0.8047**，块召回 0.8242 → **0.8708**
+      （公式块原来宽出去 10%，归一化后 IoU 只有 0.5 上下）
+- [x] 全量 **0.9318 / 0.8498**（块 IoU 0.8047、τ 0.9926、页匹配 0.9856），
+      12228 行里 **85% 严格对齐**
+- [x] **新增的已知副作用**：`∥`/`∈`/`↦`/`⊂`/`∪`/`∇` 在 Times 里没字形，会 fallback 到
+      系统字体（本机落 `MS-UIGothic`），这几类字符的字宽与字距补偿用的度量表不一致。
+      每页只牵扯个位数行，暂不为此做 span 级字体分流
+- [x] 测试：`test_pdf_font_map.py` 参数化补 `CMSY10`/`LMMathItalic10`/`LMMathSymbols10`/
+      `LMMathExtension10`/`EUFM10` → Times、`MSAM10` → Cambria Math，共 41 例；
+      全量 **1161 passed / 2 skipped**
+
 ### 2026-12-15 第十一轮：字距基准按目标字体量（0.896 → 0.926，对齐 0.720 → 0.824）
 
 - [x] **中文源有水平缩放 `Tz`**：微软雅黑 12 pt 字实际步进 12.56 pt（1.047 em），PDF 报的字号

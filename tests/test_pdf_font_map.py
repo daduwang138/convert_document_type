@@ -22,8 +22,17 @@ from convert_tool.infrastructure.converters.pdf_font_map import map_font  # noqa
         ("TimesNewRomanPSMT", "Times New Roman"),
         ("ABCDEF+Times-Roman", "Times New Roman"),
         ("Courier", "Courier New"),
-        ("CMMI10", "Cambria Math"),
+        # TeX 正文数学的斜体/符号字宽按 Times 设计，落 Cambria Math 反而更宽：
+        # arxiv_math_pr_01 p6 实测 dw 均值 0.108 → 0.047
+        ("CMMI10", "Times New Roman"),
+        ("CMSY10", "Times New Roman"),
+        ("LMMathItalic10-Regular", "Times New Roman"),
+        ("LMMathSymbols10-Regular", "Times New Roman"),
+        ("LMMathExtension10-Regula", "Times New Roman"),
+        ("EUFM10", "Times New Roman"),
+        # AMS 黑体数学的私有字形不在 Times 里，留 Cambria Math
         ("MSBM10", "Cambria Math"),
+        ("MSAM10", "Cambria Math"),
         ("SimSun", "SimSun"),
         ("ABCDEF+SimSun", "SimSun"),
         ("Microsoft YaHei", "Microsoft YaHei"),
