@@ -13,8 +13,13 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from .docx_layout import usable_width_pt
+from .docx_session import commit_docx, load_docx
+
+if TYPE_CHECKING:  # pragma: no cover - 仅类型检查
+    from docx.document import Document as DocumentObject
 
 _ENTRY_PATTERN = re.compile(
     r"(?P<title>[^.\u2026\s][^.\u2026]{0,60}?)[ \t]*[.\u2026]{3,}[ \t]*(?P<page>\d{1,4})(?!\d)"
@@ -41,13 +46,14 @@ def _length_pt(length) -> float:
     return length.pt if length is not None else 0.0
 
 
-def normalize_toc(docx_path: Path) -> int:
+def normalize_toc(docx_path: Path | DocumentObject) -> int:
     """修复 docx 中的目录段落，返回被重写的段落数。
 
     python-docx 缺失时静默返回 0，不影响正常转换结果。
+    `docx_path` 可以是路径（独立调用，自己落盘），也可以是 FidelityChain 传来的
+    已打开 Document（共享会话，由链统一落盘）。
     """
     try:
-        from docx import Document
         from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_TAB_ALIGNMENT, WD_TAB_LEADER
         from docx.oxml import OxmlElement
         from docx.shared import Pt
@@ -55,7 +61,7 @@ def normalize_toc(docx_path: Path) -> int:
     except ImportError:  # pragma: no cover - 可选依赖
         return 0
 
-    document = Document(str(docx_path))
+    document, owned = load_docx(docx_path)
     usable_pt = usable_width_pt(document)
 
     rewritten = 0
@@ -104,7 +110,7 @@ def normalize_toc(docx_path: Path) -> int:
         rewritten += 1
 
     if rewritten:
-        document.save(str(docx_path))
+        commit_docx(document, docx_path, owned=owned)
     return rewritten
 
 

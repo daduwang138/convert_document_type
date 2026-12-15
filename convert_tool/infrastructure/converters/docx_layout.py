@@ -13,6 +13,12 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+from .docx_session import commit_docx, load_docx
+
+if TYPE_CHECKING:  # pragma: no cover - 仅类型检查
+    from docx.document import Document as DocumentObject
 
 _W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 _BODY_MAX_PT = 14.0
@@ -89,19 +95,20 @@ def _drop_breaks(paragraph) -> int:
     return removed
 
 
-def normalize_layout(docx_path: Path) -> int:
+def normalize_layout(docx_path: Path | DocumentObject) -> int:
     """按版面特征修掉缩进、硬换行与错误居中，返回被调整的段落数。
 
     python-docx 缺失时静默返回 0，不影响正常转换结果。
+    `docx_path` 可以是路径（独立调用，自己落盘），也可以是 FidelityChain 传来的
+    已打开 Document（共享会话，由链统一落盘）。
     """
     try:
-        from docx import Document
         from docx.enum.text import WD_ALIGN_PARAGRAPH
         from docx.shared import Pt
     except ImportError:  # pragma: no cover - 可选依赖
         return 0
 
-    document = Document(str(docx_path))
+    document, owned = load_docx(docx_path)
     usable = usable_width_pt(document)
 
     adjusted = 0
@@ -127,5 +134,5 @@ def normalize_layout(docx_path: Path) -> int:
             adjusted += 1
 
     if adjusted:
-        document.save(str(docx_path))
+        commit_docx(document, docx_path, owned=owned)
     return adjusted

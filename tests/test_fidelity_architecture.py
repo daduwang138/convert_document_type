@@ -69,10 +69,10 @@ def test_chain_skips_failing_pass_without_raising(tmp_path):
     """单个 pass 抛异常只记 skipped，不影响后续 pass。"""
     calls: list[str] = []
 
-    def boom(_context):
+    def boom(_context, _document=None):
         raise RuntimeError("broken pass")
 
-    def ok(_context):
+    def ok(_context, _document=None):
         calls.append("ok")
         return 3
 
@@ -92,6 +92,75 @@ def test_chain_skips_failing_pass_without_raising(tmp_path):
     assert results[0].skipped == "pass 执行失败"
     assert results[1].changed == 3
     assert calls == ["ok"]
+
+
+def test_chain_saves_once_after_all_passes(tmp_path, monkeypatch):
+    """共享会话：多个 pass 的改动共用一次落盘，且都留在产物里。
+
+    这锁住的是性能口径——11 个 pass 各开/存一次 DOCX，25 MB 产物的解包重打包
+    就要 7 秒以上；一旦有人把某个 pass 改回「自己 Document(path) + save(path)」，
+    save 次数会变多、前序 pass 的改动也可能被后一次加载覆盖掉。
+    """
+    from docx import Document
+    from docx.document import Document as DocumentObject
+
+    path = tmp_path / "shared.docx"
+    created = Document()
+    created.add_paragraph("原始段落")
+    created.save(str(path))
+
+    saves: list[str] = []
+    original_save = DocumentObject.save
+
+    def counting_save(self, target):  # noqa: ANN001 - 与 python-docx 签名一致
+        saves.append(str(target))
+        return original_save(self, target)
+
+    monkeypatch.setattr(DocumentObject, "save", counting_save)
+
+    def add_first(_context, document=None):
+        document.add_paragraph("第一处改动")
+        return 1
+
+    def add_second(_context, document=None):
+        document.add_paragraph("第二处改动")
+        return 1
+
+    chain = FidelityChain(
+        (
+            FidelityPass("first", frozenset(EngineKind), frozenset(PageKind), add_first),
+            FidelityPass("second", frozenset(EngineKind), frozenset(PageKind), add_second),
+        )
+    )
+    ir = DocumentIR(
+        source=path,
+        pages=(PageIR(0, 595, 842, PageKind.BODY, 0.0, 1, 0, 0, 0.0, 1, ()),),
+    )
+    results = chain.run(FidelityContext(path, path, ir, EngineKind.PDF2DOCX))
+
+    assert [result.changed for result in results] == [1, 1]
+    assert len(saves) == 1, "多个 pass 应只落盘一次"
+    texts = [paragraph.text for paragraph in Document(str(path)).paragraphs]
+    assert texts == ["原始段落", "第一处改动", "第二处改动"]
+
+
+def test_pass_without_changes_does_not_touch_file(tmp_path):
+    """全部 pass 都没改动时不应写盘（避免无意义地重打包大文件）。"""
+    from docx import Document
+
+    path = tmp_path / "untouched.docx"
+    Document().save(str(path))
+    before = path.stat().st_mtime_ns
+
+    chain = FidelityChain(
+        (FidelityPass("noop", frozenset(EngineKind), frozenset(PageKind), lambda _c, _d=None: 0),)
+    )
+    ir = DocumentIR(
+        source=path,
+        pages=(PageIR(0, 595, 842, PageKind.BODY, 0.0, 1, 0, 0, 0.0, 1, ()),),
+    )
+    chain.run(FidelityContext(path, path, ir, EngineKind.PDF2DOCX))
+    assert path.stat().st_mtime_ns == before
 
 
 @pytest.mark.skipif(

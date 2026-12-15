@@ -243,7 +243,7 @@ GET /api/transformations  ← 合并 conversion + operation + ocr + understandin
 | pdf → txt | `PdfToTextConverter` | `converters/pdf.py` | PyMuPDF | ✓ |
 | pdf → md（标题/列表/表格） | `PdfToMarkdownConverter` | `converters/pdf_markdown.py` | PyMuPDF | ✓ |
 | pdf → xlsx（表格） | `PdfToXlsxConverter` | `converters/table.py` | PyMuPDF+openpyxl | ✓ |
-| pdf → docx（扫描件自动 OCR 回退） | `PdfToDocxConverter` | `converters/pdf.py` | pdf2docx | ✗（未装 extra） |
+| pdf → docx（扫描件自动 OCR 回退） | `PdfToDocxConverter`（>30 页按页切片多进程并行 → `merge_docx` zip 级合并 → `FidelityChain` 一次加载/一次落盘） | `converters/pdf.py`、`converters/docx_chunks.py`、`converters/fidelity/chain.py`、`converters/docx_session.py` | pdf2docx | ✗（未装 extra） |
 | pdf → pptx（扫描件自动 OCR 回退） | `PdfToPptxConverter` | `converters/pdf_pptx.py` | python-pptx | ✓ |
 
 ### 4.2 Office / 文本 / 标记 → PDF
@@ -372,8 +372,9 @@ GET /api/transformations  ← 合并 conversion + operation + ocr + understandin
 - 单元 / 契约：领域状态机、用例编排、适配器、错误 envelope。
 - 三层接口验证：同步直调路由 → 孙进程 ASGI `TestClient` 全栈 → 孙进程 `uvicorn` + `httpx` 真实 TCP。
 - 移植矩阵：用孙进程模拟 1/2/4/8/16/64 核、自定义存储路径与绑定地址，剔除宿主 `CONVERT_*` 变量。
-- 静态检查：`ruff check` + `ruff format --check` + `mypy`（133 源文件），三项均通过。
-- 当前基线：949 passed（以 `py -3.12 -m pytest` 实测为准，数字会随用例增减变化）。
+- 静态检查：`ruff check` + `ruff format --check` + `mypy`（163 源文件），三项均通过。
+- 当前基线：1253 passed / 2 skipped（以 `py -3.12 -m pytest` 实测为准，数字会随用例增减变化）。
+- 性能基线：`py -3.12 -m tools.bench_perf`（100 页 PDF→Word 13.0 s、911 页 110 s，口径见 `docs/baselines/README.md` §17）。
 
 ## 9. 已知边界
 

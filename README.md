@@ -112,7 +112,8 @@ convert-tool batch a.pdf b.pdf --template rules.json -o out
 | `CONVERT_MAX_UPLOAD_MB` / `CONVERT_MAX_BATCH_MB` | `100` / `500` | 上传限额（单文件 / 单批总量） |
 | `CONVERT_MAX_PDF_PAGES` | `200` | PDF→图片 / PDF→PPT 的页数上限（超限会提示先拆分） |
 | `CONVERT_MAX_DOCX_PAGES` / `CONVERT_MAX_SCANNED_DOCX_PAGES` | `1500` / `500` | 转 Word 页数上限（超限会报出预计耗时并建议改用 Markdown/纯文本） |
-| `CONVERT_CHUNK_WORKERS` | `3` | PDF→Word 分块并行度；内存紧张的机器可设 `1` 走单进程（并行因内存被系统杀掉时会自动退回单进程） |
+| `CONVERT_CHUNK_WORKERS` | 自动 | PDF→Word 分块并行度：按 CPU 核数与物理内存推导，上限 6（每进程约 0.85 GB、最多占内存 40%；16 核 15 GB 机器取 6）。内存紧张可设 `1` 走单进程；并行因内存被杀时也会自动退回单进程 |
+| `CONVERT_CHUNK_PAGES` | 自动 | PDF→Word 单块页数：中等篇幅默认 10 页/块，检出「重页」（单页 ≥200 图或 ≥400 条矢量路径）自动改 5 页/块；>200 页的整份文档仍按 100 页/块 |
 | `CONVERT_PDF_FIXED_LAYOUT` | 关 | 设 `1` 时默认走「保留原版式」（页数与源文件一致）；前端选择优先于此开关 |
 | `CONVERT_RESULT_TTL_HOURS` / `CONVERT_TASK_RETENTION_HOURS` | `24` / `72` | 结果 / 任务保留 |
 | `CONVERT_LOG_LEVEL` / `CONVERT_LOG_FILE` / `CONVERT_LOG_KEEP` | `INFO` / `1` / `30` | 日志 |
@@ -133,13 +134,16 @@ convert-tool batch a.pdf b.pdf --template rules.json -o out
 | PDF→TXT（文本层） | 60 页 / 2.5 MB | 0.13 s（约 460 页/秒） |
 | PDF→PNG（zoom 1.6） | 60 页 / 2.5 MB | 3.0 s（约 20 页/秒，出 14 MB） |
 | PDF→Word（pdf2docx） | 25 页表格 | 6.2 s（约 0.25 秒/页） |
+| PDF→Word（pdf2docx，分块并行） | 100 页文本层 | 13.0 s（约 0.13 秒/页，6 进程） |
+| PDF→Word（超大文档） | 911 页 / 111 MB | 110 s（输出 180 MB，字符召回 0.9996） |
+| PDF→Word（图册型论文） | 54 页 / 35 MB（单页 4955 条矢量路径） | 30.1 s（单页 20.6 s 是硬下限） |
 | 扫描件 OCR→TXT（1 页证件） | 2304×1920 | 3.2 s |
 | 扫描件 OCR→TXT（4 页文档） | 55 行/页 | 12.5 s（约 3.1 秒/页） |
 | DOCX→PDF（走 WPS/Office COM） | 1 页 | 3.1 s（首文件；之后每个约 1.6 s） |
 | PPTX→PDF（39 MB 含大量图片） | 39 MB | 5.5 s |
 | 5 个 DOCX 一次上传 | 5 × 1 页 | 8.1 s（关掉常驻宿主则 15.6 s） |
 
-瓶颈集中在两处：**扫描件 OCR**（单页推理约 2–4 秒，占满多核，靠并行反而更慢）和 **Office COM**（WPS 的 COM 是串行处理，多个文件同时提交也不会更快，但单个文件已从 3.1 秒降到 1.6 秒）。OCR 已通过进程内复用引擎把单页耗时从 5.0 秒降到 3.2 秒；Office 已通过常驻 PowerShell 宿主把每文件固定开销摊掉。
+瓶颈集中在两处：**扫描件 OCR**（单页推理约 2–4 秒，占满多核，靠并行反而更慢）和 **Office COM**（WPS 的 COM 是串行处理，多个文件同时提交也不会更快，但单个文件已从 3.1 秒降到 1.6 秒）。OCR 已通过进程内复用引擎把单页耗时从 5.0 秒降到 3.2 秒；Office 已通过常驻 PowerShell 宿主把每文件固定开销摊掉。PDF→Word 走「按页切片 + 多进程 + zip 级合并」，911 页从 830 秒降到 110 秒；数字与复现命令见 `docs/baselines/README.md` §17（`py -3.12 -m tools.bench_perf`）。
 
 ## 已知边界
 

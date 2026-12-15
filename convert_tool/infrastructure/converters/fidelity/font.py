@@ -13,10 +13,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
 from ..form_layout_geometry import _word_font
+
+if TYPE_CHECKING:  # pragma: no cover - 仅类型检查
+    from docx.document import Document as DocumentObject
 
 _W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 
@@ -141,19 +145,20 @@ def _set_run_style(run, style: _Style) -> None:
     szcs.set(qn("w:val"), str(max(2, round(style.size * 2))))
 
 
-def apply_source_fonts(docx_path: Path, source_pdf: Path) -> int:
+def apply_source_fonts(docx_path: Path | DocumentObject, source_pdf: Path) -> int:
     """应用字体样式，返回实际改写的 run 数。
 
     遍历 `w:p` 而不是 `document.paragraphs`：表单/票据的正文主要在表格单元格里，
     只扫正文段落会漏掉绝大部分 run。
     """
-    from docx import Document
     from docx.oxml.ns import qn
+
+    from ..docx_session import commit_docx, load_docx
 
     spans, lines = _pdf_styles(source_pdf)
     if not spans:
         return 0
-    document = Document(str(docx_path))
+    document, owned = load_docx(docx_path)
     changed = 0
     for paragraph in document.element.body.iter(qn("w:p")):
         runs = [run for run in paragraph if run.tag == qn("w:r")]
@@ -170,5 +175,5 @@ def apply_source_fonts(docx_path: Path, source_pdf: Path) -> int:
             _set_run_style(run, style)
             changed += 1
     if changed:
-        document.save(str(docx_path))
+        commit_docx(document, docx_path, owned=owned)
     return changed

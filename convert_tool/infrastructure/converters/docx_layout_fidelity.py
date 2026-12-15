@@ -11,8 +11,13 @@ pdf2docx 对两类版面会「排版跑」：
 from __future__ import annotations
 
 from pathlib import Path
+from typing import TYPE_CHECKING
 
+from .docx_session import commit_docx, load_docx
 from .xml_text import xml_safe
+
+if TYPE_CHECKING:  # pragma: no cover - 仅类型检查
+    from docx.document import Document as DocumentObject
 
 _W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 
@@ -71,20 +76,21 @@ def _pdf_image_overlap(source: Path) -> tuple[tuple[float, float, float, float],
         document.close()
 
 
-def restore_reading_order(docx_path: Path, source_pdf: Path) -> int:
+def restore_reading_order(docx_path: Path | DocumentObject, source_pdf: Path) -> int:
     """按源 PDF 阅读顺序重排纯文本双栏 DOCX，返回重排段落数。
 
     仅在 DOCX 无表格、无图片且源 PDF 行序与当前段落序不同时生效。
+    `docx_path` 可以是路径，也可以是 FidelityChain 共享的已打开 Document。
     """
     try:
-        from docx import Document
+        import docx  # noqa: F401 - 确认依赖存在
     except ImportError:  # pragma: no cover - 可选依赖
         return 0
 
     expected = _pdf_lines(source_pdf)
     if len(expected) < 4:
         return 0
-    document = Document(str(docx_path))
+    document, owned = load_docx(docx_path)
     if document.tables or document.inline_shapes:
         return 0
     paragraphs = [paragraph for paragraph in document.paragraphs if paragraph.text.strip()]
@@ -142,11 +148,11 @@ def restore_reading_order(docx_path: Path, source_pdf: Path) -> int:
             run.append(t)
             node.append(run)
             body.insert(index, node)
-    document.save(str(docx_path))
+    commit_docx(document, docx_path, owned=owned)
     return len(ordered)
 
 
-def restore_formulas(docx_path: Path) -> int:
+def restore_formulas(docx_path: Path | DocumentObject) -> int:
     """把 PDF→DOCX 中疑似行间公式的纯文本段落原地转成可编辑 OMML。
 
     保守判定复用 `looks_like_formula`；失败时保留原文，不影响其他内容。
@@ -156,11 +162,11 @@ def restore_formulas(docx_path: Path) -> int:
     from .omml import latex_to_omml
 
     try:
-        from docx import Document
+        import docx  # noqa: F401 - 确认依赖存在
     except ImportError:  # pragma: no cover - 可选依赖
         return 0
 
-    document = Document(str(docx_path))
+    document, owned = load_docx(docx_path)
     converted = 0
     for paragraph in document.paragraphs:
         text = paragraph.text.strip()
@@ -177,11 +183,11 @@ def restore_formulas(docx_path: Path) -> int:
         element.append(omath)
         converted += 1
     if converted:
-        document.save(str(docx_path))
+        commit_docx(document, docx_path, owned=owned)
     return converted
 
 
-def restore_merged_columns(docx_path: Path) -> int:
+def restore_merged_columns(docx_path: Path | DocumentObject) -> int:
     """把「合并单元格被展开」的重复列还原为 Word 的合并单元格，返回合并数。
 
     pdf2docx 不写 `gridSpan`：原 PDF 里横向合并的单元格（如电子发票的
@@ -194,16 +200,16 @@ def restore_merged_columns(docx_path: Path) -> int:
     `gridSpan`，而不是简单删列（删列会丢掉真实存在的多列结构）。
     """
     try:
-        from docx import Document
+        import docx  # noqa: F401 - 确认依赖存在
     except ImportError:  # pragma: no cover - 可选依赖
         return 0
 
-    document = Document(str(docx_path))
+    document, owned = load_docx(docx_path)
     merged = 0
     for table in document.tables:
         merged += _merge_expanded_cells(table)
     if merged:
-        document.save(str(docx_path))
+        commit_docx(document, docx_path, owned=owned)
     return merged
 
 
@@ -263,7 +269,7 @@ def _apply_horizontal_merge(cells: list, start: int, span: int) -> bool:
     return True
 
 
-def restore_image_position(docx_path: Path, source_pdf: Path) -> int:
+def restore_image_position(docx_path: Path | DocumentObject, source_pdf: Path) -> int:
     """把浮动图移到正确位置，返回移动次数。
 
     单图：移到与其垂直重叠的文字之后。
@@ -272,11 +278,11 @@ def restore_image_position(docx_path: Path, source_pdf: Path) -> int:
     表格在下方」的版面（电子发票即此结构：二维码/监制章在顶部，表格在下方）。
     """
     try:
-        from docx import Document
+        import docx  # noqa: F401 - 确认依赖存在
     except ImportError:  # pragma: no cover - 可选依赖
         return 0
 
-    document = Document(str(docx_path))
+    document, owned = load_docx(docx_path)
     body = document.element.body
     # 用 xpath 统计含 drawing 的段落（比 inline_shapes 更全面，涵盖浮动图）。
     image_paragraphs = [
@@ -290,7 +296,7 @@ def restore_image_position(docx_path: Path, source_pdf: Path) -> int:
     else:
         moved = _restore_multi_image(document, source_pdf)
     if moved:
-        document.save(str(docx_path))
+        commit_docx(document, docx_path, owned=owned)
     return moved
 
 
@@ -360,7 +366,7 @@ def _restore_multi_image(document, source_pdf: Path) -> int:
     return moved
 
 
-def restore_title_center(docx_path: Path) -> int:
+def restore_title_center(docx_path: Path | DocumentObject) -> int:
     """把大字号标题从混合段落中拆出并居中，返回拆分数。
 
     pdf2docx 会把同一 y 行附近的文字合并成一个段落用 tab 分隔——标题「电子发票
@@ -378,17 +384,17 @@ def restore_title_center(docx_path: Path) -> int:
     相邻的标题 run 合并成一个段落，避免一个标题被样式切碎后拆成多个空行。
     """
     try:
-        from docx import Document
+        import docx  # noqa: F401 - 确认依赖存在
     except ImportError:  # pragma: no cover - 可选依赖
         return 0
 
-    document = Document(str(docx_path))
+    document, owned = load_docx(docx_path)
     split = 0
     body = document.element.body
     for paragraph in list(body.findall(f"{_W}p")):
         split += _split_title_runs(paragraph, body)
     if split:
-        document.save(str(docx_path))
+        commit_docx(document, docx_path, owned=owned)
     return split
 
 
@@ -510,7 +516,7 @@ def _remove_leading_tabs(paragraph) -> None:
             break
 
 
-def restore_degenerate_tables(docx_path: Path, source_pdf: Path) -> int:
+def restore_degenerate_tables(docx_path: Path | DocumentObject, source_pdf: Path) -> int:
     """把 pdf2docx 退化的无框表格行还原为真实的行列结构，返回替换行数。
 
     pdf2docx 依赖框线切列，遇到「只有外框、内部无竖线」的表格（电子发票明细表）
@@ -524,7 +530,7 @@ def restore_degenerate_tables(docx_path: Path, source_pdf: Path) -> int:
     4. 扩展 tblGrid 到矩阵列数，退化行替换成重建的多行，其余行按比例调 gridSpan。
     """
     try:
-        from docx import Document
+        import docx  # noqa: F401 - 确认依赖存在
     except ImportError:  # pragma: no cover - 可选依赖
         return 0
 
@@ -547,12 +553,12 @@ def restore_degenerate_tables(docx_path: Path, source_pdf: Path) -> int:
     if not usable:
         return 0
 
-    document = Document(str(docx_path))
+    document, owned = load_docx(docx_path)
     replaced = 0
     for table in document.tables:
         replaced += _restore_table(table, usable)
     if replaced:
-        document.save(str(docx_path))
+        commit_docx(document, docx_path, owned=owned)
     return replaced
 
 
@@ -580,7 +586,7 @@ _TR_HEADER_BEFORE = {
 }
 
 
-def restore_repeated_table_headers(docx_path: Path) -> int:
+def restore_repeated_table_headers(docx_path: Path | DocumentObject) -> int:
     """给高置信明细表的表头行加跨页重复标记（``w:tblHeader``），返回标记表数。
 
     pdf2docx 不写 ``w:tblHeader``，长表在 Word/WPS 里跨页后下一页没有列名。支持两种
@@ -594,17 +600,17 @@ def restore_repeated_table_headers(docx_path: Path) -> int:
     都不标记。Word 仅在表格真正跨页时重复，单页表设置该标记没有可见副作用。
     """
     try:
-        from docx import Document
+        import docx  # noqa: F401 - 确认依赖存在
     except ImportError:  # pragma: no cover - 可选依赖
         return 0
 
-    document = Document(str(docx_path))
+    document, owned = load_docx(docx_path)
     marked = 0
     for table in document.tables:
         if _mark_repeated_header(table):
             marked += 1
     if marked:
-        document.save(str(docx_path))
+        commit_docx(document, docx_path, owned=owned)
     return marked
 
 

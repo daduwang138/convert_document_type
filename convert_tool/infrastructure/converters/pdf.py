@@ -333,9 +333,9 @@ def _convert_slice(pdf_slice: str, target_docx: str, multi_column: bool) -> None
 class PdfToDocxConverter:
     """PDF → Word。
 
-    pdf2docx 是逐页版面还原，实测约 0.9 秒/页（911 页样本耗时 830 秒），
-    且 `multi_processing` 几乎无提速（819 秒），瓶颈在逐页固有成本而非并行。
-    因此超大文件不做并行优化，改为：超过页数上限时明确告知耗时与更快替代路径。
+    pdf2docx 逐页版面还原，单进程约 0.9 秒/页；本项目按页切片丢给多进程并行后，
+    16 逻辑核实测 100 页文本层约 13 秒（6 进程）、911 页 111 MB 约 110 秒。
+    数字与复现命令见 `docs/baselines/README.md` §17 / `tools/bench_perf.py`。
     """
 
     def __init__(
@@ -355,20 +355,22 @@ class PdfToDocxConverter:
             count = document.page_count
         finally:
             document.close()
-        # 实测速率：文本层转 Word 约 0.9 秒/页；扫描件走 OCR 约 4.1 秒/页。
+        # 实测速率（超限提示用）：文本层分块并行后约 0.15 秒/页（16 核 6 进程，
+        # 911 页 110 秒、100 页 13 秒，重页文档会偏慢，这里取保守值）；扫描件走 OCR
+        # 约 4.1 秒/页（OCR 单页已占满多核，并行不提速）。
         if scanned:
             limit = self._max_scanned_pages
             rate = 4.1
             path_hint = "扫描件需逐页 OCR"
         else:
             limit = self._max_pages
-            rate = 0.9
+            rate = 0.15
             path_hint = "Word 还原需逐页解析版面"
         if count > limit:
             minutes = count * rate / 60
             raise ConversionError(
                 f"该 PDF 共 {count} 页，超出单次转 Word 的上限 {limit} 页。"
-                f"{path_hint}，实测约需 {minutes:.0f} 分钟（无法通过并行显著提速）；"
+                f"{path_hint}，按本机实测速率约需 {minutes:.0f} 分钟；"
                 "建议先拆分后转换，或改用 PDF → Markdown / 纯文本（快 10 倍以上）"
             )
         return count
@@ -463,6 +465,7 @@ class PdfToDocxConverter:
             CHUNK_SIZE_PAGES,
             CHUNK_THRESHOLD_PAGES,
             page_count,
+            slice_size_for,
         )
 
         # 超大文档按页切片：pdf2docx 的版面分析随页数超线性变慢（911 页跑 4 分钟
@@ -475,8 +478,9 @@ class PdfToDocxConverter:
             context.progress(99)
             return
         if total_pages >= AUTO_CHUNK_THRESHOLD_PAGES:
-            logger.info("%d 页文档按 %d 页切片并行转换", total_pages, AUTO_CHUNK_SIZE_PAGES)
-            self._convert_pdf2docx_chunked(context, AUTO_CHUNK_SIZE_PAGES)
+            size = slice_size_for(context.source_path, AUTO_CHUNK_SIZE_PAGES)
+            logger.info("%d 页文档按 %d 页切片并行转换", total_pages, size)
+            self._convert_pdf2docx_chunked(context, size)
             context.progress(99)
             return
 
@@ -500,17 +504,22 @@ class PdfToDocxConverter:
         self, context: ConversionContext, chunk_size: int | None = None
     ) -> None:
         """超页数文档：切片 → 逐块 pdf2docx（可并行）→ 合并，进度按块上报。"""
-        import os
         import tempfile
 
-        from .docx_chunks import CHUNK_SIZE_PAGES, merge_docx, split_pdf
+        from .docx_chunks import (
+            CHUNK_SIZE_PAGES,
+            chunk_pages,
+            default_chunk_workers,
+            merge_docx,
+            split_pdf,
+        )
 
         multi_column = self._is_multi_column(context.source_path)
         source = self._rasterized_source(context.source_path)
-        workers = max(1, int(os.environ.get("CONVERT_CHUNK_WORKERS", "3")))
+        workers = default_chunk_workers()
         with tempfile.TemporaryDirectory(prefix="pdf-chunks-") as folder:
             root = Path(folder)
-            slices = split_pdf(source, root, chunk_size or CHUNK_SIZE_PAGES)
+            slices = split_pdf(source, root, chunk_pages(chunk_size or CHUNK_SIZE_PAGES))
             total = len(slices)
             docx_parts = [root / f"chunk_{index:03d}.docx" for index in range(1, total + 1)]
             if workers > 1 and total > 1:

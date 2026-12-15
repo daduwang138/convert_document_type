@@ -10,9 +10,13 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from .engine import EngineKind
 from .ir import DocumentIR, PageKind
+
+if TYPE_CHECKING:  # pragma: no cover - 仅类型检查
+    from ..docx_session import DocxTarget
 
 
 @dataclass(frozen=True)
@@ -43,16 +47,16 @@ class FidelityPass:
     name: str
     engines: frozenset[EngineKind]
     pages: frozenset[PageKind]
-    apply: Callable[[FidelityContext], int]
+    apply: Callable[[FidelityContext, DocxTarget | None], int]
 
-    def run(self, context: FidelityContext) -> FidelityResult:
+    def run(self, context: FidelityContext, document: DocxTarget | None = None) -> FidelityResult:
         if context.engine not in self.engines:
             return FidelityResult(self.name, skipped=f"引擎 {context.engine.value} 不适用")
         applicable = context.ir.kinds & self.pages
         if not applicable:
             return FidelityResult(self.name, skipped="无匹配页面画像")
         try:
-            changed = self.apply(context)
+            changed = self.apply(context, document)
         except Exception:  # 单个 pass 失败不应毁掉整份产物
             return FidelityResult(self.name, skipped="pass 执行失败")
         return FidelityResult(self.name, changed=changed)
@@ -63,64 +67,69 @@ _BODY_ENGINE = frozenset({EngineKind.PDF2DOCX})
 _BOTH_ENGINES = frozenset(EngineKind)
 
 
-def _toc(context: FidelityContext) -> int:
+def _target(context: FidelityContext, document: DocxTarget | None) -> DocxTarget:
+    """共享会话下用已打开的 Document，独立调用时退回路径。"""
+    return context.docx_path if document is None else document
+
+
+def _toc(context: FidelityContext, document: DocxTarget | None = None) -> int:
     from ..docx_toc import normalize_toc
 
-    return normalize_toc(context.docx_path)
+    return normalize_toc(_target(context, document))
 
 
-def _layout(context: FidelityContext) -> int:
+def _layout(context: FidelityContext, document: DocxTarget | None = None) -> int:
     from ..docx_layout import normalize_layout
 
-    return normalize_layout(context.docx_path)
+    return normalize_layout(_target(context, document))
 
 
-def _reading_order(context: FidelityContext) -> int:
+def _reading_order(context: FidelityContext, document: DocxTarget | None = None) -> int:
     from ..docx_layout_fidelity import restore_reading_order
 
-    return restore_reading_order(context.docx_path, context.source_pdf)
+    return restore_reading_order(_target(context, document), context.source_pdf)
 
 
-def _image_position(context: FidelityContext) -> int:
+def _image_position(context: FidelityContext, document: DocxTarget | None = None) -> int:
     from ..docx_layout_fidelity import restore_image_position
 
-    return restore_image_position(context.docx_path, context.source_pdf)
+    return restore_image_position(_target(context, document), context.source_pdf)
 
 
-def _formulas(context: FidelityContext) -> int:
+def _formulas(context: FidelityContext, document: DocxTarget | None = None) -> int:
     from ..docx_layout_fidelity import restore_formulas
 
-    return restore_formulas(context.docx_path)
+    return restore_formulas(_target(context, document))
 
 
-def _merged_columns(context: FidelityContext) -> int:
+def _merged_columns(context: FidelityContext, document: DocxTarget | None = None) -> int:
     from ..docx_layout_fidelity import restore_merged_columns
 
-    return restore_merged_columns(context.docx_path)
+    return restore_merged_columns(_target(context, document))
 
 
-def _degenerate_tables(context: FidelityContext) -> int:
+def _degenerate_tables(context: FidelityContext, document: DocxTarget | None = None) -> int:
     from ..docx_layout_fidelity import restore_degenerate_tables
 
-    return restore_degenerate_tables(context.docx_path, context.source_pdf)
+    return restore_degenerate_tables(_target(context, document), context.source_pdf)
 
 
-def _table_header(context: FidelityContext) -> int:
+def _table_header(context: FidelityContext, document: DocxTarget | None = None) -> int:
     from ..docx_layout_fidelity import restore_repeated_table_headers
 
-    return restore_repeated_table_headers(context.docx_path)
+    return restore_repeated_table_headers(_target(context, document))
 
 
-def _title(context: FidelityContext) -> int:
+def _title(context: FidelityContext, document: DocxTarget | None = None) -> int:
     from ..docx_layout_fidelity import restore_title_center
 
-    return restore_title_center(context.docx_path)
+    return restore_title_center(_target(context, document))
 
 
-def _font(context: FidelityContext) -> int:
+def _font(context: FidelityContext, document: DocxTarget | None = None) -> int:
     from .font import apply_source_fonts
 
-    return apply_source_fonts(context.docx_path, context.source_pdf)
+    return apply_source_fonts(_target(context, document), context.source_pdf)
 
 
 def _passes() -> tuple[FidelityPass, ...]:
@@ -152,10 +161,27 @@ def _passes() -> tuple[FidelityPass, ...]:
 
 
 class FidelityChain:
-    """顺序执行全部 pass，返回逐项结果供日志与测试检查。"""
+    """顺序执行全部 pass，返回逐项结果供日志与测试检查。
+
+    一次加载、一次落盘：11 个 pass 各自开/存同一份 DOCX 时，解包 + 重打包本身要占
+    100 页 25 MB 产物的 7.3 秒二分之一以上、180 MB 的 911 页产物 40 秒以上。现在
+    链先打开一份 Document 交给各 pass 原地改，全部跑完再统一保存。
+    """
 
     def __init__(self, passes: Sequence[FidelityPass] | None = None) -> None:
         self._passes = tuple(passes) if passes is not None else _passes()
 
     def run(self, context: FidelityContext) -> list[FidelityResult]:
-        return [pass_.run(context) for pass_ in self._passes]
+        from pathlib import Path
+
+        from ..docx_session import commit_docx, load_docx
+
+        document: DocxTarget | None = None
+        owned = False
+        if Path(context.docx_path).exists():
+            document, owned = load_docx(context.docx_path)
+        results = [pass_.run(context, document) for pass_ in self._passes]
+        changed = any(result.changed for result in results)
+        if owned and changed:
+            commit_docx(document, context.docx_path, owned=owned)  # type: ignore[arg-type]
+        return results

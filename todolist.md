@@ -39,6 +39,33 @@
 - [x] 文档：`docs/baselines/README.md` 新增 §16（口径 + 三档数字 + 三页成因 + 三条回退记录）、
   `table_cer.json` / `table_cer.md` 重跑覆盖。
 
+### 2026-12-15 第二十七轮：PDF→Word 性能（911 页 151.5 s → 110 s，100 页 13.0 s）
+
+- [x] **指标 7 从「外推值」变成「实测值」**：新增 `tools/bench_perf.py`（4 份公开样本 + 2 份
+  100/77 页切片 × 1/3/6 三档并发，输出 `docs/baselines/perf.json` + `perf.md`）。
+  100 页文本层 **13.0 s**（目标 ≤30 s）、911 页整份 **109.9 s**（原 830 s）。
+- [x] **保真链一次加载、一次落盘**：11 个 pass 原先各自 `Document(path)` → `save(path)`，
+  25 MB 产物的 zip 解包重打包就要 7.34 s（911 页 180 MB 产物占 40 s 以上）。新增
+  `docx_session.py`（`load_docx` / `commit_docx` / `DocxTarget`），pass 同时支持
+  「收路径」与「收已打开的 Document」，`FidelityChain` 统一加载、全部跑完再保存一次。
+  100 页保真链 7.34 s → **3.5 s**，整份 18.9 s → 14.6 s；911 页 151.5 s → 109.9 s。
+  **产物指纹（字符 SHA / 表数 / 图数）与改前逐字节一致**。
+- [x] **并发默认值从写死 3 改为推导**：`default_chunk_workers()` 按 CPU 核数与物理内存
+  （每进程 0.85 GB、最多占 40%）取小，上限 6（实测 8 进程 19.9 s 无收益）；
+  `CONVERT_CHUNK_WORKERS` 仍可覆盖。新增 `CONVERT_CHUNK_PAGES` 覆盖切片粒度。
+- [x] **切片粒度自适应**：中等篇幅默认 10 页/块；`has_dense_pages()` 检出「重页」
+  （单页 ≥200 图或 ≥400 条矢量路径）改 5 页/块。图册型论文 41.7 s → **30.1 s**，
+  100 页报告只多 0.7 s。定位到根因是**单页尖峰**：`arxiv_cs_lg_02` 第 26 页 4955 条矢量路径，
+  单页 20.6 s——切片只能避免它拖累整块，不能让它本身变快（栅格化会牺牲精度，未做）。
+- [x] **测试**：`tests/test_chunk_workers.py` 6 条（环境变量优先、上限 6、2 GB 机器降到 1、
+  非法值回退、`CONVERT_CHUNK_PAGES` 覆盖、内存探测）；`test_fidelity_architecture.py` +2
+  （多 pass 只落盘一次且改动都在产物里、无改动不写盘）。全量 **1253 passed / 2 skipped**。
+- [x] **文档同步**：`docs/baselines/README.md` 新增 §17（口径 / 三档数字 / 三项改动 / 单页尖峰结论）、
+  §11 的 911 页进度链补到 110 s；`INDUSTRY_LEADER_GAP.md` 指标 7 与性能评分（2.0 → 3.5）、
+  测试数 1240 → 1253；`README.md` 环境变量与性能基线表；`docs/DESIGN.md` 的「并行化无效」
+  结论纠正为「pdf2docx 自带多进程无效、按页切片多进程有效」；`ARCHITECTURE.md`
+  同步转换路径与性能基线；`CAPABILITY_INVENTORY.md` 的 830 s 与 P0-6 标记完成。
+
 ### 2026-12-15 第二十五轮：补齐「混合合并 → 图片」，并把过时数字全部纠偏
 
 - [x] **缺口**：格式扩展清单要求「混合合并默认输出 PDF，但也要支持图片格式」，此前只做了

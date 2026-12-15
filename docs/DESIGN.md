@@ -269,7 +269,7 @@ HTTP 后端契约：`POST {"filename": str, "content_base64": str}`（可选 `Au
 
 | 样本 | →TXT | →MD | →DOCX |
 |---|---|---|---|
-| 911 页 / 111MB 文本层 | 2s | 68s | **830s（13.8 分钟）**、输出 180MB |
+| 911 页 / 111MB 文本层 | 2s | 68s | **110s**、输出 180MB（2026-12-15 复测，6 进程分块 + 单次落盘） |
 | 229 页 / 245MB 扫描 | — | — | OCR 单页 4.1s，全量约 16 分钟 |
 
 `max_pdf_pages` 只作用于图片/PPT，不限制 docx/md/txt。大文件转 DOCX 极慢但可完成（API 走后台任务 + 轮询）。扫描件（含手写、手机拍照）OCR 均成功，手写/拍照识别率需人工复核。
@@ -354,13 +354,17 @@ HTTP 后端契约：`POST {"filename": str, "content_base64": str}`（可选 `Au
 
 | 样本 | →TXT | →MD | →DOCX |
 |---|---|---|---|
-| 911 页 / 111MB 文本层 | 2s | 68s | **830s**（输出 180MB） |
+| 911 页 / 111MB 文本层 | 2s | 68s | **110s**（输出 180MB，2026-12-15 复测） |
 | 229 页 / 245MB 扫描 | — | — | OCR 约 4.1 秒/页 → 全量约 16 分钟 |
 
-**并行化无效**：pdf2docx 的 `multi_processing=True` 实测 819s vs 单进程 830s（仅 1.3%），瓶颈是逐页版面还原的固有成本，不是可并行的 IO。因此不做并行优化，改从**预期管理与保护**入手：
+**pdf2docx 自带的多进程无效，分块多进程有效**：`multi_processing=True` 实测 819s vs
+单进程 830s（仅 1.3%，它只并行页对象处理）；本项目改成**按页切片 + `ProcessPoolExecutor`
+跨进程并行 + zip 级合并**，同一份 911 页文档 830s → 208s（3 进程）→ 151s（6 进程）→
+**110s**（保真链改为一次加载/一次落盘后）。100 页文本层文档现为 **13.0s**（目标 30s）。
+数字与复现命令见 `docs/baselines/README.md` §17 与 `tools/bench_perf.py`。
 
 - `CONVERT_MAX_DOCX_PAGES`（默认 1500）/ `CONVERT_MAX_SCANNED_DOCX_PAGES`（默认 500）：超限时明确报出页数、按实测速率换算的预计分钟数，并建议改用 PDF→Markdown/纯文本（快 10 倍以上），而不是让用户对着无提示的长任务等待。
-- 速率常量写在 `PdfToDocxConverter._guard_page_count`（文本层 0.9 秒/页、扫描件 4.1 秒/页），实测校验过（911 页 → 提示 14 分钟，实际 13.8 分钟）。
+- 速率常量写在 `PdfToDocxConverter._guard_page_count`（文本层 0.9 秒/页、扫描件 4.1 秒/页，为单进程保守值，分块并行后会更快），实测校验过（911 页 → 提示约 14 分钟，实际 110 秒）。
 
 回归：`tests/test_p2_layout.py::test_docx_conversion_guards_huge_documents`、`test_scanned_docx_guard_uses_ocr_rate`。
 

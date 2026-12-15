@@ -1,0 +1,204 @@
+{
+  "generated_at": "2026-12-15 23:43",
+  "target_seconds_100_pages": 30.0,
+  "rows": [
+    {
+      "sample": "公开-云计算白皮书2024.pdf",
+      "pages": 61,
+      "workers": 1,
+      "seconds": 8.42,
+      "seconds_per_page": 0.138,
+      "projected_100_pages": 13.8,
+      "projected": true,
+      "within_target": true,
+      "slice": false
+    },
+    {
+      "sample": "公开-云计算白皮书2024.pdf",
+      "pages": 61,
+      "workers": 3,
+      "seconds": 5.81,
+      "seconds_per_page": 0.0953,
+      "projected_100_pages": 9.53,
+      "projected": true,
+      "within_target": true,
+      "slice": false
+    },
+    {
+      "sample": "公开-云计算白皮书2024.pdf",
+      "pages": 61,
+      "workers": 6,
+      "seconds": 6.11,
+      "seconds_per_page": 0.1002,
+      "projected_100_pages": 10.02,
+      "projected": true,
+      "within_target": true,
+      "slice": false
+    },
+    {
+      "sample": "公开-可信数据空间发展报告.pdf",
+      "pages": 61,
+      "workers": 1,
+      "seconds": 7.46,
+      "seconds_per_page": 0.1222,
+      "projected_100_pages": 12.22,
+      "projected": true,
+      "within_target": true,
+      "slice": false
+    },
+    {
+      "sample": "公开-可信数据空间发展报告.pdf",
+      "pages": 61,
+      "workers": 3,
+      "seconds": 5.56,
+      "seconds_per_page": 0.0911,
+      "projected_100_pages": 9.11,
+      "projected": true,
+      "within_target": true,
+      "slice": false
+    },
+    {
+      "sample": "公开-可信数据空间发展报告.pdf",
+      "pages": 61,
+      "workers": 6,
+      "seconds": 6.03,
+      "seconds_per_page": 0.0989,
+      "projected_100_pages": 9.89,
+      "projected": true,
+      "within_target": true,
+      "slice": false
+    },
+    {
+      "sample": "公开-数字中国发展报告2024.pdf",
+      "pages": 68,
+      "workers": 1,
+      "seconds": 4.73,
+      "seconds_per_page": 0.0696,
+      "projected_100_pages": 6.96,
+      "projected": true,
+      "within_target": true,
+      "slice": false
+    },
+    {
+      "sample": "公开-数字中国发展报告2024.pdf",
+      "pages": 68,
+      "workers": 3,
+      "seconds": 3.79,
+      "seconds_per_page": 0.0558,
+      "projected_100_pages": 5.58,
+      "projected": true,
+      "within_target": true,
+      "slice": false
+    },
+    {
+      "sample": "公开-数字中国发展报告2024.pdf",
+      "pages": 68,
+      "workers": 6,
+      "seconds": 4.01,
+      "seconds_per_page": 0.059,
+      "projected_100_pages": 5.9,
+      "projected": true,
+      "within_target": true,
+      "slice": false
+    },
+    {
+      "sample": "公开-arxiv_cs_lg_02.pdf",
+      "pages": 54,
+      "workers": 1,
+      "seconds": 55.61,
+      "seconds_per_page": 1.0298,
+      "projected_100_pages": 102.98,
+      "projected": true,
+      "within_target": false,
+      "slice": false
+    },
+    {
+      "sample": "公开-arxiv_cs_lg_02.pdf",
+      "pages": 54,
+      "workers": 3,
+      "seconds": 32.24,
+      "seconds_per_page": 0.5971,
+      "projected_100_pages": 59.71,
+      "projected": true,
+      "within_target": false,
+      "slice": false
+    },
+    {
+      "sample": "公开-arxiv_cs_lg_02.pdf",
+      "pages": 54,
+      "workers": 6,
+      "seconds": 30.07,
+      "seconds_per_page": 0.5569,
+      "projected_100_pages": 55.69,
+      "projected": true,
+      "within_target": false,
+      "slice": false
+    },
+    {
+      "sample": "AI系统：原理与架构--911页.pdf（前 100 页）",
+      "pages": 100,
+      "workers": 1,
+      "seconds": 27.93,
+      "seconds_per_page": 0.2793,
+      "projected_100_pages": 27.93,
+      "projected": false,
+      "within_target": true,
+      "slice": true
+    },
+    {
+      "sample": "AI系统：原理与架构--911页.pdf（前 100 页）",
+      "pages": 100,
+      "workers": 3,
+      "seconds": 15.91,
+      "seconds_per_page": 0.1591,
+      "projected_100_pages": 15.91,
+      "projected": false,
+      "within_target": true,
+      "slice": true
+    },
+    {
+      "sample": "AI系统：原理与架构--911页.pdf（前 100 页）",
+      "pages": 100,
+      "workers": 6,
+      "seconds": 13.03,
+      "seconds_per_page": 0.1303,
+      "projected_100_pages": 13.03,
+      "projected": false,
+      "within_target": true,
+      "slice": true
+    },
+    {
+      "sample": "公开-病历基础模板_黑龙江.pdf（前 77 页）",
+      "pages": 77,
+      "workers": 1,
+      "seconds": 20.26,
+      "seconds_per_page": 0.2632,
+      "projected_100_pages": 26.32,
+      "projected": true,
+      "within_target": true,
+      "slice": true
+    },
+    {
+      "sample": "公开-病历基础模板_黑龙江.pdf（前 77 页）",
+      "pages": 77,
+      "workers": 3,
+      "seconds": 11.99,
+      "seconds_per_page": 0.1557,
+      "projected_100_pages": 15.57,
+      "projected": true,
+      "within_target": true,
+      "slice": true
+    },
+    {
+      "sample": "公开-病历基础模板_黑龙江.pdf（前 77 页）",
+      "pages": 77,
+      "workers": 6,
+      "seconds": 13.15,
+      "seconds_per_page": 0.1708,
+      "projected_100_pages": 17.08,
+      "projected": true,
+      "within_target": true,
+      "slice": true
+    }
+  ]
+}

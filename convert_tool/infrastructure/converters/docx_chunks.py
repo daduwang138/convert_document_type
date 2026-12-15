@@ -17,6 +17,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import io
+import os
 import posixpath
 import zipfile
 from pathlib import Path
@@ -36,13 +37,134 @@ _RID_ATTRS = ("embed", "link", "id", "pict", "dm", "lo", "qs", "cs")
 CHUNK_THRESHOLD_PAGES = 200
 CHUNK_SIZE_PAGES = 100
 # 中等篇幅也值得分块并行：实测论文类 PDF 有「单页 40 秒」的慢页（公式/图注密集页），
-# 页数不到 200 但整份要 3–12 分钟；30 页起按 15 页切片，3 进程并行。
+# 页数不到 200 但整份要 3–12 分钟；30 页起按 10 页切片并行。为什么是 10 而不是 15：
+# 图册型论文（单页挂上千张小图）的慢页会拖住整块，切细后尾巴更短——同机 6 进程实测
+# `公开-arxiv_cs_lg_02.pdf`（54 页）15 页/块 38.7 s、8 页/块 34.3 s、5 页/块 30.2 s；
+# 而 100 页报告 10 页/块 13.8 s、15 页/块 14.3 s，几乎无差。
 AUTO_CHUNK_THRESHOLD_PAGES = 30
-AUTO_CHUNK_SIZE_PAGES = 15
+AUTO_CHUNK_SIZE_PAGES = 10
+# 重页（重排版源头）：单页挂几百上千张小图，或几千条矢量路径，pdf2docx 单页就要
+# 十几秒（`公开-arxiv_cs_lg_02.pdf` 第 26 页 4955 条路径，单页 20.6 s）。这类文档改按
+# 5 页切片，让重页与普通页混排到不同进程。实测 54 页论文 10 页/块 41.7 s、5 页/块
+# 31.1 s；而同机 100 页报告 5 页/块只多 0.5 s 左右，靠这条判据两头都不吃亏。
+# 图片阈值与 `image_flatten` 的栅格化触发线保持一致。
+DENSE_PAGE_IMAGES = 200
+HEAVY_PAGE_DRAWINGS = 400
+FINE_CHUNK_SIZE_PAGES = 5
 
 _DOC_PART = "word/document.xml"
 _DOC_RELS = "word/_rels/document.xml.rels"
 _CONTENT_TYPES = "[Content_Types].xml"
+
+# 每个分块进程的峰值内存实测约 0.8 GB（pdf2docx 解析大页 + 图片解码），
+# 并发数按「CPU 核数」与「可用内存」两头取小，避免小内存机器被系统杀掉进程。
+_WORKER_MEMORY_GB = 0.85
+_WORKER_MEMORY_SHARE = 0.4  # 分块进程最多占用物理内存的 40%
+_MAX_WORKERS = 6  # 实测 6 之后不再提速（100 页 18.9 s / 911 页 151.5 s）
+
+
+def total_memory_gb() -> float | None:
+    """物理内存总量（GB）；取不到返回 None。"""
+    sysconf = getattr(os, "sysconf", None)
+    sysconf_names = getattr(os, "sysconf_names", None)
+    if callable(sysconf) and sysconf_names and "SC_PAGE_SIZE" in sysconf_names:
+        try:  # pragma: no cover - Linux/macOS
+            pages = sysconf("SC_PHYS_PAGES")
+            size = sysconf("SC_PAGE_SIZE")
+            return pages * size / 1024**3
+        except (ValueError, OSError):  # pragma: no cover - 平台差异
+            pass
+    if os.name == "nt":  # pragma: no cover - Windows 专用
+        try:
+            import ctypes
+
+            class _MemoryStatus(ctypes.Structure):
+                _fields_ = [
+                    ("dwLength", ctypes.c_ulong),
+                    ("dwMemoryLoad", ctypes.c_ulong),
+                    ("ullTotalPhys", ctypes.c_ulonglong),
+                    ("ullAvailPhys", ctypes.c_ulonglong),
+                    ("ullTotalPageFile", ctypes.c_ulonglong),
+                    ("ullAvailPageFile", ctypes.c_ulonglong),
+                    ("ullTotalVirtual", ctypes.c_ulonglong),
+                    ("ullAvailVirtual", ctypes.c_ulonglong),
+                    ("ullAvailExtendedVirtual", ctypes.c_ulonglong),
+                ]
+
+            status = _MemoryStatus()
+            status.dwLength = ctypes.sizeof(_MemoryStatus)
+            if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
+                return status.ullTotalPhys / 1024**3
+        except Exception:  # noqa: BLE001 - 拿不到内存就退回只看 CPU
+            return None
+    return None
+
+
+def default_chunk_workers() -> int:
+    """分块并发的默认进程数：`CONVERT_CHUNK_WORKERS` 优先，否则按 CPU/内存推导。
+
+    16 逻辑核 / 15 GB 实测：1 进程 32.5 s、3 进程 20.9 s、6 进程 18.9 s、8 进程
+    19.9 s（100 页文本层）。所以上限 6，小机器按内存比例下调。
+    """
+    override = os.environ.get("CONVERT_CHUNK_WORKERS", "").strip()
+    if override:
+        try:
+            return max(1, int(override))
+        except ValueError:
+            pass
+    cpu = os.cpu_count() or 2
+    workers = max(2, cpu // 2)
+    memory = total_memory_gb()
+    if memory is not None:
+        affordable = int(memory * _WORKER_MEMORY_SHARE / _WORKER_MEMORY_GB)
+        workers = min(workers, max(1, affordable))
+    return max(1, min(_MAX_WORKERS, workers))
+
+
+def chunk_pages(default: int) -> int:
+    """单块页数：`CONVERT_CHUNK_PAGES` 可覆盖，便于按机器调优（默认按篇幅档位）。"""
+    override = os.environ.get("CONVERT_CHUNK_PAGES", "").strip()
+    if override:
+        try:
+            return max(1, int(override))
+        except ValueError:
+            pass
+    return default
+
+
+def has_dense_pages(
+    path: Path,
+    threshold: int = DENSE_PAGE_IMAGES,
+    drawings_threshold: int = HEAVY_PAGE_DRAWINGS,
+) -> bool:
+    """文档里是否有「重页」：单页 ≥ threshold 张图，或 ≥ drawings_threshold 条矢量路径。
+
+    这类页在 pdf2docx 里是耗时尖峰（上万次图片对象 / 路径解析），切片时留在一大块里
+    会让整块变成串行瓶颈。只做计数，不动内容，因此不影响精度。
+    """
+    from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
+
+    pymupdf = load_pymupdf()
+    document = pymupdf.open(str(path))
+    try:
+        for index in range(document.page_count):
+            page = document[index]
+            if len(page.get_images(full=True)) >= threshold:
+                return True
+            if drawings_threshold and len(page.get_drawings()) >= drawings_threshold:
+                return True
+    except Exception:  # noqa: BLE001 - 坏页不应影响切片决策
+        return False
+    finally:
+        document.close()
+    return False
+
+
+def slice_size_for(path: Path, default: int = AUTO_CHUNK_SIZE_PAGES) -> int:
+    """按文档形态给中等篇幅文档选切片粒度（图册型切细，其余用默认）。"""
+    if has_dense_pages(path):
+        return max(1, min(FINE_CHUNK_SIZE_PAGES, default))
+    return default
 
 
 def page_count(pdf_path: Path) -> int:
