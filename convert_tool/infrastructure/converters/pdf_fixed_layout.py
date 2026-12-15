@@ -121,80 +121,104 @@ def _line_box_height(line) -> float:
     return max(size * _LINE_BOX_RATIO, 1.0)
 
 
-_TRACKING_FONT: object | None = None
+_TRACKING_FONTS: dict[str, object] = {}
+_CAMBRIA_PATH = Path(r"C:\Windows\Fonts\cambria.ttc")
 
 
-def _measure_font():
-    """Times-Roman 的度量表（标准 14 字体之一，PyMuPDF 自带，与 Times New Roman 同宽）。"""
-    global _TRACKING_FONT
-    if _TRACKING_FONT is None:
-        _TRACKING_FONT = load_pymupdf().Font(fontname="tiro")
-    return _TRACKING_FONT
+def _measure_font(target: str = "Times New Roman", bold: bool = False):
+    """目标字体对应的度量表。
+
+    必须按**实际渲染的字体**量自然宽：标题映射到 Arial Bold，若拿 Times 量，
+    Times 算出来已接近源宽，字距只补 1 pt/字，而 Arial Bold 实际宽 13%——
+    字距写了却没补够。PyMuPDF 自带标准 14 字体，与 Arial/Times/Courier New 度量兼容。
+
+    Cambria Math 在 `cambria.ttc` 的第 1 个字面，PyMuPDF 不支持指定索引，
+    用同文件的 Cambria Regular（第 0 个）代替——它就是 Cambria Math 的字母原型，
+    比 Times 接近得多；文件不存在（非 Windows 打包环境）时退回 Times。
+    """
+    key = f"{target}|{int(bold)}"
+    font = _TRACKING_FONTS.get(key)
+    if font is None:
+        lowered = target.lower()
+        if "courier" in lowered:
+            name = "cobo" if bold else "cour"
+        elif "cambria" in lowered and _CAMBRIA_PATH.exists():
+            font = load_pymupdf().Font(fontfile=str(_CAMBRIA_PATH))
+            _TRACKING_FONTS[key] = font
+            return font
+        elif "times" in lowered or "cambria" in lowered:
+            name = "tibo" if bold else "tiro"
+        else:
+            name = "hebo" if bold else "helv"
+        font = load_pymupdf().Font(fontname=name)
+        _TRACKING_FONTS[key] = font
+    return font
 
 
 def _line_tracking(line) -> int:
     """按「源行宽 − 目标字体自然宽」摊到每个字符，单位 twips（1/20 pt）。
 
-    英文正文在源 PDF 里多是两端对齐，行宽里含额外词间距；按单空格重排后整行会短 6–9%
-    （arXiv 实测 `dw` 中位 −0.064），而行宽偏差是这类样本唯一的失分项（dy/dx 已≈0）。
-    用字距把差额摊回去：视觉上略松，但行末位置对了。
+    两个来源都要补：
+    1. 英文正文两端对齐，行宽含额外词间距，按单空格重排后整行短 6–9%；
+    2. **中文源有水平缩放**：PDF 用 `Tz` 把字拉宽，报的字号是 12，实际每字步进 12.56 pt
+       （1.047 em）。Word 按字号排就是 12.00，每行短 4.7%——这是中文报告类行宽差的全部来源。
 
-    不做字距的情况：中文（宽度由字号定，拉了反而丑）、差额超过 0.15 em（字体判错的信号）。
+    中文按「每字 1 em」算自然宽（全角字宽只由字号定），拉丁文按**目标字体**查度量表。
+    差额超过 0.2 em 视为字体判错，不补。
     """
     spans = line.get("spans") or []
     text = "".join(str(span.get("text") or "") for span in spans)
     if len(text) < 2:
         return 0
-    if any("\u4e00" <= char <= "\u9fff" for char in text):
-        return 0
     size = max((float(span.get("size") or 10.0) for span in spans), default=10.0)
     width = float(line["bbox"][2]) - float(line["bbox"][0])
     if width <= 1.0 or size <= 1.0:
         return 0
-    try:
-        natural = _measure_font().text_length(text, fontsize=size)
-    except Exception:  # noqa: BLE001 - 度量表缺失时退回不补偿
+    # 按 span 各自的目标字体量，再加总——作者行是「Times 正文 + Arial 上标」混排，
+    # 整行按主导 span 的字体量会把另一部分算错 14%。
+    natural = 0.0
+    total_chars = 0
+    for span in spans:
+        span_text = str(span.get("text") or "")
+        if not span_text:
+            continue
+        span_size = float(span.get("size") or size)
+        bold = bool(span.get("flags", 0) & 16)
+        measure = _measure_font(map_font(span.get("font")), bold)
+        latin = "".join(char for char in span_text if not ("\u4e00" <= char <= "\u9fff"))
+        try:
+            natural += measure.text_length(latin, fontsize=span_size)
+        except Exception:  # noqa: BLE001 - 度量表缺失时退回不补偿
+            return 0
+        natural += (len(span_text) - len(latin)) * span_size
+        total_chars += len(span_text)
+    if not total_chars:
         return 0
     if natural <= 1.0:
         return 0
     extra = (width - natural) / len(text)
-    if abs(extra) > size * 0.15:
+    # 两个方向都补：负差额（目标字比源宽，常见于标题字/图内小字落 Arial）同样让行末偏。
+    # 超过 0.2 em 视为字体判错，不补——补了会把一行字挤成一团。
+    if abs(extra) > size * 0.20:
         return 0
     return round(extra * TWIPS_PER_PT)
-
-
-def _needs_distribute(line) -> bool:
-    """这一行要不要两端（分散）对齐。
-
-    源 PDF 的英文正文多是两端对齐，行宽里含额外词间距；我们按单空格重排后行会短
-    9–10%（arXiv 实测 dw 中位 0.09），而行宽偏差是这类样本唯一的失分项（dy、dx 已≈0）。
-    框宽本来就等于源行宽，让 Word 分散对齐到框宽就能把词间距补回来。
-
-    只对「拉丁文为主、词多」的行动手：中文行分散对齐会把字距拉开，比短一点更难看。
-    """
-    text = "".join(str(span.get("text") or "") for span in line.get("spans", []))
-    stripped = text.strip()
-    if stripped.count(" ") < 3:
-        return False
-    cjk = sum(1 for char in stripped if "\u4e00" <= char <= "\u9fff")
-    return cjk / max(len(stripped), 1) < 0.2
 
 
 def _line_paragraph_xml(line) -> str:
     """框内唯一一段：行距 exact = 行框高，缩进归零（位置由外框决定）。"""
     height = _line_box_height(line)
     tracking = _line_tracking(line)
+    # 不再用 distribute：它和字距补偿是同一件事的两个做法，同时开会互相覆盖——
+    # distribute 强制撑满框宽，把按度量算出来的字距抹掉，图内小字还会被拉散。
     runs = "".join(_run_xml(span, tracking) for span in line.get("spans", []))
     if not runs:
         return ""
-    align = '<w:jc w:val="distribute"/>' if _needs_distribute(line) else ""
     return (
         "<w:p><w:pPr>"
         '<w:snapToGrid w:val="0"/>'
         f'<w:spacing w:before="0" w:after="0" w:line="{max(round(height * TWIPS_PER_PT), 20)}" '
         'w:lineRule="exact"/>'
         '<w:ind w:left="0" w:right="0" w:firstLine="0"/>'
-        f"{align}"
         "</w:pPr>"
         f"{runs}</w:p>"
     )

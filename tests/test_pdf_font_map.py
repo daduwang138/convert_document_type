@@ -74,7 +74,9 @@ def test_map_font_repairs_utf8_as_latin1(name, expected):
 
 
 def test_map_font_falls_back_to_sans():
-    assert map_font("SFRM1000") == "Arial"
+    """完全未知的字体才落 Arial；LaTeX 的 SFRM/SFTI 是衬线，不能再当「未知」处理。"""
+    assert map_font("SFRM1000") == "Times New Roman"
+    assert map_font("SomeUnknownFont-Xyz") == "Arial"
     assert map_font("") == "Arial"
     assert map_font(None) == "Arial"
 

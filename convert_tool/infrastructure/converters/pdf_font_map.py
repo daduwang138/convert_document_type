@@ -208,6 +208,14 @@ def map_font(name: str | None) -> str:
         return _DEFAULT_SANS if "heros" in key or "adventor" in key else _DEFAULT_SERIF
     if key.startswith(("cmr", "cmbx", "cmti", "cmss")):
         return _DEFAULT_SANS if key.startswith("cmss") else _DEFAULT_SERIF
+    # LaTeX 默认衬线族：SFRM（roman）/ SFTI（italic）/ SFBX（bold）。原来落 Arial，
+    # 行宽比源宽 8–12%（arXiv cs_ai_01 p1 的 85 行里 14 行 dw>+0.08，全是 SFRM1000）。
+    if key.startswith(("sfrm", "sfti", "sfbx", "sfsl", "sfss", "sfcc", "sftt")):
+        if key.startswith(("sfss",)):
+            return _DEFAULT_SANS
+        if key.startswith(("sftt",)):
+            return _DEFAULT_MONO
+        return _DEFAULT_SERIF
     # 方正字库的未知型号（FZ 前缀），按宋体兜底。落 Arial 的话中文只能靠 Word 的 fallback，
     # 字宽变成 0.92 em，整行短 7%（公共云实测 dw −0.073）。
     if key.startswith("fz"):
