@@ -11,8 +11,8 @@
       "cell_precision": 0.9243,
       "cell_recall": 1.0,
       "cell_f1": 0.9607,
-      "structure_pages": 10,
-      "structure_rate": 0.6
+      "structure_pages": 9,
+      "structure_rate": 0.6667
     },
     "jpeg-50": {
       "docs": 5,
@@ -23,8 +23,8 @@
       "cell_precision": 0.928,
       "cell_recall": 1.0,
       "cell_f1": 0.9627,
-      "structure_pages": 10,
-      "structure_rate": 0.6
+      "structure_pages": 9,
+      "structure_rate": 0.6667
     },
     "rotate-0.7": {
       "docs": 5,
@@ -35,8 +35,8 @@
       "cell_precision": 0.9243,
       "cell_recall": 1.0,
       "cell_f1": 0.9607,
-      "structure_pages": 10,
-      "structure_rate": 0.6
+      "structure_pages": 9,
+      "structure_rate": 0.6667
     }
   },
   "rows": [
@@ -54,7 +54,7 @@
       "cell_f1": 0.9302,
       "structure_pages": 2,
       "structure_ok": 1,
-      "seconds": 20.3
+      "seconds": 19.8
     },
     {
       "sample": "公开-云计算白皮书2024.pdf",
@@ -70,7 +70,7 @@
       "cell_f1": 0.9302,
       "structure_pages": 2,
       "structure_ok": 1,
-      "seconds": 13.1
+      "seconds": 12.6
     },
     {
       "sample": "公开-云计算白皮书2024.pdf",
@@ -86,7 +86,7 @@
       "cell_f1": 0.9302,
       "structure_pages": 2,
       "structure_ok": 1,
-      "seconds": 21.0
+      "seconds": 20.7
     },
     {
       "sample": "公开-全国数据资源调查报告2024.pdf",
@@ -102,7 +102,7 @@
       "cell_f1": 0.9565,
       "structure_pages": 2,
       "structure_ok": 1,
-      "seconds": 14.6
+      "seconds": 14.0
     },
     {
       "sample": "公开-全国数据资源调查报告2024.pdf",
@@ -118,7 +118,7 @@
       "cell_f1": 0.9649,
       "structure_pages": 2,
       "structure_ok": 1,
-      "seconds": 13.3
+      "seconds": 11.4
     },
     {
       "sample": "公开-全国数据资源调查报告2024.pdf",
@@ -134,7 +134,7 @@
       "cell_f1": 0.9565,
       "structure_pages": 2,
       "structure_ok": 1,
-      "seconds": 18.3
+      "seconds": 16.9
     },
     {
       "sample": "公开-可信数据空间发展报告.pdf",
@@ -150,7 +150,7 @@
       "cell_f1": 0.9811,
       "structure_pages": 2,
       "structure_ok": 1,
-      "seconds": 10.9
+      "seconds": 10.7
     },
     {
       "sample": "公开-可信数据空间发展报告.pdf",
@@ -166,7 +166,7 @@
       "cell_f1": 0.9811,
       "structure_pages": 2,
       "structure_ok": 1,
-      "seconds": 9.4
+      "seconds": 8.8
     },
     {
       "sample": "公开-可信数据空间发展报告.pdf",
@@ -182,7 +182,7 @@
       "cell_f1": 0.9811,
       "structure_pages": 2,
       "structure_ok": 1,
-      "seconds": 22.5
+      "seconds": 21.4
     },
     {
       "sample": "公开-可信数据空间发展行动计划征求意见稿.pdf",
@@ -198,7 +198,7 @@
       "cell_f1": 0.973,
       "structure_pages": 2,
       "structure_ok": 2,
-      "seconds": 13.3
+      "seconds": 12.7
     },
     {
       "sample": "公开-可信数据空间发展行动计划征求意见稿.pdf",
@@ -214,7 +214,7 @@
       "cell_f1": 0.973,
       "structure_pages": 2,
       "structure_ok": 2,
-      "seconds": 10.8
+      "seconds": 10.1
     },
     {
       "sample": "公开-可信数据空间发展行动计划征求意见稿.pdf",
@@ -230,7 +230,7 @@
       "cell_f1": 0.973,
       "structure_pages": 2,
       "structure_ok": 2,
-      "seconds": 22.0
+      "seconds": 21.9
     },
     {
       "sample": "公开-病历基础模板_黑龙江.pdf",
@@ -244,9 +244,9 @@
       "cell_precision": 0.9667,
       "cell_recall": 1.0,
       "cell_f1": 0.9831,
-      "structure_pages": 2,
+      "structure_pages": 1,
       "structure_ok": 1,
-      "seconds": 123.1
+      "seconds": 122.6
     },
     {
       "sample": "公开-病历基础模板_黑龙江.pdf",
@@ -260,9 +260,9 @@
       "cell_precision": 0.9667,
       "cell_recall": 1.0,
       "cell_f1": 0.9831,
-      "structure_pages": 2,
+      "structure_pages": 1,
       "structure_ok": 1,
-      "seconds": 105.5
+      "seconds": 105.4
     },
     {
       "sample": "公开-病历基础模板_黑龙江.pdf",
@@ -276,9 +276,9 @@
       "cell_precision": 0.9667,
       "cell_recall": 1.0,
       "cell_f1": 0.9831,
-      "structure_pages": 2,
+      "structure_pages": 1,
       "structure_ok": 1,
-      "seconds": 85.3
+      "seconds": 85.1
     }
   ]
 }

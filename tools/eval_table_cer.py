@@ -90,10 +90,19 @@ def truth_shape(page, cells: list[str]) -> tuple[int, int] | None:
 
     结构一致率只看「这张表应该几行几列」，不追合并区（合并区由 Word 表格的
     ``w:gridSpan`` 承载，硬对会把正常的合并判成错格）。
+
+    一页有多张表时返回 ``None``：预测侧只给一张矩阵，拿它去比「其中某一张」必然是
+    苹果比橘子——全国数据资源 p18 是 32×2 与 26×4 两张表叠在一页，基准里曾因此
+    白扣一页（真值取到 32×2，预测给 34×4）。
     """
+    tables = [
+        table for table in page.find_tables().tables if any(any(row) for row in table.extract())
+    ]
+    if len(tables) > 1:
+        return None
     best: tuple[int, int] | None = None
     best_cells = 0
-    for table in page.find_tables().tables:
+    for table in tables:
         rows = table.extract()
         if not rows:
             continue

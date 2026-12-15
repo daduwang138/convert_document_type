@@ -156,6 +156,12 @@ def _trim_band(band: list[list]) -> list[list]:
     28.87%。只剥顶部、只剥「单块且宽过带宽一半、且至少 12 字」的行：
     表单类文档（病历模板）的字段行块都很窄，底部的「注：」说明行也不动——把它剥掉
     反而会让一张表单凑够「像表格」的条件而被误接管。
+
+    2026-12-15 教训（已回退的实验）：把「窄而短的单块」也当段落尾巴剥掉，能让这条
+    判据扫过「潜力。」继续剥到表题，模型随即输出正确的 10×4；但**行数一旦变少，
+    模型的多行格框就对不上 OCR 的逐行块**，两三行段落的后几行会被拼进上一行的格子
+    （「射电望远镜…」跑进「新材料」行），cell CER 从 0.35% 涨到 5.24%。
+    行数正确 ≠ 文字正确，所以这条更激进的分支没有留下。
     """
     if len(band) < 3:
         return band
@@ -466,7 +472,9 @@ def structure_from_image_bytes(image_bytes: bytes, cells: list) -> TableStructur
         if not indexes:
             continue
         joined = " ".join(texts[index].strip() for index in sorted(indexes)).strip()
-        values[r0][c0] = joined
+        existing = values[r0][c0]
+        # 同一逻辑格被拆成两个 span 时追加而不是覆盖：覆盖会静默吃掉整段文字。
+        values[r0][c0] = f"{existing} {joined}".strip() if existing else joined
 
     filled = sum(1 for row in values for cell in row if cell)
     if filled < MIN_CELLS:

@@ -75,6 +75,25 @@ def test_trim_band_drops_leading_paragraph_rows() -> None:
     assert kept[0][0].text == ""
 
 
+def test_trim_band_keeps_short_tail_deliberately() -> None:
+    """段落尾巴（窄、≤6 字）**不**剥：剥了会让模型少两行，反而把文字拼错格。
+
+    这是 2026-12-15 用真实样本换来的结论，不是遗漏：把「潜力。」这类窄短块也当段落
+    剥掉，模型确实能从 12×4 收敛到真值的 10×4，但行数一变，模型的多行格框与 OCR 的
+    逐行块就对不上，「射电望远镜…」被拼进上一行的「新材料」格，该页 cell CER
+    0.35% → 5.24%。**行数正确不等于文字正确**，所以这里刻意保留尾巴块。
+    """
+    tail = CellText(text="潜力。", bbox=(0.0, 0.0, 110.0, 30.0))
+    caption = CellText(
+        text="表 1 部分行业领域的高质量数据集价值描述", bbox=(0.0, 40.0, 760.0, 70.0)
+    )
+    header = _cells([["行业类型", "数量", "描述"]])
+    body = _cells([["卫星遥感", "129", "植被覆盖变化监测"]])
+    kept = learned_table._trim_band([[tail], [caption], header, body])
+    assert len(kept) == 4
+    assert kept[0][0].text == "潜力。"
+
+
 def test_trim_band_keeps_form_field_rows() -> None:
     """表单字段行块很窄，末尾的「注：」说明行也不剥，否则整页表单会被误判成表格。"""
     band = _cells(
