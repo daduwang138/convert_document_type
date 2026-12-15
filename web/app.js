@@ -1065,11 +1065,22 @@ function renderOperations() {
   updateOperationHint();
 }
 
+let renderedOperation = '';
+
 function renderOperationParams() {
+  // 重渲染（切换 action）时保留用户已经填过的值，只换可见性
+  const previous = {};
+  if (renderedOperation === operationSelect.value) {
+    for (const input of operationParams.querySelectorAll('[data-key]')) {
+      previous[input.dataset.key] = input.value;
+    }
+  }
+  renderedOperation = operationSelect.value;
   operationParams.innerHTML = '';
-  const fields = OPERATION_FIELDS[operationSelect.value] || [];
+  const all = OPERATION_FIELDS[operationSelect.value] || [];
+  const fields = all.filter((field) => fieldApplies(field, all, previous));
   operationParams.hidden = !operationSelect.value;
-  if (!fields.length) {
+  if (!all.length) {
     if (operationSelect.value) {
       const hint = document.createElement('span');
       hint.className = 'hint';
@@ -1088,11 +1099,13 @@ function renderOperationParams() {
       for (const [value, text] of field.options) {
         input.appendChild(new Option(text, value));
       }
-      input.value = field.default;
+      input.value = previous[field.key] ?? field.default;
+      // 切换分流参数（如 action）后立刻只显示相关字段，避免十几个输入框堆在一起
+      input.addEventListener('change', () => renderOperationParams());
     } else {
       input = document.createElement('input');
       input.type = field.type;
-      input.value = field.default;
+      input.value = previous[field.key] ?? field.default;
       if (field.min !== undefined) input.min = field.min;
       if (field.max !== undefined) input.max = field.max;
     }
@@ -1100,6 +1113,19 @@ function renderOperationParams() {
     label.appendChild(input);
     operationParams.appendChild(label);
   }
+}
+
+/**
+ * 字段是否与当前选择相关：带 showWhen 的字段只在指定分流值下出现。
+ * 隐藏字段不提交（收集参数只读已渲染的输入），因此后端仍按默认值处理。
+ * previous 是重渲染前抓下来的已填值，切换 action 后据此判断该显示哪些字段。
+ */
+function fieldApplies(field, all, previous) {
+  if (!field.showWhen) return true;
+  const driver = all.find((entry) => entry.key === field.showWhen.key);
+  if (!driver) return true;
+  const value = previous[field.showWhen.key] ?? driver.default;
+  return field.showWhen.values.includes(value);
 }
 
 function updateOperationHint() {

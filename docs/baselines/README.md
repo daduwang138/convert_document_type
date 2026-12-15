@@ -883,3 +883,43 @@ py -3.12 -m tools.bench_perf --workers 1,3,6 `
 - 无改动不写盘：同文件 `test_pass_without_changes_does_not_touch_file`；
 - 并发/切片默认值：`tests/test_chunk_workers.py`（环境变量优先、上限 6、2 GB 机器降到 1、
   非法值回退、`CONVERT_CHUNK_PAGES` 覆盖）。
+
+---
+
+## 18. PDF 块级编辑（指标 5）
+
+### 18.1 口径
+
+一次编辑算「通过」必须同时满足三条，缺一条就是不合格：
+
+1. **内容对**：改字/删字后文本层里是新字、旧字消失；换图/贴图后页面出现对应图片对象；
+   批注能被 PyMuPDF 与 Word/WPS 认出来（`annot.type` = Highlight/Underline/StrikeOut/Text/FreeText）。
+2. **样式与位置对**：新文字继承原 span 的字号（±0.6 pt）与基线（±2.5 pt）。
+3. **没误伤**：页面上与本操作无关的矢量线稿（表格框线、底纹）数量不变。
+
+### 18.2 结果
+
+| 场景 | 证据 | 判定 |
+|---|---|---|
+| 改字（合成样本） | 「张三」→「李四」，字号 12.0 保持、基线 100 保持 | ✓ |
+| 改字（长文本） | 「金额 3500 元」→ 带 11 字补充说明，字号 11 → 缩到 <11，右边界不出原框 | ✓ |
+| 改字（真样本 1 页表格） | 文字替换成功；`get_drawings()` 改前 **22** → 改后 **22**；整页像素仅 **0.0245%** 变化（110 DPI，287 / 1,171,200） | ✓ |
+| 改字（中文带定位空格） | 「客 户 张 三」里的「张三」可定位并替换，前后「客户」不受影响 | ✓ |
+| 删字 | 「备注：无」整段消失，「甲方」仍在 | ✓ |
+| 贴图 | 120 pt 宽落到 (380, 700)，bbox `[380.0, 700.0, 500.0, 765.5]`（真实宽高比 120×65.5） | ✓ |
+| 换图 | `rect` 内原图被移除、新图落位；缺 `rect` 直接报错 | ✓ |
+| 批注 | 按文字定位写入 Highlight；`freetext` 内容可读回（「此处需复核」） | ✓ |
+
+### 18.3 两条反直觉的坑（都已修，别回退）
+
+- `apply_redactions()` 的默认 `graphics=PDF_REDACT_LINE_ART_REMOVE_IF_TOUCHED` 会把与目标框相交的
+  **矢量线稿一起删掉**。改一个单元格就打穿表框，肉眼看得出来。必须显式传
+  `graphics=pymupdf.PDF_REDACT_LINE_ART_NONE`。
+- 中文 PDF 文本层经常是「张 三」这种带定位空格的碎片，`page.search_for("张三")` **直接返空**，
+  不是「文档里没有」。退路是按 `rawdict` 字形序列去空白后匹配，取字形联合外框。
+
+### 18.4 复现
+
+- 门禁：`py -3.12 -m pytest tests/test_edit_content.py -q`（13 条）
+- 真样本核对：`py -3.12 -m pytest tests/test_edit_content.py::test_update_text_keeps_table_borders -q`
+- 前端字段与路由一致性：`py -3.12 -m pytest tests/test_operation_fields_shared.py -q`

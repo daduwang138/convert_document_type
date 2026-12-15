@@ -568,6 +568,22 @@ pdf2docx 用 OpenCV 对**页面位图**做轮廓检测找「SVG 区域」，于�
 
 **评测**：`tools/eval_edit_text.py` 7 场景按 100% 标准精确校验——中文/英文等长替换、同一原文多处替换计数、一次多组替换、颜色继承、空串删除、未命中报错。`tests/test_eval_edit_text.py` 为门禁；`tests/test_edit_text.py` 覆盖参数校验与字号继承。
 
+**已实施 `pdf_edit_content`（块级编辑，5/5）**：一个操作按 `action` 分流五件事，参数对象 `EditContentParams`（`params.py`）在边界解析校验，实现在 `infrastructure/operations/edit_content.py`：
+
+| 动作 | 关键实现 | 为什么这样定 |
+|---|---|---|
+| `update_text` / `delete_text` | 逐页定位 → 取命中 span 的 `size`/`color`/`origin` → `add_redact_annot` → 回写 | 长文本按 `fit` 处理：`shrink` 用 `pymupdf.Font(...).text_length` 等比缩字号（下限 `_MIN_FONT_PT=4`）塞进原框；`keep`/`overflow` 保留原字号。PDF 无回流，不做「重排后文」 |
+| `replace_image` | `rect` 内 `apply_redactions(images=PDF_REDACT_IMAGE_REMOVE)` 后 `insert_image` | 图片对象级替换，周边文字与线稿不动 |
+| `insert_image` | `rect`，或 `x`/`y`/`width` × 真实宽高比按 `anchor` 计算；越界报错 | 不静默出界；不按默认比例拉伸变形 |
+| `annotate` | `rect` 或按 `text` 定位；高亮/下划线/删除线/便签/文本框五种原生注释 | 产物可被 Acrobat/WPS 继续编辑，不是画上去的图形 |
+
+两处精度护栏（都是真样本暴露的）：
+
+- **擦除保留矢量线稿**：统一走 `_apply_redactions(page, images=...)`，显式传 `graphics=PDF_REDACT_LINE_ART_NONE`。默认值 `REMOVE_IF_TOUCHED` 会把与目标框相交的表格框线、底纹一起删掉——改一个单元格就打穿表框。真样本（1 页表格）改字前后 `get_drawings()` 均 22 条，整页变化像素 0.0245%。
+- **字形级定位退路**：`_find_rects()` 先 `search_for`，失配再用 `rawdict` 的字形序列去空白后匹配，命中取字形联合外框。Office/OCR 导出的中文常是「张 三」这种带定位空格的碎片，`search_for("张三")` 直接返空。跨行命中不处理（回写会错行），未命中时报错点名具体文字与检索页数。
+
+注册为 `OperationType.PDF_EDIT_CONTENT`，归入「内容编辑」分类，路由 `Form` 字段与 `web/operation-fields.js` 同步（`tests/test_operation_fields_shared.py` 断言两侧一致），门禁 `tests/test_edit_content.py` 13 条。
+
 ### P4 优化与安全评测（`tools/eval_p4.py`）
 
 `py -3.12 -m tools.eval_p4` 对优化与安全做 100% 精确断言，9 个场景必须全过：

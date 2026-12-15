@@ -32,7 +32,7 @@ infrastructure   →  domain（实现端口）
 |---|---|---|
 | `domain/` | `ConversionTask` 聚合根（状态机）、值对象、19 个 Protocol、异常 | 7 文件 / 807 行 |
 | `application/` | 20 个 UseCase、DTO、上传策略 | 19 文件 / 1666 行 |
-| `infrastructure/` | 转换器、22 项操作、OCR、存储、探测、可观测 | 95 文件 / 12678 行 |
+| `infrastructure/` | 转换器、23 项操作、OCR、存储、探测、可观测 | 95 文件 / 12678 行 |
 | `interfaces/http/` | 17 个端点、组合根、错误信封 | 6 文件 / 1124 行 |
 | `config/` | `Settings.from_env()`（28 个环境变量 + SSRF 校验） | 2 文件 / 183 行 |
 
@@ -70,7 +70,7 @@ convert_tool/
 │   │   ├── spreadsheet_html.py Excel→HTML（合并单元格/样式/多 sheet）
 │   │   ├── markdown_pdf.py    md→pdf（PyMuPDF Story）
 │   │   └── docx_pdf.py        docx→pdf（LibreOffice / WPS / Office 优先 + 内置兜底）
-│   ├── operations/            22 项文档操作
+│   ├── operations/            23 项文档操作
 │   │   ├── factory.py         注册表构建
 │   │   ├── registry.py        OperationRegistry（run / run_paths）
 │   │   ├── params.py          11 个冻结参数值对象（from_mapping 边界校验）
@@ -225,7 +225,7 @@ GET /api/transformations  ← 合并 conversion + operation + ocr + understandin
 
 双击 `run.bat`（或打包后的 `文档转换服务.exe`）启动本地服务，服务就绪后自动打开浏览器访问 `http://127.0.0.1:<port>/`；CLI 入口直接装配同一套能力，不经 HTTP。
 
-## 4. 格式化能力 → 实现文件映射（事实：96 条转换能力 / 22 项文档操作）
+## 4. 格式化能力 → 实现文件映射（事实：96 条转换能力 / 23 项文档操作）
 
 所有注册集中在 `convert_tool/infrastructure/converters/factory.py`（`build_converter_registry`），探测由 `infrastructure/probers.py` 提供。可用性按运行时探测，未安装依赖的能力自动标记不可用，不阻塞其余能力。
 
@@ -287,7 +287,7 @@ GET /api/transformations  ← 合并 conversion + operation + ocr + understandin
 | json → xlsx | `JsonToXlsxConverter` | `converters/data.py` | openpyxl | ✓ |
 | json ↔ csv | `JsonToCsvConverter` / `CsvToJsonConverter` | `converters/data.py` | stdlib | ✓ |
 
-### 4.5 页面级操作（22 项，按 7 类分组）
+### 4.5 页面级操作（23 项，按 7 类分组）
 
 注册于 `infrastructure/operations/factory.py`，实现按家族拆在 `infrastructure/operations/` 下（`pages.py` / `optimize.py` / `security.py` / `compare.py` / `extraction_ops.py` 等）。签名统一为 `handler(sources, target, params)`；带参操作先用 `params.py` 的值对象 `from_mapping` 在边界一次性解析校验，内部只读字段。界面参数定义集中在 `web/operation-fields.js`，浏览器页面（`app.js`）使用这一份，`tests/test_operation_fields_shared.py` 断言其与路由 `Form` 字段一致。
 
@@ -312,6 +312,7 @@ GET /api/transformations  ← 合并 conversion + operation + ocr + understandin
 | 安全与表单 | `content_cleanup` | `mode=watermark\|text\|sensitive` | `content_cleanup` → `remove_watermark` / `redact_pdf` / `smart_redact` |
 | 安全与表单 | `fill_pdf_form` | — | `fill_pdf_form` |
 | 内容编辑 | `pdf_edit_text` | — | `edit_pdf_text`（查找替换，继承字号/颜色，近似等长） |
+| 内容编辑 | `pdf_edit_content` | `action=update_text\|delete_text\|replace_image\|insert_image\|annotate`、`fit=shrink\|keep\|overflow`、`page`、`rect`、`x`/`y`/`width`/`anchor`、`style`、`content` | `edit_pdf_content`（块级编辑：改字/删字/换图/贴图/批注；擦除时保留矢量线稿，长文本按 `fit` 缩字号塞回原框） |
 | 比较与分析 | `pdf_compare` | `mode=diff\|score` | `pdf_compare` → `compare_pdf` / `compare_quality` |
 | 比较与分析 | `pdf_outline` | — | `generate_outline`（标题层级 + 页码 → Markdown） |
 | 数据抽取 | `extract_fields` | — | `extract_fields` |
@@ -373,7 +374,7 @@ GET /api/transformations  ← 合并 conversion + operation + ocr + understandin
 - 三层接口验证：同步直调路由 → 孙进程 ASGI `TestClient` 全栈 → 孙进程 `uvicorn` + `httpx` 真实 TCP。
 - 移植矩阵：用孙进程模拟 1/2/4/8/16/64 核、自定义存储路径与绑定地址，剔除宿主 `CONVERT_*` 变量。
 - 静态检查：`ruff check` + `ruff format --check` + `mypy`（163 源文件），三项均通过。
-- 当前基线：1253 passed / 2 skipped（以 `py -3.12 -m pytest` 实测为准，数字会随用例增减变化）。
+- 当前基线：1268 passed / 2 skipped（以 `py -3.12 -m pytest` 实测为准，数字会随用例增减变化）。
 - 性能基线：`py -3.12 -m tools.bench_perf`（100 页 PDF→Word 13.0 s、911 页 110 s，口径见 `docs/baselines/README.md` §17）。
 
 ## 9. 已知边界

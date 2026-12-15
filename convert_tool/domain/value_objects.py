@@ -156,6 +156,7 @@ class OperationType(str, Enum):
 
     # 内容编辑
     PDF_EDIT_TEXT = "pdf_edit_text"
+    PDF_EDIT_CONTENT = "pdf_edit_content"
 
     # 比较与分析
     PDF_COMPARE = "pdf_compare"

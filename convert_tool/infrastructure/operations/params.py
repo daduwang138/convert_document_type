@@ -156,6 +156,133 @@ class EditTextParams:
 
 
 @dataclass(frozen=True)
+class EditContentParams:
+    """pdf_edit_content 的类型化参数（块级编辑：改字 / 删字 / 换图 / 贴图 / 批注）。
+
+    与 `pdf_edit_text` 的区别：一次可以选不同 `action`，文字编辑能按「缩字号」或
+    「允许溢出」两种策略处理长文本，图片与批注走同一套坐标参数。参数全部是表单字符串，
+    在边界一次性解析与校验，实现层不再碰原始字符串。
+    """
+
+    action: str = "update_text"
+    replacements: tuple[tuple[str, str], ...] = ()
+    text: str = ""
+    fit: str = "shrink"  # shrink | overflow | keep
+    page: int | None = None  # 1-based；None = 全部页（文字）/ 第 1 页（图片、批注）
+    rect: tuple[float, float, float, float] | None = None
+    x: float | None = None
+    y: float | None = None
+    width: float | None = None
+    anchor: str = "top-left"
+    style: str = "highlight"
+    content: str = ""
+    opacity: float = 1.0
+
+    @classmethod
+    def from_mapping(cls, params: Mapping[str, str]) -> EditContentParams:
+        action = _param(params, "action", "update_text")
+        if action not in (
+            "update_text",
+            "delete_text",
+            "replace_image",
+            "insert_image",
+            "annotate",
+        ):
+            raise InvalidOperationInputError(
+                "action 只能是 update_text / delete_text / replace_image / insert_image / annotate"
+            )
+        fit = _param(params, "fit", "shrink")
+        if fit not in ("shrink", "overflow", "keep"):
+            raise InvalidOperationInputError("fit 只能是 shrink / overflow / keep")
+        anchor = _param(params, "anchor", "top-left")
+        if anchor not in ("top-left", "center", "top-center", "bottom-center"):
+            raise InvalidOperationInputError(
+                "anchor 只能是 top-left / center / top-center / bottom-center"
+            )
+        style = _param(params, "style", "highlight")
+        if style not in ("highlight", "underline", "strikeout", "note", "freetext"):
+            raise InvalidOperationInputError(
+                "style 只能是 highlight / underline / strikeout / note / freetext"
+            )
+        return cls(
+            action=action,
+            replacements=_parse_replacements(params.get("replacements") or ""),
+            text=params.get("text") or "",
+            fit=fit,
+            page=_optional_int(params.get("page"), "page", 1, 100000),
+            rect=_parse_rect(params.get("rect") or ""),
+            x=_optional_float(params.get("x"), "x"),
+            y=_optional_float(params.get("y"), "y"),
+            width=_optional_float(params.get("width"), "width"),
+            anchor=anchor,
+            style=style,
+            content=params.get("content") or "",
+            opacity=_optional_float(params.get("opacity"), "opacity", 0.2, 1.0) or 1.0,
+        )
+
+
+def _parse_replacements(raw: str) -> tuple[tuple[str, str], ...]:
+    if not raw.strip():
+        return ()
+    try:
+        parsed = json.loads(raw)
+    except ValueError as error:
+        raise InvalidOperationInputError(f"replacements 不是合法 JSON: {error}") from error
+    if not isinstance(parsed, list) or not parsed:
+        raise InvalidOperationInputError("replacements 必须是非空 JSON 数组")
+    pairs: list[tuple[str, str]] = []
+    for item in parsed:
+        if not isinstance(item, dict):
+            raise InvalidOperationInputError("replacements 的每项必须是 {old, new} 对象")
+        old = str(item.get("old", ""))
+        if not old:
+            raise InvalidOperationInputError("replacements 的每项 old 不能为空")
+        pairs.append((old, str(item.get("new", ""))))
+    return tuple(pairs)
+
+
+def _parse_rect(raw: str) -> tuple[float, float, float, float] | None:
+    if not raw.strip():
+        return None
+    try:
+        values = [float(part) for part in raw.replace("，", ",").split(",")]
+    except ValueError as error:
+        raise InvalidOperationInputError(f"rect 不是合法坐标（x0,y0,x1,y1）: {error}") from error
+    if len(values) != 4:
+        raise InvalidOperationInputError("rect 需要 4 个数字（x0,y0,x1,y1）")
+    x0, y0, x1, y1 = values
+    if x1 <= x0 or y1 <= y0:
+        raise InvalidOperationInputError("rect 要求 x1 > x0 且 y1 > y0")
+    return (x0, y0, x1, y1)
+
+
+def _optional_int(raw: str | None, name: str, low: int, high: int) -> int | None:
+    if raw is None or not raw.strip():
+        return None
+    try:
+        value = int(float(raw))
+    except ValueError as error:
+        raise InvalidOperationInputError(f"{name} 必须是整数: {error}") from error
+    if not low <= value <= high:
+        raise InvalidOperationInputError(f"{name} 超出范围 {low}-{high}")
+    return value
+
+
+def _optional_float(
+    raw: str | None, name: str, low: float = 0.0, high: float = 100000.0
+) -> float | None:
+    if raw is None or not raw.strip():
+        return None
+    try:
+        value = float(raw)
+    except ValueError as error:
+        raise InvalidOperationInputError(f"{name} 必须是数字: {error}") from error
+    if not low <= value <= high:
+        raise InvalidOperationInputError(f"{name} 超出范围 {low}-{high}")
+    return value
+
+
+@dataclass(frozen=True)
 class CleanupParams:
     """content_cleanup 的类型化参数。mode 在边界校验；
     text/types/min_pages 由各助手按需读取（types 的领域解析仍在 sensitive 模块）。"""

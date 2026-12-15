@@ -39,6 +39,33 @@
 - [x] 文档：`docs/baselines/README.md` 新增 §16（口径 + 三档数字 + 三页成因 + 三条回退记录）、
   `table_cer.json` / `table_cer.md` 重跑覆盖。
 
+### 2026-12-15 第二十八轮：块级编辑 5/5（指标 5 收口）
+
+- [x] **缺口**：七条硬指标里指标 5 一直是 **0/5**——只有 `pdf_edit_text` 的「近似等长替换」，
+      换图、贴图、批注完全没有入口。
+- [x] **实现**：新增操作 `pdf_edit_content`（「块级编辑」），一个 `action` 分流五件事——
+      改字 / 删字 / 换图 / 贴图 / 批注。参数对象 `EditContentParams`（`params.py`）在边界一次性
+      解析校验；实现在 `infrastructure/operations/edit_content.py`（约 290 行）。
+- [x] **两处精度护栏（真样本暴露）**：
+      ① 擦除统一传 `graphics=PDF_REDACT_LINE_ART_NONE`。默认 `REMOVE_IF_TOUCHED` 会把与目标框
+      相交的表格框线、底纹一起删掉——改一个单元格就打穿表框。真样本改字前后 `get_drawings()`
+      均 **22** 条，整页变化像素 **0.0245%**（110 DPI 渲染对比，287/1,171,200）。
+      ② `_find_rects()` 在 `search_for` 失配后走 `rawdict` 字形级（去空白）匹配。Office/OCR 导出的
+      中文常是「张 三」这类带定位空格的碎片，`search_for("张三")` 直接返空；字形级命中取字形联合
+      外框，擦除不扩到邻居。跨行命中不处理（无回流会错行），未命中报错点名文字与检索页数。
+- [x] **长文本策略**：`fit=shrink`（默认）用 `pymupdf.Font.text_length` 等比缩字号塞回原框，
+      下限 4 pt；`keep` / `overflow` 保留原字号。不做「重排后文」，与「保留原始版式」一致。
+- [x] **注册与界面**：枚举 `PDF_EDIT_CONTENT`、`operations/factory.py` 四处（分类 / 能力 / 处理器 / 探针）、
+      路由 8 个 `Form` 字段、`web/operation-fields.js` 12 个字段。操作数 **22 → 23**、
+      能力矩阵 **120 → 121**。
+- [x] **测试**：`tests/test_edit_content.py` 13 条（改字继承样式与位置、长文本缩字号、删字、
+      带空格字形的中文定位、框线保留、贴图落位、换图、换图缺 rect、按文字高亮、freetext 带内容、
+      批注无目标、未命中报错文案、未知 action）。全量 **1268 passed / 2 skipped**（237 s）。
+- [x] **文档同步**：`INDUSTRY_LEADER_GAP.md` 指标 5 → 5/5 并新增「块级编辑收口」表；
+      `README.md` 操作清单；`docs/ARCHITECTURE.md` §4.5 新增一行并把 22 → 23；
+      `docs/DESIGN.md` 新增实现小节；`docs/CAPABILITY_INVENTORY.md` 能力行与「未做」列表；
+      `docs/CONVERSION_MATRIX.md` / `docs/PROJECT_GOALS.md` / `docs/TEST_DESIGN.md` 计数纠偏。
+
 ### 2026-12-15 第二十七轮：PDF→Word 性能（911 页 151.5 s → 110 s，100 页 13.0 s）
 
 - [x] **指标 7 从「外推值」变成「实测值」**：新增 `tools/bench_perf.py`（4 份公开样本 + 2 份

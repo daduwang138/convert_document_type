@@ -302,6 +302,15 @@ def run_operation(
     max_width: str | None = Form(None),
     format: str | None = Form(None),
     quality: str | None = Form(None),
+    fit: str | None = Form(None),
+    page: str | None = Form(None),
+    rect: str | None = Form(None),
+    x: str | None = Form(None),
+    y: str | None = Form(None),
+    width: str | None = Form(None),
+    anchor: str | None = Form(None),
+    style: str | None = Form(None),
+    content: str | None = Form(None),
 ):
     try:
         operation_type = OperationType(operation)
@@ -343,6 +352,15 @@ def run_operation(
             "max_width": max_width,
             "format": format,
             "quality": quality,
+            "fit": fit,
+            "page": page,
+            "rect": rect,
+            "x": x,
+            "y": y,
+            "width": width,
+            "anchor": anchor,
+            "style": style,
+            "content": content,
         }.items()
         if value is not None
     }

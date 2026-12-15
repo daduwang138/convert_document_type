@@ -100,3 +100,54 @@ def test_frontend_groups_by_category():
 
     assert "category: item.category" in web
     assert "optgroup" in web
+
+
+def _blocks() -> dict[str, str]:
+    text = (WEB / "operation-fields.js").read_text(encoding="utf-8")
+    start = text.index("const OPERATION_FIELDS = {")
+    body = text[start : text.index("\n};", start)]
+    blocks: dict[str, str] = {}
+    for block in re.split(r"\n  (?=[a-z_]+:)", body)[1:]:
+        name = re.match(r"([a-z_]+):", block.strip()).group(1)
+        blocks[name] = block
+    return blocks
+
+
+def test_conditional_fields_reference_real_select_values():
+    """`showWhen` 只能挂在真实的分流下拉上，且取值必须来自该下拉的选项。
+
+    块级编辑一次有 12 个参数，靠 `showWhen` 按 action 只显示相关的几个；
+    写错 key 或 value 不会报错，只会让字段永远隐藏——所以在这里锁住。
+    """
+    for name, block in _blocks().items():
+        for key, values in re.findall(r"showWhen: \{ key: '(\w+)', values: \[([^\]]*)\] \}", block):
+            driver = re.search(
+                rf"key: '{key}', label: '[^']*', type: 'select', options: \[(.*?)\], default:",
+                block,
+            )
+            assert driver, f"{name}: showWhen 指向的 {key} 不是 select"
+            options = set(re.findall(r"\['([\w-]+)'", driver.group(1)))
+            wanted = set(re.findall(r"'([\w-]+)'", values))
+            assert wanted <= options, f"{name}: showWhen 取值 {wanted - options} 不在 {key} 选项里"
+
+
+def test_block_edit_fields_shrink_with_action():
+    """改字只显示 4 个字段，批注不显示 replacements —— 避免十几个框堆在一起。"""
+    block = _blocks()["pdf_edit_content"]
+
+    def visible(action: str) -> set[str]:
+        shown = set()
+        for line in block.splitlines():
+            match = re.search(r"key: '(\w+)'", line)
+            if not match:
+                continue
+            condition = re.search(r"showWhen: \{ key: 'action', values: \[([^\]]*)\] \}", line)
+            if not condition or f"'{action}'" in condition.group(1):
+                shown.add(match.group(1))
+        return shown
+
+    assert visible("update_text") == {"action", "replacements", "fit", "page"}
+    assert visible("delete_text") == {"action", "replacements", "page"}
+    assert "replacements" not in visible("annotate")
+    assert {"style", "content", "text", "rect"} <= visible("annotate")
+    assert visible("insert_image") == {"action", "page", "rect", "x", "y", "width", "anchor"}
