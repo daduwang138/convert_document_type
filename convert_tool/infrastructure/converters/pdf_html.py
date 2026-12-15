@@ -160,7 +160,12 @@ def _as_row(element: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _page_semantic_html(page: Any, body: float) -> str:
+def page_semantic_blocks(page: Any, body: float) -> list[dict[str, Any]]:
+    """把一页正文归并成块序列（heading / paragraph / list / table）。
+
+    HTML 与 XML 导出共用这一个模型：两种输出只是渲染方式不同，结构判定必须一致，
+    否则「同一份 PDF 导 HTML 与导 XML 段落划分不同」会成为后续维护陷阱。
+    """
     from .pdf_markdown import _heading_level
     from .reading_order import order_blocks
 
@@ -168,10 +173,14 @@ def _page_semantic_html(page: Any, body: float) -> str:
     table_rects = [table.bbox for table in tables.tables]
     table_elements: list[dict[str, Any]] = []
     for table in tables.tables:
-        html = _table_html(table.extract() or [])
-        if html:
+        rows = [
+            [("" if cell is None else str(cell)).strip() for cell in row]
+            for row in (table.extract() or [])
+        ]
+        rows = [row for row in rows if any(row)]
+        if len(rows) >= 2:
             table_elements.append(
-                {"bbox": table.bbox, "spans": [], "spanning": True, "table": html}
+                {"bbox": table.bbox, "spans": [], "spanning": True, "table_rows": rows}
             )
 
     blocks = [
@@ -189,34 +198,46 @@ def _page_semantic_html(page: Any, body: float) -> str:
         for line in block["lines"]
     ]
 
-    out: list[str] = []
+    result: list[dict[str, Any]] = []
     paragraph = ""
     paragraph_size = 0.0
     paragraph_box: tuple[float, float, float, float] | None = None
     list_items: list[str] = []
-    list_open = False
+    list_box: tuple[float, float, float, float] | None = None
 
     def flush_paragraph() -> None:
         nonlocal paragraph, paragraph_box
         if paragraph.strip():
-            out.append(f"<p>{escape(paragraph)}</p>")
+            result.append(
+                {
+                    "kind": "paragraph",
+                    "text": paragraph.strip(),
+                    "bbox": paragraph_box,
+                    "size": paragraph_size,
+                }
+            )
         paragraph = ""
         paragraph_box = None
 
     def flush_list() -> None:
-        nonlocal list_items, list_open
+        nonlocal list_items, list_box
         if list_items:
-            out.append(
-                "<ul>" + "".join(f"<li>{escape(item)}</li>" for item in list_items) + "</ul>"
+            result.append(
+                {
+                    "kind": "list",
+                    "items": list(list_items),
+                    "bbox": list_box,
+                    "size": paragraph_size,
+                }
             )
         list_items = []
-        list_open = False
+        list_box = None
 
     for row in _group_rows(order_blocks(lines + table_elements)):
-        if row.get("table"):
+        if row.get("table_rows"):
             flush_paragraph()
             flush_list()
-            out.append(row["table"])
+            result.append({"kind": "table", "rows": row["table_rows"], "bbox": row["bbox"]})
             continue
         text = row["text"]
         if not text.strip():
@@ -231,7 +252,15 @@ def _page_semantic_html(page: Any, body: float) -> str:
         if level:
             flush_paragraph()
             flush_list()
-            out.append(f"<h{min(level, 4)}>{escape(stripped)}</h{min(level, 4)}>")
+            result.append(
+                {
+                    "kind": "heading",
+                    "level": min(level, 4),
+                    "text": stripped,
+                    "bbox": (x0, y0, x1, y1),
+                    "size": size,
+                }
+            )
             paragraph_size = size
             continue
 
@@ -246,11 +275,20 @@ def _page_semantic_html(page: Any, body: float) -> str:
         if item:
             flush_paragraph()
             list_items.append(stripped[len(item) :].strip())
-            list_open = True
+            list_box = (
+                (x0, y0, x1, y1)
+                if list_box is None
+                else (
+                    min(list_box[0], x0),
+                    min(list_box[1], y0),
+                    max(list_box[2], x1),
+                    max(list_box[3], y1),
+                )
+            )
             paragraph_size = size
             continue
 
-        if list_open and row.get("spanning") is False:
+        if list_items and row.get("spanning") is False:
             # 列表之后紧接的缩进续行仍算同一项
             if (
                 paragraph_box is not None
@@ -260,7 +298,7 @@ def _page_semantic_html(page: Any, body: float) -> str:
                 list_items[-1] = _join_line(list_items[-1], stripped)
                 paragraph_box = (x0, y0, x1, y1)
                 continue
-        if list_open:
+        if list_items:
             flush_list()
 
         indented = paragraph_box is not None and (x0 - paragraph_box[0]) > max(6.0, size * 1.2)
@@ -287,6 +325,24 @@ def _page_semantic_html(page: Any, body: float) -> str:
 
     flush_paragraph()
     flush_list()
+    return result
+
+
+def _page_semantic_html(page: Any, body: float) -> str:
+    out: list[str] = []
+    for block in page_semantic_blocks(page, body):
+        if block["kind"] == "heading":
+            out.append(f"<h{block['level']}>{escape(block['text'])}</h{block['level']}>")
+        elif block["kind"] == "paragraph":
+            out.append(f"<p>{escape(block['text'])}</p>")
+        elif block["kind"] == "list":
+            out.append(
+                "<ul>" + "".join(f"<li>{escape(item)}</li>" for item in block["items"]) + "</ul>"
+            )
+        elif block["kind"] == "table":
+            html = _table_from_rows(block["rows"])
+            if html:
+                out.append(html)
     return "\n".join(out)
 
 
@@ -305,6 +361,28 @@ def _column_overlap(first: Any, second: Any) -> float:
         return 0.0
     narrower = min(first[2] - first[0], second[2] - second[0]) or 1.0
     return width / narrower
+
+
+def _table_from_rows(rows: list[list[str]]) -> str:
+    cleaned = [row for row in rows if any(cell for cell in row)]
+    if len(cleaned) < 2:
+        return ""
+    width = max(len(row) for row in cleaned)
+    body_rows = [
+        "<tr>"
+        + "".join(f"<td>{escape(cell)}</td>" for cell in row + [""] * (width - len(row)))
+        + "</tr>"
+        for row in cleaned
+    ]
+    return (
+        "<table>\n<thead><tr>"
+        + "".join(
+            f"<th>{escape(cell)}</th>" for cell in cleaned[0] + [""] * (width - len(cleaned[0]))
+        )
+        + "</tr></thead>\n<tbody>\n"
+        + "\n".join(body_rows[1:])
+        + "\n</tbody>\n</table>"
+    )
 
 
 def _table_html(rows: list[list[Any]]) -> str:

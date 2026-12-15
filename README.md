@@ -60,8 +60,8 @@ powershell -ExecutionPolicy Bypass -File build_installer.ps1   # 需 Inno Setup 
 
 ## 能力概览
 
-- **格式转换（93 条）**：图片互转 / 图片→PDF / 表格截图→Excel；PDF→图片（PNG / JPG / JPEG 2000 / TIFF）/ 文本 / Markdown / **HTML（语义或保真双模式）** / Word / PPT / Excel；Word、Excel、PPT → PNG / JPG（先排版 PDF 再逐页渲染）；Office / 文本→PDF；Word→文本 / MD / HTML；Excel→CSV / JSON / **HTML**；CSV / JSON / Excel 互通；Markdown→HTML / 文本 / Word / PDF / **JSON(AST)** / **LaTeX**；HTML→文本；邮件（EML）→ 文本 / Markdown / HTML；EPUB → 文本 / Markdown / HTML（无 DRM）；CBZ 漫画 → PDF。每条带保真度标签（高保真 / 无损 / 尽力还原），「能力说明」页可查看可用状态与原因。Office → PDF / 图片按「本机 WPS / Microsoft Office（COM 导出，版式与原文一致）→ LibreOffice → 内置排版兜底（仅 Word）」的顺序自动选路，不需要额外装 Python 依赖；一条可用路径都没探测到时能力标为不可用并提示装套件（Excel / PPT 转图片无内置兜底，会明确报错）。
-- **文档操作（19 项）**：合并 / 拆分 / 旋转 / 裁剪 / 页码 / 水印 / 压缩 / 加密 / 脱敏 / 表单填写 / 文字替换 / 差异比较 / 大纲 / 字段抽取 / 发票台账 / 分类归档；**混合合并**支持 Word、PPT、Excel、图片与 PDF 按顺序并成一份 PDF（每份一个书签）；**多图合成一张**支持网格、纵向长图、横向长图。
+- **格式转换（96 条）**：图片互转 / 图片→PDF / 表格截图→Excel；PDF→图片（PNG / JPG / JPEG 2000 / TIFF）/ 文本 / Markdown / **HTML（语义或保真双模式）** / **XML（结构树）** / **RTF** / Word / PPT / Excel；Word、Excel、PPT → PNG / JPG（先排版 PDF 再逐页渲染）；Office / 文本→PDF；Word→文本 / MD / HTML；Excel→CSV / JSON / **HTML** / **XML（SpreadsheetML 或结构树）**；CSV / JSON / Excel 互通；Markdown→HTML / 文本 / Word / PDF / **JSON(AST)** / **LaTeX**；HTML→文本；邮件（EML）→ 文本 / Markdown / HTML；EPUB → 文本 / Markdown / HTML（无 DRM）；CBZ 漫画 → PDF。每条带保真度标签（高保真 / 无损 / 尽力还原），「能力说明」页可查看可用状态与原因。Office → PDF / 图片按「本机 WPS / Microsoft Office（COM 导出，版式与原文一致）→ LibreOffice → 内置排版兜底（仅 Word）」的顺序自动选路，不需要额外装 Python 依赖；一条可用路径都没探测到时能力标为不可用并提示装套件（Excel / PPT 转图片无内置兜底，会明确报错）。
+- **文档操作（21 项）**：合并 / 拆分 / 旋转 / 裁剪 / 页码 / 水印 / 压缩 / 加密 / 脱敏 / 表单填写 / 文字替换 / 差异比较 / 大纲 / 字段抽取 / 发票台账 / 分类归档；**混合合并**支持 Word、PPT、Excel、图片与 PDF 按顺序并成一份 PDF（每份一个书签）；**多图合成一张**支持网格、纵向长图、横向长图；**Word 真合并**输出可编辑 .docx、**PPT 真合并**输出可编辑 .pptx（与混合合并的拍平 PDF 互补）。
 - **文档操作（17 项 / 6 类）**：页面与版面、压缩与归档、安全与表单、内容编辑（查找替换文字）、比较与分析（差异 / 评分 / 自动大纲）、数据抽取（字段抽取 / 发票台账 / 智能分类）。
 - **OCR 与解析**：扫描件→可搜索 PDF / TXT、版面分析、结构化解析（PDF / DOCX）、公式识别（可插拔链，候选需人工校对）。
 

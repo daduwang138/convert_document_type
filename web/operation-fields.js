@@ -31,6 +31,8 @@ const OPERATION_FIELDS = {
   merge_documents: [
     { key: 'bookmark', label: '书签（每个来源一个一级书签）', type: 'select', options: [['on', '开启'], ['off', '关闭']], default: 'on' },
   ],
+  merge_word: [],
+  merge_presentation: [],
   image_collage: [
     { key: 'direction', label: '排列方式', type: 'select', options: [['grid', '网格（默认按张数开方）'], ['vertical', '纵向长图'], ['horizontal', '横向长图']], default: 'grid' },
     { key: 'columns', label: '列数（网格时生效，留空自动）', type: 'number', default: '', min: 1, max: 20 },

@@ -39,6 +39,8 @@ from .pdf import PdfToDocxConverter, PdfToImageConverter, PdfToTextConverter
 from .pdf_html import PdfToHtmlConverter
 from .pdf_markdown import PdfToMarkdownConverter
 from .pdf_pptx import PdfToPptxConverter
+from .pdf_rtf import PdfToRtfConverter
+from .pdf_xml import PdfToXmlConverter
 from .registry import ConversionRegistration, ConverterRegistry
 from .spreadsheet import (
     CsvToXlsxConverter,
@@ -46,6 +48,7 @@ from .spreadsheet import (
     SpreadsheetToJsonConverter,
 )
 from .spreadsheet_html import SpreadsheetToHtmlConverter
+from .spreadsheet_xml import SpreadsheetToXmlConverter
 from .table import PdfToXlsxConverter
 from .text import DocxToTextConverter, TextToDocxConverter
 
@@ -71,6 +74,7 @@ def build_converter_registry(
     jpeg_quality: int = 90,
     jp2_lossless: bool = True,
     pdf_html_mode: str = "semantic",
+    spreadsheet_xml_mode: str = "spreadsheetml",
     max_pptx_pages: int = 2000,
     max_docx_pages: int = 1500,
     max_scanned_docx_pages: int = 500,
@@ -354,6 +358,22 @@ def build_converter_registry(
     )
     register(
         ("pdf",),
+        "xml",
+        PdfToXmlConverter(),
+        Quality.HIGH,
+        "PDF → 结构 XML（页面/标题/段落/列表/表格 + pt 坐标，与 PDF → HTML 同一套块判定）",
+        prober=pymupdf,
+    )
+    register(
+        ("pdf",),
+        "rtf",
+        PdfToRtfConverter(),
+        Quality.BEST_EFFORT,
+        "PDF → RTF（有 WPS / Office 时经 Word 另存，版式保真；否则内置写出器只保留文本）",
+        prober=pymupdf,
+    )
+    register(
+        ("pdf",),
         "docx",
         PdfToDocxConverter(
             scanned_fallback, max_pages=max_docx_pages, max_scanned_pages=max_scanned_docx_pages
@@ -479,6 +499,15 @@ def build_converter_registry(
         SpreadsheetToHtmlConverter(),
         Quality.HIGH,
         "Excel → HTML（合并单元格/列宽行高/字体填充边框，多 sheet 带导航）",
+        prober=openpyxl,
+    )
+    register(
+        ("xlsx",),
+        "xml",
+        SpreadsheetToXmlConverter(spreadsheet_xml_mode),
+        Quality.HIGH,
+        "Excel → XML（默认 SpreadsheetML 2003，Excel / WPS 可直接打开；"
+        "CONVERT_SPREADSHEET_XML_MODE=structure 输出带单元格坐标的结构树）",
         prober=openpyxl,
     )
     register(

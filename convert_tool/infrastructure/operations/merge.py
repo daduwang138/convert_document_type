@@ -214,3 +214,153 @@ def _save_image(canvas, target: Path) -> None:
         canvas.save(target, "WEBP", quality=92)
     else:
         canvas.save(target, "PNG", optimize=True)
+
+
+# ---------------------------------------------------------------- Word 真合并
+
+_WORD_EXTENSIONS = ("docx", "doc", "rtf", "odt", "wps")
+# Word 的 wdFormatXMLDocument（.docx）
+_WD_FORMAT_DOCX = 16
+
+
+def _to_docx(source: Path, target: Path) -> None:
+    """非 docx 的 Word 家族先转成 docx，才能走 OPC 级拼装。"""
+    from convert_tool.infrastructure.external.office_com import OfficeComRunner
+
+    com = OfficeComRunner()
+    if not com.supports(FileFormat("word")):
+        raise ConversionError(
+            f"{source.name} 需要 Microsoft Office / WPS 才能参与 Word 真合并"
+            "（.doc / .rtf / .odt 必须先转成 .docx）"
+        )
+    com.save_as(source, target, "word", _WD_FORMAT_DOCX)
+
+
+def merge_word_documents(
+    sources: Sequence[Path], target: Path, params: Mapping[str, str] | None = None
+) -> None:
+    """Word 真合并：拼成一份 .docx，保留各自样式、图片、页眉页脚，来源之间分页。
+
+    与「混合合并」的区别：这里产出的是**可继续编辑的 Word**，而不是拍平成 PDF。
+    分节属性（如某个来源是横版）按来源保留；页眉页脚以第一份为准（OPC 拼装的固有限制），
+    需要各自页眉时请改用「混合合并」输出 PDF。
+    """
+    from convert_tool.infrastructure.converters.docx_chunks import merge_docx
+
+    if len(sources) < 1:
+        raise InvalidOperationInputError("Word 真合并至少需要 1 个文件")
+    for source in sources:
+        suffix = source.suffix.lstrip(".").lower()
+        if suffix not in _WORD_EXTENSIONS:
+            raise InvalidOperationInputError(
+                f"{source.name} 不是 Word 文档：Word 真合并只收 "
+                + " / ".join("." + item for item in _WORD_EXTENSIONS)
+                + "；混合来源请用「混合合并」"
+            )
+    with tempfile.TemporaryDirectory(prefix="convert-wordmerge-") as raw:
+        workdir = Path(raw)
+        parts: list[Path] = []
+        for index, source in enumerate(sources):
+            if source.suffix.lower() == ".docx":
+                parts.append(source)
+                continue
+            converted = workdir / f"{index:03d}.docx"
+            _to_docx(source, converted)
+            parts.append(converted)
+        merge_docx(parts, target)
+
+
+# ---------------------------------------------------------------- PPT 真合并
+
+# PowerPoint 的 ppSaveAsOpenXMLPresentation
+_PP_FORMAT_PPTX = 24
+
+
+def _ppt_script(sources: Sequence[Path], target: Path, progid: str) -> str:
+    steps = []
+    for index, source in enumerate(sources):
+        quoted = str(source.resolve()).replace("'", "''")
+        if index == 0:
+            steps.append(f"$pres = $app.Presentations.Open('{quoted}', $true, $false, $false)")
+        else:
+            # InsertFromFile 的 SlideStart/SlideEnd 不接受 -1（会报 E_INVALIDARG），
+            # 必须先读一下待插入文件的页数，再显式指定 1..N。
+            steps.append(
+                f"$tmp = $app.Presentations.Open('{quoted}', $true, $false, $false); "
+                "$total = $tmp.Slides.Count; $tmp.Close(); "
+                "$count = $pres.Slides.Count; "
+                f"$pres.Slides.InsertFromFile('{quoted}', $count, 1, $total) | Out-Null"
+            )
+    target_quoted = str(target.resolve()).replace("'", "''")
+    body = "\n  ".join(steps)
+    # PowerPoint 的 Application.Visible 不允许设为 $false（会抛 HRESULT），
+    # 只能把窗口最小化，并用 WithWindow=$false 打开演示文稿，避免弹窗打断用户。
+    return f"""$ErrorActionPreference = 'Stop'
+$app = New-Object -ComObject {progid}
+try {{
+  $app.Visible = $true
+  try {{ $app.WindowState = 2 }} catch {{}}
+  $app.DisplayAlerts = 1
+  {body}
+  $pres.SaveAs('{target_quoted}', {_PP_FORMAT_PPTX})
+  $pres.Close()
+}} finally {{ try {{ $app.Quit() }} catch {{}} }}
+if (-not (Test-Path '{target_quoted}')) {{ throw 'PowerPoint 未生成合并文件' }}
+"""
+
+
+def merge_presentations(
+    sources: Sequence[Path], target: Path, params: Mapping[str, str] | None = None
+) -> None:
+    """PPT 真合并：把每份文件的全部幻灯片按顺序插进第一份，输出 .pptx。
+
+    走 PowerPoint 的 `Slides.InsertFromFile`，母版/主题保持第一份的，插入页会沿用
+    各自原设计（PowerPoint 会自动带入所需版式）；WPS 演示同样注册了同名对象模型。
+    """
+    import subprocess
+    import uuid
+
+    from convert_tool.infrastructure.external.office_com import _PROGIDS, _progid_registered
+
+    if len(sources) < 1:
+        raise InvalidOperationInputError("PPT 真合并至少需要 1 个文件")
+    for source in sources:
+        if source.suffix.lstrip(".").lower() not in ("pptx", "ppt"):
+            raise InvalidOperationInputError(
+                f"{source.name} 不是 PPT：PPT 真合并只收 .pptx / .ppt；混合来源请用「混合合并」"
+            )
+    progid = next((item for item in _PROGIDS["ppt"] if _progid_registered(item)), None)
+    if progid is None:
+        raise ConversionError(
+            "PPT 真合并需要本机安装 Microsoft PowerPoint 或 WPS 演示"
+            "（要把各份幻灯片插进同一份演示文稿）；未安装时请改用「混合合并」输出 PDF"
+        )
+    script = _ppt_script(sources, target, progid)
+    script_path = target.parent / f".ppt_merge_{uuid.uuid4().hex[:8]}.ps1"
+    script_path.write_text(script, encoding="utf-8-sig")
+    try:
+        completed = subprocess.run(
+            [
+                "powershell.exe",
+                "-NoProfile",
+                "-NonInteractive",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+                str(script_path),
+            ],
+            capture_output=True,
+            text=True,
+            errors="replace",
+            timeout=600,
+            check=False,
+        )
+        if not (target.exists() and target.stat().st_size > 0):
+            detail = ""
+            for line in (completed.stderr or completed.stdout or "").splitlines():
+                if line.strip():
+                    detail = line.strip()[:300]
+                    break
+            raise ConversionError("PPT 合并失败" + (f"：{detail}" if detail else ""))
+    finally:
+        script_path.unlink(missing_ok=True)

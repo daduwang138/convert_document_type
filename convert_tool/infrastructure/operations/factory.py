@@ -9,7 +9,12 @@ from ..external.ghostscript import GhostscriptRunner
 from ..probers import Prober, dependency_probe, missing_dependency_reason
 from .compare import generate_outline, pdf_compare
 from .extraction_ops import classify_archive, extract_fields, invoice_ledger
-from .merge import image_collage, merge_documents
+from .merge import (
+    image_collage,
+    merge_documents,
+    merge_presentations,
+    merge_word_documents,
+)
 from .optimize import pdf_optimize
 from .pages import (
     add_page_numbers,
@@ -37,6 +42,8 @@ _OPERATION_CATEGORIES: dict[OperationType, str] = {
     OperationType.ADD_WATERMARK: "页面与版面",
     OperationType.IMAGES_TO_PDF: "页面与版面",
     OperationType.MERGE_DOCUMENTS: "页面与版面",
+    OperationType.MERGE_WORD: "页面与版面",
+    OperationType.MERGE_PRESENTATION: "页面与版面",
     OperationType.IMAGE_COLLAGE: "图片处理",
     OperationType.PDF_OPTIMIZE: "压缩与归档",
     OperationType.PDF_PASSWORD: "安全与表单",
@@ -63,6 +70,14 @@ def build_operation_registry(storage=None) -> OperationRegistry:
     pymupdf_ready, pdf_reason = pymupdf()
     pil_ready, image_reason = pil()
     xlsx_ready, xlsx_reason = openpyxl_probe()
+    docx_probe = dependency_probe(
+        (("docx",),), missing_dependency_reason("python-docx", "python-docx")
+    )
+    pptx_probe = dependency_probe(
+        (("pptx",),), missing_dependency_reason("python-pptx", "python-pptx")
+    )
+    docx_ready, docx_reason = docx_probe()
+    pptx_ready, pptx_reason = pptx_probe()
     ghostscript = GhostscriptRunner()
     pdf = FileFormat("pdf")
     archive = FileFormat("zip")
@@ -158,6 +173,28 @@ def build_operation_registry(storage=None) -> OperationRegistry:
             pymupdf_ready,
             pdf_reason,
             ("pdf", "docx", "doc", "pptx", "ppt", "xlsx", "xls", "odt", "rtf") + _IMAGE_FORMATS,
+        ),
+        OperationCapability(
+            OperationType.MERGE_WORD,
+            "Word 真合并（多份 .docx/.doc/.rtf → 一份可编辑 .docx，各自样式与图片保留）",
+            "merged.docx",
+            FileFormat("docx"),
+            1,
+            None,
+            docx_ready,
+            docx_reason,
+            ("docx", "doc", "rtf", "odt"),
+        ),
+        OperationCapability(
+            OperationType.MERGE_PRESENTATION,
+            "PPT 真合并（多份 .pptx/.ppt → 一份可编辑 .pptx）",
+            "merged.pptx",
+            FileFormat("pptx"),
+            1,
+            None,
+            pptx_ready,
+            pptx_reason,
+            ("pptx", "ppt"),
         ),
         OperationCapability(
             OperationType.IMAGE_COLLAGE,
@@ -291,6 +328,8 @@ def build_operation_registry(storage=None) -> OperationRegistry:
         OperationType.IMAGES_TO_PDF: images_to_pdf,
         OperationType.MERGE_DOCUMENTS: merge_documents,
         OperationType.IMAGE_COLLAGE: image_collage,
+        OperationType.MERGE_WORD: merge_word_documents,
+        OperationType.MERGE_PRESENTATION: merge_presentations,
         OperationType.PDF_OPTIMIZE: lambda sources, target, params: pdf_optimize(
             sources, target, params, ghostscript
         ),
@@ -314,6 +353,8 @@ def build_operation_registry(storage=None) -> OperationRegistry:
         OperationType.IMAGES_TO_PDF: pil,
         OperationType.MERGE_DOCUMENTS: pymupdf,
         OperationType.IMAGE_COLLAGE: pil,
+        OperationType.MERGE_WORD: docx_probe,
+        OperationType.MERGE_PRESENTATION: pptx_probe,
         OperationType.PDF_OPTIMIZE: pymupdf,
         OperationType.PDF_PASSWORD: pymupdf,
         OperationType.CONTENT_CLEANUP: pymupdf,

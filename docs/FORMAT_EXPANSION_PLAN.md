@@ -100,9 +100,9 @@ HEIC 也能转出。所以这条只需要在文档/界面里写清"jpeg=jpg"，�
 |---|---|---|---|
 | **P0** | 解析缓存缺陷修复、PDF→JPEG/JPEG2000、Word→PNG（含 pptx→图片）、Excel→图片、图片互转文档说明 | 3 天 | ✅ 2026-12-15 完成（`1493b1c`） |
 | **P1** | PDF→HTML（语义+保真双模式）、Excel→HTML、Markdown→JSON/LaTeX、混合合并（统一 PDF）、多图合成一张 | 8 天 | ✅ 2026-12-15 完成 |
-| **P2** | PDF→RTF、PDF→XML、Excel→XML、DOCX/PPTX 真合并 | 6 天 | 未开始 |
+| **P2** | PDF→RTF、PDF→XML、Excel→XML、DOCX/PPTX 真合并 | 6 天 | ✅ 2026-12-15 完成 |
 
-每批完成即跑全量回归（当前 1185 passed / 2 skipped）、更新 `docs/CONVERSION_MATRIX.md` 与
+每批完成即跑全量回归（当前 1226 passed / 2 skipped）、更新 `docs/CONVERSION_MATRIX.md` 与
 `todolist.md`，并按老规矩 commit + push。
 
 ---

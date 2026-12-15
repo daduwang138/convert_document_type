@@ -5,6 +5,37 @@
 
 ## ✅ 已完成（对标清单 28 项 + 路线图 P0 八项）
 
+### 2026-12-15 第二十一轮：P2 四项（PDF→XML / PDF→RTF / Excel→XML / Word、PPT 真合并）
+
+- [x] **块模型抽出**：`pdf_html.py` 新增 `page_semantic_blocks(page, body)`，返回
+  `heading/paragraph/list/table` 块 dict（text/items/rows/bbox/size/level）；HTML 与 XML 共用同一套判定，
+  避免「同一 PDF 导 HTML 与导 XML 段落切分不同」。`test_pdf_html.py` 5 条仍通过。
+- [x] **PDF → XML**：`converters/pdf_xml.py`，`<pdf><page number width height><heading level size>/
+  <paragraph>/<list><item>/<table><row><cell>`，块级 pt 坐标（x/y/w/h），`ET.indent` 美化；无文本层明确报错。
+  真实样本：统计指标解释 24 块 / 0.14 s；军队文职招考 3 块。
+- [x] **PDF → RTF**：`converters/pdf_rtf.py`。优先 `pdf→docx` + Word COM `SaveAs2(...,6)`（版式保真，
+  实测 4.0 s / 135 KB，Word 回读 5 页文本完整）；无套件时内置 RTF 1.9 写出器（保留字号/粗斜体/颜色，
+  页间 `\page`，中文 `\uN?` 编码，头部标 `degraded=text-only`，不重建表格以免错行）。
+  为此给 `OfficeComRunner` 加了通用 `save_as(source, target, family, format_id)` 与 `_run_script`（复用产物判定与超时处理）。
+- [x] **Excel → XML**：`converters/spreadsheet_xml.py`，两种形态由 `CONVERT_SPREADSHEET_XML_MODE` 选：
+  `spreadsheetml`（默认，Excel 2003 XML，带 `ss:Index/MergeAcross/MergeDown/Format`）与
+  `structure`（`cell ref/type/rowspan/colspan`）。**实测 Excel COM 打开生成的 XML**：表名「发票台账」、
+  `B2=1234.56`、合并区 `A4=合计 1333.56` 全部还原。
+- [x] **Word 真合并**：`merge_word_documents`，复用 `docx_chunks.merge_docx` 的 OPC 拼装（rids 重写 + 分页符）；
+  `.doc/.rtf/.odt` 先经 Word `wdFormatXMLDocument` 转 docx，缺套件明确报错。实测两份 docx 合并后段落顺序正确。
+- [x] **PPT 真合并**：`merge_presentations`，PowerPoint `Slides.InsertFromFile`。踩到两个坑并修掉：
+  ① `Application.Visible=$false` 在 PowerPoint 必抛 HRESULT → 改为 `Visible=$true` + `WindowState=2`（最小化）
+  且用 `WithWindow=$false` 打开；② `InsertFromFile` 的 `SlideStart/SlideEnd` 传 `-1` 报 E_INVALIDARG →
+  先打开源文件读 `Slides.Count` 再显式传 `1..N`。实测两份 2 页 pptx 合并为 4 页且顺序正确。
+- [x] **注册与前端**：`factory` 注册 pdf→xml、pdf→rtf、xlsx→xml；新操作枚举 `MERGE_WORD`/`MERGE_PRESENTATION`
+  进 `operations/factory.py`（分类「页面与版面」）；`web/operation-fields.js` 补两个空参数集；
+  `Settings.spreadsheet_xml_mode` 贯通 `container`。
+- [x] **测试**：新增 `test_pdf_xml_rtf.py`(6)、`test_office_merge.py`(5)；`test_p0_operations.py` 计数 19→21 并补两个新操作名。
+- [x] **文档同步**：能力 **93 → 96 条**（high 64 / lossless 16 / best_effort 16）、操作 **19 → 21 项**、
+  能力矩阵 **114 → 119 项**；README / CAPABILITY_INVENTORY / CONVERSION_MATRIX / ARCHITECTURE /
+  PROJECT_GOALS / TEST_DESIGN / INDUSTRY_LEADER_GAP / FORMAT_EXPANSION_PLAN / todolist 全部更新。
+- [x] 全量回归 1226 passed / 2 skipped。
+
 ### 2026-12-15 格式扩展 P1：HTML / JSON / LaTeX 与合并
 
 - [x] **Markdown → JSON**：`converters/markdown_ast.py` 先解析成块级 AST（标题/段落/列表/代码/表格/公式/
@@ -30,7 +61,7 @@
       `tests/test_merge_operations.py`（8 条）；全量 **1215 passed / 2 skipped**
 - [x] 真实样本：docx + 2 张 jpg + 1 份 PDF 合并得 4 页 4 书签、顺序正确；两张证件照 2×2 合成目视确认无错位
 - [x] 文档：同步 `CAPABILITY_INVENTORY` / `CONVERSION_MATRIX` / `ARCHITECTURE` / `FEATURE_GAP` /
-      `INDUSTRY_LEADER_GAP` / `TEST_DESIGN` / `PROJECT_GOALS` / README（93 转换 / 19 操作 / 114 项）
+      `INDUSTRY_LEADER_GAP` / `TEST_DESIGN` / `PROJECT_GOALS` / README（96 转换 / 21 操作 / 119 项）
 - [ ] **待办（P2）**：PDF→RTF、PDF→XML（通用结构 XML）、Excel→XML、DOCX/PPTX 真合并
 
 ### 2026-12-15 格式扩展 P0：图片目标打通 + 解析串内容修复

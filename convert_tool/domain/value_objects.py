@@ -137,6 +137,10 @@ class OperationType(str, Enum):
     IMAGES_TO_PDF = "images_to_pdf"
     # 任意来源（Word / PPT / Excel / 图片 / PDF）按顺序合成一份 PDF
     MERGE_DOCUMENTS = "merge_documents"
+    # 纯 Word 真合并（OPC 级拼装，保留各自样式/图片），输出 .docx
+    MERGE_WORD = "merge_word"
+    # 纯 PPT 真合并（PowerPoint Slides.InsertFromFile），输出 .pptx
+    MERGE_PRESENTATION = "merge_presentation"
     # 多张图片拼成一张（网格/纵向/横向），不做滤镜
     IMAGE_COLLAGE = "image_collage"
 

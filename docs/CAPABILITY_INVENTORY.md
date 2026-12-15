@@ -10,31 +10,33 @@
 
 | 类别 | 数量 | 说明 |
 |---|---|---|
-| 格式转换 | **93** | 24 种源格式 → 16 种目标格式 |
+| 格式转换 | **96** | 24 种源格式 → 16 种目标格式 |
 | 文档操作 | **19** | 复合操作（一个入口多模式） |
 | OCR 与文档解析 | 1 | 三引擎回退，含质量报告 |
 | 文档理解（结构化） | 1 | 启发式 + 可选外部 HTTP 后端 |
-| **能力矩阵合计** | **114** | 前端「能力说明」页的唯一数据源（`GET /api/transformations`） |
+| **能力矩阵合计** | **119** | 前端「能力说明」页的唯一数据源（`GET /api/transformations`） |
 
-**还原度分布**（转换类 93 条）：
+**还原度分布**（转换类 96 条）：
 
 | 标签 | 条数 | 占比 | 含义 |
 |---|---|---|---|
-| `high` 高保真 | 62 | 67% | 内容与结构确定，输出可预期 |
+| `high` 高保真 | 64 | 67% | 内容与结构确定，输出可预期 |
 | `lossless` 无损 | 16 | 17% | 像素/字节级不丢失 |
-| `best_effort` 尽力还原 | 15 | 16% | 有损或依赖外部条件，**不保证版式** |
+| `best_effort` 尽力还原 | 16 | 17% | 有损或依赖外部条件，**不保证版式** |
 
 ---
 
-## 2. 格式转换能力清单（93 条）
+## 2. 格式转换能力清单（96 条）
 
-### 2.1 文本层 PDF 为源（10 条）—— 核心场景
+### 2.1 文本层 PDF 为源（12 条）—— 核心场景
 
 | 目标 | 还原度 | 实现 | 实测保真 |
 |---|---|---|---|
 | PDF → Word | **尽力还原** | `PdfToDocxConverter`（pdf2docx + 自研后处理） | 字符级召回 0.9995（真实论文样本）；**版式未达底线**，见 §5.1 |
 | PDF → Markdown | 尽力还原 | `PdfToMarkdownConverter`（标题/列表/表格 + 栏级阅读顺序） | 字符级召回 0.9992 |
 | PDF → HTML | 高保真 | `PdfToHtmlConverter`：默认语义模式（按几何把同栏同字号相邻行并成段落，表格是真 `<table>`）；`CONVERT_PDF_HTML_MODE=fixed` 切绝对定位保真模式（带字体/字号/颜色/`@page` 页尺寸） | 段落级可读、可选中可检索 |
+| PDF → XML | 高保真 | `PdfToXmlConverter`：`<pdf><page><heading/paragraph/list/table>` 带 pt 坐标，与 PDF → HTML 共用 `page_semantic_blocks` 块判定 | 结构可被 XSLT/脚本直接消费 |
+| PDF → RTF | 尽力还原 | 优先 `pdf→docx` 后由 Word 另存 RTF（版式保真）；无套件时内置 RTF 1.9 写出器，仅保留文本并在头部标注 `degraded=text-only` | 有套件时版式随 Word；兜底路径文本完整 |
 | PDF → 纯文本 | 高保真 | 逐页 `get_text` | 字符级召回 1.0000 |
 | PDF → Excel | 高保真 | 线框/无框表格提取，跨页合并、多表分 sheet | 跨页表样本召回 0.9998 |
 | PDF → PNG | 高保真 | 多页自动打包 ZIP | 页面级确定 |
@@ -52,7 +54,7 @@
 | JPG / PNG / BMP / TIFF / WEBP / HEIC / GIF | → PDF | 高保真 |
 | JPG / PNG / BMP / TIFF / HEIC | → Excel（表格截图 OCR 重建行列） | **尽力还原**（需清晰正对） |
 
-### 2.3 Office / 文本 / 数据为源（44 条）
+### 2.3 Office / 文本 / 数据为源（46 条）
 
 | 源 | 能力 | 还原度 | 备注 |
 |---|---|---|---|
@@ -67,6 +69,7 @@
 | CSV / JSON | → Excel / CSV / JSON | 高保真 | 首行为表头 |
 | XLSX | → CSV / JSON / PDF | 高保真 | |
 | XLSX | → HTML | 高保真 | 合并单元格 rowspan/colspan、列宽行高、字体/填充/边框、数字格式与百分比；多 sheet 带导航 |
+| XLSX | → XML | 高保真 | 默认 SpreadsheetML 2003（`<?mso-application progid="Excel.Sheet"?>`，Excel / WPS 双击可开，实测 Excel 打开还原表名/合并区/数值）；`CONVERT_SPREADSHEET_XML_MODE=structure` 输出带 `ref`/`rowspan`/`colspan`/`type` 的结构树 |
 | MD | → JSON | 高保真 | AST 结构树：标题/段落/列表/代码/表格/公式，带源码行号，便于回溯与入库 |
 | MD | → LaTeX | 高保真 | `.tex` 源文件：标题→`\section`、表格→`tabular+booktabs`、代码→`verbatim`、公式原样透传；中文自动用 `ctexart` |
 | EML | → TXT / MD / HTML | 高保真 | 主题/收发件/正文 |
@@ -75,12 +78,14 @@
 
 ---
 
-## 3. 文档操作能力清单（19 项）
+## 3. 文档操作能力清单（21 项）
 
 | 操作 | 还原度 | 能力边界 |
 |---|---|---|
 | 页面管理 | 高保真 | 合并 / 删除 / 提取 / 重排（`1-3,5` 语法） |
 | 混合合并 | 高保真 | Word / PPT / Excel / 图片 / PDF 按拖入顺序合成一份 PDF，每个来源一个一级书签；Office 来源强制走 WPS / Office / LibreOffice 真实排版，缺套件明确报错（不静默降级） |
+| Word 真合并 | 高保真 | 多份 `.docx/.doc/.rtf/.odt` → 一份可编辑 `.docx`（OPC 级拼装，保留各自样式/图片，来源间分页）；`.doc/.rtf/.odt` 需 WPS / Office 先转 docx |
+| PPT 真合并 | 高保真 | 多份 `.pptx/.ppt` → 一份可编辑 `.pptx`（PowerPoint `Slides.InsertFromFile`，各页沿用原设计）；缺 PowerPoint / WPS 演示时明确报错 |
 | 多图合成一张 | 高保真 | 网格（默认按张数开方）/ 纵向长图 / 横向长图，可设列数、间距、底色、最大宽度；等比居中、不做裁剪 |
 | 拆分 PDF | 高保真 | 逐页打包 ZIP |
 | 旋转页面 | 高保真 | 90/180/270 |

@@ -187,7 +187,7 @@ def test_operation_rejects_unknown_type(tmp_path):
 def test_operation_capabilities_are_listed(tmp_path):
     container = Container(settings_for(tmp_path))
     items = container.list_operations.execute()
-    assert len(items) == 19
+    assert len(items) == 21
     assert {item.operation for item in items} == {
         "manage_pages",
         "split_pdf",
@@ -197,6 +197,8 @@ def test_operation_capabilities_are_listed(tmp_path):
         "add_watermark",
         "images_to_pdf",
         "merge_documents",
+        "merge_word",
+        "merge_presentation",
         "image_collage",
         "pdf_optimize",
         "pdf_password",

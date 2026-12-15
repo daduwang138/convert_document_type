@@ -244,6 +244,8 @@ def test_operation_is_registered_once():
         "add_watermark",
         "images_to_pdf",
         "merge_documents",
+        "merge_word",
+        "merge_presentation",
         "image_collage",
         "pdf_optimize",
         "pdf_password",

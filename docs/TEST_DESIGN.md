@@ -11,7 +11,7 @@ MFQ（邰晓梅提出的结构化测试分析方法）分三阶段：**KYM**（K
 | 维度 | 内容 |
 |---|---|
 | **C**ustomer | 本地桌面用户，核心动作是上传文档、选能力、拿结果/打包下载；痛点是"格式不支持""扫描件没文本""任务卡住""结果莫名消失" |
-| **I**nfo | 转换能力由 `converters/factory.py` 注册表驱动（93 条能力）；文档操作 19 项（部分带参数），数量以 `GET /api/transformations` 实测为准；OCR、结构化解析（PDF/DOCX）两条旁路；外部依赖 LibreOffice / Tesseract / pix2tex / Ghostscript / HTTP 模型均可在运行时缺失 |
+| **I**nfo | 转换能力由 `converters/factory.py` 注册表驱动（96 条能力）；文档操作 21 项（部分带参数），数量以 `GET /api/transformations` 实测为准；OCR、结构化解析（PDF/DOCX）两条旁路；外部依赖 LibreOffice / Tesseract / pix2tex / Ghostscript / HTTP 模型均可在运行时缺失 |
 | **T**ask | 验证「上传 → 转换/OCR/操作 → 下载/归档」主链路及异常路径；不验证第三方库自身的正确性，只验证本工具对它的适配与降级 |
 | **C**onstraint | Python 3.12；本地文件系统；单实例（文件锁）；浏览器可匿名加载首页，API 可选 Bearer token |
 | **T**est Environment | Windows / Linux 双平台；依赖可装可不装，能力矩阵随环境变化；测试用临时目录隔离 |

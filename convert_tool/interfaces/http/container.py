@@ -145,6 +145,7 @@ class Container:
             jpeg_quality=settings.image_jpeg_quality,
             jp2_lossless=settings.image_jp2_lossless,
             pdf_html_mode=settings.pdf_html_mode,
+            spreadsheet_xml_mode=settings.spreadsheet_xml_mode,
             max_pptx_pages=settings.max_pptx_pages,
             max_docx_pages=settings.max_docx_pages,
             max_scanned_docx_pages=settings.max_scanned_docx_pages,
