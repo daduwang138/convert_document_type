@@ -215,53 +215,164 @@ def page_lines(page) -> list[dict]:
     return rows
 
 
+def _line_deltas(line: dict, target: dict) -> tuple[float, float, float]:
+    """两行的归一化纵向偏差、横向偏差（pt）、行宽相对误差。"""
+    # dy 按**该行自己的字号 × 1.2** 归一，不用页级 pitch：公式页里成片的 5–8 pt
+    # 上下标会把页级中位字号压到 4–5 pt，pitch 缩水后 10 pt 正文行错 1 pt 就被
+    # 放大成半行，测出来的是「这一页小字多」，不是「这行排错了」。
+    line_pitch = max(float(line.get("size") or 0.0) * 1.2, 2.0)
+    dy = abs(target["by"] - line["by"]) / line_pitch
+    dx = abs(target["bx"] - line["bx"])
+    dw = abs(target["width"] - line["width"]) / max(line["width"], 1.0)
+    return dy, dx, dw
+
+
+def _match_cost(line: dict, target: dict) -> float:
+    """同名行候选的分配代价：三项失分比例之和，越小越该配成一对。"""
+    dy, dx, dw = _line_deltas(line, target)
+    return dy / 0.5 + dx / 8.0 + dw / 0.10
+
+
+def _hungarian(cost: list[list[float]]) -> list[int]:
+    """矩形最小权分配（行数 ≤ 列数），返回每一行匹配到的列，未匹配为 -1。
+
+    评测器是离线开发工具，不为此引入 scipy；同名行分组通常只有几行到几十行，
+    O(n^3) 的经典势函数实现足够。
+    """
+    m = len(cost)
+    n = len(cost[0]) if m else 0
+    if m == 0 or n == 0:
+        return [-1] * m
+    u = [0.0] * (m + 1)
+    v = [0.0] * (n + 1)
+    p = [0] * (n + 1)  # p[j] = 与第 j 列匹配的行（1-based），0 表示空列
+    way = [0] * (n + 1)
+    for i in range(1, m + 1):
+        p[0] = i
+        j0 = 0
+        minv = [float("inf")] * (n + 1)
+        used = [False] * (n + 1)
+        while True:
+            used[j0] = True
+            i0 = p[j0]
+            delta = float("inf")
+            j1 = 0
+            for j in range(1, n + 1):
+                if not used[j]:
+                    cur = cost[i0 - 1][j - 1] - u[i0] - v[j]
+                    if cur < minv[j]:
+                        minv[j] = cur
+                        way[j] = j0
+                    if minv[j] < delta:
+                        delta = minv[j]
+                        j1 = j
+            for j in range(n + 1):
+                if used[j]:
+                    u[p[j]] += delta
+                    v[j] -= delta
+                else:
+                    minv[j] -= delta
+            j0 = j1
+            if p[j0] == 0:
+                break
+        while True:
+            j1 = way[j0]
+            p[j0] = p[j1]
+            j0 = j1
+            if j0 == 0:
+                break
+    assignment = [-1] * m
+    for j in range(1, n + 1):
+        if p[j] != 0:
+            assignment[p[j] - 1] = j - 1
+    return assignment
+
+
+def _assign_pairs(cost: list[list[float]]) -> list[tuple[int, int]]:
+    """任意 m×n 代价矩阵的最优一一配对，返回 (行索引, 列索引)；多出来的一侧不配。"""
+    m = len(cost)
+    if m == 0:
+        return []
+    n = len(cost[0])
+    if n == 0:
+        return []
+    if m <= n:
+        columns = _hungarian(cost)
+        return [(i, j) for i, j in enumerate(columns) if j >= 0]
+    # 源多于目标：转置后按「目标→源」分配，再把坐标换回 (源, 目标)。
+    transposed = [list(column) for column in zip(*cost, strict=True)]
+    source_columns = _hungarian(transposed)
+    return [
+        (src_index, tgt_index)
+        for tgt_index, src_index in enumerate(source_columns)
+        if src_index >= 0
+    ]
+
+
 def line_position(source_lines: list[dict], target_lines: list[dict]) -> tuple[float, float, int]:
     """按行比较「字画在哪里」：返回（位置分, 严格对齐率, 匹配行数）。
 
     分三项加权，全部与字体描述符无关：
-    - 纵向 `dy`（按该页行距归一化）：半行以内线性给分，超出记 0；
+    - 纵向 `dy`（按该行字号×1.2 归一）：半行以内线性给分，超出记 0；
     - 横向 `dx`（磅）：8 pt 以内线性给分；
     - 行宽相对误差 `dw`：10% 以内线性给分。
+
+    同名行（公式里反复出现的 `t`/`0`/积分变量、表格里的数字）不能按出现顺序
+    硬配：中间一行缺失或上下标改变提取顺序后，后续会整体错位，产生 dy 几十行高
+    的假误差。这里在每个同名 key 组内按几何代价做全局最优一一分配；目标行不重复
+    使用，目标不足时多出的源行不匹配（旧实现会让多个源行重复配到同一目标）。
     """
     if not source_lines:
         return 0.0, 0.0, 0
-    # 纵向基准不用页级 pitch：海报/图表页有大量并排行（同一 y 上十几个小标签），
-    # 公式页又有成片的 5–8 pt 上下标，页级中位数怎么取都会被某一类内容带偏。
-    # 改成逐行用「该行字号 × 1.2」，见下面 `line_pitch`。
-    buckets: dict[str, list[dict]] = {}
-    prefixes: dict[str, list[dict]] = {}
-    for line in target_lines:
-        buckets.setdefault(line["key"], []).append(line)
+
+    buckets: dict[str, list[tuple[int, dict]]] = {}
+    prefixes: dict[str, list[tuple[int, dict]]] = {}
+    for index, line in enumerate(target_lines):
+        buckets.setdefault(line["key"], []).append((index, line))
         # 整行对不上时退回「行首 8 个字」：目标页里相邻几行常被合成一行
         # （公共云 p1/p2 整页 0 匹配，但页相似度 1.00），文字明明在，只是被并了。
         if len(line["key"]) >= 6:
-            prefixes.setdefault(line["key"][:8], []).append(line)
-    taken: dict[str, int] = {}
-    used_by_prefix: set[int] = set()
+            prefixes.setdefault(line["key"][:8], []).append((index, line))
+
+    source_groups: dict[str, list[dict]] = {}
+    for line in source_lines:
+        source_groups.setdefault(line["key"], []).append(line)
+
+    used_targets: set[int] = set()
+    pairs: list[tuple[dict, dict]] = []
+    prefix_sources: list[dict] = []
+
+    for key, group in source_groups.items():
+        candidates = buckets.get(key)
+        if not candidates:
+            # 精确 key 整组缺失时，才允许走行首前缀兜底（与旧实现触发条件一致）。
+            if len(key) >= 6:
+                prefix_sources.extend(group)
+            continue
+        cost = [[_match_cost(src, target) for _index, target in candidates] for src in group]
+        for src_index, target_index_in_group in _assign_pairs(cost):
+            target_index, target = candidates[target_index_in_group]
+            if target_index in used_targets:  # 理论上分配已去重，防御性判断
+                continue
+            used_targets.add(target_index)
+            pairs.append((group[src_index], target))
+
+    # 前缀兜底：目标侧前 8 字必须唯一，且该目标未被精确匹配占用。
+    for line in prefix_sources:
+        candidates = prefixes.get(line["key"][:8])
+        if candidates and len(candidates) == 1:
+            target_index, target = candidates[0]
+            if target_index not in used_targets:
+                used_targets.add(target_index)
+                pairs.append((line, target))
+
+    if not pairs:
+        return 0.0, 0.0, 0
+
     scores = []
     aligned = 0
-    for line in source_lines:
-        bucket = buckets.get(line["key"])
-        matched_key = line["key"]
-        if not bucket and len(line["key"]) >= 6:
-            candidate = prefixes.get(line["key"][:8])
-            if candidate and len(candidate) == 1:  # 前缀唯一才敢用，否则可能错配
-                if id(candidate[0]) not in used_by_prefix:  # 一个目标行只算一次
-                    used_by_prefix.add(id(candidate[0]))
-                    bucket = candidate
-                    matched_key = f"~{line['key'][:8]}"
-        if not bucket:
-            continue
-        index = taken.get(matched_key, 0)
-        target = bucket[min(index, len(bucket) - 1)]
-        taken[matched_key] = index + 1
-        # dy 按**该行自己的字号 × 1.2** 归一，不用页级 pitch：公式页里成片的 5–8 pt
-        # 上下标会把页级中位字号压到 4–5 pt，pitch 缩水后 10 pt 正文行错 1 pt 就被
-        # 放大成半行，测出来的是「这一页小字多」，不是「这行排错了」。
-        line_pitch = max(float(line.get("size") or 0.0) * 1.2, 2.0)
-        dy = abs(target["by"] - line["by"]) / line_pitch
-        dx = abs(target["bx"] - line["bx"])
-        dw = abs(target["width"] - line["width"]) / max(line["width"], 1.0)
+    for line, target in pairs:
+        dy, dx, dw = _line_deltas(line, target)
         scores.append(
             0.5 * max(0.0, 1 - dy / 0.5)
             + 0.25 * max(0.0, 1 - dx / 8.0)
@@ -269,9 +380,7 @@ def line_position(source_lines: list[dict], target_lines: list[dict]) -> tuple[f
         )
         if dy <= 0.15 and dx <= 1.5 and dw <= 0.05:
             aligned += 1
-    if not scores:
-        return 0.0, 0.0, 0
-    return sum(scores) / len(scores), aligned / len(scores), len(scores)
+    return sum(scores) / len(scores), aligned / len(scores), len(pairs)
 
 
 def align_pages(source_pages, target_pages) -> list[tuple[int, int, float]]:

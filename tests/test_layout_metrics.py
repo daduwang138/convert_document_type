@@ -76,6 +76,54 @@ def test_line_position_missing_line_is_not_penalized():
     assert aligned == 1.0
 
 
+def test_line_position_repeated_short_keys_match_by_geometry():
+    """公式页反复出现的同名变量不能按出现顺序硬配，应按几何位置一一对应。"""
+    source = [
+        {"key": "t", "bx": 100.0, "by": 100.0, "width": 6.0, "size": 10.0},
+        {"key": "t", "bx": 100.0, "by": 124.0, "width": 6.0, "size": 10.0},
+    ]
+    # 目标提取顺序因上下标/定位框与源不同而颠倒，但坐标一一对应。
+    target = [dict(source[1]), dict(source[0])]
+    score, aligned, matched = line_position(source, target)
+    assert matched == 2
+    assert score == pytest.approx(1.0)
+    assert aligned == 1.0
+
+
+def test_line_position_does_not_reuse_one_target_for_many_sources():
+    """目标行数不足时，多出的源行不匹配，而不是重复配到同一个目标上。"""
+    source = [
+        {"key": "0", "bx": 100.0, "by": 100.0, "width": 6.0, "size": 10.0},
+        {"key": "0", "bx": 100.0, "by": 124.0, "width": 6.0, "size": 10.0},
+        {"key": "0", "bx": 100.0, "by": 148.0, "width": 6.0, "size": 10.0},
+    ]
+    target = [dict(source[0])]
+    _score, aligned, matched = line_position(source, target)
+    assert matched == 1
+    assert aligned == 1.0
+
+
+def test_line_position_prefix_fallback_still_works():
+    """整行被合并时退回行首 8 字，且目标前缀唯一才匹配。"""
+    source = [
+        {"key": "甲乙丙丁戊己庚辛壬癸", "bx": 100.0, "by": 700.0, "width": 80.0, "size": 10.0},
+    ]
+    target = [
+        {
+            "key": "甲乙丙丁戊己庚辛壬癸后续被合并的文字",
+            "bx": 100.0,
+            "by": 700.0,
+            "width": 120.0,
+            "size": 10.0,
+        }
+    ]
+    score, aligned, matched = line_position(source, target)
+    assert matched == 1
+    # 行宽差 50%，宽度项失分；但纵向/横向完全一致，仍有 0.75 分且不算严格对齐。
+    assert score == pytest.approx(0.75)
+    assert aligned == 0.0
+
+
 def test_edit_distance_basic():
     assert edit_distance("abc", "abc") == 0
     assert edit_distance("abc", "abd") == 1
