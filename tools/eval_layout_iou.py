@@ -199,13 +199,16 @@ def page_lines(page) -> list[dict]:
             if span is None:
                 continue
             x0, _, x1, _ = line["bbox"]
+            # 行字号取**最大** span：公式行开头常是 5–7 pt 的上下标，取首 span 会把整行
+            # 的主字号（10 pt）算成 5 pt，pitch 跟着缩水，dy 一归一化就爆。
+            size = max((float(item.get("size") or 0.0) for item in line["spans"]), default=0.0)
             rows.append(
                 {
                     "key": key,
                     "bx": float(span["origin"][0]),
                     "by": float(span["origin"][1]),
                     "width": float(x1) - float(x0),
-                    "size": float(span.get("size") or 0.0),
+                    "size": size,
                 }
             )
     rows.sort(key=lambda item: (item["by"], item["bx"]))
@@ -222,18 +225,9 @@ def line_position(source_lines: list[dict], target_lines: list[dict]) -> tuple[f
     """
     if not source_lines:
         return 0.0, 0.0, 0
-    # 归一化基准取「字号 × 1.2」而不是相邻行距中位数：海报/图表页有大量并排行
-    # （同一 y 上十几个小标签），相邻行距中位数会被压到 1–2 pt，dy 一除就爆。
-    sizes = sorted(item["size"] for item in source_lines if item["size"] > 1.0)
-    if sizes:
-        pitch = sizes[len(sizes) // 2] * 1.2
-    else:
-        gaps = [
-            second["by"] - first["by"]
-            for first, second in zip(source_lines, source_lines[1:], strict=False)
-        ]
-        gaps = sorted(item for item in gaps if item > 2.0)
-        pitch = gaps[len(gaps) // 2] if gaps else 14.0
+    # 纵向基准不用页级 pitch：海报/图表页有大量并排行（同一 y 上十几个小标签），
+    # 公式页又有成片的 5–8 pt 上下标，页级中位数怎么取都会被某一类内容带偏。
+    # 改成逐行用「该行字号 × 1.2」，见下面 `line_pitch`。
     buckets: dict[str, list[dict]] = {}
     prefixes: dict[str, list[dict]] = {}
     for line in target_lines:
@@ -261,7 +255,11 @@ def line_position(source_lines: list[dict], target_lines: list[dict]) -> tuple[f
         index = taken.get(matched_key, 0)
         target = bucket[min(index, len(bucket) - 1)]
         taken[matched_key] = index + 1
-        dy = abs(target["by"] - line["by"]) / pitch
+        # dy 按**该行自己的字号 × 1.2** 归一，不用页级 pitch：公式页里成片的 5–8 pt
+        # 上下标会把页级中位字号压到 4–5 pt，pitch 缩水后 10 pt 正文行错 1 pt 就被
+        # 放大成半行，测出来的是「这一页小字多」，不是「这行排错了」。
+        line_pitch = max(float(line.get("size") or 0.0) * 1.2, 2.0)
+        dy = abs(target["by"] - line["by"]) / line_pitch
         dx = abs(target["bx"] - line["bx"])
         dw = abs(target["width"] - line["width"]) / max(line["width"], 1.0)
         scores.append(
