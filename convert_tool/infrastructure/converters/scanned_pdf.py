@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
+from typing import Any
 
 from convert_tool.domain.ports import OcrEngine
-from convert_tool.domain.value_objects import OcrPage
+from convert_tool.domain.value_objects import OcrLine, OcrPage
 from convert_tool.infrastructure.ocr.quality import DEFAULT_THRESHOLD
 from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
 
@@ -48,9 +49,60 @@ def recognize_pages(
 def recognize_lines(
     context: ConversionContext, engine: OcrEngine, storage: LocalFileStorage
 ) -> tuple[PageLines, ...]:
-    """登记源文件 → OCR → 回收，返回每页的非空文本行。"""
+    """登记源文件 → OCR → 回收，返回每页按阅读顺序排好的非空文本行。"""
     pages = recognize_pages(context, engine, storage)
-    return tuple(tuple(line for line in page.lines if line.strip()) for page in pages)
+    return tuple(tuple(item.text for item in ordered_page_boxes(page)) for page in pages)
+
+
+def ordered_page_boxes(page: OcrPage) -> tuple[Any, ...]:
+    """按阅读顺序返回该页的 OCR 行（`OcrLine`）。
+
+    OCR 引擎返回的是「识别顺序」，双栏扫描件会左右栏交错（`左1 右1 左2 右2`）。
+    这里复用 PDF 侧的栏级排序（`reading_order.order_blocks`）：按左边缘双峰切栏、
+    跨栏元素（标题/页脚）单独归位，再栏内按 y 排序。
+
+    只在该页**所有非空行都有 bbox** 且至少 4 行时才排序——缺坐标时无法判断栏位，
+    保持引擎顺序比乱排更安全；行数太少时切栏统计没有意义。
+
+    还有一道自保护：排序结果必须**不增加左边缘回跳**（行首 x 大幅左移的次数）。
+    报纸这类 4–5 栏版面（`公开-统计公报75周年` 实测）用两栏模型切开反而把行序搅乱
+    （回跳 122 → 255），此时保留引擎顺序。
+    """
+    lines = tuple(line for line in page.boxes if line.text.strip())
+    if len(lines) < 4 or any(line.bbox is None for line in lines):
+        if lines:
+            return lines
+        return tuple(OcrLine(text=text) for text in page.lines if text.strip())
+
+    from .reading_order import order_blocks
+
+    blocks = [
+        {"bbox": page.geometry.to_pdf_point(line.bbox), "_line": line}
+        for line in lines
+        if line.bbox is not None
+    ]
+    ordered = order_blocks(blocks)
+    if _left_backtracks(ordered) <= _left_backtracks(blocks):
+        return tuple(block["_line"] for block in ordered)
+    return tuple(block["_line"] for block in blocks)
+
+
+def _left_backtracks(blocks: Sequence[dict[str, Any]]) -> int:
+    """统计「行首明显左移」的次数：栏序正确时该值接近栏数，交错时接近行数的一半。"""
+    if not blocks:
+        return 0
+    width = max(float(block["bbox"][2]) for block in blocks) - min(
+        float(block["bbox"][0]) for block in blocks
+    )
+    threshold = width * 0.15
+    previous = float(blocks[0]["bbox"][0])
+    count = 0
+    for block in blocks[1:]:
+        current = float(block["bbox"][0])
+        if current < previous - threshold:
+            count += 1
+        previous = current
+    return count
 
 
 class OcrEditableDocxFallback:
@@ -71,9 +123,9 @@ class OcrEditableDocxFallback:
         )
         document = DocxDocument()
         for page in pages:
-            for line in page.lines:
-                if line.strip():
-                    document.add_paragraph(line)
+            for box in ordered_page_boxes(page):
+                if box.text.strip():
+                    document.add_paragraph(box.text)
         document.save(str(context.target_path))
 
 
@@ -111,21 +163,15 @@ class OcrTextFallback:
         low_total = 0
         for page in pages:
             lines: list[str] = []
-            for line in page.lines:
-                if line.strip():
-                    lines.append(line)
-            if self._annotate and page.boxes:
-                annotated: list[str] = []
-                for box in page.boxes:
-                    text = box.text.strip()
-                    if not text:
-                        continue
-                    if box.confidence < self._threshold:
-                        low_total += 1
-                        annotated.append(f"[需复核 {box.confidence:.0%}] {text}")
-                    else:
-                        annotated.append(text)
-                lines = annotated
+            for box in ordered_page_boxes(page):
+                text = box.text.strip()
+                if not text:
+                    continue
+                if self._annotate and box.confidence < self._threshold:
+                    low_total += 1
+                    lines.append(f"[需复核 {box.confidence:.0%}] {text}")
+                else:
+                    lines.append(text)
             blocks.append("\n".join(lines))
         if not any(block.strip() for block in blocks):
             raise ConversionError("OCR 未识别出任何文本（图片可能过小或模糊）")

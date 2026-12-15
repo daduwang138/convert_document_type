@@ -5,6 +5,23 @@
 
 ## ✅ 已完成（对标清单 28 项 + 路线图 P0 八项）
 
+### 2026-12-15 第二十二轮：OCR 结果接栏级阅读顺序（双栏扫描件不再左右交错）
+
+- [x] **问题**：OCR 引擎返回的是物理识别顺序，双栏扫描件出来是「左1 右1 左2 右2」，
+  转成 Word / 文本后读者要来回跳；PDF 侧早有 `reading_order.order_blocks`，但 OCR 链路没接。
+- [x] **接法**：`scanned_pdf.ordered_page_boxes()` 把 OCR 行（`OcrLine` + `geometry.to_pdf_point`）
+  喂给同一个 `order_blocks`，三个写出器（→ Word / → 文本·Markdown / → PPT）统一走它，
+  `recognize_lines` 也跟着改成按阅读顺序返回。
+- [x] **三道护栏**：① 该页非空行 <4 或存在无 bbox 的行 → 保留引擎顺序（缺坐标无法判栏位）；
+  ② 纯文本页（引擎只给 `lines`）→ 合成 `OcrLine` 原样输出；
+  ③ **排序不得增加左边缘回跳**（`_left_backtracks`，x 左移超过页宽 15% 的次数）——
+  两栏模型天生吃不下 4–5 栏报纸：`公开-统计公报75周年` 实测回跳 115 → 255，这条直接保留引擎顺序。
+- [x] **实测**：同一份报纸版面 652 行，加护栏后行序与引擎一致（零变化）；
+  合成的双栏页从「左1 右1 左2 右2」变为「左1 左2 左3 右1 右2 右3」。
+- [x] **测试**：新增 `tests/test_ocr_reading_order.py`（7 条：双栏重排、单栏保序、行数过少、
+  缺 bbox、空行过滤、像素坐标归一化、五栏报纸保序）。
+- [x] 全量回归 **1233 passed / 2 skipped**，ruff / mypy 全绿。
+
 ### 2026-12-15 第二十一轮：P2 四项（PDF→XML / PDF→RTF / Excel→XML / Word、PPT 真合并）
 
 - [x] **块模型抽出**：`pdf_html.py` 新增 `page_semantic_blocks(page, body)`，返回
