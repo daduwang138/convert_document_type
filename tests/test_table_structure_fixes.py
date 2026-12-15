@@ -12,7 +12,9 @@ from PIL import Image, ImageDraw
 from convert_tool.infrastructure.tables.image_table import CellText, build_matrix_anchored
 from convert_tool.infrastructure.tables.ruling_grid import (
     TableGrid,
+    _cell_groups,
     _consume_prefix,
+    _fill_roman_blanks,
     _fix_roman_column,
     _split_spanning_cells,
     detect_grid,
@@ -129,6 +131,24 @@ def test_roman_column_fixes_digit_reads():
     matrix = [[""], ["11"], ["111"], ["IV"], [""]]
     _fix_roman_column(matrix)
     assert [row[0] for row in matrix] == ["", "II", "III", "IV", ""]
+
+
+def test_roman_blanks_filled_from_bold_read():
+    """罗马数字列的空格用加粗读字器补回 `III`；普通列与非法形状一格都不补。"""
+    grid = _grid(columns=3, rows=3)
+    roots = _cell_groups(grid)
+    matrix = [["", "II", ""], ["", "", ""], ["", "IV", ""]]
+    calls: list[tuple[float, float, float, float]] = []
+
+    def roman_reader(bbox):
+        calls.append(bbox)
+        return "111"
+
+    _fill_roman_blanks(grid, roots, matrix, roman_reader)
+    assert matrix[1][1] == "111"
+    assert matrix[0][1] == "II"
+    assert matrix[0][0] == ""
+    assert calls == [(300.0, 140.0, 500.0, 180.0)]
 
 
 def test_roman_column_leaves_real_numbers_alone():

@@ -26,7 +26,7 @@ import io
 import math
 from dataclasses import dataclass
 
-from PIL import Image
+from PIL import Image, ImageFilter
 
 from .image_table import CellText, normalize_text
 
@@ -839,7 +839,12 @@ def _trim_duplicate_tails(matrix: list[list[str]], filled: set[tuple[int, int]])
             matrix[row - 1][column] = text[: len(text) - len(below)].strip()
 
 
-def matrix_from_grid(grid: TableGrid, cells: list[CellText], blank_reader=None) -> list[list[str]]:
+def matrix_from_grid(
+    grid: TableGrid,
+    cells: list[CellText],
+    blank_reader=None,
+    roman_reader=None,
+) -> list[list[str]]:
     """按网格把文本块落到单元格里；同格多行拼接，合并单元格并成一格。
 
     ``blank_reader`` 用来补空格：逐格 OCR 偶尔会漏掉孤立的小字（200 dpi 下 Windows OCR
@@ -881,6 +886,7 @@ def matrix_from_grid(grid: TableGrid, cells: list[CellText], blank_reader=None) 
         filled = _fill_blanks(grid, roots, matrix, blank_reader)
         if filled:
             _trim_duplicate_tails(matrix, filled)
+    _fill_roman_blanks(grid, roots, matrix, roman_reader)
 
     # 整行/整列都空时去掉（页眉装饰线、表格外的边框线常带出空行）；但内部空行
     # 过多说明横线把行切错了（摆正后的扫描件常见：2×N 条线里夹着假线，内容被挤到
@@ -1175,6 +1181,86 @@ _ROMAN = set("IVX")
 _ROMAN_DIGITS = set("1lI|")
 
 
+def _roman_reader(ocr, rerender):
+    """罗马数字列的专用读字器：先加粗再缩小，专治裸竖笔。
+
+    `III` 三个细竖笔在任何缩放下都会被 Windows OCR 判成非文本（0.35–3 倍全档试过），
+    只有先做 5×5 最大值滤波把笔画加粗、再缩到 0.3 倍，才读得出 `111`——交给
+    :func:`_fix_roman_column` 就变回 `III`。代价是它只认得出「粗竖笔」这一种形状，
+    所以只在**已经确认是罗马数字列**的空格上用。
+    """
+    if ocr is None or rerender is None:
+        return None
+
+    def read(bbox: tuple[float, float, float, float]) -> str:
+        try:
+            data = rerender(bbox)
+            crop = Image.open(io.BytesIO(data)).convert("RGB")
+        except Exception:  # noqa: BLE001 - 重渲失败就当没认到
+            return ""
+        if crop.width < 6 or crop.height < 6:
+            return ""
+        crop = crop.filter(ImageFilter.MaxFilter(5))
+        crop = crop.resize(
+            (max(1, int(crop.width * 0.3)), max(1, int(crop.height * 0.3))),
+            Image.Resampling.LANCZOS,
+        )
+        buffer = io.BytesIO()
+        crop.save(buffer, format="PNG")
+        try:
+            boxes = ocr.recognize_image_boxes(buffer.getvalue())
+        except Exception:  # noqa: BLE001
+            return ""
+        return normalize_text(" ".join(box.text for box in boxes if box.text.strip()))
+
+    return read
+
+
+def _fill_roman_blanks(
+    grid: TableGrid, roots: list[int], matrix: list[list[str]], roman_reader
+) -> None:
+    """罗马数字列里的空格用加粗读字器抢救一次（病历 p13 的 `III`）。
+
+    只在「这一列已经有两个以上多字母罗马数字」时动手，且认出来的东西必须全由
+    `IVX` 或竖笔字符（`1`/`l`/`I`/`|`）组成——否则不加。这样即使滤波器把表格线
+    也认出来，也落不进矩阵。
+    """
+    if roman_reader is None or not matrix:
+        return
+    try:
+        boxes = _merged_boxes(grid)
+    except Exception:  # noqa: BLE001 - 拿不到格框就不补
+        return
+    columns = grid.columns
+    for column in range(columns):
+        stripped = ["".join(matrix[row][column].split()) for row in range(len(matrix))]
+        # 「罗马样」= 全由 IVX 或竖笔字符组成；证据要有一个**多字母**罗马数字（`IV`/`VI`），
+        # 纯数字列（`1`/`11`）不算——它们可能只是普通序号。
+        roman_like = [
+            text
+            for text in stripped
+            if text and all(char in _ROMAN or char in _ROMAN_DIGITS for char in text)
+        ]
+        evidence = [
+            text for text in roman_like if len(text) >= 2 and all(char in _ROMAN for char in text)
+        ]
+        if not evidence or len(roman_like) < 2:
+            continue
+        for row, text in enumerate(stripped):
+            root = roots[row * columns + column]
+            if text or root != row * columns + column:
+                continue
+            bbox = boxes.get(root)
+            if bbox is None:
+                continue
+            try:
+                got = "".join(roman_reader(bbox).split())
+            except Exception:  # noqa: BLE001 - 单格失败就当空格
+                continue
+            if got and all(char in _ROMAN or char in _ROMAN_DIGITS for char in got):
+                matrix[row][column] = got
+
+
 def _fix_roman_column(matrix: list[list[str]]) -> None:
     """把「整列都是罗马数字」的列里 `11`/`111` 认回 `II`/`III`。
 
@@ -1208,7 +1294,12 @@ def _matrix_from_grid_object(
     image: Image.Image, grid: TableGrid, cells: list[CellText], ocr=None, rerender=None
 ) -> list[list[str]]:
     reader = _blank_reader(ocr, rerender, image)
-    matrix = matrix_from_grid(grid, _split_spanning_cells(grid, cells, reader), reader)
+    matrix = matrix_from_grid(
+        grid,
+        _split_spanning_cells(grid, cells, reader),
+        reader,
+        _roman_reader(ocr, rerender),
+    )
     if ocr is None or rerender is None:
         _fix_roman_column(matrix)
         return matrix
