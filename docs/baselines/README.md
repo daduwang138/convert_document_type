@@ -50,8 +50,10 @@ py -3.12 -m tools.eval_fidelity_baseline --output docs/baselines/fidelity_baseli
 > **2026-12-15 跟进（flow 表格收尾）**：A/B 全 25 页开/关 `restore_degenerate_tables`
 > 表结构零差异（守卫拦截全部误替换、且仅在实际替换时存盘）；顺手消除「覆盖校验前先按全局
 > 最大列扩网格」的顺序隐患——无候选替换时不再动 `tblGrid`/`gridSpan`，目标列只取本表矩阵。
-> 另新增 `table_header` pass 给高置信明细表首行写 `w:tblHeader`（跨页自动重复列名），
-> 评审样本 5 张明细表命中、标签/意见表单零误标，文本不变。详见 `todolist.md` 第十九轮。
+> 另新增 `table_header` pass 给高置信明细表首行写 `w:tblHeader`（跨页自动重复列名）；
+> 通用性体检后放宽长列名阈值并支持「合并分组标题 + 列名」两层表头，评审样本命中 **7 张**
+> （含 18 字长列名的 T3 与两层 T11），全国数据资源报告明细表同样命中，标签/意见/叙述块零误标，
+> 文本不变。详见 `todolist.md` 第十九、二十轮。
 
 后续又补了三类「静默丢内容 / 整份失败」的缺陷（详见 `docs/SCALE_AUDIT.md`）：
 

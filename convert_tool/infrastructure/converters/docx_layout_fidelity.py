@@ -558,9 +558,15 @@ def restore_degenerate_tables(docx_path: Path, source_pdf: Path) -> int:
 
 # ---- 跨页重复表头 ----
 
-_HEADER_MAX_CELL_CHARS = 12
+# 列名多为名词短语，允许带括号说明（如「在何处参加何种形式（脱产/在职）学习」18 字）；
+# 更长且带完整陈述语气的格子通常是表单说明/意见栏，不靠长度单独定罪，但阈值先挡住。
+_HEADER_MAX_CELL_CHARS = 20
+_HEADER_GROUP_MAX_CHARS = 30
 _HEADER_BAD_MARKS = ("。", "！", "？", "；", ";", "!", "?")
+# 单层列名表：列名行之后至少 2 行同构（空白模板的空数据行也算，gridSpan 一致即可）。
 _HEADER_MIN_SAME_ROWS = 2
+# 「分组标题 + 列名」两层表头：列名行之后至少 1 行同构，避免把键值表单的小节标题误标。
+_HEADER_GROUP_MIN_SAME_ROWS = 1
 # CT_TrPr 中排在 tblHeader 之前的子元素（仅列常见项）；遇到其余元素即插到其前。
 _TR_HEADER_BEFORE = {
     "cnfStyle",
@@ -575,13 +581,17 @@ _TR_HEADER_BEFORE = {
 
 
 def restore_repeated_table_headers(docx_path: Path) -> int:
-    """给「列名 + 同构数据行」的明细表首行加跨页重复表头，返回标记表数。
+    """给高置信明细表的表头行加跨页重复标记（``w:tblHeader``），返回标记表数。
 
-    pdf2docx 不写 ``w:tblHeader``，长表在 Word/WPS 里跨页后下一页没有列名。
-    只标记高置信明细表：首行多列、每格短且单段、无整句标点，并且其后至少有
-    两行的物理合并结构（gridSpan 序列）与首行一致。键值表单、意见栏、竖排
-    标签表因文本长/多段或行结构不一致而被排除。Word 仅在表格真正跨页时重复，
-    单页表设置该标记没有可见副作用。
+    pdf2docx 不写 ``w:tblHeader``，长表在 Word/WPS 里跨页后下一页没有列名。支持两种
+    通用形态：
+
+    * 单层列名行：首行多列、每格短且单段、无整句标点，其后至少 2 行 gridSpan 同构；
+    * 两层表头：首行是更粗的合并分组标题（如「任现职以来获奖情况」），第二行才是列名，
+      列名后至少 1 行与其同构。
+
+    键值表单、意见栏、竖排标签表，以及「列名后的数据被整行合并、无同构行」的排版块
+    都不标记。Word 仅在表格真正跨页时重复，单页表设置该标记没有可见副作用。
     """
     try:
         from docx import Document
@@ -606,46 +616,70 @@ def _row_grid_spans(tr) -> tuple[int, ...]:
     return tuple(spans)
 
 
+def _header_cell_ok(tc, max_chars: int) -> bool:
+    text = _cell_text(tc)
+    if not text or len(text) > max_chars:
+        return False
+    # 表头通常只有一段；多段往往是「姓/名」竖排标签拼在同一合并格里。
+    if len(tc.findall(f"{_W}p")) > 1:
+        return False
+    return not any(mark in text for mark in _HEADER_BAD_MARKS)
+
+
 def _looks_like_column_header(tr) -> bool:
+    """多列短文本列名行：≥2 个物理单元格，每格非空、单段、无整句标点。"""
     cells = tr.findall(f"{_W}tc")
     if len(cells) < 2:
         return False
-    for tc in cells:
-        text = _cell_text(tc)
-        if not text or len(text) > _HEADER_MAX_CELL_CHARS:
-            return False
-        # 列名通常只有一段；多段往往是「姓/名」竖排标签拼在同一合并格里。
-        if len(tc.findall(f"{_W}p")) > 1:
-            return False
-        if any(mark in text for mark in _HEADER_BAD_MARKS):
-            return False
-    return True
+    return all(_header_cell_ok(tc, _HEADER_MAX_CELL_CHARS) for tc in cells)
+
+
+def _looks_like_group_band(tr, finer_cell_count: int) -> bool:
+    """比下一层列名更粗的分组标题行：单元格更少（有横向合并）、短且单段。"""
+    cells = tr.findall(f"{_W}tc")
+    if not cells or len(cells) >= finer_cell_count:
+        return False
+    return all(_header_cell_ok(tc, _HEADER_GROUP_MAX_CHARS) for tc in cells)
+
+
+def _insert_header_flag(tr) -> None:
+    tr_pr = tr.get_or_add_trPr()
+    node = tr_pr.makeelement(f"{_W}tblHeader", {f"{_W}val": "true"})
+    for child in tr_pr:
+        local = child.tag.split("}", 1)[-1]
+        if local not in _TR_HEADER_BEFORE:
+            child.addprevious(node)
+            return
+    tr_pr.append(node)
 
 
 def _mark_repeated_header(table) -> bool:
     rows = table._tbl.findall(f"{_W}tr")
     if len(rows) < 3:
         return False
-    header, body = rows[0], rows[1:]
-    if header.find(f"{_W}trPr/{_W}tblHeader") is not None:
-        return False
-    if not _looks_like_column_header(header):
-        return False
-    signature = _row_grid_spans(header)
-    same = sum(1 for tr in body if _row_grid_spans(tr) == signature)
-    if same < _HEADER_MIN_SAME_ROWS:
+    # 幂等：表头总是从第一行开始连续标记，首行已有标记即视为处理过。
+    if rows[0].find(f"{_W}trPr/{_W}tblHeader") is not None:
         return False
 
-    tr_pr = header.get_or_add_trPr()
-    node = tr_pr.makeelement(f"{_W}tblHeader", {f"{_W}val": "true"})
-    for child in tr_pr:
-        local = child.tag.split("}", 1)[-1]
-        if local not in _TR_HEADER_BEFORE:
-            child.addprevious(node)
-            break
-    else:
-        tr_pr.append(node)
-    return True
+    # 形态一：第一行就是列名行，其后有足够多同构数据行（空白模板的空行也算）。
+    if _looks_like_column_header(rows[0]):
+        signature = _row_grid_spans(rows[0])
+        same = sum(1 for tr in rows[1:] if _row_grid_spans(tr) == signature)
+        if same >= _HEADER_MIN_SAME_ROWS:
+            _insert_header_flag(rows[0])
+            return True
+
+    # 形态二：合并分组标题 + 列名行，列名后至少一行同构数据。
+    if len(rows) >= 3 and _looks_like_column_header(rows[1]):
+        if _looks_like_group_band(rows[0], len(rows[1].findall(f"{_W}tc"))):
+            signature = _row_grid_spans(rows[1])
+            same = sum(1 for tr in rows[2:] if _row_grid_spans(tr) == signature)
+            if same >= _HEADER_GROUP_MIN_SAME_ROWS:
+                _insert_header_flag(rows[0])
+                _insert_header_flag(rows[1])
+                return True
+
+    return False
 
 
 def _restore_table(table, rebuilt_bands: list[list[list[str]]]) -> int:

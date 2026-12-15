@@ -397,6 +397,103 @@ def test_repeated_header_idempotent(tmp_path):
     assert len(tr_pr.findall(f"{W}tblHeader")) == 1
 
 
+def test_repeated_header_long_column_name(tmp_path):
+    """带括号说明的长列名（≤20 字）不应被 12 字阈值误杀（评审 T3 模式）。"""
+    from docx import Document
+
+    from convert_tool.infrastructure.converters.docx_layout_fidelity import (
+        restore_repeated_table_headers,
+    )
+
+    path = tmp_path / "long-col.docx"
+    document = Document()
+    table = document.add_table(rows=4, cols=4)
+    headers = ["起止时间", "在何处参加何种形式（脱产/在职）学习", "取得何种证书", "证明人"]
+    for col, value in enumerate(headers):
+        table.cell(0, col).text = value
+    # 空白模板：数据行无文字但 gridSpan 结构与列名一致。
+    document.save(str(path))
+
+    assert restore_repeated_table_headers(path) == 1
+    assert _has_repeat_header(path)
+
+
+def test_repeated_header_two_level_group_and_columns(tmp_path):
+    """「合并分组标题 + 列名行 + 同构数据」两层表头的前两行都应重复（评审 T11 模式）。"""
+    from docx import Document
+
+    from convert_tool.infrastructure.converters.docx_layout_fidelity import (
+        restore_repeated_table_headers,
+    )
+
+    path = tmp_path / "two-level.docx"
+    document = Document()
+    table = document.add_table(rows=4, cols=5)
+    table.cell(0, 0).merge(table.cell(0, 4)).text = "获奖及获得专利情况"
+    for col, value in enumerate(["时间", "名称", "项目", "角色", "颁奖单位"]):
+        table.cell(1, col).text = value
+    for row in (2, 3):
+        for col in range(5):
+            table.cell(row, col).text = f"v{row}-{col}"
+    document.save(str(path))
+
+    assert restore_repeated_table_headers(path) == 1
+
+    document = Document(str(path))
+    trs = document.tables[0]._tbl.findall(f"{W}tr")
+    assert trs[0].find(f"{W}trPr/{W}tblHeader") is not None
+    assert trs[1].find(f"{W}trPr/{W}tblHeader") is not None
+    # 数据行不标记。
+    assert trs[2].find(f"{W}trPr/{W}tblHeader") is None
+
+
+def test_repeated_header_group_without_data_grid_not_marked(tmp_path):
+    """分组标题+列名后若数据被整行合并、无同构行，不标记（避免误标叙述块，评审 T9）。"""
+    from docx import Document
+
+    from convert_tool.infrastructure.converters.docx_layout_fidelity import (
+        restore_repeated_table_headers,
+    )
+
+    path = tmp_path / "group-no-grid.docx"
+    document = Document()
+    table = document.add_table(rows=3, cols=4)
+    table.cell(0, 0).merge(table.cell(0, 3)).text = "发表论文情况"
+    for col, value in enumerate(["名称", "时间", "刊物", "署名"]):
+        table.cell(1, col).text = value
+    table.cell(2, 0).merge(table.cell(2, 3)).text = "某论文的整行描述与多个段落内容"
+    document.save(str(path))
+
+    assert restore_repeated_table_headers(path) == 0
+    assert not _has_repeat_header(path)
+
+
+def test_repeated_header_two_level_idempotent(tmp_path):
+    """两层表头重复执行不产生重复标记。"""
+    from docx import Document
+
+    from convert_tool.infrastructure.converters.docx_layout_fidelity import (
+        restore_repeated_table_headers,
+    )
+
+    path = tmp_path / "two-level-idem.docx"
+    document = Document()
+    table = document.add_table(rows=3, cols=3)
+    table.cell(0, 0).merge(table.cell(0, 2)).text = "分组标题"
+    for col, value in enumerate(["甲", "乙", "丙"]):
+        table.cell(1, col).text = value
+    for col in range(3):
+        table.cell(2, col).text = str(col)
+    document.save(str(path))
+
+    assert restore_repeated_table_headers(path) == 1
+    assert restore_repeated_table_headers(path) == 0
+    document = Document(str(path))
+    for tr in document.tables[0]._tbl.findall(f"{W}tr")[:2]:
+        tr_pr = tr.find(f"{W}trPr")
+        assert len(tr_pr.findall(f"{W}tblHeader")) == 1
+
+
 def _make_table_docx(path: Path, rows: list[list[str]]) -> None:
     from docx import Document
 
