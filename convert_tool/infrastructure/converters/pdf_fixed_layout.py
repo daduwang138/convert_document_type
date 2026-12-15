@@ -174,15 +174,24 @@ def _span_position(span, baseline: float | None, main_size: float) -> int | None
     return round(offset * 2)
 
 
-def _run_xml(span, tracking: int = 0, position: int | None = None) -> str:
+def _run_xml(span, tracking: int = 0, position: int | None = None, scale: int = 0) -> str:
     """一个 span 写成若干 run：字体按 `_span_segments` 的切片确定。"""
     segments = _span_segments(span)
     if not segments:
         return ""
-    return "".join(_segment_xml(span, text, name, tracking, position) for text, name in segments)
+    return "".join(
+        _segment_xml(span, text, name, tracking, position, scale) for text, name in segments
+    )
 
 
-def _segment_xml(span, raw: str, name: str, tracking: int = 0, position: int | None = None) -> str:
+def _segment_xml(
+    span,
+    raw: str,
+    name: str,
+    tracking: int = 0,
+    position: int | None = None,
+    scale: int = 0,
+) -> str:
     text = xml_safe(raw)
     if not text:
         return ""
@@ -203,6 +212,8 @@ def _segment_xml(span, raw: str, name: str, tracking: int = 0, position: int | N
     )
     half_points = max(2, round(size * 2))
     rpr.append(f'<w:sz w:val="{half_points}"/><w:szCs w:val="{half_points}"/>')
+    if scale and scale != 100:
+        rpr.append(f'<w:w w:val="{scale}"/>')
     if position:
         rpr.append(f'<w:position w:val="{position}"/>')
     if tracking:
@@ -307,61 +318,57 @@ def _wide_char_count(text: str, cjk_font: bool) -> int:
     return sum(1 for char in text if _is_wide_char(char, cjk_font))
 
 
-def _line_tracking(line) -> int:
-    """按「源行宽 − 目标字体自然宽」摊到每个字符，单位 twips（1/20 pt）。
+def _line_compensation(line) -> tuple[int, int]:
+    """返回（字间距 twips，字符缩放百分比）。当前只用字间距，缩放恒为 0。
 
-    两个来源都要补：
-    1. 英文正文两端对齐，行宽含额外词间距，按单空格重排后整行短 6–9%；
-    2. **中文源有水平缩放**：PDF 用 `Tz` 把字拉宽，报的字号是 12，实际每字步进 12.56 pt
-       （1.047 em）。Word 按字号排就是 12.00，每行短 4.7%——这是中文报告类行宽差的全部来源。
-
-    中文按「每字 1 em」算自然宽（全角字宽只由字号定），拉丁文按**目标字体**查度量表。
-    差额超过 0.2 em 视为字体判错，不补。
+    试过「中文行改用字符缩放 `w:w`」：视觉上更对（中文的行宽偏差来自 PDF 水平缩放
+    `Tz`，是每个字变宽，用字间距补会补成「字与字之间的空隙」），但指标退步
+    ——全量严格对齐 0.8734 → 0.8562。原因是 `w:w` 的效果依赖目标字体的精确宽度，
+    而渲染时 SimSun 常被替换成本机同族字体，缩放把替换带来的宽度偏差一起放大；
+    `w:spacing` 只补差额、不依赖字体宽度，更鲁棒。精度优先，保留字间距方案。
     """
     spans = line.get("spans") or []
     text = "".join(str(span.get("text") or "") for span in spans)
     if len(text) < 2:
-        return 0
+        return 0, 0
     size = max((float(span.get("size") or 10.0) for span in spans), default=10.0)
     width = float(line["bbox"][2]) - float(line["bbox"][0])
     if width <= 1.0 or size <= 1.0:
-        return 0
-    # 按 span 各自的目标字体量，再加总——作者行是「Times 正文 + Arial 上标」混排，
-    # 整行按主导 span 的字体量会把另一部分算错 14%。
+        return 0, 0
     natural = 0.0
     total_chars = 0
+    wide_chars = 0
     for span in spans:
         span_size = float(span.get("size") or size)
         bold = bool(span.get("flags", 0) & 16)
-        # 按 `_span_segments` 的切片量：缺字形字符落 Cambria Math，用它的表量
         for seg_text, seg_font in _span_segments(span):
             measure = _measure_font(seg_font, bold)
-            wide = _wide_char_count(seg_text, _is_cjk_font(seg_font))
-            latin = "".join(
-                char for char in seg_text if not _is_wide_char(char, _is_cjk_font(seg_font))
-            )
+            cjk = _is_cjk_font(seg_font)
+            wide = _wide_char_count(seg_text, cjk)
+            latin = "".join(char for char in seg_text if not _is_wide_char(char, cjk))
             try:
                 natural += measure.text_length(latin, fontsize=span_size)
             except Exception:  # noqa: BLE001 - 度量表缺失时退回不补偿
-                return 0
+                return 0, 0
             natural += wide * span_size
             total_chars += len(seg_text)
-    if not total_chars:
-        return 0
-    if natural <= 1.0:
-        return 0
+            wide_chars += wide
+    if not total_chars or natural <= 1.0:
+        return 0, 0
     extra = (width - natural) / len(text)
     # 两个方向都补：负差额（目标字比源宽，常见于标题字/图内小字落 Arial）同样让行末偏。
     # 超过 0.2 em 视为字体判错，不补——补了会把一行字挤成一团。
+    # 阈值按**每字符偏差 vs 字号**判，不是整体比例：公式行整行差 20% 以上很常见，
+    # 按比例判会把这些行全放过（实测严格对齐会从 0.873 掉到 0.854）。
     if abs(extra) > size * 0.20:
-        return 0
-    return round(extra * TWIPS_PER_PT)
+        return 0, 0
+    return round(extra * TWIPS_PER_PT), 0
 
 
 def _line_paragraph_xml(line) -> str:
     """框内唯一一段：行距 exact = 行框高，缩进归零（位置由外框决定）。"""
     height = _line_box_height(line)
-    tracking = _line_tracking(line)
+    tracking, scale = _line_compensation(line)
     # 不再用 distribute：它和字距补偿是同一件事的两个做法，同时开会互相覆盖——
     # distribute 强制撑满框宽，把按度量算出来的字距抹掉，图内小字还会被拉散。
     baseline = _line_baseline(line)
@@ -369,7 +376,7 @@ def _line_paragraph_xml(line) -> str:
         (float(span.get("size") or 10.0) for span in line.get("spans", [])), default=10.0
     )
     runs = "".join(
-        _run_xml(span, tracking, _span_position(span, baseline, main_size))
+        _run_xml(span, tracking, _span_position(span, baseline, main_size), scale)
         for span in line.get("spans", [])
     )
     if not runs:

@@ -403,7 +403,7 @@
       ],
       "sample": "公开-arxiv_cs_ai_01.pdf",
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 32.1,
+      "seconds": 29.5,
       "docx_mb": 0.53
     },
     {
@@ -742,7 +742,7 @@
       ],
       "sample": "公开-arxiv_cs_ai_02.pdf",
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 14.1,
+      "seconds": 13.6,
       "docx_mb": 2.7
     },
     {
@@ -1202,7 +1202,7 @@
       ],
       "sample": "公开-arxiv_cs_cl_01.pdf",
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 39.8,
+      "seconds": 37.8,
       "docx_mb": 1.1
     },
     {
@@ -1310,7 +1310,7 @@
       ],
       "sample": "公开-arxiv_cs_cl_02.pdf",
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 5.4,
+      "seconds": 5.2,
       "docx_mb": 0.25
     },
     {
@@ -1759,7 +1759,7 @@
       ],
       "sample": "公开-arxiv_cs_cv_01.pdf",
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 35.2,
+      "seconds": 35.8,
       "docx_mb": 26.98
     },
     {
@@ -2054,7 +2054,7 @@
       ],
       "sample": "公开-arxiv_cs_cv_02.pdf",
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 44.6,
+      "seconds": 44.4,
       "docx_mb": 61.6
     },
     {
@@ -2349,7 +2349,7 @@
       ],
       "sample": "公开-arxiv_cs_lg_01.pdf",
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 42.9,
+      "seconds": 43.9,
       "docx_mb": 61.6
     },
     {
@@ -2798,7 +2798,7 @@
       ],
       "sample": "公开-arxiv_cs_lg_02.pdf",
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 66.3,
+      "seconds": 71.0,
       "docx_mb": 38.37
     },
     {
@@ -3247,7 +3247,7 @@
       ],
       "sample": "公开-arxiv_econ_em_01.pdf",
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 12.7,
+      "seconds": 13.2,
       "docx_mb": 0.43
     },
     {
@@ -3707,7 +3707,7 @@
       ],
       "sample": "公开-arxiv_math_ap_01.pdf",
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 18.9,
+      "seconds": 21.3,
       "docx_mb": 0.77
     },
     {
@@ -4134,7 +4134,7 @@
       ],
       "sample": "公开-arxiv_math_na_01.pdf",
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 26.7,
+      "seconds": 27.4,
       "docx_mb": 8.5
     },
     {
@@ -4308,7 +4308,7 @@
       ],
       "sample": "公开-arxiv_math_ph_01.pdf",
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 5.4,
+      "seconds": 5.8,
       "docx_mb": 0.66
     },
     {
@@ -4768,7 +4768,7 @@
       ],
       "sample": "公开-arxiv_math_pr_01.pdf",
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 13.3,
+      "seconds": 13.7,
       "docx_mb": 0.51
     },
     {
@@ -5008,7 +5008,7 @@
       ],
       "sample": "公开-arxiv_math_st_01.pdf",
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 6.5,
+      "seconds": 7.0,
       "docx_mb": 0.23
     },
     {
@@ -5468,7 +5468,7 @@
       ],
       "sample": "公开-云计算白皮书2024.pdf",
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 8.0,
+      "seconds": 9.0,
       "docx_mb": 2.15
     },
     {
@@ -5708,7 +5708,7 @@
       ],
       "sample": "公开-全国数据资源调查报告2024.pdf",
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 4.0,
+      "seconds": 4.1,
       "docx_mb": 0.2
     },
     {
@@ -6146,7 +6146,7 @@
       ],
       "sample": "公开-公共云发展模式与路径研究.pdf",
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 11.4,
+      "seconds": 10.8,
       "docx_mb": 35.54
     },
     {
@@ -6518,7 +6518,7 @@
       ],
       "sample": "公开-可信数据空间发展报告.pdf",
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 8.1,
+      "seconds": 7.9,
       "docx_mb": 11.98
     },
     {
@@ -6692,7 +6692,7 @@
       ],
       "sample": "公开-可信数据空间发展行动计划征求意见稿.pdf",
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 2.5,
+      "seconds": 2.4,
       "docx_mb": 1.14
     },
     {
@@ -6723,7 +6723,7 @@
       ],
       "sample": "公开-妇女发展纲要统计监测报告2024.pdf",
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 2.8,
+      "seconds": 2.3,
       "docx_mb": 0.18
     },
     {
@@ -7138,7 +7138,7 @@
       ],
       "sample": "公开-数字中国发展报告2024.pdf",
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 6.9,
+      "seconds": 5.8,
       "docx_mb": 5.4
     },
     {
@@ -7613,7 +7613,7 @@
       ],
       "sample": "公开-病历基础模板_黑龙江.pdf",
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 9.8,
+      "seconds": 10.3,
       "docx_mb": 2.13
     },
     {
@@ -7644,7 +7644,7 @@
       ],
       "sample": "公开-统计公报75周年.pdf",
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 4.3,
+      "seconds": 4.2,
       "docx_mb": 1.2
     },
     {
@@ -7706,7 +7706,7 @@
       ],
       "sample": "公开-统计指标解释2023.pdf",
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 1.8,
+      "seconds": 1.9,
       "docx_mb": 0.05
     },
     {
@@ -7737,7 +7737,7 @@
       ],
       "sample": "公开-统计服务成效回顾2025.pdf",
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 3.3,
+      "seconds": 3.2,
       "docx_mb": 0.91
     }
   ]
