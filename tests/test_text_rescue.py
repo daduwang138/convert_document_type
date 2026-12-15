@@ -35,7 +35,8 @@ def _pdf(tmp_path: Path, lines: list[str]) -> Path:
     page = document.new_page(width=595, height=842)
     y = 80
     for line in lines:
-        page.insert_text((60, y), line, fontsize=11, fontname="helv")
+        font = "china-s" if any("\u4e00" <= char <= "\u9fff" for char in line) else "helv"
+        page.insert_text((60, y), line, fontsize=11, fontname=font)
         y += 24
     document.save(str(path))
     document.close()
@@ -104,3 +105,30 @@ def test_inserted_run_has_no_page_break_noise(tmp_path):
         1 for paragraph in document.paragraphs for run in paragraph.runs if "<w:br" in run._r.xml
     )
     assert breaks == 0
+
+
+DUPLICATED = "禁止迟到考生入场，迟到十五分钟以上的考生一律不得进入考场"
+
+
+def test_duplicated_sentence_lost_a_copy_is_restored(tmp_path):
+    """同一句话在源里出现两次、产物只剩一次时，要补回一份。
+
+    只靠 12-gram 命中率抓不到这种损失：别处有一份同样的文字，命中率就是 1.0。
+    """
+    lines = [PAGE_TEXT[0], DUPLICATED, PAGE_TEXT[2], DUPLICATED]
+    pdf = _pdf(tmp_path, lines)
+    target = _docx(tmp_path, [PAGE_TEXT[0], DUPLICATED, PAGE_TEXT[2]])
+
+    assert rescue_missing_text(target, pdf) == 1
+    texts = [p.text for p in Document(str(target)).paragraphs if p.text]
+    assert texts.count(DUPLICATED) == 2
+
+
+def test_balanced_duplicates_are_not_touched(tmp_path):
+    lines = [PAGE_TEXT[0], DUPLICATED, PAGE_TEXT[2], DUPLICATED]
+    pdf = _pdf(tmp_path, lines)
+    target = _docx(tmp_path, [PAGE_TEXT[0], DUPLICATED, PAGE_TEXT[2], DUPLICATED])
+
+    assert rescue_missing_text(target, pdf) == 0
+    texts = [p.text for p in Document(str(target)).paragraphs if p.text]
+    assert texts.count(DUPLICATED) == 2

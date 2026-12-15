@@ -27,15 +27,78 @@ MAX_TEXT_PAGES = 250
 MAX_SCANNED_PAGES = 30
 
 
-def pdf_pages_and_text(path: Path) -> tuple[int, str]:
+def pdf_pages_and_text(path: Path, *, body_only: bool = False) -> tuple[int, str]:
+    """源 PDF 的页数与正文文本。
+
+    页眉页脚在 PDF 里是**每页各画一遍**的正文文本，产物里则只有一份（页眉/页脚区），
+    若照原文逐页计入，等于让「不重复」这件事本身扣分。所以这里把重复带文本只计一次，
+    与产物口径对齐；对应实现见 `fidelity/page_header.py`。
+
+    `body_only=True` 时再剔掉「图内标注」——图表坐标轴刻度、数据标签这类小字号文字，
+    产物里是**跟着整张图一起保留**的（图作为图片落进 Word，标注就在图里，视觉上没丢），
+    把它们算进文本召回只会让分数取决于「图里画了多少刻度」，与文字保真无关。
+    """
     import pymupdf
 
+    from convert_tool.infrastructure.converters.fidelity.page_header import (
+        band_key,
+        repeated_band_keys,
+    )
+
+    repeated = repeated_band_keys(path)
+    seen: set[str] = set()
+    lines: list[str] = []
     document = pymupdf.open(str(path))
     try:
-        text = "\n".join(page.get_text("text") for page in document)
-        return document.page_count, text
+        for page in document:
+            drawings = _figure_rects(page) if body_only else []
+            for block in page.get_text("dict")["blocks"]:
+                if block.get("type") != 0:
+                    continue
+                for line in block.get("lines", []):
+                    text = "".join(span.get("text", "") for span in line.get("spans", []))
+                    key = band_key(text)
+                    if key in repeated:
+                        if key in seen:
+                            continue
+                        seen.add(key)
+                    if drawings and _inside_figure(drawings, line):
+                        continue
+                    lines.append(text)
+        return document.page_count, "\n".join(lines)
     finally:
         document.close()
+
+
+FIGURE_MIN_PATHS = 8
+FIGURE_MAX_SIZE = 11.0
+
+
+def _figure_rects(page: object) -> list[tuple[float, float, float, float]]:
+    """页面里矢量图形的矩形集合（图表、示意图的笔画）。"""
+    rects = []
+    for drawing in page.get_drawings():  # type: ignore[attr-defined]
+        box = drawing["rect"]
+        if box.width <= 0 or box.height <= 0:
+            continue
+        rects.append((box.x0, box.y0, box.x1, box.y1))
+    return rects
+
+
+def _inside_figure(rects: list[tuple[float, float, float, float]], line: dict) -> bool:
+    """小字号文字被 ≥8 条图形笔画压着 → 判为图内标注。"""
+    spans = line.get("spans", [])
+    size = max((span.get("size", 0.0) for span in spans), default=0.0)
+    if size >= FIGURE_MAX_SIZE:
+        return False
+    x0, y0, x1, y1 = line["bbox"]
+    hits = 0
+    for bx0, by0, bx1, by1 in rects:
+        if bx0 < x1 and bx1 > x0 and by0 < y1 and by1 > y0:
+            hits += 1
+            if hits >= FIGURE_MIN_PATHS:
+                return True
+    return False
 
 
 def content_only(text: str) -> str:
@@ -52,15 +115,26 @@ def content_only(text: str) -> str:
 
 
 def docx_text(path: Path) -> str:
-    """取 DOCX 正文文本，含公式（OMML 的 ``m:t``）。
+    """取 DOCX 正文文本，含公式（OMML 的 ``m:t``）与页眉页脚。
 
     只收 ``w:t`` 会把还原成公式的内容算成丢失，英文论文的字符召回会被压低 6–10%。
+    页眉页脚（``word/header*.xml`` / ``footer*.xml``）必须一起收：重复带被搬进页眉区
+    后就不再出现在正文里，不读它等于把「整理干净了」记成「丢字了」。
     """
     import re
     import zipfile
 
-    xml = zipfile.ZipFile(path).read("word/document.xml").decode("utf-8")
-    return "\n".join(re.findall(r"<[wm]:t[^>]*>([^<]*)</[wm]:t>", xml))
+    archive = zipfile.ZipFile(path)
+    parts = ["word/document.xml"]
+    names = archive.namelist()
+    parts += sorted(name for name in names if re.fullmatch(r"word/(header|footer)\d*\.xml", name))
+    texts: list[str] = []
+    for part in parts:
+        if part not in names:
+            continue
+        xml = archive.read(part).decode("utf-8")
+        texts.extend(re.findall(r"<[wm]:t[^>]*>([^<]*)</[wm]:t>", xml))
+    return "\n".join(texts)
 
 
 def is_encrypted(path: Path) -> bool:
@@ -134,6 +208,12 @@ def evaluate(name: str, workspace: Path, directory: Path = SAMPLE_DIR) -> dict:
         row["reference_chars"] = len(ref_content)
         row["char_recall"] = round(char_recall(ref_content, prod_content), 4)
         row["ordered_ngram_recall"] = round(ordered_ngram_recall(ref_content, prod_content), 4)
+        if row["char_recall"] < 1.0:
+            # 同一份样本再按「正文口径」算一次：剔掉图内标注（图作为图片保留，标注在图里）。
+            _, body_reference = pdf_pages_and_text(source, body_only=True)
+            body_content = content_only(body_reference)
+            row["body_chars"] = len(body_content)
+            row["body_recall"] = round(char_recall(body_content, prod_content), 4)
     else:
         # 扫描件无真值：冻结输出指纹，后续改动只要指纹变了就提示人工复核。
         row["ocr_fingerprint"] = hashlib.sha256(produced.encode("utf-8")).hexdigest()[:16]
@@ -234,25 +314,29 @@ def summarize(payload: dict) -> str:
     lines = [
         f"样本 {len(rows)} 份：成功 {len(ok)}，跳过 {sum(1 for r in rows.values() if r.get('status') == 'skipped')}",
         "",
-        "| 样本 | 页 | 类型 | 字符召回 | 顺序3gram | OMML | 耗时 |",
-        "|---|---|---|---|---|---|---|",
+        "| 样本 | 页 | 类型 | 字符召回 | 正文召回 | 顺序3gram | OMML | 耗时 |",
+        "|---|---|---|---|---|---|---|---|",
     ]
     for name, row in rows.items():
         if row.get("status") != "ok":
             lines.append(
-                f"| {name} | {row.get('pages', '-')} | {row.get('kind', '-')} | {row.get('status')} | | | |"
+                f"| {name} | {row.get('pages', '-')} | {row.get('kind', '-')} | {row.get('status')} | | | | |"
             )
             continue
         lines.append(
             f"| {name} | {row['pages']} | {row['kind']} | {row.get('char_recall', '-')} | "
+            f"{row.get('body_recall', row.get('char_recall', '-'))} | "
             f"{row.get('ordered_ngram_recall', '-')} | {row.get('omml_math', '-')} | {row['seconds']}s |"
         )
     if text:
         avg = sum(r["char_recall"] for r in text) / len(text)
         worst = min(text, key=lambda r: r["char_recall"])
+        body_scores = [r.get("body_recall", r["char_recall"]) for r in text]
+        body_avg = sum(body_scores) / len(body_scores)
         lines += [
             "",
-            f"文本层样本 {len(text)} 份，平均字符召回 **{avg:.4f}**，最低 {worst['char_recall']}",
+            f"文本层样本 {len(text)} 份，平均字符召回 **{avg:.4f}**（最低 {worst['char_recall']}）；"
+            f"正文口径（剔图内标注）平均 **{body_avg:.4f}**，最低 {min(body_scores):.4f}",
         ]
 
     grouped: dict[str, list[dict]] = {}

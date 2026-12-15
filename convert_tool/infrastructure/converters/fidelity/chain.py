@@ -138,6 +138,12 @@ def _text_rescue(context: FidelityContext, document: DocxTarget | None = None) -
     return rescue_missing_text(_target(context, document), context.source_pdf)
 
 
+def _page_header(context: FidelityContext, document: DocxTarget | None = None) -> int:
+    from .page_header import promote_page_headers
+
+    return promote_page_headers(_target(context, document), context.source_pdf)
+
+
 def _passes() -> tuple[FidelityPass, ...]:
     """按执行顺序声明全部 pass。"""
     return (
@@ -167,6 +173,14 @@ def _passes() -> tuple[FidelityPass, ...]:
             _BODY_ENGINE,
             frozenset({PageKind.BODY, PageKind.MIXED}),
             _text_rescue,
+        ),
+        # 页眉页脚：每页重复画的同一行提到 Word 的页眉/页脚区，正文只留内容。
+        # 必须放在 text_rescue 之后——兜底靠正文里的副本来判「此行已在产物中」。
+        FidelityPass(
+            "page_header",
+            _BODY_ENGINE,
+            frozenset({PageKind.BODY, PageKind.MIXED}),
+            _page_header,
         ),
         # 字体 pass 对两引擎都生效：坐标引擎通常已自带正确字体，此处是空操作；
         # pdf2docx 引擎则借此补上此前缺失的字体/字号/颜色保真。

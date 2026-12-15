@@ -373,8 +373,8 @@ GET /api/transformations  ← 合并 conversion + operation + ocr + understandin
 - 单元 / 契约：领域状态机、用例编排、适配器、错误 envelope。
 - 三层接口验证：同步直调路由 → 孙进程 ASGI `TestClient` 全栈 → 孙进程 `uvicorn` + `httpx` 真实 TCP。
 - 移植矩阵：用孙进程模拟 1/2/4/8/16/64 核、自定义存储路径与绑定地址，剔除宿主 `CONVERT_*` 变量。
-- 静态检查：`ruff check` + `ruff format --check` + `mypy`（164 源文件），三项均通过。
-- 当前基线：1273 passed / 2 skipped（以 `py -3.12 -m pytest` 实测为准，数字会随用例增减变化）。
+- 静态检查：`ruff check` + `ruff format --check` + `mypy`（165 源文件），三项均通过。
+- 当前基线：1284 passed / 2 skipped（以 `py -3.12 -m pytest` 实测为准，数字会随用例增减变化）。
 - 性能基线：`py -3.12 -m tools.bench_perf`（100 页 PDF→Word 15.8 s、911 页 134 s，含文字兜底 pass；口径见 `docs/baselines/README.md` §17/§19）。
 
 ## 9. 已知边界
@@ -426,3 +426,5 @@ GET /api/transformations  ← 合并 conversion + operation + ocr + understandin
 打包版额外约束：`storage/` 与 `web/` 固定在 exe 同级（可用 `CONVERT_STORAGE_DIR` / `CONVERT_WEB_DIR` 覆盖），日志随之落在 `storage/logs/`，显式设置 `CONVERT_LOG_DIR` 时以该配置优先。
 
 PyInstaller 侧两条硬约束：① `rapidocr_onnxruntime` 的 `config.yaml` 与 `models/*.onnx` 是包内数据，静态分析收不到，`server.spec` 用 `collect_all` 显式收集，漏了会在扫描件 OCR 时报 `No such file ... config.yaml`；② `pillow-heif` 同理（原生库，`collect_all`）。上传限额（`CONVERT_MAX_UPLOAD_MB` / `CONVERT_MAX_BATCH_MB`）由 `Container` 统一实例化，同时交给路由层与用例落盘层（`store_uploads`），避免用例内兜底默认值 100 MB 把调大的配置压回去。
+
+

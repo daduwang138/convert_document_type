@@ -32,6 +32,11 @@ PRESENT_RATIO = 0.7
 ABSENT_RATIO = 0.3
 MIN_RUN_CHARS = 40
 ANCHOR_CHARS = 24
+# 重复副本补齐：只认 16–60 字符的整行（短的是标签，长的是大段正文），
+# 同句最多补 3 份——再多说明判定口径出了问题，宁可少补也不要堆重复。
+DUP_MIN_KEY = 16
+DUP_MAX_KEY = 60
+DUP_MAX_COPIES = 3
 _CONTENT = re.compile(r"[0-9A-Za-z\u4e00-\u9fff]")
 
 
@@ -65,8 +70,8 @@ def _rescue(document: Any, source_pdf: Path, *, max_pages: int) -> int:
     pdf = pymupdf.open(str(source_pdf))
     inserted = 0
     try:
-        for page_number in range(min(pdf.page_count, max_pages)):
-            lines = _reading_lines(pdf[page_number])
+        pages = [_reading_lines(pdf[number]) for number in range(min(pdf.page_count, max_pages))]
+        for lines in pages:
             if not lines:
                 continue
             status = [_line_status(index, text) for text in lines]
@@ -82,9 +87,90 @@ def _rescue(document: Any, source_pdf: Path, *, max_pages: int) -> int:
                 _insert(document, paragraph, text, where)
                 index.add(text)
                 inserted += 1
+        inserted += _restore_copies(document, index, pages, _band_keys(source_pdf))
     finally:
         pdf.close()
     return inserted
+
+
+def _band_keys(source_pdf: Path) -> set[str]:
+    """源 PDF 的重复页眉页脚键——这些行由 page_header pass 负责，不在这里补副本。"""
+    from .page_header import repeated_band_keys
+
+    return set(repeated_band_keys(source_pdf))
+
+
+def _restore_copies(
+    document: Any,
+    index: _ParagraphIndex,
+    pages: Sequence[Sequence[str]],
+    skip_keys: set[str],
+) -> int:
+    """补齐「同一句话在源里出现多次、产物里只剩一次」的那几份。
+
+    为什么单靠上面的整段兜底抓不到：`_line_status` 判的是「这段话在产物里有没有」，
+    只要别处有一份同样的文字，12-gram 命中率就是 1.0。可真实文档里同一句话出现在两处
+    是常态——题库的题干在正文里讲过一遍、选项块又抄一遍，两段监考流程各自写一遍
+    「禁止迟到考生入场」。少一份就是少一份内容，靠命中率永远发现不了。
+
+    判定：取源页每行（16–60 个实义字符，太短是标签、太长是大段正文），按**子串**统计
+    它在源里的总次数与产物里的总次数，少几份就补几份，插入位置取该行最后一次出现的
+    上下文（前面几份视为已经落进产物）。页眉页脚键不参与——那部分已搬进 Word 页眉区。
+    """
+    from .page_header import band_key
+
+    spots: dict[str, list[tuple[int, int]]] = {}
+    for number, lines in enumerate(pages):
+        for position, text in enumerate(lines):
+            key = _normalize(text)
+            if not DUP_MIN_KEY <= len(key) <= DUP_MAX_KEY:
+                continue
+            if band_key(text) in skip_keys:
+                continue
+            spots.setdefault(key, []).append((number, position))
+    if not spots:
+        return 0
+
+    # 拼文本时不加分隔符：源页里一句话常被行尾折断，产物里则是整段，只有去掉折行
+    # 才能按「同一句话出现几次」对齐（评测口径的 `content_only` 也是这么算的）。
+    source_text = "".join(_normalize(text) for lines in pages for text in lines)
+    product_text = "".join(index.texts)
+    added = 0
+    for key, where_seen in spots.items():
+        need = source_text.count(key) - product_text.count(key)
+        if need <= 0:
+            continue
+        number, position = where_seen[-1]
+        anchor = _anchor_for_line(index, pages[number], position)
+        if anchor is None:
+            continue
+        paragraph, side = anchor
+        for _ in range(min(need, DUP_MAX_COPIES)):
+            _insert(document, paragraph, pages[number][position], side)
+            index.add(pages[number][position])
+            added += 1
+    return added
+
+
+def _anchor_for_line(
+    index: _ParagraphIndex,
+    lines: Sequence[str],
+    position: int,
+) -> tuple[Any, str] | None:
+    """给某一行找插入锚点：就近向前找已在产物中的行插其后，其次向后找插其前。"""
+    for offset in range(position - 1, max(-1, position - 4), -1):
+        if offset < 0:
+            break
+        needle = _normalize(lines[offset])[-ANCHOR_CHARS:]
+        paragraph = index.find(needle, from_end=True)
+        if paragraph is not None:
+            return paragraph, "after"
+    for offset in range(position + 1, min(len(lines), position + 4)):
+        needle = _normalize(lines[offset])[:ANCHOR_CHARS]
+        paragraph = index.find(needle)
+        if paragraph is not None:
+            return paragraph, "before"
+    return None
 
 
 class _ParagraphIndex:
@@ -93,6 +179,7 @@ class _ParagraphIndex:
     def __init__(self, paragraphs: Sequence[Any]) -> None:
         self._paragraphs = list(paragraphs)
         self._texts = [_normalize(paragraph.text) for paragraph in self._paragraphs]
+        self._inserted: list[str] = []
         self.grams: set[str] = set()
         for text in self._texts:
             self._add_grams(text)
@@ -103,8 +190,15 @@ class _ParagraphIndex:
         for start in range(len(text) - NGRAM + 1):
             self.grams.add(text[start : start + NGRAM])
 
+    @property
+    def texts(self) -> list[str]:
+        """产物全文（含本次补进来的段落），用于统计某句话出现了几次。"""
+        return [*self._texts, *self._inserted]
+
     def add(self, text: str) -> None:
-        self._add_grams(_normalize(text))
+        normalized = _normalize(text)
+        self._inserted.append(normalized)
+        self._add_grams(normalized)
 
     def hit_ratio(self, text: str) -> float:
         if len(text) < NGRAM:
