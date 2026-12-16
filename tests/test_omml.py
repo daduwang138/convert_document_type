@@ -106,3 +106,49 @@ def test_formula_candidate_pipeline_is_reproducible():
     assert "mc^{2}" in latex
     assert r"\pm" in latex
     assert "oMath" in _tags(latex_to_omml(latex))
+
+
+def test_sanitize_latex_strips_style_and_delimiter_commands():
+    from convert_tool.infrastructure.converters.omml import sanitize_latex
+
+    cleaned = sanitize_latex(r"\textstyle{\dfrac{1}{2}} \left( g h^{2} \right) \, \quad")
+
+    assert cleaned == r"{\frac{1}{2}} ( g h^{2} )"
+    omml = latex_to_omml(r"\textstyle{\frac{1}{2}} \left( g h^{2} \right)")
+    text = _text(omml)
+    assert "textstyle" not in text
+    assert "left" not in text
+    assert "h2" in text and "g" in text
+    assert {"f", "num", "den", "sSup"} <= _tags(omml)
+
+
+def test_sanitize_latex_keeps_unknown_command_text():
+    from convert_tool.infrastructure.converters.omml import sanitize_latex
+
+    assert sanitize_latex(r"\foo + x") == r"\foo + x"
+
+
+def test_sanitize_latex_rewrites_plain_tex_scripts_and_escaped_braces():
+    from convert_tool.infrastructure.converters.omml import sanitize_latex
+
+    assert sanitize_latex(r"\bigr|\sp{r}\sb{i,j}") == r"|^{r}_{i,j}"
+    assert sanitize_latex(r"\{a, b\}") == r"\lbrace a, b\rbrace"
+    assert sanitize_latex(r"\operatorname*{max}~x") == r"{max} x"
+    assert sanitize_latex(r"\bf{v} + \cal{O}") == r"{v} + {O}"
+
+
+def test_escaped_braces_render_as_literal_text():
+    text = _text(latex_to_omml(r"\{a, b\}"))
+
+    assert "{" in text and "}" in text and "lbrace" not in text
+
+
+def test_scripts_parse_nested_commands():
+    """上下标里的命令要映射/解析，而不是把 \\alpha、\\mathrm 原样输出。"""
+    text = _text(latex_to_omml(r"x_{\alpha} + h_{\mathrm{min}}"))
+
+    assert "α" in text
+    assert r"\alpha" not in text
+    assert "min" in text
+    assert "mathrm" not in text
+    assert "{{" not in text

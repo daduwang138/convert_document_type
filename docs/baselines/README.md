@@ -96,7 +96,7 @@ py -3.12 -m tools.eval_fidelity_baseline --output docs/baselines/fidelity_baseli
 
 ## 6. 已知未覆盖
 
-- 公式仍是碎片化普通文本，OMML 公式数为 **0**（全部文本层样本）。
+- 公式仍是碎片化普通文本，OMML 公式数为 **0**（全部文本层样本）。——**2026-12-16 更新**：现由 `restore_formulas` + `restore_formulas_ocr`（pix2tex 行框 OCR）转 OMML，见 `formula_retention.md`（可编辑率 0.7277）。
 - 扫描件没有绝对精度真值，只有 5 份人工抽样；更大规模的扫描件 CER 需要可分发样本。
 - 版式相似度（文本块 IoU）仍未测，现有指标只回答「字有没有丢」。
 
@@ -203,7 +203,8 @@ Word 里只剩那十几个字和原图，正文根本没有跑 OCR。
 不用 bag-of-chars，否则「同样的字出现在别处」会把整段丢失掩盖掉）。
 
 > 公式类别另见 `tools/eval_formula_retention.py` → `docs/baselines/formula_retention.md/.json`：
-> 5 份 arXiv 数学论文全文 2534 条公式行，保留率 **1.0000**、OMML 可编辑率 **0.6275**。
+> 5 份 arXiv 数学论文全文 2534 条公式行，保留率 **1.0000**、OMML 可编辑率 **0.7277**
+> （加入 `restore_formulas_ocr` 的 pix2tex 公式行识别兜底后从 0.6275 提升；其余条目见该文件）。
 
 ```powershell
 py -3.12 -m tools.eval_small_text --only arxiv --exclude cv_01 `

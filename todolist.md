@@ -39,9 +39,10 @@
 - [x] **B2 评测同页口径**：`eval_layout_iou --max-pages` 改为转换前物理截断，JSON 记录 `original_pages`；3 页冒烟不再转换几十页全文，新增截断单测。
 - [x] **B2 公式保留率指标**：新增 `tools/eval_formula_retention.py`（数学字体/`looks_like_formula` 候选、字符 bigram 覆盖、OMML 可编辑判定）与 5 条单测；5 份 arXiv 数学论文全文 2534 条公式行保留率 1.0000、可编辑率 0.6275，基线写入 `docs/baselines/formula_retention.md/.json`。
 - [x] **B2 公开 flow 基线刷新**：评测同页截断后复跑 18 份、前 15 页：行位置分 0.3087、严格对齐 0.0238、块 IoU 0.4584、块召回 0.3673、τ 0.9665、页匹配 1.0000；2 份样本触发 pdf2docx 表格 `IndexError` 后由逐页兜底成功。
-- [ ] **B2 继续**：续页无重复表头识别、浮动图/图注归属、双栏公式碎片、利用 PDF 字号/基线提升公式可编辑率。
+- [x] **B2 公式 OCR 兜底（pix2tex）**：新增 `formula_ocr` pass（排在 `formula` 之后）：整段签名一致的公式段整段转 OMML；pdf2docx 把正文+公式并段时按去空白文本精确匹配只把公式片段转行内 `m:oMath`、正文保留普通 run。精度门禁：命令白名单、OMML 可见文本 bigram 覆盖 ≥ 0.6、长度膨胀上限 max(3×,+12)、`\leftarrow` 负号纠错、正文行不送 OCR、同一行框只 OCR 一次、单文档上限 300 次、pix2tex 未装跳过。`omml.py` 新增 `sanitize_latex`（清理样式/重音/定界符命令、`\sp`/`\sb` 与转义花括号、嵌套花括号折叠）、上下标递归解析、约 60 个符号命令映射。5 份 arXiv 数学论文可编辑率 **0.6275 → 0.7277**（ap/na/ph/pr/st 全部提升），保留率仍 1.0000；新增 `tests/test_formula_ocr_pass.py` 与 `test_omml`/`test_fidelity_architecture` 回归。
+- [ ] **B2 继续**：续页无重复表头识别、浮动图/图注归属、双栏公式碎片、正文段落里行内数学片段提取（当前夹符号的英文叙述段会整段转 OMML，待段内拆分）、OCR 支持矩阵/`\stackrel` 等结构与 PDF 字号/基线信息辅助公式还原。
 - [ ] **P1-1～P1-5**：按当前执行批次清单推进。
-- [x] **回归**：表注归属后全量 **1405 passed / 2 skipped**（253.64 s）；表头引擎范围修复后 **1406 passed / 2 skipped**（269.51 s）；评测同页截断后 **1407 passed / 2 skipped**（272.72 s）；公式保留率指标后 **1412 passed / 2 skipped**（261.31 s）；专利样本仍为 16/16 页、字符召回 0.9954、τ=1.000。
+- [x] **回归**：表注归属后全量 **1405 passed / 2 skipped**（253.64 s）；表头引擎范围修复后 **1406 passed / 2 skipped**（269.51 s）；评测同页截断后 **1407 passed / 2 skipped**（272.72 s）；公式保留率指标后 **1412 passed / 2 skipped**（261.31 s）；公式 OCR 兜底后 **1428 passed / 2 skipped**（289.36 s）；专利样本仍为 16/16 页、字符召回 0.9954、τ=1.000。
 
 ### 2026-12-16 第四十四轮：打包说明同步门禁（1388 passed）
 

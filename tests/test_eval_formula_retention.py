@@ -42,9 +42,10 @@ def test_is_formula_line_requires_math_evidence():
 def _formula_pdf(path: Path) -> Path:
     document = pymupdf.open()
     page = document.new_page(width=595, height=842)
+    # 行距放大到远超行高，确保 pdf2docx 把它们落成独立段落（否则末行正文会与公式并段）。
     page.insert_text((72, 100), "Introduction paragraph in English.", fontsize=11)
-    page.insert_text((72, 140), "E = mc^2 ± 2 / x_i = y_1 ± 3", fontsize=12)
-    page.insert_text((72, 180), "Conclusion paragraph in English.", fontsize=11)
+    page.insert_text((72, 300), "E = mc^2 ± 2 / x_i = y_1 ± 3", fontsize=12)
+    page.insert_text((72, 500), "Conclusion paragraph in English.", fontsize=11)
     document.save(str(path))
     document.close()
     return path

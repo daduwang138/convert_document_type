@@ -6,9 +6,9 @@
       "formula_lines": 787,
       "retained": 787,
       "retention": 1.0,
-      "editable": 497,
-      "editable_rate": 0.6315,
-      "omml_objects": 185,
+      "editable": 551,
+      "editable_rate": 0.7001,
+      "omml_objects": 313,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [
@@ -32,12 +32,6 @@
         },
         {
           "page": 3,
-          "text": "in R2 \\ D,",
-          "coverage": 1.0,
-          "omml_coverage": 0.5
-        },
-        {
-          "page": 3,
           "text": "SNUtot + SBUtot = 0",
           "coverage": 1.0,
           "omml_coverage": 0.44
@@ -47,12 +41,6 @@
           "text": "B := iS−1Λs,",
           "coverage": 1.0,
           "omml_coverage": 0.5
-        },
-        {
-          "page": 5,
-          "text": "find U0 ∈V(p)",
-          "coverage": 1.0,
-          "omml_coverage": 0.57
         },
         {
           "page": 5,
@@ -71,9 +59,21 @@
           "text": "zs (U, U)} ≥",
           "coverage": 1.0,
           "omml_coverage": 0.67
+        },
+        {
+          "page": 6,
+          "text": "|γA|2 ∥∇uA∥2",
+          "coverage": 1.0,
+          "omml_coverage": 0.67
+        },
+        {
+          "page": 6,
+          "text": "(︁∥ˆ︁F −ˆ︁G∥ˆ︁Yp + ∥zs −ws∥Lq(Γ(p)",
+          "coverage": 1.0,
+          "omml_coverage": 0.5
         }
       ],
-      "seconds": 16.13
+      "seconds": 301.86
     },
     "公开-arxiv_math_na_01.pdf": {
       "status": "ok",
@@ -81,9 +81,9 @@
       "formula_lines": 415,
       "retained": 415,
       "retention": 1.0,
-      "editable": 207,
-      "editable_rate": 0.4988,
-      "omml_objects": 31,
+      "editable": 331,
+      "editable_rate": 0.7976,
+      "omml_objects": 180,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [
@@ -113,42 +113,42 @@
         },
         {
           "page": 3,
-          "text": "−ghzx",
-          "coverage": 1.0,
-          "omml_coverage": 0.33
-        },
-        {
-          "page": 3,
-          "text": "−ghzy",
-          "coverage": 1.0,
-          "omml_coverage": 0.0
-        },
-        {
-          "page": 3,
-          "text": "U = (h, hu, hv)T : h ≥0,",
-          "coverage": 1.0,
-          "omml_coverage": 0.29
-        },
-        {
-          "page": 3,
           "text": "H = h + z = H0,",
           "coverage": 1.0,
-          "omml_coverage": 0.25
+          "omml_coverage": 0.5
         },
         {
           "page": 3,
-          "text": "h = max{H0 −z, 0},",
-          "coverage": 1.0,
-          "omml_coverage": 0.29
-        },
-        {
-          "page": 3,
-          "text": "H = max{H0, z}.",
+          "text": "2gh2",
           "coverage": 1.0,
           "omml_coverage": 0.33
+        },
+        {
+          "page": 3,
+          "text": "2gh2",
+          "coverage": 1.0,
+          "omml_coverage": 0.33
+        },
+        {
+          "page": 3,
+          "text": "hu2 + 1",
+          "coverage": 1.0,
+          "omml_coverage": 0.33
+        },
+        {
+          "page": 3,
+          "text": "2gh2",
+          "coverage": 1.0,
+          "omml_coverage": 0.33
+        },
+        {
+          "page": 5,
+          "text": "i,j w = wi,j −wi−1,j",
+          "coverage": 1.0,
+          "omml_coverage": 0.5
         }
       ],
-      "seconds": 28.49
+      "seconds": 258.82
     },
     "公开-arxiv_math_ph_01.pdf": {
       "status": "ok",
@@ -156,9 +156,9 @@
       "formula_lines": 94,
       "retained": 94,
       "retention": 1.0,
-      "editable": 64,
-      "editable_rate": 0.6809,
-      "omml_objects": 46,
+      "editable": 78,
+      "editable_rate": 0.8298,
+      "omml_objects": 69,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [
@@ -167,42 +167,6 @@
           "text": "For g ∈SO(3) set Tgψ(x) = ψ(g−1x). With",
           "coverage": 1.0,
           "omml_coverage": 0.32
-        },
-        {
-          "page": 3,
-          "text": "s(q) = R3(α)R2(β),",
-          "coverage": 1.0,
-          "omml_coverage": 0.2
-        },
-        {
-          "page": 3,
-          "text": "h(g,q) := s(gq)−1g s(q) ∈Stab(e3) = {R3(γ)},",
-          "coverage": 1.0,
-          "omml_coverage": 0.27
-        },
-        {
-          "page": 3,
-          "text": "U(p,q) = Mep Ts(q),",
-          "coverage": 1.0,
-          "omml_coverage": 0.38
-        },
-        {
-          "page": 3,
-          "text": "(x) = ep(x)φ(s(q)−1x),",
-          "coverage": 1.0,
-          "omml_coverage": 0.43
-        },
-        {
-          "page": 3,
-          "text": "aq = Ts(q)φ,",
-          "coverage": 1.0,
-          "omml_coverage": 0.25
-        },
-        {
-          "page": 3,
-          "text": "|ηp,q〉〈ηp,q|dΩ(q) = I",
-          "coverage": 1.0,
-          "omml_coverage": 0.6
         },
         {
           "page": 3,
@@ -218,12 +182,48 @@
         },
         {
           "page": 4,
-          "text": "(Lφψ)(p,q)ηp,q dΩ(q).",
+          "text": "Fℓ(q)mm′ |ηℓm,q〉〈ηℓm′,q|dΩ(q).",
           "coverage": 1.0,
-          "omml_coverage": 0.6
+          "omml_coverage": 0.5
+        },
+        {
+          "page": 4,
+          "text": "aq eFℓ(q)",
+          "coverage": 1.0,
+          "omml_coverage": 0.5
+        },
+        {
+          "page": 5,
+          "text": "F = AF∗, where (F∗)ℓ= F∗",
+          "coverage": 1.0,
+          "omml_coverage": 0.67
+        },
+        {
+          "page": 5,
+          "text": "〈(Lφψ)ℓ(q), Fℓ(q)(Lφψ)ℓ(q)〉dΩ(q) on its natural",
+          "coverage": 1.0,
+          "omml_coverage": 0.67
+        },
+        {
+          "page": 5,
+          "text": "f (p,q)|(Lφψ)(p,q)|2 dΩ(q).",
+          "coverage": 1.0,
+          "omml_coverage": 0.43
+        },
+        {
+          "page": 5,
+          "text": "Gℓ(q)m′m = 〈ηℓm′,q,ηℓm,q〉.",
+          "coverage": 1.0,
+          "omml_coverage": 0.25
+        },
+        {
+          "page": 6,
+          "text": "and ℓ(ℓ+ 1) the scalar symbol J(ℓ) · J(ℓ) = ℓ(ℓ+ 1)I2ℓ+1.",
+          "coverage": 1.0,
+          "omml_coverage": 0.67
         }
       ],
-      "seconds": 5.68
+      "seconds": 39.2
     },
     "公开-arxiv_math_pr_01.pdf": {
       "status": "ok",
@@ -231,9 +231,9 @@
       "formula_lines": 965,
       "retained": 965,
       "retention": 1.0,
-      "editable": 677,
-      "editable_rate": 0.7016,
-      "omml_objects": 328,
+      "editable": 724,
+      "editable_rate": 0.7503,
+      "omml_objects": 418,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [
@@ -298,7 +298,7 @@
           "omml_coverage": 0.57
         }
       ],
-      "seconds": 13.66
+      "seconds": 327.44
     },
     "公开-arxiv_math_st_01.pdf": {
       "status": "ok",
@@ -306,9 +306,9 @@
       "formula_lines": 273,
       "retained": 273,
       "retention": 1.0,
-      "editable": 145,
-      "editable_rate": 0.5311,
-      "omml_objects": 87,
+      "editable": 160,
+      "editable_rate": 0.5861,
+      "omml_objects": 119,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [
@@ -340,13 +340,7 @@
           "page": 2,
           "text": "H(z) = S + D⊤(zI −C)−1D.",
           "coverage": 1.0,
-          "omml_coverage": 0.38
-        },
-        {
-          "page": 2,
-          "text": "fn(z) = zcn(z)−1",
-          "coverage": 1.0,
-          "omml_coverage": 0.67
+          "omml_coverage": 0.5
         },
         {
           "page": 3,
@@ -371,9 +365,15 @@
           "text": "E|u⊤Y |8 ≤h∥u∥8,",
           "coverage": 1.0,
           "omml_coverage": 0.33
+        },
+        {
+          "page": 4,
+          "text": "E|Y ⊤WY −tr W|4 ≤Q∥W∥4",
+          "coverage": 1.0,
+          "omml_coverage": 0.67
         }
       ],
-      "seconds": 8.22
+      "seconds": 223.95
     }
   }
 }

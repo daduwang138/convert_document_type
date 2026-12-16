@@ -102,6 +102,12 @@ def _formulas(context: FidelityContext, document: DocxTarget | None = None) -> i
     return restore_formulas(_target(context, document))
 
 
+def _formulas_ocr(context: FidelityContext, document: DocxTarget | None = None) -> int:
+    from ..docx_layout_fidelity import restore_formulas_ocr
+
+    return restore_formulas_ocr(_target(context, document), context.source_pdf)
+
+
 def _merged_columns(context: FidelityContext, document: DocxTarget | None = None) -> int:
     from ..docx_layout_fidelity import restore_merged_columns
 
@@ -184,6 +190,9 @@ def _passes() -> tuple[FidelityPass, ...]:
         # 公式转换必须在 text_rescue 之后：被 pdf2docx 判为 overlap 而丢失的公式行，
         # 会先由文字兜底补回普通段落，再在这里转成可编辑 OMML。
         FidelityPass("formula", _BODY_ENGINE, _ALL_PAGES, _formulas),
+        # 公式 OCR 兜底：启发式没命中的文本层公式行（无数学符号但数学字体占主导），
+        # 用 pix2tex 识别 PDF 行裁剪图再转 OMML；只在签名一致时替换，缺模型自动跳过。
+        FidelityPass("formula_ocr", _BODY_ENGINE, _ALL_PAGES, _formulas_ocr),
         # 页眉页脚：每页重复画的同一行提到 Word 的页眉/页脚区，正文只留内容。
         # 必须放在 text_rescue 之后——兜底靠正文里的副本来判「此行已在产物中」。
         FidelityPass(
@@ -206,7 +215,7 @@ def _passes() -> tuple[FidelityPass, ...]:
 class FidelityChain:
     """顺序执行全部 pass，返回逐项结果供日志与测试检查。
 
-    一次加载、一次落盘：11 个 pass 各自开/存同一份 DOCX 时，解包 + 重打包本身要占
+    一次加载、一次落盘：十多个 pass 各自开/存同一份 DOCX 时，解包 + 重打包本身要占
     100 页 25 MB 产物的 7.3 秒二分之一以上、180 MB 的 911 页产物 40 秒以上。现在
     链先打开一份 Document 交给各 pass 原地改，全部跑完再统一保存。
     """

@@ -55,6 +55,54 @@ _SUPERSCRIPT_DIGITS = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹", "0123456789")
 _MATH_SYMBOLS = frozenset("∑∫√∂∞±≤≥∈∉⊆⊇∀∃→←↔⇒⇔∇∏⊗≠≈≡∝∠⊥ΓΔΘΛΠΣΦΩαβγδεθλμπσφω")
 _STRONG_STRUCTURAL = frozenset("^_")
 
+# TeX / 数学字体族：Computer Modern、Latin Modern Math、STIX、AMS、Adobe Symbol 等。
+# PDF 文本层里公式行的主要线索：数学字体字符占比高（正文偶尔夹一个数学字母不触发）。
+MATH_FONT_HINTS = (
+    "cmmi",
+    "cmsy",
+    "cmex",
+    "cmbsy",
+    "lmmath",
+    "lmsy",
+    "lmext",
+    "stix",
+    "math",
+    "symbol",
+    "mtmi",
+    "mtsy",
+    "mt extra",
+    "msbm",
+    "eufm",
+    "sfim",
+    "sfti",
+    "txsy",
+)
+MATH_FONT_RATIO = 0.35
+
+
+def math_font_ratio(spans: list[dict]) -> float:
+    """行内数学字体字符占非空白字符的比例。"""
+    total = 0
+    math_chars = 0
+    for span in spans:
+        text = str(span.get("text", "")).strip()
+        if not text:
+            continue
+        total += len(text)
+        font = str(span.get("font", "")).lower()
+        if any(hint in font for hint in MATH_FONT_HINTS):
+            math_chars += len(text)
+    return math_chars / total if total else 0.0
+
+
+def is_formula_line(text: str, font_ratio: float = 0.0) -> bool:
+    """PDF 文本层的候选公式行：数学字体占比高，或复用 `looks_like_formula`。"""
+    if len(text.strip()) < 2 or any("\u4e00" <= char <= "\u9fff" for char in text):
+        return False
+    if font_ratio >= MATH_FONT_RATIO:
+        return True
+    return looks_like_formula(text)
+
 
 def looks_like_formula(text: str) -> bool:
     """保守判定疑似公式：含数学符号 + 上下标/分式结构，且不含中文说明文字。

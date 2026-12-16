@@ -29,39 +29,18 @@ import time
 import zipfile
 from pathlib import Path
 
-from convert_tool.infrastructure.analysis.formula import looks_like_formula
+from convert_tool.infrastructure.analysis.formula import (
+    is_formula_line,
+    math_font_ratio,
+)
 
 SAMPLE_DIR = Path("tests/测试文件")
 MIN_SIGNATURE = 4
 COVERAGE_THRESHOLD = 0.7
-MATH_FONT_RATIO = 0.35
-
-# TeX / 数学字体族：Computer Modern、Latin Modern Math、STIX、AMS、Adobe Symbol 等。
-_MATH_FONT_HINTS = (
-    "cmmi",
-    "cmsy",
-    "cmex",
-    "cmbsy",
-    "lmmath",
-    "lmsy",
-    "lmext",
-    "stix",
-    "math",
-    "symbol",
-    "mtmi",
-    "mtsy",
-    "mt extra",
-    "msbm",
-    "eufm",
-    "sfim",
-    "sfti",
-    "txsy",
-)
 
 _OMML_BLOCK = re.compile(r"<m:oMath(?:\s[^>]*)?>(.*?)</m:oMath>", re.DOTALL)
 _MATH_TEXT = re.compile(r"<m:t[^>]*>([^<]*)</m:t>")
 _CONTENT_CHAR = re.compile(r"[0-9A-Za-z]")
-_NO_CJK = re.compile(r"[\u4e00-\u9fff]")
 
 
 def _pymupdf():
@@ -88,29 +67,6 @@ def bigram_coverage(needle: str, haystack_grams: set[str]) -> float:
     return len(grams & haystack_grams) / len(grams)
 
 
-def _math_font_ratio(spans: list[dict]) -> float:
-    total = 0
-    math_chars = 0
-    for span in spans:
-        text = str(span.get("text", "")).strip()
-        if not text:
-            continue
-        total += len(text)
-        font = str(span.get("font", "")).lower()
-        if any(hint in font for hint in _MATH_FONT_HINTS):
-            math_chars += len(text)
-    return math_chars / total if total else 0.0
-
-
-def is_formula_line(text: str, math_font_ratio: float) -> bool:
-    """候选公式行：数学字体占比高，或复用转换侧 `looks_like_formula` 启发式。"""
-    if len(text.strip()) < 2 or _NO_CJK.search(text):
-        return False
-    if math_font_ratio >= MATH_FONT_RATIO:
-        return True
-    return looks_like_formula(text)
-
-
 def formula_lines(path: Path, max_pages: int | None = None) -> list[dict]:
     """从源 PDF 文本层提取疑似公式行（按页）。"""
     document = _pymupdf().open(str(path))
@@ -125,7 +81,7 @@ def formula_lines(path: Path, max_pages: int | None = None) -> list[dict]:
                 for line in block.get("lines", []):
                     spans = line.get("spans", [])
                     text = "".join(str(span.get("text", "")) for span in spans).strip()
-                    if not is_formula_line(text, _math_font_ratio(spans)):
+                    if not is_formula_line(text, math_font_ratio(spans)):
                         continue
                     sig = signature(text)
                     if len(sig) < MIN_SIGNATURE:

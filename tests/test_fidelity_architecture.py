@@ -78,6 +78,12 @@ def test_formula_pass_runs_after_text_rescue():
     assert names.index("text_rescue") < names.index("formula")
 
 
+def test_formula_ocr_pass_runs_after_heuristic_formula_pass():
+    """OCR 兜底只处理启发式没命中的公式，必须排在 formula 之后。"""
+    names = [pass_.name for pass_ in FidelityChain()._passes]
+    assert names.index("formula") < names.index("formula_ocr")
+
+
 def test_chain_skips_failing_pass_without_raising(tmp_path):
     """单个 pass 抛异常只记 skipped，不影响后续 pass。"""
     calls: list[str] = []
