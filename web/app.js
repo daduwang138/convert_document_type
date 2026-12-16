@@ -6,6 +6,8 @@ const {
   MAX_POLL_FAILURES,
   MAX_POLL_DELAY,
   formatOf,
+  IMAGE_EXPORT_SOURCES,
+  IMAGE_EXPORT_TARGETS,
   isTerminal,
   pollDelay,
   formatSize: humanSize,
@@ -112,6 +114,49 @@ const pdfPassword = $('pdf-password');
 const targetInfo = $('target-info');
 const layoutField = $('layout-field');
 const layoutRadios = layoutField ? [...layoutField.querySelectorAll('input[name="layout-mode"]')] : [];
+const imageExportField = $('image-export-field');
+const IMAGE_PRESET_LABELS = {
+  custom: '自定义', web: '网页压缩', ecommerce: '电商主图',
+  idphoto: '证件照', print: '打印高质量', scan: '扫描归档', screenshot: '截图/线条图',
+};
+const IMAGE_PRESETS = {
+  web: {
+    quality: '80', target_size_kb: '', width: '1920', height: '1920', dpi: '',
+    rotate: '0', flip: 'none', background: 'keep', color_mode: 'auto',
+    chroma_subsampling: '420', metadata: 'strip',
+  },
+  ecommerce: {
+    quality: '90', target_size_kb: '', width: '1200', height: '1200', dpi: '',
+    rotate: '0', flip: 'none', background: 'white', color_mode: 'rgb',
+    chroma_subsampling: '444', metadata: 'strip',
+  },
+  idphoto: {
+    quality: '95', target_size_kb: '', width: '', height: '', dpi: '300',
+    rotate: '0', flip: 'none', background: 'white', color_mode: 'rgb',
+    chroma_subsampling: '444', metadata: 'strip',
+  },
+  print: {
+    quality: '100', target_size_kb: '', width: '', height: '', dpi: '300',
+    rotate: '0', flip: 'none', background: 'keep', color_mode: 'auto',
+    chroma_subsampling: '444', metadata: 'keep',
+  },
+  scan: {
+    quality: '95', target_size_kb: '', width: '', height: '', dpi: '300',
+    rotate: '0', flip: 'none', background: 'white', color_mode: 'gray',
+    chroma_subsampling: '422', metadata: 'strip',
+  },
+  screenshot: {
+    quality: '95', target_size_kb: '', width: '', height: '', dpi: '',
+    rotate: '0', flip: 'none', background: 'keep', color_mode: 'auto',
+    chroma_subsampling: '444', metadata: 'strip',
+  },
+};
+const IMAGE_FIELD_IDS = {
+  quality: 'img-quality', target_size_kb: 'img-target-kb', width: 'img-width',
+  height: 'img-height', dpi: 'img-dpi', rotate: 'img-rotate', flip: 'img-flip',
+  background: 'img-background', color_mode: 'img-color-mode',
+  chroma_subsampling: 'img-subsampling', metadata: 'img-metadata',
+};
 const convertBtn = $('convert-btn');
 const taskList = $('task-list');
 const taskCount = $('task-count');
@@ -263,6 +308,7 @@ function renderTargets() {
     convertBtn.disabled = true;
     targetInfo.hidden = true;
     if (layoutField) layoutField.hidden = true;
+    renderImageExportField();
   };
 
   if (!state.capabilitiesLoaded) {
@@ -332,9 +378,68 @@ function renderLayoutField() {
   });
 }
 
+function renderImageExportField() {
+  if (!imageExportField) return;
+  const sources = [...new Set(state.files.map((file) => formatOf(file.name)))];
+  const visible = Boolean(state.target)
+    && IMAGE_EXPORT_TARGETS.has(state.target)
+    && sources.length > 0
+    && sources.every((source) => IMAGE_EXPORT_SOURCES.has(source));
+  imageExportField.hidden = !visible;
+  if (!visible) return;
+  const background = $('img-background');
+  const customWrap = $('img-bg-custom-wrap');
+  if (background && customWrap) customWrap.hidden = background.value !== 'custom';
+  const presetSelect = $('img-preset');
+  const badge = $('image-preset-badge');
+  if (presetSelect && badge) {
+    badge.textContent = IMAGE_PRESET_LABELS[presetSelect.value] || '自定义';
+  }
+}
+
+function applyImagePreset(name) {
+  const preset = IMAGE_PRESETS[name];
+  if (!preset) {
+    renderImageExportField();
+    return;
+  }
+  for (const [key, id] of Object.entries(IMAGE_FIELD_IDS)) {
+    const node = $(id);
+    if (node) node.value = preset[key];
+  }
+  renderImageExportField();
+}
+
+function appendImageExportOptions(form) {
+  const addOptional = (name, id) => {
+    const node = $(id);
+    if (node && String(node.value).trim() !== '') form.append(name, String(node.value).trim());
+  };
+  const preset = $('img-preset');
+  form.append('image_preset', preset ? preset.value : 'custom');
+  addOptional('quality', 'img-quality');
+  addOptional('target_size_kb', 'img-target-kb');
+  addOptional('width', 'img-width');
+  addOptional('height', 'img-height');
+  addOptional('dpi', 'img-dpi');
+  addOptional('rotate', 'img-rotate');
+  addOptional('flip', 'img-flip');
+  const background = $('img-background');
+  const customColor = $('img-bg-custom');
+  const backgroundValue = background ? background.value : 'keep';
+  form.append(
+    'background',
+    backgroundValue === 'custom' && customColor ? customColor.value : backgroundValue
+  );
+  addOptional('color_mode', 'img-color-mode');
+  addOptional('chroma_subsampling', 'img-subsampling');
+  addOptional('metadata', 'img-metadata');
+}
+
 function renderTargetInfo() {
   const target = state.target;
   renderLayoutField();
+  renderImageExportField();
   const sources = [...new Set(state.files.map((file) => formatOf(file.name)))];
   const item = state.capabilities.find(
     (cap) => cap.target === target && sources.includes(cap.source)
@@ -787,6 +892,7 @@ async function startConversion() {
   if (target === 'docx' && state.files.some((file) => formatOf(file.name) === 'pdf')) {
     form.append('layout', state.layout || 'flow');
   }
+  if (imageExportField && !imageExportField.hidden) appendImageExportOptions(form);
   if (pdfPassword && pdfPassword.value) form.append('password', pdfPassword.value);
 
   convertBtn.disabled = true;
@@ -986,6 +1092,25 @@ fileInput.addEventListener('change', () => {
 );
 dropzone.addEventListener('drop', (e) => addFiles([...e.dataTransfer.files]));
 convertBtn.addEventListener('click', startConversion);
+if (imageExportField) {
+  const presetSelect = $('img-preset');
+  if (presetSelect) {
+    presetSelect.addEventListener('change', (event) => applyImagePreset(event.target.value));
+  }
+  const background = $('img-background');
+  if (background) {
+    background.addEventListener('change', renderImageExportField);
+  }
+  imageExportField.querySelectorAll('.image-export-grid input, .image-export-grid select').forEach((node) => {
+    if (node.id === 'img-preset' || node.id === 'img-bg-custom') return;
+    node.addEventListener('input', () => {
+      if (presetSelect && presetSelect.value !== 'custom') {
+        presetSelect.value = 'custom';
+        renderImageExportField();
+      }
+    });
+  });
+}
 downloadAll.addEventListener('click', () => downloadArchive());
 clearCompleted.addEventListener('click', clearCompletedTasks);
 batchDelete.addEventListener('click', batchDeleteSelected);

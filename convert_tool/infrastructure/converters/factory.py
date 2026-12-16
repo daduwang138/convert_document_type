@@ -195,10 +195,10 @@ def build_converter_registry(
         "HEIC → PDF（需 pillow-heif）",
         prober=all_of(pil, heic),
     )
-    # 图片格式互转：5 种格式两两互转（20 个方向）；多帧图片输出 ZIP。
-    raster_formats = ("png", "jpg", "bmp", "tiff", "webp")
-    for source_format in raster_formats:
-        for target_format in raster_formats:
+    # 图片格式互转：7 种格式两两互转（42 个方向）；多帧图片输出 ZIP。
+    image_formats = ("png", "jpg", "bmp", "tiff", "webp", "gif", "ico")
+    for source_format in image_formats:
+        for target_format in image_formats:
             if source_format == target_format:
                 continue
             lossless = target_format in LOSSLESS_TARGETS
@@ -211,8 +211,8 @@ def build_converter_registry(
                 + ("（无损）" if lossless else "（有损，质量 90）"),
                 prober=pil,
             )
-    # HEIC/HEIF 作为输入方向，输出仍复用现有 5 种栅格格式。
-    for target_format in raster_formats:
+    # HEIC/HEIF 作为输入方向，输出复用 7 种栅格格式。
+    for target_format in image_formats:
         lossless = target_format in LOSSLESS_TARGETS
         register(
             ("heic",),
@@ -233,8 +233,9 @@ def build_converter_registry(
         return (True, "") if ready else (False, reason)
 
     image_table = cached_probe(image_table_probe)
+    table_image_formats = ("png", "jpg", "bmp", "tiff", "webp")
     register(
-        raster_formats,
+        table_image_formats,
         "xlsx",
         ImageTableToXlsxConverter(ocr_engine),
         Quality.BEST_EFFORT,

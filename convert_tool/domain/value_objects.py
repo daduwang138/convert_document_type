@@ -86,6 +86,106 @@ class LayoutMode(str, Enum):
         raise ValueError(f"不支持的版面模式: {value!r}")
 
 
+@dataclass(frozen=True)
+class ImageExportOptions:
+    """图片导出的像素格式与输出选项（普通模式 + 高级像素格式面板共用）。
+
+    仅对「图片 → 图片」转换生效；未携带时沿用转换器默认值。
+    """
+
+    PRESETS = ("custom", "web", "ecommerce", "idphoto", "print", "scan", "screenshot")
+    FLIPS = ("none", "horizontal", "vertical")
+    COLOR_MODES = ("auto", "rgb", "rgba", "gray", "indexed")
+    CHROMA = ("auto", "444", "422", "420")
+    METADATA = ("strip", "safe", "keep")
+    ROTATIONS = (0, 90, 180, 270)
+
+    quality: int = 90
+    target_size_kb: int | None = None
+    width: int | None = None
+    height: int | None = None
+    dpi: float | None = None
+    rotate: int = 0
+    flip: str = "none"
+    background: str = "keep"
+    color_mode: str = "auto"
+    chroma_subsampling: str = "auto"
+    metadata: str = "strip"
+    preset: str = "custom"
+
+    def __post_init__(self) -> None:
+        if not 1 <= self.quality <= 100:
+            raise ValueError("图片质量必须在 1–100 之间")
+        if self.target_size_kb is not None and not 1 <= self.target_size_kb <= 102400:
+            raise ValueError("目标体积必须在 1–102400 KB 之间")
+        for label, value in (("宽度", self.width), ("高度", self.height)):
+            if value is not None and not 1 <= value <= 20000:
+                raise ValueError(f"{label}必须在 1–20000 像素之间")
+        if self.dpi is not None and not 1 <= self.dpi <= 2400:
+            raise ValueError("DPI 必须在 1–2400 之间")
+        if self.rotate not in self.ROTATIONS:
+            raise ValueError("旋转角度只能是 0 / 90 / 180 / 270")
+        if self.flip not in self.FLIPS:
+            raise ValueError("翻转方式只能是 none / horizontal / vertical")
+        if self.background not in ("keep", "white", "black") and not self._is_hex_color(
+            self.background
+        ):
+            raise ValueError("背景色只能是 keep / white / black 或 #rrggbb")
+        if self.color_mode not in self.COLOR_MODES:
+            raise ValueError("颜色模式只能是 auto / rgb / rgba / gray / indexed")
+        if self.chroma_subsampling not in self.CHROMA:
+            raise ValueError("色度采样只能是 auto / 444 / 422 / 420")
+        if self.metadata not in self.METADATA:
+            raise ValueError("元数据策略只能是 strip / safe / keep")
+        if self.preset not in self.PRESETS and not (
+            self.preset.isidentifier() and len(self.preset) <= 32
+        ):
+            raise ValueError("未知的图片导出预设")
+
+    @staticmethod
+    def _is_hex_color(value: str) -> bool:
+        if len(value) != 7 or not value.startswith("#"):
+            return False
+        return all(char in "0123456789abcdefABCDEF" for char in value[1:])
+
+    def to_dict(self) -> dict[str, object]:
+        return {
+            "quality": self.quality,
+            "target_size_kb": self.target_size_kb,
+            "width": self.width,
+            "height": self.height,
+            "dpi": self.dpi,
+            "rotate": self.rotate,
+            "flip": self.flip,
+            "background": self.background,
+            "color_mode": self.color_mode,
+            "chroma_subsampling": self.chroma_subsampling,
+            "metadata": self.metadata,
+            "preset": self.preset,
+        }
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, object] | None) -> ImageExportOptions | None:
+        if not data:
+            return None
+        allowed = {
+            "quality",
+            "target_size_kb",
+            "width",
+            "height",
+            "dpi",
+            "rotate",
+            "flip",
+            "background",
+            "color_mode",
+            "chroma_subsampling",
+            "metadata",
+            "preset",
+        }
+        values = {key: value for key, value in data.items() if key in allowed and value is not None}
+        return cls(**values)  # type: ignore[arg-type]
+
+
 class TaskStatus(str, Enum):
     PENDING = "pending"
     RUNNING = "running"

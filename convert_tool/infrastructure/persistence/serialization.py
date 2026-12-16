@@ -11,6 +11,7 @@ from convert_tool.domain.entities import ConversionTask
 from convert_tool.domain.value_objects import (
     Document,
     FileFormat,
+    ImageExportOptions,
     LayoutMode,
     StageProgress,
     StageStatus,
@@ -74,6 +75,7 @@ def task_to_dict(task: ConversionTask) -> dict:
         "current_stage": task.current_stage,
         "cancel_requested": task.cancel_requested,
         "layout": task.layout.value if task.layout else None,
+        "image_options": task.image_options.to_dict() if task.image_options else None,
     }
 
 
@@ -95,4 +97,5 @@ def task_from_dict(data: dict) -> ConversionTask:
         error_code=data.get("error_code"),
         version=data.get("version", 0),
         layout=LayoutMode.parse(data.get("layout")),
+        image_options=ImageExportOptions.from_dict(data.get("image_options")),
     )

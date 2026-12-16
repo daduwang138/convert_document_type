@@ -673,6 +673,111 @@ svg {
   max-width: 320px;
 }
 
+/* ---------- 图片导出与像素格式 ---------- */
+
+.image-export-field[hidden] {
+  display: none;
+}
+
+.image-export-box {
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: #fff;
+  padding: 0 12px;
+}
+
+.image-export-box > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 10px 0;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.image-export-box > summary::-webkit-details-marker {
+  display: none;
+}
+
+.image-export-box > summary::before {
+  content: '▸';
+  color: var(--muted);
+  font-size: 12px;
+  transition: transform 0.15s ease;
+}
+
+.image-export-box[open] > summary::before {
+  transform: rotate(90deg);
+}
+
+.export-badge {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--accent-soft, #f3f7ff);
+  color: var(--accent);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.export-summary-note {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.image-export-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px 12px;
+  padding: 2px 0 10px;
+}
+
+.image-export-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+  min-width: 0;
+}
+
+.image-export-grid label[hidden] {
+  display: none;
+}
+
+.image-export-grid input,
+.image-export-grid select {
+  width: 100%;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12.5px;
+}
+
+.image-export-grid input[type="color"] {
+  padding: 2px;
+  height: 32px;
+  cursor: pointer;
+}
+
+.image-export-grid input:focus,
+.image-export-grid select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+}
+
+.image-export-box > .field-note {
+  display: block;
+  padding: 0 0 10px;
+}
+
 /* ---------- 落版方式二选一 ---------- */
 
 .layout-field[hidden] {

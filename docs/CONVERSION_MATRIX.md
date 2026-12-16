@@ -13,7 +13,7 @@
 | ⬜ 值得补 | 当前没有，本地实现成本可控，建议排期 |
 | ⛔ 不做 | 专用软件已覆盖、属逆向收费重灾区，或存在法律/技术前提 |
 
-当前实现规模：**96 条转换能力 · 23 项文档操作 · 1 项 OCR**（`GET /api/transformations` 实测 120 条）。
+当前实现规模：**120 条转换能力 · 23 项文档操作 · 1 项 OCR**（`GET /api/transformations` 实测 144 条）。
 
 ---
 
@@ -51,10 +51,10 @@
 
 | 清单方向 | 状态 | 当前实现 / 说明 |
 |---|---|---|
-| HEIC → JPG/PNG | ✅ 本地可用 | 可选依赖 `pillow-heif`；另支持 HEIC → BMP/TIFF/WebP/PDF/XLSX，`.heif` 归一化为 `.heic` |
-| WebP / AVIF → JPG/PNG | ◐ 部分 | WebP → JPG/PNG/BMP/TIFF 已支持；**AVIF 仍不支持**（需 `pillow-avif-plugin`） |
-| PNG ↔ JPG ↔ BMP ↔ TIFF | ✅ 本地可用 | `PillowImageConverter`：与 WebP 共 20 个方向；透明底合成白底、EXIF 摆正、DPI 传递、多帧输出 ZIP |
-| JPG → 压缩 PDF / 图片瘦身 | ◐ 部分 | 转 PDF 改为无损直嵌（不压缩）；图片自身瘦身未做（PDF 瘦身有：`pdf_optimize`） |
+| HEIC → JPG/PNG | ✅ 本地可用 | 可选依赖 `pillow-heif`；另支持 HEIC → BMP/TIFF/WebP/GIF/ICO/PDF/XLSX，`.heif` 归一化为 `.heic` |
+| WebP / AVIF → JPG/PNG | ◐ 部分 | WebP → JPG/PNG/BMP/TIFF/GIF/ICO 已支持；**AVIF 仍不支持**（进 P2 评估 `pillow-avif-plugin`） |
+| PNG ↔ JPG ↔ BMP ↔ TIFF ↔ WebP ↔ GIF ↔ ICO | ✅ 本地可用 | `PillowImageConverter`：7 种格式两两互转共 42 个方向；支持质量/目标体积、尺寸/DPI、旋转翻转、透明保留/底色拍平、RGB/RGBA/灰度/索引色、JPG 色度采样、EXIF 摆正、元数据保留/去 GPS/清除、场景预设；多帧输出 ZIP |
+| JPG → 压缩 PDF / 图片瘦身 | ✅ 本地可用 | 转 PDF 仍无损直嵌；图片瘦身已支持质量滑杆与目标体积压缩（JPG/WebP 二分质量），PDF 瘦身另有 `pdf_optimize` |
 | 位图（PNG/JPG）→ 矢量 SVG | ⛔ 不做 | 描摹质量差（照片类无意义），专业工具 vtracer/Vectorizer 才可用 |
 
 ---
@@ -113,10 +113,10 @@
 
 ## 六、汇总
 
-### 6.1 已覆盖（96 条转换能力，以 `GET /api/transformations` 实测为准）
+### 6.1 已覆盖（120 条转换能力，以 `GET /api/transformations` 实测为准）
 
 - **PDF 为源（12 条）**：PDF → DOCX / HTML（语义或保真）/ JPEG / JPG / JPEG 2000 / Markdown / PNG / PPTX / RTF / TIFF / TXT / XLSX / XML
-- **图片为源（38 条）**：PNG / JPG / BMP / TIFF / WebP 两两互转（20 条，透明底、EXIF、DPI、多帧 ZIP）；图片 → PDF（7 条，位流直嵌）；图片 → Excel（6 条，OCR 重建行列）；HEIC 另支持 → 5 种栅格图（需 `pillow-heif`）
+- **图片为源（62 条）**：PNG / JPG / BMP / TIFF / WebP / GIF / ICO 两两互转（42 条，含像素格式导出选项）；图片 → PDF（7 条，位流直嵌）；图片 → Excel（6 条，OCR 重建行列）；HEIC 另支持 → 7 种栅格图（需 `pillow-heif`）
 - **Office 为源（25 条）**：DOCX → HTML / MD / PDF / PNG / JPG / TXT；DOC / RTF → PDF；PPT / PPTX / XLS / XLSX → PNG / JPG；PPT / PPTX / XLS / XLSX / ODT → PDF；XLSX → CSV / JSON / HTML / XML（SpreadsheetML 或结构树）
 - **文本 / 标记 / 结构化（20 条）**：TXT / MD / HTML（10 条，含 MD → DOCX/HTML/TXT/PDF/JSON(AST)/LaTeX）；EML / EPUB → TXT / MD / HTML（6 条）；CSV / JSON 互转及 → XLSX（4 条）
 - **漫画包（1 条）**：CBZ → PDF
@@ -132,12 +132,12 @@
 
 | 项 | 交付内容 | 验证 |
 |---|---|---|
-| P1 图片格式互转 | `converters/image_formats.py`，20 个方向；透明底合成白底、EXIF 摆正、DPI 传递、多帧输出 ZIP | `tests/test_image_formats.py` |
+| P1 图片格式互转 | `converters/image_formats.py`，42 个方向；外加图片导出/像素格式选项（质量/体积/尺寸/DPI/背景/颜色模式/色度采样/元数据/预设）；EXIF 摆正、多帧输出 ZIP | `tests/test_image_formats.py` + `tests/test_image_export_api.py` |
 | P2 图片 → PDF 位流直嵌 | 改用 `insert_image(stream=...)`，JPEG 原样嵌入（`extract_image(...)["ext"] == "jpeg"`），多帧逐页，页面尺寸按 DPI 换算 | 同上 + 既有 `test_image_to_pdf` / `test_multiframe_image_keeps_all_pages` |
 | P3 docx → md/html | `converters/docx_markup.py`：标题、列表、粗斜体、表格、Markdown 转义与 HTML 转义 | `tests/test_docx_markup.py` |
 | P4 md → pdf | `converters/markdown_pdf.py`：复用 `markdown_to_html` + PyMuPDF Story；实现映射见 `docs/ARCHITECTURE.md` §4.3 | `tests/test_markdown_pdf.py` |
 | P5 截图表格 → Excel | `tables/image_table.py`（行聚类 + 列投影）+ `converters/image_table.py`（多 sheet、表头加粗）；OCR 引擎新增 `recognize_image_boxes` | `tests/test_image_table.py` |
-| P6 HEIC 支持 | `image_support.py` 统一图片读取入口（按需注册 `pillow-heif`）；HEIC → 5 种栅格图 + PDF + XLSX | `tests/test_image_formats.py` + `tests/test_p0_limits.py` |
+| P6 HEIC 支持 | `image_support.py` 统一图片读取入口（按需注册 `pillow-heif`）；HEIC → 7 种栅格图 + PDF + XLSX | `tests/test_image_formats.py` + `tests/test_p0_limits.py` |
 | 格式扩展 P0–P2 | PDF → JPEG / JPEG 2000 / HTML / XML / RTF；Word / Excel / PPT → PNG / JPG；Excel → HTML / XML；Markdown → JSON / LaTeX；混合合并 → PDF / 图片、Word/PPT 真合并、多图合成一张 | 见 `docs/CAPABILITY_INVENTORY.md` 与 `tests/test_p0_*.py` |
 
 ### 6.4 待研究（P7）

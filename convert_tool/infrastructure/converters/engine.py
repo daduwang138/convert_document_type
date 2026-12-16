@@ -46,6 +46,7 @@ class LocalConversionRunner:
             should_abort=(lambda: probe(task.id)) if probe is not None else None,
             report_progress=on_progress,
             layout=task.layout,
+            image_options=task.image_options,
         )
         started = time.perf_counter()
         logger.debug(

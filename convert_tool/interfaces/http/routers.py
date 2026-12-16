@@ -25,7 +25,12 @@ from convert_tool.domain.exceptions import (
     UnsupportedOperationError,
 )
 from convert_tool.domain.ports import TaskExecutor
-from convert_tool.domain.value_objects import FileFormat, LayoutMode, OperationType
+from convert_tool.domain.value_objects import (
+    FileFormat,
+    ImageExportOptions,
+    LayoutMode,
+    OperationType,
+)
 from convert_tool.infrastructure.observability_metrics import REGISTRY
 from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
@@ -210,6 +215,84 @@ def create_ocr_pipeline(
     return BatchResponse(task_ids=[task_id])
 
 
+def _image_form_text(value: object) -> str | None:
+    """直接调用路由函数时未传的 Form 默认值不是字符串，这里统一归一化为 None。"""
+    if not isinstance(value, str) or value.strip() == "":
+        return None
+    return value.strip()
+
+
+def _image_form_int(name: str, value: object, default: int | None = None) -> int | None:
+    text = _image_form_text(value)
+    if text is None:
+        return default
+    try:
+        return int(text)
+    except ValueError:
+        raise HTTPException(status_code=400, detail=f"图片导出参数 {name} 必须是整数") from None
+
+
+def _image_form_float(name: str, value: object) -> float | None:
+    text = _image_form_text(value)
+    if text is None:
+        return None
+    try:
+        return float(text)
+    except ValueError:
+        raise HTTPException(status_code=400, detail=f"图片导出参数 {name} 必须是数字") from None
+
+
+def _parse_image_options(
+    image_preset: str | None,
+    quality: str | None,
+    target_size_kb: str | None,
+    width: str | None,
+    height: str | None,
+    dpi: str | None,
+    rotate: str | None,
+    flip: str | None,
+    background: str | None,
+    color_mode: str | None,
+    chroma_subsampling: str | None,
+    metadata: str | None,
+) -> ImageExportOptions | None:
+    raw = [
+        image_preset,
+        quality,
+        target_size_kb,
+        width,
+        height,
+        dpi,
+        rotate,
+        flip,
+        background,
+        color_mode,
+        chroma_subsampling,
+        metadata,
+    ]
+    if all(_image_form_text(value) is None for value in raw):
+        return None
+    resolved_quality = _image_form_int("quality", quality, 90)
+    resolved_rotate = _image_form_int("rotate", rotate, 0)
+    try:
+        return ImageExportOptions(
+            preset=_image_form_text(image_preset) or "custom",
+            quality=90 if resolved_quality is None else resolved_quality,
+            target_size_kb=_image_form_int("target_size_kb", target_size_kb),
+            width=_image_form_int("width", width),
+            height=_image_form_int("height", height),
+            dpi=_image_form_float("dpi", dpi),
+            rotate=0 if resolved_rotate is None else resolved_rotate,
+            flip=_image_form_text(flip) or "none",
+            background=_image_form_text(background) or "keep",
+            color_mode=_image_form_text(color_mode) or "auto",
+            chroma_subsampling=_image_form_text(chroma_subsampling) or "auto",
+            metadata=_image_form_text(metadata) or "strip",
+        )
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=f"图片导出参数错误：{error}") from None
+
+
 @router.post("/conversions", response_model=BatchResponse)
 def create_conversions(
     background_tasks: BackgroundTasks,
@@ -218,6 +301,18 @@ def create_conversions(
     target_format: str = Form(...),
     password: str | None = Form(None),
     layout: str | None = Form(None),
+    image_preset: str | None = Form(None),
+    quality: str | None = Form(None),
+    target_size_kb: str | None = Form(None),
+    width: str | None = Form(None),
+    height: str | None = Form(None),
+    dpi: str | None = Form(None),
+    rotate: str | None = Form(None),
+    flip: str | None = Form(None),
+    background: str | None = Form(None),
+    color_mode: str | None = Form(None),
+    chroma_subsampling: str | None = Form(None),
+    metadata: str | None = Form(None),
 ):
     _ensure_queue_capacity(container.executor)
     sources = _prepare_pdf_sources(_collect_sources(files, container.upload_policy), password)
@@ -229,7 +324,21 @@ def create_conversions(
             status_code=400,
             detail="版面模式只能是 flow（可编辑）或 fixed（保留原版式）",
         ) from None
-    task_ids = container.create_batch.execute(sources, target, layout_mode)
+    image_options = _parse_image_options(
+        image_preset,
+        quality,
+        target_size_kb,
+        width,
+        height,
+        dpi,
+        rotate,
+        flip,
+        background,
+        color_mode,
+        chroma_subsampling,
+        metadata,
+    )
+    task_ids = container.create_batch.execute(sources, target, layout_mode, image_options)
     background_tasks.add_task(
         container.executor.deferred(lambda: container.run_batch.execute_batch(task_ids))
     )

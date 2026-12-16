@@ -42,7 +42,7 @@ Docling（PDF→结构化 HTML/JSON）、Aspose（格式覆盖最全）。
 
 ### 2.3 图片 JPEG/PNG/JPG 互转（**已支持，无需开发**）
 
-`png/jpg/bmp/tiff/webp` 两两互转共 20 个方向已注册，`jpeg` 是 `jpg` 的别名、`tif` 是 `tiff` 的别名，
+`png/jpg/bmp/tiff/webp/gif/ico` 两两互转共 42 个方向已注册，`jpeg` 是 `jpg` 的别名、`tif` 是 `tiff` 的别名，
 HEIC 也能转出。所以这条只需要在文档/界面里写清"jpeg=jpg"，不计入开发量。
 
 ### 2.4 Excel → XML / HTML / 图片
@@ -105,7 +105,7 @@ HEIC 也能转出。所以这条只需要在文档/界面里写清"jpeg=jpg"，�
 | **P1** | PDF→HTML（语义+保真双模式）、Excel→HTML、Markdown→JSON/LaTeX、混合合并（统一 PDF，另出「→ 图片」入口）、多图合成一张 | 8 天 | ✅ 2026-12-15 完成 |
 | **P2** | PDF→RTF、PDF→XML、Excel→XML、DOCX/PPTX 真合并 | 6 天 | ✅ 2026-12-15 完成 |
 
-每批完成即跑全量回归（当前 1336 passed / 2 skipped）、更新 `docs/CONVERSION_MATRIX.md` 与
+每批完成即跑全量回归（当前 1355 passed / 2 skipped）、更新 `docs/CONVERSION_MATRIX.md` 与
 `todolist.md`，并按老规矩 commit + push。
 
 ---
@@ -134,7 +134,8 @@ HEIC 也能转出。所以这条只需要在文档/界面里写清"jpeg=jpg"，�
 
 ## 八、追加目标（2026-12-16）：图片导出与像素格式转换
 
-状态：**仅纳入目标，尚未实施**；目标口径以 `docs/PROJECT_GOALS.md` §6.3 为准，本节只落技术方案与批次。
+状态：**P0 已实施（2026-12-16，第三十九轮），P1/P2 待办**；目标口径以 `docs/PROJECT_GOALS.md` §6.3 为准，本节只落技术方案与批次。
+P0 落地：GIF/ICO 加入互转矩阵（7 格式 42 方向 + HEIC 7 方向）；新增 `ImageExportOptions`（任务持久化 + API 参数 + 高级像素格式面板），支持质量/目标体积、最大宽高、DPI、旋转翻转、背景色、RGB/RGBA/灰度/索引色、JPG 色度采样、元数据策略与场景预设。
 
 ### 8.1 定位与分层
 

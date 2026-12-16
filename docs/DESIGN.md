@@ -211,7 +211,7 @@ OCR 结果带**显式坐标契约**：`OcrGeometry(render_zoom, space)` 声明 b
 
 ### 端到端与打包验证
 
-`tests/test_tcp_e2e.py` / `test_asgi_e2e.py` 共 9 项在此环境**全部真跑通过**（之前 skip 是环境波动，手动带 `PYTHONPATH` 运行子进程确认链路完整）：健康检查、能力表（96 项）、OCR、转换、任务轮询、结果下载、归档、错误 envelope 全通。
+`tests/test_tcp_e2e.py` / `test_asgi_e2e.py` 共 9 项在此环境**全部真跑通过**（之前 skip 是环境波动，手动带 `PYTHONPATH` 运行子进程确认链路完整）：健康检查、能力表（144 项）、OCR、转换、任务轮询、结果下载、归档、错误 envelope 全通。
 
 打包规格现为 `server.spec`：exe 内置 Python/依赖，`web/` 与 `storage/` 外置到产物目录；双击 exe 启动服务并自动打开浏览器。早期 `desktop.spec` 打包曾发现 `web/` 未纳入 datas 导致桌面页缺失，GUI 入口已移除，该问题不再存在。
 

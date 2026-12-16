@@ -1277,3 +1277,21 @@ validate、页/帧结构断言、表格尺寸断言、基线 JSON/MD 一致性�
 - **自动门禁**：`tests/test_docs_consistency.py` 新增「安装版文件/流程/README/使用说明彻底移除」断言，
   并把源/目标格式数纳入能力门禁。
 - **验证**：全量 **1336 passed / 2 skipped**（285.70 s），ruff check/format、mypy 162 源文件全绿。
+
+### 21.13 图片导出与像素格式转换 P0（第三十九轮）
+
+按 `docs/PROJECT_GOALS.md` §6.3 与 `docs/FORMAT_EXPANSION_PLAN.md` §8 完成 P0：
+
+- **格式矩阵**：`PillowImageConverter` 新增 GIF / ICO 双向互转，栅格格式从 5 种扩为 7 种
+  （42 个方向，+22）；HEIC 输出从 5 种扩为 7 种（+2）。转换能力 96 → **120**，总能力 120 → **144**；
+  源格式 24 → 25、目标格式 18 → 20；质量分布 high 74 / lossless 29 / best_effort 17。
+- **像素/导出选项**：新增领域值对象 `ImageExportOptions`（任务字段 + JSON/SQLite 持久化 + API Form 参数 +
+  前端高级面板），支持质量/目标体积压缩（JPG/WebP 二分质量）、最大宽高缩放、DPI、旋转/翻转、
+  背景色与透明拍平、RGB/RGBA/灰度/索引色、JPG 色度采样 4:4:4/4:2:2/4:2:0、元数据 strip/safe/keep
+  （safe 去 GPS；EXIF 方向先摆正且写回时删方向标签）、场景预设（网页/电商/证件照/打印/扫描/截图）。
+- **前端**：`index.html` / `app.js` / `core.js` / `style.css` 新增「图片导出与像素格式」折叠面板，
+  仅在图片 → 图片时显示；缓存版本 app 48 / core 6 / style 48。
+- **测试**：`tests/test_image_formats.py` 新增 GIF/ICO、像素选项、目标体积、元数据与校验用例；
+  新增 `tests/test_image_export_api.py`（序列化、HTTP 参数校验与端到端转换）；
+  `test_frontend_capabilities.py` 增加面板接线断言。
+- **验证**：全量 **1355 passed / 2 skipped**（284.40 s），ruff check/format、mypy 162 源文件全绿。

@@ -42,7 +42,7 @@ def test_frontend_waits_for_service_before_loading():
     # 直接双击 HTML 会走 file://，必须给出明确提示。
     assert "location.protocol === 'file:'" in app
     # 静态资源版本号必须随脚本更新递增。
-    assert "app.js?v=47" in html
+    assert "app.js?v=48" in html
 
 
 def test_pdf_password_input_is_wired():
@@ -53,6 +53,37 @@ def test_pdf_password_input_is_wired():
     app = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
     assert "form.append('password'" in app
     assert "pdf_password_required" in app
+
+
+def test_image_export_controls_are_wired():
+    html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+    app = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+    core = (ROOT / "web" / "core.js").read_text(encoding="utf-8")
+    style = (ROOT / "web" / "style.css").read_text(encoding="utf-8")
+
+    for field_id in (
+        "image-export-field",
+        "img-preset",
+        "img-quality",
+        "img-target-kb",
+        "img-width",
+        "img-height",
+        "img-dpi",
+        "img-rotate",
+        "img-flip",
+        "img-background",
+        "img-bg-custom",
+        "img-color-mode",
+        "img-subsampling",
+        "img-metadata",
+    ):
+        assert f'id="{field_id}"' in html
+    assert "function renderImageExportField" in app
+    assert "function appendImageExportOptions" in app
+    assert "form.append('image_preset'" in app
+    assert "addOptional('chroma_subsampling'" in app
+    assert "IMAGE_EXPORT_SOURCES" in core
+    assert ".image-export-grid" in style
 
 
 def test_capability_view_is_chip_based():

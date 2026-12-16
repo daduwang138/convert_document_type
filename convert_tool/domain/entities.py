@@ -8,6 +8,7 @@ from .exceptions import DomainError, InvalidTaskStateError
 from .value_objects import (
     Document,
     FileFormat,
+    ImageExportOptions,
     LayoutMode,
     StageProgress,
     StageStatus,
@@ -34,6 +35,8 @@ class ConversionTask:
     version: int = 0
     # PDF → Word 的落版方式；None 表示沿用全局默认（环境变量/引擎选择）
     layout: LayoutMode | None = None
+    # 图片导出/像素格式参数（仅图片 → 图片有效）；None 表示沿用转换器默认
+    image_options: ImageExportOptions | None = None
 
     @classmethod
     def create(
@@ -43,6 +46,7 @@ class ConversionTask:
         target_format: FileFormat,
         now: datetime,
         layout: LayoutMode | None = None,
+        image_options: ImageExportOptions | None = None,
     ) -> ConversionTask:
         return cls(
             id=task_id,
@@ -51,6 +55,7 @@ class ConversionTask:
             created_at=now,
             updated_at=now,
             layout=layout,
+            image_options=image_options,
         )
 
     def start(self, now: datetime) -> None:

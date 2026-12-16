@@ -20,6 +20,7 @@ from convert_tool.domain.value_objects import (
     ConversionKey,
     Document,
     FileFormat,
+    ImageExportOptions,
     LayoutMode,
     TaskStatus,
 )
@@ -60,6 +61,7 @@ class CreateConversionBatchUseCase:
         sources: Sequence[SourceContent],
         target: FileFormat,
         layout: LayoutMode | None = None,
+        image_options: ImageExportOptions | None = None,
     ) -> tuple[str, ...]:
         if not sources:
             raise ValueError("至少需要上传一个文件")
@@ -77,6 +79,7 @@ class CreateConversionBatchUseCase:
                 target_format=key.target,
                 now=self._clock(),
                 layout=layout,
+                image_options=image_options,
             )
             self._tasks.add(task)
             task_ids.append(task.id)

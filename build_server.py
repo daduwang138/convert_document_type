@@ -68,7 +68,7 @@ INSTRUCTIONS = """文档格式转换器 使用说明（绿色免安装版）
   直接关闭控制台窗口，或双击「stop.bat」。
 
 四、能做什么
-  共 120 项能力（96 项格式转换 + 23 项文档操作 + 1 项 OCR），
+  共 144 项能力（120 项格式转换 + 23 项文档操作 + 1 项 OCR），
   不需要联网、不上传文件。页面顶部三个页签：格式转换 / 文档操作 / 能力说明。
   其中 14 条 Office 高保真转换需要本机装有 WPS、Microsoft Office 或 LibreOffice：
       doc / rtf / xls / xlsx / ppt / pptx → PDF

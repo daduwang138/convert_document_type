@@ -5,6 +5,15 @@
 
 ## ✅ 已完成（对标清单 28 项 + 路线图 P0 八项）
 
+### 2026-12-16 第三十九轮：图片导出与像素格式 P0（1355 passed）
+
+- [x] **格式矩阵**：GIF/ICO 加入图片互转，7 种格式 42 个方向 + HEIC → 7 种栅格图；转换能力 96→120，总能力 120→144。
+- [x] **像素格式与导出选项**：`ImageExportOptions` 全链路（任务持久化 / API Form / 转换器），支持质量/目标体积、
+      最大宽高、DPI、旋转翻转、透明与背景色、RGB/RGBA/灰度/索引色、JPG 色度采样、元数据 strip/safe/keep、6 个场景预设。
+- [x] **前端**：「图片导出与像素格式」高级面板（折叠、批量生效、预设联动、自定义底色）；缓存版本 app 48/core 6/style 48。
+- [x] **测试**：新增 19 条（GIF/ICO、像素选项、目标体积、EXIF/GPS、API 校验与端到端、前端接线）；全量 **1355 passed / 2 skipped**（284.40 s）。
+- [x] **文档**：PROJECT_GOALS/FORMAT_EXPANSION_PLAN/TEST_DESIGN/CAPABILITY_INVENTORY/CONVERSION_MATRIX/ARCHITECTURE/DESIGN/INDUSTRY_LEADER_GAP/build_server 说明同步；能力门禁更新为 120 转换 / 144 总 / 25→20。
+
 ### 2026-12-16 第三十八轮：移除安装版，仅保留绿色版（1336 passed）
 
 - [x] **删除安装版代码与产物**：`build_installer.ps1`、`installer/convert-tool.iss`、`installer/ChineseSimplified.isl`、本地 `dist/installer/`。
@@ -1048,15 +1057,16 @@
 - [x] **A8 分类归档** — `CLASSIFY_ARCHIVE`，按模板命中数分类打包 ZIP + 清单 JSON
 - [x] **B2 栏级阅读顺序** — `reading_order.py` 零依赖两阶段排序，已接入 PDF→Markdown
 
-## 🎯 新增目标：图片导出与像素格式转换（2026-12-16 已确认，待实施）
+## 🎯 新增目标：图片导出与像素格式转换（2026-12-16 已确认，P0 已实施）
 
 > 目标口径见 `docs/PROJECT_GOALS.md` §6.3，技术方案与验收见 `docs/FORMAT_EXPANSION_PLAN.md` §8。
 > 定位：图片导出中心（美图类易用性 + 专业工具完整性），**普通模式 + 高级像素格式面板**；
 > 先分清文件格式转换、像素格式转换（颜色模型/通道/位深/Alpha/色度采样）、导出与光栅化。
 
-- [ ] **P0**：JPG/PNG/WebP/BMP/GIF/TIFF/ICO 互转；质量/目标体积压缩；透明保留/转白/自定义底色；
-      尺寸、DPI、旋转翻转、EXIF 摆正；元数据保留/清除（含 GPS）；RGB/RGBA/灰度/索引色、Alpha 增删/拍平、
-      JPEG 色度采样；批处理与场景预设（网页/电商/证件照/扫描归档/打印/截图）。
+- [x] **P0（第三十九轮已实施）**：JPG/PNG/WebP/BMP/GIF/TIFF/ICO 互转（42 方向）+ HEIC → 7 种栅格图；
+      质量/目标体积压缩（JPG/WebP）；透明保留/转白/黑白/自定义底色；最大宽高缩放、DPI、旋转翻转、EXIF 摆正；
+      元数据清除/去 GPS/保留；RGB/RGBA/灰度/索引色、Alpha 增删/拍平、JPEG 色度采样 4:4:4/4:2:2/4:2:0；
+      API 参数 + 任务持久化 + 前端「图片导出与像素格式」高级面板；场景预设（网页/电商/证件照/打印/扫描/截图）。
 - [ ] **P1**：黑白二值 1-bit、TIFF CCITT G4/LZW/ZIP、16-bit PNG/TIFF、调色板量化+抖动；
       多页 TIFF、ICO 多尺寸、动图保留/首帧；ICC 色彩管理（sRGB/Display P3/Adobe RGB）；指定文件大小压缩。
 - [ ] **P2（先评估）**：HEIC/AVIF/JXL 编解码（绿色版包体、Windows 解码器、专利/许可证）、PSD 合并图、

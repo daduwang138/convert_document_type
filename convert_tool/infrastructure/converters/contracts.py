@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Protocol
 
 from convert_tool.domain.exceptions import TaskCancelledError
-from convert_tool.domain.value_objects import ConversionKey, LayoutMode
+from convert_tool.domain.value_objects import ConversionKey, ImageExportOptions, LayoutMode
 
 # 多帧图片转 PDF 必须全部帧同时驻留内存（PIL save_all 的约束），
 # 转换器与文档操作共用同一上限。
@@ -21,6 +21,8 @@ class ConversionContext:
     should_abort: Callable[[], bool] | None = None
     # 落版方式（PDF → Word 有效）：None 表示按引擎默认（环境变量）走
     layout: LayoutMode | None = None
+    # 图片导出/像素格式参数（图片 → 图片有效）：None 表示转换器默认
+    image_options: ImageExportOptions | None = None
     # 进度上报：转换器在页级循环里调用，参数为 0–100 的完成百分比。
     # 由应用层注入（写库节流在应用层做），转换器只管如实上报。
     report_progress: Callable[[int], None] | None = None

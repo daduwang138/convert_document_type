@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light" />
   <title>文档格式转换器</title>
-  <link rel="stylesheet" href="/static/style.css?v=47" />
+  <link rel="stylesheet" href="/static/style.css?v=48" />
 </head>
 <body>
   <header class="topbar">
@@ -91,6 +91,107 @@
               </label>
             </div>
             <span class="field-note">批量提交时对本次所有 PDF 生效</span>
+          </div>
+          <div id="image-export-field" class="param-field image-export-field" hidden>
+            <details class="image-export-box">
+              <summary>
+                <span class="field-label">图片导出与像素格式</span>
+                <span id="image-preset-badge" class="export-badge">自定义</span>
+                <span class="export-summary-note">质量 / 体积 / 尺寸 / 透明 / 色彩 / 元数据</span>
+              </summary>
+              <div class="image-export-grid">
+                <label>
+                  <span>场景预设</span>
+                  <select id="img-preset">
+                    <option value="custom">自定义</option>
+                    <option value="web">网页压缩</option>
+                    <option value="ecommerce">电商主图</option>
+                    <option value="idphoto">证件照</option>
+                    <option value="print">打印高质量</option>
+                    <option value="scan">扫描归档</option>
+                    <option value="screenshot">截图/线条图</option>
+                  </select>
+                </label>
+                <label>
+                  <span>质量（1–100）</span>
+                  <input id="img-quality" type="number" min="1" max="100" value="90" />
+                </label>
+                <label>
+                  <span>目标体积（KB）</span>
+                  <input id="img-target-kb" type="number" min="1" placeholder="留空不限制" />
+                </label>
+                <label>
+                  <span>最大宽度（px）</span>
+                  <input id="img-width" type="number" min="1" max="20000" placeholder="留空保持" />
+                </label>
+                <label>
+                  <span>最大高度（px）</span>
+                  <input id="img-height" type="number" min="1" max="20000" placeholder="留空保持" />
+                </label>
+                <label>
+                  <span>DPI</span>
+                  <input id="img-dpi" type="number" min="1" max="2400" placeholder="保留原值" />
+                </label>
+                <label>
+                  <span>旋转</span>
+                  <select id="img-rotate">
+                    <option value="0">不旋转</option>
+                    <option value="90">顺时针 90°</option>
+                    <option value="180">180°</option>
+                    <option value="270">顺时针 270°</option>
+                  </select>
+                </label>
+                <label>
+                  <span>翻转</span>
+                  <select id="img-flip">
+                    <option value="none">不翻转</option>
+                    <option value="horizontal">水平翻转</option>
+                    <option value="vertical">垂直翻转</option>
+                  </select>
+                </label>
+                <label>
+                  <span>透明背景</span>
+                  <select id="img-background">
+                    <option value="keep">保留透明（不支持则白底）</option>
+                    <option value="white">白色</option>
+                    <option value="black">黑色</option>
+                    <option value="custom">自定义颜色</option>
+                  </select>
+                </label>
+                <label id="img-bg-custom-wrap" hidden>
+                  <span>自定义底色</span>
+                  <input id="img-bg-custom" type="color" value="#ffffff" />
+                </label>
+                <label>
+                  <span>颜色模式</span>
+                  <select id="img-color-mode">
+                    <option value="auto">自动</option>
+                    <option value="rgb">RGB（无透明）</option>
+                    <option value="rgba">RGBA（带透明）</option>
+                    <option value="gray">灰度</option>
+                    <option value="indexed">索引色（256 色）</option>
+                  </select>
+                </label>
+                <label>
+                  <span>色度采样（JPG）</span>
+                  <select id="img-subsampling">
+                    <option value="auto">自动</option>
+                    <option value="444">4:4:4 最清晰</option>
+                    <option value="422">4:2:2 均衡</option>
+                    <option value="420">4:2:0 体积小</option>
+                  </select>
+                </label>
+                <label>
+                  <span>元数据</span>
+                  <select id="img-metadata">
+                    <option value="strip">清除全部（含 GPS）</option>
+                    <option value="safe">保留，去掉 GPS</option>
+                    <option value="keep">保留全部</option>
+                  </select>
+                </label>
+              </div>
+              <span class="field-note">仅对图片 → 图片生效；批量提交时对本次所有图片生效，默认不覆盖原文件。</span>
+            </details>
           </div>
           <label class="param-field password-field" for="pdf-password">
             <span class="field-label">PDF 打开密码（可选）</span>
@@ -208,7 +309,7 @@
 
   <div id="toast" class="toast" role="status"></div>
   <script src="/static/operation-fields.js?v=9"></script>
-  <script src="/static/core.js?v=5"></script>
-  <script src="/static/app.js?v=47"></script>
+  <script src="/static/core.js?v=6"></script>
+  <script src="/static/app.js?v=48"></script>
 </body>
 </html>
