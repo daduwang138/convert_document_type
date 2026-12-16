@@ -17,12 +17,50 @@ from typing import TYPE_CHECKING
 
 from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
-from ..form_layout_geometry import _word_font
+from ..pdf_font_map import map_font
 
 if TYPE_CHECKING:  # pragma: no cover - 仅类型检查
     from docx.document import Document as DocumentObject
 
 _W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+
+# 已经落成 Word 通用字体的名字不再二次映射：map_font 对未知名字会兜底到 Arial，
+# 固定版式引擎可能显式写过 Segoe UI Symbol 这类符号字体，不能被改掉。
+_KEEP_FONTS = frozenset(
+    {
+        "Times New Roman",
+        "Arial",
+        "Arial Narrow",
+        "Courier New",
+        "Cambria",
+        "Cambria Math",
+        "Calibri",
+        "Candara",
+        "Consolas",
+        "DengXian",
+        "FangSong",
+        "Garamond",
+        "Georgia",
+        "KaiTi",
+        "Microsoft YaHei",
+        "NSimSun",
+        "Palatino Linotype",
+        "Book Antiqua",
+        "Segoe UI",
+        "Segoe UI Symbol",
+        "SimHei",
+        "SimSun",
+        "Tahoma",
+        "Trebuchet MS",
+        "Verdana",
+    }
+)
+
+
+def _remap_font_name(name: str) -> str:
+    if not name or name in _KEEP_FONTS:
+        return name
+    return map_font(name)
 
 
 @dataclass(frozen=True)
@@ -66,7 +104,7 @@ def _pdf_styles(source_pdf: Path) -> tuple[dict[str, _Style], set[str]]:
                         if len(key) < 2:
                             continue
                         style = _Style(
-                            font=_word_font(str(span.get("font", ""))),
+                            font=_remap_font_name(str(span.get("font", ""))),
                             size=float(span.get("size", 10.0)),
                             color=int(span.get("color", 0)) & 0xFFFFFF,
                             bold=bool(int(span.get("flags", 0)) & 16),
@@ -174,6 +212,18 @@ def apply_source_fonts(docx_path: Path | DocumentObject, source_pdf: Path) -> in
                 continue
             _set_run_style(run, style)
             changed += 1
+    # 多行段落匹配不到单行样式表，但 run 里留下的仍是 PDF 内部字体名（CMR10 等），
+    # 统一把 rFonts 的四个字体属性重映射成 Word 通用字体并保持后续样式替换。
+    for fonts in document.element.body.iter(qn("w:rFonts")):
+        for attr in ("ascii", "hAnsi", "eastAsia", "cs"):
+            key = qn(f"w:{attr}")
+            current = fonts.get(key)
+            if not current:
+                continue
+            target = _remap_font_name(current)
+            if target != current:
+                fonts.set(key, target)
+                changed += 1
     if changed:
         commit_docx(document, docx_path, owned=owned)
     return changed

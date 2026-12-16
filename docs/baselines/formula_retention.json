@@ -1,5 +1,638 @@
 {
   "samples": {
+    "2026-2027-1-交通本科2026101-C语言程序设计 -实践成绩试卷分析.pdf": {
+      "status": "skipped",
+      "reason": "未检出疑似公式行",
+      "original_pages": 2
+    },
+    "2026年四六级考务培训结业证书.pdf": {
+      "status": "skipped",
+      "reason": "未检出疑似公式行",
+      "original_pages": 1
+    },
+    "2027年军队文职人员公开招考.pdf": {
+      "status": "skipped",
+      "reason": "未检出疑似公式行",
+      "original_pages": 1
+    },
+    "2027年军队文职人员公开招考准考证.pdf": {
+      "status": "skipped",
+      "reason": "未检出疑似公式行",
+      "original_pages": 1
+    },
+    "AI系统：原理与架构--911页.pdf": {
+      "status": "ok",
+      "original_pages": 911,
+      "formula_lines": 1,
+      "retained": 1,
+      "retention": 1.0,
+      "editable": 1,
+      "editable_rate": 1.0,
+      "omml_objects": 5,
+      "missed": 0,
+      "missing_examples": [],
+      "plain_only_examples": [],
+      "seconds": 239.36
+    },
+    "全国大学生英语六级考试监考人员操作规程.pdf": {
+      "status": "skipped",
+      "reason": "未检出疑似公式行",
+      "original_pages": 1
+    },
+    "全国大学英语四级考试监考操作规程(1).pdf": {
+      "status": "skipped",
+      "reason": "未检出疑似公式行",
+      "original_pages": 1
+    },
+    "公开-2025年国民经济和社会发展统计公报.pdf": {
+      "status": "skipped",
+      "reason": "未检出疑似公式行",
+      "original_pages": 1
+    },
+    "公开-arxiv_cs_ai_01.pdf": {
+      "status": "ok",
+      "original_pages": 34,
+      "formula_lines": 26,
+      "retained": 26,
+      "retention": 1.0,
+      "editable": 1,
+      "editable_rate": 0.0385,
+      "omml_objects": 3,
+      "missed": 0,
+      "missing_examples": [],
+      "plain_only_examples": [
+        {
+          "page": 3,
+          "text": "compute budget, and the others a faster system that computes the same result (be",
+          "coverage": 1.0,
+          "omml_coverage": 0.39
+        },
+        {
+          "page": 3,
+          "text": "forecast made before training or a smaller model at the same quality.",
+          "coverage": 1.0,
+          "omml_coverage": 0.54
+        },
+        {
+          "page": 16,
+          "text": "language model. arXiv preprint arXiv:2502.02737, 2025.",
+          "coverage": 1.0,
+          "omml_coverage": 0.36
+        },
+        {
+          "page": 16,
+          "text": "agents on machine learning engineering. arXiv preprint arXiv:2410.07095, 2024.",
+          "coverage": 1.0,
+          "omml_coverage": 0.39
+        },
+        {
+          "page": 16,
+          "text": "math word problems. arXiv preprint arXiv:2110.14168, 2021.",
+          "coverage": 1.0,
+          "omml_coverage": 0.36
+        },
+        {
+          "page": 16,
+          "text": "engineer the infrastructure that powers them? arXiv preprint arXiv:2609.10226, 2",
+          "coverage": 1.0,
+          "omml_coverage": 0.42
+        },
+        {
+          "page": 16,
+          "text": "SWE-bench: Can language models resolve real-world GitHub issues? In Internationa",
+          "coverage": 1.0,
+          "omml_coverage": 0.37
+        },
+        {
+          "page": 16,
+          "text": "Representations (ICLR), 2024.",
+          "coverage": 1.0,
+          "omml_coverage": 0.43
+        },
+        {
+          "page": 17,
+          "text": "Proceedings of the 29th Symposium on Operating Systems Principles, 2023.",
+          "coverage": 1.0,
+          "omml_coverage": 0.4
+        },
+        {
+          "page": 17,
+          "text": "of ML research. arXiv preprint arXiv:2612.03329, 2026.",
+          "coverage": 1.0,
+          "omml_coverage": 0.36
+        }
+      ],
+      "seconds": 31.88
+    },
+    "公开-arxiv_cs_ai_02.pdf": {
+      "status": "ok",
+      "original_pages": 29,
+      "formula_lines": 2,
+      "retained": 2,
+      "retention": 1.0,
+      "editable": 2,
+      "editable_rate": 1.0,
+      "omml_objects": 2,
+      "missed": 0,
+      "missing_examples": [],
+      "plain_only_examples": [],
+      "seconds": 21.98
+    },
+    "公开-arxiv_cs_cl_01.pdf": {
+      "status": "ok",
+      "original_pages": 40,
+      "formula_lines": 14,
+      "retained": 14,
+      "retention": 1.0,
+      "editable": 11,
+      "editable_rate": 0.7857,
+      "omml_objects": 15,
+      "missed": 0,
+      "missing_examples": [],
+      "plain_only_examples": [
+        {
+          "page": 7,
+          "text": "PVI(c →y∗| x) = log2 pBASE(y∗| x, c, zc)",
+          "coverage": 1.0,
+          "omml_coverage": 0.5
+        },
+        {
+          "page": 22,
+          "text": "1 + dt(u)",
+          "coverage": 1.0,
+          "omml_coverage": 0.67
+        },
+        {
+          "page": 22,
+          "text": "ds(u) + 1 + dt(v), ds(v) + 1 + dt(u)",
+          "coverage": 1.0,
+          "omml_coverage": 0.6
+        }
+      ],
+      "seconds": 131.34
+    },
+    "公开-arxiv_cs_cl_02.pdf": {
+      "status": "ok",
+      "original_pages": 8,
+      "formula_lines": 12,
+      "retained": 12,
+      "retention": 1.0,
+      "editable": 2,
+      "editable_rate": 0.1667,
+      "omml_objects": 3,
+      "missed": 0,
+      "missing_examples": [],
+      "plain_only_examples": [
+        {
+          "page": 2,
+          "text": "Et+1, Kt+1",
+          "coverage": 1.0,
+          "omml_coverage": 0.5
+        },
+        {
+          "page": 2,
+          "text": "Kt+1 = Kt ∪Interpret(rt, et+1).",
+          "coverage": 1.0,
+          "omml_coverage": 0.36
+        },
+        {
+          "page": 2,
+          "text": "Bk = {r(1)",
+          "coverage": 1.0,
+          "omml_coverage": 0.67
+        },
+        {
+          "page": 2,
+          "text": "k<u Bk denote",
+          "coverage": 1.0,
+          "omml_coverage": 0.11
+        },
+        {
+          "page": 2,
+          "text": "r(i) ∈Cu.",
+          "coverage": 1.0,
+          "omml_coverage": 0.0
+        },
+        {
+          "page": 3,
+          "text": "(Et, Kt, R, p)",
+          "coverage": 1.0,
+          "omml_coverage": 0.6
+        },
+        {
+          "page": 3,
+          "text": "Eu+1 = Eu ∪{(r(i), e(i)",
+          "coverage": 1.0,
+          "omml_coverage": 0.14
+        },
+        {
+          "page": 3,
+          "text": "u ) | r(i) ∈Cu},",
+          "coverage": 1.0,
+          "omml_coverage": 0.0
+        },
+        {
+          "page": 3,
+          "text": "Ku+1 = Ku ∪{Interpret(r(i), e(i)",
+          "coverage": 1.0,
+          "omml_coverage": 0.19
+        },
+        {
+          "page": 3,
+          "text": "u ) | r(i) ∈Cu}.",
+          "coverage": 1.0,
+          "omml_coverage": 0.0
+        }
+      ],
+      "seconds": 17.93
+    },
+    "公开-arxiv_cs_cv_01.pdf": {
+      "status": "ok",
+      "original_pages": 50,
+      "formula_lines": 39,
+      "retained": 39,
+      "retention": 1.0,
+      "editable": 33,
+      "editable_rate": 0.8462,
+      "omml_objects": 25,
+      "missed": 0,
+      "missing_examples": [],
+      "plain_only_examples": [
+        {
+          "page": 4,
+          "text": "B(s) = e−σbss. An MLP",
+          "coverage": 1.0,
+          "omml_coverage": 0.33
+        },
+        {
+          "page": 5,
+          "text": "E = { i | µi ∈M \\ H }.",
+          "coverage": 1.0,
+          "omml_coverage": 0.25
+        },
+        {
+          "page": 7,
+          "text": "λhull = 0.03, λmask = 0.02, and λcolor = 0.05 ramp up",
+          "coverage": 1.0,
+          "omml_coverage": 0.29
+        },
+        {
+          "page": 18,
+          "text": "7 1.1 ± 0.2",
+          "coverage": 1.0,
+          "omml_coverage": 0.25
+        },
+        {
+          "page": 22,
+          "text": "∑︁(a + g −ag),",
+          "coverage": 1.0,
+          "omml_coverage": 0.0
+        },
+        {
+          "page": 26,
+          "text": "We estimate ∂L/∂η by central differences, rendering the",
+          "coverage": 1.0,
+          "omml_coverage": 0.36
+        }
+      ],
+      "seconds": 82.02
+    },
+    "公开-arxiv_cs_cv_02.pdf": {
+      "status": "ok",
+      "original_pages": 25,
+      "formula_lines": 6,
+      "retained": 6,
+      "retention": 1.0,
+      "editable": 2,
+      "editable_rate": 0.3333,
+      "omml_objects": 6,
+      "missed": 0,
+      "missing_examples": [],
+      "plain_only_examples": [
+        {
+          "page": 3,
+          "text": "LFM(θ) = ∥vθ(zt, t) −u∥2",
+          "coverage": 1.0,
+          "omml_coverage": 0.25
+        },
+        {
+          "page": 4,
+          "text": "∥si∥2 ∥sj∥2",
+          "coverage": 1.0,
+          "omml_coverage": 0.6
+        },
+        {
+          "page": 4,
+          "text": "∥ti∥2 ∥tj∥2",
+          "coverage": 1.0,
+          "omml_coverage": 0.6
+        },
+        {
+          "page": 4,
+          "text": "θT ←β θT + (1 −β) θS,",
+          "coverage": 1.0,
+          "omml_coverage": 0.33
+        }
+      ],
+      "seconds": 48.38
+    },
+    "公开-arxiv_cs_lg_01.pdf": {
+      "status": "ok",
+      "original_pages": 25,
+      "formula_lines": 6,
+      "retained": 6,
+      "retention": 1.0,
+      "editable": 1,
+      "editable_rate": 0.1667,
+      "omml_objects": 5,
+      "missed": 0,
+      "missing_examples": [],
+      "plain_only_examples": [
+        {
+          "page": 3,
+          "text": "LFM(θ) = ∥vθ(zt, t) −u∥2",
+          "coverage": 1.0,
+          "omml_coverage": 0.25
+        },
+        {
+          "page": 3,
+          "text": "t = m ⊙z + (1 −m) ⊙zt,",
+          "coverage": 1.0,
+          "omml_coverage": 0.2
+        },
+        {
+          "page": 4,
+          "text": "∥si∥2 ∥sj∥2",
+          "coverage": 1.0,
+          "omml_coverage": 0.6
+        },
+        {
+          "page": 4,
+          "text": "∥ti∥2 ∥tj∥2",
+          "coverage": 1.0,
+          "omml_coverage": 0.6
+        },
+        {
+          "page": 4,
+          "text": "θT ←β θT + (1 −β) θS,",
+          "coverage": 1.0,
+          "omml_coverage": 0.33
+        }
+      ],
+      "seconds": 49.12
+    },
+    "公开-arxiv_cs_lg_02.pdf": {
+      "status": "ok",
+      "original_pages": 54,
+      "formula_lines": 139,
+      "retained": 139,
+      "retention": 1.0,
+      "editable": 106,
+      "editable_rate": 0.7626,
+      "omml_objects": 106,
+      "missed": 0,
+      "missing_examples": [],
+      "plain_only_examples": [
+        {
+          "page": 4,
+          "text": "cal accuracy (≤1 kcal/mol), with over 99% of the QM9 data below this threshold, ",
+          "coverage": 1.0,
+          "omml_coverage": 0.41
+        },
+        {
+          "page": 6,
+          "text": "xk ·Fk",
+          "coverage": 1.0,
+          "omml_coverage": 0.0
+        },
+        {
+          "page": 6,
+          "text": "The force terms are related to the potential Fk = −∂V/∂xk so that if the potenti",
+          "coverage": 1.0,
+          "omml_coverage": 0.42
+        },
+        {
+          "page": 6,
+          "text": "densities directly. Indeed, the ≈2 kcal/mol deviations are comparable or lower t",
+          "coverage": 1.0,
+          "omml_coverage": 0.56
+        },
+        {
+          "page": 17,
+          "text": "molecular-conformer DFT single-point calculations computed at the ωB97M-V/def2-T",
+          "coverage": 1.0,
+          "omml_coverage": 0.62
+        },
+        {
+          "page": 18,
+          "text": "where l = 0,1 and s = |∇ρ|/(2kF ρ), with kF = (3π2ρ)1/3 the Fermi wavevector, is",
+          "coverage": 1.0,
+          "omml_coverage": 0.43
+        },
+        {
+          "page": 18,
+          "text": "ρ(r)r·∇rvKS(r,{R})dr,",
+          "coverage": 1.0,
+          "omml_coverage": 0.57
+        },
+        {
+          "page": 21,
+          "text": "The NCI analysis was based on the reduced density gradient, s = |∇ρ|/[2(3π2)1/3ρ",
+          "coverage": 1.0,
+          "omml_coverage": 0.42
+        },
+        {
+          "page": 24,
+          "text": "(ATWA)P QcQ = (ATWρ)P ,",
+          "coverage": 1.0,
+          "omml_coverage": 0.33
+        },
+        {
+          "page": 28,
+          "text": "where l = 0,1 and s = |∇ρ|/(2kF ρ), with kF = (3π2ρ)1/3 the Fermi wavevector, is",
+          "coverage": 1.0,
+          "omml_coverage": 0.42
+        }
+      ],
+      "seconds": 98.21
+    },
+    "公开-arxiv_deepseekmath_01.pdf": {
+      "status": "ok",
+      "original_pages": 30,
+      "formula_lines": 9,
+      "retained": 9,
+      "retention": 1.0,
+      "editable": 1,
+      "editable_rate": 0.1111,
+      "omml_objects": 2,
+      "missed": 0,
+      "missing_examples": [],
+      "plain_only_examples": [
+        {
+          "page": 11,
+          "text": "𝜋𝜃𝑜𝑙𝑑(𝑜𝑡|𝑞, 𝑜<𝑡) 𝐴𝑡, clip",
+          "coverage": 1.0,
+          "omml_coverage": 0.0
+        },
+        {
+          "page": 14,
+          "text": "𝑖=1 ∼𝜋𝜃𝑜𝑙𝑑(· | 𝑞) for each question 𝑞∈D𝑏",
+          "coverage": 1.0,
+          "omml_coverage": 0.0
+        },
+        {
+          "page": 14,
+          "text": "−mean(R)",
+          "coverage": 1.0,
+          "omml_coverage": 0.0
+        },
+        {
+          "page": 18,
+          "text": "∇𝜃JA(𝜃) = E[(𝑞, 𝑜) ∼D",
+          "coverage": 1.0,
+          "omml_coverage": 0.0
+        },
+        {
+          "page": 28,
+          "text": "I(𝑜) log 𝜋𝜃(𝑜𝑡|𝑞, 𝑜<𝑡)",
+          "coverage": 1.0,
+          "omml_coverage": 0.67
+        },
+        {
+          "page": 28,
+          "text": "I(𝑜)∇𝜃log 𝜋𝜃(𝑜𝑡|𝑞, 𝑜<𝑡)",
+          "coverage": 1.0,
+          "omml_coverage": 0.67
+        },
+        {
+          "page": 28,
+          "text": "I(𝑜)∇𝜃log 𝜋𝜃(𝑜𝑡|𝑞, 𝑜<𝑡)",
+          "coverage": 1.0,
+          "omml_coverage": 0.67
+        },
+        {
+          "page": 29,
+          "text": "𝜋𝜃𝑜𝑙𝑑(𝑜𝑡|𝑞, 𝑜<𝑡) 𝐴𝑡, clip",
+          "coverage": 1.0,
+          "omml_coverage": 0.0
+        }
+      ],
+      "seconds": 14.4
+    },
+    "公开-arxiv_econ_em_01.pdf": {
+      "status": "ok",
+      "original_pages": 54,
+      "formula_lines": 391,
+      "retained": 391,
+      "retention": 1.0,
+      "editable": 323,
+      "editable_rate": 0.8261,
+      "omml_objects": 180,
+      "missed": 0,
+      "missing_examples": [],
+      "plain_only_examples": [
+        {
+          "page": 6,
+          "text": "τt(ω) = E[Y 1",
+          "coverage": 1.0,
+          "omml_coverage": 0.67
+        },
+        {
+          "page": 6,
+          "text": "it and Y 0",
+          "coverage": 1.0,
+          "omml_coverage": 0.67
+        },
+        {
+          "page": 7,
+          "text": "i,t−1 | ω, Di = 0]",
+          "coverage": 1.0,
+          "omml_coverage": 0.6
+        },
+        {
+          "page": 7,
+          "text": "(βt(ω) = 0 for t ≤0), while the post-treatment DiD estimands correspond to the A",
+          "coverage": 1.0,
+          "omml_coverage": 0.65
+        },
+        {
+          "page": 7,
+          "text": "(βt(ω) = τt for t ≥1). Accordingly, standard inference procedures are applied to",
+          "coverage": 1.0,
+          "omml_coverage": 0.54
+        },
+        {
+          "page": 10,
+          "text": "procedures ignore. To see this most clearly, let ut = ˆβt −βt(ω) be the DiD esti",
+          "coverage": 1.0,
+          "omml_coverage": 0.57
+        },
+        {
+          "page": 12,
+          "text": "Assumption 2 (Approximation error independence). Let Rs(t; ω) = R(t; ω) −R(s; ω)",
+          "coverage": 1.0,
+          "omml_coverage": 0.69
+        },
+        {
+          "page": 12,
+          "text": "k=1 ∈[−T, s]K,",
+          "coverage": 1.0,
+          "omml_coverage": 0.5
+        },
+        {
+          "page": 14,
+          "text": "d−→N(0, Υt) as n →∞with Υt > 0, and",
+          "coverage": 1.0,
+          "omml_coverage": 0.53
+        },
+        {
+          "page": 15,
+          "text": "p−→Vt > 0",
+          "coverage": 1.0,
+          "omml_coverage": 0.67
+        }
+      ],
+      "seconds": 179.44
+    },
+    "公开-arxiv_gpt4_01.pdf": {
+      "status": "ok",
+      "original_pages": 100,
+      "formula_lines": 6,
+      "retained": 6,
+      "retention": 1.0,
+      "editable": 2,
+      "editable_rate": 0.3333,
+      "omml_objects": 2,
+      "missed": 0,
+      "missing_examples": [],
+      "plain_only_examples": [
+        {
+          "page": 2,
+          "text": "these challenges, we find an approximate power law relationship −EP [log(pass_ra",
+          "coverage": 1.0,
+          "omml_coverage": 0.0
+        },
+        {
+          "page": 35,
+          "text": "d2T/dx2 = 0",
+          "coverage": 1.0,
+          "omml_coverage": 0.0
+        },
+        {
+          "page": 35,
+          "text": "dT/dx = C1",
+          "coverage": 1.0,
+          "omml_coverage": 0.4
+        },
+        {
+          "page": 35,
+          "text": "T(x) = (Tb −T0) ∗(x/L) + T0",
+          "coverage": 1.0,
+          "omml_coverage": 0.38
+        }
+      ],
+      "seconds": 21.86
+    },
     "公开-arxiv_math_ap_01.pdf": {
       "status": "ok",
       "original_pages": 52,
@@ -8,7 +641,7 @@
       "retention": 1.0,
       "editable": 551,
       "editable_rate": 0.7001,
-      "omml_objects": 313,
+      "omml_objects": 307,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [
@@ -73,7 +706,7 @@
           "omml_coverage": 0.5
         }
       ],
-      "seconds": 301.86
+      "seconds": 327.15
     },
     "公开-arxiv_math_na_01.pdf": {
       "status": "ok",
@@ -81,9 +714,9 @@
       "formula_lines": 415,
       "retained": 415,
       "retention": 1.0,
-      "editable": 331,
-      "editable_rate": 0.7976,
-      "omml_objects": 180,
+      "editable": 345,
+      "editable_rate": 0.8313,
+      "omml_objects": 198,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [
@@ -148,7 +781,7 @@
           "omml_coverage": 0.5
         }
       ],
-      "seconds": 258.82
+      "seconds": 253.4
     },
     "公开-arxiv_math_ph_01.pdf": {
       "status": "ok",
@@ -158,7 +791,7 @@
       "retention": 1.0,
       "editable": 78,
       "editable_rate": 0.8298,
-      "omml_objects": 69,
+      "omml_objects": 67,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [
@@ -202,7 +835,7 @@
           "page": 5,
           "text": "〈(Lφψ)ℓ(q), Fℓ(q)(Lφψ)ℓ(q)〉dΩ(q) on its natural",
           "coverage": 1.0,
-          "omml_coverage": 0.67
+          "omml_coverage": 0.39
         },
         {
           "page": 5,
@@ -223,7 +856,7 @@
           "omml_coverage": 0.67
         }
       ],
-      "seconds": 39.2
+      "seconds": 52.36
     },
     "公开-arxiv_math_pr_01.pdf": {
       "status": "ok",
@@ -231,9 +864,9 @@
       "formula_lines": 965,
       "retained": 965,
       "retention": 1.0,
-      "editable": 724,
-      "editable_rate": 0.7503,
-      "omml_objects": 418,
+      "editable": 729,
+      "editable_rate": 0.7554,
+      "omml_objects": 429,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [
@@ -298,7 +931,7 @@
           "omml_coverage": 0.57
         }
       ],
-      "seconds": 327.44
+      "seconds": 352.8
     },
     "公开-arxiv_math_st_01.pdf": {
       "status": "ok",
@@ -306,9 +939,9 @@
       "formula_lines": 273,
       "retained": 273,
       "retention": 1.0,
-      "editable": 160,
-      "editable_rate": 0.5861,
-      "omml_objects": 119,
+      "editable": 162,
+      "editable_rate": 0.5934,
+      "omml_objects": 116,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [
@@ -340,7 +973,7 @@
           "page": 2,
           "text": "H(z) = S + D⊤(zI −C)−1D.",
           "coverage": 1.0,
-          "omml_coverage": 0.5
+          "omml_coverage": 0.38
         },
         {
           "page": 3,
@@ -373,7 +1006,253 @@
           "omml_coverage": 0.67
         }
       ],
-      "seconds": 223.95
+      "seconds": 243.19
+    },
+    "公开-arxiv_mistral7b_01.pdf": {
+      "status": "skipped",
+      "reason": "未检出疑似公式行",
+      "original_pages": 9
+    },
+    "公开-arxiv_zephyr_01.pdf": {
+      "status": "ok",
+      "original_pages": 48,
+      "formula_lines": 4,
+      "retained": 4,
+      "retention": 1.0,
+      "editable": 2,
+      "editable_rate": 0.5,
+      "omml_objects": 3,
+      "missed": 0,
+      "missing_examples": [],
+      "plain_only_examples": [
+        {
+          "page": 10,
+          "text": "𝑀opt(𝐶), 𝐷opt(𝐶) =",
+          "coverage": 1.0,
+          "omml_coverage": 0.67
+        },
+        {
+          "page": 12,
+          "text": "𝑁opt(𝑀opt) ∝𝐶𝑎",
+          "coverage": 1.0,
+          "omml_coverage": 0.67
+        }
+      ],
+      "seconds": 37.9
+    },
+    "公开-云计算白皮书2024.pdf": {
+      "status": "skipped",
+      "reason": "未检出疑似公式行",
+      "original_pages": 61
+    },
+    "公开-全国数据资源调查报告2024.pdf": {
+      "status": "skipped",
+      "reason": "未检出疑似公式行",
+      "original_pages": 20
+    },
+    "公开-公共云发展模式与路径研究.pdf": {
+      "status": "skipped",
+      "reason": "未检出疑似公式行",
+      "original_pages": 38
+    },
+    "公开-可信数据空间发展报告.pdf": {
+      "status": "skipped",
+      "reason": "未检出疑似公式行",
+      "original_pages": 61
+    },
+    "公开-可信数据空间发展行动计划征求意见稿.pdf": {
+      "status": "skipped",
+      "reason": "未检出疑似公式行",
+      "original_pages": 14
+    },
+    "公开-妇女发展纲要统计监测报告2024.pdf": {
+      "status": "skipped",
+      "reason": "未检出疑似公式行",
+      "original_pages": 1
+    },
+    "公开-居民身份证样证.pdf": {
+      "status": "skipped",
+      "reason": "未检出疑似公式行",
+      "original_pages": 1
+    },
+    "公开-护照样图.pdf": {
+      "status": "skipped",
+      "reason": "未检出疑似公式行",
+      "original_pages": 2
+    },
+    "公开-数字中国发展报告2024.pdf": {
+      "status": "skipped",
+      "reason": "未检出疑似公式行",
+      "original_pages": 68
+    },
+    "公开-机动车行驶证样本.pdf": {
+      "status": "skipped",
+      "reason": "未检出疑似公式行",
+      "original_pages": 1
+    },
+    "公开-电子病历规范_入院记录_WS_T_500_34.pdf": {
+      "status": "skipped",
+      "reason": "未检出疑似公式行",
+      "original_pages": 61
+    },
+    "公开-电子病历规范_西药处方_WS_T_500_4.pdf": {
+      "status": "error",
+      "reason": "ConversionError: 该 PDF 是扫描件（无文本层），无法转为可编辑 Word；请先用 OCR 或改用图片导出"
+    },
+    "公开-病历基础模板_黑龙江.pdf": {
+      "status": "skipped",
+      "reason": "未检出疑似公式行",
+      "original_pages": 77
+    },
+    "公开-统计公报75周年.pdf": {
+      "status": "skipped",
+      "reason": "未检出疑似公式行",
+      "original_pages": 1
+    },
+    "公开-统计工作会议报道.pdf": {
+      "status": "skipped",
+      "reason": "未检出疑似公式行",
+      "original_pages": 1
+    },
+    "公开-统计指标解释2023.pdf": {
+      "status": "skipped",
+      "reason": "未检出疑似公式行",
+      "original_pages": 1
+    },
+    "公开-统计服务成效回顾2025.pdf": {
+      "status": "skipped",
+      "reason": "未检出疑似公式行",
+      "original_pages": 1
+    },
+    "利用正射影像立体像对的无人机测图系统.pdf": {
+      "status": "skipped",
+      "reason": "未检出疑似公式行",
+      "original_pages": 5
+    },
+    "加密的pdf.pdf": {
+      "status": "skipped",
+      "reason": "未检出疑似公式行",
+      "original_pages": 0
+    },
+    "图片扫描.pdf": {
+      "status": "skipped",
+      "reason": "未检出疑似公式行",
+      "original_pages": 1
+    },
+    "带表格.pdf": {
+      "status": "skipped",
+      "reason": "未检出疑似公式行",
+      "original_pages": 1
+    },
+    "手写-排版都有-带水印.pdf": {
+      "status": "skipped",
+      "reason": "未检出疑似公式行",
+      "original_pages": 1
+    },
+    "手写-排版都有.pdf": {
+      "status": "skipped",
+      "reason": "未检出疑似公式行",
+      "original_pages": 1
+    },
+    "手机拍照.pdf": {
+      "status": "skipped",
+      "reason": "未检出疑似公式行",
+      "original_pages": 1
+    },
+    "扫描文档20261204_091859.pdf": {
+      "status": "skipped",
+      "reason": "未检出疑似公式行",
+      "original_pages": 4
+    },
+    "教师系列职称评审表-带水印.pdf": {
+      "status": "skipped",
+      "reason": "未检出疑似公式行",
+      "original_pages": 18
+    },
+    "每周时政演练11.30-12.06.pdf": {
+      "status": "skipped",
+      "reason": "未检出疑似公式行",
+      "original_pages": 8
+    },
+    "每日时政-12.11.pdf": {
+      "status": "skipped",
+      "reason": "未检出疑似公式行",
+      "original_pages": 5
+    },
+    "每日时政-12.7.pdf": {
+      "status": "skipped",
+      "reason": "未检出疑似公式行",
+      "original_pages": 5
+    },
+    "申报评审信息_表格跨页.pdf": {
+      "status": "skipped",
+      "reason": "未检出疑似公式行",
+      "original_pages": 25
+    },
+    "电子发票 (1).pdf": {
+      "status": "skipped",
+      "reason": "未检出疑似公式行",
+      "original_pages": 1
+    },
+    "电子发票 (2).pdf": {
+      "status": "skipped",
+      "reason": "未检出疑似公式行",
+      "original_pages": 1
+    },
+    "电子发票 (3).pdf": {
+      "status": "skipped",
+      "reason": "未检出疑似公式行",
+      "original_pages": 1
+    },
+    "电子发票 (4).pdf": {
+      "status": "skipped",
+      "reason": "未检出疑似公式行",
+      "original_pages": 1
+    },
+    "电子发票 (5).pdf": {
+      "status": "skipped",
+      "reason": "未检出疑似公式行",
+      "original_pages": 1
+    },
+    "电子发票 (6).pdf": {
+      "status": "skipped",
+      "reason": "未检出疑似公式行",
+      "original_pages": 1
+    },
+    "电子发票 (7).pdf": {
+      "status": "skipped",
+      "reason": "未检出疑似公式行",
+      "original_pages": 1
+    },
+    "西安信息职业大学12月12日四级考试流程安排.pdf": {
+      "status": "skipped",
+      "reason": "未检出疑似公式行",
+      "original_pages": 2
+    },
+    "西安信息职业大学2026年12月英语四六级考试培训.pdf": {
+      "status": "skipped",
+      "reason": "未检出疑似公式行",
+      "original_pages": 60
+    },
+    "计算机学科讲师西安信息职业大学张卫龙奖项专利.pdf": {
+      "status": "skipped",
+      "reason": "未检出疑似公式行",
+      "original_pages": 16
+    },
+    "计算机学科讲师西安信息职业大学张卫龙资质.pdf": {
+      "status": "skipped",
+      "reason": "未检出疑似公式行",
+      "original_pages": 9
+    },
+    "超大pdf-229页.pdf": {
+      "status": "skipped",
+      "reason": "未检出疑似公式行",
+      "original_pages": 229
+    },
+    "身份证-反面-扫描.pdf": {
+      "status": "skipped",
+      "reason": "未检出疑似公式行",
+      "original_pages": 1
     }
   }
 }

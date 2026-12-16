@@ -138,10 +138,22 @@ def _font(context: FidelityContext, document: DocxTarget | None = None) -> int:
     return apply_source_fonts(_target(context, document), context.source_pdf)
 
 
+def _spaces(context: FidelityContext, document: DocxTarget | None = None) -> int:
+    from .spaces import restore_spaces
+
+    return restore_spaces(_target(context, document), context.source_pdf)
+
+
 def _text_rescue(context: FidelityContext, document: DocxTarget | None = None) -> int:
     from .text_rescue import rescue_missing_text
 
     return rescue_missing_text(_target(context, document), context.source_pdf)
+
+
+def _flow_lines(context: FidelityContext, document: DocxTarget | None = None) -> int:
+    from .flow_lines import restore_flow_lines
+
+    return restore_flow_lines(_target(context, document), context.source_pdf)
 
 
 def _page_header(context: FidelityContext, document: DocxTarget | None = None) -> int:
@@ -179,6 +191,14 @@ def _passes() -> tuple[FidelityPass, ...]:
         # 因此对两个引擎开放；pass 内部仍用高置信表头规则，表单键值不会被误标。
         FidelityPass("table_header", _BOTH_ENGINES, _ALL_PAGES, _table_header),
         FidelityPass("title", _BODY_ENGINE, _ALL_PAGES, _title),
+        # 空格恢复：pdf2docx 丢弃独立空白 span 导致英文单词粘连；按源 PDF 文本流
+        # 唯一匹配后只补缺失空格。放在 text_rescue / formula 之前，补回的段落不再处理。
+        FidelityPass(
+            "spaces",
+            _BODY_ENGINE,
+            frozenset({PageKind.BODY, PageKind.MIXED}),
+            _spaces,
+        ),
         # 文字兜底：pdf2docx 会把图注、公式标签、跨界段落判成图形丢字，最后一步按
         # 源页补回（保守口径，判不准就不动）。放在 font 之前，补回的段落一并拿字体。
         FidelityPass(
@@ -209,6 +229,14 @@ def _passes() -> tuple[FidelityPass, ...]:
         # 字体 pass 对两引擎都生效：坐标引擎通常已自带正确字体，此处是空操作；
         # pdf2docx 引擎则借此补上此前缺失的字体/字号/颜色保真。
         FidelityPass("font", _BOTH_ENGINES, _ALL_PAGES, _font),
+        # 源行锁定：把单栏纯文本段落的每个源 PDF 行用显式换行锁进 Word，
+        # 并重算行距/段前距/缩进/字距；放在字体映射之后沿用已映射好的 rPr。
+        FidelityPass(
+            "flow_lines",
+            _BODY_ENGINE,
+            frozenset({PageKind.BODY, PageKind.MIXED}),
+            _flow_lines,
+        ),
     )
 
 

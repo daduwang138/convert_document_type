@@ -141,7 +141,7 @@ AVIF 使用 Pillow 内置 libavif；HEIC 编码依赖 pillow-heif 的 x265 编�
 
 | 差距 | 影响 | 状态 |
 |---|---|---|
-| 公式不是 OMML 可编辑公式（`oMath`=0），是碎片化普通文本 | Word 里不能当公式编辑 | **已修（2026-12-16）**：`restore_formulas` 启发式 + `restore_formulas_ocr`（pix2tex 行框 OCR，白名单/覆盖率/长度三重校验）；5 份 arXiv 公式可编辑率 0.6275→0.7277，见 `docs/baselines/formula_retention.md` |
+| 公式不是 OMML 可编辑公式（`oMath`=0），是碎片化普通文本 | Word 里不能当公式编辑 | **已修（2026-12-16）**：`restore_formulas` 启发式 + `restore_formulas_ocr`（pix2tex 行框 OCR，白名单/覆盖率/长度三重校验）+ 矩阵/上下叠标 OMML；5 份 arXiv 数学论文可编辑率 0.6275→0.7360，全量 18 份 3189 行 0.7375，见 `docs/baselines/formula_retention.md` |
 | 矢量图形被 OpenCV 轮廓检测切成碎片 | 电子发票场景最严重 | **已修**（整体栅格化，见 §5.2） |
 | 合并单元格被展开、内容复制成整行重复 | 表格读起来重复 | **已修**（还原 `gridSpan`） |
 | 椭圆监制章整体丢失 | 发票防伪标志缺失 | **已修**（整体栅格化保留） |
@@ -222,7 +222,7 @@ AVIF 使用 Pillow 内置 libavif；HEIC 编码依赖 pillow-heif 的 x265 编�
 | # | 事项 | 价值 | 成本 | 理由 |
 |---|---|---|---|---|
 | 7 | **PDF → Word 浮动图环绕 / 跨页表还原** | **高** | 中 | 「排版不跑」底线的最后一块；需真实样本支撑 |
-| 8 | **公式 → OMML（PDF 公式定位 + LaTeX 还原）** | 高 | 中高 | **已完成（2026-12-16）**：启发式 `restore_formulas` + `restore_formulas_ocr`（pix2tex 行框 OCR，白名单/覆盖率/长度校验）；可编辑率 0.6275→0.7277，剩余是 `\begin{array}` 矩阵/`\stackrel` 等结构性命令（白名单主动拒绝）与行内数学 |
+| 8 | **公式 → OMML（PDF 公式定位 + LaTeX 还原）** | 高 | 中高 | **已完成（2026-12-16）**：启发式 `restore_formulas` + `restore_formulas_ocr`（pix2tex 行框 OCR，白名单/覆盖率/长度校验）；支持 `array/matrix/pmatrix/bmatrix/Bmatrix/vmatrix/Vmatrix` 矩阵与 `\overset/\underset/\stackrel`，可编辑率 0.6275→0.7360（5 份数学论文同口径），全量 18 份 3189 行 0.7375；剩余主要是行内数学与白名单外结构 |
 | 9 | **PDF → PowerPoint 还原度提升** | 中 | 中 | 当前每页一个文本框，版式基本丢失；用得少但口碑影响大 |
 | 10 | **图片 → Excel 精度提升**（透视/倾斜矫正、复杂表头） | 中 | 中 | 当前仅「清晰正对」的表格截图可用 |
 | 11 | **Word 端合并单元格/浮动图锚点的原生保真** | 中 | 中 | 我们已还原 `gridSpan`，但 Word 浮动图锚点与页面边距的映射仍有偏差 |

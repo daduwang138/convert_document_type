@@ -109,7 +109,8 @@ def test_normalize_leftarrow_to_minus_when_source_has_minus():
 
 def test_ocr_validation_requires_known_commands_and_coverage():
     assert _ocr_latex_acceptable(r"\frac{1}{2} g h^{2}", "12gh2")
-    assert not _ocr_latex_acceptable(r"\begin{array}{l} g h^{2} \end{array}", "12gh2")
+    assert _ocr_latex_acceptable(r"\begin{array}{cc} a & b \\ c & d \end{array} x_{i}", "abcdxi")
+    assert not _ocr_latex_acceptable(r"\foo{ g h^{2} }", "12gh2")
     assert not _ocr_latex_acceptable("x + y = z", "12gh2")
     assert not _ocr_latex_acceptable(r"\sp{r}\sb{i,j}", "rij")
 
@@ -123,7 +124,7 @@ def test_ocr_validation_rejects_runaway_repetition():
 def test_ocr_pass_rejects_unrenderable_commands(tmp_path):
     pdf = _formula_pdf(tmp_path / "formula.pdf", _FORMULA)
     target = _docx_with_paragraph(tmp_path / "formula.docx", _FORMULA)
-    recognizer = _StubRecognizer(r"\begin{array}{l} E = mc^{2} \pm 2 / x_i = y_1 \pm 3 \end{array}")
+    recognizer = _StubRecognizer(r"\foo{ E = mc^{2} \pm 2 / x_i = y_1 \pm 3 }")
 
     assert restore_formulas_ocr(target, pdf, recognizer=recognizer) == 0
     with zipfile.ZipFile(target) as archive:

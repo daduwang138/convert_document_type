@@ -41,7 +41,7 @@ OCR 运行时按 `RapidOCR → Tesseract → Windows OCR → 明确降级` 顺�
 
 **明确边界**：Windows OCR 会把 `^` / `±` 等数学符号读错（实测 `E = mc^2 +/- 2` → `E = mcA2 + / · 2`），所以图片公式结果一律标注「需人工校对」，**不等于公式识别模型**。模型级识别由进程内 `pix2tex` 承担（依赖 cp312 wheel，已可用）；也可通过 `CONVERT_FORMULA_ENDPOINT` 接外部模型服务（契约 `POST {"text","image_base64"}` → `{"latex": str}`，同样走 SSRF 校验、失败静默回退）。
 
-**Word 公式写回**：`txt / md → docx` 会用同一启发式识别疑似公式行，把 LaTeX 候选转成 Word 的 OMML 结构（`m:oMathPara` / `m:sSup` / `m:sSub` / `m:f` / `m:rad`），生成**可在 Word 中继续编辑的公式对象**而非纯文本；普通段落保持不变。这是结构化写回，不代表公式识别模型。
+**Word 公式写回**：`txt / md → docx` 会用同一启发式识别疑似公式行，把 LaTeX 候选转成 Word 的 OMML 结构（`m:oMathPara` / `m:sSup` / `m:sSub` / `m:f` / `m:rad`，以及 `array/matrix/pmatrix/bmatrix/Bmatrix/vmatrix/Vmatrix` 矩阵 `m:m`、`\overset/\underset/\stackrel` 上下叠标 `m:limUpp/m:limLow`），生成**可在 Word 中继续编辑的公式对象**而非纯文本；普通段落保持不变。这是结构化写回，不代表公式识别模型。`omml.py` 在清洗 LaTeX 时会同步去掉矩阵内的 `\hline/\hdashline/\cline` 等纯装饰命令，不破坏矩阵行列解析。
 
 ## 表格结构还原与 OCR 质量
 
@@ -228,7 +228,7 @@ OCR 结果带**显式坐标契约**：`OcrGeometry(render_zoom, space)` 声明 b
 - `restore_image_position`：单图时把浮动图移到与其垂直重叠的文字之后；多图时**仅在单节（单页）文档**中把表格之后的图片移回表格之前，多节文档不跨节搬图（避免各页页眉页脚与插图被堆到第一页）
 - `restore_formulas`：用 `looks_like_formula` 保守判定，把公式段落原地替换为 OMML（已知局限：夹着数学符号的英文叙述段也会整段转 OMML，后续做段内拆分）
 - `restore_formulas_ocr`：两阶段把启发式没处理的文本层公式行转 OMML。**阶段一（整段）**：段落 ASCII 字母数字签名与 PDF 公式行完全一致时整段替换；**阶段二（段内）**：pdf2docx 把「正文 + 公式」并成一段时，按「去空白后与 PDF 公式行文本完全一致」定位公式片段，只把片段插入为行内 `m:oMath`，周围正文仍是普通 `w:r`（保留段落属性和首个 run 字符格式）。两阶段都先按源 PDF 行框 3× 渲染裁剪图，交 `InProcessPix2TexRecognizer`（pix2tex）识别。**高精度门禁**：LaTeX 先经 `sanitize_latex` 清理 `\textstyle`/`\left`/`\mathrm`/`\sp`/`\sb` 等命令，再做三项校验——命令必须在解析器白名单内、OMML 可见文本对源签名 bigram 覆盖率 ≥ 0.6、字符数不超过源签名的 max(3×, +12)（防乱码循环）。任一不过就保留原文；同一行框只 OCR 一次；单文档最多 OCR 300 次；pix2tex 未安装时自动跳过。源文本含负号且无箭头时把 pix2tex 高频错读的 `\leftarrow` 纠正为 `-`
-- 公式链顺序：`text_rescue → formula（启发式）→ formula_ocr（OCR 兜底）`，OCR 只接手启发式未转换的段落
+- 公式链顺序：`spaces / text_rescue → formula（启发式）→ formula_ocr（OCR 兜底）`，OCR 只接手启发式未转换的段落；命令白名单已覆盖矩阵环境与 `\overset/\underset/\stackrel/\begin/\end/\hline`，OCR 返回的矩阵/上下叠标可正常写回 `m:m` / `m:limUpp` / `m:limLow`
 
 双栏样本曾因文本过长导致左右栏 bbox 重叠、栏检测失效——已修正样本使其适配栏宽（真实双栏文档本就不会重叠）。公式转 OMML 后不再计入普通文本召回（`eval_conversion` 口径同步修正），由 `formula_position` 单独门禁。
 
@@ -425,7 +425,7 @@ OCR 结果带**显式坐标契约**：`OcrGeometry(render_zoom, space)` 声明 b
 | 关键锚点 | 6/6 |
 | 公式符号 `∆` / `tan` / `ln` / `´` | **6→6 / 2→2 / 3→3 / 5→5，一字不差** |
 
-**已知局限（历史记录，现已部分修复）**：pdf2docx 初版输出里公式只是普通文本（`oMath` 计数为 0）。现在由 `restore_formulas`（启发式）与 `restore_formulas_ocr`（pix2tex 识别 PDF 行框，命令白名单/覆盖率/长度三重校验）把公式行转为可编辑 OMML；5 份 arXiv 数学论文全文公式行可编辑率从 0.6275 提升到 0.7277（见 `docs/baselines/formula_retention.md`）。剩余未转 OMML 的主要是 OCR 返回 `\begin{array}` 矩阵或 `\stackrel` 等结构性命令被白名单拒绝、以及嵌在正文句中的行内数学。
+**已知局限（历史记录，现已部分修复）**：pdf2docx 初版输出里公式只是普通文本（`oMath` 计数为 0）。现在由 `restore_formulas`（启发式）与 `restore_formulas_ocr`（pix2tex 识别 PDF 行框，命令白名单/覆盖率/长度三重校验）把公式行转为可编辑 OMML；5 份 arXiv 数学论文全文同口径可编辑率从 0.6275 提升到 **0.7360**（全量 18 份 3189 行 **0.7375**，见 `docs/baselines/formula_retention.md`）。`omml.py` 已支持 `array/matrix/pmatrix/bmatrix/Bmatrix/vmatrix/Vmatrix` 矩阵（`m:m`/`m:d`）与 `\overset/\underset/\stackrel`（`m:limUpp`/`m:limLow`）；剩余未转 OMML 的主要是嵌在正文句中的行内数学、OCR 输出仍含白名单外命令或结构歧义的行。
 
 **另一局限：pdf2docx 的 `line_overlap_threshold` 调参无效**（0.9→1.0 召回 0.8451→0.8452），说明公式丢失并非 overlap 删除所致——实测内容并未丢失。
 
@@ -503,7 +503,7 @@ pdf2docx 用 OpenCV 对**页面位图**做轮廓检测找「SVG 区域」，于�
 
 1. **页面画像（`profiler.py`）**：逐页量出表格区域面积占比、区域内文字占比、文本左边缘列数、页面方向，票据关键词只作弱信号。分数 ≥0.70 判表单型、≤0.35 判正文型、中间为混合型。长文档只取前 12 页画像（`DocumentIR.sampled` 标记），避免整本探测拖慢转换。
 2. **引擎选择（`engine.py`）**：全表单页 → 坐标重建；其余（含混合）→ pdf2docx。混合文档不交给坐标引擎，因为那会把正文按票据排版吞掉。选择结果带 `reason`，可在日志里追溯。
-3. **统一保真链（`chain.py`）**：字体、目录、双栏版面、阅读顺序、图片位置、公式、合并单元格、无框表格、标题共 9 个 pass，每个显式声明适用的引擎与页面画像。两引擎共用同一条链，坐标引擎已做好的项目由 pass 判为空操作或显式跳过。**字体 pass（`font.py`）对两引擎都适用**，按「整段文字匹配 PDF 文本行 + 单 run 文字唯一匹配 PDF span」的保守策略写入字体/字号/颜色，补上了通用路径此前的空白。
+3. **统一保真链（`chain.py`）**：目录、版面、双栏阅读顺序、图片位置、表格/合并单元格/无框表格/重复表头、标题、英文空格恢复（`spaces.py`，从源 PDF 文本流恢复 pdf2docx 丢弃的单词间空格）、文字兜底、公式、公式 OCR、页眉页脚、竖排文字、字体、流式源行锁定（`flow_lines.py`，仅对封面型且存在 `w:tab` 拼接跨字号段落的文档启用：按源 PDF 行强制断行、字距补偿、重算段前距/缩进，在封面表格顶满页面时小幅压缩末表行高，并对能单行精确匹配源行的内嵌图形文本段只修正段前距/exact 行高、保留原 run 与缩进）共 16 个 pass，每个显式声明适用的引擎与页面画像。两引擎共用同一条链，坐标引擎已做好的项目由 pass 判为空操作或显式跳过。**字体 pass（`font.py`）对两引擎都适用**，按「整段文字匹配 PDF 文本行 + 单 run 文字唯一匹配 PDF span」的保守策略写入字体/字号/颜色，并兜底把残留的 PDF 内部字体名（如 `CMR10`）重映射为 Word 通用字体，补上了通用路径此前的空白；`_KEEP_FONTS` 保护已落成 Word 字体的名字不被二次映射。
 
 三个契约由 `tests/test_fidelity_architecture.py` 锁住：有关键词但无框线不能判表单；混合文档不能走坐标引擎；字体 pass 必须声明对两引擎都适用；单个 pass 抛异常只记 `skipped`，不影响后续 pass。
 

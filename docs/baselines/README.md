@@ -96,7 +96,7 @@ py -3.12 -m tools.eval_fidelity_baseline --output docs/baselines/fidelity_baseli
 
 ## 6. 已知未覆盖
 
-- 公式仍是碎片化普通文本，OMML 公式数为 **0**（全部文本层样本）。——**2026-12-16 更新**：现由 `restore_formulas` + `restore_formulas_ocr`（pix2tex 行框 OCR）转 OMML，见 `formula_retention.md`（可编辑率 0.7277）。
+- 公式仍是碎片化普通文本，OMML 公式数为 **0**（全部文本层样本）。——**2026-12-16 更新**：现由 `restore_formulas` + `restore_formulas_ocr`（pix2tex 行框 OCR）转 OMML，并补齐矩阵/上下叠标结构化，见 `formula_retention.md`（全量 18 份可编辑率 0.7375，arXiv math 5 份同口径 0.7360）。
 - 扫描件没有绝对精度真值，只有 5 份人工抽样；更大规模的扫描件 CER 需要可分发样本。
 - 版式相似度（文本块 IoU）仍未测，现有指标只回答「字有没有丢」。
 
@@ -203,8 +203,9 @@ Word 里只剩那十几个字和原图，正文根本没有跑 OCR。
 不用 bag-of-chars，否则「同样的字出现在别处」会把整段丢失掩盖掉）。
 
 > 公式类别另见 `tools/eval_formula_retention.py` → `docs/baselines/formula_retention.md/.json`：
-> 5 份 arXiv 数学论文全文 2534 条公式行，保留率 **1.0000**、OMML 可编辑率 **0.7277**
-> （加入 `restore_formulas_ocr` 的 pix2tex 公式行识别兜底后从 0.6275 提升；其余条目见该文件）。
+> 全量 18 份含公式样本 3189 条公式行，保留率 **1.0000**、OMML 可编辑率 **0.7375**；
+> 其中 5 份 arXiv 数学论文同口径 2534 条：保留率 **1.0000**、可编辑率 **0.7360**
+> （pix2tex 公式行 OCR 兜底后从 0.6275 → 0.7277，矩阵/上下叠标结构化后 → 0.7360；其余条目见该文件）。
 
 ```powershell
 py -3.12 -m tools.eval_small_text --only arxiv --exclude cv_01 `
@@ -287,6 +288,11 @@ py -3.12 -m tools.eval_layout_iou --only 公开- --max-pages 40 --layout fixed `
 | 可编辑（flow，默认） | 26 | **0.3426** | **0.0716** | 0.4345 | 0.3688 | 0.9835 | 0.9073 |
 | 保留原版式（fixed，浮动文本框） | 26 | **0.9526** | **0.9169** | 0.8054 | 0.9358 | 0.9919 | 0.9846 |
 | 保留原版式（fixed，旧框架实现，已被替换） | 26 | — | — | 0.6928 | 0.8749 | 0.9928 | 0.9821 |
+
+> 2026-12-16 追加：`spaces`（英文空格恢复）、`font`（残留 PDF 字体名重映射）与 `flow_lines`（受控范围的源行锁定，仅封面型且存在 tab 拼接跨字号段落时启用）已进入生产；
+> 3 页片段实测 `公开-arxiv_math_st_01` 行位置 0.354→0.4095、页数 6→5，`每日时政` 0.7609/0.4491/3→4 页 → **0.8504/0.7240/3 页**（块召回 0.9836）；
+> 公开样本前 3 页回归 30 份均值 0.4841→0.4843（无退化）。详见 `docs/baselines/20261216_flow_fidelity_fixes.md`。
+> 上表 26 份全量（40 页）flow 数字仍待统一刷新。
 
 **短行 dw 改按绝对容差（2026-12-15，0.9436 / 0.8775 → 0.9526 / 0.9169）**：
 严格对齐要求 `dw ≤ 5%`，但 5% 在 10 pt 宽的行上只有 **0.5 pt**，低于 PDF 文本提取的

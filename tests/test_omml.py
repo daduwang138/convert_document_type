@@ -152,3 +152,67 @@ def test_scripts_parse_nested_commands():
     assert "min" in text
     assert "mathrm" not in text
     assert "{{" not in text
+
+
+def test_matrix_environments_are_structured():
+    for env, begin, end in (
+        ("array", "", ""),
+        ("matrix", "", ""),
+        ("pmatrix", "(", ")"),
+        ("bmatrix", "[", "]"),
+        ("Bmatrix", "{", "}"),
+        ("vmatrix", "|", "|"),
+        ("Vmatrix", "‖", "‖"),
+    ):
+        spec = "{cc}" if env == "array" else ""
+        latex = rf"\begin{{{env}}}{spec} a & b \\ c & \frac{{1}}{{2}} \end{{{env}}}"
+        omml = latex_to_omml(latex)
+        tags = _tags(omml)
+        assert {"m", "mr", "e"} <= tags, env
+        assert omml.xpath(".//*[local-name()='mr']").__len__() == 2, env
+        if begin or end:
+            assert "d" in tags, env
+            values = [
+                node.get(f"{{{MATH_NS}}}val")
+                for node in omml.xpath(".//*[local-name()='begChr' or local-name()='endChr']")
+            ]
+            assert values == [begin, end], env
+        assert "f" in tags, env
+        assert r"\begin" not in _text(omml) and "array" not in _text(omml)
+
+
+def test_matrix_handles_nested_envs_and_hline():
+    latex = (
+        r"\begin{array}{c|c} 1 & 2 \\\hline "
+        r"3 & \begin{pmatrix} x & y \\ z & w \end{pmatrix} \end{array}"
+    )
+    omml = latex_to_omml(latex)
+
+    matrices = omml.xpath(".//*[local-name()='m']")
+    assert len(matrices) == 2
+    text = _text(omml)
+    assert "hline" not in text and "begin" not in text and "end" not in text
+    assert {"1", "2", "3", "x", "y", "z", "w"} <= set(text)
+
+
+def test_matrix_row_spacing_and_escaped_braces():
+    omml = latex_to_omml(r"\begin{matrix} a & b \\[2pt] c & d \end{matrix}")
+    rows = omml.xpath(".//*[local-name()='mr']")
+    assert len(rows) == 2
+    text = _text(omml)
+    assert "\\[" not in text and "2pt" not in text
+
+
+def test_overset_underset_stackrel_are_structured():
+    omml = latex_to_omml(r"\overset{a}{b} + \underset{c}{d} + \stackrel{def}{=} x")
+    tags = _tags(omml)
+    assert "limUpp" in tags and "limLow" in tags
+    upper = omml.xpath(".//*[local-name()='limUpp']")[0]
+    assert upper.xpath(".//*[local-name()='lim']/*")
+    text = _text(omml)
+    assert "overset" not in text and "stackrel" not in text
+    assert "a" in text and "def" in text
+
+
+def test_display_math_wrapper_is_preserved():
+    assert "oMathPara" in _tags(latex_to_omml(r"\begin{matrix} 1 \end{matrix}"))
