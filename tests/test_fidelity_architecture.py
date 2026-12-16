@@ -65,6 +65,13 @@ def test_font_pass_applies_to_both_engines():
     assert font_pass.engines == frozenset(EngineKind)
 
 
+def test_table_header_pass_applies_to_both_engines():
+    """坐标/表单引擎生成的规则明细表也必须能标记跨页重复表头。"""
+    chain = FidelityChain()
+    header_pass = next(pass_ for pass_ in chain._passes if pass_.name == "table_header")
+    assert header_pass.engines == frozenset(EngineKind)
+
+
 def test_formula_pass_runs_after_text_rescue():
     """被 overlap 丢掉的公式先由文字兜底补回，再转 OMML。"""
     names = [pass_.name for pass_ in FidelityChain()._passes]

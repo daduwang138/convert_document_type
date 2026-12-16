@@ -169,7 +169,9 @@ def _passes() -> tuple[FidelityPass, ...]:
             frozenset({PageKind.FORM, PageKind.MIXED}),
             _degenerate_tables,
         ),
-        FidelityPass("table_header", _BODY_ENGINE, _ALL_PAGES, _table_header),
+        # 表头重复是纯 DOCX 行属性修复：坐标/表单引擎生成的规则明细表同样需要，
+        # 因此对两个引擎开放；pass 内部仍用高置信表头规则，表单键值不会被误标。
+        FidelityPass("table_header", _BOTH_ENGINES, _ALL_PAGES, _table_header),
         FidelityPass("title", _BODY_ENGINE, _ALL_PAGES, _title),
         # 文字兜底：pdf2docx 会把图注、公式标签、跨界段落判成图形丢字，最后一步按
         # 源页补回（保守口径，判不准就不动）。放在 font 之前，补回的段落一并拿字体。
