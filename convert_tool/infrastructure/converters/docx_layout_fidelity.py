@@ -330,38 +330,47 @@ def _restore_single_image(document, source_pdf: Path) -> int:
     return 1
 
 
-def _restore_multi_image(document, source_pdf: Path) -> int:
-    """多图：把图片段落集中到第一个文字段落之后、表格之前。
+def _first_section_elements(body) -> list:
+    """取文档第一个节（单页）的顶层元素，遇到节分隔即停止。"""
+    elements = []
+    for elem in body:
+        if elem.tag == f"{_W}sectPr":
+            break
+        elements.append(elem)
+        if elem.tag == f"{_W}p":
+            p_pr = elem.find(f"{_W}pPr")
+            if p_pr is not None and p_pr.find(f"{_W}sectPr") is not None:
+                break
+    return elements
 
-    pdf2docx 把图片堆到段首，部分图片段落可能落在表格之后。这里把所有
-    图片段落收集起来，移到第一个含文字的段落之后——还原 PDF 中「图片在
-    页面上方」的版面。标题文字段落保持首位不变。
+
+def _restore_multi_image(document, source_pdf: Path) -> int:
+    """多图：把表格之后被 pdf2docx 堆到文末的图片移回表格之前。
+
+    仅处理**单节（单页）文档**，且只移动第一个表格之后的顶层图片段落。
+    多页文档的每一节都有自己的页眉页脚图和插图；旧实现遍历整个 body，会把
+    所有页的图片都搬到第一页标题后，造成页数暴涨和图片错位，这里直接跳过。
     """
     body = document.element.body
-    elements = list(body)
-    # 找出所有含图片的段落、含文字的段落、表格的位置。
-    image_paragraphs = [
-        elem for elem in elements if elem.tag == f"{_W}p" and elem.xpath(".//w:drawing")
-    ]
-    text_paragraphs = [
-        elem
-        for elem in elements
-        if elem.tag == f"{_W}p" and "".join(t.text or "" for t in elem.iter(f"{_W}t")).strip()
-    ]
-    if not image_paragraphs or not text_paragraphs:
+    if sum(1 for _ in body.iter(f"{_W}sectPr")) > 1:
         return 0
-    # 锚点：第一个含文字的段落。图片移到它之后。
-    anchor = text_paragraphs[0]
+    elements = _first_section_elements(body)
+    tables = [elem for elem in elements if elem.tag == f"{_W}tbl"]
+    if not tables:
+        return 0
+    first_table = tables[0]
+    table_index = elements.index(first_table)
     moved = 0
-    for img_p in image_paragraphs:
-        if img_p is anchor or img_p.getprevious() is anchor:
+    for index, elem in enumerate(elements):
+        if index <= table_index:
             continue
-        parent = img_p.getparent()
+        if elem.tag != f"{_W}p" or not elem.xpath(".//w:drawing"):
+            continue
+        parent = elem.getparent()
         if parent is None:
             continue
-        parent.remove(img_p)
-        anchor.addnext(img_p)
-        anchor = img_p  # 后续图片依次排在前一张之后
+        parent.remove(elem)
+        first_table.addprevious(elem)
         moved += 1
     return moved
 

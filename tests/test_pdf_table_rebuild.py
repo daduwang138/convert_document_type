@@ -742,3 +742,45 @@ def test_invoice_title_is_centered(tmp_path):
             found = True
             break
     assert found, "未找到标题段落"
+
+
+def test_restore_image_position_skips_multi_section_document(tmp_path):
+    """多节/多页文档不能跨节搬图片，否则各页页眉页脚图和插图会全堆到第一页。"""
+    from docx import Document
+    from docx.enum.section import WD_SECTION
+
+    from convert_tool.infrastructure.converters.docx_layout_fidelity import (
+        restore_image_position,
+    )
+
+    path = tmp_path / "multi_section.docx"
+    document = Document()
+    document.add_paragraph("第一页正文")
+    image1 = document.add_paragraph()
+    image1._p.append(_make_drawing())
+    document.add_section(WD_SECTION.NEW_PAGE)
+    document.add_paragraph("第二页正文")
+    image2 = document.add_paragraph()
+    image2._p.append(_make_drawing())
+    document.save(str(path))
+
+    moved = restore_image_position(path, tmp_path / "fake.pdf")
+    assert moved == 0
+
+    saved = Document(str(path))
+    paragraphs = saved.paragraphs
+    first_drawing = next(
+        i for i, paragraph in enumerate(paragraphs) if paragraph._p.xpath(".//w:drawing")
+    )
+    second_drawing = next(
+        i
+        for i, paragraph in enumerate(paragraphs)
+        if i > first_drawing and paragraph._p.xpath(".//w:drawing")
+    )
+    section_break = next(
+        i
+        for i, paragraph in enumerate(paragraphs)
+        if paragraph._p.find(f"{W}pPr") is not None
+        and paragraph._p.find(f"{W}pPr").find(f"{W}sectPr") is not None
+    )
+    assert first_drawing < section_break < second_drawing

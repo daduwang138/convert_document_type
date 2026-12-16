@@ -58,8 +58,22 @@ def rescue_missing_text(
     return changed
 
 
+def _body_paragraphs(document: Any) -> list[Any]:
+    """正文与表格单元格里的全部段落（按文档顺序）。
+
+    python-docx 的 ``document.paragraphs`` 只包含正文顶层段落，**不含表格单元格里的
+    段落**。专利扉页/发票等文档的大量正文（摘要、抬头）在表格中，若只索引顶层段落，
+    兜底会把表格里已有的文字误判为缺失，再在别处补一遍，造成重复段落。
+    """
+    from docx.oxml.ns import qn
+    from docx.text.paragraph import Paragraph
+
+    body = document.element.body
+    return [Paragraph(element, document._body) for element in body.iter(qn("w:p"))]
+
+
 def _rescue(document: Any, source_pdf: Path, *, max_pages: int) -> int:
-    paragraphs = [paragraph for paragraph in document.paragraphs]
+    paragraphs = _body_paragraphs(document)
     if not paragraphs:
         return 0
     index = _ParagraphIndex(paragraphs)

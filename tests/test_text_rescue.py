@@ -132,3 +132,25 @@ def test_balanced_duplicates_are_not_touched(tmp_path):
     assert rescue_missing_text(target, pdf) == 0
     texts = [p.text for p in Document(str(target)).paragraphs if p.text]
     assert texts.count(DUPLICATED) == 2
+
+
+def test_text_inside_table_is_not_reinserted(tmp_path):
+    """表格单元格里的文字也算已在产物中，不能因为 document.paragraphs 不含表格而补重复。"""
+    lines = [PAGE_TEXT[0], DUPLICATED, PAGE_TEXT[2]]
+    pdf = _pdf(tmp_path, lines)
+    path = tmp_path / "table.docx"
+    document = Document()
+    document.add_paragraph(PAGE_TEXT[0])
+    table = document.add_table(rows=1, cols=1)
+    table.cell(0, 0).text = DUPLICATED
+    document.add_paragraph(PAGE_TEXT[2])
+    document.save(str(path))
+
+    assert rescue_missing_text(path, pdf) == 0
+
+    produced = Document(str(path))
+    body_text = "\n".join(
+        paragraph.text for paragraph in produced.paragraphs if paragraph.text.strip()
+    )
+    table_text = "\n".join(cell.text for row in produced.tables[0].rows for cell in row.cells)
+    assert body_text.count(DUPLICATED) + table_text.count(DUPLICATED) == 1
