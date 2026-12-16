@@ -1,6 +1,6 @@
 # 项目目标（采访定稿）
 
-> 定稿日期：2026-12-09。来源：与项目所有者逐问逐答确认，作为后续开发的**目标依据**。
+> 定稿日期：2026-12-09；追加：2026-12-16（图片导出与像素格式转换目标）。来源：与项目所有者逐问逐答确认，作为后续开发的**目标依据**。
 > 本文只回答「要做什么、给谁做、做到什么程度、按什么顺序做」；架构与实现细节以 `ARCHITECTURE.md` / `DESIGN.md` 为准，当前对标进度以 `FEATURE_GAP.md` / `PRODUCT_ROADMAP.md` / `../todolist.md` 为准。
 
 ## 1. 一句话定位
@@ -58,7 +58,7 @@
 | Office 文档 | DOCX、DOC、DOCM、DOTX、RTF、ODT、WPS、TXT、Markdown |
 | 电子表格 | XLSX、XLS、XLSM、CSV、TSV、ODS |
 | 演示文稿 | PPTX、PPT、PPSX、ODP |
-| 图片 | JPG、PNG、TIFF、BMP、GIF、WEBP、HEIC/HEIF、SVG、ICO、PSD、相机 RAW（CR2/NEF/ARW） |
+| 图片 | JPG、PNG、TIFF、BMP、GIF、WEBP、HEIC/HEIF、AVIF、JPEG XL（JXL）、SVG、ICO、TGA、PSD、相机 RAW（CR2/NEF/ARW） |
 | 电子书 | EPUB、MOBI、AZW3、FB2、DJVU、CBZ/CBR |
 | 标记/数据 | HTML、XML、LaTeX/TeX、JSON、YAML |
 | 专业文档 | DWG/DXF（CAD）、XPS/OXPS、PS/EPS、MSG/EML/PST（邮件）、ICS |
@@ -69,6 +69,7 @@
 | 类别 | 具体能力 |
 |---|---|
 | 格式转换 | 任意互转、批量转换、多页图片自动打包 ZIP、保留超链接/书签/目录 |
+| 图片导出与像素格式 | 文件格式互转、像素格式/位深/通道/色度采样转换、质量与目标体积压缩、透明背景、尺寸/DPI、ICC 色彩管理、元数据保留/清除、批量预设（详见 6.3） |
 | 页面操作 | 合并、拆分、旋转、裁剪、删页、插页、重排、提取页、N-up 拼版、海报打印 |
 | 编辑 | 像 Word 一样改文字/图片、表单填写、批注、高亮、涂改、数字签名 |
 | OCR 与解析 | 多语言 OCR、手写体识别、表格提取、公式识别、版面还原、输出可搜索 PDF / Markdown / JSON |
@@ -76,6 +77,42 @@
 | 安全权限 | 加密/解密、移除密码、权限设置、水印（文字/图片）、签名验证 |
 | 智能处理 | AI 摘要、翻译、内容问答、文档对比、自动目录/大纲、敏感信息脱敏 |
 | 工程能力 | 批量队列、任务断点续传、插件化后端、CLI 接口、多语言界面、暗色主题 |
+
+### 6.3 图片导出与像素格式转换（2026-12-16 追加）
+
+**定位**：做一个「图片导出中心」，兼顾消费级易用性与专业工具完整性——交互参考美图类
+图片工具（批量、预设、目标体积、透明背景），技术口径参考 Photoshop「导出为」、
+ImageMagick、FFmpeg、XnConvert 等业界工具。全部本地离线，默认不覆盖原文件，
+有损转换与元数据清除必须明示，透明通道、EXIF 方向、ICC 不能悄悄丢失。
+
+**术语边界（先分清，避免把文件格式和像素格式混为一谈）**：
+
+| 层级 | 业内术语 | 含义 | 例子 |
+|---|---|---|---|
+| 文件层 | Image format conversion / transcoding | 图片格式转换 / 图像转码，容器与编码互转 | PNG→JPG、JPG→WebP、TIFF→PNG |
+| 像素层 | Pixel format conversion（FFmpeg `pix_fmt`） | 像素格式转换：颜色模型、通道布局、位深、Alpha、色度采样 | RGB→RGBA、RGB→YCbCr 4:2:0、8→16-bit、RGB→灰度 |
+| 输出层 | Export / color management / resampling | 导出设置、色彩管理、重采样与元数据 | 质量/目标体积、ICC、DPI、Lanczos、EXIF 清理 |
+
+补充：JPEG/WebP/AVIF 的 **chroma subsampling（色度采样）** 4:4:4 / 4:2:2 / 4:2:0；
+透明相关 **alpha / premultiplied alpha / flatten / matte**；索引色相关 **palette quantization / dithering**；
+SVG/PDF→位图属于 **rasterization（光栅化）**，归入图片导出能力组但不叫像素格式转换。
+
+**产品形态：普通模式 + 高级像素格式面板**
+
+- 普通模式：选目标格式、质量或目标体积、尺寸/DPI、旋转翻转、透明背景处理、批量转换、场景预设。
+- 高级模式（像素格式面板）：颜色模型、位深、通道/Alpha、色度采样、有损无损、渐进式、
+  ICC 策略、元数据策略，以及 PNG/TIFF 专用编码选项。
+
+**实施优先级（仅纳入目标，尚未实施）**：
+
+| 阶段 | 范围 |
+|---|---|
+| **P0** | JPG/PNG/WebP/BMP/GIF/TIFF/ICO 互转；质量滑杆与目标体积压缩；透明保留/转白/自定义底色；尺寸、DPI、旋转翻转与 EXIF 自动摆正；元数据保留/清除（含 GPS）；RGB/RGBA/灰度/索引色、Alpha 增删/拍平、JPEG 等色度采样；批处理与场景预设（网页、电商主图、证件照、扫描归档、打印、截图/线条图） |
+| **P1** | 黑白二值（1-bit）、TIFF CCITT Group 4 / LZW / ZIP、16-bit PNG/TIFF、调色板量化与抖动；多页 TIFF、ICO 多尺寸、动图保留/首帧；ICC 色彩管理与 sRGB/Display P3/Adobe RGB 转换；精确指定文件大小压缩 |
+| **P2（先评估）** | HEIC/AVIF/JXL 编解码（评估绿色版包体、Windows 缺少系统解码器、专利/许可证）；PSD 合并图导出、相机 RAW、CMYK 印刷链路、HDR；PDF→位图复用现有「PDF→图片」能力（SVG 输入仍沿用既有不做边界） |
+
+**边界**：RGB888/BGR888/ARGB 通道序、premultiplied alpha、YUV420P 内存布局、raw pixel dump
+属于开发者/科学计算 API，不放进消费级主界面；自动抠图/人像美颜属于独立 AI 能力，不混入本模块。
 
 ## 7. 实施优先级
 
@@ -101,7 +138,8 @@
 2. **编辑** —— 从零建设「像 Word 那样改 PDF」能力
 3. **桌面体验** —— 从「已有打包产物」做到「小白双击即用」
 
-其余能力按第 6、7 节全景清单逐步补齐。
+其余能力按第 6、7 节全景清单逐步补齐；6.3「图片导出与像素格式转换」为 2026-12-16 追加目标，
+落地时同样遵循「精度优先、离线本地、绿色免安装」。
 
 ## 9. 与现有文档的关系
 
@@ -109,4 +147,5 @@
 - `PRODUCT_ROADMAP.md`：竞争力功能评估，量化重要性与难度
 - `FEATURE_GAP.md` / `../todolist.md`：对标进度与执行记录
 - `ARCHITECTURE.md` / `DESIGN.md`：架构与深层实现
-- **本文**：所有者在 2026-12-09 采访中确立的目标，优先级冲突时以本文为准
+- `FORMAT_EXPANSION_PLAN.md`：格式扩展的分批方案与验收口径（含 6.3 图片导出细化方案）
+- **本文**：所有者在 2026-12-09 采访及 2026-12-16 追加确认中确立的目标，优先级冲突时以本文为准
