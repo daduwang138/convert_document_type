@@ -64,11 +64,8 @@ def _source_pages(source_pdf: Path) -> list[dict]:
             width = float(page.rect.width)
             height = float(page.rect.height)
             chunks: list[tuple[float, float, dict]] = []
-            image_area = 0.0
             for block in page.get_text("dict").get("blocks", []):
                 if block.get("type") == 1:
-                    x0, y0, x1, y1 = [float(v) for v in block.get("bbox", (0, 0, 0, 0))]
-                    image_area += max(0.0, x1 - x0) * max(0.0, y1 - y0)
                     continue
                 for line in block.get("lines", []):
                     line_spans = [
@@ -125,29 +122,36 @@ def _source_pages(source_pdf: Path) -> list[dict]:
                         "size": size,
                     }
                 )
-            # 单栏判定：正文行里右半页起笔的比例不能明显偏高
-            body_lines = [
-                line
-                for line in lines
-                if len(line["compact"]) >= 6
-                and 0.06 * height <= (line["y"] + line["by"]) / 2 <= 0.94 * height
-            ]
-            right_start = sum(1 for line in body_lines if line["x"] > width * 0.42)
-            single_column = not body_lines or right_start / len(body_lines) <= 0.20
+            # 单栏判定：正文行块里右半页起笔的比例不能明显偏高。用合并前的原始
+            # 行块判定，不能用按基线合并后的 lines——多栏页同一基线的左右栏会被
+            # 并成一条长行，左边缘只剩左栏，从而把多栏误判成单栏。
+            body_chunks = []
+            for _origin_y, chunk_x, chunk_line in chunks:
+                chunk_text = "".join(
+                    str(span.get("text") or "") for span in chunk_line.get("spans", [])
+                )
+                compact_chunk = _compact(chunk_text)
+                if len(compact_chunk) < 6:
+                    continue
+                y0 = float(chunk_line["bbox"][1])
+                y1 = float(chunk_line["bbox"][3])
+                if 0.06 * height <= (y0 + y1) / 2 <= 0.94 * height:
+                    body_chunks.append(chunk_x)
+            right_start = sum(1 for chunk_x in body_chunks if chunk_x > width * 0.42)
+            single_column = not body_chunks or right_start / len(body_chunks) <= 0.20
             all_compact = "".join(line["compact"] for line in lines)
             cjk_ratio = (
                 sum(1 for char in all_compact if "\u4e00" <= char <= "\u9fff") / len(all_compact)
                 if all_compact
                 else 0.0
             )
-            has_image = image_area > 0.15 * max(1.0, width * height)
             pages.append(
                 {
                     "page": pno,
                     "width": width,
                     "height": height,
                     "lines": lines,
-                    "single_column": single_column and not has_image and cjk_ratio >= 0.45,
+                    "single_column": single_column and cjk_ratio >= 0.45,
                 }
             )
     finally:
@@ -175,9 +179,10 @@ def _group_lines(lines: list[dict]) -> list[list[dict]]:
     return groups
 
 
-def _paragraph_runs(paragraph) -> list[tuple[Any, str]] | None:
+def _paragraph_runs(paragraph, *, allow_breaks: bool = False) -> list[tuple[Any, str]] | None:
     """取出段落的直接文本 run 及文字；复杂结构返回 None 表示跳过。"""
-    if any(element.tag in _SKIP_TAGS for element in paragraph.iter()):
+    skip_tags = _SKIP_TAGS - {f"{_W}br"} if allow_breaks else _SKIP_TAGS
+    if any(element.tag in skip_tags for element in paragraph.iter()):
         return None
     runs: list[tuple[Any, str]] = []
     for child in paragraph:
@@ -194,6 +199,12 @@ def _paragraph_runs(paragraph) -> list[tuple[Any, str]] | None:
                 text_parts.append(sub.text or "")
             elif tag == f"{_W}tab":
                 text_parts.append("\t")
+            elif tag == f"{_W}br":
+                # pdf2docx 有时已在段内写过普通换行；重排会重新按源行插入 w:br。
+                # 分页/分栏符不能丢，遇到就跳过整段。
+                if sub.get(f"{_W}type") in ("page", "column"):
+                    return None
+                continue
             else:
                 return None
         text = "".join(text_parts)
@@ -204,8 +215,9 @@ def _paragraph_runs(paragraph) -> list[tuple[Any, str]] | None:
     return runs
 
 
-def _has_structure_risk(paragraph) -> bool:
-    return any(element.tag in _SKIP_TAGS for element in paragraph.iter())
+def _has_structure_risk(paragraph, *, allow_breaks: bool = False) -> bool:
+    skip_tags = _SKIP_TAGS - {f"{_W}br"} if allow_breaks else _SKIP_TAGS
+    return any(element.tag in skip_tags for element in paragraph.iter())
 
 
 def _set_attr(parent, tag: str, values: dict[str, str]):
@@ -335,6 +347,7 @@ def _rewrite_paragraph(
     tracking_values: list[int],
     previous_line: dict | None = None,
     previous_line_tw: int | None = None,
+    section_left_margin: float = _MARGIN_X,
 ) -> list[object]:
     """把原段落改写成按源行分组的若干 Word 段落。"""
     from docx.oxml import OxmlElement
@@ -401,7 +414,7 @@ def _rewrite_paragraph(
 
         min_x = min(line["x"] for line in group)
         first_x = group[0]["x"]
-        left_tw = max(0, round((min_x - _MARGIN_X) * 20.0))
+        left_tw = max(0, round((min_x - section_left_margin) * 20.0))
         first_tw = max(0, round((first_x - min_x) * 20.0))
         ind = ppr.find(qn("w:ind"))
         if ind is None:
@@ -438,6 +451,57 @@ def _rewrite_paragraph(
         anchor.addnext(extra)
         anchor = extra
     return output
+
+
+def _section_margins(document) -> dict[Any, tuple[float, float]]:
+    """每个正文顶层段落所属节的（左边距, 上边距），单位 pt。
+
+    pdf2docx 的段落缩进是相对节边距的；源 PDF 的 x 是页面绝对坐标。此前固定按
+    ``_MARGIN_X`` 扣减，只适合节边距为 7.6pt 的封面型样本，普通 A4 报告
+    （节左边距 72pt）会把整段再右移 72pt，行宽溢出并多分出一页。
+    """
+    from docx.oxml.ns import qn
+
+    body = document.element.body
+
+    def margins_from(sect_pr) -> tuple[float, float]:
+        if sect_pr is None:
+            return 0.0, 0.0
+        pg_mar = sect_pr.find(qn("w:pgMar"))
+        if pg_mar is None:
+            return 0.0, 0.0
+        try:
+            left = max(0.0, float(pg_mar.get(qn("w:left")) or 0) / 20.0)
+            top = max(0.0, float(pg_mar.get(qn("w:top")) or 0) / 20.0)
+        except (TypeError, ValueError):
+            return 0.0, 0.0
+        return left, top
+
+    result: dict[Any, tuple[float, float]] = {}
+    pending: list[Any] = []
+    for child in body.iterchildren():
+        pending.append(child)
+        if child.tag == qn("w:p"):
+            sect_pr = child.find(qn("w:pPr") + "/" + qn("w:sectPr"))
+            if sect_pr is not None:
+                value = margins_from(sect_pr)
+                for item in pending:
+                    if item.tag == qn("w:p"):
+                        result[item] = value
+                pending = []
+        elif child.tag == qn("w:sectPr"):
+            value = margins_from(child)
+            for item in pending:
+                if item.tag == qn("w:p"):
+                    result[item] = value
+            pending = []
+    if pending:
+        final_sect = body.find(qn("w:sectPr"))
+        value = margins_from(final_sect)
+        for item in pending:
+            if item.tag == qn("w:p"):
+                result[item] = value
+    return result
 
 
 def _leading_table_count(body) -> int:
@@ -525,6 +589,109 @@ def _shrink_cover_tables(body, pages: list[dict]) -> bool:
     return changed
 
 
+def _align_page_top(paragraph, first_line: dict, top_margin: float) -> bool:
+    """页首首段：清掉 pdf2docx 的零散前置空段，腾出精确的页顶留白。
+
+    流式转换常用一个或多个空段（带 `w:after`）模拟源页顶留白；空段累计高度和
+    LibreOffice 的基线偏移会让整页文字统一上/下偏几磅到十几磅。这里仅当当前
+    段落之前直到分节符全是纯空段时生效，用单个 1pt 空段 + 精确 after 复现源行
+    基线的页顶位置。
+    """
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+
+    ppr = paragraph.find(qn("w:pPr"))
+    if ppr is None:
+        return False
+    spacing = ppr.find(qn("w:spacing"))
+    if spacing is None:
+        return False
+    try:
+        line_tw = int(spacing.get(qn("w:line")) or 240)
+    except ValueError:
+        return False
+    gap_tw = round((float(first_line["by"]) - top_margin - 0.8 * (line_tw / 20.0)) * 20.0)
+
+    def empty_height(element) -> int:
+        element_ppr = element.find(qn("w:pPr"))
+        element_spacing = element_ppr.find(qn("w:spacing")) if element_ppr is not None else None
+        if element_spacing is None:
+            return 220
+        try:
+            before = int(element_spacing.get(qn("w:before")) or 0)
+            after = int(element_spacing.get(qn("w:after")) or 0)
+            line = int(element_spacing.get(qn("w:line")) or 220)
+        except ValueError:
+            return 220
+        height = before + after
+        if element_spacing.get(qn("w:lineRule")) == "exact":
+            height += line
+        else:
+            height += 220
+        return height
+
+    previous = paragraph.getprevious()
+    empties: list[Any] = []
+    while previous is not None:
+        if previous.tag != qn("w:p"):
+            return False
+        if previous.find(qn("w:pPr") + "/" + qn("w:sectPr")) is not None:
+            break
+        if "".join(previous.xpath(".//w:t/text()")).strip():
+            return False
+        if any(
+            element.tag
+            in (
+                qn("w:br"),
+                qn("w:fldChar"),
+                qn("w:instrText"),
+                qn("w:sym"),
+                qn("m:oMath"),
+            )
+            for element in previous.iter()
+        ):
+            return False
+        empties.append(previous)
+        previous = previous.getprevious()
+    spacing.set(qn("w:before"), "0")
+    if not empties:
+        # 节首没有前置空段时，w:before 在分节/分页首段上常被渲染器忽略或折算不一致；
+        # 插入一个 1pt 精确行高的占位空段来承载页顶留白。
+        if gap_tw > 20:
+            filler = OxmlElement("w:p")
+            filler_ppr = OxmlElement("w:pPr")
+            filler_spacing = OxmlElement("w:spacing")
+            filler_spacing.set(qn("w:line"), "20")
+            filler_spacing.set(qn("w:lineRule"), "exact")
+            filler_spacing.set(qn("w:before"), "0")
+            filler_spacing.set(qn("w:after"), str(int(gap_tw - 20)))
+            filler_ppr.append(filler_spacing)
+            filler.append(filler_ppr)
+            paragraph.addprevious(filler)
+        return True
+    empties.reverse()
+    total = sum(empty_height(empty) for empty in empties)
+    last = empties[-1]
+    last_ppr = last.find(qn("w:pPr"))
+    if last_ppr is None:
+        last_ppr = OxmlElement("w:pPr")
+        last.insert(0, last_ppr)
+    last_spacing = last_ppr.find(qn("w:spacing"))
+    if last_spacing is None:
+        last_spacing = OxmlElement("w:spacing")
+        last_ppr.append(last_spacing)
+    try:
+        last_after = int(last_spacing.get(qn("w:after")) or 0)
+        last_before = int(last_spacing.get(qn("w:before")) or 0)
+    except ValueError:
+        last_after, last_before = 0, 0
+    fixed = total - last_after - last_before
+    new_after = max(0, int(gap_tw) - fixed)
+    last_spacing.set(qn("w:after"), str(new_after))
+    last_spacing.set(qn("w:before"), "0")
+    return True
+
+
 def restore_flow_lines(docx_path: Path | DocumentObject, source_pdf: Path) -> int:
     """按源 PDF 行锁住流式 DOCX 的段落换行与缩进，返回改写的段落数。"""
     from docx.oxml.ns import qn
@@ -542,12 +709,13 @@ def restore_flow_lines(docx_path: Path | DocumentObject, source_pdf: Path) -> in
 
     document, owned = load_docx(docx_path)
     body = document.element.body
-    # 仅对封面型（≥3 张前置表）且存在 tab 拼接跨字号段落的文档启用源行锁定；
-    # 其他文档 pdf2docx 的流式版式已较稳定，整篇重排反而会引入回归。
-    if _leading_table_count(body) < 3 or not _has_size_merged_tab_paragraph(body, all_lines):
-        return 0
+    # 封面型（≥3 张前置表 + tab 拼接跨字号段落）沿用原有严格路径；其余单栏中文
+    # 页面启用通用路径（允许处理 pdf2docx 已写出的普通换行，并在页首对齐基线）。
+    cover_gate = _leading_table_count(body) >= 3 and _has_size_merged_tab_paragraph(body, all_lines)
+    allow_breaks = not cover_gate
     cursor = 0
     changed = 0
+    section_left = _section_margins(document)
     previous_line: dict | None = None
     previous_line_tw: int | None = None
     for paragraph in list(body.iterchildren()):
@@ -555,7 +723,7 @@ def restore_flow_lines(docx_path: Path | DocumentObject, source_pdf: Path) -> in
             previous_line = None
             previous_line_tw = None
             continue
-        runs = _paragraph_runs(paragraph)
+        runs = _paragraph_runs(paragraph, allow_breaks=allow_breaks)
         if runs is None:
             drawing_match = _drawing_text_line(paragraph, all_lines, cursor)
             if drawing_match is not None:
@@ -575,7 +743,7 @@ def restore_flow_lines(docx_path: Path | DocumentObject, source_pdf: Path) -> in
             previous_line = None
             previous_line_tw = None
             continue
-        if _has_structure_risk(paragraph):
+        if _has_structure_risk(paragraph, allow_breaks=allow_breaks):
             previous_line = None
             previous_line_tw = None
             continue
@@ -671,6 +839,7 @@ def restore_flow_lines(docx_path: Path | DocumentObject, source_pdf: Path) -> in
                 body.remove(to_remove)
 
         groups = _group_lines(lines)
+        left_margin, top_margin = section_left.get(paragraph, (0.0, 0.0))
         _rewrite_paragraph(
             paragraph,
             runs,
@@ -680,7 +849,10 @@ def restore_flow_lines(docx_path: Path | DocumentObject, source_pdf: Path) -> in
             tracking_values,
             previous_line=previous_line,
             previous_line_tw=previous_line_tw,
+            section_left_margin=left_margin,
         )
+        if not cover_gate and first["page_index"] == 0 and first["y"] < page_info["height"] * 0.2:
+            _align_page_top(paragraph, first, top_margin)
         previous_line = lines[-1]
         previous_line_tw = None
         cursor = end
