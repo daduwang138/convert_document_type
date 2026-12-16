@@ -13,7 +13,7 @@
 | ⬜ 值得补 | 当前没有，本地实现成本可控，建议排期 |
 | ⛔ 不做 | 专用软件已覆盖、属逆向收费重灾区，或存在法律/技术前提 |
 
-当前实现规模：**172 条转换能力 · 23 项文档操作 · 1 项 OCR**（`GET /api/transformations` 实测 196 条）。
+当前实现规模：**174 条转换能力 · 23 项文档操作 · 1 项 OCR**（`GET /api/transformations` 实测 198 条）。
 
 ---
 
@@ -38,7 +38,7 @@
 | PPT → Word（讲义大纲） | ⛔ 不做 | PPT / WPS 自带「创建讲义」 |
 | XMind 等思维导图 → PDF/图片 | ⛔ 不做 | 专用软件导出即可 |
 | DWG（CAD）→ PDF | ⛔ 不做 | 需 CAD 引擎 |
-| CSV / TSV / JSON / XML / YAML 互转 | ◐ 部分 | 有 `csv/tsv/json/yaml/xlsx` 互通、YAML 表格化导出与 `xlsx → xml`；**无通用 XML 解析入向**（需先固定 XML 到表格/对象的映射规则） |
+| CSV / TSV / JSON / XML / YAML 互转 | ◐ 部分 | 有 `csv/tsv/json/yaml/xlsx` 互通、YAML 表格化导出、通用 XML→JSON/YAML 与 `xlsx → xml`；XML 暂不直接拍平成表格，复杂混合内容需先转 JSON 后再处理 |
 | Excel → JSON / XML / HTML / 图片 | ✅ 本地可用（PNG/JPG 需套件） | JSON（单表输出二维数组、多表输出 `{表名: 二维数组}`）、XML（`spreadsheetml` Excel 2003 XML 或自定义 `structure`，`CONVERT_SPREADSHEET_XML_MODE` 切换）、HTML（样式内联，支持合并单元格与列宽）、PNG/JPG（需 WPS / Office / LibreOffice）；CSV/TSV 为单表格式只导出活动工作表 |
 | 旧格式 .doc/.xls/.ppt → 新格式 | ◐ 部分 | 三种旧格式已支持 → PDF（需 LibreOffice / WPS / Office 套件）；→ 其他新格式不做，用 Office / WPS「另存为」 |
 | WPS 私有格式 .wps/.et/.dps → Office | ⛔ 不做 | 旧私有二进制格式未公开，靠 WPS 自身另存；DOCM/XLSM/PPTM/PPSX 等标准 OOXML 宏/放映格式已可按对应主格式读取 |
@@ -115,12 +115,12 @@
 
 ## 六、汇总
 
-### 6.1 已覆盖（172 条转换能力，以 `GET /api/transformations` 实测为准）
+### 6.1 已覆盖（174 条转换能力，以 `GET /api/transformations` 实测为准）
 
 - **PDF 为源（12 条）**：PDF → DOCX / HTML（语义或保真）/ JPEG / JPG / JPEG 2000 / Markdown / PNG / PPTX / RTF / TIFF / TXT / XLSX / XML
 - **图片为源（106 条）**：9 种栅格格式（PNG / JPG / BMP / TIFF / WebP / GIF / ICO / AVIF / HEIC）两两互转 72 条；PSD 合并图 → 9 种栅格 + PDF 10 条；相机 RAW → 9 种栅格 + PDF 10 条（可选 rawpy）；图片 → PDF 8 条（JPG/PNG/WEBP/BMP/TIFF/GIF/HEIC/AVIF）；图片 → Excel 6 条（5 种表格截图 + HEIC）
 - **Office 为源（26 条注册转换；DOCM/DOTX/XLSM/XLTX/PPTM/PPSX/POTX 作为同构扩展名复用这些链路）**：DOCX → HTML / MD / PDF / PNG / JPG / TXT；DOC / RTF → PDF；PPT / PPTX / XLS / XLSX → PNG / JPG；PPT / PPTX / XLS / XLSX / ODT → PDF；XLSX → CSV / TSV / JSON / HTML / XML（SpreadsheetML 或结构树）
-- **文本 / 标记 / 结构化（27 条）**：TXT / MD / HTML（10 条，含 MD → DOCX/HTML/TXT/PDF/JSON(AST)/LaTeX）；EML / EPUB → TXT / MD / HTML（6 条）；CSV / TSV / JSON 互转及 → XLSX（7 条）；JSON ↔ YAML、YAML → CSV/XLSX（4 条）
+- **文本 / 标记 / 结构化（29 条）**：TXT / MD / HTML（10 条，含 MD → DOCX/HTML/TXT/PDF/JSON(AST)/LaTeX）；EML / EPUB → TXT / MD / HTML（6 条）；CSV / TSV / JSON 互转及 → XLSX（7 条）；JSON ↔ YAML、YAML → CSV/XLSX（4 条）；XML → JSON/YAML（2 条）
 - **漫画包（1 条）**：CBZ → PDF
 
 ### 6.2 明确不做（不必再讨论）

@@ -24,6 +24,8 @@ from .data import (
     JsonToCsvConverter,
     JsonToXlsxConverter,
     JsonToYamlConverter,
+    XmlToJsonConverter,
+    XmlToYamlConverter,
     YamlToCsvConverter,
     YamlToJsonConverter,
     YamlToXlsxConverter,
@@ -710,6 +712,22 @@ def build_converter_registry(
         Quality.HIGH,
         "YAML → Excel（对象数组/二维数组/键值对象表格化）",
         prober=yaml_xlsx,
+    )
+    register(
+        ("xml",),
+        "json",
+        XmlToJsonConverter(),
+        Quality.HIGH,
+        "通用 XML → JSON（属性加 @ 前缀，同名子元素聚合为数组，保留命名空间）",
+        prober=stdlib,
+    )
+    register(
+        ("xml",),
+        "yaml",
+        XmlToYamlConverter(),
+        Quality.HIGH,
+        "通用 XML → YAML（属性加 @ 前缀，同名子元素聚合为数组，保留命名空间）",
+        prober=yaml_probe,
     )
     register(
         ("md",),

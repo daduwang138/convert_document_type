@@ -99,8 +99,8 @@
   const IMAGE_FORMATS = new Set(['png', 'jpg', 'jpeg', 'bmp', 'tiff', 'tif', 'webp', 'gif', 'ico', 'heic', 'avif', 'psd', 'raw']);
   const IMAGE_EXPORT_SOURCES = new Set(['png', 'jpg', 'bmp', 'tiff', 'webp', 'gif', 'ico', 'heic', 'avif', 'psd', 'raw']);
   const IMAGE_EXPORT_TARGETS = new Set(['png', 'jpg', 'bmp', 'tiff', 'webp', 'gif', 'ico', 'heic', 'avif']);
-  const SOURCE_ORDER = ['图片', 'HEIC', 'RAW', 'PDF', 'DOCX', 'DOC', 'ODT', 'RTF', 'MD', 'TXT', 'HTML', 'XLSX', 'XLS', 'CSV', 'TSV', 'JSON', 'YAML', 'PPT', 'PPTX'];
-  const TARGET_ORDER = ['PDF', 'DOCX', 'DOC', 'XLSX', 'XLS', 'PPTX', 'PPT', 'PNG', 'JPG', 'BMP', 'TIFF', 'WEBP', 'GIF', 'ICO', 'AVIF', 'HEIC', 'TXT', 'MD', 'HTML', 'CSV', 'TSV', 'JSON', 'YAML'];
+  const SOURCE_ORDER = ['图片', 'HEIC', 'RAW', 'PDF', 'DOCX', 'DOC', 'ODT', 'RTF', 'MD', 'TXT', 'HTML', 'XML', 'XLSX', 'XLS', 'CSV', 'TSV', 'JSON', 'YAML', 'PPT', 'PPTX'];
+  const TARGET_ORDER = ['PDF', 'DOCX', 'DOC', 'XLSX', 'XLS', 'PPTX', 'PPT', 'PNG', 'JPG', 'BMP', 'TIFF', 'WEBP', 'GIF', 'ICO', 'AVIF', 'HEIC', 'TXT', 'MD', 'HTML', 'XML', 'CSV', 'TSV', 'JSON', 'YAML'];
 
   function capFamily(source) {
     return IMAGE_FORMATS.has(source) ? '图片' : (source || '其他').toUpperCase();

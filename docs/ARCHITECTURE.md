@@ -61,7 +61,7 @@ convert_tool/
 │   ├── validation.py          MagicNumberValidator（文件头校验）
 │   ├── image_support.py       统一图片读取入口（HEIC 注册）
 │   ├── converters/            格式转换器 + factory.py 注册表 + engine.py 执行器
-│   │   ├── factory.py         172 条转换能力的唯一注册点
+│   │   ├── factory.py         174 条转换能力的唯一注册点
 │   │   ├── registry.py        ConverterRegistry（按 key 索引 + 探针叠加）
 │   │   ├── image*.py          图片互转 / 图片→PDF / 截图表格→Excel
 │   │   ├── office_image.py    Word/Excel/PPT→图片（两段式：先 PDF 再逐页渲染）
@@ -224,7 +224,7 @@ GET /api/transformations  ← 合并 conversion + operation + ocr
 
 双击 `run.bat`（或打包后的 `文档转换服务.exe`）启动本地服务，服务就绪后自动打开浏览器访问 `http://127.0.0.1:<port>/`；CLI 入口直接装配同一套能力，不经 HTTP。
 
-## 4. 格式化能力 → 实现文件映射（事实：172 条转换能力 / 23 项文档操作）
+## 4. 格式化能力 → 实现文件映射（事实：174 条转换能力 / 23 项文档操作）
 
 所有注册集中在 `convert_tool/infrastructure/converters/factory.py`（`build_converter_registry`），探测由 `infrastructure/probers.py` 提供。可用性按运行时探测，未安装依赖的能力自动标记不可用，不阻塞其余能力。
 
@@ -259,7 +259,7 @@ GET /api/transformations  ← 合并 conversion + operation + ocr
 
 两个实现细节决定了这条路径稳不稳：① Office 在导出完成后释放 COM 常抛 `0x800706BE`（RPC 失败），所以**以产物文件为准**而不是退出码；② 清理阶段（`Close`/`Quit`）的错误全部 `try{}catch{}` 吞掉，不让它把已成功的导出判成失败。已知边界：加密文件会让 Office 弹密码框并卡到 180 秒超时（报错提示先解密）；非 Windows 与未装套件的机器直接判不可用。WPS 会把 `Word.Application` 也注册到 `wps.exe /Automation`，`office_com._progid_is_wps()` 读 `CLSID\LocalServer32` 可执行路径区分真 Word 与 WPS；`odt → pdf` 据此跳过 WPS（WPS 的 `Documents.Open(.odt)` 会挂起）。
 
-`xlsx → html` 用 `openpyxl.utils.get_column_letter` 算列宽（首行落在合并区时 `MergedCell` 没有 `column_letter`）；`xlsx → json` 单表输出二维数组、多表输出 `{表名: 二维数组}`，`xlsx → csv/tsv` 只导出活动工作表（文本表格单表语义）；CSV 与 TSV 转换器按源/目标格式切换逗号或制表符分隔；YAML 使用 `safe_load/safe_dump` 并复用 JSON 表格化行模型；DOCM/XLSM/PPTM/PPSX 等 OOXML 扩展名在 `FileFormat` 层归一到 DOCX/XLSX/PPTX 引擎。
+`xlsx → html` 用 `openpyxl.utils.get_column_letter` 算列宽（首行落在合并区时 `MergedCell` 没有 `column_letter`）；`xlsx → json` 单表输出二维数组、多表输出 `{表名: 二维数组}`，`xlsx → csv/tsv` 只导出活动工作表（文本表格单表语义）；CSV 与 TSV 转换器按源/目标格式切换逗号或制表符分隔；YAML 使用 `safe_load/safe_dump` 并复用 JSON 表格化行模型；通用 XML 使用 ElementTree 转数据树（属性加 `@`、重复子元素聚合、拒绝 DTD）；DOCM/XLSM/PPTM/PPSX 等 OOXML 扩展名在 `FileFormat` 层归一到 DOCX/XLSX/PPTX 引擎。
 
 ### 4.3 文本 / 标记（纯 Python）
 
@@ -387,7 +387,7 @@ GET /api/transformations  ← 合并 conversion + operation + ocr
 
 1. `domain/value_objects.py` — 认清 `FileFormat` / `ConversionKey` / `Quality`
 2. `interfaces/http/container.py` — 装配全景，依赖怎么接起来
-3. `infrastructure/converters/factory.py` — 172 条能力长什么样
+3. `infrastructure/converters/factory.py` — 174 条能力长什么样
 4. `infrastructure/converters/engine.py` — 一条转换的完整生命周期（最短路径）
 5. `infrastructure/operations/params.py` — 参数边界校验的范式
 6. `web/core.js` — 浏览器页面共用的纯逻辑

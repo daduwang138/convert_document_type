@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import csv
 import json
+import re
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
 
@@ -29,6 +31,59 @@ def _load_yaml(path: Path) -> Any:
     if not documents:
         raise ConversionError("YAML 内容为空")
     return documents[0] if len(documents) == 1 else documents
+
+
+def _xml_element_to_data(element: ET.Element) -> str | dict[str, Any]:
+    """把数据型 XML 元素转成 JSON/YAML 友好的字典。
+
+    属性使用 ``@name``，文本使用 ``#text``；同名子元素聚合为数组。XML 命名空间按
+    ElementTree 的 ``{uri}local`` 原样保留，避免静默丢命名空间。混合内容的文本顺序
+    不是本转换器目标，尾部文本不参与数据树。
+    """
+    attributes = {f"@{key}": value for key, value in element.attrib.items()}
+    children = list(element)
+    text = (element.text or "").strip()
+    node: dict[str, Any] = dict(attributes)
+
+    if not children:
+        if not attributes:
+            return text
+        if text:
+            node["#text"] = text
+        return node
+
+    if text:
+        node["#text"] = text
+    for child in children:
+        value = _xml_element_to_data(child)
+        tag = child.tag
+        if tag in node:
+            existing = node[tag]
+            if isinstance(existing, list):
+                existing.append(value)
+            else:
+                node[tag] = [existing, value]
+        else:
+            node[tag] = value
+    return node
+
+
+def _load_xml(path: Path) -> dict[str, Any]:
+    try:
+        content = path.read_text(encoding="utf-8-sig")
+    except OSError as error:
+        raise ConversionError(f"XML 读取失败: {error}") from error
+
+    # 标准库 ElementTree 不解析外部实体，但内部 DTD 实体仍可能造成展开放大；
+    # 通用数据转换不需要 DTD，直接拒绝并给出明确错误。
+    if re.search(r"<!DOCTYPE\b", content, flags=re.IGNORECASE):
+        raise ConversionError("暂不支持含 DTD 声明的 XML，请移除 DTD 后重试")
+
+    try:
+        root = ET.fromstring(content)
+    except ET.ParseError as error:
+        raise ConversionError(f"XML 解析失败: {error}") from error
+    return {root.tag: _xml_element_to_data(root)}
 
 
 def _rows_from_json(payload: Any) -> list[list[Any]]:
@@ -143,3 +198,25 @@ class YamlToXlsxConverter:
     def convert(self, context: ConversionContext) -> None:
         rows = _rows_from_json(_load_yaml(context.source_path))
         _write_rows_to_xlsx(rows, context)
+
+
+class XmlToJsonConverter:
+    def convert(self, context: ConversionContext) -> None:
+        payload = _load_xml(context.source_path)
+        context.target_path.write_text(
+            json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+
+
+class XmlToYamlConverter:
+    def convert(self, context: ConversionContext) -> None:
+        payload = _load_xml(context.source_path)
+        context.target_path.write_text(
+            yaml.safe_dump(
+                payload,
+                allow_unicode=True,
+                sort_keys=False,
+                default_flow_style=False,
+            ),
+            encoding="utf-8",
+        )
