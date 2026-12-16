@@ -59,20 +59,26 @@ OCR 流水线支持 `CONVERT_OCR_MIN_CONFIDENCE` 与 `CONVERT_OCR_LANGUAGES`。�
 
 `GET /api/transformations` 是**唯一能力数据源**，把格式转换、文档操作与 OCR 合并为一张能力表（`kind` 区分 `conversion` / `operation` / `ocr`）。前端只请求这一个接口，`splitCapabilityView()` 从中派生目标格式下拉、操作区与 OCR 状态，能力说明页按类别分组显示全部三类；加载失败时各区域同步降级。应用层通过 `ArchiveWriter` 以及 `UploadStore` / `ResultStore` / `BlobCleaner` 窄端口使用存储能力，不再直接操作文件系统。
 
-## 图片导出与像素格式（P1）
+## 图片导出与像素格式（P1 / P2 第一批）
 
 图片导出选项统一收敛到领域值对象 `ImageExportOptions`（任务持久化 / API Form / 前端高级面板同源）：
 颜色模式含 RGB/RGBA/灰度/索引色/1-bit 二值，索引色支持 `palette_colors` 与 `dither`（先构造目标颜色数的
 调色板，再按 `dither` 量化，避免 Pillow `quantize(colors=...)` 忽略抖动参数）；TIFF 支持 none/LZW/ZIP/
 CCITT G4 压缩（G4 自动二值化为 mode 1）。16-bit 仅 PNG/TIFF 生效：灰度保留真实 16-bit，RGB/RGBA 由
 8-bit 提升（`v*257`），由 `image_pixel_codecs.py` 纯 Python 写 PNG IHDR 16-bit 与 TIFF（含 LZW 和
-多页 IFD 链）；其他目标自动降级 8-bit。多帧策略 `frames=all/first` 控制多页 TIFF、GIF/WebP 动图；
+多页 IFD 链）；其他目标自动降级 8-bit。多帧策略 `frames=all/first` 控制多页 TIFF、GIF/WebP/AVIF/HEIC 动图；
 `ico_multi_size` 写出 16–256 多尺寸 ICO。
 
 ICC 色彩管理使用 `icc_profiles.py` 内嵌的 ICC v2 matrix-shaper profile（sRGB / Display P3 / Adobe RGB，
 纯 Python 生成，绿色版不依赖系统 `.icc` 文件），策略 `icc=keep/strip/srgb/display_p3/adobe_rgb`；
-转换采用相对比色并保留 alpha，仅对 JPG/PNG/WebP/TIFF 的 RGB/RGBA 输出生效，灰度/索引色/二值不嵌入
-RGB profile。P1 不改变文件格式方向与能力计数（仍为 120 转换 / 144 总能力）。
+转换采用相对比色并保留 alpha，仅对 JPG/PNG/WebP/TIFF/AVIF/HEIC 的 RGB/RGBA 输出生效，灰度/索引色/二值不嵌入
+RGB profile。
+
+P2 第一批（2026-12-16 第四十一轮）：AVIF 通过 Pillow >= 11.3 内置 libavif 编解码（当前环境 Pillow 13.0.0 / libavif 1.4.2，无新增依赖，
+支持质量/目标体积/透明/ICC/EXIF/动图/色度采样）；HEIC 写出复用已打包的 `pillow-heif`（需内置 x265
+编码器，缺失时该方向探测为不可用）；PSD 通过 Pillow 原生 PSD 读取合成图，只导出合并图不解析图层，
+`embed_images_to_pdf` 同样把 PSD 当单帧合成图处理（不 iterate 图层）。JXL 插件 GPL-3.0、CMYK ICC
+profile 再分发许可、HDR 浮点编码和相机 RAW 的扩展评估见 `docs/FORMAT_EXPANSION_PLAN.md` §8.4。
 
 ## 端口与契约治理
 

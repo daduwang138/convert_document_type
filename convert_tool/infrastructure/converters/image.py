@@ -58,7 +58,9 @@ def embed_images_to_pdf(
     pages: list[tuple[bytes, tuple[float, float]]] = []
     for path in sources:
         with open_image(path) as image:
-            frame_count = getattr(image, "n_frames", 1)
+            source_format = (getattr(image, "format", "") or "").upper()
+            # PSD 只导出合并后的合成图；不能遍历图层（ImageSequence 会 seek 到图层）。
+            frame_count = 1 if source_format == "PSD" else getattr(image, "n_frames", 1)
             if len(pages) + frame_count > max_frames:
                 raise ConversionError(
                     limit_message or f"图片包含 {frame_count} 帧，超过单次导出上限 {max_frames} 帧"
@@ -72,7 +74,7 @@ def embed_images_to_pdf(
             elif image.format in _RAW_EMBED:
                 pages.append((path.read_bytes(), _page_size(image.size, dpi)))
             else:
-                # PyMuPDF 不认识 WEBP / HEIC 容器，先无损解码为 PNG 再嵌入。
+                # PyMuPDF 不认识 WEBP / HEIC / AVIF / PSD 容器，先无损解码为 PNG 再嵌入。
                 buffer = io.BytesIO()
                 image.save(buffer, format="PNG")
                 pages.append((buffer.getvalue(), _page_size(image.size, dpi)))

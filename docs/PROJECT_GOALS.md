@@ -58,7 +58,7 @@
 | Office 文档 | DOCX、DOC、DOCM、DOTX、RTF、ODT、WPS、TXT、Markdown |
 | 电子表格 | XLSX、XLS、XLSM、CSV、TSV、ODS |
 | 演示文稿 | PPTX、PPT、PPSX、ODP |
-| 图片 | JPG、PNG、TIFF、BMP、GIF、WEBP、HEIC/HEIF、AVIF、JPEG XL（JXL）、SVG、ICO、TGA、PSD、相机 RAW（CR2/NEF/ARW） |
+| 图片 | JPG、PNG、TIFF、BMP、GIF、WEBP、HEIC/HEIF、AVIF ✅、JPEG XL（JXL）、SVG、ICO、TGA、PSD ✅（合并图）、相机 RAW（CR2/NEF/ARW） |
 | 电子书 | EPUB、MOBI、AZW3、FB2、DJVU、CBZ/CBR |
 | 标记/数据 | HTML、XML、LaTeX/TeX、JSON、YAML |
 | 专业文档 | DWG/DXF（CAD）、XPS/OXPS、PS/EPS、MSG/EML/PST（邮件）、ICS |
@@ -103,13 +103,13 @@ SVG/PDF→位图属于 **rasterization（光栅化）**，归入图片导出能�
 - 高级模式（像素格式面板）：颜色模型、位深、通道/Alpha、色度采样、有损无损、渐进式、
   ICC 策略、元数据策略，以及 PNG/TIFF 专用编码选项。
 
-**实施优先级（P0 已于 2026-12-16 第三十九轮落地，P1 已于第四十轮落地，P2 待办）**：
+**实施优先级（P0 已于 2026-12-16 第三十九轮落地，P1 已于第四十轮落地，P2 第一批已于第四十一轮落地、其余待评估）**：
 
 | 阶段 | 范围 |
 |---|---|
 | **P0** | JPG/PNG/WebP/BMP/GIF/TIFF/ICO 互转；质量滑杆与目标体积压缩；透明保留/转白/自定义底色；尺寸、DPI、旋转翻转与 EXIF 自动摆正；元数据保留/清除（含 GPS）；RGB/RGBA/灰度/索引色、Alpha 增删/拍平、JPEG 等色度采样；批处理与场景预设（网页、电商主图、证件照、扫描归档、打印、截图/线条图） |
 | **P1** | 黑白二值（1-bit）、TIFF CCITT Group 4 / LZW / ZIP、16-bit PNG/TIFF、调色板量化与抖动；多页 TIFF、ICO 多尺寸、动图保留/首帧；ICC 色彩管理与 sRGB/Display P3/Adobe RGB 转换；精确指定文件大小压缩（P0 已含质量二分目标体积） |
-| **P2（先评估）** | HEIC/AVIF/JXL 编解码（评估绿色版包体、Windows 缺少系统解码器、专利/许可证）；PSD 合并图导出、相机 RAW、CMYK 印刷链路、HDR；PDF→位图复用现有「PDF→图片」能力（SVG 输入仍沿用既有不做边界） |
+| **P2（先评估，第一批已落地）** | ✅ AVIF/HEIC 编解码（AVIF 用 Pillow 内置 libavif 零新增依赖；HEIC 复用 pillow-heif 编码器）、✅ PSD 合并图导出（Pillow 原生读取合成图，不解析图层）；⏳ 待评估：JXL 插件 GPL-3.0、相机 RAW（rawpy/LibRaw LGPL）、CMYK 印刷链路（ICC 再分发许可）、HDR；PDF→位图复用现有「PDF→图片」能力（SVG 输入仍沿用既有不做边界） |
 
 **边界**：RGB888/BGR888/ARGB 通道序、premultiplied alpha、YUV420P 内存布局、raw pixel dump
 属于开发者/科学计算 API，不放进消费级主界面；自动抠图/人像美颜属于独立 AI 能力，不混入本模块。
@@ -130,7 +130,7 @@ SVG/PDF→位图属于 **rasterization（光栅化）**，归入图片导出能�
 
 **在当前 `convert` 工程上演进，不另起炉灶。**
 
-依据：工程已有 120 条格式转换、23 项文档操作、OCR，Web 版与桌面版打包均已跑通；新增能力只需写转换器并在 `factory.py` 注册一行，前端自动从 `/api/transformations` 读取。重做会丢掉已验证的基础设施并重复踩坑。
+依据：工程已有 154 条格式转换、23 项文档操作、OCR，Web 版与桌面版打包均已跑通；新增能力只需写转换器并在 `factory.py` 注册一行，前端自动从 `/api/transformations` 读取。重做会丢掉已验证的基础设施并重复踩坑。
 
 **集中投入的三块**：
 

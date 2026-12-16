@@ -31,16 +31,17 @@ from .icc_profiles import ICC_PROFILES
 from .image_pixel_codecs import encode_png16, encode_tiff16, encode_tiff16_pages
 from .input_guard import guard_image
 
-IMAGE_TARGETS = ("png", "jpg", "bmp", "tiff", "webp", "gif", "ico")
+IMAGE_TARGETS = ("png", "jpg", "bmp", "tiff", "webp", "gif", "ico", "avif", "heic")
 LOSSLESS_TARGETS = ("png", "bmp", "tiff", "ico")
 DEFAULT_QUALITY = 90
 
-_ALPHA_TARGETS = frozenset({"png", "webp", "tiff", "gif", "ico"})
-_EXIF_TARGETS = frozenset({"jpg", "png", "webp", "tiff"})
+_ALPHA_TARGETS = frozenset({"png", "webp", "tiff", "gif", "ico", "avif", "heic"})
+_EXIF_TARGETS = frozenset({"jpg", "png", "webp", "tiff", "avif", "heic"})
 _DPI_TARGETS = frozenset({"jpg", "png", "webp", "tiff", "bmp"})
-_ICC_TARGETS = frozenset({"jpg", "png", "webp", "tiff"})
+_ICC_TARGETS = frozenset({"jpg", "png", "webp", "tiff", "avif", "heic"})
 _SUBSAMPLING = {"444": 0, "422": 1, "420": 2}
-_SHARP_TARGETS = ("jpg", "webp")
+_AVIF_SUBSAMPLING = {"444": "4:4:4", "422": "4:2:2", "420": "4:2:0"}
+_SHARP_TARGETS = ("jpg", "webp", "avif", "heic")
 _TIFF_COMPRESSION = {
     "none": "raw",
     "lzw": "tiff_lzw",
@@ -230,14 +231,16 @@ def _prepare_for_target(image, target: str, options: ImageExportOptions):
         if prepared.mode not in ("1", "L", "P", "RGB"):
             prepared = _flatten(prepared, color)
         return prepared
-    if target == "webp":
+    if target in ("webp", "avif", "heic"):
         if prepared.mode == "P":
             prepared = prepared.convert("RGBA" if "transparency" in prepared.info else "RGB")
         elif prepared.mode == "LA":
             prepared = prepared.convert("RGBA")
         elif prepared.mode in _SIXTEEN_MODES or prepared.mode == "I":
             prepared = prepared.convert("L").convert("RGB")
-        elif prepared.mode not in ("RGB", "RGBA"):
+        elif prepared.mode == "1":
+            prepared = prepared.convert("L")
+        elif prepared.mode not in ("L", "RGB", "RGBA"):
             prepared = prepared.convert("RGB")
         return prepared
     if target == "png":
@@ -347,20 +350,27 @@ class PillowImageConverter:
 
         options = context.image_options or ImageExportOptions(quality=self._quality)
         with open_image(context.source_path) as image:
-            frame_count = getattr(image, "n_frames", 1)
-            if frame_count > MAX_IMAGE_FRAMES:
-                raise ConversionError(
-                    f"图片包含 {frame_count} 帧，超过单次转换上限 {MAX_IMAGE_FRAMES} 帧"
-                )
+            source_format = (getattr(image, "format", "") or "").upper()
+            raw_frames = []
+            durations = []
+            if source_format == "PSD":
+                # PSD 只导出合并后的合成图；不能遍历图层（ImageSequence 会 seek 到图层）。
+                frame_count = 1
+                durations.append(100)
+                raw_frames.append(ImageOps.exif_transpose(image))
+            else:
+                frame_count = getattr(image, "n_frames", 1)
+                if frame_count > MAX_IMAGE_FRAMES:
+                    raise ConversionError(
+                        f"图片包含 {frame_count} 帧，超过单次转换上限 {MAX_IMAGE_FRAMES} 帧"
+                    )
+                for frame in ImageSequence.Iterator(image):
+                    duration = frame.info.get("duration", image.info.get("duration", 100))
+                    durations.append(duration or 100)
+                    raw_frames.append(ImageOps.exif_transpose(frame))
             dpi = options.dpi if options.dpi is not None else image.info.get("dpi")
             source_icc = image.info.get("icc_profile")
             loop = image.info.get("loop", 0)
-            raw_frames = []
-            durations = []
-            for frame in ImageSequence.Iterator(image):
-                duration = frame.info.get("duration", image.info.get("duration", 100))
-                durations.append(duration or 100)
-                raw_frames.append(ImageOps.exif_transpose(frame))
             exif = _exif_bytes(image, options.metadata)
 
         if not raw_frames:
@@ -392,7 +402,7 @@ class PillowImageConverter:
             prepared, context.target_path, options, dpi, exif
         ):
             return None
-        if self._target in ("gif", "webp") and self._save_animation(
+        if self._target in ("gif", "webp", "avif", "heic") and self._save_animation(
             prepared, durations, loop, context.target_path, options, dpi, exif
         ):
             return None
@@ -513,6 +523,28 @@ class PillowImageConverter:
             frames[0].save(buffer, format="WEBP", **extra)
             self._write(destination, buffer.getvalue())
             return True
+        if self._target == "avif":
+            if icc:
+                extra["icc_profile"] = icc
+            if exif:
+                extra["exif"] = exif
+            if options.chroma_subsampling in _AVIF_SUBSAMPLING:
+                extra["subsampling"] = _AVIF_SUBSAMPLING[options.chroma_subsampling]
+            extra["quality"] = options.quality
+            buffer = io.BytesIO()
+            frames[0].save(buffer, format="AVIF", **extra)
+            self._write(destination, buffer.getvalue())
+            return True
+        if self._target == "heic":
+            if icc:
+                extra["icc_profile"] = icc
+            if exif:
+                extra["exif"] = exif
+            extra["quality"] = options.quality
+            buffer = io.BytesIO()
+            frames[0].save(buffer, format="HEIF", **extra)
+            self._write(destination, buffer.getvalue())
+            return True
         return False
 
     def _encode_with_limit(self, frame, options, dpi, exif, icc) -> bytes:
@@ -556,6 +588,12 @@ class PillowImageConverter:
             )
         elif target == "webp":
             image.save(buffer, format="WEBP", quality=quality, method=4, **extra)
+        elif target == "avif":
+            if options.chroma_subsampling in _AVIF_SUBSAMPLING:
+                extra["subsampling"] = _AVIF_SUBSAMPLING[options.chroma_subsampling]
+            image.save(buffer, format="AVIF", quality=quality, speed=6, **extra)
+        elif target == "heic":
+            image.save(buffer, format="HEIF", quality=quality, **extra)
         elif target == "bmp":
             image.save(buffer, format="BMP", **extra)
         elif target == "tiff":

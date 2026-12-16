@@ -98,6 +98,30 @@ def build_converter_registry(
         (("pillow_heif",),),
         missing_dependency_reason("pillow-heif", "pillow-heif"),
     )
+
+    def heic_encode_probe() -> ProbeResult:
+        from ..image_support import heif_encoder_available
+
+        available, reason = heic()
+        if not available:
+            return False, reason
+        if heif_encoder_available():
+            return True, ""
+        return False, "当前 pillow-heif 未内置 HEIC 编码器（需要 libheif x265）"
+
+    heic_encode = cached_probe(heic_encode_probe)
+
+    def avif_probe() -> ProbeResult:
+        try:
+            from PIL import features
+
+            if features.check("avif"):
+                return True, ""
+        except Exception:
+            pass
+        return False, "当前 Pillow 不含 AVIF 支持（需要 Pillow >= 11.3 且内置 libavif）"
+
+    avif = cached_probe(avif_probe)
     pymupdf = dependency_probe(
         (("pymupdf",), ("fitz",)), missing_dependency_reason("PyMuPDF", "PyMuPDF")
     )
@@ -195,13 +219,29 @@ def build_converter_registry(
         "HEIC → PDF（需 pillow-heif）",
         prober=all_of(pil, heic),
     )
-    # 图片格式互转：7 种格式两两互转（42 个方向）；多帧图片输出 ZIP。
-    image_formats = ("png", "jpg", "bmp", "tiff", "webp", "gif", "ico")
+    register(
+        ("avif",),
+        "pdf",
+        ImageToPdfConverter(),
+        Quality.HIGH,
+        "AVIF → PDF（需 Pillow AVIF 支持）",
+        prober=all_of(pil, pdf_image, avif),
+    )
+    # 图片格式互转：PNG/JPG/BMP/TIFF/WebP/GIF/ICO/AVIF/HEIC 两两互转（72 个方向）；
+    # 多帧图片输出 ZIP（多页 TIFF、GIF/WebP/AVIF/HEIC 为原生多帧）。
+    image_formats = ("png", "jpg", "bmp", "tiff", "webp", "gif", "ico", "avif", "heic")
     for source_format in image_formats:
         for target_format in image_formats:
             if source_format == target_format:
                 continue
             lossless = target_format in LOSSLESS_TARGETS
+            probers_required = [pil]
+            if "heic" in (source_format, target_format):
+                probers_required.append(heic)
+            if "avif" in (source_format, target_format):
+                probers_required.append(avif)
+            if target_format == "heic":
+                probers_required.append(heic_encode)
             register(
                 (source_format,),
                 target_format,
@@ -209,19 +249,33 @@ def build_converter_registry(
                 Quality.LOSSLESS if lossless else Quality.HIGH,
                 f"{source_format.upper()} → {target_format.upper()}"
                 + ("（无损）" if lossless else "（有损，质量 90）"),
-                prober=pil,
+                prober=all_of(*probers_required),
             )
-    # HEIC/HEIF 作为输入方向，输出复用 7 种栅格格式。
+    # PSD 只导出合并后的合成图（Pillow 读取 image data，不解析图层）。
     for target_format in image_formats:
         lossless = target_format in LOSSLESS_TARGETS
+        probers_required = [pil]
+        if target_format == "heic":
+            probers_required.append(heic_encode)
+        if target_format == "avif":
+            probers_required.append(avif)
         register(
-            ("heic",),
+            ("psd",),
             target_format,
             PillowImageConverter(target_format),
             Quality.LOSSLESS if lossless else Quality.HIGH,
-            f"HEIC → {target_format.upper()}" + ("（无损）" if lossless else "（有损，质量 90）"),
-            prober=heic,
+            f"PSD → {target_format.upper()}（合并图）"
+            + ("（无损）" if lossless else "（有损，质量 90）"),
+            prober=all_of(*probers_required),
         )
+    register(
+        ("psd",),
+        "pdf",
+        ImageToPdfConverter(),
+        Quality.HIGH,
+        "PSD → PDF（合并图）",
+        prober=all_of(pil, pdf_image),
+    )
 
     def image_table_probe() -> ProbeResult:
         status = getattr(ocr_engine, "status", None)

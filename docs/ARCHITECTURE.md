@@ -61,7 +61,7 @@ convert_tool/
 │   ├── validation.py          MagicNumberValidator（文件头校验）
 │   ├── image_support.py       统一图片读取入口（HEIC 注册）
 │   ├── converters/            格式转换器 + factory.py 注册表 + engine.py 执行器
-│   │   ├── factory.py         120 条转换能力的唯一注册点
+│   │   ├── factory.py         154 条转换能力的唯一注册点
 │   │   ├── registry.py        ConverterRegistry（按 key 索引 + 探针叠加）
 │   │   ├── image*.py          图片互转 / 图片→PDF / 截图表格→Excel
 │   │   ├── office_image.py    Word/Excel/PPT→图片（两段式：先 PDF 再逐页渲染）
@@ -224,7 +224,7 @@ GET /api/transformations  ← 合并 conversion + operation + ocr
 
 双击 `run.bat`（或打包后的 `文档转换服务.exe`）启动本地服务，服务就绪后自动打开浏览器访问 `http://127.0.0.1:<port>/`；CLI 入口直接装配同一套能力，不经 HTTP。
 
-## 4. 格式化能力 → 实现文件映射（事实：120 条转换能力 / 23 项文档操作）
+## 4. 格式化能力 → 实现文件映射（事实：154 条转换能力 / 23 项文档操作）
 
 所有注册集中在 `convert_tool/infrastructure/converters/factory.py`（`build_converter_registry`），探测由 `infrastructure/probers.py` 提供。可用性按运行时探测，未安装依赖的能力自动标记不可用，不阻塞其余能力。
 
@@ -234,7 +234,7 @@ GET /api/transformations  ← 合并 conversion + operation + ocr
 |---|---|---|---|---|
 | jpg/png/webp/bmp/tiff/gif → pdf | `ImageToPdfConverter`（JPEG/PNG/BMP/GIF/TIFF/JPX/JP2 原图位流直嵌；WEBP 等 PyMuPDF 不认的容器先经 Pillow 转 PNG 位流；多帧逐页） | `converters/image.py` | PyMuPDF + PIL | ✓ |
 | heic/heif → pdf | `ImageToPdfConverter`（HEIC 先解码为 PNG，其余位流直嵌） | `converters/image.py` | PyMuPDF + PIL + pillow-heif | ✓ |
-| png/jpg/bmp/tiff/webp/gif/ico 互转（42 方向，含像素格式导出选项：二值/调色板抖动/16-bit/TIFF 压缩/多页与动图/ICO 多尺寸/ICC） | `PillowImageConverter` | `converters/image_formats.py`（16-bit 编码 `image_pixel_codecs.py`，内嵌 ICC `icc_profiles.py`） | PIL + 内置编码器 | ✓ |
+| png/jpg/bmp/tiff/webp/gif/ico/avif/heic 互转（72 方向，含像素格式导出选项）；psd 合并图导出（9 栅格 + PDF） | `PillowImageConverter` | `converters/image_formats.py`（16-bit 编码 `image_pixel_codecs.py`，内嵌 ICC `icc_profiles.py`） | PIL + 内置编码器 + pillow-heif 编码 | ✓ |
 | heic/heif → png/jpg/bmp/tiff/webp/gif/ico | `PillowImageConverter` | `converters/image_formats.py` | PIL + pillow-heif | ✓ |
 | png/jpg/bmp/tiff/webp → xlsx（表格截图） | `ImageTableToXlsxConverter`（1x + 1.5x 双遍 OCR 按框重叠合并补漏，如单字序号；`normalize_text` 去中文缝隙） | `converters/image_table.py`、`tables/image_table.py` | 运行时 OCR + openpyxl | ✓ |
 | heic/heif → xlsx（表格截图） | `ImageTableToXlsxConverter`（同上） | `converters/image_table.py`、`tables/image_table.py` | 运行时 OCR + openpyxl + pillow-heif | ✓ |
@@ -370,7 +370,7 @@ GET /api/transformations  ← 合并 conversion + operation + ocr
 - 三层接口验证：同步直调路由 → 孙进程 ASGI `TestClient` 全栈 → 孙进程 `uvicorn` + `httpx` 真实 TCP。
 - 移植矩阵：用孙进程模拟 1/2/4/8/16/64 核、自定义存储路径与绑定地址，剔除宿主 `CONVERT_*` 变量。
 - 静态检查：`ruff check` + `ruff format --check` + `mypy`（162 源文件），三项均通过。
-- 当前基线：1374 passed / 2 skipped（以 `py -3.12 -m pytest` 实测为准，数字会随用例增减变化）。
+- 当前基线：1382 passed / 2 skipped（以 `py -3.12 -m pytest` 实测为准，数字会随用例增减变化）。
 - 性能基线：`py -3.12 -m tools.bench_perf`（100 页 PDF→Word 15.8 s、911 页 134 s，含文字兜底 pass；口径见 `docs/baselines/README.md` §17/§19）。
 
 ## 9. 已知边界
@@ -387,7 +387,7 @@ GET /api/transformations  ← 合并 conversion + operation + ocr
 
 1. `domain/value_objects.py` — 认清 `FileFormat` / `ConversionKey` / `Quality`
 2. `interfaces/http/container.py` — 装配全景，依赖怎么接起来
-3. `infrastructure/converters/factory.py` — 120 条能力长什么样
+3. `infrastructure/converters/factory.py` — 154 条能力长什么样
 4. `infrastructure/converters/engine.py` — 一条转换的完整生命周期（最短路径）
 5. `infrastructure/operations/params.py` — 参数边界校验的范式
 6. `web/core.js` — 浏览器页面共用的纯逻辑

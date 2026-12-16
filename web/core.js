@@ -96,11 +96,11 @@
   }
 
   /** 按源格式族聚合转换能力：图片格式合并成一行，避免 PNG/JPG/BMP 各占一行。 */
-  const IMAGE_FORMATS = new Set(['png', 'jpg', 'jpeg', 'bmp', 'tiff', 'tif', 'webp', 'gif', 'ico']);
-  const IMAGE_EXPORT_SOURCES = new Set(['png', 'jpg', 'bmp', 'tiff', 'webp', 'gif', 'ico', 'heic']);
-  const IMAGE_EXPORT_TARGETS = new Set(['png', 'jpg', 'bmp', 'tiff', 'webp', 'gif', 'ico']);
+  const IMAGE_FORMATS = new Set(['png', 'jpg', 'jpeg', 'bmp', 'tiff', 'tif', 'webp', 'gif', 'ico', 'heic', 'avif', 'psd']);
+  const IMAGE_EXPORT_SOURCES = new Set(['png', 'jpg', 'bmp', 'tiff', 'webp', 'gif', 'ico', 'heic', 'avif', 'psd']);
+  const IMAGE_EXPORT_TARGETS = new Set(['png', 'jpg', 'bmp', 'tiff', 'webp', 'gif', 'ico', 'heic', 'avif']);
   const SOURCE_ORDER = ['图片', 'HEIC', 'PDF', 'DOCX', 'DOC', 'ODT', 'RTF', 'MD', 'TXT', 'HTML', 'XLSX', 'XLS', 'CSV', 'JSON', 'PPT', 'PPTX'];
-  const TARGET_ORDER = ['PDF', 'DOCX', 'DOC', 'XLSX', 'XLS', 'PPTX', 'PPT', 'PNG', 'JPG', 'BMP', 'TIFF', 'WEBP', 'GIF', 'ICO', 'TXT', 'MD', 'HTML', 'CSV', 'JSON'];
+  const TARGET_ORDER = ['PDF', 'DOCX', 'DOC', 'XLSX', 'XLS', 'PPTX', 'PPT', 'PNG', 'JPG', 'BMP', 'TIFF', 'WEBP', 'GIF', 'ICO', 'AVIF', 'HEIC', 'TXT', 'MD', 'HTML', 'CSV', 'JSON'];
 
   function capFamily(source) {
     return IMAGE_FORMATS.has(source) ? '图片' : (source || '其他').toUpperCase();

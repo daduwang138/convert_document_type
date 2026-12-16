@@ -663,3 +663,130 @@ def test_p1_export_options_validation():
     ):
         with pytest.raises(ValueError):
             ImageExportOptions(**kwargs)
+
+
+def _make_psd(path, width=8, height=4, rgba=(255, 0, 0, 128)):
+    red, green, blue, alpha = rgba
+    planes = [
+        bytes([red]) * (width * height),
+        bytes([green]) * (width * height),
+        bytes([blue]) * (width * height),
+        bytes([alpha]) * (width * height),
+    ]
+    data = b"8BPS" + struct.pack(">H", 1) + b"\x00" * 6
+    data += struct.pack(">HIIHH", 4, height, width, 8, 3)
+    data += struct.pack(">I", 0) * 3 + struct.pack(">H", 0) + b"".join(planes)
+    path.write_bytes(data)
+
+
+def test_p2_avif_heic_and_psd_conversions_are_registered():
+    from convert_tool.infrastructure.converters.factory import build_converter_registry
+
+    registry = build_converter_registry()
+    keys = {item.key for item in registry.capabilities()}
+    formats = ("png", "jpg", "bmp", "tiff", "webp", "gif", "ico", "avif", "heic")
+    for source in formats:
+        for target in formats:
+            if source != target:
+                assert ConversionKey(FileFormat(source), FileFormat(target)) in keys
+    for target in (*formats, "pdf"):
+        assert ConversionKey(FileFormat("psd"), FileFormat(target)) in keys
+    assert ConversionKey(FileFormat("avif"), FileFormat("pdf")) in keys
+    assert ConversionKey(FileFormat("heic"), FileFormat("pdf")) in keys
+
+
+def test_avif_and_heic_encode_alpha_icc_and_metadata(tmp_path):
+    source = tmp_path / "rgba.png"
+    exif = Image.Exif()
+    exif[0x010F] = "P2Cam"
+    Image.new("RGBA", (24, 16), (200, 30, 40, 120)).save(source, exif=exif)
+    for target in ("avif", "heic"):
+        output = tmp_path / f"out.{target}"
+        PillowImageConverter(target).convert(
+            _ctx(
+                source,
+                "png",
+                output,
+                target,
+                ImageExportOptions(quality=60, icc="display_p3", metadata="keep"),
+            )
+        )
+        with Image.open(output) as result:
+            assert result.format == ("AVIF" if target == "avif" else "HEIF")
+            assert result.size == (24, 16)
+            assert result.mode == "RGBA"
+            assert result.getpixel((0, 0)) == pytest.approx((184, 50, 48, 120), abs=3)
+            assert len(result.info.get("icc_profile") or b"") > 1000
+            assert result.info.get("exif")
+
+
+def test_avif_and_heic_animation_and_first_frame(tmp_path):
+    first = Image.new("RGB", (16, 16), (255, 0, 0))
+    second = Image.new("RGB", (16, 16), (0, 255, 0))
+    source = tmp_path / "anim.gif"
+    first.save(source, save_all=True, append_images=[second], duration=[100, 300], loop=0)
+
+    for target in ("avif", "heic"):
+        output = tmp_path / f"anim.{target}"
+        PillowImageConverter(target).convert(
+            _ctx(source, "gif", output, target, ImageExportOptions(quality=60))
+        )
+        with Image.open(output) as result:
+            assert getattr(result, "n_frames", 1) == 2
+            assert result.size == (16, 16)
+        single = tmp_path / f"single.{target}"
+        PillowImageConverter(target).convert(
+            _ctx(
+                source,
+                "gif",
+                single,
+                target,
+                ImageExportOptions(quality=60, frames="first"),
+            )
+        )
+        with Image.open(single) as result:
+            assert getattr(result, "n_frames", 1) == 1
+
+
+def test_avif_and_heic_target_size_compression(tmp_path):
+    source = tmp_path / "noise.png"
+    pixels = bytes((index * 37) % 256 for index in range(96 * 96 * 3))
+    Image.frombytes("RGB", (96, 96), pixels).save(source)
+    for target in ("avif", "heic"):
+        output = tmp_path / f"small.{target}"
+        PillowImageConverter(target).convert(
+            _ctx(
+                source,
+                "png",
+                output,
+                target,
+                ImageExportOptions(target_size_kb=20, quality=90),
+            )
+        )
+        assert output.stat().st_size <= 20 * 1024
+
+
+def test_psd_merged_image_exports_rgba_and_pdf(tmp_path):
+    source = tmp_path / "layered.psd"
+    _make_psd(source)
+    png = tmp_path / "from-psd.png"
+    PillowImageConverter("png").convert(_ctx(source, "psd", png, "png"))
+    with Image.open(png) as result:
+        assert result.size == (8, 4)
+        assert result.mode == "RGBA"
+        assert result.getpixel((0, 0)) == (255, 0, 0, 128)
+
+    heic = tmp_path / "from-psd.heic"
+    PillowImageConverter("heic").convert(_ctx(source, "psd", heic, "heic"))
+    with Image.open(heic) as result:
+        assert result.size == (8, 4)
+
+    pdf = tmp_path / "from-psd.pdf"
+    ImageToPdfConverter().convert(_ctx(source, "psd", pdf, "pdf"))
+    document = pymupdf.open(pdf)
+    try:
+        assert document.page_count == 1
+        images = document[0].get_images(full=True)
+        assert document.extract_image(images[0][0])["ext"] == "png"
+    finally:
+        document.close()

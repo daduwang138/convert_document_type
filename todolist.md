@@ -5,6 +5,16 @@
 
 ## ✅ 已完成（对标清单 28 项 + 路线图 P0 八项）
 
+### 2026-12-16 第四十一轮：P2 第一批 AVIF/HEIC 编解码与 PSD 合并图（1382 passed）
+
+- [x] **AVIF**：Pillow 13.0.0 内置 libavif 1.4.2（要求 Pillow >= 11.3），零新增依赖；AVIF ↔ 8 种栅格 + PDF，支持质量/目标体积/透明/ICC/EXIF/动图/色度采样。
+- [x] **HEIC 写出**：复用已打包的 pillow-heif 1.8.1 + x265 编码器；`heic_encode` 探针在缺编码器时标不可用给原因；HEIC ↔ 8 种栅格 + PDF。
+- [x] **PSD 合并图**：Pillow 原生读取合成图，PSD → 9 种栅格 + PDF；`PillowImageConverter` 与 `ImageToPdfConverter` 对 PSD 单帧处理，不解析图层、不触发 `ImageSequence` seek 图层。
+- [x] **格式矩阵**：9 种栅格格式两两互转 72 方向 + PSD 10 方向；转换能力 120→154，总能力 144→178，源格式 25→27，目标格式 20→22；质量 `high 100 / lossless 37 / best_effort 17`。
+- [x] **评估记录**：JXL 插件 GPL-3.0 暂缓；RAW（rawpy 0.9MB / LibRaw LGPL）待定；CMYK（ICC 再分发受限，不做假 CMYK）与 HDR 暂缓；见 `docs/FORMAT_EXPANSION_PLAN.md` §8.4。
+- [x] **测试**：新增 6 条（AVIF/HEIC 透明/ICC/EXIF/动图/体积、PSD 合并图/PDF、文件头校验、注册表完整性）；全量 **1382 passed / 2 skipped**（314.22 s），ruff/mypy 全绿。
+- [x] **文档**：PROJECT_GOALS/FORMAT_EXPANSION_PLAN/ARCHITECTURE/DESIGN/TEST_DESIGN/CAPABILITY_INVENTORY/CONVERSION_MATRIX/README/INDUSTRY_LEADER_GAP/打包.md/build_server 说明同步；前端 core.js v7。
+
 ### 2026-12-16 第四十轮：图片导出与像素格式 P1（1374 passed）
 
 - [x] **像素格式**：黑白二值（1-bit）、调色板颜色数与抖动（先建调色板再量化，抖动开关输出可区分）。
@@ -1067,7 +1077,7 @@
 - [x] **A8 分类归档** — `CLASSIFY_ARCHIVE`，按模板命中数分类打包 ZIP + 清单 JSON
 - [x] **B2 栏级阅读顺序** — `reading_order.py` 零依赖两阶段排序，已接入 PDF→Markdown
 
-## 🎯 新增目标：图片导出与像素格式转换（2026-12-16 已确认，P0/P1 已实施）
+## 🎯 新增目标：图片导出与像素格式转换（2026-12-16 已确认，P0/P1 与 P2 第一批已实施）
 
 > 目标口径见 `docs/PROJECT_GOALS.md` §6.3，技术方案与验收见 `docs/FORMAT_EXPANSION_PLAN.md` §8。
 > 定位：图片导出中心（美图类易用性 + 专业工具完整性），**普通模式 + 高级像素格式面板**；
@@ -1080,8 +1090,8 @@
 - [x] **P1（第四十轮已实施）**：黑白二值 1-bit、TIFF CCITT G4/LZW/ZIP、16-bit PNG/TIFF、调色板量化+抖动；
       多页 TIFF、ICO 多尺寸、GIF/WebP 动图保留/首帧；ICC 色彩管理（保留/剥离/sRGB/Display P3/Adobe RGB）；
       指定文件大小压缩已在 P0 的 JPG/WebP 目标体积模式落地。
-- [ ] **P2（先评估）**：HEIC/AVIF/JXL 编解码（绿色版包体、Windows 解码器、专利/许可证）、PSD 合并图、
-      相机 RAW、CMYK 印刷链路、HDR；PDF→位图复用现有能力，SVG 输入仍不做。
+- [x] **P2 第一批（第四十一轮已实施）**：AVIF 编解码（Pillow 内置 libavif，零新增依赖）、HEIC 编码（复用 pillow-heif x265）、PSD 合并图 → 9 种栅格 + PDF；能力矩阵 154 转换 / 178 总能力。
+- [ ] **P2 其余（评估后待定）**：JXL（插件 GPL-3.0 阻塞）；相机 RAW（rawpy/LibRaw LGPL，可选 extra 待定）；CMYK 印刷链路（缺少可再分发 ICC，拒绝假 CMYK）；HDR（浮点/EXR 编码与 tone mapping 待定）；PDF→位图复用现有能力，SVG 输入仍不做（评估见 `docs/FORMAT_EXPANSION_PLAN.md` §8.4）。
 - **边界**：自动抠图/美颜不纳入；raw pixel/通道序不进主界面；全程本地离线、默认不覆盖原文件、有损与元数据清除明示。
 
 ## ⏸ 遗留：待材料 / 待决策后启动

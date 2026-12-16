@@ -13,6 +13,7 @@ _SIGNATURES: dict[str, tuple[bytes, ...]] = {
     "bmp": (b"BM",),
     "tiff": (b"II*\x00", b"MM\x00*"),
     "webp": (b"RIFF",),
+    "psd": (b"8BPS",),
     "docx": (b"PK",),
     "xlsx": (b"PK",),
     "pptx": (b"PK",),
@@ -40,8 +41,12 @@ def _is_heic(header: bytes) -> bool:
     return header[4:8] == b"ftyp" and header[8:12] in _HEIF_BRANDS
 
 
+def _is_avif(header: bytes) -> bool:
+    return header[4:8] == b"ftyp" and header[8:12] in (b"avif", b"avis", b"mif1", b"msf1")
+
+
 # 需要看容器结构而非固定前缀的格式；其余格式查 _SIGNATURES 做前缀匹配。
-_STRUCTURAL_VALIDATORS = {"webp": _is_webp, "heic": _is_heic}
+_STRUCTURAL_VALIDATORS = {"webp": _is_webp, "heic": _is_heic, "avif": _is_avif}
 
 
 class MagicNumberValidator:

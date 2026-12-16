@@ -118,6 +118,21 @@ def test_heic_header_is_validated(tmp_path):
         storage.store_upload("b.heic", io.BytesIO(b"RIFF" + b"\x00" * 12))
 
 
+def test_avif_and_psd_headers_are_validated(tmp_path):
+    storage = LocalFileStorage(tmp_path / "storage")
+    avif = b"\x00\x00\x00\x1cftypavif" + b"\x00" * 4
+    document = storage.store_upload("a.avif", io.BytesIO(avif))
+    assert document.size == len(avif)
+    with pytest.raises(UnsupportedFormatError):
+        storage.store_upload("b.avif", io.BytesIO(b"RIFF" + b"\x00" * 12))
+
+    psd = b"8BPS" + b"\x00" * 12
+    document = storage.store_upload("a.psd", io.BytesIO(psd))
+    assert document.size == len(psd)
+    with pytest.raises(UnsupportedFormatError):
+        storage.store_upload("b.psd", io.BytesIO(b"\x89PNG\r\n\x1a\n" + b"\x00" * 4))
+
+
 def test_pdf_page_limit(tmp_path):
     pdf = tmp_path / "multi.pdf"
     make_pdf(pdf, pages=2)

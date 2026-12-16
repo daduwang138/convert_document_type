@@ -43,6 +43,7 @@ def test_frontend_waits_for_service_before_loading():
     assert "location.protocol === 'file:'" in app
     # 静态资源版本号必须随脚本更新递增。
     assert "app.js?v=49" in html
+    assert "core.js?v=7" in html
 
 
 def test_pdf_password_input_is_wired():
@@ -100,6 +101,8 @@ def test_image_export_controls_are_wired():
     ):
         assert f"addOptional('{field}'" in app
     assert "IMAGE_EXPORT_SOURCES" in core
+    assert "'avif', 'psd'" in core
+    assert "'heic', 'avif'" in core
     assert ".image-export-grid" in style
 
 

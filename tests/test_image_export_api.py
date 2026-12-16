@@ -196,3 +196,24 @@ def test_api_p1_options_reach_converter_and_persist(container):
         assert image.format == "TIFF"
         assert image.mode == "P"
         assert len(image.getcolors() or []) <= 8
+
+
+@pytest.mark.parametrize(("target", "expected"), [("avif", "AVIF"), ("heic", "HEIF")])
+def test_api_p2_avif_and_heic_output(container, target, expected):
+    background = BackgroundTasks()
+    response = create_conversions(
+        background,
+        container,
+        [upload("photo.png", _png_bytes())],
+        target,
+        quality="70",
+        icc="strip",
+    )
+    for pending in background.tasks:
+        pending.func(*pending.args, **pending.kwargs)
+    tasks = query_tasks(container, Response(), ids=response.task_ids[0], limit=None)
+    assert tasks[0].status == "completed"
+    result = download_result(response.task_ids[0], container)
+    with Image.open(result.path) as image:
+        assert image.format == expected
+        assert image.size == (40, 20)

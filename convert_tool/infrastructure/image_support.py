@@ -25,6 +25,19 @@ def register_heif_support() -> bool:
     return True
 
 
+def heif_encoder_available() -> bool:
+    """当前环境是否具备 HEIC 编码器（pillow-heif 版本可能只带解码器）。"""
+    if not register_heif_support():
+        return False
+    try:
+        import pillow_heif
+
+        info = pillow_heif.libheif_info()
+    except Exception:
+        return False
+    return bool(info.get("encoders")) if isinstance(info, dict) else False
+
+
 def open_image(path: Path) -> Any:
     """打开图片的统一入口，转换器一律走这里。
 

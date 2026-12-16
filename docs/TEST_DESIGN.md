@@ -11,7 +11,7 @@ MFQ（邰晓梅提出的结构化测试分析方法）分三阶段：**KYM**（K
 | 维度 | 内容 |
 |---|---|
 | **C**ustomer | 本地桌面用户，核心动作是上传文档、选能力、拿结果/打包下载；痛点是"格式不支持""扫描件没文本""任务卡住""结果莫名消失" |
-| **I**nfo | 转换能力由 `converters/factory.py` 注册表驱动（120 条能力）；文档操作 23 项（部分带参数），数量以 `GET /api/transformations` 实测为准；OCR、版面分析两条旁路；外部依赖 LibreOffice / Tesseract / pix2tex / Ghostscript / HTTP 模型均可在运行时缺失 |
+| **I**nfo | 转换能力由 `converters/factory.py` 注册表驱动（当前 154 条能力，随可选依赖增减）；文档操作 23 项（部分带参数），数量以 `GET /api/transformations` 实测为准；OCR、版面分析两条旁路；外部依赖 LibreOffice / Tesseract / pix2tex / Ghostscript / HTTP 模型均可在运行时缺失 |
 | **T**ask | 验证「上传 → 转换/OCR/操作 → 下载/归档」主链路及异常路径；不验证第三方库自身的正确性，只验证本工具对它的适配与降级 |
 | **C**onstraint | Python 3.12；本地文件系统；单实例（文件锁）；浏览器可匿名加载首页，API 可选 Bearer token |
 | **T**est Environment | Windows / Linux 双平台；依赖可装可不装，能力矩阵随环境变化；测试用临时目录隔离 |
@@ -50,7 +50,8 @@ MFQ（邰晓梅提出的结构化测试分析方法）分三阶段：**KYM**（K
 - **归档模型**：`请求 task_ids → 过滤 COMPLETED → 总量/数量上限 → 流式 zip`；重复文件名加 `(n)` 后缀。
 - **能力模型**：`注册表 + 探针(TTL 缓存) → Capability(available, reason)`；`refresh()` 使缓存失效后重新探测。
 - **图片导出模型**：PDF → PNG（单页得 PNG，多页自动打包 ZIP）/ 多页 TIFF；共用「页数校验 → 逐页渲染 PNG 字节 → 按格式写出」管线，写出器由目标格式分派表选择。输出格式随页数变化时，`Converter.convert` 返回实际扩展名，由 runner 重命名 blob 并按新扩展名发布。
-- **图片像素格式模型**：`ImageExportOptions` 值对象覆盖颜色模式（含 1-bit 二值）、调色板颜色数与抖动、位深（auto/8/16，16-bit 仅 PNG/TIFF）、TIFF 压缩（none/LZW/ZIP/G4）、多帧策略（多页 TIFF / GIF·WebP 动图保留或首帧）、ICO 多尺寸与 ICC（保留/剥离/sRGB/Display P3/Adobe RGB）。`test_image_formats.py` 断言回读模式、位深、像素值、帧数/时长、ICO 尺寸集合与 ICC 转换色差；`test_image_export_api.py` 覆盖序列化、HTTP Form 校验与端到端参数落盘。
+- **图片像素格式模型**：`ImageExportOptions` 值对象覆盖颜色模式（含 1-bit 二值）、调色板颜色数与抖动、位深（auto/8/16，16-bit 仅 PNG/TIFF）、TIFF 压缩（none/LZW/ZIP/G4）、多帧策略（多页 TIFF / GIF·WebP·AVIF·HEIC 动图保留或首帧）、ICO 多尺寸与 ICC（保留/剥离/sRGB/Display P3/Adobe RGB）。`test_image_formats.py` 断言回读模式、位深、像素值、帧数/时长、ICO 尺寸集合与 ICC 转换色差；`test_image_export_api.py` 覆盖序列化、HTTP Form 校验与端到端参数落盘。
+- **图片新格式（P2 第一批）**：9 种栅格格式 72 方向 + PSD → 9 栅格/PDF + AVIF/HEIC → PDF 注册完整；`test_image_formats.py` 验证 AVIF/HEIC 的透明、ICC、EXIF、动图/首帧、目标体积压缩，PSD 合成图（含 RGBA 透明与转 PDF 嵌入 PNG）及损坏/伪造文件头校验（`test_p0_limits.py`）。
 - **操作参数模型**：操作处理器签名为 `(sources, target, params)`；参数从表单显式提取，缺失或越界抛 `InvalidOperationInputError`。带参能力：页码（位置/起始页）、旋转（角度）、裁剪（四边比例）、水印（文字/透明度）、加密/解锁（密码）、密文/去水印（文本）、表单（JSON 字段）、压缩（档位）、比较（上下文行数）、增强（阈值）。
 
 ### 2.3 基础用例覆盖策略

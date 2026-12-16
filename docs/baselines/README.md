@@ -1310,3 +1310,20 @@ validate、页/帧结构断言、表格尺寸断言、基线 JSON/MD 一致性�
   （缓存版本 app 49 / style 49 / core 6）。
 - **测试**：`test_image_formats.py`、`test_image_export_api.py` 新增 19 条用例；
   全量 **1374 passed / 2 skipped**（293.26 s），ruff check/format、mypy 164 源文件全绿。
+
+### 21.15 图片导出与像素格式 P2 第一批（AVIF/HEIC 编解码 + PSD 合并图，第四十一轮）
+
+- **AVIF**：Pillow 13.0.0 原生 libavif 1.4.2（`PYTHONPATH` 环境实测 `features.check("avif") == True`），
+  无新增依赖；AVIF 纳入 9 种栅格格式互转、AVIF → PDF，支持质量/目标体积/透明/ICC/EXIF/动图/色度采样。
+  `pyproject.toml` 最低 Pillow 提升至 >= 11.3。
+- **HEIC 编码**：复用已打包 pillow-heif 1.8.1（libheif + x265 编码器）；新增 `heic_encode` 探针，
+  缺编码器时把 HEIC 输出方向标不可用并给出原因；HEIC 从只读输入扩为 9 种栅格互转 + PDF。
+- **PSD 合并图**：Pillow 原生 PSD 读取合成图（不解析图层），PSD → 9 种栅格 + PDF；
+  `PillowImageConverter` 与 `ImageToPdfConverter` 对 PSD 按单帧合成图处理，避免 `ImageSequence` seek 到图层。
+- **格式矩阵**：9 种栅格两两互转 72 方向 + PSD 10 方向；转换能力 **120 → 154**，总能力 **144 → 178**，
+  源格式 25 → 27，目标格式 20 → 22，质量 `high 100 / lossless 37 / best_effort 17`。
+- **评估结论**：JXL 插件 GPL-3.0 暂缓；rawpy（0.9 MB wheel / 2.5 MB 解包，MIT wrapper + LibRaw LGPL）
+  待作为可选 extra 评估；CMYK 因缺少可再分发 ICC profile 不做假 CMYK；HDR 浮点/EXR 编码暂缓。
+- **测试**：新增 8 条（AVIF/HEIC 透明·ICC·EXIF、动图/首帧、目标体积、PSD 合并图/PDF、文件头校验、
+  注册表 72 方向与 PSD/AVIF/HEIC→PDF、API end-to-end 2 组）；全量 **1382 passed / 2 skipped**（314.22 s），
+  ruff check/format、mypy 164 源文件全绿。

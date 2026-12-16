@@ -25,7 +25,7 @@ from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 _pymupdf = load_pymupdf
 
 _OFFICE_SUITE = ("doc", "docx", "ppt", "pptx", "xls", "xlsx", "odt", "ods", "rtf")
-_IMAGES = ("jpg", "png", "bmp", "tiff", "webp", "gif", "heic")
+_IMAGES = ("jpg", "png", "bmp", "tiff", "webp", "gif", "heic", "avif", "psd")
 
 
 def _engine_factory():
