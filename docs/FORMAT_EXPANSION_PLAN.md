@@ -105,7 +105,7 @@ Docling（PDF→结构化 HTML/JSON）、Aspose（格式覆盖最全）。
 | **P1** | PDF→HTML（语义+保真双模式）、Excel→HTML、Markdown→JSON/LaTeX、混合合并（统一 PDF，另出「→ 图片」入口）、多图合成一张 | 8 天 | ✅ 2026-12-15 完成 |
 | **P2** | PDF→RTF、PDF→XML、Excel→XML、DOCX/PPTX 真合并 | 6 天 | ✅ 2026-12-15 完成 |
 
-每批完成即跑全量回归（当前 1387 passed / 2 skipped）、更新 `docs/CONVERSION_MATRIX.md` 与
+每批完成即跑全量回归（当前 1388 passed / 2 skipped）、更新 `docs/CONVERSION_MATRIX.md` 与
 `todolist.md`，并按老规矩 commit + push。
 
 ---

@@ -5,6 +5,12 @@
 
 ## ✅ 已完成（对标清单 28 项 + 路线图 P0 八项）
 
+### 2026-12-16 第四十四轮：打包说明同步门禁（1388 passed）
+
+- [x] **问题收口**：针对打包内置 `使用说明.txt`、README 与本地 `打包.md` 未随 RAW/P2 收口同步的问题，补齐可选 `.[raw]` 安装命令、RAW 打包条件、JXL/CMYK/HDR 不做口径。
+- [x] **自动门禁**：`tests/test_docs_consistency.py` 新增打包说明断言，要求 README 与 `build_server.INSTRUCTIONS` 同步可选依赖和明确不做的格式范围；`docs/TEST_DESIGN.md` 增加 QC-06 交付文档一致性节点。
+- [x] **回归**：全量 **1388 passed / 2 skipped**（296.36 s），ruff 通过。
+
 ### 2026-12-16 第四十三轮：P2 收口（JXL/CMYK/HDR 明确不做）
 
 - [x] **范围收口**：所有者确认 P2 剩余项 JXL、CMYK 印刷链路、HDR 不再实施，不再保留待评估/暂缓项。

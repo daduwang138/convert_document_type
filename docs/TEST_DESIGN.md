@@ -82,6 +82,7 @@ MFQ（邰晓梅提出的结构化测试分析方法）分三阶段：**KYM**（K
 | QC-03 | 可靠性 | 异常路径文件回收；启动恢复；续传；过期收敛；关闭排空 | `test_qc_cleanup_*`、`test_qc_close_*` |
 | QC-04 | 性能边界 | 归档数量/字节上限；TIFF 页数上限；图片帧数上限；探测不阻塞并发读者 | `test_qc_limits_*` |
 | QC-05 | 可观测性 | 请求计数器与耗时直方图；request_id 贯穿日志与错误响应；错误分类不泄露内部上下文 | `test_qc_metrics_*` |
+| QC-06 | 交付文档一致性 | 能力计数、API 表、环境变量、打包可选依赖、内置使用说明与已下线功能必须和代码/构建脚本一致 | `test_docs_consistency.py` |
 
 ## 5. 测试数据设计
 
@@ -134,6 +135,7 @@ MFQ（邰晓梅提出的结构化测试分析方法）分三阶段：**KYM**（K
 | QC-03 | 已覆盖 | `tests/test_reliability.py`、`tests/test_executor_shutdown_lifecycle.py` |
 | QC-04 | 已覆盖 | `tests/test_p0_limits.py`、`tests/test_terminal_and_limits.py` |
 | QC-05 | 已覆盖 | `tests/test_metrics.py`、`tests/test_observability.py` |
+| QC-06 | 已覆盖 | `tests/test_docs_consistency.py`：能力计数、API/环境变量文档、打包说明、安装版移除与下线功能残留 |
 | FI-08 | 已覆盖 | `tests/test_deletion.py::test_delete_rejects_running_task_without_side_effects`、`test_delete_batch_deduplicates_ids`、`test_deletion.py::test_delete_routes_delegate_to_use_case` |
 | 前端-目标格式过滤 | 已覆盖 | `tests/test_frontend_render.py`：真实渲染后读取目标下拉选项与说明区字段 |
 | 前端-任务列表 | 已覆盖 | `tests/test_frontend_render.py`：真实 DOM 上每页 5 条分页、批量选中只勾终态任务、批量条计数 |

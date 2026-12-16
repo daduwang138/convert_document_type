@@ -149,6 +149,17 @@ def test_active_docs_do_not_reference_removed_understanding_feature():
             assert token not in text, f"{relative} 仍引用已下线功能：{token}"
 
 
+def test_packaging_instructions_cover_optional_dependencies_and_scope():
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+
+    assert ".[raw]" in readme
+    for token in ("JXL", "CMYK", "HDR"):
+        assert token in readme, f"README 未说明 {token} 的打包/实施口径"
+
+    for token in ("rawpy", "JPEG XL", "CMYK", "HDR"):
+        assert token in INSTRUCTIONS, f"打包内置使用说明未同步：{token}"
+
+
 def test_installer_distribution_is_completely_removed():
     assert not (ROOT / "build_installer.ps1").exists()
     assert not (ROOT / "installer").exists()
