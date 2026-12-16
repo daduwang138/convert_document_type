@@ -152,10 +152,19 @@ def restore_reading_order(docx_path: Path | DocumentObject, source_pdf: Path) ->
     return len(ordered)
 
 
+def _all_document_paragraphs(document: DocumentObject):
+    """遍历正文和所有表格单元格内的段落（含嵌套表格）。"""
+    from docx.text.paragraph import Paragraph
+
+    for element in document.element.body.iter(f"{_W}p"):
+        yield Paragraph(element, document)
+
+
 def restore_formulas(docx_path: Path | DocumentObject) -> int:
     """把 PDF→DOCX 中疑似行间公式的纯文本段落原地转成可编辑 OMML。
 
     保守判定复用 `looks_like_formula`；失败时保留原文，不影响其他内容。
+    表格单元格中的公式同样处理，不能只遍历 ``document.paragraphs``。
     """
     from convert_tool.infrastructure.analysis.formula import looks_like_formula, to_latex
 
@@ -168,7 +177,7 @@ def restore_formulas(docx_path: Path | DocumentObject) -> int:
 
     document, owned = load_docx(docx_path)
     converted = 0
-    for paragraph in document.paragraphs:
+    for paragraph in _all_document_paragraphs(document):
         text = paragraph.text.strip()
         if not text or not looks_like_formula(text):
             continue

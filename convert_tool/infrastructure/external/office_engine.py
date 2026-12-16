@@ -14,6 +14,7 @@ from convert_tool.domain.value_objects import FileFormat
 
 from .libreoffice import LibreOfficeRunner
 from .office_com import OfficeComRunner
+from .office_messages import OFFICE_PDF_UNAVAILABLE
 
 logger = logging.getLogger(__name__)
 
@@ -58,6 +59,4 @@ class OfficeEngine:
                 errors.append(f"Office/WPS: {error}")
         if errors:
             raise ConversionError("；".join(errors))
-        raise ConversionError(
-            "未检测到 LibreOffice 或 Microsoft Office / WPS，无法执行 Office 文档转换"
-        )
+        raise ConversionError(OFFICE_PDF_UNAVAILABLE)

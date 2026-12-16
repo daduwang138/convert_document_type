@@ -224,7 +224,9 @@ def test_engine_reports_both_backends(monkeypatch, tmp_path):
     engine = OfficeEngine(FakeLibre(), FakeCom())  # type: ignore[arg-type]
     assert engine.available is False
     assert engine.supports(FileFormat("docx")) is False
-    with pytest.raises(ConversionError, match="未检测到 LibreOffice 或 Microsoft Office / WPS"):
+    with pytest.raises(
+        ConversionError, match=r"WPS.*Microsoft Office.*LibreOffice.*安装后重新启动"
+    ):
         engine.convert_to(tmp_path / "a.docx", tmp_path / "a.pdf", FileFormat("pdf"))
 
 

@@ -159,6 +159,11 @@ def test_packaging_instructions_cover_optional_dependencies_and_scope():
     for token in ("rawpy", "JPEG XL", "CMYK", "HDR"):
         assert token in INSTRUCTIONS, f"打包内置使用说明未同步：{token}"
 
+    for text, name in ((readme, "README"), (INSTRUCTIONS, "使用说明")):
+        for token in ("WPS", "Microsoft Office", "LibreOffice"):
+            assert token in text, f"{name} 未说明 Office 依赖：{token}"
+        assert "安装" in text
+
 
 def test_installer_distribution_is_completely_removed():
     assert not (ROOT / "build_installer.ps1").exists()

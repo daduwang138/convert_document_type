@@ -20,6 +20,11 @@ from pathlib import Path
 from convert_tool.domain.exceptions import ConversionError, InvalidOperationInputError
 from convert_tool.domain.value_objects import ConversionKey, FileFormat
 from convert_tool.infrastructure.converters.contracts import ConversionContext
+from convert_tool.infrastructure.external.office_messages import (
+    OFFICE_MERGE_UNAVAILABLE,
+    PPT_REAL_MERGE_UNAVAILABLE,
+    WORD_REAL_MERGE_UNAVAILABLE,
+)
 from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
 _pymupdf = load_pymupdf
@@ -43,10 +48,7 @@ def _office_to_pdf(source: Path, target: Path) -> None:
 
     engine = _engine_factory()
     if not engine.supports(FileFormat(source.suffix.lstrip(".").lower())):
-        raise ConversionError(
-            f"{source.name} 需要本机安装 Microsoft Office / WPS 或 LibreOffice 才能合并："
-            "混合合并按「先还原版式、再合并页序」处理，缺少排版引擎会把页数弄错。"
-        )
+        raise ConversionError(f"{source.name} 无法参与混合合并。{OFFICE_MERGE_UNAVAILABLE}")
     converter = LibreOfficeConverter(engine)
     key = ConversionKey(FileFormat(source.suffix.lstrip(".")), FileFormat("pdf"))
     converter.convert(ConversionContext(key, source, target))
@@ -285,10 +287,7 @@ def _to_docx(source: Path, target: Path) -> None:
 
     com = OfficeComRunner()
     if not com.supports(FileFormat("word")):
-        raise ConversionError(
-            f"{source.name} 需要 Microsoft Office / WPS 才能参与 Word 真合并"
-            "（.doc / .rtf / .odt 必须先转成 .docx）"
-        )
+        raise ConversionError(f"{source.name} 无法参与 Word 真合并。{WORD_REAL_MERGE_UNAVAILABLE}")
     com.save_as(source, target, "word", _WD_FORMAT_DOCX)
 
 
@@ -387,10 +386,7 @@ def merge_presentations(
             )
     progid = next((item for item in _PROGIDS["ppt"] if _progid_registered(item)), None)
     if progid is None:
-        raise ConversionError(
-            "PPT 真合并需要本机安装 Microsoft PowerPoint 或 WPS 演示"
-            "（要把各份幻灯片插进同一份演示文稿）；未安装时请改用「混合合并」输出 PDF"
-        )
+        raise ConversionError(PPT_REAL_MERGE_UNAVAILABLE + " 也可改用「混合合并」输出 PDF。")
     script = _ppt_script(sources, target, progid)
     script_path = target.parent / f".ppt_merge_{uuid.uuid4().hex[:8]}.ps1"
     script_path.write_text(script, encoding="utf-8-sig")

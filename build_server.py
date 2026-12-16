@@ -79,9 +79,10 @@ INSTRUCTIONS = """文档格式转换器 使用说明（绿色免安装版）
   其中 14 条 Office 高保真转换需要本机装有 WPS、Microsoft Office 或 LibreOffice：
       doc / rtf / xls / xlsx / ppt / pptx → PDF
       ppt / pptx / xls / xlsx → PNG / JPG 图片
-  没装时这些能力会显示为「不可用」并说明原因；其余 PDF、图片、OCR、
-  Word/Excel/PPT 反向转换（docx → PDF/PNG/JPG 有内置排版兜底）、
-  合并/拆分/脱敏等文档操作都不受影响。
+  没装时这些能力会显示为「不可用」并说明原因；请安装 WPS、Microsoft Office
+  或 LibreOffice 后重新启动本程序（国内普通办公电脑优先安装 WPS 或 Office）。
+  其余 PDF、图片、OCR、Word/Excel/PPT 反向转换（docx → PDF/PNG/JPG 有内置
+  排版兜底，但复杂版式仍建议安装 Office）、合并/拆分/脱敏等文档操作不受影响。
   docx → PDF 即使没装 Office 也能转，只是改用程序内置排版，版式可能有差异。
   打包版不含公式模型（pix2tex）；公式识别按启发式/当前 OCR 兜底并提示需人工校对。
 

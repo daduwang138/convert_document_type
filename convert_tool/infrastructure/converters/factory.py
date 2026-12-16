@@ -7,6 +7,7 @@ from convert_tool.domain.value_objects import ConversionKey, FileFormat, Quality
 from ..external.libreoffice import LibreOfficeRunner
 from ..external.office_com import OfficeComRunner
 from ..external.office_engine import OfficeEngine
+from ..external.office_messages import OFFICE_PDF_UNAVAILABLE
 from ..probers import (
     Prober,
     ProbeResult,
@@ -156,15 +157,12 @@ def build_converter_registry(
             if office_engine.libreoffice.configured_invalid and not office_engine.com.available:
                 return (
                     False,
-                    "配置的 LIBREOFFICE_PATH 无效（文件不存在），且未检测到 WPS / Office",
+                    "配置的 LIBREOFFICE_PATH 无效（文件不存在），且未检测到 WPS / Microsoft Office。"
+                    + OFFICE_PDF_UNAVAILABLE,
                 )
             if office_engine.supports(FileFormat(source_format)):
                 return (True, "")
-            return (
-                False,
-                "未检测到 LibreOffice / Microsoft Office / WPS：可用 WPS 或 Office 打开"
-                "另存为 PDF，或安装 LibreOffice（或用 LIBREOFFICE_PATH 指定 soffice 路径）后重启",
-            )
+            return (False, OFFICE_PDF_UNAVAILABLE)
 
         return cached_probe(probe)
 

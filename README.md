@@ -33,7 +33,7 @@ py -3.12 build_server.py
 
 产物在 `dist/文档转换服务/`：内置 Python 与构建机上已安装的依赖，包含 `web/`、`storage/`、`使用说明.txt` 和启动 / 停止脚本。**只保留绿色免安装版**：分发整个目录（或压缩成 zip），双击 `文档转换服务.exe`（或运行 `start.bat`）即启动服务并打开浏览器，不需要安装、不写注册表、不进入「卸载程序」；控制台关闭即停止，也可用 `stop.bat`。默认端口占用时顺延到 8000–8009，实际地址以控制台打印为准。`web/` 可单独替换前端资源，`storage/` 保存任务数据与 PID。
 
-非 Windows 用 `python3.12 build_server.py`，分发目录后运行 `start.sh` / `stop.sh`。浏览器模式包不包含公式模型；需要 OCR 时构建机需先装好 RapidOCR（`.[ocr-rapid]`，模型会随包打进 `_internal/rapidocr_onnxruntime/`）、Tesseract 或 Windows OCR（`.[ocr-windows]`）。Office → PDF 高保真要装 LibreOffice（Windows 上装 WPS / Microsoft Office 也可以，程序会自动走 COM 导出）。按需追加的 Python 依赖需在**构建前**安装，否则对应能力在包内标为不可用（例如相机 RAW 需先装 `.[raw]` 再打包；JXL、CMYK 印刷链路与 HDR 已明确不做，不引入相关依赖）。打 tag `v*` 推送后，GitHub Actions（`.github/workflows/release.yml`）会在 windows-latest 跑测试、打包并发布绿色版 zip 与校验和。
+非 Windows 用 `python3.12 build_server.py`，分发目录后运行 `start.sh` / `stop.sh`。浏览器模式包不包含公式模型；需要 OCR 时构建机需先装好 RapidOCR（`.[ocr-rapid]`，模型会随包打进 `_internal/rapidocr_onnxruntime/`）、Tesseract 或 Windows OCR（`.[ocr-windows]`）。Office → PDF/图片、Office 混合合并和 Word/PPT 真合并依赖本机办公套件：干净 Windows 请安装 **WPS、Microsoft Office 或 LibreOffice**，程序会自动优先走 WPS/Office COM，其次 LibreOffice；未安装时相关能力会标为不可用并提示安装，Word 转 PDF/图片虽有内置兜底，但复杂版式仍建议安装真实 Office。按需追加的 Python 依赖需在**构建前**安装，否则对应能力在包内标为不可用（例如相机 RAW 需先装 `.[raw]` 再打包；JXL、CMYK 印刷链路与 HDR 已明确不做，不引入相关依赖）。打 tag `v*` 推送后，GitHub Actions（`.github/workflows/release.yml`）会在 windows-latest 跑测试、打包并发布绿色版 zip 与校验和。
 
 页面顶部三个页签（格式转换 / 文档操作 / 能力说明）支持 `?tab=convert|caps|ops` 直达，便于收藏与分享指定页签。
 

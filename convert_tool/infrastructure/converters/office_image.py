@@ -13,6 +13,7 @@ import logging
 
 from convert_tool.domain.exceptions import ConversionError
 from convert_tool.domain.value_objects import ConversionKey, FileFormat
+from convert_tool.infrastructure.external.office_messages import OFFICE_IMAGE_UNAVAILABLE
 
 from .contracts import ConversionContext
 
@@ -67,9 +68,5 @@ class SpreadsheetToImageConverter:
 
     def convert(self, context: ConversionContext) -> str | None:
         if self._engine is not None and not self._engine.supports(context.key.source):
-            raise ConversionError(
-                "Excel / PPT 转图片需要本机安装 Microsoft Office 或 WPS（或 LibreOffice）："
-                "这两种格式没有内置渲染器，缺套件时无法保证版式正确。"
-                "可先装 WPS/Office，或改选「图片 → PDF」等不依赖套件的方向。"
-            )
+            raise ConversionError(OFFICE_IMAGE_UNAVAILABLE)
         return self._inner.convert(context)

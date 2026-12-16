@@ -65,6 +65,12 @@ def test_font_pass_applies_to_both_engines():
     assert font_pass.engines == frozenset(EngineKind)
 
 
+def test_formula_pass_runs_after_text_rescue():
+    """被 overlap 丢掉的公式先由文字兜底补回，再转 OMML。"""
+    names = [pass_.name for pass_ in FidelityChain()._passes]
+    assert names.index("text_rescue") < names.index("formula")
+
+
 def test_chain_skips_failing_pass_without_raising(tmp_path):
     """单个 pass 抛异常只记 skipped，不影响后续 pass。"""
     calls: list[str] = []

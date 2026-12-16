@@ -162,7 +162,6 @@ def _passes() -> tuple[FidelityPass, ...]:
             _reading_order,
         ),
         FidelityPass("image", _BODY_ENGINE, _ALL_PAGES, _image_position),
-        FidelityPass("formula", _BODY_ENGINE, _ALL_PAGES, _formulas),
         FidelityPass("table", _BODY_ENGINE, _ALL_PAGES, _merged_columns),
         FidelityPass(
             "borderless_table",
@@ -180,6 +179,9 @@ def _passes() -> tuple[FidelityPass, ...]:
             frozenset({PageKind.BODY, PageKind.MIXED}),
             _text_rescue,
         ),
+        # 公式转换必须在 text_rescue 之后：被 pdf2docx 判为 overlap 而丢失的公式行，
+        # 会先由文字兜底补回普通段落，再在这里转成可编辑 OMML。
+        FidelityPass("formula", _BODY_ENGINE, _ALL_PAGES, _formulas),
         # 页眉页脚：每页重复画的同一行提到 Word 的页眉/页脚区，正文只留内容。
         # 必须放在 text_rescue 之后——兜底靠正文里的副本来判「此行已在产物中」。
         FidelityPass(
