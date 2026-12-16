@@ -1,0 +1,379 @@
+{
+  "samples": {
+    "公开-arxiv_math_ap_01.pdf": {
+      "status": "ok",
+      "original_pages": 52,
+      "formula_lines": 787,
+      "retained": 787,
+      "retention": 1.0,
+      "editable": 497,
+      "editable_rate": 0.6315,
+      "omml_objects": 185,
+      "missed": 0,
+      "missing_examples": [],
+      "plain_only_examples": [
+        {
+          "page": 2,
+          "text": "Write Ui = (ui",
+          "coverage": 1.0,
+          "omml_coverage": 0.57
+        },
+        {
+          "page": 3,
+          "text": "A)uA = 0,",
+          "coverage": 1.0,
+          "omml_coverage": 0.67
+        },
+        {
+          "page": 3,
+          "text": "bA := ℑγA > 0,",
+          "coverage": 1.0,
+          "omml_coverage": 0.33
+        },
+        {
+          "page": 3,
+          "text": "in R2 \\ D,",
+          "coverage": 1.0,
+          "omml_coverage": 0.5
+        },
+        {
+          "page": 3,
+          "text": "SNUtot + SBUtot = 0",
+          "coverage": 1.0,
+          "omml_coverage": 0.44
+        },
+        {
+          "page": 3,
+          "text": "B := iS−1Λs,",
+          "coverage": 1.0,
+          "omml_coverage": 0.5
+        },
+        {
+          "page": 5,
+          "text": "find U0 ∈V(p)",
+          "coverage": 1.0,
+          "omml_coverage": 0.57
+        },
+        {
+          "page": 5,
+          "text": "s uΣϕΣ) ds⃓⃓⃓⃓⃓≤C(z∗+ z−1",
+          "coverage": 1.0,
+          "omml_coverage": 0.43
+        },
+        {
+          "page": 5,
+          "text": "∗)∥U∥H1∥Φ∥H1.",
+          "coverage": 1.0,
+          "omml_coverage": 0.67
+        },
+        {
+          "page": 6,
+          "text": "zs (U, U)} ≥",
+          "coverage": 1.0,
+          "omml_coverage": 0.67
+        }
+      ],
+      "seconds": 16.13
+    },
+    "公开-arxiv_math_na_01.pdf": {
+      "status": "ok",
+      "original_pages": 37,
+      "formula_lines": 415,
+      "retained": 415,
+      "retention": 1.0,
+      "editable": 207,
+      "editable_rate": 0.4988,
+      "omml_objects": 31,
+      "missed": 0,
+      "missing_examples": [],
+      "plain_only_examples": [
+        {
+          "page": 3,
+          "text": "hu2 + 1",
+          "coverage": 1.0,
+          "omml_coverage": 0.33
+        },
+        {
+          "page": 3,
+          "text": "2gh2",
+          "coverage": 1.0,
+          "omml_coverage": 0.33
+        },
+        {
+          "page": 3,
+          "text": "hv2 + 1",
+          "coverage": 1.0,
+          "omml_coverage": 0.33
+        },
+        {
+          "page": 3,
+          "text": "2gh2",
+          "coverage": 1.0,
+          "omml_coverage": 0.33
+        },
+        {
+          "page": 3,
+          "text": "−ghzx",
+          "coverage": 1.0,
+          "omml_coverage": 0.33
+        },
+        {
+          "page": 3,
+          "text": "−ghzy",
+          "coverage": 1.0,
+          "omml_coverage": 0.0
+        },
+        {
+          "page": 3,
+          "text": "U = (h, hu, hv)T : h ≥0,",
+          "coverage": 1.0,
+          "omml_coverage": 0.29
+        },
+        {
+          "page": 3,
+          "text": "H = h + z = H0,",
+          "coverage": 1.0,
+          "omml_coverage": 0.25
+        },
+        {
+          "page": 3,
+          "text": "h = max{H0 −z, 0},",
+          "coverage": 1.0,
+          "omml_coverage": 0.29
+        },
+        {
+          "page": 3,
+          "text": "H = max{H0, z}.",
+          "coverage": 1.0,
+          "omml_coverage": 0.33
+        }
+      ],
+      "seconds": 28.49
+    },
+    "公开-arxiv_math_ph_01.pdf": {
+      "status": "ok",
+      "original_pages": 14,
+      "formula_lines": 94,
+      "retained": 94,
+      "retention": 1.0,
+      "editable": 64,
+      "editable_rate": 0.6809,
+      "omml_objects": 46,
+      "missed": 0,
+      "missing_examples": [],
+      "plain_only_examples": [
+        {
+          "page": 3,
+          "text": "For g ∈SO(3) set Tgψ(x) = ψ(g−1x). With",
+          "coverage": 1.0,
+          "omml_coverage": 0.32
+        },
+        {
+          "page": 3,
+          "text": "s(q) = R3(α)R2(β),",
+          "coverage": 1.0,
+          "omml_coverage": 0.2
+        },
+        {
+          "page": 3,
+          "text": "h(g,q) := s(gq)−1g s(q) ∈Stab(e3) = {R3(γ)},",
+          "coverage": 1.0,
+          "omml_coverage": 0.27
+        },
+        {
+          "page": 3,
+          "text": "U(p,q) = Mep Ts(q),",
+          "coverage": 1.0,
+          "omml_coverage": 0.38
+        },
+        {
+          "page": 3,
+          "text": "(x) = ep(x)φ(s(q)−1x),",
+          "coverage": 1.0,
+          "omml_coverage": 0.43
+        },
+        {
+          "page": 3,
+          "text": "aq = Ts(q)φ,",
+          "coverage": 1.0,
+          "omml_coverage": 0.25
+        },
+        {
+          "page": 3,
+          "text": "|ηp,q〉〈ηp,q|dΩ(q) = I",
+          "coverage": 1.0,
+          "omml_coverage": 0.6
+        },
+        {
+          "page": 3,
+          "text": "|ηℓm,q〉〈ηℓm,q|dΩ(q) =",
+          "coverage": 1.0,
+          "omml_coverage": 0.5
+        },
+        {
+          "page": 4,
+          "text": "p |〈ηp,q,ψ〉|2 =",
+          "coverage": 1.0,
+          "omml_coverage": 0.33
+        },
+        {
+          "page": 4,
+          "text": "(Lφψ)(p,q)ηp,q dΩ(q).",
+          "coverage": 1.0,
+          "omml_coverage": 0.6
+        }
+      ],
+      "seconds": 5.68
+    },
+    "公开-arxiv_math_pr_01.pdf": {
+      "status": "ok",
+      "original_pages": 40,
+      "formula_lines": 965,
+      "retained": 965,
+      "retention": 1.0,
+      "editable": 677,
+      "editable_rate": 0.7016,
+      "omml_objects": 328,
+      "missed": 0,
+      "missing_examples": [],
+      "plain_only_examples": [
+        {
+          "page": 1,
+          "text": "2∂xxu + |u|γ ˙W (0 < γ ≤1), pathwise uniqueness holds for γ > 3/4 (Mytnik",
+          "coverage": 1.0,
+          "omml_coverage": 0.57
+        },
+        {
+          "page": 1,
+          "text": "and Perkins [13, Theorem 1.2]) and at the critical exponent γ = 3/4 (Li, Xiong a",
+          "coverage": 1.0,
+          "omml_coverage": 0.53
+        },
+        {
+          "page": 1,
+          "text": "nonuniqueness for 0 < γ < 3/4 (including γ = 1/2) by constructing a nontrivial s",
+          "coverage": 1.0,
+          "omml_coverage": 0.6
+        },
+        {
+          "page": 1,
+          "text": "known with an external immigration term ψ ∈Cc(R) (ψ ≥0, ψ̸ ≡0): for ∂tu = 1",
+          "coverage": 1.0,
+          "omml_coverage": 0.5
+        },
+        {
+          "page": 1,
+          "text": "2∂xxu+ψ+up ˙W",
+          "coverage": 1.0,
+          "omml_coverage": 0.67
+        },
+        {
+          "page": 2,
+          "text": "write ∥·∥p for the Lp(R, dx) norm and ⟨u, v⟩:=",
+          "coverage": 1.0,
+          "omml_coverage": 0.54
+        },
+        {
+          "page": 2,
+          "text": "R u(x)v(x) dx whenever uv ∈L1(R, dx). For a",
+          "coverage": 1.0,
+          "omml_coverage": 0.57
+        },
+        {
+          "page": 2,
+          "text": "λ < ∞for all T, λ > 0, 1 ≤p < ∞and j = 1, 2, such that",
+          "coverage": 1.0,
+          "omml_coverage": 0.52
+        },
+        {
+          "page": 2,
+          "text": "t (x) −u2",
+          "coverage": 1.0,
+          "omml_coverage": 0.67
+        },
+        {
+          "page": 2,
+          "text": "t (x)|2 dx dt > 0.",
+          "coverage": 1.0,
+          "omml_coverage": 0.57
+        }
+      ],
+      "seconds": 13.66
+    },
+    "公开-arxiv_math_st_01.pdf": {
+      "status": "ok",
+      "original_pages": 20,
+      "formula_lines": 273,
+      "retained": 273,
+      "retention": 1.0,
+      "editable": 145,
+      "editable_rate": 0.5311,
+      "omml_objects": 87,
+      "missed": 0,
+      "missing_examples": [],
+      "plain_only_examples": [
+        {
+          "page": 1,
+          "text": "M = n−1 ∑︁n",
+          "coverage": 1.0,
+          "omml_coverage": 0.67
+        },
+        {
+          "page": 1,
+          "text": "i=1 XiX⊤",
+          "coverage": 1.0,
+          "omml_coverage": 0.25
+        },
+        {
+          "page": 2,
+          "text": "aIr ⪯Λ ⪯Ir,",
+          "coverage": 1.0,
+          "omml_coverage": 0.67
+        },
+        {
+          "page": 2,
+          "text": "0 ⪯V ⪯bI,",
+          "coverage": 1.0,
+          "omml_coverage": 0.33
+        },
+        {
+          "page": 2,
+          "text": "H(z) = S + D⊤(zI −C)−1D.",
+          "coverage": 1.0,
+          "omml_coverage": 0.38
+        },
+        {
+          "page": 2,
+          "text": "fn(z) = zcn(z)−1",
+          "coverage": 1.0,
+          "omml_coverage": 0.67
+        },
+        {
+          "page": 3,
+          "text": "to rℓΦn(ℓ). These assertions concern a growing effective rank R →∞with R = o(n).",
+          "coverage": 1.0,
+          "omml_coverage": 0.68
+        },
+        {
+          "page": 3,
+          "text": "bounds at scale min{1, (R/n + 1/(nδ2))1/2} under a fourth-moment nondegeneracy c",
+          "coverage": 1.0,
+          "omml_coverage": 0.55
+        },
+        {
+          "page": 4,
+          "text": "repeated cluster and holds throughout the regime R = o(n), including R/√n →∞. A ",
+          "coverage": 1.0,
+          "omml_coverage": 0.65
+        },
+        {
+          "page": 4,
+          "text": "E|u⊤Y |8 ≤h∥u∥8,",
+          "coverage": 1.0,
+          "omml_coverage": 0.33
+        }
+      ],
+      "seconds": 8.22
+    }
+  }
+}

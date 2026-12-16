@@ -202,6 +202,9 @@ Word 里只剩那十几个字和原图，正文根本没有跑 OCR。
 正文 / 小字号 / 图注表注 / 脚注 / 标题，逐元素判断是否在 DOCX 中出现（整段匹配，
 不用 bag-of-chars，否则「同样的字出现在别处」会把整段丢失掩盖掉）。
 
+> 公式类别另见 `tools/eval_formula_retention.py` → `docs/baselines/formula_retention.md/.json`：
+> 5 份 arXiv 数学论文全文 2534 条公式行，保留率 **1.0000**、OMML 可编辑率 **0.6275**。
+
 ```powershell
 py -3.12 -m tools.eval_small_text --only arxiv --exclude cv_01 `
     --output docs/baselines/small_text.json --markdown docs/baselines/small_text.md
