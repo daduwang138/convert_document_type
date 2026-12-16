@@ -31,11 +31,12 @@ def _read_sheets(path: Path) -> dict[str, list[list[Any]]]:
 
 
 class SpreadsheetToCsvConverter:
-    """CSV 是单表格式：只导出活动工作表（多表工作簿请选 HTML/JSON 目标）。"""
+    """CSV/TSV 是单表格式：只导出活动工作表（多表工作簿请选 HTML/JSON 目标）。"""
 
     def convert(self, context: ConversionContext) -> None:
+        delimiter = "\t" if context.key.target.value == "tsv" else ","
         with context.target_path.open("w", newline="", encoding="utf-8-sig") as stream:
-            writer = csv.writer(stream)
+            writer = csv.writer(stream, delimiter=delimiter)
             for row in _read_rows(context.source_path):
                 writer.writerow(["" if value is None else value for value in row])
 
@@ -56,8 +57,9 @@ class CsvToXlsxConverter:
     def convert(self, context: ConversionContext) -> None:
         from openpyxl import Workbook
 
+        delimiter = "\t" if context.key.source.value == "tsv" else ","
         with context.source_path.open("r", newline="", encoding="utf-8-sig") as stream:
-            rows = list(csv.reader(stream))
+            rows = list(csv.reader(stream, delimiter=delimiter))
 
         workbook = Workbook()
         sheet = workbook.active

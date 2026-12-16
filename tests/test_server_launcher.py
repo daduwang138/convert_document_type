@@ -58,7 +58,7 @@ def test_windows_launcher_and_packaged_instructions_are_current():
     assert START_BAT.isascii()
     assert STOP_BAT.isascii()
     assert 'for %%F in ("*.exe")' in START_BAT
-    assert "188 项能力（164 项格式转换 + 23 项文档操作 + 1 项 OCR）" in INSTRUCTIONS
+    assert "192 项能力（168 项格式转换 + 23 项文档操作 + 1 项 OCR）" in INSTRUCTIONS
     assert "页面顶部三个页签：格式转换 / 文档操作 / 能力说明" in INSTRUCTIONS
     assert "14 条 Office 高保真转换" in INSTRUCTIONS
     assert "打包版不含公式模型（pix2tex）" in INSTRUCTIONS

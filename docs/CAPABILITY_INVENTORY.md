@@ -1,6 +1,6 @@
 # 能力清单 · 还原度评级 · 优先级排序
 
-> 生成日期：2026-12-11；2026-12-16 同步（能力矩阵 188 条，图片导出与像素格式 P1 及 P2 AVIF/HEIC 编码、PSD 合并图、相机 RAW 只读解码已落地）。数据来源全部来自代码实测（`build_converter_registry()` / `build_operation_registry()` / `Container.list_transformations`）与本仓库的真实样本门禁，不依赖人工记忆。
+> 生成日期：2026-12-11；2026-12-16 同步（能力矩阵 192 条，TSV 互通、OOXML 宏/放映格式别名、图片导出与像素格式 P1 及 P2 AVIF/HEIC 编码、PSD 合并图、相机 RAW 只读解码已落地）。数据来源全部来自代码实测（`build_converter_registry()` / `build_operation_registry()` / `Container.list_transformations`）与本仓库的真实样本门禁，不依赖人工记忆。
 > 目标依据：`docs/PROJECT_GOALS.md`（所有者 2026-12-09 定稿）、`docs/PRODUCT_ROADMAP.md`、`docs/FEATURE_GAP.md`、`todolist.md`。
 > 本文是**现状盘点与排序**，不是承诺清单；与代码冲突时以代码为准。
 
@@ -10,22 +10,22 @@
 
 | 类别 | 数量 | 说明 |
 |---|---|---|
-| 格式转换 | **164** | 28 种源格式 → 22 种目标格式 |
+| 格式转换 | **168** | 29 种源格式 → 23 种目标格式 |
 | 文档操作 | **23** | 复合操作（一个入口多模式） |
 | OCR 与版面分析 | 1 | 三引擎回退，含质量报告 |
-| **能力矩阵合计** | **188** | 前端「能力说明」页的唯一数据源（`GET /api/transformations`） |
+| **能力矩阵合计** | **192** | 前端「能力说明」页的唯一数据源（`GET /api/transformations`） |
 
-**还原度分布**（转换类 164 条）：
+**还原度分布**（转换类 168 条）：
 
 | 标签 | 条数 | 占比 | 含义 |
 |---|---|---|---|
-| `high` 高保真 | 110 | 67% | 内容与结构确定，输出可预期 |
-| `lossless` 无损 | 37 | 23% | 像素/字节级不丢失 |
+| `high` 高保真 | 114 | 68% | 内容与结构确定，输出可预期 |
+| `lossless` 无损 | 37 | 22% | 像素/字节级不丢失 |
 | `best_effort` 尽力还原 | 17 | 10% | 有损或依赖外部条件，**不保证版式** |
 
 ---
 
-## 2. 格式转换能力清单（164 条）
+## 2. 格式转换能力清单（168 条）
 
 ### 2.1 文本层 PDF 为源（12 条）—— 核心场景
 
@@ -63,21 +63,22 @@ GIF/WebP/AVIF/HEIC 动图保留或首帧、ICO 多尺寸、ICC 保留/剥离/转
 ICC 仅对 JPG/PNG/WebP/TIFF/AVIF/HEIC 的 RGB/RGBA 输出生效；其余多帧目标保持 ZIP 输出。
 AVIF 使用 Pillow 内置 libavif；HEIC 编码依赖 pillow-heif 的 x265 编码器（缺失时该方向标记不可用）；相机 RAW 依赖 rawpy/LibRaw（缺失时 RAW 方向标记不可用并提示安装）。
 
-### 2.3 Office / 文本 / 数据为源（46 条）
+### 2.3 Office / 文本 / 数据为源（49 条）
 
 | 源 | 能力 | 还原度 | 备注 |
 |---|---|---|---|
 | DOCX | → HTML / MD / TXT | 高保真 | 保留标题/列表/表格 |
 | DOCX | → PDF | 尽力还原 | 有 LibreOffice 或 WPS / Office 时高保真，否则内置渲染 |
 | DOCX | → PNG / JPG | 尽力还原 | 两段式：先排版成 PDF（Word COM 优先）再逐页渲染；**分页由套件决定**，多页打包 ZIP |
+| DOCM/DOTX、XLSM/XLTX、PPTM/PPSX/POTX | 复用 DOCX/XLSX/PPTX 链路 | 随目标格式 | OOXML 宏、模板与放映包按同构容器读取；不执行宏，另存为无宏标准 `.docx/.xlsx/.pptx` 或用户选择的目标格式 |
 | PPT / PPTX / XLS / XLSX | → PNG / JPG | 高保真 | 同上两段式，必须依赖 WPS / Microsoft Office / LibreOffice；缺套件时明确报错不产错版图 |
 | DOC / PPT / PPTX / XLS / XLSX / RTF | → PDF | 高保真 | 依赖 LibreOffice 或 WPS / Microsoft Office（COM 导出，版式与原文一致） |
 | ODT | → PDF | 尽力还原 | LibreOffice / 真 Microsoft Word COM 优先（WPS 打开 .odt 会挂起，已跳过），否则解析 content.xml 内置排版 |
 | TXT / MD | → Word | 高保真 | |
 | MD | → HTML | 高保真 | |
 | MD / HTML / TXT | → PDF | 尽力还原 | 无 LibreOffice 时用内置 Story 排版；**MD 表格尚未解析** |
-| CSV / JSON | → Excel / CSV / JSON | 高保真 | 首行为表头 |
-| XLSX | → CSV / JSON / PDF | 高保真 | CSV 为单表格式，只导出活动工作表；JSON 多表输出 `{表名: 二维数组}` |
+| CSV / TSV / JSON | → Excel / CSV / TSV / JSON | 高保真 | CSV 逗号分隔、TSV 制表符分隔；CSV/TSV → JSON 时首行为表头，JSON 可反向生成两种文本表格 |
+| XLSX | → CSV / TSV / JSON / PDF | 高保真 | CSV/TSV 为单表格式，只导出活动工作表；JSON 多表输出 `{表名: 二维数组}` |
 | XLSX | → HTML | 高保真 | 合并单元格 rowspan/colspan、列宽行高、字体/填充/边框、数字格式与百分比；多 sheet 带导航 |
 | XLSX | → XML | 高保真 | 默认 SpreadsheetML 2003（`<?mso-application progid="Excel.Sheet"?>`，Excel / WPS 双击可开，实测 Excel 打开还原表名/合并区/数值）；`CONVERT_SPREADSHEET_XML_MODE=structure` 输出带 `ref`/`rowspan`/`colspan`/`type` 的结构树 |
 | MD | → JSON | 高保真 | AST 结构树：标题/段落/列表/代码/表格/公式，带源码行号，便于回溯与入库 |
@@ -171,7 +172,7 @@ AVIF 使用 Pillow 内置 libavif；HEIC 编码依赖 pillow-heif 的 x265 编�
 
 ### 5.4 格式覆盖缺口
 
-目标全景（`PROJECT_GOALS.md` §6.1）约 50+ 种格式，现状 28 种源格式。缺口分三类：
+目标全景（`PROJECT_GOALS.md` §6.1）约 50+ 种格式，现状 29 种源格式（DOCM/XLSM/PPSX 等 OOXML 别名归一到对应主格式，不重复计数）。缺口分三类：
 
 | 类别 | 缺口 | 成本 |
 |---|---|---|

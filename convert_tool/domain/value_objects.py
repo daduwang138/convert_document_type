@@ -9,6 +9,15 @@ from .exceptions import UnsupportedFormatError
 _ALIASES: Mapping[str, str] = {
     "jpeg": "jpg",
     "jpe": "jpg",
+    # OOXML 宏/放映/模板容器与普通文档同构：读取由对应库按内容解析，
+    # 转换产物仍输出无宏的标准 docx/xlsx/pptx，避免把宏当作新转换引擎。
+    "docm": "docx",
+    "dotx": "docx",
+    "xlsm": "xlsx",
+    "xltx": "xlsx",
+    "pptm": "pptx",
+    "ppsx": "pptx",
+    "potx": "pptx",
     "jpeg2000": "jp2",
     "j2k": "jp2",
     "heif": "heic",

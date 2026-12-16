@@ -68,10 +68,11 @@ INSTRUCTIONS = """文档格式转换器 使用说明（绿色免安装版）
   直接关闭控制台窗口，或双击「stop.bat」。
 
 四、能做什么
-  共 188 项能力（164 项格式转换 + 23 项文档操作 + 1 项 OCR），
+  共 192 项能力（168 项格式转换 + 23 项文档操作 + 1 项 OCR），
   不需要联网、不上传文件。页面顶部三个页签：格式转换 / 文档操作 / 能力说明。
   图片互转支持 JPG/PNG/BMP/TIFF/WebP/GIF/ICO/AVIF/HEIC 九种格式，PSD 可导出合并图；
   相机 RAW（CR2/CR3/NEF/ARW/DNG 等）可解码为 9 种栅格图或 PDF（本包是否支持取决于打包时是否安装可选 rawpy，未包含时对应能力标不可用）；
+  表格支持 CSV/TSV/JSON/XLSX 互通，DOCM/DOTX/XLSM/XLTX/PPTM/PPSX/POTX 可按对应 Office 文档读取并另存为标准格式（不执行宏）；
   高级像素格式选项：黑白二值、调色板颜色数与抖动、16-bit PNG/TIFF、
   TIFF none/LZW/ZIP/G4、多页 TIFF、GIF/WebP/AVIF/HEIC 动图保留或首帧、ICO 多尺寸、
   ICC 保留/剥离/sRGB·Display P3·Adobe RGB（详见界面「图片导出与像素格式」面板）。

@@ -580,6 +580,14 @@ def build_converter_registry(
     )
     register(
         ("xlsx",),
+        "tsv",
+        SpreadsheetToCsvConverter(),
+        Quality.HIGH,
+        "Excel → TSV（制表符分隔，单工作表）",
+        prober=openpyxl,
+    )
+    register(
+        ("xlsx",),
         "json",
         SpreadsheetToJsonConverter(),
         Quality.HIGH,
@@ -612,6 +620,14 @@ def build_converter_registry(
         prober=openpyxl,
     )
     register(
+        ("tsv",),
+        "xlsx",
+        CsvToXlsxConverter(),
+        Quality.HIGH,
+        "TSV → Excel（制表符分隔文本）",
+        prober=openpyxl,
+    )
+    register(
         ("json",),
         "xlsx",
         JsonToXlsxConverter(),
@@ -628,11 +644,27 @@ def build_converter_registry(
         prober=stdlib,
     )
     register(
+        ("json",),
+        "tsv",
+        JsonToCsvConverter(),
+        Quality.HIGH,
+        "JSON → TSV（制表符分隔）",
+        prober=stdlib,
+    )
+    register(
         ("csv",),
         "json",
         CsvToJsonConverter(),
         Quality.HIGH,
         "CSV → JSON（首行为表头）",
+        prober=stdlib,
+    )
+    register(
+        ("tsv",),
+        "json",
+        CsvToJsonConverter(),
+        Quality.HIGH,
+        "TSV → JSON（首行为表头，制表符分隔）",
         prober=stdlib,
     )
     register(

@@ -8,8 +8,8 @@
 
 ## 0. 三句话结论
 
-1. **能力表已经不弱，弱的是"证据"和"交付"**：188 项能力、164 条转换、1392 个测试全绿，但对外拿不出一个可复现的精度数字，用户也不能双击装好。
-2. **最致命的不是缺功能，是干净机器上 7 条核心转换直接不可用**（Office→PDF 全部依赖外部 LibreOffice，本机实测未安装），这直接击穿「双击即用」承诺。**2026-12-15 已补 WPS / Microsoft Office COM 兜底**，本机走 Office COM 后 Office→PDF、Office→图片均可跑通。
+1. **能力表已经不弱，弱的是"证据"和"交付"**：192 项能力、168 条转换、1396 个测试全绿，但复杂 PDF→Word 的可编辑版面证据仍不够强。
+2. **Office 能力采用系统套件策略，不内置运行时**：干净 Windows 不捆绑 LibreOffice/Office；程序自动探测 WPS / Microsoft Office / LibreOffice，缺失时在能力说明和错误提示中明确告知安装后重启。Word→PDF 保留内置排版兜底，Excel/PPT 高保真链路不伪造结果。
 3. **能拿第一的战场是"中文 + 离线 + 桌面零门槛"，不是格式数量**：CloudConvert 221 种格式、Stirling PDF 60+ 工具，正面拼广度是死路；拼中文公文/发票/OFD/信创 + 可验证保真，才是别人不做的空档。
 
 ---
@@ -33,7 +33,7 @@
 
 | # | 指标 | 当前 | 目标 |
 |---|---|---|---|
-| 1 | 干净 Windows 上能力可用率 | **86.6%**（默认绿色版未装 rawpy 时 142/164 可用；装 `[raw]` 后 152/164，其中 12 条依赖本机 Office/WPS/LibreOffice，`odt→pdf` 已内置兜底；本机装 rawpy+WPS 时 164/164） | 100% |
+| 1 | 干净 Windows 上能力可用率 | 默认绿色版未装 rawpy 时 146/168 可用；装 `[raw]` 后 156/168；Office 高保真链路依赖本机 WPS/Office/LibreOffice，`docx→pdf` 与 `odt→pdf` 有内置兜底；安装 rawpy + WPS/Office 后 168/168。**2026-12-16 决策：不内置 Office 运行时，只做明确安装引导** | 外部依赖可发现、可理解、安装后可用 |
 | 2 | PDF→Word 版面相似度（行位置分 / 严格对齐，基线锚） | **0.9526 / 0.9169**（保留原版式，全局最优匹配 + 短行绝对容差口径）/ **0.3426 / 0.0716**（可编辑） | ≥ 0.95 / ≥ 0.88 |
 | 3 | PDF→Word 字符召回 | **0.9995**（52 份文本层样本，最低 0.9936；全部 68 份语料）；正文口径（剔图内标注）**0.9996**，最低 0.9941 | ≥ 0.999（≥50 份样本） |
 | 4 | 扫描件中文印刷体 CER / 表格单元格 F1 | **0.49% / 0.45% / 0.48%**（三档劣化）；单元格 **F1 0.9607 / 0.9627 / 0.9607**；结构一致率 **77.78%（7/9 页）** | ≤ 1% / ≥ 0.95 |
@@ -49,13 +49,13 @@
 
 | 项目 | 实测结果 | 判定 |
 |---|---|---|
-| 能力矩阵 | 188 项（164 转换 + 23 操作 + OCR） | 数量对标 Stirling 的 60+ 工具，不吃亏 |
-| 转换覆盖 | 28 种源格式 → 22 种目标，164 条 | 对比 CloudConvert 221 种格式，广度差一个量级 |
-| 质量标签 | 高保真 100 / 无损 37 / **尽力还原 17** | 17 条「不保证版式」正是核心场景（PDF→Word/PPT） |
-| 测试 | **1392 passed / 2 skipped**，约 314 s，全绿 | 「没坏」有保障；「比别人好」无证据 |
+| 能力矩阵 | 192 项（168 转换 + 23 操作 + OCR） | 数量对标 Stirling 的 60+ 工具，不吃亏 |
+| 转换覆盖 | 29 种源格式 → 23 种目标，168 条；DOCM/XLSM/PPTM/PPSX 等 OOXML 扩展名复用主格式引擎 | 对比 CloudConvert 221 种格式，广度仍有差距，但优先补高频办公格式 |
+| 质量标签 | 高保真 114 / 无损 37 / **尽力还原 17** | 17 条「不保证版式」正是核心场景（PDF→Word/PPT） |
+| 测试 | **1396 passed / 2 skipped**，约 257 s，全绿 | 「没坏」有保障；「比别人好」无证据 |
 | 真实样本 | 29 份，其中文本层 PDF 15 份；保真门禁实际覆盖 **1 份** | 证据厚度不足 |
 | OCR | RapidOCR 可用；语种仅 `chi_sim` + `eng`；无表格结构模型 | 对 ABBYY 百级语种是硬伤 |
-| Office→PDF | 已补 WPS / Microsoft Office COM 兜底，本机 164 条转换全部可用（含 rawpy；LibreOffice 未装时自动退到 COM） | 干净机器只要装了 WPS/Office 即可用 |
+| Office→PDF/图片/合并 | 已补 WPS / Microsoft Office COM 兜底与统一安装提示；LibreOffice 未装时自动退到 COM，全部路径缺失时明确提示安装 WPS/Office/LibreOffice | 干净机器安装办公套件后可用；不内置数百 MB 运行时 |
 | 公式识别 | 可选 `pix2tex`，但 PyInstaller 已显式排除 torch | **绿色版没有公式能力** |
 | 打包产物 | 绿色免安装版 onedir `dist/文档转换服务/` 452 MB（zip 分发 + SHA256）；不提供安装程序 | 解压即用；仍缺代码签名与自动更新 |
 | 加密 PDF 输入 | 已收口：上传识别 `needs_pass` → 前端要密码 → 解密副本再转 | 已有密码输入流（2026-12-15 复核） |
@@ -70,7 +70,7 @@ $env:PYTHONNOUSERSITE="0"
 cd E:\zwl\convert
 py -3.12 -m convert_tool.doctor          # 引擎探测：OCR 可用 / LibreOffice 未找到
 py -3.12 -m convert_tool.cli info        # 94 可用 / 7 不可用
-py -3.12 -m pytest -q                    # 1392 passed
+py -3.12 -m pytest -q                    # 1396 passed
 py -3.12 -m tools.bench_perf             # 100 页 PDF→Word 15.8 s（指标 7）
 ```
 
@@ -102,14 +102,14 @@ py -3.12 -m tools.bench_perf             # 100 页 PDF→Word 15.8 s（指标 7�
 
 | # | 事项 | 现状证据 | 做成什么样 | 工期 | 验收 |
 |---|---|---|---|---|---|
-| 1 | **Office→PDF 内置引擎** | 干净机器 12 条不可用；**已做**本机 WPS/Office COM 自动化探测（装了 Office/WPS 即可用），**仍缺**内置引擎 | 绿色版内置或按需下载 LibreOffice 精简运行时（约 +180 MB）；COM 侧继续扩 WPS 分支 | 1–1.5 周 | 干净 Windows 上 164 项 100% 可用 |
+| 1 | **Office 套件缺失提示与 COM 兼容** | **2026-12-16 决策调整**：不内置 LibreOffice/Office 运行时；已统一 WPS/Office/LibreOffice 安装提示，后续继续修 WPS COM 兼容差异 | 安装引导、错误文案、能力探测与文档保持一致；有内置兜底的 Word/ODT 链路明确标注降级 | 持续 | 用户知道安装什么、安装后重启即可用 |
 | 2 | **代码签名 + 自动更新（仅绿色版）** | 绿色版 zip 解压即用；未签名、无自动更新 | 明确不做安装器；提供 EV 证书签名、增量更新通道、`convert://` 文件关联、右键「用本工具转换」 | 1 周 | SmartScreen 无警告；可自动升到 1.0.1 |
 | 3 | **体积瘦身 453→≤300 MB** | winrt + onnxruntime + 全量 PIL 全打进去 | 拆可选组件（OCR 模型、HEIC、公式按需下载）；剪无用 DLL | 3–5 天 | 绿色版 ≤300 MB，核心转换不受影响 |
 | 4 | **加密 PDF 输入流** ✅ | **已完成**：`routers._prepare_pdf_sources` 识别 `needs_pass`，抛 `PdfPasswordRequiredError` / `PdfPasswordInvalidError`，前端 `pdf_password_required` 弹密码后重传 | — | 已完成 | 加密 PDF 能走完 PDF→Word |
 | 5 | **LICENSE + Release 流程** ✅ | **已完成**：LICENSE + v1.0.0 tag + CI 产包（含 SHA256） | — | 已完成 | 仓库首页可下载，许可证合规 |
 | 6 | **打包版端到端门禁** | 只验证过「能启动」 | 无头驱动打包 exe：拖入→转换→下载→校验字节，纳入 CI | 3 天 | 每次发版自动跑通 5 条主链路 |
 
-> 第 1 条是全局最优先。用户第一次用的 80% 是 Office→PDF，而这一条在**任何没装 LibreOffice 的机器上都是灰的**。
+> Office 高保真转换依赖系统办公套件是明确的产品取舍：绿色包体积和合规边界优先，缺失时不能静默产出低质量文件。
 
 ### P1 · 精度证据化（4–6 周，第一的"证明"）
 
@@ -178,7 +178,7 @@ Stirling 有 AI Assistant、Adobe 有 AI Assistant、PDFelement 有 AI。完全�
 
 | 周 | 主题 | 交付物 | 完成判据 |
 |---|---|---|---|
-| W1–W2 | 交付可用 | 内置 Office 引擎方案 + 绿色版分发 + 签名 | 干净 Win11 解压即用，164 项全可用 |
+| W1–W2 | 交付可用 | 绿色版分发、Office/WPS/LibreOffice 安装引导与 COM 兼容（不内置 Office 运行时） | 干净 Win11 解压即用；缺套件能力明确提示，安装后恢复 |
 | W3 | 补断点 | 加密 PDF 输入流、LICENSE、v1.0.0 tag、CI 产包 | 能下载绿色版 zip，加密 PDF 可转 |
 | W4 | 瘦身 | 可选组件拆分 | 绿色版 ≤300 MB |
 | W5–W6 | 证据 | 基准集 100+ 份 + 版面指标 + 公开看板 | 首页出现真实精度数字 |
@@ -208,7 +208,7 @@ Stirling 有 AI Assistant、Adobe 有 AI Assistant、PDFelement 有 AI。完全�
 |---|---|---|
 | 单作者、bus factor = 1 | 项目天花板就是个人时间 | 先把 LICENSE/贡献指南/插件机制做出来，降低接手成本 |
 | 核心保真依赖 pdf2docx 等第三方 | 上游停更即卡死 | 版式后处理留在自己代码里（已在做），并锁定版本 + 自建回归门禁 |
-| 内置 LibreOffice 使体积与启动变慢 | 与"轻量"矛盾 | 做成首次使用按需下载的组件，装完即用 |
+| 系统未装 Office/WPS/LibreOffice | Excel/PPT 高保真链路不可用 | 不内置办公运行时；能力页、转换错误和打包说明统一提示安装 WPS/Office/LibreOffice，Word/ODT 保留可降级链路 |
 | 真实样本含个人信息 | 不能进仓库、不能对外评测 | 基准集全部换成可分发来源，个人样本仅本地门禁 |
 | 「第一」是营销词，容易被点名打假 | 口碑反噬 | 只用可测量指标说话，README 保留"尽力还原"的诚实标注 |
 

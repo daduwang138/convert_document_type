@@ -68,8 +68,9 @@ class JsonToXlsxConverter:
 class JsonToCsvConverter:
     def convert(self, context: ConversionContext) -> None:
         rows = _rows_from_json(_load_json(context.source_path))
+        delimiter = "\t" if context.key.target.value == "tsv" else ","
         with context.target_path.open("w", newline="", encoding="utf-8-sig") as stream:
-            writer = csv.writer(stream)
+            writer = csv.writer(stream, delimiter=delimiter)
             for row in rows:
                 context.abort_if_requested()
                 writer.writerow([_scalar(value) for value in row])
@@ -77,14 +78,15 @@ class JsonToCsvConverter:
 
 class CsvToJsonConverter:
     def convert(self, context: ConversionContext) -> None:
+        delimiter = "\t" if context.key.source.value == "tsv" else ","
         with context.source_path.open("r", newline="", encoding="utf-8-sig") as stream:
-            reader = csv.DictReader(stream)
+            reader = csv.DictReader(stream, delimiter=delimiter)
             rows = []
             for row in reader:
                 context.abort_if_requested()
                 rows.append(row)
         if not rows:
-            raise ConversionError("CSV 没有数据行（首行需为表头）")
+            raise ConversionError("CSV/TSV 没有数据行（首行需为表头）")
         context.target_path.write_text(
             json.dumps(rows, ensure_ascii=False, indent=2), encoding="utf-8"
         )

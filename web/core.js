@@ -4,7 +4,7 @@
  * 文案、别名、阈值、状态判定、错误信息拼装统一放这里。
  */
 (function (global) {
-  const ALIASES = { jpeg: 'jpg', tif: 'tiff', htm: 'html', text: 'txt', markdown: 'md', heif: 'heic', cr2: 'raw', cr3: 'raw', crw: 'raw', nef: 'raw', nrw: 'raw', arw: 'raw', srf: 'raw', sr2: 'raw', srw: 'raw', orf: 'raw', ori: 'raw', rw2: 'raw', rwl: 'raw', rwz: 'raw', raf: 'raw', pef: 'raw', dng: 'raw', kdc: 'raw', k25: 'raw', dcr: 'raw', mef: 'raw', mrw: 'raw', erf: 'raw', x3f: 'raw', iiq: 'raw', '3fr': 'raw', ari: 'raw', bay: 'raw', fff: 'raw', mos: 'raw' };
+  const ALIASES = { jpeg: 'jpg', tif: 'tiff', htm: 'html', text: 'txt', markdown: 'md', heif: 'heic', docm: 'docx', dotx: 'docx', xlsm: 'xlsx', xltx: 'xlsx', pptm: 'pptx', ppsx: 'pptx', potx: 'pptx', cr2: 'raw', cr3: 'raw', crw: 'raw', nef: 'raw', nrw: 'raw', arw: 'raw', srf: 'raw', sr2: 'raw', srw: 'raw', orf: 'raw', ori: 'raw', rw2: 'raw', rwl: 'raw', rwz: 'raw', raf: 'raw', pef: 'raw', dng: 'raw', kdc: 'raw', k25: 'raw', dcr: 'raw', mef: 'raw', mrw: 'raw', erf: 'raw', x3f: 'raw', iiq: 'raw', '3fr': 'raw', ari: 'raw', bay: 'raw', fff: 'raw', mos: 'raw' };
 
   const QUALITY_TEXT = { lossless: '无损', high: '高保真', best_effort: '尽力还原' };
 
@@ -99,8 +99,8 @@
   const IMAGE_FORMATS = new Set(['png', 'jpg', 'jpeg', 'bmp', 'tiff', 'tif', 'webp', 'gif', 'ico', 'heic', 'avif', 'psd', 'raw']);
   const IMAGE_EXPORT_SOURCES = new Set(['png', 'jpg', 'bmp', 'tiff', 'webp', 'gif', 'ico', 'heic', 'avif', 'psd', 'raw']);
   const IMAGE_EXPORT_TARGETS = new Set(['png', 'jpg', 'bmp', 'tiff', 'webp', 'gif', 'ico', 'heic', 'avif']);
-  const SOURCE_ORDER = ['图片', 'HEIC', 'RAW', 'PDF', 'DOCX', 'DOC', 'ODT', 'RTF', 'MD', 'TXT', 'HTML', 'XLSX', 'XLS', 'CSV', 'JSON', 'PPT', 'PPTX'];
-  const TARGET_ORDER = ['PDF', 'DOCX', 'DOC', 'XLSX', 'XLS', 'PPTX', 'PPT', 'PNG', 'JPG', 'BMP', 'TIFF', 'WEBP', 'GIF', 'ICO', 'AVIF', 'HEIC', 'TXT', 'MD', 'HTML', 'CSV', 'JSON'];
+  const SOURCE_ORDER = ['图片', 'HEIC', 'RAW', 'PDF', 'DOCX', 'DOC', 'ODT', 'RTF', 'MD', 'TXT', 'HTML', 'XLSX', 'XLS', 'CSV', 'TSV', 'JSON', 'PPT', 'PPTX'];
+  const TARGET_ORDER = ['PDF', 'DOCX', 'DOC', 'XLSX', 'XLS', 'PPTX', 'PPT', 'PNG', 'JPG', 'BMP', 'TIFF', 'WEBP', 'GIF', 'ICO', 'AVIF', 'HEIC', 'TXT', 'MD', 'HTML', 'CSV', 'TSV', 'JSON'];
 
   function capFamily(source) {
     return IMAGE_FORMATS.has(source) ? '图片' : (source || '其他').toUpperCase();
