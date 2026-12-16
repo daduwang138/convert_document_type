@@ -154,3 +154,57 @@ def test_text_inside_table_is_not_reinserted(tmp_path):
     )
     table_text = "\n".join(cell.text for row in produced.tables[0].rows for cell in row.cells)
     assert body_text.count(DUPLICATED) + table_text.count(DUPLICATED) == 1
+
+
+def _pdf_with_sizes(tmp_path: Path, specs: list[tuple[str, float, float]]) -> Path:
+    path = tmp_path / "sized.pdf"
+    document = pymupdf.open()
+    page = document.new_page(width=595, height=842)
+    for text, y, size in specs:
+        font = "china-s" if any("\u4e00" <= char <= "\u9fff" for char in text) else "helv"
+        page.insert_text((60, y), text, fontsize=size, fontname=font)
+    document.save(str(path))
+    document.close()
+    return path
+
+
+def test_small_table_note_is_inserted_after_table_not_inside_cell(tmp_path):
+    """表下小字注释不能被续写到最后一个单元格，应作为表后正文段落。"""
+    table_line = "本表记录系统转换准确率与结构一致性的详细统计结果"
+    note = "注：以上结果来自本地回归样本，复杂跨页表格仍需结合人工抽检确认最终版式效果。"
+    pdf = _pdf_with_sizes(tmp_path, [(table_line, 140, 11), (note, 190, 8)])
+
+    path = tmp_path / "table_note.docx"
+    document = Document()
+    table = document.add_table(rows=1, cols=1)
+    table.cell(0, 0).text = table_line
+    document.save(str(path))
+
+    assert rescue_missing_text(path, pdf) == 1
+
+    produced = Document(str(path))
+    body = produced.element.body
+    table_element = produced.tables[0]._tbl
+    note_paragraph = next(p for p in produced.paragraphs if note[:12] in p.text)
+    assert list(body).index(table_element) < list(body).index(note_paragraph._p)
+    assert note not in produced.tables[0].cell(0, 0).text
+    assert note_paragraph.runs[0].font.size.pt == pytest.approx(8)
+
+
+def test_same_size_missing_cell_line_stays_anchored_in_table(tmp_path):
+    """同字号、无表注标记的缺失行按单元格续行处理，避免把表内文字误搬到表外。"""
+    first = "第一行单元格内容用于建立足够长的匹配索引文本"
+    second = "第二行单元格内容同样属于这张表的内部数据而不是表外注释段落"
+    pdf = _pdf_with_sizes(tmp_path, [(first, 140, 11), (second, 158, 11)])
+
+    path = tmp_path / "cell_line.docx"
+    document = Document()
+    table = document.add_table(rows=1, cols=1)
+    table.cell(0, 0).text = first
+    document.save(str(path))
+
+    assert rescue_missing_text(path, pdf) == 1
+
+    produced = Document(str(path))
+    assert second[:12] in produced.tables[0].cell(0, 0).text
+    assert all(second[:12] not in p.text for p in produced.paragraphs)

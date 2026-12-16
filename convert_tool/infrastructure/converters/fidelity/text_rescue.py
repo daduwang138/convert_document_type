@@ -38,6 +38,34 @@ DUP_MIN_KEY = 16
 DUP_MAX_KEY = 60
 DUP_MAX_COPIES = 3
 _CONTENT = re.compile(r"[0-9A-Za-z\u4e00-\u9fff]")
+_TABLE_NOTE_MARK = re.compile(
+    r"^\s*(?:注|备注|资料来源|数据来源|来源|note|source)\s*[:：]?", re.IGNORECASE
+)
+
+
+class _SourceLine(str):
+    """携带源坐标/字号的文本行；字符串行为保持不变，便于复用归一化逻辑。"""
+
+    x0: float
+    y0: float
+    y1: float
+    size: float
+
+    def __new__(
+        cls,
+        text: str,
+        *,
+        x0: float = 0.0,
+        y0: float = 0.0,
+        y1: float = 0.0,
+        size: float = 0.0,
+    ) -> _SourceLine:
+        instance = str.__new__(cls, text)
+        instance.x0 = x0
+        instance.y0 = y0
+        instance.y1 = y1
+        instance.size = size
+        return instance
 
 
 def rescue_missing_text(
@@ -97,8 +125,16 @@ def _rescue(document: Any, source_pdf: Path, *, max_pages: int) -> int:
                 anchor = _anchor(index, lines, status, start, stop)
                 if anchor is None:
                     continue
-                paragraph, where = anchor
-                _insert(document, paragraph, text, where)
+                paragraph, where, anchor_position = anchor
+                anchor_line = lines[anchor_position] if 0 <= anchor_position < len(lines) else None
+                _insert(
+                    document,
+                    paragraph,
+                    text,
+                    where,
+                    anchor_line=anchor_line,
+                    incoming_line=run[0],
+                )
                 index.add(text)
                 inserted += 1
         inserted += _restore_copies(document, index, pages, _band_keys(source_pdf))
@@ -158,9 +194,18 @@ def _restore_copies(
         anchor = _anchor_for_line(index, pages[number], position)
         if anchor is None:
             continue
-        paragraph, side = anchor
+        paragraph, side, anchor_position = anchor
+        page_lines = pages[number]
+        anchor_line = page_lines[anchor_position] if anchor_position is not None else None
         for _ in range(min(need, DUP_MAX_COPIES)):
-            _insert(document, paragraph, pages[number][position], side)
+            _insert(
+                document,
+                paragraph,
+                page_lines[position],
+                side,
+                anchor_line=anchor_line,
+                incoming_line=page_lines[position],
+            )
             index.add(pages[number][position])
             added += 1
     return added
@@ -170,7 +215,7 @@ def _anchor_for_line(
     index: _ParagraphIndex,
     lines: Sequence[str],
     position: int,
-) -> tuple[Any, str] | None:
+) -> tuple[Any, str, int] | None:
     """给某一行找插入锚点：就近向前找已在产物中的行插其后，其次向后找插其前。"""
     for offset in range(position - 1, max(-1, position - 4), -1):
         if offset < 0:
@@ -178,12 +223,12 @@ def _anchor_for_line(
         needle = _normalize(lines[offset])[-ANCHOR_CHARS:]
         paragraph = index.find(needle, from_end=True)
         if paragraph is not None:
-            return paragraph, "after"
+            return paragraph, "after", offset
     for offset in range(position + 1, min(len(lines), position + 4)):
         needle = _normalize(lines[offset])[:ANCHOR_CHARS]
         paragraph = index.find(needle)
         if paragraph is not None:
-            return paragraph, "before"
+            return paragraph, "before", offset
     return None
 
 
@@ -246,7 +291,7 @@ def _anchor(
     status: Sequence[str],
     start: int,
     stop: int,
-) -> tuple[Any, str] | None:
+) -> tuple[Any, str, int] | None:
     """缺失段落的插入锚点：优先「前一行所在段落之后」，其次「后一行所在段落之前」。"""
     for position in range(start - 1, -1, -1):
         if status[position] != "present":
@@ -254,7 +299,7 @@ def _anchor(
         needle = _normalize(lines[position])[-ANCHOR_CHARS:]
         paragraph = index.find(needle, from_end=True)
         if paragraph is not None:
-            return paragraph, "after"
+            return paragraph, "after", position
         break
     for position in range(stop, len(lines)):
         if status[position] != "present":
@@ -262,15 +307,24 @@ def _anchor(
         needle = _normalize(lines[position])[:ANCHOR_CHARS]
         paragraph = index.find(needle)
         if paragraph is not None:
-            return paragraph, "before"
+            return paragraph, "before", position
         break
     return None
 
 
-def _insert(document: Any, anchor: Any, text: str, where: str) -> None:
+def _insert(
+    document: Any,
+    anchor: Any,
+    text: str,
+    where: str,
+    *,
+    anchor_line: str | None = None,
+    incoming_line: str | None = None,
+) -> None:
     """在锚点段落前/后插入一段纯文本，样式复制自锚点。"""
     import copy
 
+    from docx.shared import Pt
     from docx.text.paragraph import Paragraph
 
     element = copy.deepcopy(anchor._p)
@@ -286,10 +340,64 @@ def _insert(document: Any, anchor: Any, text: str, where: str) -> None:
     source_run = next((item for item in anchor.runs if item.text.strip()), None)
     if source_run is not None and source_run._r.rPr is not None:
         run._r.insert(0, copy.deepcopy(source_run._r.rPr))
-    if where == "after":
+
+    incoming_size = getattr(incoming_line, "size", 0.0)
+    if incoming_size > 0:
+        run.font.size = Pt(incoming_size)
+
+    table = None
+    if where == "after" and _looks_like_table_note(anchor, anchor_line, incoming_line):
+        table = _last_cell_table(anchor)
+    if table is not None:
+        table.addnext(element)
+    elif where == "after":
         anchor._p.addnext(element)
     else:
         anchor._p.addprevious(element)
+
+
+def _last_cell_table(paragraph: Any) -> Any | None:
+    """段落是某张表最后一行最后一个单元格的最后一段时，返回该表 XML 节点。"""
+    from docx.oxml.ns import qn
+
+    cell = paragraph._p.getparent()
+    if cell is None or cell.tag != qn("w:tc"):
+        return None
+    row = cell.getparent()
+    table = row.getparent() if row is not None else None
+    if table is None or table.tag != qn("w:tbl"):
+        return None
+    rows = table.findall(qn("w:tr"))
+    cells = row.findall(qn("w:tc"))
+    paragraphs = cell.findall(qn("w:p"))
+    if not rows or row is not rows[-1] or not cells or cell is not cells[-1]:
+        return None
+    if not paragraphs or paragraph._p is not paragraphs[-1]:
+        return None
+    return table
+
+
+def _looks_like_table_note(
+    anchor: Any,
+    anchor_line: str | None,
+    incoming_line: str | None,
+) -> bool:
+    """判断缺失行是否应作为表注放到表外，而不是续写到最后一个单元格。
+
+    保守口径：必须落在末单元格锚点，且满足“明显小字 + 有纵向间隔”或“注/Source 标记
+    + 表后间隔”。普通单元格内折行字号相同、行距连续，不会被搬走。
+    """
+    if _last_cell_table(anchor) is None or incoming_line is None:
+        return False
+    anchor_size = getattr(anchor_line, "size", 0.0)
+    incoming_size = getattr(incoming_line, "size", 0.0)
+    gap = getattr(incoming_line, "y0", 0.0) - getattr(anchor_line, "y1", 0.0)
+    if anchor_size <= 0 or incoming_size <= 0:
+        return False
+    separated = gap >= max(5.0, 1.1 * anchor_size)
+    smaller_note = incoming_size <= anchor_size - 1.0 and gap >= 0.35 * anchor_size
+    marked_note = bool(_TABLE_NOTE_MARK.match(str(incoming_line))) and separated
+    return smaller_note or marked_note
 
 
 def _line_status(index: _ParagraphIndex, text: str) -> str:
@@ -319,16 +427,28 @@ def _absent_runs(status: Sequence[str]) -> list[tuple[int, int]]:
     return runs
 
 
-def _reading_lines(page: Any) -> list[str]:
+def _reading_lines(page: Any) -> list[_SourceLine]:
     """按页内阅读顺序取行文本（块顺序即 PyMuPDF 的阅读顺序，块内按纵坐标）。"""
-    lines: list[str] = []
+    lines: list[_SourceLine] = []
     for block in page.get_text("dict")["blocks"]:
         if block.get("type") != 0:
             continue
         for line in sorted(block.get("lines", []), key=lambda item: item["bbox"][1]):
-            text = "".join(span.get("text", "") for span in line.get("spans", []))
-            if _content_only(text):
-                lines.append(text)
+            spans = line.get("spans", [])
+            text = "".join(span.get("text", "") for span in spans)
+            if not _content_only(text):
+                continue
+            x0, y0, x1, y1 = line.get("bbox", (0.0, 0.0, 0.0, 0.0))
+            sizes = [float(span.get("size", 0.0)) for span in spans if span.get("text", "").strip()]
+            lines.append(
+                _SourceLine(
+                    text,
+                    x0=float(x0),
+                    y0=float(y0),
+                    y1=float(y1),
+                    size=max(sizes, default=0.0),
+                )
+            )
     return lines
 
 
