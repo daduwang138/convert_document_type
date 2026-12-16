@@ -487,6 +487,31 @@ def evaluate(source: Path, output_pdf: Path, max_pages: int) -> dict:
     }
 
 
+def clip_pdf_pages(source: Path, workdir: Path, max_pages: int | None) -> tuple[Path, int]:
+    """把评测输入截断为前 N 页，返回（实际评测 PDF, 原始页数）。
+
+    ``--max-pages`` 旧实现只截断评分侧，转换器仍处理全文，导致 3 页评分对应几十页
+    DOCX/回导 PDF，既慢又让页数守恒指标失真。评测前统一物理截断，保证转换、Office
+    回导和评分都在同一页范围内。
+    """
+    pymupdf = _pymupdf()
+    original = pymupdf.open(str(source))
+    try:
+        original_pages = original.page_count
+        if max_pages is None or max_pages <= 0 or original_pages <= max_pages:
+            return source, original_pages
+        clipped_path = workdir / f"{source.stem}.first{max_pages}.pdf"
+        clipped = pymupdf.open()
+        try:
+            clipped.insert_pdf(original, from_page=0, to_page=max_pages - 1)
+            clipped.save(str(clipped_path))
+        finally:
+            clipped.close()
+        return clipped_path, original_pages
+    finally:
+        original.close()
+
+
 def convert_round_trip(
     source: Path, workdir: Path, layout: str = "flow"
 ) -> tuple[Path, float, str]:
@@ -557,13 +582,17 @@ def main() -> int:
                 continue
             started = time.perf_counter()
             renderer = ""
+            original_pages = None
             try:
-                back_pdf, docx_mb, renderer = convert_round_trip(source, workdir, args.layout)
-                row = evaluate(source, back_pdf, args.max_pages)
+                eval_source, original_pages = clip_pdf_pages(source, workdir, args.max_pages)
+                back_pdf, docx_mb, renderer = convert_round_trip(eval_source, workdir, args.layout)
+                row = evaluate(eval_source, back_pdf, args.max_pages)
             except Exception as error:  # noqa: BLE001 - 评测工具要能跑完整批
                 row = {"status": "error", "reason": f"{type(error).__name__}: {error}"}
                 docx_mb = 0.0
             row["sample"] = source.name
+            if original_pages is not None:
+                row["original_pages"] = original_pages
             row["renderer"] = renderer
             row["seconds"] = round(time.perf_counter() - started, 1)
             row["docx_mb"] = round(docx_mb, 2)
@@ -603,6 +632,7 @@ def main() -> int:
     }
     payload = {
         "tool": "eval_layout_iou",
+        "page_scope": f"转换前截断为前 {args.max_pages} 页",
         "standard": (
             "行位置分（基线锚）≥0.90 · 阅读顺序 τ ≥0.95 视为达标；"
             "块 IoU 受源 PDF 字体描述符影响，只作历史对照；页匹配率反映流式分页漂移"
@@ -624,6 +654,7 @@ def main() -> int:
             f"- 平均块召回：**{summary['mean_block_recall']}**",
             f"- 平均阅读顺序 Kendall τ：**{summary['mean_reading_order_tau']}**（目标 ≥0.95）",
             f"- 平均页匹配率：{summary['mean_page_match_rate']}（流式排版会分页漂移）",
+            f"- 评分范围：转换前物理截断为前 {args.max_pages} 页；JSON 的 `original_pages` 记录原文档总页数",
             "",
             "| 样本 | 状态 | 行位置分 | 严格对齐 | 块 IoU | 块召回 | 顺序 τ | 页匹配 | 源页/目标页 | 耗时 |",
             "|---|---|---|---|---|---|---|---|---|---|",

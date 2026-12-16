@@ -7,7 +7,14 @@ from __future__ import annotations
 
 import pytest
 
-from tools.eval_layout_iou import iou, kendall_tau, line_position, match_pages, page_spans
+from tools.eval_layout_iou import (
+    clip_pdf_pages,
+    iou,
+    kendall_tau,
+    line_position,
+    match_pages,
+    page_spans,
+)
 from tools.eval_ocr_cer import edit_distance, line_cer
 
 
@@ -142,6 +149,29 @@ def test_line_cer_matches_lines_regardless_of_order():
     cer_missing, match_rate_missing = line_cer(["第一行内容"], truth)
     assert match_rate_missing == pytest.approx(1 / 3)
     assert cer_missing > 0.5  # 缺两行按全长计错
+
+
+def test_clip_pdf_pages_only_when_source_longer(tmp_path):
+    """max_pages 必须在转换前物理截断，保证源/转换/回导是同一页范围。"""
+    pymupdf = pytest.importorskip("pymupdf")
+    source = tmp_path / "five.pdf"
+    document = pymupdf.open()
+    for _ in range(5):
+        page = document.new_page()
+        page.insert_text((50, 80), "page content")
+    document.save(source)
+    document.close()
+
+    clipped, original_pages = clip_pdf_pages(source, tmp_path, 2)
+    assert original_pages == 5
+    assert clipped != source
+    check = pymupdf.open(clipped)
+    assert check.page_count == 2
+    check.close()
+
+    unchanged, original_pages = clip_pdf_pages(source, tmp_path, 10)
+    assert unchanged == source
+    assert original_pages == 5
 
 
 def test_short_lines_use_absolute_width_tolerance():
