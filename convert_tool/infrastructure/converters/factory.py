@@ -19,7 +19,15 @@ from ..probers import (
 )
 from .comic import CbzToPdfConverter
 from .contracts import Converter, ScannedPdfFallback
-from .data import CsvToJsonConverter, JsonToCsvConverter, JsonToXlsxConverter
+from .data import (
+    CsvToJsonConverter,
+    JsonToCsvConverter,
+    JsonToXlsxConverter,
+    JsonToYamlConverter,
+    YamlToCsvConverter,
+    YamlToJsonConverter,
+    YamlToXlsxConverter,
+)
 from .docx_markup import DocxToHtmlConverter, DocxToMarkdownConverter
 from .docx_pdf import DocxToPdfConverter
 from .ebook import EpubToHtmlConverter, EpubToMarkdownConverter, EpubToTextConverter
@@ -145,6 +153,10 @@ def build_converter_registry(
         missing_dependency_reason("python-docx / PyMuPDF", "python-docx PyMuPDF"),
     )
     openpyxl = dependency_probe((("openpyxl",),), missing_dependency_reason("openpyxl", "openpyxl"))
+    yaml_probe = dependency_probe((("yaml",),), missing_dependency_reason("PyYAML", "PyYAML"))
+    yaml_xlsx = dependency_probe(
+        (("yaml", "openpyxl"),), missing_dependency_reason("PyYAML / openpyxl", "PyYAML openpyxl")
+    )
     pdf2docx = dependency_probe((("pdf2docx",),), missing_dependency_reason("pdf2docx", "pdf2docx"))
     pptx = dependency_probe((("pptx",),), missing_dependency_reason("python-pptx", "python-pptx"))
 
@@ -666,6 +678,38 @@ def build_converter_registry(
         Quality.HIGH,
         "TSV → JSON（首行为表头，制表符分隔）",
         prober=stdlib,
+    )
+    register(
+        ("json",),
+        "yaml",
+        JsonToYamlConverter(),
+        Quality.HIGH,
+        "JSON → YAML（UTF-8、保留字段顺序）",
+        prober=yaml_probe,
+    )
+    register(
+        ("yaml",),
+        "json",
+        YamlToJsonConverter(),
+        Quality.HIGH,
+        "YAML → JSON（safe_load，拒绝自定义对象标签）",
+        prober=yaml_probe,
+    )
+    register(
+        ("yaml",),
+        "csv",
+        YamlToCsvConverter(),
+        Quality.HIGH,
+        "YAML → CSV（对象数组/二维数组/键值对象表格化）",
+        prober=yaml_probe,
+    )
+    register(
+        ("yaml",),
+        "xlsx",
+        YamlToXlsxConverter(),
+        Quality.HIGH,
+        "YAML → Excel（对象数组/二维数组/键值对象表格化）",
+        prober=yaml_xlsx,
     )
     register(
         ("md",),

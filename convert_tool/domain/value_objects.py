@@ -56,6 +56,7 @@ _ALIASES: Mapping[str, str] = {
     "htm": "html",
     "text": "txt",
     "markdown": "md",
+    "yml": "yaml",
     "tex": "latex",
     "ltx": "latex",
 }

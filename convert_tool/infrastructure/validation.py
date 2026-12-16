@@ -27,7 +27,9 @@ _SIGNATURES: dict[str, tuple[bytes, ...]] = {
     "rtf": (b"{\\rtf",),
 }
 
-_PLAIN_TEXT_FORMATS = frozenset({"txt", "md", "csv", "tsv", "json", "html", "htm", "xml"})
+_PLAIN_TEXT_FORMATS = frozenset(
+    {"txt", "md", "csv", "tsv", "json", "yaml", "yml", "html", "htm", "xml"}
+)
 
 # HEIC/HEIF 是 ISO BMFF 容器，major brand 位于 ftyp box 的第 8 字节。
 _HEIF_BRANDS = (b"heic", b"heix", b"heim", b"heis", b"hevc", b"hevx", b"mif1", b"msf1")
