@@ -176,10 +176,10 @@ AVIF 使用 Pillow 内置 libavif；HEIC 编码依赖 pillow-heif 的 x265 编�
 | 类别 | 缺口 | 成本 |
 |---|---|---|
 | **低成本可补** | TSV、ODS、ODP、XML、YAML、DOCM、XLSM、PPSX、WPS | 低（多为现成库 + 一行注册） |
-| **中等成本** | JPEG XL、MoBI/AZW3/FB2/DJVU/CBR、PostScript 等 | 中（需新依赖与格式知识；JXL 插件为 GPL-3.0，先评估替代/许可证） |
-| **明确不做** | DWG/DXF、XPS/OXPS、PS/EPS、MSG/PST/ICS、相机 RAW、音视频 | 高（生态复杂、需求长尾；RAW 需 LibRaw 在绿色版包体与 LGPL 声明之间评估） |
+| **中等成本** | MoBI/AZW3/FB2/DJVU/CBR、PostScript 等 | 中（需新依赖与格式知识） |
+| **明确不做** | DWG/DXF、XPS/OXPS、PS/EPS、MSG/PST/ICS、JPEG XL（JXL，GPL-3.0 阻塞）、CMYK 印刷链路、HDR、音视频 | 高（生态复杂、需求长尾；JXL/CMYK/HDR 已于 2026-12-16 按所有者决定 P2 收口不做；相机 RAW 已以可选 `raw` extra 落地，不在不做清单） |
 
-（AVIF、HEIC 编解码与 PSD 合并图已于 2026-12-16 第四十一轮补齐，相机 RAW 只读解码于第四十二轮以可选 `raw` extra 补齐；PSD 仅导出合并图、RAW 仅只读）
+（AVIF、HEIC 编解码与 PSD 合并图已于 2026-12-16 第四十一轮补齐，相机 RAW 只读解码于第四十二轮以可选 `raw` extra 补齐；PSD 仅导出合并图、RAW 仅只读；JXL/CMYK 印刷链路/HDR 已收口不做，无部分实现残留）
 
 ### 5.5 大文件性能
 

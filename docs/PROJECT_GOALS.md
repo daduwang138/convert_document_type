@@ -58,7 +58,7 @@
 | Office 文档 | DOCX、DOC、DOCM、DOTX、RTF、ODT、WPS、TXT、Markdown |
 | 电子表格 | XLSX、XLS、XLSM、CSV、TSV、ODS |
 | 演示文稿 | PPTX、PPT、PPSX、ODP |
-| 图片 | JPG、PNG、TIFF、BMP、GIF、WEBP、HEIC/HEIF、AVIF ✅、JPEG XL（JXL）、SVG、ICO、TGA、PSD ✅（合并图）、相机 RAW（CR2/NEF/ARW） |
+| 图片 | JPG、PNG、TIFF、BMP、GIF、WEBP、HEIC/HEIF、AVIF ✅、SVG、ICO、TGA、PSD ✅（合并图）、相机 RAW ✅（CR2/NEF/ARW 等，只读；JXL/CMYK/HDR 已明确不做） |
 | 电子书 | EPUB、MOBI、AZW3、FB2、DJVU、CBZ/CBR |
 | 标记/数据 | HTML、XML、LaTeX/TeX、JSON、YAML |
 | 专业文档 | DWG/DXF（CAD）、XPS/OXPS、PS/EPS、MSG/EML/PST（邮件）、ICS |
@@ -103,13 +103,13 @@ SVG/PDF→位图属于 **rasterization（光栅化）**，归入图片导出能�
 - 高级模式（像素格式面板）：颜色模型、位深、通道/Alpha、色度采样、有损无损、渐进式、
   ICC 策略、元数据策略，以及 PNG/TIFF 专用编码选项。
 
-**实施优先级（P0 已于 2026-12-16 第三十九轮落地，P1 已于第四十轮落地，P2 第一批第四十一轮、第二批 RAW 第四十二轮落地，其余待评估）**：
+**实施优先级（P0 已于 2026-12-16 第三十九轮落地，P1 已于第四十轮落地，P2 第一批第四十一轮、第二批 RAW 第四十二轮落地；其余 JXL/CMYK/HDR 已收口不做）**：
 
 | 阶段 | 范围 |
 |---|---|
 | **P0** | JPG/PNG/WebP/BMP/GIF/TIFF/ICO 互转；质量滑杆与目标体积压缩；透明保留/转白/自定义底色；尺寸、DPI、旋转翻转与 EXIF 自动摆正；元数据保留/清除（含 GPS）；RGB/RGBA/灰度/索引色、Alpha 增删/拍平、JPEG 等色度采样；批处理与场景预设（网页、电商主图、证件照、扫描归档、打印、截图/线条图） |
 | **P1** | 黑白二值（1-bit）、TIFF CCITT Group 4 / LZW / ZIP、16-bit PNG/TIFF、调色板量化与抖动；多页 TIFF、ICO 多尺寸、动图保留/首帧；ICC 色彩管理与 sRGB/Display P3/Adobe RGB 转换；精确指定文件大小压缩（P0 已含质量二分目标体积） |
-| **P2（第一批+RAW 第二批已落地）** | ✅ AVIF/HEIC 编解码（AVIF 用 Pillow 内置 libavif 零新增依赖；HEIC 复用 pillow-heif 编码器）、✅ PSD 合并图导出（Pillow 原生读取合成图，不解析图层）、✅ 相机 RAW 只读解码（可选 `raw` extra：rawpy/LibRaw，支持 CR2/CR3/NEF/ARW/DNG 等 → 9 种栅格 + PDF，未装依赖标不可用）；⏳ 待评估：JXL 插件 GPL-3.0、CMYK 印刷链路（ICC 再分发许可）、HDR；PDF→位图复用现有「PDF→图片」能力（SVG 输入仍沿用既有不做边界） |
+| **P2（已收口：第一批+RAW 第二批落地，其余明确不做）** | ✅ AVIF/HEIC 编解码（AVIF 用 Pillow 内置 libavif 零新增依赖；HEIC 复用 pillow-heif 编码器）、✅ PSD 合并图导出（Pillow 原生读取合成图，不解析图层）、✅ 相机 RAW 只读解码（可选 `raw` extra：rawpy/LibRaw，支持 CR2/CR3/NEF/ARW/DNG 等 → 9 种栅格 + PDF，未装依赖标不可用）；⛔ 明确不做：JXL（GPL-3.0 插件阻塞）、CMYK 印刷链路（无可再分发 ICC，拒绝假 CMYK）、HDR（浮点/EXR 与 tone mapping，不进主界面）；PDF→位图复用现有「PDF→图片」能力（SVG 输入仍沿用既有不做边界） |
 
 **边界**：RGB888/BGR888/ARGB 通道序、premultiplied alpha、YUV420P 内存布局、raw pixel dump
 属于开发者/科学计算 API，不放进消费级主界面；自动抠图/人像美颜属于独立 AI 能力，不混入本模块。

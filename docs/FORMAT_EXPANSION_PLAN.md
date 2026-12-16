@@ -129,12 +129,13 @@ Docling（PDF→结构化 HTML/JSON）、Aspose（格式覆盖最全）。
 - SVG/CAD/OFD 输入、LaTeX→PDF、EPUB 生成：专用工具更合适，与"页"模型冲突。
 - AVIF 输入的早期"不做"结论由 2026-12-16 追加目标取代：进入 P2 先评估包体/许可证（见第八节），但不阻塞当前主线。
 - PDF→XML 的"PDF/UA 合规标签"（Tagged PDF）：属于无障碍合规，不是转换需求，成本极高。
+- 图片像素扩展 P2 三项目 JXL、CMYK 印刷链路、HDR：2026-12-16 所有者明确收口不做；仓库未引入相关依赖、未注册能力、无部分实现残留。
 
 ---
 
 ## 八、追加目标（2026-12-16）：图片导出与像素格式转换
 
-状态：**P0 已实施（2026-12-16，第三十九轮），P1 已实施（2026-12-16，第四十轮），P2 第一批已实施（2026-12-16，第四十一轮：AVIF/HEIC 编解码、PSD 合并图；其余评估见 §8.4）**；目标口径以 `docs/PROJECT_GOALS.md` §6.3 为准，本节只落技术方案与批次。
+状态：**P0 已实施（2026-12-16，第三十九轮），P1 已实施（2026-12-16，第四十轮），P2 已收口（第四十一轮：AVIF/HEIC、PSD；第四十二轮：相机 RAW；JXL/CMYK/HDR 明确不做，见 §8.4）**；目标口径以 `docs/PROJECT_GOALS.md` §6.3 为准，本节只落技术方案与批次。
 P0 落地：GIF/ICO 加入互转矩阵（7 格式 42 方向 + HEIC 7 方向）；新增 `ImageExportOptions`（任务持久化 + API 参数 + 高级像素格式面板），支持质量/目标体积、最大宽高、DPI、旋转翻转、背景色、RGB/RGBA/灰度/索引色、JPG 色度采样、元数据策略与场景预设。
 P1 落地（第四十轮）：`color_mode=bilevel` 二值化、TIFF `none/lzw/zip/g4` 压缩、16-bit PNG/TIFF（自写 PNG/TIFF 16-bit 编码器；灰度保留真实 16-bit，RGB/RGBA 由 8-bit 提升；仅 PNG/TIFF 生效，其他目标自动降级 8-bit）、索引色调色板颜色数与抖动（`palette_colors` / `dither`）、多页 TIFF / 动图 GIF·WebP 保留或首帧（`frames`）、ICO 多尺寸（`ico_multi_size`）、ICC 保留/剥离/转换到 sRGB / Display P3 / Adobe RGB（内嵌 ICC v2 profile，仅 RGB/RGBA 输出到 JPG/PNG/WebP/TIFF 生效，灰度/二值/索引色跳过）。所有选项已接入 API Form、任务 JSON/SQLite 持久化与前端高级面板（资源版本 app 49 / style 49 / core 6）。
 
@@ -156,7 +157,7 @@ P1 落地（第四十轮）：`color_mode=bilevel` 二值化、TIFF `none/lzw/zi
 |---|---|---|
 | **P0** | JPG/PNG/WebP/BMP/GIF/TIFF/ICO 互转；质量滑杆与目标体积压缩；透明保留/转白/自定义底色；尺寸、DPI、旋转翻转与 EXIF 自动摆正；元数据保留/清除（GPS 等）；RGB/RGBA/灰度/索引色、Alpha 增删/拍平、JPEG 等色度采样；批处理与场景预设（网页、电商主图、证件照、扫描归档、打印、截图/线条图） | 图种矩阵全方向可转；像素断言（尺寸/DPI/通道/位深/Alpha/色度采样）与元数据断言通过；默认不覆盖原文件；有损与元数据清除有显式提示 |
 | **P1**（✅ 2026-12-16 第四十轮完成） | 黑白二值（1-bit）、TIFF CCITT Group 4 / LZW / ZIP、16-bit PNG/TIFF；调色板量化与抖动；多页 TIFF、ICO 多尺寸、动图保留/首帧；ICC 色彩管理与 sRGB/Display P3/Adobe RGB 转换；精确指定文件大小压缩（P0 已含 JPG/WebP 二分质量目标体积） | 压缩格式可被 Pillow/系统查看器回读；ICC 转换前后色值误差在阈值内；目标体积模式满足上限且不隐性降分辨率（除非用户允许） |
-| **P2**（✅ 第一批第四十一轮 + RAW 第二批第四十二轮完成；其余见 §8.4 评估） | HEIC/AVIF/JXL 编解码；PSD 合并图、相机 RAW、CMYK 印刷链路、HDR；PDF→位图沿用现有「PDF→图片」能力 | 每个格式先给包体增量、许可证、失败降级方案，再决定是否实施 |
+| **P2**（✅ 已收口：第一批第四十一轮 HEIC/AVIF/PSD + 第二批第四十二轮 RAW；JXL/CMYK/HDR 明确不做） | HEIC/AVIF 编解码；PSD 合并图、相机 RAW 只读解码；PDF→位图沿用现有「PDF→图片」能力 | 已落地项完成包体/许可证评估与样本门禁；JXL/CMYK/HDR 无对应实现与残留 |
 
 ### 8.3 硬约束
 
@@ -171,10 +172,12 @@ P1 落地（第四十轮）：`color_mode=bilevel` 二值化、TIFF `none/lzw/zi
 | **AVIF 编解码** | 环境 Pillow 13.0.0 原生带 libavif 1.4.2（`PIL.features.check("avif") == True`），零新增包；`pillow-avif-plugin` 1.6.0 cp312 wheel 7.4 MB / 解包 16.1 MB 已无必要；Pillow 原生支持 quality/speed/subsampling/icc/exif/动图 | ✅ 已实施：9 种栅格格式互转纳入 AVIF，退出 PDF，支持质量/目标体积/透明/ICC/EXIF/动图/色度采样；`pyproject` 要求 Pillow >= 11.3（AVIF 原生支持起点） |
 | **HEIC 编码** | 已有可选依赖 `pillow-heif` 1.8.1（libheif + x265 4.3 编码器，`libheif_info().encoders` 含 x265）；绿色版 spec 已 `collect_all("pillow-heif")`，不新增包体，x265 为 GPLv2+ 但通过 pillow-heif 动态库分发已有 | ✅ 已实施：HEIC 从仅输入扩展为 9 种栅格格式互转 + PDF；`heic_encode` 探针在缺少 x265 时把写出方向标为不可用并给原因；HEIC 入向保持兼容 |
 | **PSD 合并图** | Pillow 原生 `PsdImagePlugin` 读取 image data 合成图，零新增依赖；只读合并图，不解析图层，`PSB` 不支持 | ✅ 已实施：PSD → PNG/BMP/TIFF/ICO（无损）+ JPG/WEBP/GIF/AVIF/HEIC/PDF（高保真）；`PillowImageConverter` 与 `ImageToPdfConverter` 对 PSD 均单帧处理，避开 `ImageSequence` seek 图层 |
-| **JPEG XL** | `pillow-jxl-plugin` 1.3.8 cp312 wheel 4.9 MB / 解包 12.7 MB；插件与 libjxl 打包为 **GPL-3.0-or-later**，与本项目 MIT 再分发不兼容；需额外原生 DLL | ⏳ 暂不实施（许可证阻塞）；除非改用许可证兼容的独立命令行/库并单独评估 |
+| **JPEG XL** | `pillow-jxl-plugin` 1.3.8 cp312 wheel 4.9 MB / 解包 12.7 MB；插件与 libjxl 打包为 **GPL-3.0-or-later**，与本项目 MIT 再分发不兼容；需额外原生 DLL | ⛔ 不做（2026-12-16 P2 收口）：许可证阻塞；仓库未引入插件、无 JXL 能力注册/前端入口或部分代码 |
 | **相机 RAW** | `rawpy` 0.28.0 cp312 wheel 0.9 MB / 解包 2.5 MB，wrapper MIT + LibRaw LGPL-2.1；需真实 RAW 样本与后处理（白平衡/去马赛克）品质门禁 | ✅ 第二批已实施（可选 `raw` extra，默认绿色版不装也不纳入包体；装了 rawpy 打包时 `server.spec` 自动 `collect_all("rawpy")`）：CR2/CR3/NEF/ARW/DNG/ORF/RW2/RAF/PEF/SRW/X3F 等扩展名归一为 `raw`，只读解码为全尺寸 sRGB 8-bit（`use_camera_wb=True` + 全尺寸去马赛克），→ PNG/JPG/BMP/TIFF/WEBP/GIF/ICO/AVIF/HEIC/PDF 共 10 条（高保真）；缺 rawpy 时能力标不可用并给出安装提示。已用公开样本 kodak_dc50.kdc / iss030e122639.NEF 验证，PNG 与 rawpy 直出逐字节一致。使用/再分发须遵守 LibRaw LGPL-2.1（见 `打包.md`） |
-| **CMYK 印刷链路** | 系统 `C:\Windows\System32\spool\drivers\color` 的 ICC 不可随绿色版分发；ECI/Adobe CMYK profile 再分发条款受限；Pillow 的 `convert("CMYK")` 只是无色彩管理的粗略分离，易误导印刷用户 | ⏳ 暂缓（精度优先：不接受假 CMYK）；如需推进需引入可再分发的开放 CMYK profile（含许可证审查）并做软打样/总墨量门禁 |
-| **HDR** | Pillow 无 EXR/HDR 写入插件；32-bit float TIFF 需自写浮点编码器与色调映射策略；当前 16-bit PNG/TIFF 已覆盖高动态范围静态图的一部分 | ⏳ 暂缓；先评估哪些 HDR 容器（EXR/Radiance/浮点 TIFF）进入主界面，再定 tone mapping 口径 |
+| **CMYK 印刷链路** | 系统 `C:\Windows\System32\spool\drivers\color` 的 ICC 不可随绿色版分发；ECI/Adobe CMYK profile 再分发条款受限；Pillow 的 `convert("CMYK")` 只是无色彩管理的粗略分离，易误导印刷用户 | ⛔ 不做（2026-12-16 P2 收口）：精度优先，不接受假 CMYK；无可再分发 ICC 与 CMYK 输出链路，仅保留参数校验拒绝 `color_mode=cmyk` |
+| **HDR** | Pillow 无 EXR/HDR 写入插件；32-bit float TIFF 需自写浮点编码器与色调映射策略；当前 16-bit PNG/TIFF 已覆盖高动态范围静态图的一部分 | ⛔ 不做（2026-12-16 P2 收口）：无 EXR/Radiance/浮点 TIFF 编解码、tone mapping 实现或能力注册；保留现有 16-bit PNG/TIFF |
 
 P2 第一批实施后能力计数变化：转换 **120 → 154**（+34）、总计 **144 → 178**、源格式 **25 → 27**（+AVIF/PSD）、目标格式 **20 → 22**（+AVIF/HEIC）；还原度 `high 100 / lossless 37 / best_effort 17`。图片为源 62 → 96 条。
 P2 第二批（相机 RAW）实施后：转换 **154 → 164**（+10）、总计 **178 → 188**、源格式 **27 → 28**（+RAW）、目标格式保持 **22**；还原度 `high 110 / lossless 37 / best_effort 17`。图片为源 96 → 106 条。
+
+P2 收口确认（2026-12-16）：JXL、CMYK 印刷链路、HDR 均未实施，仓库无相关依赖、能力注册、前端入口或部分实现残留；P2 不再保留待评估项。

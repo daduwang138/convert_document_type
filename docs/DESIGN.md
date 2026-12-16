@@ -77,8 +77,10 @@ RGB profile。
 P2 第一批（2026-12-16 第四十一轮）：AVIF 通过 Pillow >= 11.3 内置 libavif 编解码（当前环境 Pillow 13.0.0 / libavif 1.4.2，无新增依赖，
 支持质量/目标体积/透明/ICC/EXIF/动图/色度采样）；HEIC 写出复用已打包的 `pillow-heif`（需内置 x265
 编码器，缺失时该方向探测为不可用）；PSD 通过 Pillow 原生 PSD 读取合成图，只导出合并图不解析图层，
-`embed_images_to_pdf` 同样把 PSD 当单帧合成图处理（不 iterate 图层）。JXL 插件 GPL-3.0、CMYK ICC
-profile 再分发许可、HDR 浮点编码和相机 RAW 的扩展评估见 `docs/FORMAT_EXPANSION_PLAN.md` §8.4。
+`embed_images_to_pdf` 同样把 PSD 当单帧合成图处理（不 iterate 图层）。P2 第二批（第四十二轮）：相机 RAW
+只读解码（可选 `raw` extra，rawpy/LibRaw，全尺寸 sRGB 8-bit）已落地；JXL（GPL-3.0 阻塞）、CMYK 印刷链路
+（无可再分发 ICC，拒绝假 CMYK）、HDR（浮点/EXR 与 tone mapping）已按所有者决定明确不做，无部分实现残留，
+见 `docs/FORMAT_EXPANSION_PLAN.md` §8.4。
 
 ## 端口与契约治理
 

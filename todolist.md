@@ -5,6 +5,12 @@
 
 ## ✅ 已完成（对标清单 28 项 + 路线图 P0 八项）
 
+### 2026-12-16 第四十三轮：P2 收口（JXL/CMYK/HDR 明确不做）
+
+- [x] **范围收口**：所有者确认 P2 剩余项 JXL、CMYK 印刷链路、HDR 不再实施，不再保留待评估/暂缓项。
+- [x] **残留检查**：全仓检查代码/配置/锁文件，未发现 JXL、CMYK、HDR 的部分实现、依赖或能力注册；`color_mode=cmyk` 仍被参数校验明确拒绝。
+- [x] **文档同步**：PROJECT_GOALS/FORMAT_EXPANSION_PLAN/CAPABILITY_INVENTORY/DESIGN/todolist 统一标记为明确不做并移除待评估表述；能力矩阵保持 164 转换 / 188 总能力不变。
+
 ### 2026-12-16 第四十二轮：P2 第二批 相机 RAW 只读解码（1387 passed）
 
 - [x] **RAW 读取**：`image_support.py` 统一入口按扩展名识别 CR2/CR3/NRW/ARW/DNG/ORF/RW2/RAF/PEF/SRW/X3F 等相机 RAW，用可选依赖 `rawpy`/LibRaw 解码为全尺寸 sRGB 8-bit（相机白平衡 + 去马赛克，`half_size=False`）；缺 rawpy 时报明确安装提示。
@@ -19,7 +25,7 @@
 - [x] **HEIC 写出**：复用已打包的 pillow-heif 1.8.1 + x265 编码器；`heic_encode` 探针在缺编码器时标不可用给原因；HEIC ↔ 8 种栅格 + PDF。
 - [x] **PSD 合并图**：Pillow 原生读取合成图，PSD → 9 种栅格 + PDF；`PillowImageConverter` 与 `ImageToPdfConverter` 对 PSD 单帧处理，不解析图层、不触发 `ImageSequence` seek 图层。
 - [x] **格式矩阵**：9 种栅格格式两两互转 72 方向 + PSD 10 方向；转换能力 120→154，总能力 144→178，源格式 25→27，目标格式 20→22；质量 `high 100 / lossless 37 / best_effort 17`。
-- [x] **评估记录**：JXL 插件 GPL-3.0 暂缓；RAW（rawpy 0.9MB / LibRaw LGPL）待定；CMYK（ICC 再分发受限，不做假 CMYK）与 HDR 暂缓；见 `docs/FORMAT_EXPANSION_PLAN.md` §8.4。
+- [x] **评估记录（已由后续轮次收口）**：RAW 已于第四十二轮以可选 `raw` extra 落地；JXL（GPL-3.0 阻塞）、CMYK 印刷链路（无可再分发 ICC）、HDR 已于第四十三轮明确不做；见 `docs/FORMAT_EXPANSION_PLAN.md` §8.4。
 - [x] **测试**：新增 6 条（AVIF/HEIC 透明/ICC/EXIF/动图/体积、PSD 合并图/PDF、文件头校验、注册表完整性）；全量 **1382 passed / 2 skipped**（314.22 s），ruff/mypy 全绿。
 - [x] **文档**：PROJECT_GOALS/FORMAT_EXPANSION_PLAN/ARCHITECTURE/DESIGN/TEST_DESIGN/CAPABILITY_INVENTORY/CONVERSION_MATRIX/README/INDUSTRY_LEADER_GAP/打包.md/build_server 说明同步；前端 core.js v7。
 
@@ -1099,7 +1105,7 @@
       多页 TIFF、ICO 多尺寸、GIF/WebP 动图保留/首帧；ICC 色彩管理（保留/剥离/sRGB/Display P3/Adobe RGB）；
       指定文件大小压缩已在 P0 的 JPG/WebP 目标体积模式落地。
 - [x] **P2 第一批（第四十一轮已实施）**：AVIF 编解码（Pillow 内置 libavif，零新增依赖）、HEIC 编码（复用 pillow-heif x265）、PSD 合并图 → 9 种栅格 + PDF；能力矩阵 154 转换 / 178 总能力。
-- [ ] **P2 其余（评估后待定）**：JXL（插件 GPL-3.0 阻塞）；CMYK 印刷链路（缺少可再分发 ICC，拒绝假 CMYK）；HDR（浮点/EXR 编码与 tone mapping 待定）；PDF→位图复用现有能力，SVG 输入仍不做（评估见 `docs/FORMAT_EXPANSION_PLAN.md` §8.4）。
+- [x] ~~**P2 其余（已收口不做）**~~：JXL（插件 GPL-3.0 阻塞）；CMYK 印刷链路（缺少可再分发 ICC，拒绝假 CMYK）；HDR（浮点/EXR 编码与 tone mapping）；PDF→位图复用现有能力，SVG 输入仍不做（评估见 `docs/FORMAT_EXPANSION_PLAN.md` §8.4）。
 - [x] **P2 第二批（第四十二轮已实施）**：相机 RAW 只读解码（可选 `raw` extra：rawpy/LibRaw），→ 9 种栅格 + PDF 10 条；能力矩阵 164 转换 / 188 总能力。
 - **边界**：自动抠图/美颜不纳入；raw pixel/通道序不进主界面；全程本地离线、默认不覆盖原文件、有损与元数据清除明示。
 
