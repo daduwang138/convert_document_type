@@ -42,7 +42,7 @@ def test_frontend_waits_for_service_before_loading():
     # 直接双击 HTML 会走 file://，必须给出明确提示。
     assert "location.protocol === 'file:'" in app
     # 静态资源版本号必须随脚本更新递增。
-    assert "app.js?v=48" in html
+    assert "app.js?v=49" in html
 
 
 def test_pdf_password_input_is_wired():
@@ -76,12 +76,29 @@ def test_image_export_controls_are_wired():
         "img-color-mode",
         "img-subsampling",
         "img-metadata",
+        "img-bit-depth",
+        "img-palette-colors",
+        "img-dither",
+        "img-tiff-compression",
+        "img-frames",
+        "img-ico-multi-size",
+        "img-icc",
     ):
         assert f'id="{field_id}"' in html
     assert "function renderImageExportField" in app
     assert "function appendImageExportOptions" in app
     assert "form.append('image_preset'" in app
     assert "addOptional('chroma_subsampling'" in app
+    for field in (
+        "bit_depth",
+        "palette_colors",
+        "dither",
+        "tiff_compression",
+        "frames",
+        "ico_multi_size",
+        "icc",
+    ):
+        assert f"addOptional('{field}'" in app
     assert "IMAGE_EXPORT_SOURCES" in core
     assert ".image-export-grid" in style
 

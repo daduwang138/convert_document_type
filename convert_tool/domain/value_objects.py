@@ -95,10 +95,14 @@ class ImageExportOptions:
 
     PRESETS = ("custom", "web", "ecommerce", "idphoto", "print", "scan", "screenshot")
     FLIPS = ("none", "horizontal", "vertical")
-    COLOR_MODES = ("auto", "rgb", "rgba", "gray", "indexed")
+    COLOR_MODES = ("auto", "rgb", "rgba", "gray", "indexed", "bilevel")
     CHROMA = ("auto", "444", "422", "420")
     METADATA = ("strip", "safe", "keep")
     ROTATIONS = (0, 90, 180, 270)
+    BIT_DEPTHS = ("auto", "8", "16")
+    TIFF_COMPRESSIONS = ("none", "lzw", "zip", "g4")
+    FRAMES = ("all", "first")
+    ICC_MODES = ("keep", "strip", "srgb", "display_p3", "adobe_rgb")
 
     quality: int = 90
     target_size_kb: int | None = None
@@ -112,6 +116,13 @@ class ImageExportOptions:
     chroma_subsampling: str = "auto"
     metadata: str = "strip"
     preset: str = "custom"
+    bit_depth: str = "auto"
+    palette_colors: int = 256
+    dither: bool = True
+    tiff_compression: str = "lzw"
+    frames: str = "all"
+    ico_multi_size: bool = False
+    icc: str = "keep"
 
     def __post_init__(self) -> None:
         if not 1 <= self.quality <= 100:
@@ -132,11 +143,27 @@ class ImageExportOptions:
         ):
             raise ValueError("背景色只能是 keep / white / black 或 #rrggbb")
         if self.color_mode not in self.COLOR_MODES:
-            raise ValueError("颜色模式只能是 auto / rgb / rgba / gray / indexed")
+            raise ValueError("颜色模式只能是 auto / rgb / rgba / gray / indexed / bilevel")
         if self.chroma_subsampling not in self.CHROMA:
             raise ValueError("色度采样只能是 auto / 444 / 422 / 420")
         if self.metadata not in self.METADATA:
             raise ValueError("元数据策略只能是 strip / safe / keep")
+        if self.bit_depth not in self.BIT_DEPTHS:
+            raise ValueError("位深只能是 auto / 8 / 16")
+        if self.bit_depth == "16" and self.color_mode in ("bilevel", "indexed"):
+            raise ValueError("二值/索引色不支持 16 位输出")
+        if not 2 <= self.palette_colors <= 256:
+            raise ValueError("调色板颜色数必须在 2–256 之间")
+        if not isinstance(self.dither, bool):
+            raise ValueError("抖动选项必须是布尔值")
+        if self.tiff_compression not in self.TIFF_COMPRESSIONS:
+            raise ValueError("TIFF 压缩只能是 none / lzw / zip / g4")
+        if self.frames not in self.FRAMES:
+            raise ValueError("多帧策略只能是 all / first")
+        if not isinstance(self.ico_multi_size, bool):
+            raise ValueError("ICO 多尺寸选项必须是布尔值")
+        if self.icc not in self.ICC_MODES:
+            raise ValueError("ICC 策略只能是 keep / strip / srgb / display_p3 / adobe_rgb")
         if self.preset not in self.PRESETS and not (
             self.preset.isidentifier() and len(self.preset) <= 32
         ):
@@ -162,6 +189,13 @@ class ImageExportOptions:
             "chroma_subsampling": self.chroma_subsampling,
             "metadata": self.metadata,
             "preset": self.preset,
+            "bit_depth": self.bit_depth,
+            "palette_colors": self.palette_colors,
+            "dither": self.dither,
+            "tiff_compression": self.tiff_compression,
+            "frames": self.frames,
+            "ico_multi_size": self.ico_multi_size,
+            "icc": self.icc,
         }
 
     @classmethod
@@ -181,6 +215,13 @@ class ImageExportOptions:
             "chroma_subsampling",
             "metadata",
             "preset",
+            "bit_depth",
+            "palette_colors",
+            "dither",
+            "tiff_compression",
+            "frames",
+            "ico_multi_size",
+            "icc",
         }
         values = {key: value for key, value in data.items() if key in allowed and value is not None}
         return cls(**values)  # type: ignore[arg-type]

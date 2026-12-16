@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light" />
   <title>文档格式转换器</title>
-  <link rel="stylesheet" href="/static/style.css?v=48" />
+  <link rel="stylesheet" href="/static/style.css?v=49" />
 </head>
 <body>
   <header class="topbar">
@@ -169,7 +169,8 @@
                     <option value="rgb">RGB（无透明）</option>
                     <option value="rgba">RGBA（带透明）</option>
                     <option value="gray">灰度</option>
-                    <option value="indexed">索引色（256 色）</option>
+                    <option value="indexed">索引色（调色板）</option>
+                    <option value="bilevel">黑白二值（1-bit）</option>
                   </select>
                 </label>
                 <label>
@@ -187,6 +188,58 @@
                     <option value="strip">清除全部（含 GPS）</option>
                     <option value="safe">保留，去掉 GPS</option>
                     <option value="keep">保留全部</option>
+                  </select>
+                </label>
+                <label>
+                  <span>位深（PNG/TIFF）</span>
+                  <select id="img-bit-depth">
+                    <option value="auto">自动</option>
+                    <option value="8">8-bit</option>
+                    <option value="16">16-bit</option>
+                  </select>
+                </label>
+                <label>
+                  <span>调色板颜色数（2–256）</span>
+                  <input id="img-palette-colors" type="number" min="2" max="256" value="256" />
+                </label>
+                <label>
+                  <span>抖动（索引/二值）</span>
+                  <select id="img-dither">
+                    <option value="true">开启（Floyd-Steinberg）</option>
+                    <option value="false">关闭</option>
+                  </select>
+                </label>
+                <label>
+                  <span>TIFF 压缩</span>
+                  <select id="img-tiff-compression">
+                    <option value="lzw">LZW 无损</option>
+                    <option value="zip">ZIP / Deflate 无损</option>
+                    <option value="g4">CCITT Group 4（二值）</option>
+                    <option value="none">不压缩</option>
+                  </select>
+                </label>
+                <label>
+                  <span>多帧 / 动图</span>
+                  <select id="img-frames">
+                    <option value="all">保留全部（多页/动图）</option>
+                    <option value="first">仅首帧</option>
+                  </select>
+                </label>
+                <label>
+                  <span>ICO 多尺寸</span>
+                  <select id="img-ico-multi-size">
+                    <option value="false">单尺寸</option>
+                    <option value="true">16/32/48/64/128/256</option>
+                  </select>
+                </label>
+                <label>
+                  <span>ICC 色彩管理</span>
+                  <select id="img-icc">
+                    <option value="keep">保留源配置</option>
+                    <option value="strip">移除 ICC</option>
+                    <option value="srgb">转换到 sRGB</option>
+                    <option value="display_p3">转换到 Display P3</option>
+                    <option value="adobe_rgb">转换到 Adobe RGB</option>
                   </select>
                 </label>
               </div>
@@ -310,6 +363,6 @@
   <div id="toast" class="toast" role="status"></div>
   <script src="/static/operation-fields.js?v=9"></script>
   <script src="/static/core.js?v=6"></script>
-  <script src="/static/app.js?v=48"></script>
+  <script src="/static/app.js?v=49"></script>
 </body>
 </html>

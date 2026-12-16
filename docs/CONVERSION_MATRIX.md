@@ -53,7 +53,7 @@
 |---|---|---|
 | HEIC → JPG/PNG | ✅ 本地可用 | 可选依赖 `pillow-heif`；另支持 HEIC → BMP/TIFF/WebP/GIF/ICO/PDF/XLSX，`.heif` 归一化为 `.heic` |
 | WebP / AVIF → JPG/PNG | ◐ 部分 | WebP → JPG/PNG/BMP/TIFF/GIF/ICO 已支持；**AVIF 仍不支持**（进 P2 评估 `pillow-avif-plugin`） |
-| PNG ↔ JPG ↔ BMP ↔ TIFF ↔ WebP ↔ GIF ↔ ICO | ✅ 本地可用 | `PillowImageConverter`：7 种格式两两互转共 42 个方向；支持质量/目标体积、尺寸/DPI、旋转翻转、透明保留/底色拍平、RGB/RGBA/灰度/索引色、JPG 色度采样、EXIF 摆正、元数据保留/去 GPS/清除、场景预设；多帧输出 ZIP |
+| PNG ↔ JPG ↔ BMP ↔ TIFF ↔ WebP ↔ GIF ↔ ICO | ✅ 本地可用 | `PillowImageConverter`：7 种格式两两互转共 42 个方向；支持质量/目标体积、尺寸/DPI、旋转翻转、透明保留/底色拍平、RGB/RGBA/灰度/索引色/黑白二值、调色板颜色数与抖动、TIFF none/LZW/ZIP/G4、16-bit PNG/TIFF、多页 TIFF、GIF/WebP 动图保留或首帧、ICO 多尺寸、ICC 保留/剥离/sRGB·Display P3·Adobe RGB、JPG 色度采样、EXIF 摆正、元数据保留/去 GPS/清除、场景预设；其余多帧输出 ZIP。16-bit 仅 PNG/TIFF，ICC 仅 RGB/RGBA 输出到 JPG/PNG/WebP/TIFF |
 | JPG → 压缩 PDF / 图片瘦身 | ✅ 本地可用 | 转 PDF 仍无损直嵌；图片瘦身已支持质量滑杆与目标体积压缩（JPG/WebP 二分质量），PDF 瘦身另有 `pdf_optimize` |
 | 位图（PNG/JPG）→ 矢量 SVG | ⛔ 不做 | 描摹质量差（照片类无意义），专业工具 vtracer/Vectorizer 才可用 |
 
@@ -132,7 +132,7 @@
 
 | 项 | 交付内容 | 验证 |
 |---|---|---|
-| P1 图片格式互转 | `converters/image_formats.py`，42 个方向；外加图片导出/像素格式选项（质量/体积/尺寸/DPI/背景/颜色模式/色度采样/元数据/预设）；EXIF 摆正、多帧输出 ZIP | `tests/test_image_formats.py` + `tests/test_image_export_api.py` |
+| P1 图片格式互转 | `converters/image_formats.py`，42 个方向；外加图片导出/像素格式选项（质量/体积/尺寸/DPI/背景/颜色模式/黑白二值/调色板颜色数与抖动/位深/压缩/多页与动图/ICO 多尺寸/ICC/色度采样/元数据/预设）；EXIF 摆正、多帧输出 ZIP；16-bit 编码见 `image_pixel_codecs.py`，内嵌 ICC 见 `icc_profiles.py` | `tests/test_image_formats.py` + `tests/test_image_export_api.py` |
 | P2 图片 → PDF 位流直嵌 | 改用 `insert_image(stream=...)`，JPEG 原样嵌入（`extract_image(...)["ext"] == "jpeg"`），多帧逐页，页面尺寸按 DPI 换算 | 同上 + 既有 `test_image_to_pdf` / `test_multiframe_image_keeps_all_pages` |
 | P3 docx → md/html | `converters/docx_markup.py`：标题、列表、粗斜体、表格、Markdown 转义与 HTML 转义 | `tests/test_docx_markup.py` |
 | P4 md → pdf | `converters/markdown_pdf.py`：复用 `markdown_to_html` + PyMuPDF Story；实现映射见 `docs/ARCHITECTURE.md` §4.3 | `tests/test_markdown_pdf.py` |

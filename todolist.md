@@ -5,6 +5,16 @@
 
 ## ✅ 已完成（对标清单 28 项 + 路线图 P0 八项）
 
+### 2026-12-16 第四十轮：图片导出与像素格式 P1（1374 passed）
+
+- [x] **像素格式**：黑白二值（1-bit）、调色板颜色数与抖动（先建调色板再量化，抖动开关输出可区分）。
+- [x] **编码与位深**：TIFF none/LZW/ZIP/CCITT G4；16-bit PNG/TIFF（内置纯 Python 16-bit 编码器；灰度保留真实 16-bit，RGB/RGBA 由 8-bit 提升，其他目标降级 8-bit）。
+- [x] **多帧与图标**：多页 TIFF、GIF/WebP 动图保留或首帧、ICO 多尺寸（16–256）。
+- [x] **ICC 色彩管理**：内嵌 sRGB / Display P3 / Adobe RGB ICC v2 profile（纯 Python 生成，不依赖系统文件），支持 keep/strip/转换；仅 JPG/PNG/WebP/TIFF 的 RGB/RGBA 输出生效。
+- [x] **全链路**：`ImageExportOptions` 新字段 + 校验、API Form 参数、任务 JSON/SQLite 持久化、前端高级面板（app 49 / style 49 / core 6）。
+- [x] **测试**：新增 19 条（P1 像素/编码/多帧/ICC/校验/API 端到端）；全量 **1374 passed / 2 skipped**（293.26 s）。
+- [x] **文档**：PROJECT_GOALS/FORMAT_EXPANSION_PLAN/ARCHITECTURE/TEST_DESIGN/CAPABILITY_INVENTORY/CONVERSION_MATRIX/README/INDUSTRY_LEADER_GAP/build_server 说明同步。
+
 ### 2026-12-16 第三十九轮：图片导出与像素格式 P0（1355 passed）
 
 - [x] **格式矩阵**：GIF/ICO 加入图片互转，7 种格式 42 个方向 + HEIC → 7 种栅格图；转换能力 96→120，总能力 120→144。
@@ -1057,7 +1067,7 @@
 - [x] **A8 分类归档** — `CLASSIFY_ARCHIVE`，按模板命中数分类打包 ZIP + 清单 JSON
 - [x] **B2 栏级阅读顺序** — `reading_order.py` 零依赖两阶段排序，已接入 PDF→Markdown
 
-## 🎯 新增目标：图片导出与像素格式转换（2026-12-16 已确认，P0 已实施）
+## 🎯 新增目标：图片导出与像素格式转换（2026-12-16 已确认，P0/P1 已实施）
 
 > 目标口径见 `docs/PROJECT_GOALS.md` §6.3，技术方案与验收见 `docs/FORMAT_EXPANSION_PLAN.md` §8。
 > 定位：图片导出中心（美图类易用性 + 专业工具完整性），**普通模式 + 高级像素格式面板**；
@@ -1067,8 +1077,9 @@
       质量/目标体积压缩（JPG/WebP）；透明保留/转白/黑白/自定义底色；最大宽高缩放、DPI、旋转翻转、EXIF 摆正；
       元数据清除/去 GPS/保留；RGB/RGBA/灰度/索引色、Alpha 增删/拍平、JPEG 色度采样 4:4:4/4:2:2/4:2:0；
       API 参数 + 任务持久化 + 前端「图片导出与像素格式」高级面板；场景预设（网页/电商/证件照/打印/扫描/截图）。
-- [ ] **P1**：黑白二值 1-bit、TIFF CCITT G4/LZW/ZIP、16-bit PNG/TIFF、调色板量化+抖动；
-      多页 TIFF、ICO 多尺寸、动图保留/首帧；ICC 色彩管理（sRGB/Display P3/Adobe RGB）；指定文件大小压缩。
+- [x] **P1（第四十轮已实施）**：黑白二值 1-bit、TIFF CCITT G4/LZW/ZIP、16-bit PNG/TIFF、调色板量化+抖动；
+      多页 TIFF、ICO 多尺寸、GIF/WebP 动图保留/首帧；ICC 色彩管理（保留/剥离/sRGB/Display P3/Adobe RGB）；
+      指定文件大小压缩已在 P0 的 JPG/WebP 目标体积模式落地。
 - [ ] **P2（先评估）**：HEIC/AVIF/JXL 编解码（绿色版包体、Windows 解码器、专利/许可证）、PSD 合并图、
       相机 RAW、CMYK 印刷链路、HDR；PDF→位图复用现有能力，SVG 输入仍不做。
 - **边界**：自动抠图/美颜不纳入；raw pixel/通道序不进主界面；全程本地离线、默认不覆盖原文件、有损与元数据清除明示。

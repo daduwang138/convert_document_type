@@ -50,6 +50,7 @@ MFQ（邰晓梅提出的结构化测试分析方法）分三阶段：**KYM**（K
 - **归档模型**：`请求 task_ids → 过滤 COMPLETED → 总量/数量上限 → 流式 zip`；重复文件名加 `(n)` 后缀。
 - **能力模型**：`注册表 + 探针(TTL 缓存) → Capability(available, reason)`；`refresh()` 使缓存失效后重新探测。
 - **图片导出模型**：PDF → PNG（单页得 PNG，多页自动打包 ZIP）/ 多页 TIFF；共用「页数校验 → 逐页渲染 PNG 字节 → 按格式写出」管线，写出器由目标格式分派表选择。输出格式随页数变化时，`Converter.convert` 返回实际扩展名，由 runner 重命名 blob 并按新扩展名发布。
+- **图片像素格式模型**：`ImageExportOptions` 值对象覆盖颜色模式（含 1-bit 二值）、调色板颜色数与抖动、位深（auto/8/16，16-bit 仅 PNG/TIFF）、TIFF 压缩（none/LZW/ZIP/G4）、多帧策略（多页 TIFF / GIF·WebP 动图保留或首帧）、ICO 多尺寸与 ICC（保留/剥离/sRGB/Display P3/Adobe RGB）。`test_image_formats.py` 断言回读模式、位深、像素值、帧数/时长、ICO 尺寸集合与 ICC 转换色差；`test_image_export_api.py` 覆盖序列化、HTTP Form 校验与端到端参数落盘。
 - **操作参数模型**：操作处理器签名为 `(sources, target, params)`；参数从表单显式提取，缺失或越界抛 `InvalidOperationInputError`。带参能力：页码（位置/起始页）、旋转（角度）、裁剪（四边比例）、水印（文字/透明度）、加密/解锁（密码）、密文/去水印（文本）、表单（JSON 字段）、压缩（档位）、比较（上下文行数）、增强（阈值）。
 
 ### 2.3 基础用例覆盖策略

@@ -242,6 +242,18 @@ def _image_form_float(name: str, value: object) -> float | None:
         raise HTTPException(status_code=400, detail=f"图片导出参数 {name} 必须是数字") from None
 
 
+def _image_form_bool(name: str, value: object, default: bool) -> bool:
+    text = _image_form_text(value)
+    if text is None:
+        return default
+    lowered = text.lower()
+    if lowered in ("true", "1", "yes", "on"):
+        return True
+    if lowered in ("false", "0", "no", "off"):
+        return False
+    raise HTTPException(status_code=400, detail=f"图片导出参数 {name} 必须是布尔值")
+
+
 def _parse_image_options(
     image_preset: str | None,
     quality: str | None,
@@ -255,6 +267,13 @@ def _parse_image_options(
     color_mode: str | None,
     chroma_subsampling: str | None,
     metadata: str | None,
+    bit_depth: str | None = None,
+    palette_colors: str | None = None,
+    dither: str | None = None,
+    tiff_compression: str | None = None,
+    frames: str | None = None,
+    ico_multi_size: str | None = None,
+    icc: str | None = None,
 ) -> ImageExportOptions | None:
     raw = [
         image_preset,
@@ -269,11 +288,19 @@ def _parse_image_options(
         color_mode,
         chroma_subsampling,
         metadata,
+        bit_depth,
+        palette_colors,
+        dither,
+        tiff_compression,
+        frames,
+        ico_multi_size,
+        icc,
     ]
     if all(_image_form_text(value) is None for value in raw):
         return None
     resolved_quality = _image_form_int("quality", quality, 90)
     resolved_rotate = _image_form_int("rotate", rotate, 0)
+    resolved_palette = _image_form_int("palette_colors", palette_colors, 256)
     try:
         return ImageExportOptions(
             preset=_image_form_text(image_preset) or "custom",
@@ -288,6 +315,13 @@ def _parse_image_options(
             color_mode=_image_form_text(color_mode) or "auto",
             chroma_subsampling=_image_form_text(chroma_subsampling) or "auto",
             metadata=_image_form_text(metadata) or "strip",
+            bit_depth=_image_form_text(bit_depth) or "auto",
+            palette_colors=256 if resolved_palette is None else resolved_palette,
+            dither=_image_form_bool("dither", dither, True),
+            tiff_compression=_image_form_text(tiff_compression) or "lzw",
+            frames=_image_form_text(frames) or "all",
+            ico_multi_size=_image_form_bool("ico_multi_size", ico_multi_size, False),
+            icc=_image_form_text(icc) or "keep",
         )
     except ValueError as error:
         raise HTTPException(status_code=400, detail=f"图片导出参数错误：{error}") from None
@@ -313,6 +347,13 @@ def create_conversions(
     color_mode: str | None = Form(None),
     chroma_subsampling: str | None = Form(None),
     metadata: str | None = Form(None),
+    bit_depth: str | None = Form(None),
+    palette_colors: str | None = Form(None),
+    dither: str | None = Form(None),
+    tiff_compression: str | None = Form(None),
+    frames: str | None = Form(None),
+    ico_multi_size: str | None = Form(None),
+    icc: str | None = Form(None),
 ):
     _ensure_queue_capacity(container.executor)
     sources = _prepare_pdf_sources(_collect_sources(files, container.upload_policy), password)
@@ -337,6 +378,13 @@ def create_conversions(
         color_mode,
         chroma_subsampling,
         metadata,
+        bit_depth,
+        palette_colors,
+        dither,
+        tiff_compression,
+        frames,
+        ico_multi_size,
+        icc,
     )
     task_ids = container.create_batch.execute(sources, target, layout_mode, image_options)
     background_tasks.add_task(

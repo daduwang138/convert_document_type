@@ -70,6 +70,9 @@ INSTRUCTIONS = """文档格式转换器 使用说明（绿色免安装版）
 四、能做什么
   共 144 项能力（120 项格式转换 + 23 项文档操作 + 1 项 OCR），
   不需要联网、不上传文件。页面顶部三个页签：格式转换 / 文档操作 / 能力说明。
+  图片互转支持高级像素格式：黑白二值、调色板颜色数与抖动、16-bit PNG/TIFF、
+  TIFF none/LZW/ZIP/G4、多页 TIFF、GIF/WebP 动图保留或首帧、ICO 多尺寸、
+  ICC 保留/剥离/sRGB·Display P3·Adobe RGB（详见界面「图片导出与像素格式」面板）。
   其中 14 条 Office 高保真转换需要本机装有 WPS、Microsoft Office 或 LibreOffice：
       doc / rtf / xls / xlsx / ppt / pptx → PDF
       ppt / pptx / xls / xlsx → PNG / JPG 图片

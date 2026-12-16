@@ -1295,3 +1295,18 @@ validate、页/帧结构断言、表格尺寸断言、基线 JSON/MD 一致性�
   新增 `tests/test_image_export_api.py`（序列化、HTTP 参数校验与端到端转换）；
   `test_frontend_capabilities.py` 增加面板接线断言。
 - **验证**：全量 **1355 passed / 2 skipped**（284.40 s），ruff check/format、mypy 162 源文件全绿。
+
+### 21.14 图片导出与像素格式转换 P1（第四十轮）
+
+按 `docs/PROJECT_GOALS.md` §6.3 与 `docs/FORMAT_EXPANSION_PLAN.md` §8 完成 P1：
+
+- **像素格式与编码**：`color_mode=bilevel` 二值化；索引色支持调色板颜色数（2–256）与抖动；
+  TIFF 压缩 none/LZW/ZIP/CCITT G4；16-bit PNG/TIFF（新增 `image_pixel_codecs.py`：灰度保留真实
+  16-bit，RGB/RGBA 由 8-bit 提升，TIFF LZW 自写编码；仅 PNG/TIFF 生效，其他目标降级 8-bit）。
+- **多帧与图标**：多页 TIFF、GIF/WebP 动图保留或首帧；ICO 多尺寸 16/32/48/64/128/256。
+- **ICC**：`icc_profiles.py` 纯 Python 生成并内嵌 sRGB / Display P3 / Adobe RGB ICC v2 profile，
+  支持 keep/strip 与相对比色转换；仅 JPG/PNG/WebP/TIFF 的 RGB/RGBA 输出生效。
+- **全链路**：`ImageExportOptions` 扩展与校验、API Form 参数、任务持久化、前端高级面板
+  （缓存版本 app 49 / style 49 / core 6）。
+- **测试**：`test_image_formats.py`、`test_image_export_api.py` 新增 19 条用例；
+  全量 **1374 passed / 2 skipped**（293.26 s），ruff check/format、mypy 164 源文件全绿。

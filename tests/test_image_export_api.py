@@ -51,9 +51,16 @@ def test_image_options_survive_serialization(tmp_path):
         rotate=90,
         flip="horizontal",
         background="#112233",
-        color_mode="indexed",
+        color_mode="rgb",
         chroma_subsampling="444",
         metadata="safe",
+        bit_depth="16",
+        palette_colors=32,
+        dither=False,
+        tiff_compression="zip",
+        frames="first",
+        ico_multi_size=True,
+        icc="display_p3",
     )
     task = ConversionTask.create(
         task_id="t1",
@@ -137,6 +144,14 @@ def test_api_accepts_image_options_persists_and_converts(container):
         ("metadata", "unknown"),
         ("target_size_kb", "0"),
         ("width", "-5"),
+        ("bit_depth", "12"),
+        ("palette_colors", "1"),
+        ("palette_colors", "257"),
+        ("dither", "maybe"),
+        ("tiff_compression", "brotli"),
+        ("frames", "middle"),
+        ("ico_multi_size", "maybe"),
+        ("icc", "prophoto"),
     ],
 )
 def test_api_rejects_invalid_image_options(container, field, value):
@@ -150,3 +165,34 @@ def test_api_rejects_invalid_image_options(container, field, value):
         )
     assert error.value.status_code == 400
     assert "图片导出参数" in str(error.value.detail)
+
+
+def test_api_p1_options_reach_converter_and_persist(container):
+    background = BackgroundTasks()
+    response = create_conversions(
+        background,
+        container,
+        [upload("pixel.png", _png_bytes())],
+        "tiff",
+        color_mode="indexed",
+        palette_colors="8",
+        dither="false",
+        tiff_compression="zip",
+        frames="first",
+        icc="strip",
+    )
+    stored = container._tasks.get(response.task_ids[0])
+    assert stored.image_options.palette_colors == 8
+    assert stored.image_options.dither is False
+    assert stored.image_options.tiff_compression == "zip"
+    assert stored.image_options.frames == "first"
+    assert stored.image_options.icc == "strip"
+    for pending in background.tasks:
+        pending.func(*pending.args, **pending.kwargs)
+    tasks = query_tasks(container, Response(), ids=response.task_ids[0], limit=None)
+    assert tasks[0].status == "completed"
+    result = download_result(response.task_ids[0], container)
+    with Image.open(result.path) as image:
+        assert image.format == "TIFF"
+        assert image.mode == "P"
+        assert len(image.getcolors() or []) <= 8

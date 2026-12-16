@@ -124,31 +124,37 @@ const IMAGE_PRESETS = {
     quality: '80', target_size_kb: '', width: '1920', height: '1920', dpi: '',
     rotate: '0', flip: 'none', background: 'keep', color_mode: 'auto',
     chroma_subsampling: '420', metadata: 'strip',
+    bit_depth: 'auto', palette_colors: '256', dither: 'true', tiff_compression: 'lzw', frames: 'all', ico_multi_size: 'false', icc: 'strip',
   },
   ecommerce: {
     quality: '90', target_size_kb: '', width: '1200', height: '1200', dpi: '',
     rotate: '0', flip: 'none', background: 'white', color_mode: 'rgb',
     chroma_subsampling: '444', metadata: 'strip',
+    bit_depth: 'auto', palette_colors: '256', dither: 'true', tiff_compression: 'lzw', frames: 'all', ico_multi_size: 'false', icc: 'strip',
   },
   idphoto: {
     quality: '95', target_size_kb: '', width: '', height: '', dpi: '300',
     rotate: '0', flip: 'none', background: 'white', color_mode: 'rgb',
     chroma_subsampling: '444', metadata: 'strip',
+    bit_depth: 'auto', palette_colors: '256', dither: 'true', tiff_compression: 'lzw', frames: 'all', ico_multi_size: 'false', icc: 'strip',
   },
   print: {
     quality: '100', target_size_kb: '', width: '', height: '', dpi: '300',
     rotate: '0', flip: 'none', background: 'keep', color_mode: 'auto',
     chroma_subsampling: '444', metadata: 'keep',
+    bit_depth: 'auto', palette_colors: '256', dither: 'true', tiff_compression: 'lzw', frames: 'all', ico_multi_size: 'false', icc: 'keep',
   },
   scan: {
     quality: '95', target_size_kb: '', width: '', height: '', dpi: '300',
     rotate: '0', flip: 'none', background: 'white', color_mode: 'gray',
     chroma_subsampling: '422', metadata: 'strip',
+    bit_depth: 'auto', palette_colors: '256', dither: 'true', tiff_compression: 'lzw', frames: 'all', ico_multi_size: 'false', icc: 'strip',
   },
   screenshot: {
     quality: '95', target_size_kb: '', width: '', height: '', dpi: '',
     rotate: '0', flip: 'none', background: 'keep', color_mode: 'auto',
     chroma_subsampling: '444', metadata: 'strip',
+    bit_depth: 'auto', palette_colors: '256', dither: 'true', tiff_compression: 'lzw', frames: 'all', ico_multi_size: 'false', icc: 'keep',
   },
 };
 const IMAGE_FIELD_IDS = {
@@ -156,6 +162,9 @@ const IMAGE_FIELD_IDS = {
   height: 'img-height', dpi: 'img-dpi', rotate: 'img-rotate', flip: 'img-flip',
   background: 'img-background', color_mode: 'img-color-mode',
   chroma_subsampling: 'img-subsampling', metadata: 'img-metadata',
+  bit_depth: 'img-bit-depth', palette_colors: 'img-palette-colors', dither: 'img-dither',
+  tiff_compression: 'img-tiff-compression', frames: 'img-frames',
+  ico_multi_size: 'img-ico-multi-size', icc: 'img-icc',
 };
 const convertBtn = $('convert-btn');
 const taskList = $('task-list');
@@ -434,6 +443,13 @@ function appendImageExportOptions(form) {
   addOptional('color_mode', 'img-color-mode');
   addOptional('chroma_subsampling', 'img-subsampling');
   addOptional('metadata', 'img-metadata');
+  addOptional('bit_depth', 'img-bit-depth');
+  addOptional('palette_colors', 'img-palette-colors');
+  addOptional('dither', 'img-dither');
+  addOptional('tiff_compression', 'img-tiff-compression');
+  addOptional('frames', 'img-frames');
+  addOptional('ico_multi_size', 'img-ico-multi-size');
+  addOptional('icc', 'img-icc');
 }
 
 function renderTargetInfo() {

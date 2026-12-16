@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import struct
 import zipfile
 
 import pymupdf
@@ -365,3 +366,300 @@ def test_webp_to_pdf_embeds_png_bitstream(tmp_path):
         assert document[0].rect.height > 0
     finally:
         document.close()
+
+
+def _gradient_image(size=(64, 48)):
+    image = Image.new("RGB", size)
+    pixels = image.load()
+    for y in range(size[1]):
+        for x in range(size[0]):
+            pixels[x, y] = (x * 4 % 256, y * 5 % 256, (x + y) * 2 % 256)
+    return image
+
+
+def test_bilevel_and_tiff_compressions(tmp_path):
+    source = tmp_path / "grad.png"
+    _gradient_image().save(source)
+
+    bilevel = tmp_path / "bilevel.png"
+    PillowImageConverter("png").convert(
+        _ctx(source, "png", bilevel, "png", ImageExportOptions(color_mode="bilevel"))
+    )
+    with Image.open(bilevel) as result:
+        assert result.mode == "1"
+        assert {value for _, value in result.getcolors() or []} <= {0, 255}
+
+    for compression, expected in (
+        ("none", "raw"),
+        ("lzw", "tiff_lzw"),
+        ("zip", "tiff_adobe_deflate"),
+        ("g4", "group4"),
+    ):
+        target = tmp_path / f"{compression}.tiff"
+        PillowImageConverter("tiff").convert(
+            _ctx(
+                source,
+                "png",
+                target,
+                "tiff",
+                ImageExportOptions(tiff_compression=compression, dither=False),
+            )
+        )
+        with Image.open(target) as result:
+            result.load()
+            assert result.info.get("compression") == expected
+            if compression == "g4":
+                assert result.mode == "1"
+
+
+def test_16bit_png_and_tiff_preserve_depth_and_samples(tmp_path):
+    source = tmp_path / "grad.png"
+    _gradient_image().save(source)
+
+    png = tmp_path / "rgb16.png"
+    PillowImageConverter("png").convert(
+        _ctx(source, "png", png, "png", ImageExportOptions(bit_depth="16", color_mode="rgb"))
+    )
+    data = png.read_bytes()
+    assert struct.unpack(">IIBBBBB", data[16:29])[2:] == (16, 2, 0, 0, 0)
+    with Image.open(png) as result:
+        assert result.getpixel((63, 47)) == (252, 235, 220)
+
+    tiff = tmp_path / "rgb16.tiff"
+    PillowImageConverter("tiff").convert(
+        _ctx(
+            source,
+            "png",
+            tiff,
+            "tiff",
+            ImageExportOptions(bit_depth="16", color_mode="rgb", tiff_compression="lzw"),
+        )
+    )
+    with Image.open(tiff) as result:
+        result.load()
+        assert result.tag_v2.get(258) == (16, 16, 16)
+        assert result.tag_v2.get(277) == 3
+        assert result.getpixel((63, 47)) == (252, 235, 220)
+
+
+def test_grayscale_16bit_source_roundtrip_and_downgrade(tmp_path):
+    source = tmp_path / "gray16.png"
+    pixels = [value * 17 for value in range(30)]
+    raw = b"".join(struct.pack("<H", value) for value in pixels)
+    Image.frombytes("I;16", (6, 5), raw).save(source)
+
+    copied = tmp_path / "copy.png"
+    PillowImageConverter("png").convert(_ctx(source, "png", copied, "png"))
+    with Image.open(copied) as result:
+        assert result.mode == "I;16"
+        assert result.getpixel((1, 0)) == 17
+        assert result.getpixel((5, 4)) == 493
+
+    downgraded = tmp_path / "8bit.png"
+    PillowImageConverter("png").convert(
+        _ctx(source, "png", downgraded, "png", ImageExportOptions(bit_depth="8"))
+    )
+    with Image.open(downgraded) as result:
+        assert result.mode == "L"
+
+
+def test_indexed_palette_colors_and_dither(tmp_path):
+    source = tmp_path / "grad.png"
+    _gradient_image().save(source)
+    outputs = {}
+    for dither in (True, False):
+        target = tmp_path / f"idx-{dither}.png"
+        PillowImageConverter("png").convert(
+            _ctx(
+                source,
+                "png",
+                target,
+                "png",
+                ImageExportOptions(color_mode="indexed", palette_colors=8, dither=dither),
+            )
+        )
+        with Image.open(target) as result:
+            assert result.mode == "P"
+            assert len(result.getcolors() or []) <= 8
+            assert len(result.getpalette() or []) // 3 <= 8
+            outputs[dither] = target.read_bytes()
+    assert outputs[True] != outputs[False]
+
+
+def test_multipage_tiff_and_first_frame(tmp_path):
+    source = tmp_path / "multi.tiff"
+    first = Image.new("RGB", (10, 10), "red")
+    second = Image.new("RGB", (10, 10), "blue")
+    first.save(source, format="TIFF", save_all=True, append_images=[second])
+
+    target = tmp_path / "out.tiff"
+    extension = PillowImageConverter("tiff").convert(_ctx(source, "tiff", target, "tiff"))
+    assert extension is None
+    with Image.open(target) as result:
+        assert result.n_frames == 2
+        result.seek(0)
+        assert result.convert("RGB").getpixel((0, 0)) == (255, 0, 0)
+        result.seek(1)
+        assert result.convert("RGB").getpixel((0, 0)) == (0, 0, 255)
+
+    single = tmp_path / "first.tiff"
+    PillowImageConverter("tiff").convert(
+        _ctx(source, "tiff", single, "tiff", ImageExportOptions(frames="first"))
+    )
+    with Image.open(single) as result:
+        assert result.n_frames == 1
+        assert result.getpixel((0, 0)) == (255, 0, 0)
+
+    deep = tmp_path / "deep16.tiff"
+    PillowImageConverter("tiff").convert(
+        _ctx(
+            source,
+            "tiff",
+            deep,
+            "tiff",
+            ImageExportOptions(bit_depth="16", color_mode="rgb", tiff_compression="lzw"),
+        )
+    )
+    with Image.open(deep) as result:
+        assert result.n_frames == 2
+        assert result.tag_v2.get(258) == (16, 16, 16)
+        result.seek(1)
+        assert result.convert("RGB").getpixel((0, 0)) == (0, 0, 255)
+
+
+def test_animated_gif_preserved_or_first_frame(tmp_path):
+    frames = [Image.new("RGB", (16, 16), "red"), Image.new("RGB", (16, 16), "blue")]
+    source = tmp_path / "anim.gif"
+    frames[0].save(
+        source,
+        save_all=True,
+        append_images=frames[1:],
+        duration=[100, 300],
+        loop=0,
+    )
+
+    target = tmp_path / "out.gif"
+    PillowImageConverter("gif").convert(_ctx(source, "gif", target, "gif"))
+    with Image.open(target) as result:
+        assert result.n_frames == 2
+        durations = []
+        for index in range(result.n_frames):
+            result.seek(index)
+            durations.append(result.info.get("duration"))
+        assert durations == [100, 300]
+
+    first = tmp_path / "first.gif"
+    PillowImageConverter("gif").convert(
+        _ctx(source, "gif", first, "gif", ImageExportOptions(frames="first"))
+    )
+    with Image.open(first) as result:
+        assert getattr(result, "n_frames", 1) == 1
+
+
+def test_animated_gif_to_webp(tmp_path):
+    from PIL import features
+
+    if not features.check("webp"):
+        pytest.skip("当前 Pillow 未编译 WebP 支持")
+    frames = [Image.new("RGB", (16, 16), "red"), Image.new("RGB", (16, 16), "blue")]
+    source = tmp_path / "anim.gif"
+    frames[0].save(source, save_all=True, append_images=frames[1:], duration=[100, 300], loop=0)
+    target = tmp_path / "out.webp"
+    PillowImageConverter("webp").convert(_ctx(source, "gif", target, "webp"))
+    with Image.open(target) as result:
+        assert result.format == "WEBP"
+        assert result.n_frames == 2
+
+
+def test_ico_multi_size(tmp_path):
+    source = tmp_path / "app.png"
+    Image.new("RGBA", (300, 300), (255, 0, 0, 255)).save(source)
+
+    target = tmp_path / "multi.ico"
+    PillowImageConverter("ico").convert(
+        _ctx(source, "png", target, "ico", ImageExportOptions(ico_multi_size=True))
+    )
+    with Image.open(target) as result:
+        assert {
+            (16, 16),
+            (32, 32),
+            (48, 48),
+            (64, 64),
+            (128, 128),
+            (256, 256),
+        } <= result.ico.sizes()
+
+
+def test_icc_color_management_and_metadata_modes(tmp_path):
+    source = tmp_path / "red.jpg"
+    Image.new("RGB", (16, 16), (255, 0, 0)).save(source, quality=100)
+
+    p3 = tmp_path / "p3.png"
+    PillowImageConverter("png").convert(
+        _ctx(source, "jpg", p3, "png", ImageExportOptions(icc="display_p3"))
+    )
+    with Image.open(p3) as result:
+        assert result.getpixel((0, 0)) == pytest.approx((233, 51, 35), abs=3)
+        assert len(result.info.get("icc_profile") or b"") > 1000
+
+    adobe = tmp_path / "adobe.png"
+    PillowImageConverter("png").convert(
+        _ctx(source, "jpg", adobe, "png", ImageExportOptions(icc="adobe_rgb"))
+    )
+    with Image.open(adobe) as result:
+        assert result.getpixel((0, 0)) == pytest.approx((219, 0, 0), abs=3)
+        assert len(result.info.get("icc_profile") or b"") > 100
+
+    kept = tmp_path / "keep.png"
+    PillowImageConverter("png").convert(
+        _ctx(p3, "png", kept, "png", ImageExportOptions(icc="keep"))
+    )
+    with Image.open(kept) as result:
+        assert result.info.get("icc_profile") == Image.open(p3).info.get("icc_profile")
+
+    stripped = tmp_path / "strip.png"
+    PillowImageConverter("png").convert(
+        _ctx(p3, "png", stripped, "png", ImageExportOptions(icc="strip"))
+    )
+    with Image.open(stripped) as result:
+        assert not result.info.get("icc_profile")
+
+    back = tmp_path / "back-srgb.png"
+    PillowImageConverter("png").convert(
+        _ctx(p3, "png", back, "png", ImageExportOptions(icc="srgb"))
+    )
+    with Image.open(back) as result:
+        # 必须按源文件内嵌的 Display P3 配置转换回 sRGB，而不是假设源是 sRGB。
+        assert result.getpixel((0, 0)) == pytest.approx((255, 0, 0), abs=3)
+
+    rgba_source = tmp_path / "rgba.png"
+    Image.new("RGBA", (8, 8), (255, 0, 0, 128)).save(rgba_source)
+    rgba_out = tmp_path / "rgba-p3.png"
+    PillowImageConverter("png").convert(
+        _ctx(
+            rgba_source,
+            "png",
+            rgba_out,
+            "png",
+            ImageExportOptions(icc="display_p3", color_mode="rgba"),
+        )
+    )
+    with Image.open(rgba_out) as result:
+        assert result.mode == "RGBA"
+        assert result.getpixel((0, 0)) == pytest.approx((234, 51, 35, 128), abs=3)
+
+
+def test_p1_export_options_validation():
+    for kwargs in (
+        {"bit_depth": "12"},
+        {"palette_colors": 1},
+        {"palette_colors": 257},
+        {"dither": "yes"},
+        {"tiff_compression": "brotli"},
+        {"frames": "middle"},
+        {"ico_multi_size": "yes"},
+        {"icc": "prophoto"},
+        {"bit_depth": "16", "color_mode": "bilevel"},
+    ):
+        with pytest.raises(ValueError):
+            ImageExportOptions(**kwargs)

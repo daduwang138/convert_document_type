@@ -105,7 +105,7 @@ HEIC 也能转出。所以这条只需要在文档/界面里写清"jpeg=jpg"，�
 | **P1** | PDF→HTML（语义+保真双模式）、Excel→HTML、Markdown→JSON/LaTeX、混合合并（统一 PDF，另出「→ 图片」入口）、多图合成一张 | 8 天 | ✅ 2026-12-15 完成 |
 | **P2** | PDF→RTF、PDF→XML、Excel→XML、DOCX/PPTX 真合并 | 6 天 | ✅ 2026-12-15 完成 |
 
-每批完成即跑全量回归（当前 1355 passed / 2 skipped）、更新 `docs/CONVERSION_MATRIX.md` 与
+每批完成即跑全量回归（当前 1374 passed / 2 skipped）、更新 `docs/CONVERSION_MATRIX.md` 与
 `todolist.md`，并按老规矩 commit + push。
 
 ---
@@ -134,8 +134,9 @@ HEIC 也能转出。所以这条只需要在文档/界面里写清"jpeg=jpg"，�
 
 ## 八、追加目标（2026-12-16）：图片导出与像素格式转换
 
-状态：**P0 已实施（2026-12-16，第三十九轮），P1/P2 待办**；目标口径以 `docs/PROJECT_GOALS.md` §6.3 为准，本节只落技术方案与批次。
+状态：**P0 已实施（2026-12-16，第三十九轮），P1 已实施（2026-12-16，第四十轮），P2 待办**；目标口径以 `docs/PROJECT_GOALS.md` §6.3 为准，本节只落技术方案与批次。
 P0 落地：GIF/ICO 加入互转矩阵（7 格式 42 方向 + HEIC 7 方向）；新增 `ImageExportOptions`（任务持久化 + API 参数 + 高级像素格式面板），支持质量/目标体积、最大宽高、DPI、旋转翻转、背景色、RGB/RGBA/灰度/索引色、JPG 色度采样、元数据策略与场景预设。
+P1 落地（第四十轮）：`color_mode=bilevel` 二值化、TIFF `none/lzw/zip/g4` 压缩、16-bit PNG/TIFF（自写 PNG/TIFF 16-bit 编码器；灰度保留真实 16-bit，RGB/RGBA 由 8-bit 提升；仅 PNG/TIFF 生效，其他目标自动降级 8-bit）、索引色调色板颜色数与抖动（`palette_colors` / `dither`）、多页 TIFF / 动图 GIF·WebP 保留或首帧（`frames`）、ICO 多尺寸（`ico_multi_size`）、ICC 保留/剥离/转换到 sRGB / Display P3 / Adobe RGB（内嵌 ICC v2 profile，仅 RGB/RGBA 输出到 JPG/PNG/WebP/TIFF 生效，灰度/二值/索引色跳过）。所有选项已接入 API Form、任务 JSON/SQLite 持久化与前端高级面板（资源版本 app 49 / style 49 / core 6）。
 
 ### 8.1 定位与分层
 
@@ -154,7 +155,7 @@ P0 落地：GIF/ICO 加入互转矩阵（7 格式 42 方向 + HEIC 7 方向）�
 | 批次 | 范围 | 验收口径 |
 |---|---|---|
 | **P0** | JPG/PNG/WebP/BMP/GIF/TIFF/ICO 互转；质量滑杆与目标体积压缩；透明保留/转白/自定义底色；尺寸、DPI、旋转翻转与 EXIF 自动摆正；元数据保留/清除（GPS 等）；RGB/RGBA/灰度/索引色、Alpha 增删/拍平、JPEG 等色度采样；批处理与场景预设（网页、电商主图、证件照、扫描归档、打印、截图/线条图） | 图种矩阵全方向可转；像素断言（尺寸/DPI/通道/位深/Alpha/色度采样）与元数据断言通过；默认不覆盖原文件；有损与元数据清除有显式提示 |
-| **P1** | 黑白二值（1-bit）、TIFF CCITT Group 4 / LZW / ZIP、16-bit PNG/TIFF；调色板量化与抖动；多页 TIFF、ICO 多尺寸、动图保留/首帧；ICC 色彩管理与 sRGB/Display P3/Adobe RGB 转换；精确指定文件大小压缩 | 压缩格式可被 Pillow/系统查看器回读；ICC 转换前后色值误差在阈值内；目标体积模式满足上限且不隐性降分辨率（除非用户允许） |
+| **P1**（✅ 2026-12-16 第四十轮完成） | 黑白二值（1-bit）、TIFF CCITT Group 4 / LZW / ZIP、16-bit PNG/TIFF；调色板量化与抖动；多页 TIFF、ICO 多尺寸、动图保留/首帧；ICC 色彩管理与 sRGB/Display P3/Adobe RGB 转换；精确指定文件大小压缩（P0 已含 JPG/WebP 二分质量目标体积） | 压缩格式可被 Pillow/系统查看器回读；ICC 转换前后色值误差在阈值内；目标体积模式满足上限且不隐性降分辨率（除非用户允许） |
 | **P2（先评估）** | HEIC/AVIF/JXL 编解码（现有 HEIC 只读解码保留，新增编码先评估绿色版包体、Windows 系统解码缺失、专利/许可证）；PSD 合并图、相机 RAW、CMYK 印刷链路、HDR；PDF→位图沿用现有「PDF→图片」能力 | 每个格式先给包体增量、许可证、失败降级方案，再决定是否实施 |
 
 ### 8.3 硬约束

@@ -1,6 +1,6 @@
 # 能力清单 · 还原度评级 · 优先级排序
 
-> 生成日期：2026-12-11；2026-12-16 同步（能力矩阵 144 条，图片导出 P0 已落地）。数据来源全部来自代码实测（`build_converter_registry()` / `build_operation_registry()` / `Container.list_transformations`）与本仓库的真实样本门禁，不依赖人工记忆。
+> 生成日期：2026-12-11；2026-12-16 同步（能力矩阵 144 条，图片导出与像素格式 P1 已落地）。数据来源全部来自代码实测（`build_converter_registry()` / `build_operation_registry()` / `Container.list_transformations`）与本仓库的真实样本门禁，不依赖人工记忆。
 > 目标依据：`docs/PROJECT_GOALS.md`（所有者 2026-12-09 定稿）、`docs/PRODUCT_ROADMAP.md`、`docs/FEATURE_GAP.md`、`todolist.md`。
 > 本文是**现状盘点与排序**，不是承诺清单；与代码冲突时以代码为准。
 
@@ -54,8 +54,11 @@
 | JPG / PNG / BMP / TIFF / WEBP / HEIC | → Excel（表格截图 OCR 重建行列） | **尽力还原**（需清晰正对） |
 
 图片互转额外支持：质量 1–100 / 目标体积压缩（JPG/WebP）、按最大宽高缩放、DPI 设置、旋转与翻转、
-EXIF 方向自动摆正、透明保留/背景色拍平、RGB/RGBA/灰度/索引色、JPG 色度采样
-4:4:4/4:2:2/4:2:0、元数据清除/去 GPS/保留、场景预设（网页/电商/证件照/打印/扫描）。
+EXIF 方向自动摆正、透明保留/背景色拍平、RGB/RGBA/灰度/索引色/黑白二值（1-bit）、调色板颜色数与抖动、
+JPG 色度采样 4:4:4/4:2:2/4:2:0、TIFF none/LZW/ZIP/G4 压缩、16-bit PNG/TIFF、多页 TIFF、
+GIF/WebP 动图保留或首帧、ICO 多尺寸、ICC 保留/剥离/转换 sRGB·Display P3·Adobe RGB、
+元数据清除/去 GPS/保留、场景预设（网页/电商/证件照/打印/扫描）。16-bit 仅 PNG/TIFF 生效；
+ICC 仅对 JPG/PNG/WebP/TIFF 的 RGB/RGBA 输出生效；其余多帧目标保持 ZIP 输出。
 
 ### 2.3 Office / 文本 / 数据为源（46 条）
 
