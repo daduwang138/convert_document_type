@@ -102,6 +102,7 @@ def test_image_export_controls_are_wired():
         assert f"addOptional('{field}'" in app
     assert "IMAGE_EXPORT_SOURCES" in core
     assert "'avif', 'psd'" in core
+    assert "'psd', 'raw'" in core
     assert "'heic', 'avif'" in core
     assert ".image-export-grid" in style
 

@@ -5,6 +5,14 @@
 
 ## ✅ 已完成（对标清单 28 项 + 路线图 P0 八项）
 
+### 2026-12-16 第四十二轮：P2 第二批 相机 RAW 只读解码（1387 passed）
+
+- [x] **RAW 读取**：`image_support.py` 统一入口按扩展名识别 CR2/CR3/NRW/ARW/DNG/ORF/RW2/RAF/PEF/SRW/X3F 等相机 RAW，用可选依赖 `rawpy`/LibRaw 解码为全尺寸 sRGB 8-bit（相机白平衡 + 去马赛克，`half_size=False`）；缺 rawpy 时报明确安装提示。
+- [x] **能力矩阵**：扩展名归一为 `raw`；RAW → PNG/JPG/BMP/TIFF/WEBP/GIF/ICO/AVIF/HEIC/PDF 共 10 条（全部高保真，非无损）；转换能力 154→164，总能力 178→188，源格式 27→28，目标格式保持 22；质量 `high 110 / lossless 37 / best_effort 17`。
+- [x] **打包/许可**：`pyproject.toml` 新增可选 `raw = ["rawpy>=0.28,<0.29"]`；`server.spec` 仅在已安装 rawpy 时 `collect_all("rawpy")`，默认绿色版不强制纳入；文档注明 rawpy MIT + LibRaw LGPL-2.1 再分发义务。
+- [x] **测试**：新增 3 条（RAW 注册与别名、缺失依赖提示、真实公开样本 PNG 逐字节一致 + JPG/TIFF/AVIF/HEIC/PDF 输出）；公开样本 kodak_dc50.kdc / iss030e122639.NEF 实测；全量 **1387 passed / 2 skipped**。
+- [x] **文档**：README/ARCHITECTURE/PROJECT_GOALS/FORMAT_EXPANSION_PLAN/CAPABILITY_INVENTORY/CONVERSION_MATRIX/TEST_DESIGN/INDUSTRY_LEADER_GAP/打包.md/build_server 说明同步；前端 core.js 别名与图片源集合加入 RAW。
+
 ### 2026-12-16 第四十一轮：P2 第一批 AVIF/HEIC 编解码与 PSD 合并图（1382 passed）
 
 - [x] **AVIF**：Pillow 13.0.0 内置 libavif 1.4.2（要求 Pillow >= 11.3），零新增依赖；AVIF ↔ 8 种栅格 + PDF，支持质量/目标体积/透明/ICC/EXIF/动图/色度采样。
@@ -1091,7 +1099,8 @@
       多页 TIFF、ICO 多尺寸、GIF/WebP 动图保留/首帧；ICC 色彩管理（保留/剥离/sRGB/Display P3/Adobe RGB）；
       指定文件大小压缩已在 P0 的 JPG/WebP 目标体积模式落地。
 - [x] **P2 第一批（第四十一轮已实施）**：AVIF 编解码（Pillow 内置 libavif，零新增依赖）、HEIC 编码（复用 pillow-heif x265）、PSD 合并图 → 9 种栅格 + PDF；能力矩阵 154 转换 / 178 总能力。
-- [ ] **P2 其余（评估后待定）**：JXL（插件 GPL-3.0 阻塞）；相机 RAW（rawpy/LibRaw LGPL，可选 extra 待定）；CMYK 印刷链路（缺少可再分发 ICC，拒绝假 CMYK）；HDR（浮点/EXR 编码与 tone mapping 待定）；PDF→位图复用现有能力，SVG 输入仍不做（评估见 `docs/FORMAT_EXPANSION_PLAN.md` §8.4）。
+- [ ] **P2 其余（评估后待定）**：JXL（插件 GPL-3.0 阻塞）；CMYK 印刷链路（缺少可再分发 ICC，拒绝假 CMYK）；HDR（浮点/EXR 编码与 tone mapping 待定）；PDF→位图复用现有能力，SVG 输入仍不做（评估见 `docs/FORMAT_EXPANSION_PLAN.md` §8.4）。
+- [x] **P2 第二批（第四十二轮已实施）**：相机 RAW 只读解码（可选 `raw` extra：rawpy/LibRaw），→ 9 种栅格 + PDF 10 条；能力矩阵 164 转换 / 188 总能力。
 - **边界**：自动抠图/美颜不纳入；raw pixel/通道序不进主界面；全程本地离线、默认不覆盖原文件、有损与元数据清除明示。
 
 ## ⏸ 遗留：待材料 / 待决策后启动

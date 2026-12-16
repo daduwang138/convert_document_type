@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import struct
 import zipfile
+from pathlib import Path
 
 import pymupdf
 import pytest
@@ -788,5 +789,69 @@ def test_psd_merged_image_exports_rgba_and_pdf(tmp_path):
         assert document.page_count == 1
         images = document[0].get_images(full=True)
         assert document.extract_image(images[0][0])["ext"] == "png"
+    finally:
+        document.close()
+
+
+def test_p2_raw_conversions_are_registered_and_aliases_normalize():
+    from convert_tool.infrastructure.converters.factory import build_converter_registry
+
+    registry = build_converter_registry()
+    keys = {item.key for item in registry.capabilities()}
+    targets = ("png", "jpg", "bmp", "tiff", "webp", "gif", "ico", "avif", "heic", "pdf")
+    for target in targets:
+        assert ConversionKey(FileFormat("raw"), FileFormat(target)) in keys
+    for alias in ("cr2", "cr3", "nef", "arw", "dng", "orf", "rw2", "raf", "pef", "srw", "x3f"):
+        assert FileFormat(alias) == FileFormat("raw")
+
+
+def test_raw_missing_dependency_reports_install_hint(tmp_path, monkeypatch):
+    import sys
+
+    from convert_tool.domain.exceptions import ConversionError
+    from convert_tool.infrastructure.image_support import open_image
+
+    source = tmp_path / "fake.cr2"
+    source.write_bytes(b"not a real raw")
+    monkeypatch.setitem(sys.modules, "rawpy", None)
+    with pytest.raises(ConversionError, match="rawpy"):
+        open_image(source)
+
+
+def test_raw_sample_exports_png_bit_exact_and_other_targets(tmp_path):
+    rawpy = pytest.importorskip("rawpy")
+    sample = Path(__file__).resolve().parents[1] / "tests/测试文件/raw_samples/kodak_dc50.kdc"
+    if not sample.is_file():
+        pytest.skip("缺少本地公开 RAW 样本 kodak_dc50.kdc")
+
+    with rawpy.imread(str(sample)) as raw:
+        expected = raw.postprocess(
+            use_camera_wb=True,
+            output_color=rawpy.ColorSpace.sRGB,
+            output_bps=8,
+            half_size=False,
+        )
+    height, width = expected.shape[:2]
+
+    png = tmp_path / "raw.png"
+    PillowImageConverter("png").convert(_ctx(sample, "kdc", png, "png"))
+    with Image.open(png) as result:
+        assert result.size == (width, height)
+        assert result.mode == "RGB"
+        assert result.tobytes() == expected.tobytes()
+
+    for target in ("jpg", "tiff", "avif", "heic"):
+        output = tmp_path / f"raw.{target}"
+        PillowImageConverter(target).convert(_ctx(sample, "kdc", output, target))
+        with Image.open(output) as result:
+            assert result.size == (width, height)
+            assert result.convert("RGB").getbbox() is not None
+
+    pdf = tmp_path / "raw.pdf"
+    ImageToPdfConverter().convert(_ctx(sample, "kdc", pdf, "pdf"))
+    document = pymupdf.open(pdf)
+    try:
+        assert document.page_count == 1
+        assert document[0].get_images()
     finally:
         document.close()

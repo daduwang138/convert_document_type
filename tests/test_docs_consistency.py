@@ -73,23 +73,23 @@ def test_docs_and_packaging_match_live_capability_counts(tmp_path):
     operations = counts["operation"]
     ocr = counts["ocr"]
 
-    assert counts == {"conversion": 154, "operation": 23, "ocr": 1}
-    assert total == 178
+    assert counts == {"conversion": 164, "operation": 23, "ocr": 1}
+    assert total == 188
 
     inventory = (ROOT / "docs" / "CAPABILITY_INVENTORY.md").read_text(encoding="utf-8")
     assert f"| 格式转换 | **{conversions}** |" in inventory
     assert f"| 文档操作 | **{operations}** |" in inventory
     assert f"| **能力矩阵合计** | **{total}** |" in inventory
     quality = Counter(item.quality for item in items if item.kind == "conversion")
-    assert quality == {"high": 100, "lossless": 37, "best_effort": 17}
+    assert quality == {"high": 110, "lossless": 37, "best_effort": 17}
     assert f"| `high` 高保真 | {quality['high']} |" in inventory
     assert f"| `lossless` 无损 | {quality['lossless']} |" in inventory
     assert f"| `best_effort` 尽力还原 | {quality['best_effort']} |" in inventory
     conversion_items = [item for item in items if item.kind == "conversion"]
     sources = {item.source for item in conversion_items}
     targets = {item.target for item in conversion_items}
-    assert (len(sources), len(targets)) == (27, 22)
-    assert "27 种源格式 → 22 种目标格式" in inventory
+    assert (len(sources), len(targets)) == (28, 22)
+    assert "28 种源格式 → 22 种目标格式" in inventory
 
     matrix = (ROOT / "docs" / "CONVERSION_MATRIX.md").read_text(encoding="utf-8")
     assert (

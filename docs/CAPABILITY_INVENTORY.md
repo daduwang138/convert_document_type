@@ -1,6 +1,6 @@
 # 能力清单 · 还原度评级 · 优先级排序
 
-> 生成日期：2026-12-11；2026-12-16 同步（能力矩阵 178 条，图片导出与像素格式 P1 及 P2 第一批 AVIF/HEIC 编码、PSD 合并图已落地）。数据来源全部来自代码实测（`build_converter_registry()` / `build_operation_registry()` / `Container.list_transformations`）与本仓库的真实样本门禁，不依赖人工记忆。
+> 生成日期：2026-12-11；2026-12-16 同步（能力矩阵 188 条，图片导出与像素格式 P1 及 P2 AVIF/HEIC 编码、PSD 合并图、相机 RAW 只读解码已落地）。数据来源全部来自代码实测（`build_converter_registry()` / `build_operation_registry()` / `Container.list_transformations`）与本仓库的真实样本门禁，不依赖人工记忆。
 > 目标依据：`docs/PROJECT_GOALS.md`（所有者 2026-12-09 定稿）、`docs/PRODUCT_ROADMAP.md`、`docs/FEATURE_GAP.md`、`todolist.md`。
 > 本文是**现状盘点与排序**，不是承诺清单；与代码冲突时以代码为准。
 
@@ -10,22 +10,22 @@
 
 | 类别 | 数量 | 说明 |
 |---|---|---|
-| 格式转换 | **154** | 27 种源格式 → 22 种目标格式 |
+| 格式转换 | **164** | 28 种源格式 → 22 种目标格式 |
 | 文档操作 | **23** | 复合操作（一个入口多模式） |
 | OCR 与版面分析 | 1 | 三引擎回退，含质量报告 |
-| **能力矩阵合计** | **178** | 前端「能力说明」页的唯一数据源（`GET /api/transformations`） |
+| **能力矩阵合计** | **188** | 前端「能力说明」页的唯一数据源（`GET /api/transformations`） |
 
-**还原度分布**（转换类 154 条）：
+**还原度分布**（转换类 164 条）：
 
 | 标签 | 条数 | 占比 | 含义 |
 |---|---|---|---|
-| `high` 高保真 | 100 | 65% | 内容与结构确定，输出可预期 |
-| `lossless` 无损 | 37 | 24% | 像素/字节级不丢失 |
-| `best_effort` 尽力还原 | 17 | 11% | 有损或依赖外部条件，**不保证版式** |
+| `high` 高保真 | 110 | 67% | 内容与结构确定，输出可预期 |
+| `lossless` 无损 | 37 | 23% | 像素/字节级不丢失 |
+| `best_effort` 尽力还原 | 17 | 10% | 有损或依赖外部条件，**不保证版式** |
 
 ---
 
-## 2. 格式转换能力清单（154 条）
+## 2. 格式转换能力清单（164 条）
 
 ### 2.1 文本层 PDF 为源（12 条）—— 核心场景
 
@@ -44,7 +44,7 @@
 | PDF → TIFF | 高保真 | 多页 TIFF（上限 50 页） | 页面级确定 |
 | PDF → PowerPoint | 尽力还原 | 每页文本还原为可编辑文本框 | 未做专项保真验证 |
 
-### 2.2 图片为源（96 条）
+### 2.2 图片为源（106 条）
 
 | 源 | 能力 | 还原度 |
 |---|---|---|
@@ -52,6 +52,7 @@
 | 同上 | → JPG / WEBP / GIF / AVIF / HEIC | 高保真（默认质量 90，GIF 256 色） |
 | JPG / PNG / BMP / TIFF / WEBP / GIF / HEIC / AVIF | → PDF（8 条） | 高保真 |
 | PSD（合并图） | → PNG / BMP / TIFF / ICO（4 条无损）；→ JPG / WEBP / GIF / AVIF / HEIC / PDF（6 条高保真） | 仅导出合成图，不解析图层 |
+| RAW（相机 RAW，只读） | → PNG / JPG / BMP / TIFF / WEBP / GIF / ICO / AVIF / HEIC / PDF（10 条高保真，需可选 `rawpy`） | 全尺寸 sRGB 8-bit，相机白平衡+去马赛克；CR2/CR3/NEF/ARW/DNG 等扩展名归一为 `raw`，不写 RAW |
 | JPG / PNG / BMP / TIFF / WEBP / HEIC | → Excel（表格截图 OCR 重建行列） | **尽力还原**（需清晰正对） |
 
 图片互转额外支持：质量 1–100 / 目标体积压缩（JPG/WebP/AVIF/HEIC）、按最大宽高缩放、DPI 设置、旋转与翻转、
@@ -60,7 +61,7 @@ JPG/AVIF 色度采样 4:4:4/4:2:2/4:2:0、TIFF none/LZW/ZIP/G4 压缩、16-bit P
 GIF/WebP/AVIF/HEIC 动图保留或首帧、ICO 多尺寸、ICC 保留/剥离/转换 sRGB·Display P3·Adobe RGB、
 元数据清除/去 GPS/保留、场景预设（网页/电商/证件照/打印/扫描）。16-bit 仅 PNG/TIFF 生效；
 ICC 仅对 JPG/PNG/WebP/TIFF/AVIF/HEIC 的 RGB/RGBA 输出生效；其余多帧目标保持 ZIP 输出。
-AVIF 使用 Pillow 内置 libavif；HEIC 编码依赖 pillow-heif 的 x265 编码器（缺失时该方向标记不可用）。
+AVIF 使用 Pillow 内置 libavif；HEIC 编码依赖 pillow-heif 的 x265 编码器（缺失时该方向标记不可用）；相机 RAW 依赖 rawpy/LibRaw（缺失时 RAW 方向标记不可用并提示安装）。
 
 ### 2.3 Office / 文本 / 数据为源（46 条）
 
@@ -170,7 +171,7 @@ AVIF 使用 Pillow 内置 libavif；HEIC 编码依赖 pillow-heif 的 x265 编�
 
 ### 5.4 格式覆盖缺口
 
-目标全景（`PROJECT_GOALS.md` §6.1）约 50+ 种格式，现状 27 种源格式。缺口分三类：
+目标全景（`PROJECT_GOALS.md` §6.1）约 50+ 种格式，现状 28 种源格式。缺口分三类：
 
 | 类别 | 缺口 | 成本 |
 |---|---|---|
@@ -178,7 +179,7 @@ AVIF 使用 Pillow 内置 libavif；HEIC 编码依赖 pillow-heif 的 x265 编�
 | **中等成本** | JPEG XL、MoBI/AZW3/FB2/DJVU/CBR、PostScript 等 | 中（需新依赖与格式知识；JXL 插件为 GPL-3.0，先评估替代/许可证） |
 | **明确不做** | DWG/DXF、XPS/OXPS、PS/EPS、MSG/PST/ICS、相机 RAW、音视频 | 高（生态复杂、需求长尾；RAW 需 LibRaw 在绿色版包体与 LGPL 声明之间评估） |
 
-（AVIF、HEIC 编解码与 PSD 合并图已于 2026-12-16 第四十一轮补齐；PSD 仅导出合并图，不做图层编辑。）
+（AVIF、HEIC 编解码与 PSD 合并图已于 2026-12-16 第四十一轮补齐，相机 RAW 只读解码于第四十二轮以可选 `raw` extra 补齐；PSD 仅导出合并图、RAW 仅只读）
 
 ### 5.5 大文件性能
 

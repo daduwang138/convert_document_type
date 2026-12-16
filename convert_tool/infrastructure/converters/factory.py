@@ -122,6 +122,10 @@ def build_converter_registry(
         return False, "当前 Pillow 不含 AVIF 支持（需要 Pillow >= 11.3 且内置 libavif）"
 
     avif = cached_probe(avif_probe)
+    raw = dependency_probe(
+        (("rawpy",),),
+        missing_dependency_reason("rawpy", "rawpy（相机 RAW 解码）"),
+    )
     pymupdf = dependency_probe(
         (("pymupdf",), ("fitz",)), missing_dependency_reason("PyMuPDF", "PyMuPDF")
     )
@@ -275,6 +279,30 @@ def build_converter_registry(
         Quality.HIGH,
         "PSD → PDF（合并图）",
         prober=all_of(pil, pdf_image),
+    )
+    # 相机 RAW（CR2/CR3/NEF/ARW/DNG 等，可选依赖 rawpy/LibRaw）：只读，
+    # 输出全尺寸 sRGB 8-bit，属于解码渲染结果，全部按高保真而非无损计。
+    for target_format in image_formats:
+        probers_required = [pil, raw]
+        if target_format == "heic":
+            probers_required.append(heic_encode)
+        if target_format == "avif":
+            probers_required.append(avif)
+        register(
+            ("raw",),
+            target_format,
+            PillowImageConverter(target_format),
+            Quality.HIGH,
+            f"RAW → {target_format.upper()}（相机 RAW 解码，需 rawpy）",
+            prober=all_of(*probers_required),
+        )
+    register(
+        ("raw",),
+        "pdf",
+        ImageToPdfConverter(),
+        Quality.HIGH,
+        "RAW → PDF（相机 RAW 解码，需 rawpy）",
+        prober=all_of(pil, pdf_image, raw),
     )
 
     def image_table_probe() -> ProbeResult:

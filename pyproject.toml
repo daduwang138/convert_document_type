@@ -50,6 +50,9 @@ pptx = [
 heic = [
     "pillow-heif>=1.8,<1.9",
 ]
+raw = [
+    "rawpy>=0.28,<0.29",
+]
 dev = [
     "pytest>=8,<10",
     "ruff>=0.9,<1",
