@@ -1671,6 +1671,19 @@ def restore_flow_lines(docx_path: Path | DocumentObject, source_pdf: Path) -> in
                 body.remove(to_remove)
 
         groups = _group_lines(lines)
+        anchor_previous = previous_line
+        if anchor_previous is None:
+            # 前一个 docx 段若是带图/复杂结构而被跳过，previous_line 会被清空，
+            # 当前段于是沿用 pdf2docx 的绝对 before（如封面 doi 段 40.9pt），
+            # 把后续正文/TOC 整体顶下去。这里回退到源行序列里紧邻的同页前一行，
+            # 仅在间距 <=160pt 时按源行基线差重建段前距；跨页首行仍保留原值。
+            start_index = next_cursor - len(lines)
+            if start_index > 0:
+                prior_source = all_lines[start_index - 1]
+                first_line = lines[0]
+                gap = first_line["by"] - prior_source["by"]
+                if prior_source["page"] == first_line["page"] and 0 < gap <= 160.0:
+                    anchor_previous = prior_source
         left_margin, top_margin = section_left.get(paragraph, (0.0, 0.0))
         _rewrite_paragraph(
             paragraph,
@@ -1679,7 +1692,7 @@ def restore_flow_lines(docx_path: Path | DocumentObject, source_pdf: Path) -> in
             groups,
             line_ranges,
             tracking_values,
-            previous_line=previous_line,
+            previous_line=anchor_previous,
             previous_line_tw=previous_line_tw,
             section_left_margin=left_margin,
         )

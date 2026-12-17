@@ -836,3 +836,62 @@ def test_omml_single_line_clamps_oversized_placement_spacing():
     )
     assert spacing.get(qn("w:lineRule")) == "exact"
     assert int(spacing.get(qn("w:line"))) == 264
+
+
+def test_flow_lines_reanchors_after_skipped_structured_paragraph(tmp_path):
+    """前段因结构风险被跳过时，后段要按源前一行重算段前距，不能沿用绝对 before。"""
+    from docx.oxml import OxmlElement
+
+    from convert_tool.infrastructure.converters.fidelity.flow_lines import restore_flow_lines
+
+    pdf_path = tmp_path / "anchor.pdf"
+    pdf = pymupdf.open()
+    page = pdf.new_page(width=595, height=842)
+    page.insert_text(
+        (72, 100),
+        "First body line spans across the page for single column detection.",
+        fontname="helv",
+        fontsize=10,
+    )
+    page.insert_text(
+        (72, 114),
+        "Second skipped line spans across the page for single column detection.",
+        fontname="helv",
+        fontsize=10,
+    )
+    page.insert_text(
+        (72, 128),
+        "Third body line spans across the page for single column detection.",
+        fontname="helv",
+        fontsize=10,
+    )
+    pdf.save(str(pdf_path))
+    pdf.close()
+
+    docx_path = tmp_path / "anchor.docx"
+    document = Document()
+    document.sections[0].left_margin = Pt(72)
+    document.sections[0].top_margin = Pt(72)
+    document.add_paragraph("First body line spans across the page for single column detection.")
+    skipped = document.add_paragraph()
+    link = OxmlElement("w:hyperlink")
+    run = OxmlElement("w:r")
+    text = OxmlElement("w:t")
+    text.text = "Second skipped line spans across the page for single column detection."
+    run.append(text)
+    link.append(run)
+    skipped._p.append(link)
+    third = document.add_paragraph(
+        "Third body line spans across the page for single column detection."
+    )
+    third.paragraph_format.space_before = Pt(40)
+    document.save(str(docx_path))
+
+    assert restore_flow_lines(docx_path, pdf_path) == 2
+    result = Document(str(docx_path))
+    third_paragraph = next(
+        paragraph for paragraph in result.paragraphs if paragraph.text.startswith("Third body")
+    )
+    spacing = third_paragraph._p.find(qn("w:pPr")).find(qn("w:spacing"))
+    before = int(spacing.get(qn("w:before")))
+    assert before <= 100
