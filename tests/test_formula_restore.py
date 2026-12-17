@@ -5,6 +5,7 @@ import zipfile
 from docx import Document
 from docx.oxml import parse_xml
 from docx.oxml.ns import nsdecls
+from docx.shared import Pt
 
 from convert_tool.infrastructure.converters.docx_layout_fidelity import (
     restore_formulas,
@@ -84,3 +85,94 @@ def test_restore_formulas_fixed_layout_skips_long_mixed_text(tmp_path) -> None:
     document.save(path)
 
     assert restore_formulas_fixed_layout(path) == 0
+
+
+def test_restore_formulas_splits_inline_math_from_english_prose(tmp_path) -> None:
+    """夹数学符号的英文叙述段只拆行内公式，正文仍保留为普通文本。"""
+    path = tmp_path / "inline-prose.docx"
+    document = Document()
+    document.add_paragraph("The derivative ∂f/∂x is computed in section 2.")
+    document.save(path)
+
+    assert restore_formulas(path) == 1
+    with zipfile.ZipFile(path) as archive:
+        xml = archive.read("word/document.xml").decode("utf-8")
+    assert "<m:oMath" in xml
+    assert "The derivative" in xml and "is computed in section 2." in xml
+    paragraph = Document(path).paragraphs[0]
+    assert paragraph.text == "The derivative  is computed in section 2."
+    # 不能把整段英文当成一个公式段落替换。
+    assert xml.count("<m:oMath>") == 1
+
+
+def test_restore_formulas_extracts_multiple_inline_fragments(tmp_path) -> None:
+    path = tmp_path / "two-inline.docx"
+    document = Document()
+    document.add_paragraph("We use E = mc^2 and x_i ≥ 1 here.")
+    document.save(path)
+
+    assert restore_formulas(path) == 2
+    with zipfile.ZipFile(path) as archive:
+        xml = archive.read("word/document.xml").decode("utf-8")
+    assert xml.count("<m:oMath>") == 2
+    assert "We use" in xml and "and" in xml and "here." in xml
+    assert Document(path).paragraphs[0].text == "We use  and  here."
+
+
+def test_restore_formulas_leaves_prose_math_symbol_unsplit_when_no_fragment(tmp_path) -> None:
+    """正文提到数学符号但没有可安全切出的公式片段时，整段保持原样。"""
+    path = tmp_path / "prose-symbol.docx"
+    document = Document()
+    document.add_paragraph("Section 1 = intro mentions the symbol ∂ in prose.")
+    document.save(path)
+
+    assert restore_formulas(path) == 0
+    with zipfile.ZipFile(path) as archive:
+        xml = archive.read("word/document.xml").decode("utf-8")
+    assert "<m:oMath" not in xml
+
+
+def test_restore_formulas_prose_does_not_convert_urls_or_percentages(tmp_path) -> None:
+    path = tmp_path / "no-false-positive.docx"
+    document = Document()
+    document.add_paragraph("See http://www.example.com/a/b for the 12.5% value only.")
+    document.save(path)
+
+    assert restore_formulas(path) == 0
+    with zipfile.ZipFile(path) as archive:
+        xml = archive.read("word/document.xml").decode("utf-8")
+    assert "<m:oMath" not in xml
+
+
+def test_restore_formulas_prose_keeps_paragraph_properties(tmp_path) -> None:
+    path = tmp_path / "inline-ppr.docx"
+    document = Document()
+    paragraph = document.add_paragraph("Here α² + β² = γ² in prose text.")
+    paragraph.paragraph_format.left_indent = Pt(18)
+    document.save(path)
+
+    assert restore_formulas(path) == 1
+    with zipfile.ZipFile(path) as archive:
+        xml = archive.read("word/document.xml").decode("utf-8")
+    assert 'w:left="360"' in xml
+    assert "Here" in xml and "in prose text." in xml
+
+
+def test_restore_formulas_prose_skips_paragraph_with_hyperlink(tmp_path) -> None:
+    """含超链接/图片的段落不重建 run，避免行内公式替换把非文字节点删掉。"""
+    path = tmp_path / "inline-link.docx"
+    document = Document()
+    xml = (
+        f"<w:p {nsdecls('w')}>"
+        "<w:r><w:t>See </w:t></w:r>"
+        '<w:hyperlink w:anchor="formula"><w:r><w:t>α² + β² = γ²</w:t></w:r></w:hyperlink>'
+        "<w:r><w:t> in prose text.</w:t></w:r></w:p>"
+    )
+    document.element.body.append(parse_xml(xml))
+    document.save(path)
+
+    assert restore_formulas(path) == 0
+    with zipfile.ZipFile(path) as archive:
+        saved = archive.read("word/document.xml").decode("utf-8")
+    assert "<m:oMath" not in saved
+    assert "w:hyperlink" in saved

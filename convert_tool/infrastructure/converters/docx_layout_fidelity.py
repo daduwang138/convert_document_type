@@ -202,11 +202,175 @@ def _looks_like_prose(text: str) -> bool:
     return len(words) >= 2
 
 
+# 正文段落里夹着的行内数学片段：锚点必须含数学符号、上下标或运算符，再向两侧
+# 吃掉纯操作数/运算符 token，遇到英文单词立即停。宁可少拆，不能把叙述句拆坏。
+_INLINE_MATH_SYMBOLS = frozenset("∑∫√∂∞±∓≤≥∈∉⊆⊇∀∃→←↔⇒⇔∇∏⊗≠≈≡∝∠⊥−·×÷")
+_INLINE_SUPER_SUB = frozenset("⁰¹²³⁴⁵⁶⁷⁸⁹₀₁₂₃₄₅₆₇₈₉")
+_INLINE_MATH_OPERATOR = frozenset("=<>≤≥≠≈±∓")
+_INLINE_ALLOWED_PUNCT = frozenset("()[]{}|+-*/=<>^_,.;:!?'~%")
+_INLINE_MATH_WORDS = frozenset(
+    {
+        "sin",
+        "cos",
+        "tan",
+        "cot",
+        "sec",
+        "csc",
+        "sinh",
+        "cosh",
+        "tanh",
+        "exp",
+        "log",
+        "ln",
+        "lim",
+        "max",
+        "min",
+        "sup",
+        "inf",
+        "det",
+        "dim",
+        "gcd",
+        "arg",
+        "mod",
+        "deg",
+        "ker",
+        "rank",
+        "trace",
+        "diag",
+        "dx",
+        "dy",
+        "dz",
+        "dt",
+        "const",
+    }
+)
+
+
+def _has_prose_words(text: str) -> bool:
+    """段落里是否含叙述性英文单词（2 字母以上，排除数学函数名与常见符号词）。"""
+    words = [
+        word
+        for word in re.findall(r"[A-Za-z]{2,}", text)
+        if word.lower() not in _MATH_WORDS and word.lower() not in _INLINE_MATH_WORDS
+    ]
+    return bool(words)
+
+
+def _is_inline_math_token(core: str) -> str | None:
+    """把空白分词后的 token 分类为 anchor / plain / None（非数学）。"""
+    if not core or any("\u4e00" <= char <= "\u9fff" for char in core):
+        return None
+    if "://" in core or "www." in core.lower():
+        return None
+    for char in core:
+        ascii_alnum = char.isascii() and char.isalnum()
+        greek = "\u0370" <= char <= "\u03ff"
+        if not (
+            ascii_alnum
+            or greek
+            or char in _INLINE_MATH_SYMBOLS
+            or char in _INLINE_SUPER_SUB
+            or char in _INLINE_ALLOWED_PUNCT
+        ):
+            return None
+    has_super = any(char in _INLINE_SUPER_SUB for char in core)
+    has_symbol = any(char in _INLINE_MATH_SYMBOLS or "\u0370" <= char <= "\u03ff" for char in core)
+    has_strong = has_super or has_symbol or any(char in "^_" for char in core)
+    has_operator = any(char in _INLINE_MATH_OPERATOR for char in core)
+    has_ratio = bool(re.search(r"[A-Za-z0-9\u0370-\u03ff]\s*/\s*[A-Za-z0-9\u0370-\u03ff]", core))
+    alpha_runs = re.findall(r"[A-Za-z]{2,}", core)
+    unknown_words = [word for word in alpha_runs if word.lower() not in _INLINE_MATH_WORDS]
+    # 长英文单词绝不当作公式变量（除非该 token 本身带明确数学符号，如 mc^2）。
+    if any(len(word) >= 3 for word in unknown_words) and not has_strong:
+        return None
+    if unknown_words and has_strong and any(len(word) >= 4 for word in unknown_words):
+        return None
+    if has_strong or has_operator or has_ratio:
+        return "anchor"
+    if re.fullmatch(r"[0-9()\[\]{}|+\-*/=<>^_,.;:!?'~%.]+", core):
+        return "plain"
+    if not alpha_runs or all(
+        len(word) <= 1 or word.lower() in _INLINE_MATH_WORDS for word in alpha_runs
+    ):
+        return "plain" if len(core) <= 16 else None
+    return None
+
+
+def _inline_math_spans(text: str) -> list[tuple[int, int]]:
+    """在叙述段落里定位保守的行内数学片段区间 [(start, end)]。
+
+    以含数学符号/上下标/运算符的 token 为锚点，仅合并紧邻的纯数学 token；
+    前后被英文单词或句读截断。片段首尾不能是二目运算符，含 `=` 时两侧都要有操作数。
+    """
+    spans: list[tuple[int, int]] = []
+    run: list[tuple[int, int, str]] = []
+    run_anchor = False
+    run_last_end = -1
+
+    def flush() -> None:
+        nonlocal run, run_anchor, run_last_end
+        if run and run_anchor:
+            start = run[0][0]
+            end = run[-1][1]
+            fragment = text[start:end].strip()
+            if (
+                2 <= len(fragment) <= 80
+                and fragment[0] not in "=<>+*/"
+                and fragment[-1] not in ("=<>+-*/")
+            ):
+                if "=" in fragment:
+                    before, _, after = fragment.partition("=")
+                    has_operand = re.compile(r"[A-Za-z0-9\u0370-\u03ff]")
+                    if not has_operand.search(before) or not has_operand.search(after):
+                        run, run_anchor, run_last_end = [], False, -1
+                        return
+                spans.append((start, end))
+        run, run_anchor, run_last_end = [], False, -1
+
+    for match in re.finditer(r"\S+", text):
+        raw = match.group()
+        stripped = raw.strip(",.;:!?")
+        if not stripped:
+            flush()
+            continue
+        leading = len(raw) - len(raw.lstrip(",.;:!?"))
+        trailing = len(raw) - len(raw.rstrip(",.;:!?"))
+        core_start = match.start() + leading
+        core_end = match.end() - trailing
+        core = text[core_start:core_end]
+        kind = _is_inline_math_token(core)
+        if kind is None:
+            flush()
+            continue
+        gap = text[run_last_end:core_start] if run_last_end >= 0 else " "
+        if run and (not gap.isspace() or len(gap) > 2):
+            flush()
+        run.append((core_start, core_end, kind))
+        run_last_end = core_end
+        run_anchor = run_anchor or kind == "anchor"
+    flush()
+    return spans
+
+
+def _is_plain_run_paragraph(element) -> bool:
+    """只含 pPr 与普通 w:r 的段落才允许重建行内公式，避免丢超链接/图片/换行。"""
+    for child in element:
+        if child.tag == f"{_W}pPr":
+            continue
+        if child.tag != f"{_W}r":
+            return False
+        if child.find(f".//{_W}drawing") is not None or child.find(f".//{_W}br") is not None:
+            return False
+    return True
+
+
 def restore_formulas(docx_path: Path | DocumentObject) -> int:
-    """把 PDF→DOCX 中疑似行间公式的纯文本段落原地转成可编辑 OMML。
+    """把 PDF→DOCX 中疑似公式的纯文本段落原地转成可编辑 OMML。
 
     保守判定复用 `looks_like_formula`；失败时保留原文，不影响其他内容。
     表格单元格中的公式同样处理，不能只遍历 ``document.paragraphs``。
+    夹着数学片段的英文叙述段不再整段转公式：只把保守定位的行内数学片段
+    替换为行内 ``m:oMath``，周围正文保持普通 run。
     """
     from convert_tool.infrastructure.analysis.formula import looks_like_formula, to_latex
 
@@ -222,6 +386,25 @@ def restore_formulas(docx_path: Path | DocumentObject) -> int:
     for paragraph in _all_document_paragraphs(document):
         text = paragraph.text.strip()
         if not text or not looks_like_formula(text):
+            continue
+        if _has_prose_words(text):
+            if not _is_plain_run_paragraph(paragraph._p):
+                continue
+            replacements: list[tuple[int, int, str]] = []
+            for start, end in _inline_math_spans(paragraph.text):
+                fragment = paragraph.text[start:end].strip()
+                try:
+                    latex = to_latex(fragment)
+                    omath = latex_to_omml(latex)[0]
+                except (ValueError, TypeError):
+                    continue
+                if not latex or not _visible_omml_text(omath):
+                    continue
+                replacements.append((start, end, latex))
+            if not replacements:
+                continue
+            _rewrite_paragraph_with_formulas(paragraph, replacements)
+            converted += len(replacements)
             continue
         try:
             omath = latex_to_omml(to_latex(text))

@@ -226,7 +226,7 @@ OCR 结果带**显式坐标契约**：`OcrGeometry(render_zoom, space)` 声明 b
 **初次实测评分仅 1/3**（表格通过、双栏与图片失败）——这是「排版跑」的真实量化证据。修复落在 `converters/docx_layout_fidelity.py`：
 - `restore_reading_order`：仅对无表格/图片的纯文本双栏，按源 PDF 坐标拆分 pdf2docx 误合并的段落并重排
 - `restore_image_position`：单图时把浮动图移到与其垂直重叠的文字之后；多图时**仅在单节（单页）文档**中把表格之后的图片移回表格之前，多节文档不跨节搬图（避免各页页眉页脚与插图被堆到第一页）
-- `restore_formulas`：用 `looks_like_formula` 保守判定，把公式段落原地替换为 OMML（已知局限：夹着数学符号的英文叙述段也会整段转 OMML，后续做段内拆分）
+- `restore_formulas`：用 `looks_like_formula` 保守判定，纯公式段落原地整段替换为 OMML。含英文叙述词的段落不再整段转公式：由 `_inline_math_spans` 以数学符号、上下标或运算符为锚点，保守定位行内数学片段并只把片段替换为行内 `m:oMath`，周围正文保留普通 run 与段落 `w:pPr`；遇到英文单词/句读即截断，`=` 两侧都需有操作数，含超链接/图片/换行的段落跳过重建，找不到安全片段则整段保持原样
 - `restore_formulas_ocr`：两阶段把启发式没处理的文本层公式行转 OMML。**阶段一（整段）**：段落 ASCII 字母数字签名与 PDF 公式行完全一致时整段替换；**阶段二（段内）**：pdf2docx 把「正文 + 公式」并成一段时，按「去空白后与 PDF 公式行文本完全一致」定位公式片段，只把片段插入为行内 `m:oMath`，周围正文仍是普通 `w:r`（保留段落属性和首个 run 字符格式）。两阶段都先按源 PDF 行框 3× 渲染裁剪图，交 `InProcessPix2TexRecognizer`（pix2tex）识别。**高精度门禁**：LaTeX 先经 `sanitize_latex` 清理 `\textstyle`/`\left`/`\mathrm`/`\sp`/`\sb` 等命令，再做三项校验——命令必须在解析器白名单内、OMML 可见文本对源签名 bigram 覆盖率 ≥ 0.6、字符数不超过源签名的 max(3×, +12)（防乱码循环）。任一不过就保留原文；同一行框只 OCR 一次；单文档最多 OCR 300 次；pix2tex 未安装时自动跳过。源文本含负号且无箭头时把 pix2tex 高频错读的 `\leftarrow` 纠正为 `-`
 - 公式链顺序：`spaces / text_rescue → formula（启发式）→ formula_ocr（OCR 兜底）`，OCR 只接手启发式未转换的段落；命令白名单已覆盖矩阵环境与 `\overset/\underset/\stackrel/\begin/\end/\hline`，OCR 返回的矩阵/上下叠标可正常写回 `m:m` / `m:limUpp` / `m:limLow`
 

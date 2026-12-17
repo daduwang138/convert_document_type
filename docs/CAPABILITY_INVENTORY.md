@@ -142,7 +142,7 @@ AVIF 使用 Pillow 内置 libavif；HEIC 编码依赖 pillow-heif 的 x265 编�
 
 | 差距 | 影响 | 状态 |
 |---|---|---|
-| 公式不是 OMML 可编辑公式（`oMath`=0），是碎片化普通文本 | Word 里不能当公式编辑 | **已修（2026-12-18）**：流式路径由 `restore_formulas` 启发式 + `restore_formulas_ocr`（pix2tex 行框 OCR）转 OMML；页数守护回退固定版式后，`restore_formulas_fixed_layout` 按文本框内数学字体占比对安全纯公式行转 OMML（保留文本框定位与 `pPr` 并二次核验页数）。当前默认转换 5 份 arXiv 数学论文 2534 行保留率 1.0、可编辑率 **0.1630**（`math_ph` 0.6596）；页数守护前历史流式基线 0.7360/全量 0.7375 见 `docs/baselines/formula_retention.md` 与新记录 `docs/baselines/20261218_fixed_layout_textbox_omml.md` |
+| 公式不是 OMML 可编辑公式（`oMath`=0），是碎片化普通文本 | Word 里不能当公式编辑 | **已修（2026-12-18）**：流式路径由 `restore_formulas` 启发式 + `restore_formulas_ocr`（pix2tex 行框 OCR）转 OMML；`restore_formulas` 对夹数学符号的英文叙述段只切出行内公式片段，正文保持普通文本；页数守护回退固定版式后，`restore_formulas_fixed_layout` 按文本框内数学字体占比对安全纯公式行转 OMML（保留文本框定位与 `pPr` 并二次核验页数）。当前默认转换 5 份 arXiv 数学论文 2534 行保留率 1.0、可编辑率 **0.1630**（`math_ph` 0.6596）；页数守护前历史流式基线 0.7360/全量 0.7375 见 `docs/baselines/formula_retention.md` 与 `docs/baselines/20261218_fixed_layout_textbox_omml.md` |
 | 矢量图形被 OpenCV 轮廓检测切成碎片 | 电子发票场景最严重 | **已修**（整体栅格化，见 §5.2） |
 | 合并单元格被展开、内容复制成整行重复 | 表格读起来重复 | **已修**（还原 `gridSpan`） |
 | 椭圆监制章整体丢失 | 发票防伪标志缺失 | **已修**（整体栅格化保留） |
@@ -223,7 +223,7 @@ AVIF 使用 Pillow 内置 libavif；HEIC 编码依赖 pillow-heif 的 x265 编�
 | # | 事项 | 价值 | 成本 | 理由 |
 |---|---|---|---|---|
 | 7 | **PDF → Word 浮动图环绕 / 跨页表还原** | **高** | 中 | 「排版不跑」底线的最后一块；需真实样本支撑 |
-| 8 | **公式 → OMML（PDF 公式定位 + LaTeX 还原）** | 高 | 中高 | **已完成（2026-12-18 更新）**：流式路径由启发式 `restore_formulas` + `restore_formulas_ocr`（pix2tex 行框 OCR，白名单/覆盖率/长度校验）转 OMML，支持矩阵与上下叠标；页数守护回退固定版式后由 `restore_formulas_fixed_layout` 对文本框内安全公式行转 OMML。当前默认转换 5 份数学论文 2534 行可编辑率 **0.1630**（`math_ph` 0.6596），保留率 1.0；页数守护前历史流式基线 5 份 0.7360、全量 18 份 0.7375；剩余主要是固定版式行内数学、混排长行与白名单外结构 |
+| 8 | **公式 → OMML（PDF 公式定位 + LaTeX 还原）** | 高 | 中高 | **已完成（2026-12-18 更新）**：流式路径由启发式 `restore_formulas` + `restore_formulas_ocr`（pix2tex 行框 OCR，白名单/覆盖率/长度校验）转 OMML，支持矩阵与上下叠标；`restore_formulas` 对英文叙述段切分行内公式片段（公式转行内 `m:oMath`、周围正文保持普通 run），不再整段变公式字；页数守护回退固定版式后由 `restore_formulas_fixed_layout` 对文本框内安全公式行转 OMML。当前默认转换 5 份数学论文 2534 行可编辑率 **0.1630**（`math_ph` 0.6596），保留率 1.0；页数守护前历史流式基线 5 份 0.7360、全量 18 份 0.7375；剩余主要是固定版式行内数学、混排长行与白名单外结构 |
 | 9 | **PDF → PowerPoint 还原度提升** | 中 | 中 | 当前每页一个文本框，版式基本丢失；用得少但口碑影响大 |
 | 10 | **图片 → Excel 精度提升**（透视/倾斜矫正、复杂表头） | 中 | 中 | 当前仅「清晰正对」的表格截图可用 |
 | 11 | **Word 端合并单元格/浮动图锚点的原生保真** | 中 | 中 | 我们已还原 `gridSpan`，但 Word 浮动图锚点与页面边距的映射仍有偏差 |
