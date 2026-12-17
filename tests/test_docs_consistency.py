@@ -73,8 +73,8 @@ def test_docs_and_packaging_match_live_capability_counts(tmp_path):
     operations = counts["operation"]
     ocr = counts["ocr"]
 
-    assert counts == {"conversion": 174, "operation": 23, "ocr": 1}
-    assert total == 198
+    assert counts == {"conversion": 174, "operation": 24, "ocr": 1}
+    assert total == 199
 
     inventory = (ROOT / "docs" / "CAPABILITY_INVENTORY.md").read_text(encoding="utf-8")
     assert f"| 格式转换 | **{conversions}** |" in inventory

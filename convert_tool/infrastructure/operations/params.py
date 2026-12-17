@@ -177,6 +177,9 @@ class EditContentParams:
     style: str = "highlight"
     content: str = ""
     opacity: float = 1.0
+    field_name: str = ""
+    field_value: str = ""
+    field_type: str = "text"
 
     @classmethod
     def from_mapping(cls, params: Mapping[str, str]) -> EditContentParams:
@@ -186,24 +189,42 @@ class EditContentParams:
             "delete_text",
             "replace_image",
             "insert_image",
+            "signature",
             "annotate",
+            "flatten_annotations",
+            "add_form_field",
+            "update_form_field",
         ):
             raise InvalidOperationInputError(
-                "action 只能是 update_text / delete_text / replace_image / insert_image / annotate"
+                "action 只能是 update_text / delete_text / replace_image / insert_image / signature / annotate / flatten_annotations / add_form_field / update_form_field"
             )
         fit = _param(params, "fit", "shrink")
         if fit not in ("shrink", "overflow", "keep"):
             raise InvalidOperationInputError("fit 只能是 shrink / overflow / keep")
         anchor = _param(params, "anchor", "top-left")
+        if action == "signature" and not params.get("anchor"):
+            anchor = "bottom-center"
         if anchor not in ("top-left", "center", "top-center", "bottom-center"):
             raise InvalidOperationInputError(
                 "anchor 只能是 top-left / center / top-center / bottom-center"
             )
         style = _param(params, "style", "highlight")
-        if style not in ("highlight", "underline", "strikeout", "note", "freetext"):
+        if style not in (
+            "highlight",
+            "underline",
+            "strikeout",
+            "note",
+            "freetext",
+            "rect",
+            "circle",
+            "line",
+        ):
             raise InvalidOperationInputError(
-                "style 只能是 highlight / underline / strikeout / note / freetext"
+                "style 只能是 highlight / underline / strikeout / note / freetext / rect / circle / line"
             )
+        field_type = _param(params, "field_type", "text")
+        if field_type not in ("text", "checkbox"):
+            raise InvalidOperationInputError("field_type 只能是 text / checkbox")
         return cls(
             action=action,
             replacements=_parse_replacements(params.get("replacements") or ""),
@@ -218,6 +239,9 @@ class EditContentParams:
             style=style,
             content=params.get("content") or "",
             opacity=_optional_float(params.get("opacity"), "opacity", 0.2, 1.0) or 1.0,
+            field_name=params.get("field_name") or "",
+            field_value=params.get("field_value") or "",
+            field_type=field_type,
         )
 
 

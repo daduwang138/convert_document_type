@@ -12,7 +12,7 @@
 - [ ] **B2 可编辑 PDF→Word 复杂版面攻坚（进行中：公式顺序、表格内公式、表注归位、公式矩阵/上下叠标、英文空格与字体保真、流式源行锁定通用化（含英文/数学单栏论文与分页护栏）、公式碎片容忍匹配/源行空格补齐/行主基线、纯 OMML 缩进放宽、单页多栏自动回退定位式可编辑、**页数一致性守护（先保页数再保精度、解析不了保留原格式）**已落地；2026-12-17 全量 flow 基线刷新为 **0.9551 / 0.9290**，页匹配 **1.0000**）**：继续围绕纯流式版式精度、跨页表/多层表头、浮动图与文字环绕、图注脚注页眉页脚小字、公式结构、分页/重复内容、表格型文档 flow 结构做专项；精度优先，允许增加 OCR、结构模型与处理耗时。
 - [ ] **P1-1 低成本格式补齐（前三批已落地：TSV/YAML/通用 XML 与 OOXML 宏/放映别名）**：剩余 ODS、ODP、WPS 入口等；每项含转换器注册、前端自动能力、测试、矩阵与文档计数更新。
 - [ ] **P1-2 页面操作补齐（已落地：插空白页、清理空白页、N-up 2/4/6/9 拼版、海报打印、书签/目录编辑）**：剩余自动纠偏。
-- [ ] **P1-3 表单与批注增强**：PDF 表单字段创建/编辑、批注列表与图形批注、签名图片放置（不做 CA 数字签名）、批注扁平化导出。
+- [x] **P1-3 表单与批注增强**：图形批注、批注扁平化、签名图落位、PDF 表单字段创建/编辑、批注清单导出均已落地。
 - [ ] **P1-4 OCR 与表格增强**：拍照/扫描表单、手写混排、公章水印遮挡提示、无框线/多级/跨页表格、透视与弯曲矫正、多语言包探测；继续压低单元格 CER。
 - [ ] **P1-5 大文件性能与稳定性**：911 页级 Word/扫描件分段处理、图册型单页尖峰、进度/取消/续传、内存峰值与产物大小；精度不得被并行切片破坏。
 
@@ -27,6 +27,28 @@
 - [x] **测试**：`tests/test_fidelity_flow_lines.py` 扩为 11 项；全量 **1448 passed / 2 skipped**（290.24 s），Ruff 通过。
 - [x] **全量基线刷新**：flow **0.4807 / 0.1707**（旧 0.4580 / 0.1392），块 IoU 0.4906、块召回 0.4142、τ 0.9886、页匹配 0.9664；`mistral` 0.602/0.27→**0.644/0.39**、`zephyr` 0.274/0.03→**0.367/0.13**、`公共云` 0.622/0.20→**0.770/0.39**。
 - [x] **文档同步**：新增 `docs/baselines/20261217_flow_lines_guards.md`，刷新 `docs/baselines/layout_iou_flow.json/.md`，同步 `docs/baselines/README.md`、`docs/INDUSTRY_LEADER_GAP.md`、`docs/DESIGN.md`、本文件。
+
+### 2026-12-18 第五十六轮：P1-3 批注清单导出（新增第 24 项操作）
+
+- [x] **新增操作 `pdf_annotations`**：`export_annotations` 导出批注 JSON 清单（页码 / xref / 类型 / 坐标 / 内容 / 作者 / 主题 / 透明度 / 颜色），支持 `pages` 页码表达式筛选；无批注时明确报错。
+- [x] **注册与前端**：`OperationType.PDF_ANNOTATIONS` 加入「内容编辑」分组，输出 `annotations.json`，能力矩阵变为 **199 项（174 转换 + 24 操作 + 1 OCR）**；`web/operation-fields.js` 增加页码参数。
+- [x] **文档同步**：README、`docs/ARCHITECTURE.md`、`docs/CAPABILITY_INVENTORY.md`、`docs/CONVERSION_MATRIX.md`、`docs/TEST_DESIGN.md`、`docs/PROJECT_GOALS.md`、`docs/INDUSTRY_LEADER_GAP.md`、`build_server.py` 内置说明与计数测试同步为 199/24。
+- [x] **测试**：新增 `tests/test_export_annotations.py` 2 项（JSON 字段、按页筛选与空批注拒绝），`tests/test_docs_consistency.py` / `tests/test_server_launcher.py` / `tests/test_p0_operations.py` / `tests/test_watermark_auto.py` 计数断言更新；全量 **1491 passed / 2 skipped**（397.11 s），ruff format/check 通过。
+
+### 2026-12-18 第五十五轮：P1-3 表单字段创建与编辑
+
+- [x] **新建字段**：`pdf_edit_content` 新增 `action=add_form_field`，按 `field_name` / `field_type=text|checkbox` / `field_value` / `rect` / `page` 新建文本框或复选框；重复字段名、缺字段名、缺区域均明确报错。
+- [x] **编辑字段**：新增 `action=update_form_field`，按 `field_name` 定位并更新字段值/位置；找不到字段明确报错。
+- [x] **前端与文档**：`web/operation-fields.js` 同步动作与 `field_name`/`field_type`/`field_value` 字段；README、`docs/CAPABILITY_INVENTORY.md`、`docs/INDUSTRY_LEADER_GAP.md`、本文件同步；能力计数仍为 198（扩展既有 `pdf_edit_content`）。
+- [x] **测试**：`tests/test_edit_content.py` 新增 2 项（文本框创建/编辑、复选框创建与重复/未知/非法类型拒绝），全文件 19 项；全量 **1489 passed / 2 skipped**（374.01 s），ruff format/check 通过。
+
+### 2026-12-18 第五十四轮：P1-3 批注与签名图增强
+
+- [x] **图形批注**：`pdf_edit_content` 的 `annotate` 新增 `rect`（矩形框）、`circle`（椭圆框）、`line`（直线）三种样式，仍复用 `rect` 或 `text` 定位。
+- [x] **批注扁平化**：新增 `action=flatten_annotations`，用 PyMuPDF `Document.bake(annots=True, widgets=False)` 将批注外观烧进页面内容并移除批注对象；无批注时给出明确错误。
+- [x] **签名图放置**：新增 `action=signature`，第 2 个文件为签名图片；`page` 留空默认最后一页，`anchor` 留空默认底部居中，复用 `x`/`y`/`width` 或 `rect` 落位。
+- [x] **前端与文档**：`web/operation-fields.js` 同步动作选项、签名参数显示与批注样式选项；同步 README、`docs/CAPABILITY_INVENTORY.md`、本文件；能力计数仍为 198（扩展既有 `pdf_edit_content` 动作）。
+- [x] **测试**：`tests/test_edit_content.py` 新增 4 项（矩形/椭圆/直线批注、扁平化去对象且保留外观、无批注拒绝、签名图默认最后一页底部居中）；定向 34 passed；全量 **1487 passed / 2 skipped**（375.96 s），ruff format/check 通过。
 
 ### 2026-12-17 第五十三轮：P1-2 页面操作第一批（插空白页 / 清空白页 / N-up / 书签编辑）
 

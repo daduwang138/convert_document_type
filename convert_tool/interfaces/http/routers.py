@@ -445,6 +445,9 @@ def run_operation(
     anchor: str | None = Form(None),
     style: str | None = Form(None),
     content: str | None = Form(None),
+    field_name: str | None = Form(None),
+    field_value: str | None = Form(None),
+    field_type: str | None = Form(None),
 ):
     try:
         operation_type = OperationType(operation)
@@ -501,6 +504,9 @@ def run_operation(
             "anchor": anchor,
             "style": style,
             "content": content,
+            "field_name": field_name,
+            "field_value": field_value,
+            "field_type": field_type,
         }.items()
         if value is not None
     }

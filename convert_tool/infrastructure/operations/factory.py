@@ -7,6 +7,7 @@ from convert_tool.domain.value_objects import FileFormat, OperationCapability, O
 
 from ..external.ghostscript import GhostscriptRunner
 from ..probers import Prober, dependency_probe, missing_dependency_reason
+from .annotations_ops import export_annotations
 from .compare import generate_outline, pdf_compare
 from .edit_content import edit_pdf_content
 from .extraction_ops import classify_archive, extract_fields, invoice_ledger
@@ -54,6 +55,7 @@ _OPERATION_CATEGORIES: dict[OperationType, str] = {
     OperationType.FILL_PDF_FORM: "安全与表单",
     OperationType.PDF_EDIT_TEXT: "内容编辑",
     OperationType.PDF_EDIT_CONTENT: "内容编辑",
+    OperationType.PDF_ANNOTATIONS: "内容编辑",
     OperationType.PDF_COMPARE: "比较与分析",
     OperationType.PDF_OUTLINE: "比较与分析",
     OperationType.EXTRACT_FIELDS: "数据抽取",
@@ -279,11 +281,22 @@ def build_operation_registry(storage=None) -> OperationRegistry:
         ),
         OperationCapability(
             OperationType.PDF_EDIT_CONTENT,
-            "块级编辑（改字/删字/换图/贴图/批注）",
+            "块级编辑（改字/删字/换图/贴图/签名图/批注/批注扁平化/表单字段创建编辑）",
             "edited.pdf",
             pdf,
             1,
             2,
+            pymupdf_ready,
+            pdf_reason,
+            ("pdf",),
+        ),
+        OperationCapability(
+            OperationType.PDF_ANNOTATIONS,
+            "导出批注清单（JSON：页码/类型/坐标/内容）",
+            "annotations.json",
+            json_format,
+            1,
+            1,
             pymupdf_ready,
             pdf_reason,
             ("pdf",),
@@ -365,6 +378,7 @@ def build_operation_registry(storage=None) -> OperationRegistry:
         OperationType.FILL_PDF_FORM: fill_pdf_form,
         OperationType.PDF_EDIT_TEXT: edit_pdf_text,
         OperationType.PDF_EDIT_CONTENT: edit_pdf_content,
+        OperationType.PDF_ANNOTATIONS: export_annotations,
         OperationType.PDF_COMPARE: pdf_compare,
         OperationType.PDF_OUTLINE: generate_outline,
         OperationType.EXTRACT_FIELDS: extract_fields,
@@ -390,6 +404,7 @@ def build_operation_registry(storage=None) -> OperationRegistry:
         OperationType.FILL_PDF_FORM: pymupdf,
         OperationType.PDF_EDIT_TEXT: pymupdf,
         OperationType.PDF_EDIT_CONTENT: pymupdf,
+        OperationType.PDF_ANNOTATIONS: pymupdf,
         OperationType.PDF_COMPARE: pymupdf,
         OperationType.PDF_OUTLINE: pymupdf,
         OperationType.EXTRACT_FIELDS: pymupdf,

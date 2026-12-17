@@ -281,3 +281,173 @@ def test_not_found_message_names_the_text(tmp_path):
         )
     assert "不存在的字样" in str(error.value)
     assert "已检索" in str(error.value)
+
+
+def test_shape_annotations_rect_circle_line(tmp_path):
+    source = _source(tmp_path)
+    for style in ("rect", "circle", "line"):
+        target = tmp_path / f"{style}.pdf"
+        edit_pdf_content(
+            [source],
+            target,
+            {"action": "annotate", "style": style, "rect": "72,80,220,120"},
+        )
+        document = pymupdf.open(str(target))
+        try:
+            page = document[0]
+            annots = list(page.annots() or [])
+            assert len(annots) == 1
+            expected = {"rect": "square", "circle": "circle", "line": "line"}[style]
+            assert annots[0].type[1].lower() == expected
+        finally:
+            document.close()
+
+
+def test_flatten_annotations_removes_objects_and_keeps_appearance(tmp_path):
+    source = _source(tmp_path)
+    annotated = tmp_path / "annotated.pdf"
+    edit_pdf_content(
+        [source],
+        annotated,
+        {
+            "action": "annotate",
+            "style": "freetext",
+            "rect": "72,200,260,240",
+            "content": "已阅",
+        },
+    )
+    target = tmp_path / "flat.pdf"
+    edit_pdf_content([annotated], target, {"action": "flatten_annotations"})
+    document = pymupdf.open(str(target))
+    try:
+        assert not document.has_annots()
+        rendered = document[0].get_pixmap(dpi=72)
+        assert rendered.samples
+    finally:
+        document.close()
+
+
+def test_flatten_annotations_rejects_document_without_annotations(tmp_path):
+    source = _source(tmp_path)
+    with pytest.raises(InvalidOperationInputError, match="没有可扁平化"):
+        edit_pdf_content([source], tmp_path / "o.pdf", {"action": "flatten_annotations"})
+
+
+def test_signature_defaults_to_last_page_bottom_center(tmp_path):
+    source = tmp_path / "two_pages.pdf"
+    document = pymupdf.open()
+    for _ in range(2):
+        page = document.new_page(width=595, height=842)
+        page.insert_text((72, 100), "内容", fontsize=12, fontname="china-s")
+    document.save(str(source))
+    document.close()
+    image = _image(tmp_path)
+    target = tmp_path / "signed.pdf"
+    edit_pdf_content(
+        [source, image],
+        target,
+        {"action": "signature", "x": "300", "y": "800", "width": "100"},
+    )
+    document = pymupdf.open(str(target))
+    try:
+        assert not document[0].get_images(full=True)
+        images = document[1].get_images(full=True)
+        assert images
+        rect = document[1].get_image_rects(images[0][0])[0]
+        assert rect.x0 == pytest.approx(250.0)
+        assert rect.x1 == pytest.approx(350.0)
+        assert rect.y1 == pytest.approx(800.0)
+    finally:
+        document.close()
+
+
+def test_add_and_update_form_text_field(tmp_path):
+    source = _source(tmp_path)
+    created = tmp_path / "form.pdf"
+    edit_pdf_content(
+        [source],
+        created,
+        {
+            "action": "add_form_field",
+            "field_name": "applicant",
+            "field_value": "张三",
+            "rect": "72,500,260,524",
+        },
+    )
+    document = pymupdf.open(str(created))
+    try:
+        widgets = list(document[0].widgets() or [])
+        assert len(widgets) == 1
+        assert widgets[0].field_name == "applicant"
+        assert widgets[0].field_value == "张三"
+    finally:
+        document.close()
+    updated = tmp_path / "form_updated.pdf"
+    edit_pdf_content(
+        [created],
+        updated,
+        {
+            "action": "update_form_field",
+            "field_name": "applicant",
+            "field_value": "李四",
+            "rect": "72,510,300,538",
+        },
+    )
+    document = pymupdf.open(str(updated))
+    try:
+        widget = next(iter(document[0].widgets() or []))
+        assert widget.field_value == "李四"
+        assert widget.rect.width == pytest.approx(228.0)
+    finally:
+        document.close()
+
+
+def test_add_form_checkbox_and_reject_duplicate_or_unknown(tmp_path):
+    source = _source(tmp_path)
+    target = tmp_path / "checkbox.pdf"
+    edit_pdf_content(
+        [source],
+        target,
+        {
+            "action": "add_form_field",
+            "field_name": "agree",
+            "field_type": "checkbox",
+            "field_value": "true",
+            "rect": "72,530,88,546",
+        },
+    )
+    document = pymupdf.open(str(target))
+    try:
+        widget = next(iter(document[0].widgets() or []))
+        assert widget.field_name == "agree"
+        assert widget.field_type == pymupdf.PDF_WIDGET_TYPE_CHECKBOX
+        assert widget.field_value in (True, "Yes", "On")
+    finally:
+        document.close()
+    with pytest.raises(InvalidOperationInputError, match="已存在"):
+        edit_pdf_content(
+            [target],
+            tmp_path / "dup.pdf",
+            {
+                "action": "add_form_field",
+                "field_name": "agree",
+                "rect": "72,560,88,576",
+            },
+        )
+    with pytest.raises(InvalidOperationInputError, match="未找到"):
+        edit_pdf_content(
+            [source],
+            tmp_path / "missing.pdf",
+            {"action": "update_form_field", "field_name": "nope", "field_value": "x"},
+        )
+    with pytest.raises(InvalidOperationInputError, match="field_type"):
+        edit_pdf_content(
+            [source],
+            tmp_path / "bad.pdf",
+            {
+                "action": "add_form_field",
+                "field_name": "x",
+                "field_type": "radio",
+                "rect": "72,560,88,576",
+            },
+        )

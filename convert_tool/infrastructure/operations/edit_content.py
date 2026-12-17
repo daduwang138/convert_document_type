@@ -34,11 +34,20 @@ def edit_pdf_content(sources: Sequence[Path], target: Path, params: Mapping[str,
     if opts.action in ("update_text", "delete_text"):
         _edit_text(sources[0], target, opts)
         return
-    if opts.action in ("replace_image", "insert_image"):
+    if opts.action in ("replace_image", "insert_image", "signature"):
         _place_image(sources, target, opts)
         return
     if opts.action == "annotate":
         _annotate(sources[0], target, opts)
+        return
+    if opts.action == "flatten_annotations":
+        _flatten_annotations(sources[0], target, opts)
+        return
+    if opts.action == "add_form_field":
+        _add_form_field(sources[0], target, opts)
+        return
+    if opts.action == "update_form_field":
+        _update_form_field(sources[0], target, opts)
         return
     raise InvalidOperationInputError("未知的 action")
 
@@ -118,7 +127,10 @@ def _place_image(sources: Sequence[Path], target: Path, opts: EditContentParams)
     pymupdf = _pymupdf()
     document = pymupdf.open(str(sources[0]))
     try:
-        page = document[_page_indexes(document, opts.page)[0]]
+        indexes = _page_indexes(document, opts.page)
+        if opts.action == "signature" and opts.page is None:
+            indexes = [document.page_count - 1]
+        page = document[indexes[0]]
         if opts.action == "replace_image":
             if opts.rect is None:
                 raise InvalidOperationInputError("换图需要 rect 指定要替换的区域（x0,y0,x1,y1）")
@@ -212,6 +224,12 @@ def _add_annotation(page, rect, opts: EditContentParams) -> None:
         annot = page.add_strikeout_annot(rect)
     elif opts.style == "note":
         annot = page.add_text_annot((rect.x1, rect.y0), opts.content or "批注")
+    elif opts.style == "rect":
+        annot = page.add_rect_annot(rect)
+    elif opts.style == "circle":
+        annot = page.add_circle_annot(rect)
+    elif opts.style == "line":
+        annot = page.add_line_annot(rect.tl, rect.br)
     else:  # freetext
         annot = page.add_freetext_annot(rect, opts.content or "批注", fontsize=10)
     if annot is None:
@@ -225,6 +243,98 @@ def _add_annotation(page, rect, opts: EditContentParams) -> None:
 
 def _style_color(style: str) -> int:
     return 0xFFF2C94C if style == "highlight" else 0xFFCC0000
+
+
+def _flatten_annotations(source: Path, target: Path, opts: EditContentParams) -> None:
+    """把整份文档的批注/高亮等扁平化进页面内容：外观不变，但不再是可编辑批注对象。"""
+    pymupdf = _pymupdf()
+    document = pymupdf.open(str(source))
+    try:
+        if not document.has_annots():
+            raise InvalidOperationInputError("文档中没有可扁平化的批注")
+        document.bake(annots=True, widgets=False)
+        document.set_metadata({**document.metadata, "producer": "convert_tool edit_content"})
+        document.save(str(target), garbage=4, deflate=True)
+    finally:
+        document.close()
+
+
+# ---- PDF 表单字段：创建 / 编辑 ----
+
+
+def _find_field(document, name: str):
+    for page in document:
+        for widget in page.widgets() or []:
+            if widget.field_name == name:
+                return page, widget
+    return None
+
+
+def _checkbox_value(raw: str) -> bool:
+    return raw.strip().lower() in ("1", "true", "yes", "on", "是", "checked")
+
+
+def _add_form_field(source: Path, target: Path, opts: EditContentParams) -> None:
+    """新建文本框或复选框；字段名不得与已有字段重复。"""
+    if not opts.field_name.strip():
+        raise InvalidOperationInputError("新建表单字段需要 field_name 参数")
+    if opts.rect is None:
+        raise InvalidOperationInputError("新建表单字段需要 rect 指定区域（x0,y0,x1,y1）")
+    pymupdf = _pymupdf()
+    document = pymupdf.open(str(source))
+    try:
+        if _find_field(document, opts.field_name) is not None:
+            raise InvalidOperationInputError(f"表单字段已存在：{opts.field_name}")
+        index = 0 if opts.page is None else _page_indexes(document, opts.page)[0]
+        page = document[index]
+        widget = pymupdf.Widget()
+        widget.field_name = opts.field_name
+        widget.field_type = (
+            pymupdf.PDF_WIDGET_TYPE_CHECKBOX
+            if opts.field_type == "checkbox"
+            else pymupdf.PDF_WIDGET_TYPE_TEXT
+        )
+        widget.rect = pymupdf.Rect(*opts.rect)
+        if opts.field_type == "checkbox":
+            widget.field_value = _checkbox_value(opts.field_value)
+            widget.field_label = opts.content or opts.field_name
+        else:
+            widget.field_value = opts.field_value or opts.content
+            widget.text_fontsize = 10
+            widget.text_color = (0, 0, 0)
+            widget.fill_color = (1, 1, 1)
+            widget.border_color = (0, 0, 0)
+            widget.border_width = 1
+        page.add_widget(widget)
+        widget.update()
+        document.set_metadata({**document.metadata, "producer": "convert_tool edit_content"})
+        document.save(str(target), garbage=4, deflate=True)
+    finally:
+        document.close()
+
+
+def _update_form_field(source: Path, target: Path, opts: EditContentParams) -> None:
+    """编辑已有表单字段的值与位置（按 field_name 定位）。"""
+    if not opts.field_name.strip():
+        raise InvalidOperationInputError("编辑表单字段需要 field_name 参数")
+    pymupdf = _pymupdf()
+    document = pymupdf.open(str(source))
+    try:
+        found = _find_field(document, opts.field_name)
+        if found is None:
+            raise InvalidOperationInputError(f"未找到表单字段：{opts.field_name}")
+        _page, widget = found
+        if widget.field_type == pymupdf.PDF_WIDGET_TYPE_CHECKBOX:
+            widget.field_value = _checkbox_value(opts.field_value or opts.content)
+        elif opts.field_value or opts.content:
+            widget.field_value = opts.field_value or opts.content
+        if opts.rect is not None:
+            widget.rect = pymupdf.Rect(*opts.rect)
+        widget.update()
+        document.set_metadata({**document.metadata, "producer": "convert_tool edit_content"})
+        document.save(str(target), garbage=4, deflate=True)
+    finally:
+        document.close()
 
 
 # ---- 共用小工具 ----

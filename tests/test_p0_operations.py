@@ -187,7 +187,7 @@ def test_operation_rejects_unknown_type(tmp_path):
 def test_operation_capabilities_are_listed(tmp_path):
     container = Container(settings_for(tmp_path))
     items = container.list_operations.execute()
-    assert len(items) == 23
+    assert len(items) == 24
     assert {item.operation for item in items} == {
         "manage_pages",
         "split_pdf",
@@ -207,6 +207,7 @@ def test_operation_capabilities_are_listed(tmp_path):
         "fill_pdf_form",
         "pdf_edit_text",
         "pdf_edit_content",
+        "pdf_annotations",
         "pdf_compare",
         "pdf_outline",
         "extract_fields",
