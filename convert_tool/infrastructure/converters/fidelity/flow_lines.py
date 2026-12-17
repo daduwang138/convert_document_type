@@ -65,6 +65,7 @@ def _source_pages(source_pdf: Path) -> list[dict]:
             width = float(page.rect.width)
             height = float(page.rect.height)
             chunks: list[tuple[float, float, dict]] = []
+            rotated_compacts: set[str] = set()
             for block in page.get_text("dict").get("blocks", []):
                 if block.get("type") == 1:
                     continue
@@ -74,6 +75,39 @@ def _source_pages(source_pdf: Path) -> list[dict]:
                     # 前的超大间距，会把整页顶开，导致可分页数成倍膨胀。
                     direction = line.get("dir") or (1.0, 0.0)
                     if abs(float(direction[0])) < 0.9:
+                        bbox = line.get("bbox") or (0.0, 0.0, 0.0, 0.0)
+                        rot_text = "".join(
+                            str(span.get("text") or "") for span in line.get("spans", [])
+                        )
+                        rot_compact = _compact(rot_text)
+                        in_margin = (
+                            float(bbox[0]) < width * 0.12
+                            or float(bbox[2]) > width * 0.88
+                            or float(bbox[1]) < height * 0.08
+                            or float(bbox[3]) > height * 0.92
+                        )
+                        # 页边旋转文字也可能是正文/表格表头/填写说明（例如横向
+                        # 表格里的竖排字段名），不能只凭方向与页边位置就删除；
+                        # 仅识别明确的水印标识，防止误删正文导致字符召回下降。
+                        lowered = rot_text.casefold()
+                        watermark_marker = any(
+                            marker in lowered
+                            for marker in (
+                                "arxiv",
+                                "doi:",
+                                "doi ",
+                                "preprint",
+                                "watermark",
+                                "confidential",
+                                "内部资料",
+                                "仅供参考",
+                                "禁止复制",
+                                "样稿",
+                                "机密",
+                            )
+                        )
+                        if len(rot_compact) >= 8 and in_margin and watermark_marker:
+                            rotated_compacts.add(rot_compact)
                         continue
                     line_spans = [
                         span for span in line.get("spans", []) if str(span.get("text") or "")
@@ -157,6 +191,7 @@ def _source_pages(source_pdf: Path) -> list[dict]:
                     "width": width,
                     "height": height,
                     "lines": lines,
+                    "rotated": rotated_compacts,
                     # 语言不再作为门槛：单栏英文/数学论文同样需要源行锁定；中文
                     # 多栏报纸仍由跨中线比例挡在外面。
                     "single_column": single_column,
@@ -754,6 +789,283 @@ def _align_page_top(paragraph, first_line: dict, top_margin: float) -> bool:
     return True
 
 
+def _strip_rotated_margin_text(paragraph, rotated_compacts: set[str]) -> bool:
+    """从段落中剥离页边旋转水印文字（含被包进 hyperlink 的情况）。
+
+    pdf2docx 会把侧边竖排水印并进「Abstract」等正文段落，并带着水印跨越
+    整页的 bbox 写成几百磅段前距；同时 hyperlink 包裹又让整段无法进入锁行。
+    这里先删掉水印字符本身，再按正常源行把剩余正文交给后续锁行逻辑。
+    返回段落是否发生变化；整段只剩水印时直接删除该段。
+    """
+    from docx.oxml.ns import qn
+
+    if not rotated_compacts:
+        return False
+    text_nodes = [node for node in paragraph.iter(f"{_W}t") if node.text]
+    if not text_nodes:
+        return False
+    compact_chars: list[str] = []
+    positions: list[tuple[Any, int]] = []
+    for node in text_nodes:
+        for index, char in enumerate(node.text):
+            if not char.isspace():
+                compact_chars.append(char)
+                positions.append((node, index))
+    compact = "".join(compact_chars)
+    hits = [item for item in rotated_compacts if len(item) >= 8 and item in compact]
+    if not hits:
+        return False
+    hit = max(hits, key=len)
+    start = compact.find(hit)
+    delete: dict[int, set[int]] = {}
+    for node, index in positions[start : start + len(hit)]:
+        delete.setdefault(id(node), set()).add(index)
+    for node in text_nodes:
+        indexes = delete.get(id(node))
+        if indexes:
+            node.text = "".join(
+                char for index, char in enumerate(node.text) if index not in indexes
+            )
+            node.set(_XML_SPACE, "preserve")
+    # 去掉只剩水印的空超链接；外层空 run 保留无害，后续 _paragraph_runs 会忽略。
+    for link in list(paragraph.xpath(".//w:hyperlink")):
+        if not _compact("".join(link.xpath(".//w:t/text()"))):
+            parent = link.getparent()
+            if parent is not None:
+                parent.remove(link)
+    # 水印后常跟一个空换行 run（如 <w:r><w:br/></w:r>），若它在剩余正文之前
+    # 会多出一空行；删掉首个正文之前、无文字的纯换行 run。
+    first_text_run = None
+    for child in paragraph:
+        if child.tag == f"{_W}r" and _compact("".join(child.xpath(".//w:t/text()"))):
+            first_text_run = child
+            break
+    for child in list(paragraph):
+        if child is first_text_run:
+            break
+        if (
+            child.tag == f"{_W}r"
+            and child.find(qn("w:br")) is not None
+            and not _compact("".join(child.xpath(".//w:t/text()")))
+            and not child.xpath(".//w:drawing | .//w:pict")
+        ):
+            paragraph.remove(child)
+    remaining = _compact("".join(paragraph.xpath(".//w:t/text()")))
+    if remaining or paragraph.xpath(".//w:drawing | .//w:pict | .//m:oMath | .//w:object"):
+        return True
+    parent = paragraph.getparent()
+    if parent is not None:
+        parent.remove(paragraph)
+    return True
+
+
+def _drop_adjacent_duplicate_paragraphs(body) -> int:
+    """删除相邻且去空白文本完全相同的重复段落（pdf2docx/text_rescue 重复脚注）。
+
+    只处理长度 ≥30 的纯文本段，避免误删列表标号或空段；遇到图片/表格/分节
+    符时断开比较，不跨页合并。
+    """
+    from docx.oxml.ns import qn
+
+    removed = 0
+    previous_text: str | None = None
+    for child in list(body.iterchildren()):
+        if child.tag != qn("w:p"):
+            previous_text = None
+            continue
+        if child.find(qn("w:pPr") + "/" + qn("w:sectPr")) is not None:
+            previous_text = None
+            continue
+        if child.xpath(".//w:drawing | .//w:pict | .//m:oMath"):
+            previous_text = None
+            continue
+        text = _compact("".join(child.xpath(".//w:t/text()")))
+        if not text:
+            continue
+        if previous_text is not None and len(text) >= 30 and text == previous_text:
+            body.remove(child)
+            removed += 1
+            continue
+        previous_text = text
+    return removed
+
+
+def _is_math_heavy_lines(all_lines: list[dict]) -> bool:
+    if not all_lines:
+        return False
+    math_chars = _MATH_CHARS | set("×≤≥∈∑∫∏√∞=")
+    math_lines = sum(1 for line in all_lines if any(char in math_chars for char in line["compact"]))
+    return math_lines >= max(3, len(all_lines) * 0.30)
+
+
+def _relax_constrained_indent(paragraph) -> bool:
+    """未锁定段落若带 pdf2docx 的巨幅右缩进，会把公式碎片挤成窄列反复折行。
+
+    公式片段常被放成 left/right 双大缩进以近似绝对定位；Word 按此缩进排版
+    会把一行碎片折成多行、把整页顶开。仅在右缩进 >75pt 时把右缩进放宽到
+    与锁行段一致的负余量（允许行末略微越界），保留左缩进以维持起始位置。
+    """
+    from docx.oxml.ns import qn
+
+    ppr = paragraph.find(qn("w:pPr"))
+    ind = ppr.find(qn("w:ind")) if ppr is not None else None
+    if ind is None:
+        return False
+    try:
+        right = int(ind.get(qn("w:right")) or 0)
+        left = int(ind.get(qn("w:left")) or 0)
+    except (TypeError, ValueError):
+        return False
+    text = "".join(paragraph.xpath(".//w:t/text()"))
+    math_like = any(char in _MATH_CHARS for char in text)
+    if not math_like:
+        return False
+    if right <= 1500:
+        if right >= 0 and left > 1200 and math_like:
+            ind.set(qn("w:right"), "-2500")
+            return True
+        return False
+    sizes: list[float] = []
+    for size in paragraph.iter(qn("w:sz")):
+        try:
+            value = float(size.get(qn("w:val")) or 0) / 2.0
+        except (TypeError, ValueError):
+            continue
+        if value > 0:
+            sizes.append(value)
+    font_size = max(sizes) if sizes else 10.0
+    if right >= 3000:
+        ind.set(qn("w:right"), "-2500")
+    else:
+        ind.set(qn("w:right"), str(-max(120, round(font_size * 0.8 * 20))))
+    return True
+
+
+def _drop_spurious_section_breaks(body, pages: list[dict], all_lines: list[dict]) -> int:
+    """去掉单栏流式输出里 pdf2docx 在公式周边插入的多余分节符。
+
+    pdf2docx 会在页面中途插入 continuous / nextColumn（单栏下等价于强制分页）
+    或因公式浮动插入默认 nextPage 空段分节，导致 1 页刻意被拆成 2–3 页。
+    对连续/分栏分节直接合并；默认分页分节仅在前后正文映射到同一源页时删除，
+    真实跨页分节（前页页码等短文本无法映射）保守保留。
+    """
+    from docx.oxml.ns import qn
+
+    math_heavy = _is_math_heavy_lines(all_lines)
+    if not pages or any(page["lines"] and not page["single_column"] for page in pages):
+        return 0
+    prefix_pages: dict[str, set[int]] = {}
+    suffix_pages: dict[str, set[int]] = {}
+    for line in all_lines:
+        compact = line["compact"]
+        if len(compact) < 12:
+            continue
+        prefix_pages.setdefault(compact[:20], set()).add(line["page"])
+        suffix_pages.setdefault(compact[-20:], set()).add(line["page"])
+
+    def page_of(compact: str) -> int | None:
+        if len(compact) < 12:
+            return None
+        found = prefix_pages.get(compact[:20])
+        if found and len(found) == 1:
+            return next(iter(found))
+        found = suffix_pages.get(compact[-20:])
+        if found and len(found) == 1:
+            return next(iter(found))
+        return None
+
+    def nearest_mapped_page(paragraph, step: str) -> int | None:
+        # 公式碎片段文本含上下标/符号，前缀映射可能失败；继续向后/向前扫描到
+        # 首个可映射到源页的正文段，但遇到表格或另一处分节符即停，绝不跨页猜。
+        current = paragraph
+        for _ in range(12):
+            current = current.getprevious() if step == "previous" else current.getnext()
+            if current is None:
+                return None
+            if current.tag == qn("w:tbl"):
+                return None
+            if current.tag != qn("w:p"):
+                continue
+            if current.find(qn("w:pPr") + "/" + qn("w:sectPr")) is not None:
+                return None
+            text = _compact("".join(current.xpath(".//w:t/text()")))
+            if len(text) < 12:
+                continue
+            mapped = page_of(text)
+            if mapped is not None:
+                return mapped
+        return None
+
+    removed = 0
+    for paragraph in list(body.iterchildren(qn("w:p"))):
+        ppr = paragraph.find(qn("w:pPr"))
+        sect = ppr.find(qn("w:sectPr")) if ppr is not None else None
+        if sect is None:
+            continue
+        sect_type = sect.find(qn("w:type"))
+        value = sect_type.get(qn("w:val")) if sect_type is not None else "nextPage"
+        text = _compact("".join(paragraph.xpath(".//w:t/text()")))
+        empty = not text and not paragraph.xpath(".//w:drawing | .//w:pict | .//m:oMath")
+        drop = False
+        if value == "nextColumn":
+            drop = True
+        elif value == "nextPage" and empty and math_heavy:
+            prev_page = nearest_mapped_page(paragraph, "previous")
+            next_page = nearest_mapped_page(paragraph, "next")
+            drop = prev_page is not None and prev_page == next_page
+        if not drop:
+            continue
+        # 保留分节及其页面属性，只把分节类型降级为连续：直接删 sectPr
+        # 会让后续内容继承错误的分节几何（页边距/页面宽度），导致整页行位置偏移。
+        if sect_type is None:
+            from docx.oxml import OxmlElement
+
+            sect_type = OxmlElement("w:type")
+            anchor = sect.find(qn("w:pgSz"))
+            if anchor is not None:
+                anchor.addprevious(sect_type)
+            else:
+                sect.append(sect_type)
+        sect_type.set(qn("w:val"), "continuous")
+        removed += 1
+
+    # pdf2docx 在少数页尾会连写两个 nextPage 分节符（中间只隔空段），
+    # 会在 Word 中凭空多出一个空白页；合并为单个分节符。
+    previous_break = None
+    for child in list(body.iterchildren()):
+        if child.tag != qn("w:p"):
+            previous_break = None
+            continue
+        has_sect = child.find(qn("w:pPr") + "/" + qn("w:sectPr")) is not None
+        if has_sect:
+            text = _compact("".join(child.xpath(".//w:t/text()")))
+            empty = not text and not child.xpath(".//w:drawing | .//w:pict | .//m:oMath | .//w:br")
+            if empty and previous_break is not None and math_heavy:
+                prev_sect = previous_break.find(qn("w:pPr") + "/" + qn("w:sectPr"))
+                if prev_sect is not None:
+                    prev_type = prev_sect.find(qn("w:type"))
+                    if prev_type is None:
+                        from docx.oxml import OxmlElement
+
+                        prev_type = OxmlElement("w:type")
+                        anchor = prev_sect.find(qn("w:pgSz"))
+                        if anchor is not None:
+                            anchor.addprevious(prev_type)
+                        else:
+                            prev_sect.append(prev_type)
+                    prev_type.set(qn("w:val"), "continuous")
+                    removed += 1
+            previous_break = child if empty else None
+            continue
+        text = _compact("".join(child.xpath(".//w:t/text()")))
+        if text or child.xpath(".//w:drawing | .//w:pict | .//m:oMath | .//w:br"):
+            previous_break = None
+    return removed
+
+
+_MATH_CHARS = set("∫∑√⟨⟩ϕφψεσ∆Δ→∞≥≤⏞⏟∥∂∼±−˙")
+
+
 def restore_flow_lines(docx_path: Path | DocumentObject, source_pdf: Path) -> int:
     """按源 PDF 行锁住流式 DOCX 的段落换行与缩进，返回改写的段落数。"""
     from docx.oxml.ns import qn
@@ -771,10 +1083,21 @@ def restore_flow_lines(docx_path: Path | DocumentObject, source_pdf: Path) -> in
 
     document, owned = load_docx(docx_path)
     body = document.element.body
+    rotated_compacts = {text for page in pages for text in page.get("rotated", set())}
+    prepass_changed = False
+    if rotated_compacts:
+        for paragraph in list(body.iterchildren(qn("w:p"))):
+            if paragraph.getparent() is not body:
+                continue
+            if _strip_rotated_margin_text(paragraph, rotated_compacts):
+                prepass_changed = True
     # 封面型（≥3 张前置表 + tab 拼接跨字号段落）沿用原有严格路径；其余单栏中文
     # 页面启用通用路径（允许处理 pdf2docx 已写出的普通换行，并在页首对齐基线）。
     cover_gate = _leading_table_count(body) >= 3 and _has_size_merged_tab_paragraph(body, all_lines)
     allow_breaks = not cover_gate
+    if not cover_gate:
+        if _drop_adjacent_duplicate_paragraphs(body):
+            prepass_changed = True
     cursor = 0
     changed = 0
     section_left = _section_margins(document)
@@ -796,6 +1119,8 @@ def restore_flow_lines(docx_path: Path | DocumentObject, source_pdf: Path) -> in
                 cursor = line_index + 1
                 changed += 1
                 continue
+            if not cover_gate:
+                _relax_constrained_indent(paragraph)
             previous_line = None
             previous_line_tw = None
             continue
@@ -803,6 +1128,7 @@ def restore_flow_lines(docx_path: Path | DocumentObject, source_pdf: Path) -> in
             # 单行多列表格段用多枚 w:tab 定位各列；流式重写会丢掉 tab 停靠位，
             # 导致长行自动折成多行、把整页顶开。含换行的正文段/段首 1–2 个
             # 缩进 tab 仍正常参与锁行。
+            _relax_constrained_indent(paragraph)
             previous_line = None
             previous_line_tw = None
             continue
@@ -813,6 +1139,8 @@ def restore_flow_lines(docx_path: Path | DocumentObject, source_pdf: Path) -> in
             previous_line_tw = None
             continue
         if _has_structure_risk(paragraph, allow_breaks=allow_breaks):
+            if not cover_gate:
+                _relax_constrained_indent(paragraph)
             previous_line = None
             previous_line_tw = None
             continue
@@ -834,6 +1162,8 @@ def restore_flow_lines(docx_path: Path | DocumentObject, source_pdf: Path) -> in
             if len(acc) > len(compact) and not compact.startswith(acc[: len(compact)]):
                 continue
         if found is None:
+            if not cover_gate:
+                _relax_constrained_indent(paragraph)
             previous_line = None
             previous_line_tw = None
             continue
@@ -849,6 +1179,8 @@ def restore_flow_lines(docx_path: Path | DocumentObject, source_pdf: Path) -> in
                     char_positions.append(offset)
                 offset += 1
         if len(char_positions) != len(compact):
+            if not cover_gate:
+                _relax_constrained_indent(paragraph)
             previous_line = None
             previous_line_tw = None
             continue
@@ -868,6 +1200,8 @@ def restore_flow_lines(docx_path: Path | DocumentObject, source_pdf: Path) -> in
             tracking_values.append(int(tracking))
             position += length
         if not valid:
+            if not cover_gate:
+                _relax_constrained_indent(paragraph)
             previous_line = None
             previous_line_tw = None
             continue
@@ -933,7 +1267,15 @@ def restore_flow_lines(docx_path: Path | DocumentObject, source_pdf: Path) -> in
         cursor = end
         changed += 1
 
-    if changed:
+    section_removed = 0
+    for _ in range(6):
+        # 同一轮里先删掉 continuous 分节后，原先被它挡住查询的相邻
+        # nextPage 分节才可能确认前后同页；反复清理到稳定，避免残留空段分节。
+        removed_now = _drop_spurious_section_breaks(body, pages, all_lines)
+        section_removed += removed_now
+        if removed_now == 0:
+            break
+    if changed or prepass_changed or section_removed:
         _shrink_cover_tables(body, pages)
         commit_docx(document, docx_path, owned=owned)
     return changed

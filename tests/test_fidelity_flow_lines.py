@@ -384,3 +384,163 @@ def test_flow_lines_splits_centered_title_lines_by_center(tmp_path):
         if p.text
     ]
     assert lefts[1] > lefts[0]
+
+
+def test_flow_lines_strips_rotated_watermark_from_body_paragraph(tmp_path):
+    """pdf2docx 把页边竖排水印并进 Abstract 时，应先剥掉水印再锁行并清除超大段前距。"""
+    from convert_tool.infrastructure.converters.fidelity.flow_lines import restore_flow_lines
+
+    pdf = tmp_path / "watermark_body.pdf"
+    docx = tmp_path / "watermark_body.docx"
+    source = pymupdf.open()
+    page = source.new_page(width=612, height=792)
+    page.insert_text((280, 110), "Abstract", fontname="times-roman", fontsize=11)
+    page.insert_text(
+        (20, 600),
+        "arXiv:2310.06825v1  [cs.CL]  10 Oct 2023",
+        fontname="times-roman",
+        fontsize=18,
+        rotate=90,
+    )
+    source.save(str(pdf))
+    source.close()
+
+    document = Document()
+    document.sections[0].left_margin = Pt(72)
+    document.sections[0].top_margin = Pt(72)
+    paragraph = document.add_paragraph()
+    paragraph.paragraph_format.space_before = Pt(400)
+    watermark = paragraph.add_run("arXiv:2310.06825v1  [cs.CL]  10 Oct 2023")
+    watermark.font.size = Pt(18)
+    paragraph.add_run().add_break()
+    abstract = paragraph.add_run("Abstract")
+    abstract.font.size = Pt(11)
+    document.save(str(docx))
+
+    assert restore_flow_lines(docx, pdf) == 1
+    document = Document(str(docx))
+    texts = [p.text for p in document.paragraphs if p.text]
+    assert texts == ["Abstract"]
+    spacing = document.paragraphs[0]._p.find(qn("w:pPr")).find(qn("w:spacing"))
+    assert int(spacing.get(qn("w:before")) or 0) < 1600
+
+
+def test_flow_lines_drops_adjacent_duplicate_footnote_paragraph(tmp_path):
+    """pdf2docx/text_rescue 重复输出的相邻同文脚注只保留一段。"""
+    from convert_tool.infrastructure.converters.fidelity.flow_lines import restore_flow_lines
+
+    pdf = tmp_path / "dup.pdf"
+    docx = tmp_path / "dup.docx"
+    line = "This is a duplicated footnote text long enough to be treated as body copy."
+    source = pymupdf.open()
+    page = source.new_page(width=612, height=792)
+    page.insert_text((72, 100), line, fontname="times-roman", fontsize=11)
+    source.save(str(pdf))
+    source.close()
+
+    document = Document()
+    document.add_paragraph(line)
+    document.add_paragraph(line.replace(" ", ""))
+    document.save(str(docx))
+
+    assert restore_flow_lines(docx, pdf) == 1
+    document = Document(str(docx))
+    assert [p.text for p in document.paragraphs if p.text] == [line]
+
+
+def test_flow_lines_relaxes_narrow_right_indent_on_unmatched_formula(tmp_path):
+    """未锁定的公式段若带 pdf2docx 巨大右缩进，会挤成窄列折行，应放宽行末。"""
+    from convert_tool.infrastructure.converters.fidelity.flow_lines import restore_flow_lines
+
+    pdf = tmp_path / "formula_indent.pdf"
+    docx = tmp_path / "formula_indent.docx"
+    source = pymupdf.open()
+    page = source.new_page(width=612, height=792)
+    page.insert_text(
+        (72, 100),
+        "A normal body line that should be matched by the flow pass.",
+        fontname="times-roman",
+        fontsize=11,
+    )
+    source.save(str(pdf))
+    source.close()
+
+    document = Document()
+    document.add_paragraph("A normal body line that should be matched by the flow pass.")
+    formula = document.add_paragraph("E = ∫ f(x) dx")
+    formula.paragraph_format.left_indent = Pt(150)
+    formula.paragraph_format.right_indent = Pt(120)
+    document.save(str(docx))
+
+    assert restore_flow_lines(docx, pdf) == 1
+    document = Document(str(docx))
+    formula = document.paragraphs[-1]
+    ind = formula._p.find(qn("w:pPr")).find(qn("w:ind"))
+    assert int(ind.get(qn("w:right"))) < -100, ind.get(qn("w:right"))
+
+
+def test_flow_lines_removes_spurious_in_page_section_break(tmp_path):
+    """单栏流式页内 pdf2docx 插入的 continuous/nextColumn 分节应合并，不能拆成多页。"""
+    from docx.oxml import OxmlElement
+
+    from convert_tool.infrastructure.converters.fidelity.flow_lines import restore_flow_lines
+
+    pdf = tmp_path / "inpage_break.pdf"
+    docx = tmp_path / "inpage_break.docx"
+    first = "First paragraph on the single source page stays on the same page."
+    second = "Second paragraph on the same source page must continue afterwards."
+    source = pymupdf.open()
+    page = source.new_page(width=612, height=792)
+    page.insert_text((72, 100), first, fontname="times-roman", fontsize=11)
+    page.insert_text((72, 130), second, fontname="times-roman", fontsize=11)
+    source.save(str(pdf))
+    source.close()
+
+    document = Document()
+    document.add_paragraph(first)
+    breaker = document.add_paragraph()
+    sect_pr = OxmlElement("w:sectPr")
+    sect_type = OxmlElement("w:type")
+    sect_type.set(qn("w:val"), "nextColumn")
+    sect_pr.append(sect_type)
+    breaker._p.get_or_add_pPr().append(sect_pr)
+    document.add_paragraph(second)
+    document.save(str(docx))
+
+    assert restore_flow_lines(docx, pdf) >= 1
+    document = Document(str(docx))
+    assert [p.text for p in document.paragraphs if p.text] == [first, second]
+    sections = document.element.body.xpath(".//w:pPr/w:sectPr")
+    assert len(sections) == 1
+    assert sections[0].find(qn("w:type")).get(qn("w:val")) == "continuous"
+
+
+def test_flow_lines_collapses_consecutive_empty_section_breaks(tmp_path):
+    """连续两个空分节符（中间仅隔空段）应合并，避免凭空多出空白页。"""
+    from lxml import etree
+
+    from convert_tool.infrastructure.converters.fidelity.flow_lines import (
+        _drop_spurious_section_breaks,
+    )
+
+    def make_section_break(document):
+        paragraph = document.add_paragraph("")
+        ppr = paragraph._p.get_or_add_pPr()
+        sect = etree.SubElement(ppr, qn("w:sectPr"))
+        sect_type = etree.SubElement(sect, qn("w:type"))
+        sect_type.set(qn("w:val"), "nextPage")
+        return paragraph
+
+    document = Document()
+    document.add_paragraph("第一页正文", style=None)
+    make_section_break(document)
+    document.add_paragraph("")
+    make_section_break(document)
+    document.add_paragraph("第二页正文")
+    pages = [{"lines": [], "single_column": True}]
+    math_lines = [{"compact": text} for text in ("∫f(x)dx", "E=mc2", "a≤b", "x=y")]
+    assert _drop_spurious_section_breaks(document.element.body, pages, math_lines) >= 1
+    sections = document.element.body.xpath("./w:p/w:pPr/w:sectPr")
+    assert len(sections) == 2
+    assert sections[0].find(qn("w:type")).get(qn("w:val")) == "continuous"
+    assert sections[1].find(qn("w:type")).get(qn("w:val")) == "nextPage"
