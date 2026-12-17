@@ -138,3 +138,249 @@ def test_source_pages_treats_two_column_page_as_multi_column(tmp_path):
 
     pages = _source_pages(pdf)
     assert pages[0]["single_column"] is False
+
+
+def test_source_pages_accepts_english_single_column_with_centered_formulas(tmp_path):
+    """英文单栏数学页：大量居中公式从右半页起笔，但正文跨中线，不能误判多栏。"""
+    from convert_tool.infrastructure.converters.fidelity.flow_lines import _source_pages
+
+    pdf = tmp_path / "single_col_math.pdf"
+    document = pymupdf.open()
+    page = document.new_page(width=612, height=792)
+    for index in range(8):
+        y = 100 + index * 22
+        page.insert_text(
+            (66, y),
+            "This is a full width body line that crosses the page center for testing.",
+            fontname="times-roman",
+            fontsize=10.5,
+        )
+        # 居中公式行从右半页起笔，模拟旧「右半页起笔比例」启发式的误判源。
+        page.insert_text(
+            (300, y + 11), "E = mc^2 + integral f(x) dx", fontname="times-roman", fontsize=10.5
+        )
+    document.save(str(pdf))
+    document.close()
+
+    pages = _source_pages(pdf)
+    assert pages[0]["single_column"] is True
+
+
+def test_flow_lines_keeps_english_line_width_with_negative_indent(tmp_path):
+    """源 x 小于节左边距时保留负缩进，并给行末留负余量，避免长行自动折成两行。"""
+    from convert_tool.infrastructure.converters.fidelity.flow_lines import restore_flow_lines
+
+    pdf = tmp_path / "en.pdf"
+    docx = tmp_path / "en.docx"
+    source = pymupdf.open()
+    page = source.new_page(width=612, height=792)
+    page.insert_text(
+        (66, 100),
+        "A long English body line that must stay exactly one line after conversion.",
+        fontname="times-roman",
+        fontsize=12,
+    )
+    source.save(str(pdf))
+    source.close()
+
+    document = Document()
+    document.sections[0].left_margin = Pt(72)
+    document.sections[0].top_margin = Pt(61)
+    paragraph = document.add_paragraph()
+    run = paragraph.add_run(
+        "A long English body line that must stay exactly one line after conversion."
+    )
+    run.font.size = Pt(12)
+    document.save(str(docx))
+
+    assert restore_flow_lines(docx, pdf) == 1
+    document = Document(str(docx))
+    body = next(p for p in document.paragraphs if p.text)
+    ind = body._p.find(qn("w:pPr")).find(qn("w:ind"))
+    assert int(ind.get(qn("w:left"))) < 0
+    assert int(ind.get(qn("w:right"))) < 0
+
+
+def test_source_pages_ignores_rotated_margin_watermark(tmp_path):
+    """页边竖排水印不是正文流，不能进入源行序列顶开整页间距。"""
+    from convert_tool.infrastructure.converters.fidelity.flow_lines import _source_pages
+
+    pdf = tmp_path / "rotated.pdf"
+    document = pymupdf.open()
+    page = document.new_page(width=612, height=792)
+    page.insert_text(
+        (100, 100),
+        "Before the watermark paragraph that stays on the normal text flow.",
+        fontname="times-roman",
+        fontsize=11,
+    )
+    page.insert_text(
+        (20, 600),
+        "arXiv:2310.06825v1  [cs.CL]  10 Oct 2023",
+        fontname="times-roman",
+        fontsize=18,
+        rotate=90,
+    )
+    page.insert_text(
+        (100, 130),
+        "After the watermark paragraph that must keep normal line spacing.",
+        fontname="times-roman",
+        fontsize=11,
+    )
+    document.save(str(pdf))
+    document.close()
+
+    lines = _source_pages(pdf)[0]["lines"]
+    assert [line["compact"] for line in lines] == [
+        "Beforethewatermarkparagraphthatstaysonthenormaltextflow.",
+        "Afterthewatermarkparagraphthatmustkeepnormallinespacing.",
+    ]
+
+
+def test_flow_lines_does_not_lock_huge_footnote_gap_as_paragraph_spacing(tmp_path):
+    """页底脚注与正文的巨大基线差不能被锁成 w:before，否则会把下一页顶开。"""
+    from convert_tool.infrastructure.converters.fidelity.flow_lines import restore_flow_lines
+
+    pdf = tmp_path / "gap.pdf"
+    docx = tmp_path / "gap.docx"
+    source = pymupdf.open()
+    page = source.new_page(width=595, height=842)
+    page.insert_text(
+        (100, 100),
+        "Body line near the top of the page with normal text.",
+        fontname="times-roman",
+        fontsize=11,
+    )
+    page.insert_text(
+        (100, 760),
+        "2https://example.com/very-long-footnote-url",
+        fontname="times-roman",
+        fontsize=9.5,
+    )
+    source.save(str(pdf))
+    source.close()
+
+    document = Document()
+    document.sections[0].left_margin = Pt(72)
+    first = document.add_paragraph("Body line near the top of the page with normal text.")
+    first.paragraph_format.space_before = Pt(0)
+    second = document.add_paragraph("2https://example.com/very-long-footnote-url")
+    second.paragraph_format.space_before = Pt(12)
+    document.save(str(docx))
+
+    assert restore_flow_lines(docx, pdf) == 2
+    document = Document(str(docx))
+    footnote = document.paragraphs[1]
+    spacing = footnote._p.find(qn("w:pPr")).find(qn("w:spacing"))
+    before = int(spacing.get(qn("w:before")) or 0)
+    assert before < 2000, before
+
+
+def test_flow_lines_page_top_alignment_skips_pages_starting_with_drawing(tmp_path):
+    """页首已有图片对象时，不能拿图片下方题注的基线再算页顶留白把它往下顶。"""
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+
+    from convert_tool.infrastructure.converters.fidelity.flow_lines import restore_flow_lines
+
+    pdf = tmp_path / "figure_page.pdf"
+    docx = tmp_path / "figure_page.docx"
+    source = pymupdf.open()
+    for pno in range(2):
+        page = source.new_page(width=595, height=842)
+        page.insert_text(
+            (100, 100),
+            f"Page {pno + 1} body line that starts near the top margin.",
+            fontname="times-roman",
+            fontsize=11,
+        )
+    source.save(str(pdf))
+    source.close()
+
+    document = Document()
+    document.add_paragraph("Page 1 body line that starts near the top margin.")
+    breaker = document.add_paragraph()
+    sect_pr = OxmlElement("w:sectPr")
+    sect_type = OxmlElement("w:type")
+    sect_type.set(qn("w:val"), "nextPage")
+    sect_pr.append(sect_type)
+    breaker._p.get_or_add_pPr().append(sect_pr)
+    figure = document.add_paragraph()
+    figure.paragraph_format.space_after = Pt(0)
+    run = OxmlElement("w:r")
+    drawing = OxmlElement("w:drawing")
+    run.append(drawing)
+    figure._p.append(run)
+    document.add_paragraph("Page 2 body line that starts near the top margin.")
+    document.save(str(docx))
+
+    assert restore_flow_lines(docx, pdf) == 2
+    document = Document(str(docx))
+    drawing_paragraph = next(p for p in document.paragraphs if p._p.xpath("./w:r/w:drawing"))
+    spacing = drawing_paragraph._p.find(qn("w:pPr")).find(qn("w:spacing"))
+    assert int(spacing.get(qn("w:after")) or 0) == 0
+
+
+def test_flow_lines_generic_path_skips_tab_aligned_table_rows(tmp_path):
+    """通用路径不能重写 w:tab 多列表格行，否则会丢 tab 停靠位并折行溢出。"""
+    from convert_tool.infrastructure.converters.fidelity.flow_lines import restore_flow_lines
+
+    pdf = tmp_path / "tabs.pdf"
+    docx = tmp_path / "tabs.docx"
+    source = pymupdf.open()
+    page = source.new_page(width=595, height=842)
+    long_line = "Body paragraph without tabs that is long enough to cross the page center."
+    page.insert_text((100, 100), long_line, fontname="times-roman", fontsize=11)
+    source.save(str(pdf))
+    source.close()
+
+    document = Document()
+    document.add_paragraph(long_line)
+    row = document.add_paragraph()
+    for column, value in enumerate(("Model", "Pretrained", "60.1%", "68.2%", "75.3%")):
+        if column:
+            row.add_run().add_tab()
+        row.add_run(value)
+    document.save(str(docx))
+
+    assert restore_flow_lines(docx, pdf) == 1
+    document = Document(str(docx))
+    row = document.paragraphs[-1]
+    assert len(row._p.xpath(".//w:tab")) == 4
+    assert row._p.find(qn("w:pPr")) is None
+
+
+def test_flow_lines_splits_centered_title_lines_by_center(tmp_path):
+    """居中多行标题中心对齐但每行起点不同，应各自成段，不能都拉回第一行起点。"""
+    from convert_tool.infrastructure.converters.fidelity.flow_lines import restore_flow_lines
+
+    pdf = tmp_path / "title.pdf"
+    docx = tmp_path / "title.docx"
+    source = pymupdf.open()
+    page = source.new_page(width=595, height=842)
+    page.insert_text((214, 260), "年度发展报告", fontname="china-s", fontsize=28)
+    page.insert_text((256, 323), "正式版", fontname="china-s", fontsize=28)
+    source.save(str(pdf))
+    source.close()
+
+    document = Document()
+    document.sections[0].left_margin = Pt(72)
+    document.sections[0].top_margin = Pt(72)
+    paragraph = document.add_paragraph()
+    run = paragraph.add_run("年度发展报告")
+    run.font.size = Pt(28)
+    paragraph.add_run().add_break()
+    second = paragraph.add_run("正式版")
+    second.font.size = Pt(28)
+    document.save(str(docx))
+
+    assert restore_flow_lines(docx, pdf) == 1
+    document = Document(str(docx))
+    texts = [p.text for p in document.paragraphs if p.text]
+    assert texts == ["年度发展报告", "正式版"]
+    lefts = [
+        int(p._p.find(qn("w:pPr")).find(qn("w:ind")).get(qn("w:left")))
+        for p in document.paragraphs
+        if p.text
+    ]
+    assert lefts[1] > lefts[0]

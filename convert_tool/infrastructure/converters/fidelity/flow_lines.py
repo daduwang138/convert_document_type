@@ -10,8 +10,9 @@ pdf2docx 生成的是「一个段落若干 run」，Word 重新排版时会按�
 4. 段内用 ``<w:br/>`` 强制在源行尾断行，用行宽补偿 ``w:spacing`` 对齐行宽，
    用基线差重算段前距与 ``exact`` 行距，并按源行 x 重设左右/首行缩进。
 
-只处理能精确对齐的段落；多栏页、含图页、含公式/超链接/域/图片/已有换行的
-段落一律跳过，保持原样。
+只处理能精确对齐的段落；多栏页、含图页、含公式/超链接/域/图片的
+段落跳过，保持原样。单栏判定与语言无关：英文/数学单栏论文只要正文行
+跨过页面中线即可启用；真双栏/多栏页正文收在各自栏内、跨中线比例接近 0。
 """
 
 from __future__ import annotations
@@ -68,6 +69,12 @@ def _source_pages(source_pdf: Path) -> list[dict]:
                 if block.get("type") == 1:
                     continue
                 for line in block.get("lines", []):
+                    # 页边竖排/旋转水印（如 arXiv 侧边编号）不是正文流：它的
+                    # bbox 跨越整页，按基线排序会插进正文中间；如果被锁定成段落
+                    # 前的超大间距，会把整页顶开，导致可分页数成倍膨胀。
+                    direction = line.get("dir") or (1.0, 0.0)
+                    if abs(float(direction[0])) < 0.9:
+                        continue
                     line_spans = [
                         span for span in line.get("spans", []) if str(span.get("text") or "")
                     ]
@@ -122,10 +129,14 @@ def _source_pages(source_pdf: Path) -> list[dict]:
                         "size": size,
                     }
                 )
-            # 单栏判定：正文行块里右半页起笔的比例不能明显偏高。用合并前的原始
-            # 行块判定，不能用按基线合并后的 lines——多栏页同一基线的左右栏会被
-            # 并成一条长行，左边缘只剩左栏，从而把多栏误判成单栏。
-            body_chunks = []
+            # 单栏判定：正文行应大面积跨过页面中线。
+            # 此前用「右半页起笔比例 ≤ 20%」来判断，会把单栏数学/英文论文误判为
+            # 多栏——居中公式、缩进标题和短表格行都会从右半页起笔；同时多栏页
+            # 的左右栏文本几乎不会跨过中线。这里改用跨中线比例：真双栏/多栏正文
+            # 都收在各自栏内，跨中线比例接近 0；单栏正文即使夹公式也仍有大量行
+            # 横跨中线。用合并前的原始行块判定，不能用按基线合并后的 lines——
+            # 多栏页同一基线的左右栏会被并成一条长行，从而被误判成单栏。
+            body_chunks: list[tuple[float, float]] = []
             for _origin_y, chunk_x, chunk_line in chunks:
                 chunk_text = "".join(
                     str(span.get("text") or "") for span in chunk_line.get("spans", [])
@@ -136,22 +147,19 @@ def _source_pages(source_pdf: Path) -> list[dict]:
                 y0 = float(chunk_line["bbox"][1])
                 y1 = float(chunk_line["bbox"][3])
                 if 0.06 * height <= (y0 + y1) / 2 <= 0.94 * height:
-                    body_chunks.append(chunk_x)
-            right_start = sum(1 for chunk_x in body_chunks if chunk_x > width * 0.42)
-            single_column = not body_chunks or right_start / len(body_chunks) <= 0.20
-            all_compact = "".join(line["compact"] for line in lines)
-            cjk_ratio = (
-                sum(1 for char in all_compact if "\u4e00" <= char <= "\u9fff") / len(all_compact)
-                if all_compact
-                else 0.0
-            )
+                    body_chunks.append((chunk_x, float(chunk_line["bbox"][2])))
+            crossing = sum(1 for x0, x1 in body_chunks if x0 < width * 0.5 < x1)
+            crossing_ratio = crossing / len(body_chunks) if body_chunks else 0.0
+            single_column = not body_chunks or crossing_ratio >= 0.30
             pages.append(
                 {
                     "page": pno,
                     "width": width,
                     "height": height,
                     "lines": lines,
-                    "single_column": single_column and cjk_ratio >= 0.45,
+                    # 语言不再作为门槛：单栏英文/数学论文同样需要源行锁定；中文
+                    # 多栏报纸仍由跨中线比例挡在外面。
+                    "single_column": single_column,
                 }
             )
     finally:
@@ -172,7 +180,19 @@ def _group_lines(lines: list[dict]) -> list[list[dict]]:
     groups: list[list[dict]] = [[lines[0]]]
     for previous, current in zip(lines, lines[1:], strict=False):
         gap = current["by"] - previous["by"]
-        if abs(current["size"] - previous["size"]) > 0.6 or gap <= 0 or gap > typical * 1.55:
+        # 居中多行标题/副标题：每行起点不同但水平中心对齐，必须各自成段才能
+        # 分别复现各自的 x；若并成一个左对齐段，第二行会被拉回第一行起点。
+        center_previous = (previous["x"] + float(previous["raw"]["bbox"][2])) / 2.0
+        center_current = (current["x"] + float(current["raw"]["bbox"][2])) / 2.0
+        centered_pair = (
+            abs(center_current - center_previous) <= 1.5 and abs(current["x"] - previous["x"]) > 2.0
+        )
+        if (
+            abs(current["size"] - previous["size"]) > 0.6
+            or gap <= 0
+            or gap > typical * 1.55
+            or centered_pair
+        ):
             groups.append([current])
         else:
             groups[-1].append(current)
@@ -397,9 +417,12 @@ def _rewrite_paragraph(
         )
         spacing.set(qn("w:line"), str(max(120, line_tw)))
         spacing.set(qn("w:lineRule"), "exact")
+        before_tw: int | None = None
         if previous_group_last is not None:
             delta = (group[0]["by"] - previous_group_last) * 20.0
-            spacing.set(qn("w:before"), str(int(max(0, round(delta - line_tw)))))
+            candidate = int(max(0, round(delta - line_tw)))
+            if candidate / 20.0 <= 160.0 or group[0]["size"] > 16.0:
+                before_tw = candidate
         elif (
             previous_line is not None
             and previous_line["page"] == group[0]["page"]
@@ -407,21 +430,34 @@ def _rewrite_paragraph(
         ):
             delta = (group[0]["by"] - previous_line["by"]) * 20.0
             base_tw = previous_line_tw if previous_line_tw is not None else line_tw
-            spacing.set(qn("w:before"), str(int(max(0, round(delta - base_tw)))))
+            candidate = int(max(0, round(delta - base_tw)))
+            # 页底脚注/边注会被分页排到离正文很远的位置；把所有大间距都锁进
+            # w:before 会把下一页内容整体顶下去，导致每个源页都溢出一页。
+            # 正文级字号下超过约 4 行（160pt）的孤立跳变保留原段落间距。
+            if candidate / 20.0 <= 160.0 or group[0]["size"] > 16.0:
+                before_tw = candidate
         elif spacing.get(qn("w:before")) is None:
-            spacing.set(qn("w:before"), "0")
+            before_tw = 0
+        if before_tw is not None:
+            spacing.set(qn("w:before"), str(before_tw))
         spacing.set(qn("w:after"), "0")
 
         min_x = min(line["x"] for line in group)
         first_x = group[0]["x"]
-        left_tw = max(0, round((min_x - section_left_margin) * 20.0))
+        # 允许负缩进：源 PDF 的版心常比 pdf2docx 的节边距更宽（例如 Times/CMR
+        # 论文正文 x=66pt、节左边距 72pt），钳到 0 会让整段右移并触发 Word 自动
+        # 换行，把一行拆成两行、分页成倍膨胀。直接按「源 x - 节边距」保留负值。
+        left_tw = round((min_x - section_left_margin) * 20.0)
         first_tw = max(0, round((first_x - min_x) * 20.0))
         ind = ppr.find(qn("w:ind"))
         if ind is None:
             ind = OxmlElement("w:ind")
             ppr.append(ind)
         ind.set(qn("w:left"), str(int(left_tw)))
-        ind.set(qn("w:right"), "0")
+        # 右缩进留出约 0.8 em 的负余量，抵消源 PDF 与目标字体宽度度量的舍入差，
+        # 避免已经按源行显式断行的长行在行末差 0.5–2 pt 又自动折成两行。
+        right_slack = max(120, round(max(line["size"] for line in group) * 0.8 * 20.0))
+        ind.set(qn("w:right"), str(-int(right_slack)))
         ind.set(qn("w:firstLine"), str(int(first_tw)))
         for attr in ("hanging",):
             if ind.get(qn(f"w:{attr}")) is not None:
@@ -502,6 +538,32 @@ def _section_margins(document) -> dict[Any, tuple[float, float]]:
             if item.tag == qn("w:p"):
                 result[item] = value
     return result
+
+
+def _page_has_leading_objects(paragraph) -> bool:
+    """当前段落之前（直到分节符）是否已有图片/表格等版面对象。
+
+    页首基线对齐只适合纯文本从页顶开始重建的页面；若页首是图片/表格，
+    源 PDF 的首个文本行往往在对象下方，拿它算页顶留白会把题注再往下顶。
+    """
+    from docx.oxml.ns import qn
+
+    previous = paragraph.getprevious()
+    while previous is not None:
+        if previous.tag == qn("w:tbl"):
+            return True
+        if previous.tag == qn("w:p"):
+            if previous.find(qn("w:pPr") + "/" + qn("w:sectPr")) is not None:
+                return False
+            if previous.xpath(".//w:drawing | .//w:pict"):
+                spacing = previous.find(qn("w:pPr") + "/" + qn("w:spacing"))
+                # 行距为 exact 的图形段高度固定，可继续按空段/固定行高参与页顶
+                # 对齐；auto/atLeast 时内联图片会按实际高度撑开，无法用行高估算，
+                # 拿它算页顶留白会把后续题注/正文整体顶下去。
+                if spacing is None or spacing.get(qn("w:lineRule")) != "exact":
+                    return True
+        previous = previous.getprevious()
+    return False
 
 
 def _leading_table_count(body) -> int:
@@ -737,6 +799,13 @@ def restore_flow_lines(docx_path: Path | DocumentObject, source_pdf: Path) -> in
             previous_line = None
             previous_line_tw = None
             continue
+        if not cover_gate and len(paragraph.xpath(".//w:tab")) >= 4 and "\n" not in paragraph.text:
+            # 单行多列表格段用多枚 w:tab 定位各列；流式重写会丢掉 tab 停靠位，
+            # 导致长行自动折成多行、把整页顶开。含换行的正文段/段首 1–2 个
+            # 缩进 tab 仍正常参与锁行。
+            previous_line = None
+            previous_line_tw = None
+            continue
         full_text = "".join(text for _, text in runs)
         compact = _compact(full_text)
         if len(compact) < 4:
@@ -803,11 +872,17 @@ def restore_flow_lines(docx_path: Path | DocumentObject, source_pdf: Path) -> in
             previous_line_tw = None
             continue
 
-        # 页首页段若前面夹着空段（pdf2docx 为页尾空白生成），会顶下整页；
-        # 源行本来就是该页第一行且贴近页顶时清掉紧邻空段。
+        # 页面首个文本段若前面夹着空段（pdf2docx 为页顶留白生成），会顶下整页文字；
+        # 纯文本页首且贴近页顶时清掉紧邻空段，再由 _align_page_top 按源首行
+        # 基线精确重建页顶留白。页首有图片/表格时不能这样做。
         first = lines[0]
         page_info = pages[first["page"]]
-        if first["page_index"] == 0 and first["y"] < page_info["height"] * 0.18:
+        leading_objects = _page_has_leading_objects(paragraph)
+        if (
+            first["page_index"] == 0
+            and not leading_objects
+            and first["y"] < page_info["height"] * 0.18
+        ):
             own_ppr = paragraph.find(qn("w:pPr"))
             own_spacing = own_ppr.find(qn("w:spacing")) if own_ppr is not None else None
             try:
@@ -851,7 +926,7 @@ def restore_flow_lines(docx_path: Path | DocumentObject, source_pdf: Path) -> in
             previous_line_tw=previous_line_tw,
             section_left_margin=left_margin,
         )
-        if not cover_gate and first["page_index"] == 0 and first["y"] < page_info["height"] * 0.2:
+        if not cover_gate and first["page_index"] == 0 and not leading_objects:
             _align_page_top(paragraph, first, top_margin)
         previous_line = lines[-1]
         previous_line_tw = None
