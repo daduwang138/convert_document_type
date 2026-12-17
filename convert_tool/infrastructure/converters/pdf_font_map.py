@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Sequence
+from functools import lru_cache
 
 _DEFAULT_SANS = "Arial"
 _DEFAULT_SERIF = "Times New Roman"
@@ -204,6 +205,7 @@ def _repair_mojibake(name: str) -> str:
     return fixed if _has_cjk(fixed) else name
 
 
+@lru_cache(maxsize=2048)
 def map_font(name: str | None) -> str:
     """把 PDF 字体名映射到一个用户机器上几乎一定存在的字体。"""
     if not name:

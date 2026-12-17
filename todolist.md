@@ -11,7 +11,7 @@
 - [x] **B1 Office 依赖提示收口（代码/文档/测试完成，待全量回归）**：无 WPS/Office/LibreOffice 时，Office→PDF/图片、Word/PPT 真合并等外部依赖能力必须给出统一、可执行的中文原因与安装建议；前端、API reason、README、`打包.md`、`build_server.py` 使用说明和测试一致。
 - [ ] **B2 可编辑 PDF→Word 复杂版面攻坚（进行中：公式顺序、表格内公式、表注归位、公式矩阵/上下叠标、英文空格与字体保真、流式源行锁定通用化（含英文/数学单栏论文与分页护栏）、公式碎片容忍匹配/源行空格补齐/行主基线、纯 OMML 缩进放宽、单页多栏自动回退定位式可编辑、**页数一致性守护（先保页数再保精度、解析不了保留原格式）**已落地；2026-12-17 全量 flow 基线刷新为 **0.9551 / 0.9290**，页匹配 **1.0000**）**：继续围绕纯流式版式精度、跨页表/多层表头、浮动图与文字环绕、图注脚注页眉页脚小字、公式结构、分页/重复内容、表格型文档 flow 结构做专项；精度优先，允许增加 OCR、结构模型与处理耗时。
 - [ ] **P1-1 低成本格式补齐（前三批已落地：TSV/YAML/通用 XML 与 OOXML 宏/放映别名）**：剩余 ODS、ODP、WPS 入口等；每项含转换器注册、前端自动能力、测试、矩阵与文档计数更新。
-- [ ] **P1-2 页面操作补齐**：显式插页、N-up 拼版、海报打印、书签/目录编辑、自动纠偏/空白页清理等高频页面能力。
+- [ ] **P1-2 页面操作补齐（已落地：插空白页、清理空白页、N-up 2/4/6/9 拼版、海报打印、书签/目录编辑）**：剩余自动纠偏。
 - [ ] **P1-3 表单与批注增强**：PDF 表单字段创建/编辑、批注列表与图形批注、签名图片放置（不做 CA 数字签名）、批注扁平化导出。
 - [ ] **P1-4 OCR 与表格增强**：拍照/扫描表单、手写混排、公章水印遮挡提示、无框线/多级/跨页表格、透视与弯曲矫正、多语言包探测；继续压低单元格 CER。
 - [ ] **P1-5 大文件性能与稳定性**：911 页级 Word/扫描件分段处理、图册型单页尖峰、进度/取消/续传、内存峰值与产物大小；精度不得被并行切片破坏。
@@ -28,6 +28,13 @@
 - [x] **全量基线刷新**：flow **0.4807 / 0.1707**（旧 0.4580 / 0.1392），块 IoU 0.4906、块召回 0.4142、τ 0.9886、页匹配 0.9664；`mistral` 0.602/0.27→**0.644/0.39**、`zephyr` 0.274/0.03→**0.367/0.13**、`公共云` 0.622/0.20→**0.770/0.39**。
 - [x] **文档同步**：新增 `docs/baselines/20261217_flow_lines_guards.md`，刷新 `docs/baselines/layout_iou_flow.json/.md`，同步 `docs/baselines/README.md`、`docs/INDUSTRY_LEADER_GAP.md`、`docs/DESIGN.md`、本文件。
 
+### 2026-12-17 第五十三轮：P1-2 页面操作第一批（插空白页 / 清空白页 / N-up / 书签编辑）
+
+- [x] **后端**：`manage_pages` 扩展 `action=insert_blank`（在指定页后插入 N 张等大空白页）、`remove_blank`（清理无文字/图片/矢量内容的空白页，全空白拒绝）、`nup`（每张 2/4/6/9 页拼成横向纸张，`show_pdf_page` 保留矢量与可选中文字）、`poster`（每页按 `rows×cols` 切瓦片分别成页，`overlap_mm` 预设 0–20mm 重叠边）、`toc`（按 JSON 重建书签/目录，校验页码范围与层级 1–3）。
+- [x] **前端与参数**：`web/operation-fields.js` 补齐动作选项与 `count`/`per_sheet`/`rows`/`cols`/`overlap_mm`/`toc` 条件字段，`PageEditParams` 类型化解析与错误提示；HTTP `/operations` 表单同步接收全部新字段。
+- [x] **测试**：新增 `tests/test_page_ops_p1.py` 9 项（插页顺序与数量、清空白页、全空白拒绝、N-up 横向与拼页、非法网格、海报瓦片/重叠/单选拒绝、书签读写与越界/缺参、未知动作）；全量 **1483 passed / 2 skipped**（377.84 s），ruff 通过。
+- [x] **文档与打包**：同步 README、`docs/CAPABILITY_INVENTORY.md`、`docs/FEATURE_GAP.md`、`docs/TEST_DESIGN.md`、本文件；能力计数仍为 198 项（扩展既有 `manage_pages` 动作）；重建绿色版 333 MB，打包 exe 冒烟 `/api/health` 200，打包内 `web/operation-fields.js` 已含新动作。
+
 ### 2026-12-17 第五十二轮：单页多栏统计版式自动回退定位式可编辑
 
 - [x] **问题定位**：6 份单页多栏统计公报/指标解释被 pdf2docx 流式按行混排左右栏，1 页膨胀成 2–4 页且块召回仅 0.01–0.12；固定版式可稳定 1 页且行位置分 0.91–0.94、块召回 0.91–1.00。
@@ -37,6 +44,7 @@
 - [x] **B2 页数一致性守护（2026-12-17）**：新增 `page_guard.py` 与 `build_page_image_docx`；flow 转换后渲染核验页数，不一致自动回退固定版式（定位式可编辑文本），固定版式仍不一致或解析失败则整页原图落版；无 Office/WPS/LibreOffice 时跳过核验并提示安装。全量 flow 基线刷新为 **0.9551 / 0.9290**、块 IoU **0.8100**、块召回 **0.9473**、τ **0.9926**、页匹配 **1.0000**（31/31；此前 0.5896/0.3460/0.6154/0.5947/0.9876/0.9593）；`cs_cl_02` 0.283/0.03/8→10 页→0.971/0.99/8→8 页，`math_pr` 0.323/0.03/40→64 页→0.920/0.79/40→40 页。详见 `docs/baselines/20261217_page_count_guard.md`；同步 README、docs/DESIGN、docs/SCALE_AUDIT、打包.md、build_server.py 使用说明与前端落版选项文案。
 - [x] **纯流式锁行：目录条目跳过修复（2026-12-17）**：`flow_lines` 新增 `_is_toc_entry`，跳过 `normalize_toc` 拆出的点前导目录条目，避免目录「标题+页码」前缀命中后文同名图注/正文导致 cursor 跳到几十页之后、中间正文全部失去锁行。回归测试 `test_toc_entry_skip_keeps_later_body_locked`。关闭页数守护实测：`公开-云计算白皮书2024.pdf` 纯 flow 91→**65 页**（源 61；flow_lines 改写 49→354 段），`公开-数字中国发展报告2024.pdf` 纯 flow 68=68 页匹配；其余 7 份公开样本仍漂移，暂不后移页数守护顺序，记录于 `docs/baselines/20261217_flow_toc_cursor_fix.md`。
 - [x] **页数核验提速与绿色版瘦身（2026-12-17）**：`OfficeComRunner.count_docx_pages` 走常驻宿主 `count_pages` 动作 + Word/WPS `ComputeStatistics(2)` 直接读取排版页数（16 页专利样本实排 23 页，热调用 1.6 s），失败再回退导出 PDF 数页；新增 2 条单测。`server.spec` 默认不打包 TableFormer（改 `CONVERT_INCLUDE_TABLEFORMER=1` 显式开启）、排除主链路未用的 scipy/pandas、去掉 cv2 视频 ffmpeg DLL，产物 **710.7→332.9 MB**（距 300 MB 差 33 MB，保持离线 OCR/SLANet+ 完整）；打包 exe 冒烟：198 项能力、OCR 中文可检索 PDF、2 页 PDF→Word 2 页。性能单并发 6 基线：100 页切片 **23.79 s** 达标（旧 15.83 s），`arxiv_cs_lg_02` 54 页 74.22 s 超线（图册/矢量密集，固定版式回退）。详见 `docs/baselines/20261217_page_guard_fastcount_and_slim.md`；同步 README、DESIGN、SCALE_AUDIT、打包.md、build_server.py、docs/INDUSTRY_LEADER_GAP.md 与 baselines/README。
+- [x] **固定版式落版提速（2026-12-17，遗留性能项）**：`pdf_fixed_layout` 用 `_ImageParts` 缓存图片 SHA1/partname、`_add_picture_run` 用递增 `order` 作为 `docPr` id 绕过 `//@id` 全文扫描、RGB/灰度 PNG 与 JPEG 经 python-docx 头校验后原样入库（无 JFIF 头的灰度 JPEG 自动回退 PNG 重编码）；`map_font` 增加 `lru_cache`。`arxiv_cs_lg_02` 固定版式落版本体 **47.15→12.31 s**，端到端（workers=6）**74.22→42.93–44.05 s**（降约 41%），产物 38.4→33.3 MB，文字/公式/坐标落版不变，页数仍 54 页；100 页切片复测 **25.32 s**（仍 ≤30 s）；定向 71 项、全量 **1474 passed / 2 skipped**（373.95 s），ruff/format/mypy 通过。详见 `docs/baselines/20261217_fixed_layout_fastpath.md`；同步 `docs/baselines/README.md`、`docs/ARCHITECTURE.md`、`docs/INDUSTRY_LEADER_GAP.md`。
 - [x] **测试与文档**：定向 `test_layout_mode + test_pdf_fixed_layout` 28 passed；全量 `pytest` **1455 passed / 2 skipped**，Ruff 通过。新增 `docs/baselines/20261217_single_page_multicolumn_fallback.md`，刷新 `layout_iou_flow.json/.md`，同步 `docs/baselines/README.md`、`docs/INDUSTRY_LEADER_GAP.md`、README API 说明与 `todolist.md`。
 
 ### 2026-12-17 第五十一轮：数学单栏论文分页治理（精度优先回退强压缩）

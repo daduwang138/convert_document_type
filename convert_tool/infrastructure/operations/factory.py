@@ -92,7 +92,7 @@ def build_operation_registry(storage=None) -> OperationRegistry:
     capabilities = [
         OperationCapability(
             OperationType.MANAGE_PAGES,
-            "页面管理（合并/删除/提取/重排）",
+            "页面管理（合并/删除/提取/重排/插空白页/清空白页/N-up/海报打印/书签）",
             "managed.pdf",
             pdf,
             1,

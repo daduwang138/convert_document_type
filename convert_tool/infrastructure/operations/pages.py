@@ -133,29 +133,142 @@ def crop_pdf(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -
 
 
 def edit_pages(sources: Sequence[Path], target: Path, opts: PageEditParams) -> None:
-    """页面管理：删除 / 提取 / 重排。action=delete|extract|reorder, pages=页码表达式。"""
+    """页面管理：删除/提取/重排/插入空白页/清理空白页/N-up/书签编辑。"""
     pymupdf = _pymupdf()
     document = pymupdf.open(str(sources[0]))
     try:
         total = document.page_count
-        selected = _parse_page_selection(opts.pages, total)
-        if opts.action == "delete":
-            removed = set(selected)
-            keep = [index for index in range(total) if index not in removed]
+        if opts.action == "insert_blank":
+            selected = _parse_page_selection(opts.pages, total)
+            # 从后往前插，避免前面的插页把后面的位置偏移。
+            for index in sorted(selected, reverse=True):
+                for _ in range(opts.count):
+                    page = document[index]
+                    document.new_page(pno=index + 1, width=page.rect.width, height=page.rect.height)
+        elif opts.action == "remove_blank":
+            keep = [index for index in range(total) if not _is_blank_page(document[index])]
             if not keep:
-                raise InvalidOperationInputError("不能删除全部页面")
-        elif opts.action == "extract":
-            keep = sorted(selected)
+                raise InvalidOperationInputError("所有页面都判定为空白页，已拒绝清空文档")
+            document.select(keep)
+        elif opts.action == "nup":
+            result = _build_nup(document, opts.per_sheet)
+            try:
+                result.save(str(target), garbage=4, deflate=True)
+            finally:
+                result.close()
+            return
+        elif opts.action == "poster":
+            result = _build_poster(document, opts.rows, opts.cols, opts.overlap_mm)
+            try:
+                result.save(str(target), garbage=4, deflate=True)
+            finally:
+                result.close()
+            return
+        elif opts.action == "toc":
+            if not opts.toc:
+                raise InvalidOperationInputError("toc 操作需要 toc 参数（书签 JSON 数组）")
+            for _, _, page in opts.toc:
+                if page > total:
+                    raise InvalidOperationInputError(f"书签页码 {page} 超出范围 1-{total}")
+            document.set_toc([[level, title, page] for level, title, page in opts.toc])
         else:
-            if len(selected) != total or set(selected) != set(range(total)):
-                raise InvalidOperationInputError(
-                    f"重排需要给出 1-{total} 的全部页面各一次，收到 {len(selected)} 个"
-                )
-            keep = selected
-        document.select(keep)
+            selected = _parse_page_selection(opts.pages, total)
+            if opts.action == "delete":
+                removed = set(selected)
+                keep = [index for index in range(total) if index not in removed]
+                if not keep:
+                    raise InvalidOperationInputError("不能删除全部页面")
+            elif opts.action == "extract":
+                keep = sorted(selected)
+            else:
+                if len(selected) != total or set(selected) != set(range(total)):
+                    raise InvalidOperationInputError(
+                        f"重排需要给出 1-{total} 的全部页面各一次，收到 {len(selected)} 个"
+                    )
+                keep = selected
+            document.select(keep)
         document.save(str(target), garbage=4, deflate=True)
     finally:
         document.close()
+
+
+def _is_blank_page(page) -> bool:
+    """页面无可见文字、无图片、无矢量绘制时视为空白页。"""
+    if page.get_text("text").strip():
+        return False
+    if page.get_images(full=True):
+        return False
+    return not page.get_drawings()
+
+
+# N-up 每张纸的网格：cols × rows（输出纸张横向，阅读顺序先行后列）。
+_NUP_GRIDS = {2: (2, 1), 4: (2, 2), 6: (3, 2), 9: (3, 3)}
+
+
+def _build_nup(document, per_sheet: int):
+    """返回把每 per_sheet 页拼成一张横向纸面的新文档（矢量与文字保持可选中）。"""
+    grid = _NUP_GRIDS.get(per_sheet)
+    if grid is None:
+        raise InvalidOperationInputError("per_sheet 只能是 2 / 4 / 6 / 9")
+    cols, rows = grid
+    pymupdf = _pymupdf()
+    first = document[0].rect
+    # 横向纸张：长边作宽、短边作高；原页面是横向则保持不变。
+    sheet_w, sheet_h = max(first.width, first.height), min(first.width, first.height)
+    tile_w, tile_h = sheet_w / cols, sheet_h / rows
+    output = pymupdf.open()
+    try:
+        for start in range(0, document.page_count, per_sheet):
+            sheet = output.new_page(width=sheet_w, height=sheet_h)
+            for offset in range(min(per_sheet, document.page_count - start)):
+                col, row = offset % cols, offset // cols
+                rect = pymupdf.Rect(
+                    col * tile_w,
+                    row * tile_h,
+                    (col + 1) * tile_w,
+                    (row + 1) * tile_h,
+                )
+                sheet.show_pdf_page(rect, document, start + offset)
+    except Exception:
+        output.close()
+        raise
+    return output
+
+
+def _build_poster(document, rows: int, cols: int, overlap_mm: int):
+    """海报打印：每页按 rows×cols 切成瓦片，每张瓦片单独一页，可带相邻重叠边。"""
+    if rows * cols <= 1:
+        raise InvalidOperationInputError("海报打印需要 rows×cols 大于 1，否则无需分块")
+    overlap = overlap_mm * 72.0 / 25.4
+    pymupdf = _pymupdf()
+    output = pymupdf.open()
+    try:
+        for page in document:
+            rect = page.rect
+            tile_w, tile_h = rect.width / cols, rect.height / rows
+            for row in range(rows):
+                for col in range(cols):
+                    x0 = rect.x0 + col * tile_w - (overlap if col > 0 else 0)
+                    y0 = rect.y0 + row * tile_h - (overlap if row > 0 else 0)
+                    x1 = rect.x0 + (col + 1) * tile_w + (overlap if col < cols - 1 else 0)
+                    y1 = rect.y0 + (row + 1) * tile_h + (overlap if row < rows - 1 else 0)
+                    clip = pymupdf.Rect(
+                        max(rect.x0, x0),
+                        max(rect.y0, y0),
+                        min(rect.x1, x1),
+                        min(rect.y1, y1),
+                    )
+                    tile = output.new_page(width=clip.width, height=clip.height)
+                    tile.show_pdf_page(
+                        pymupdf.Rect(0, 0, clip.width, clip.height),
+                        document,
+                        page.number,
+                        clip=clip,
+                    )
+    except Exception:
+        output.close()
+        raise
+    return output
 
 
 def add_watermark(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:
@@ -189,13 +302,24 @@ def add_watermark(sources: Sequence[Path], target: Path, params: Mapping[str, st
 
 
 def manage_pages(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:
-    """页面管理。params: action=merge|delete|extract|reorder, pages=页码表达式。"""
+    """页面管理。params: action=merge|delete|extract|reorder|insert_blank|remove_blank|nup|toc。"""
     action = _param(params, "action", "merge")
     if action == "merge":
         merge_pdfs(sources, target, params)
         return
-    if action not in ("delete", "extract", "reorder"):
-        raise InvalidOperationInputError("action 只能是 merge / delete / extract / reorder")
+    if action not in (
+        "delete",
+        "extract",
+        "reorder",
+        "insert_blank",
+        "remove_blank",
+        "nup",
+        "poster",
+        "toc",
+    ):
+        raise InvalidOperationInputError(
+            "action 只能是 merge / delete / extract / reorder / insert_blank / remove_blank / nup / poster / toc"
+        )
     if len(sources) > 1:
         raise InvalidOperationInputError(
             f"页面{action}一次只能处理 1 个文件，当前 {len(sources)} 个"

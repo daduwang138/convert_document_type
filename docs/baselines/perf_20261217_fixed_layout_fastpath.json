@@ -1,0 +1,17 @@
+{
+  "generated_at": "2026-12-17 22:43",
+  "target_seconds_100_pages": 30.0,
+  "rows": [
+    {
+      "sample": "公开-arxiv_cs_lg_02.pdf",
+      "pages": 54,
+      "workers": 6,
+      "seconds": 42.93,
+      "seconds_per_page": 0.7951,
+      "projected_100_pages": 79.51,
+      "projected": true,
+      "within_target": false,
+      "slice": false
+    }
+  ]
+}

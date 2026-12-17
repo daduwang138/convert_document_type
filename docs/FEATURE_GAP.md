@@ -44,7 +44,7 @@
 | 添加页码 | `ADD_PAGE_NUMBERS`（位置、起始页码） |
 | 加水印 | `ADD_WATERMARK`（45° 斜向，支持中文 CJK 字体） |
 | 去除文字水印 | `REMOVE_WATERMARK`（人工输入水印文字，redaction 底层删除） |
-| 页面管理（编辑 PDF） | `EDIT_PAGES`（删除 / 提取 / 重排页面，页码语法 `1-3,5`） |
+| 页面管理（编辑 PDF） | `MANAGE_PAGES`（合并 / 删除 / 提取 / 重排 / 插空白页 / 清理空白页 / N-up 拼版 / 海报打印 / 书签编辑，页码语法 `1-3,5`） |
 | 旋转 | `ROTATE_PDF`（90/180/270） |
 | 裁剪 | `CROP_PDF`（四边按百分比） |
 | 加密 | `ENCRYPT_PDF`（AES-256，用户/权限双密码） |

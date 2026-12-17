@@ -80,6 +80,63 @@ def test_fixed_layout_uses_floating_boxes(tmp_path):
     assert list(document.element.body.iter(qn("w:txbxContent")))
 
 
+def test_fixed_layout_picture_shape_ids_unique(tmp_path):
+    """多张锚定图片的 docPr id 必须唯一，且不能走 python-docx 的整文 XPath 取号。"""
+    from docx import Document
+    from docx.oxml.ns import qn
+
+    from convert_tool.infrastructure.converters.pdf_fixed_layout import build_fixed_layout
+
+    pdf = tmp_path / "pictures.pdf"
+    _make_pdf(pdf, pages=3)
+    target = tmp_path / "out.docx"
+    build_fixed_layout(pdf, target)
+
+    document = Document(str(target))
+    ids = [node.get("id") for node in document.element.body.iter(qn("wp:docPr"))]
+    assert len(ids) >= 3, "每页矢量图形应落成一张锚定背景图"
+    assert len(ids) == len(set(ids))
+
+
+def test_normalized_png_keeps_standard_png_unchanged():
+    """内存中的标准 RGB PNG 不再解像素重压，避免大图反复编码拖慢固定版式。"""
+    import io
+
+    from PIL import Image
+
+    from convert_tool.infrastructure.converters.pdf_fixed_layout import _normalized_png
+
+    buffer = io.BytesIO()
+    Image.new("RGB", (8, 8), (255, 0, 0)).save(buffer, format="PNG")
+    blob = buffer.getvalue()
+    assert _normalized_png(blob) is blob
+
+
+def test_normalized_png_reencodes_jpeg_docx_cannot_parse():
+    """没有 JFIF 头的灰度 JPEG（PDF 里常见）python-docx 会拒收，必须转成可识别的 PNG。"""
+    import io
+
+    from docx.image.exceptions import UnrecognizedImageError
+    from docx.image.image import Image as DocxImage
+    from PIL import Image
+
+    from convert_tool.infrastructure.converters.pdf_fixed_layout import _normalized_png
+
+    buffer = io.BytesIO()
+    Image.new("L", (8, 8), 128).save(buffer, format="JPEG")
+    blob = buffer.getvalue()
+    assert blob[2:4] == b"\xff\xe0"
+    segment_length = int.from_bytes(blob[4:6], "big")
+    without_jfif = blob[:2] + blob[4 + segment_length :]
+    with pytest.raises(UnrecognizedImageError):
+        DocxImage.from_file(io.BytesIO(without_jfif))
+
+    normalized = _normalized_png(without_jfif)
+    assert normalized is not None
+    assert normalized.startswith(b"\x89PNG")
+    DocxImage.from_file(io.BytesIO(normalized))
+
+
 def test_fixed_layout_toggle_reads_env(monkeypatch):
     from convert_tool.infrastructure.converters.pdf_fixed_layout import is_enabled
 

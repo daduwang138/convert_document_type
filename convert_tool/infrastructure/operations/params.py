@@ -372,17 +372,77 @@ class WatermarkParams:
 
 @dataclass(frozen=True)
 class PageEditParams:
-    """edit_pages 的类型化参数：action=delete|extract|reorder（merge 由 manage_pages 先行分流）。"""
+    """edit_pages 的类型化参数：action=delete|extract|reorder|insert_blank|remove_blank|nup|toc。
+
+    merge 由 manage_pages 先行分流。pages 用于删除/提取/重排/插页位置；
+    count 为插页数量；per_sheet 为 N-up 每张页数；toc 为书签 JSON。
+    """
 
     action: str = ""
     pages: str = ""
+    count: int = 1
+    per_sheet: int = 2
+    rows: int = 2
+    cols: int = 2
+    overlap_mm: int = 0
+    toc: tuple[tuple[int, str, int], ...] = ()
 
     @classmethod
     def from_mapping(cls, params: Mapping[str, str]) -> PageEditParams:
         action = _param(params, "action", "")
-        if action not in ("delete", "extract", "reorder"):
-            raise InvalidOperationInputError("action 只能是 delete / extract / reorder")
-        return cls(action=action, pages=_param(params, "pages", ""))
+        if action not in (
+            "delete",
+            "extract",
+            "reorder",
+            "insert_blank",
+            "remove_blank",
+            "nup",
+            "poster",
+            "toc",
+        ):
+            raise InvalidOperationInputError(
+                "action 只能是 delete / extract / reorder / insert_blank / remove_blank / nup / poster / toc"
+            )
+        return cls(
+            action=action,
+            pages=_param(params, "pages", ""),
+            count=_int_param(params, "count", 1, 1, 50),
+            per_sheet=_int_param(params, "per_sheet", 2, 2, 9),
+            rows=_int_param(params, "rows", 2, 1, 10),
+            cols=_int_param(params, "cols", 2, 1, 10),
+            overlap_mm=_int_param(params, "overlap_mm", 0, 0, 20),
+            toc=_parse_toc(params.get("toc") or ""),
+        )
+
+
+def _parse_toc(raw: str) -> tuple[tuple[int, str, int], ...]:
+    """解析书签 JSON：`[{"title": "第一章", "page": 1, "level": 1}, ...]`。"""
+    if not raw.strip():
+        return ()
+    try:
+        parsed = json.loads(raw)
+    except ValueError as error:
+        raise InvalidOperationInputError(f"toc 不是合法 JSON: {error}") from error
+    if not isinstance(parsed, list) or not parsed:
+        raise InvalidOperationInputError("toc 必须是非空 JSON 数组")
+    entries: list[tuple[int, str, int]] = []
+    for item in parsed:
+        if not isinstance(item, dict):
+            raise InvalidOperationInputError("toc 的每项必须是 {title, page, level} 对象")
+        title = str(item.get("title", "")).strip()
+        if not title:
+            raise InvalidOperationInputError("toc 的每项 title 不能为空")
+        try:
+            page = int(item.get("page", 0))
+            level = int(item.get("level", 1))
+        except (TypeError, ValueError) as error:
+            raise InvalidOperationInputError("toc 的 page/level 必须是整数") from error
+        if page < 1:
+            raise InvalidOperationInputError("toc 的 page 从 1 开始")
+        if level < 1 or level > 3:
+            raise InvalidOperationInputError("toc 的 level 只能是 1-3")
+        entries.append((level, title, page))
+    return tuple(entries)
 
 
 @dataclass(frozen=True)

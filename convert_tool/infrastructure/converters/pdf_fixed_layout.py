@@ -25,6 +25,7 @@ WPS / Acrobat 的做法是给用户两种模式：流式（好编辑、会漂移
 
 from __future__ import annotations
 
+import hashlib
 import io
 from collections.abc import Callable, Sequence
 from pathlib import Path
@@ -32,8 +33,13 @@ from xml.sax.saxutils import escape
 
 from docx import Document
 from docx.enum.section import WD_SECTION
+from docx.image.image import Image as DocxImage
+from docx.opc.constants import RELATIONSHIP_TYPE as RT
+from docx.opc.packuri import PackURI
 from docx.oxml import OxmlElement, parse_xml
 from docx.oxml.ns import nsdecls, qn
+from docx.oxml.shape import CT_Inline
+from docx.parts.image import ImagePart
 from docx.shared import Emu, Pt
 
 from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
@@ -508,11 +514,24 @@ def _anchorize(drawing, *, x: float, y: float, behind: bool, order: int) -> None
 
 
 def _normalized_png(blob: bytes) -> bytes | None:
-    """把任意图片字节转成 PNG：PDF 里常见 CMYK JPEG / JPX，python-docx 不认。"""
+    """把任意图片字节转成 Word 能识别的格式（PNG/JPEG）。
+
+    已经是 RGB/灰度 PNG 或 JPEG 时原样返回，避免每张图都解像素再重压一遍
+    （54 页 arXiv 的 97 张 PNG + 13 张 JPEG 实测可省约 4 秒）；CMYK JPEG、JPX
+    等 python-docx 不认的格式仍统一转 PNG。
+    """
     try:
         from PIL import Image
 
         with Image.open(io.BytesIO(blob)) as image:
+            if image.format in {"PNG", "JPEG"} and image.mode in {"RGB", "L"}:
+                try:
+                    # 有些灰度 JPEG 没有 JFIF/Exif 头，python-docx 会拒收；只读文件头校验，
+                    # 通过才直通，否则走下面的 PIL 重编码兜底。
+                    DocxImage.from_file(io.BytesIO(blob))
+                    return blob
+                except Exception:
+                    pass
             buffer = io.BytesIO()
             image.convert("RGB").save(buffer, format="PNG")
             return buffer.getvalue()
@@ -528,15 +547,80 @@ def _normalized_png(blob: bytes) -> bytes | None:
         return None
 
 
-def _write_picture(paragraph, blob: bytes, rect, order: int, *, behind: bool = False) -> None:
+class _ImageParts:
+    """固定版式专用图片部件缓存。
+
+    python-docx 的 `Package.get_or_add_image_part` 为了去重，会对已有每个图片部件重算
+    SHA1（`ImagePart.sha1` 每次重算整块 blob），图片多时是 O(n²) 字节哈希。这里只在
+    新图入库时算一次摘要，后续命中字典；partname 也顺带递增分配，避开全表扫描。
+    """
+
+    def __init__(self, part) -> None:
+        self._part = part
+        self._by_digest: dict[str, ImagePart] = {}
+        self._used = {str(item.partname) for item in part.package.image_parts}
+        self._next_index = 1
+
+    def add(self, blob: bytes) -> tuple[str, DocxImage]:
+        digest = hashlib.sha1(blob).hexdigest()
+        image_part = self._by_digest.get(digest)
+        if image_part is None:
+            image = DocxImage.from_file(io.BytesIO(blob))
+            while True:
+                partname = PackURI(f"/word/media/image{self._next_index}.{image.ext}")
+                self._next_index += 1
+                if str(partname) not in self._used:
+                    break
+            image_part = ImagePart.from_image(image, partname)
+            self._part.package.image_parts.append(image_part)
+            self._by_digest[digest] = image_part
+            self._used.add(str(partname))
+        rId = self._part.relate_to(image_part, RT.IMAGE)
+        return rId, image_part.image
+
+
+def _add_picture_run(
+    paragraph,
+    png: bytes,
+    width_emu: int,
+    height_emu: int,
+    shape_id: int,
+    images: _ImageParts,
+):
+    """插入图片并返回所在的 run。
+
+    不走 `run.add_picture`：python-docx 每次都会用 `//@id` 扫整份文档取最大 id，
+    图片/裁图多时是 O(n²)（54 页 arXiv 实测 284 张图光这一项就 21.7 秒）。
+    固定版式里所有浮动对象由本模块自己生成，shape_id 用递增的 order 即可保证唯一。
+    """
+    rId, image = images.add(png)
+    cx, cy = image.scaled_dimensions(Emu(width_emu), Emu(height_emu))
+    inline = CT_Inline.new_pic_inline(shape_id, rId, image.filename, cx, cy)
+    run = paragraph.add_run()
+    run._r.add_drawing(inline)
+    return run
+
+
+def _write_picture(
+    paragraph,
+    blob: bytes,
+    rect,
+    order: int,
+    *,
+    images: _ImageParts,
+    shape_id: int | None = None,
+    behind: bool = False,
+) -> None:
     png = _normalized_png(blob)
     if png is None:
         return
-    run = paragraph.add_run()
-    run.add_picture(
-        io.BytesIO(png),
-        width=Emu(int(rect.width * EMU_PER_PT)),
-        height=Emu(int(rect.height * EMU_PER_PT)),
+    run = _add_picture_run(
+        paragraph,
+        png,
+        int(rect.width * EMU_PER_PT),
+        int(rect.height * EMU_PER_PT),
+        shape_id if shape_id is not None else order,
+        images,
     )
     drawing = run._r.find(qn("w:drawing"))
     if drawing is None:  # pragma: no cover - 防御
@@ -544,7 +628,15 @@ def _write_picture(paragraph, blob: bytes, rect, order: int, *, behind: bool = F
     _anchorize(drawing, x=rect.x0, y=rect.y0, behind=behind, order=order)
 
 
-def _write_text_crop(paragraph, page, box: Sequence[float], order: int, text: str = "") -> None:
+def _write_text_crop(
+    paragraph,
+    page,
+    box: Sequence[float],
+    order: int,
+    text: str = "",
+    *,
+    images: _ImageParts,
+) -> None:
     """竖排/斜排文字裁图落版。
 
     Word 的文本框只能整体旋转，`a:xfrm rot` 与 `bodyPr vert` 两条路都试过：
@@ -557,11 +649,13 @@ def _write_text_crop(paragraph, page, box: Sequence[float], order: int, text: st
     if clip.width < 1 or clip.height < 1:  # pragma: no cover - 防御
         return
     pixmap = page.get_pixmap(clip=clip, dpi=int(_ROTATED_DPI), alpha=True)
-    run = paragraph.add_run()
-    run.add_picture(
-        io.BytesIO(pixmap.tobytes("png")),
-        width=Emu(int(clip.width * EMU_PER_PT)),
-        height=Emu(int(clip.height * EMU_PER_PT)),
+    run = _add_picture_run(
+        paragraph,
+        pixmap.tobytes("png"),
+        int(clip.width * EMU_PER_PT),
+        int(clip.height * EMU_PER_PT),
+        order,
+        images,
     )
     drawing = run._r.find(qn("w:drawing"))
     if drawing is None:  # pragma: no cover - 防御
@@ -625,6 +719,7 @@ def build_fixed_layout(
         if getattr(document, "needs_pass", False):
             raise ValueError("该 PDF 已加密，无法直接转换")
         docx = Document()
+        images = _ImageParts(docx.part)
         total = document.page_count or 1
         order = 0
         for index, page in enumerate(document):
@@ -645,7 +740,7 @@ def build_fixed_layout(
                 png = _graphics_only_png(page)
                 if png:
                     order += 1
-                    _write_picture(holder, png, page.rect, order, behind=True)
+                    _write_picture(holder, png, page.rect, order, behind=True, images=images)
 
             for block in page.get_text("dict")["blocks"]:
                 if block.get("type") == 1:
@@ -655,7 +750,7 @@ def build_fixed_layout(
                     rect = pymupdf.Rect(block["bbox"]) & page.rect
                     if rect.width > 1 and rect.height > 1:
                         order += 1
-                        _write_picture(holder, blob, rect, order)
+                        _write_picture(holder, blob, rect, order, images=images)
                     continue
                 for line in block.get("lines", []):
                     if not line.get("spans"):
@@ -665,7 +760,7 @@ def build_fixed_layout(
                         text = "".join(
                             str(span.get("text") or "") for span in line.get("spans", [])
                         )
-                        _write_text_crop(holder, page, line["bbox"], order, text)
+                        _write_text_crop(holder, page, line["bbox"], order, text, images=images)
                         continue
                     xml = _box_xml(line, shape_id=order, page_width=width_pt, page_height=height_pt)
                     if xml:
@@ -697,6 +792,7 @@ def build_page_image_docx(
         if getattr(document, "needs_pass", False):
             raise ValueError("该 PDF 已加密，无法直接转换")
         docx = Document()
+        images = _ImageParts(docx.part)
         total = document.page_count or 1
         order = 0
         for index, page in enumerate(document):
@@ -714,7 +810,14 @@ def build_page_image_docx(
             _shrink(holder)
             pixmap = page.get_pixmap(dpi=dpi, alpha=False)
             order += 1
-            _write_picture(holder, pixmap.tobytes("png"), page.rect, order, behind=True)
+            _write_picture(
+                holder,
+                pixmap.tobytes("png"),
+                page.rect,
+                order,
+                behind=True,
+                images=images,
+            )
             if progress is not None:
                 progress(int((index + 1) * 100 / total))
         stream = io.BytesIO()
