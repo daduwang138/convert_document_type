@@ -784,3 +784,160 @@ def test_restore_image_position_skips_multi_section_document(tmp_path):
         and paragraph._p.find(f"{W}pPr").find(f"{W}sectPr") is not None
     )
     assert first_drawing < section_break < second_drawing
+
+
+def _append_page_section_break(document) -> None:
+    """在文档末尾（body 最终 sectPr 之前）追加一个换页分节段，模拟 pdf2docx 分页。"""
+    from docx.oxml import parse_xml
+    from docx.oxml.ns import nsdecls
+
+    body = document.element.body
+    body[-1].addprevious(
+        parse_xml(
+            f"<w:p {nsdecls('w')}><w:pPr><w:sectPr>"
+            '<w:type w:val="nextPage"/></w:sectPr></w:pPr></w:p>'
+        )
+    )
+
+
+def _fill_table(table, rows: list[list[str]]) -> None:
+    for row_index, values in enumerate(rows):
+        for col_index, value in enumerate(values):
+            table.cell(row_index, col_index).text = value
+
+
+def test_continuation_table_without_header_gets_previous_header(tmp_path):
+    """续页无重复表头：复制上一页表头到续表顶部，原首行数据不被误标为表头。"""
+    from docx import Document
+
+    from convert_tool.infrastructure.converters.docx_layout_fidelity import (
+        restore_repeated_table_headers,
+    )
+
+    path = tmp_path / "continuation-no-header.docx"
+    document = Document()
+    first = document.add_table(rows=3, cols=3)
+    _fill_table(
+        first,
+        [["姓名", "科目", "成绩"], ["小老鼠", "数学", "95"], ["小王", "物理", "88"]],
+    )
+    _append_page_section_break(document)
+    second = document.add_table(rows=3, cols=3)
+    _fill_table(
+        second,
+        [["小李", "英语", "90"], ["小张", "化学", "86"], ["小赵", "生物", "92"]],
+    )
+    document.save(str(path))
+
+    assert restore_repeated_table_headers(path) == 2
+
+    saved = Document(str(path))
+    first_rows = saved.tables[0]._tbl.findall(f"{W}tr")
+    second_rows = saved.tables[1]._tbl.findall(f"{W}tr")
+    assert first_rows[0].find(f"{W}trPr/{W}tblHeader") is not None
+    assert len(second_rows) == 4
+    assert [saved.tables[1].cell(0, col).text for col in range(3)] == ["姓名", "科目", "成绩"]
+    assert [saved.tables[1].cell(1, col).text for col in range(3)] == ["小李", "英语", "90"]
+    assert second_rows[0].find(f"{W}trPr/{W}tblHeader") is not None
+    # 原数据行不能被标记成重复表头。
+    assert second_rows[1].find(f"{W}trPr/{W}tblHeader") is None
+
+    # 幂等：第二次执行不重复插入表头。
+    assert restore_repeated_table_headers(path) == 0
+    again = Document(str(path))
+    assert len(again.tables[1]._tbl.findall(f"{W}tr")) == 4
+
+
+def test_continuation_table_two_level_header_copied(tmp_path):
+    """续页缺表头时两层表头（分组标题 + 列名）一起复制。"""
+    from docx import Document
+
+    from convert_tool.infrastructure.converters.docx_layout_fidelity import (
+        restore_repeated_table_headers,
+    )
+
+    path = tmp_path / "continuation-two-level.docx"
+    document = Document()
+    first = document.add_table(rows=4, cols=3)
+    first.cell(0, 0).merge(first.cell(0, 2)).text = "成绩明细"
+    for col, value in enumerate(["姓名", "科目", "成绩"]):
+        first.cell(1, col).text = value
+    for row, values in ((2, ["甲", "数学", "90"]), (3, ["乙", "英语", "85"])):
+        for col, value in enumerate(values):
+            first.cell(row, col).text = value
+    _append_page_section_break(document)
+    second = document.add_table(rows=2, cols=3)
+    _fill_table(second, [["丙", "物理", "78"], ["丁", "化学", "82"]])
+    document.save(str(path))
+
+    assert restore_repeated_table_headers(path) == 2
+
+    saved = Document(str(path))
+    rows = saved.tables[1]._tbl.findall(f"{W}tr")
+    assert len(rows) == 4
+    assert saved.tables[1].cell(0, 0).text == "成绩明细"
+    assert [saved.tables[1].cell(1, col).text for col in range(3)] == ["姓名", "科目", "成绩"]
+    assert all(rows[i].find(f"{W}trPr/{W}tblHeader") is not None for i in (0, 1))
+    assert rows[2].find(f"{W}trPr/{W}tblHeader") is None
+
+
+def test_continuation_table_not_inferred_when_page_has_body_text(tmp_path):
+    """上一页表后或下一页表前出现正文时，不按续表补表头。"""
+    from docx import Document
+
+    from convert_tool.infrastructure.converters.docx_layout_fidelity import (
+        restore_repeated_table_headers,
+    )
+
+    path = tmp_path / "not-continuation-text.docx"
+    document = Document()
+    first = document.add_table(rows=3, cols=3)
+    _fill_table(
+        first,
+        [["姓名", "科目", "成绩"], ["甲", "数学", "90"], ["乙", "英语", "85"]],
+    )
+    document.add_paragraph("下一节是新表，不是上一张表的续页。")
+    _append_page_section_break(document)
+    second = document.add_table(rows=2, cols=3)
+    _fill_table(second, [["丙", "物理", "78"], ["丁", "化学", "82"]])
+    document.save(str(path))
+
+    assert restore_repeated_table_headers(path) == 1  # 只标记第一张表
+    saved = Document(str(path))
+    assert len(saved.tables[1]._tbl.findall(f"{W}tr")) == 2
+    assert saved.tables[1].cell(0, 0).text == "丙"
+    assert saved.tables[1]._tbl.findall(f"{W}tr")[0].find(f"{W}trPr/{W}tblHeader") is None
+
+
+def test_continuation_table_not_inferred_when_grid_differs(tmp_path):
+    """两页表列数不同（不是同一张表）时，不复制上一页表头。"""
+    from docx import Document
+
+    from convert_tool.infrastructure.converters.docx_layout_fidelity import (
+        restore_repeated_table_headers,
+    )
+
+    path = tmp_path / "not-continuation-grid.docx"
+    document = Document()
+    first = document.add_table(rows=3, cols=3)
+    _fill_table(
+        first,
+        [["姓名", "科目", "成绩"], ["甲", "数学", "90"], ["乙", "英语", "85"]],
+    )
+    _append_page_section_break(document)
+    second = document.add_table(rows=2, cols=4)
+    _fill_table(
+        second,
+        [["丙", "物理", "78", "备注一"], ["丁", "化学", "82", "备注二"]],
+    )
+    document.save(str(path))
+
+    restore_repeated_table_headers(path)
+    saved = Document(str(path))
+    assert len(saved.tables[1]._tbl.findall(f"{W}tr")) == 2
+    assert [saved.tables[1].cell(0, col).text for col in range(4)] == [
+        "丙",
+        "物理",
+        "78",
+        "备注一",
+    ]

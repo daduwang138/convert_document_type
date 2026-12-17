@@ -1279,14 +1279,18 @@ _TR_HEADER_BEFORE = {
 
 
 def restore_repeated_table_headers(docx_path: Path | DocumentObject) -> int:
-    """给高置信明细表的表头行加跨页重复标记（``w:tblHeader``），返回标记表数。
+    """给高置信明细表补跨页重复表头，返回标记/补表头的表数。
 
-    pdf2docx 不写 ``w:tblHeader``，长表在 Word/WPS 里跨页后下一页没有列名。支持两种
-    通用形态：
+    pdf2docx 不写 ``w:tblHeader``，长表在 Word/WPS 里跨页后下一页没有列名；
+    跨页时还会把同一张表切成两个独立 Word 表，若续页没有重复表头，第二张表
+    首行实际是数据行，不能误标成表头。支持：
 
     * 单层列名行：首行多列、每格短且单段、无整句标点，其后至少 2 行 gridSpan 同构；
     * 两层表头：首行是更粗的合并分组标题（如「任现职以来获奖情况」），第二行才是列名，
-      列名后至少 1 行与其同构。
+      列名后至少 1 行与其同构；
+    * 续页无重复表头：上一页最后一张表有表头且与下一页开头表同列宽，两页之间只有
+      空段/页码，续页首行不是重复表头时，把上一表表头行复制到续页表顶部并标记
+      ``w:tblHeader``（原数据行不被误标）。
 
     键值表单、意见栏、竖排标签表，以及「列名后的数据被整行合并、无同构行」的排版块
     都不标记。Word 仅在表格真正跨页时重复，单页表设置该标记没有可见副作用。
@@ -1296,14 +1300,157 @@ def restore_repeated_table_headers(docx_path: Path | DocumentObject) -> int:
     except ImportError:  # pragma: no cover - 可选依赖
         return 0
 
+    from docx.table import Table
+
     document, owned = load_docx(docx_path)
+    body = document.element.body
     marked = 0
-    for table in document.tables:
-        if _mark_repeated_header(table):
-            marked += 1
+    page = 0
+    previous_tbl = None
+    previous_page = -1
+    previous_headers: list = []
+    since_previous: list = []
+
+    for child in list(body):
+        if child.tag == f"{_W}sectPr":
+            continue
+        if child.tag == f"{_W}tbl":
+            table = Table(child, document)
+            inserted = False
+            if (
+                previous_tbl is not None
+                and page == previous_page + 1
+                and previous_headers
+                and _between_is_page_furniture(since_previous)
+                and _same_table_grid(previous_tbl, child)
+                and _continuation_geometry_matches(previous_headers, child)
+            ):
+                rows = child.findall(f"{_W}tr")
+                if rows and not _row_matches_header(rows, previous_headers):
+                    inserted = _prepend_header_rows(child, previous_headers)
+            if inserted:
+                marked += 1
+                previous_headers = _leading_header_rows(child)
+            elif _mark_repeated_header(table):
+                marked += 1
+                previous_headers = _leading_header_rows(child)
+            else:
+                previous_headers = _leading_header_rows(child)
+            previous_tbl = child
+            previous_page = page
+            since_previous = []
+            continue
+        if previous_tbl is not None:
+            since_previous.append(child)
+        if _is_page_section_break(child):
+            page += 1
+
     if marked:
         commit_docx(document, docx_path, owned=owned)
     return marked
+
+
+_PAGE_FURNITURE = re.compile(r"^[\s—–\-_]*\d+[\s—–\-_]*$")
+
+
+def _is_page_section_break(paragraph) -> bool:
+    """段落内嵌分节符是否为真正的换页/换节，排除连续分节与分栏。"""
+    if paragraph.tag != f"{_W}p":
+        return False
+    sect = paragraph.find(f"{_W}pPr/{_W}sectPr")
+    if sect is None:
+        return False
+    kind = sect.find(f"{_W}type")
+    return kind is None or kind.get(f"{_W}val") not in {"continuous", "nextColumn"}
+
+
+def _between_is_page_furniture(children: list) -> bool:
+    """两页表格之间只允许空段、页码或分页/分节段，出现正文即不算续表。"""
+    for child in children:
+        if child.tag != f"{_W}p":
+            return False
+        text = "".join(node.text or "" for node in child.iter(f"{_W}t")).strip()
+        if text and not _PAGE_FURNITURE.match(text):
+            return False
+    return True
+
+
+def _table_grid_widths(tbl) -> tuple[int, ...]:
+    grid = tbl.find(f"{_W}tblGrid")
+    if grid is None:
+        return ()
+    widths = []
+    for column in grid.findall(f"{_W}gridCol"):
+        try:
+            widths.append(int(column.get(f"{_W}w", "0") or 0))
+        except ValueError:
+            widths.append(0)
+    return tuple(widths)
+
+
+def _same_table_grid(previous_tbl, current_tbl) -> bool:
+    """续页表判定要求列数相同、列宽一致（容差 5%，兼容分页像素取整）。"""
+    left = _table_grid_widths(previous_tbl)
+    right = _table_grid_widths(current_tbl)
+    if left and right:
+        if len(left) != len(right):
+            return False
+        for a, b in zip(left, right, strict=True):
+            tolerance = max(20, int(max(abs(a), abs(b)) * 0.05))
+            if abs(a - b) > tolerance:
+                return False
+        return True
+    prev_rows = previous_tbl.findall(f"{_W}tr")
+    cur_rows = current_tbl.findall(f"{_W}tr")
+    if not prev_rows or not cur_rows:
+        return False
+    return len(prev_rows[0].findall(f"{_W}tc")) == len(cur_rows[0].findall(f"{_W}tc"))
+
+
+def _continuation_geometry_matches(header_rows: list, current_tbl) -> bool:
+    """续页首行单元格结构要与表头最细一层列名行同构。"""
+    rows = current_tbl.findall(f"{_W}tr")
+    if not rows or not header_rows:
+        return False
+    return _row_grid_spans(rows[0]) == _row_grid_spans(header_rows[-1])
+
+
+def _leading_header_rows(tbl) -> list:
+    rows = tbl.findall(f"{_W}tr")
+    flagged = []
+    for row in rows:
+        if row.find(f"{_W}trPr/{_W}tblHeader") is None:
+            break
+        flagged.append(row)
+    return flagged
+
+
+def _row_text_signature(row) -> tuple[str, ...]:
+    return tuple(re.sub(r"\s+", "", _cell_text(tc)).lower() for tc in row.findall(f"{_W}tc"))
+
+
+def _row_matches_header(rows: list, header_rows: list) -> bool:
+    """续页首行是否已经是上一页表头（源 PDF 自己重复了表头）。"""
+    if not rows or not header_rows:
+        return False
+    return any(
+        _row_text_signature(rows[0]) == _row_text_signature(header) for header in header_rows
+    )
+
+
+def _prepend_header_rows(tbl, header_rows: list) -> bool:
+    """把上一页表头行复制到续表顶部并标记 tblHeader，返回是否插入。"""
+    import copy
+
+    first = tbl.find(f"{_W}tr")
+    if first is None or not header_rows:
+        return False
+    for header in header_rows:
+        clone = copy.deepcopy(header)
+        if clone.find(f"{_W}trPr/{_W}tblHeader") is None:
+            _insert_header_flag(clone)
+        first.addprevious(clone)
+    return True
 
 
 def _row_grid_spans(tr) -> tuple[int, ...]:
