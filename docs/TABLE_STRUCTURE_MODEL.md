@@ -143,8 +143,12 @@ $env:CONVERT_TABLEFORMER="1"
 py -3.12 -m tools.eval_table_cer --only "可信数据空间,云计算白皮书,全国数据资源,黑龙江" --docs 5 --pages 2 --scan 90
 ```
 
-打开后的优先级：规则法（框线）→ 投影聚类 → **TableFormer** → SLANet+。`server.spec`
-默认不打 TableFormer 权重（约 215 MB），只保留 7.4 MB 的 SLANet+；确需随包分发时，先下载权重，再在构建机设置 `CONVERT_INCLUDE_TABLEFORMER=1` 后重新打包，否则即使本地存在权重也不会自动带入绿色版。
+打开后的优先级：规则法（框线）→ 投影聚类 → **TableFormer（仅 `CONVERT_TABLEFORMER=1` 实验开关开启时）** → SLANet+。`server.spec`
+默认不打 TableFormer 权重（约 215 MB），只保留 7.4 MB 的 SLANet+；这不是精度换体积：
+运行期默认本来就关闭 TableFormer，而且 26 份公开样本实测当前接入的 TableFormer 在「格内
+文本落位」step 上 cell CER 比 SLANet+ 更差（见 `tableformer.py` 实测记录），默认精度路径
+是 SLANet+。保留实验能力可设置 `CONVERT_INCLUDE_TABLEFORMER=1` 重新打包并在运行期设置
+`CONVERT_TABLEFORMER=1`；任何体积裁剪不得删除默认启用的精度模型或算法。
 
 
 

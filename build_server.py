@@ -90,9 +90,11 @@ INSTRUCTIONS = """文档格式转换器 使用说明（绿色免安装版）
   （固定版式定位式可编辑文本），固定版式仍不一致或页面解析失败时按整页原图
   兜底（页数严格一致、页面不可编辑）。未安装任何办公套件时跳过页数核验，
   建议安装 WPS 或 Microsoft Office 以启用页数守护和高保真转换。
-  打包版默认不打 TableFormer 表格模型（约 215 MB），保留 7.4 MB 的 SLANet+
-  表格结构模型与 OCR；确需 TableFormer 时在构建机设置
-  CONVERT_INCLUDE_TABLEFORMER=1 后重新打包。
+  打包版默认不打 TableFormer 表格模型（约 215 MB；运行期默认关闭且当前接入实测
+  cell CER 低于 SLANet+，不打包它不降低默认精度）；默认精度路径保留随包的
+  SLANet+ 表格结构模型与 OCR。确需 TableFormer 实验能力时在构建机设置
+  CONVERT_INCLUDE_TABLEFORMER=1 后重新打包，并在运行期设置 CONVERT_TABLEFORMER=1。
+  体积裁剪原则：不得删除默认启用的精度模型/算法或质量相关依赖，宁可体积大也不牺牲精度。
   打包版不含公式模型（pix2tex）；公式识别按启发式/当前 OCR 兜底并提示需人工校对。
 
 五、文件与数据

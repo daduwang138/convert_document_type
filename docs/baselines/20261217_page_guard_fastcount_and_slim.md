@@ -38,7 +38,7 @@ COM 不可用、失败或返回值非法时才回退原来的「导出 PDF 再�
 
 | 措施 | 节省 |
 |---|---:|
-| 默认不打包 TableFormer 权重，改为 `CONVERT_INCLUDE_TABLEFORMER=1` 显式开启 | ~215 MB |
+| 默认不打包 TableFormer 权重（运行期默认关闭、实验接入实测 cell CER 低于 SLANet+），改为 `CONVERT_INCLUDE_TABLEFORMER=1` 显式开启 | ~215 MB |
 | 排除主链路未使用的 `scipy` / `pandas` | ~79 MB |
 | 去掉 cv2 的视频 `opencv_videoio_ffmpeg500/510` DLL（已实测 import cv2、imdecode、resize 正常） | ~69 MB |
 
@@ -46,6 +46,24 @@ COM 不可用、失败或返回值非法时才回退原来的「导出 PDF 再�
 SLANet+（7.4 MB）、HEIF/rawpy 等默认能力；距 300 MB 目标还差约 33 MB，
 进一步压缩需要替换 OpenCV 运行时（如旧版 headless 轮子）或把 OCR 拆成可选包，
 本轮未做以免破坏默认离线能力。
+
+## 3.1 精度影响审查（体积减少不得牺牲精度）
+
+本轮裁剪逐项确认不动默认精度路径：
+
+- **TableFormer 权重**：运行期 `tableformer.is_enabled()` 默认关闭（仅 `CONVERT_TABLEFORMER=1`），
+  且 26 份公开样本实测其当前接入的 cell CER 劣于 SLANet+（clean-200 30.43%→38.46%、
+  可信数据空间 28.87%→42.90%、病历模板 24.30%→82.24%）；默认精度路径始终是随包的
+  SLANet+（7.4 MB），本次保留不动。仅实验开关失去包内权重，需要时用
+  `CONVERT_INCLUDE_TABLEFORMER=1` 重新打包并设 `CONVERT_TABLEFORMER=1`。
+- **scipy / pandas**：代码库与转换/OCR/表格主链路均无直接导入，排除后全量 1471 项
+  测试通过，打包 OCR 冒烟与 PDF→Word 冒烟通过。
+- **cv2 视频 ffmpeg DLL**：只服务视频读写；文档/图片/OCR 链路使用图像编解码与处理，实测
+  `import cv2`、`imencode/imdecode`、`resize` 与打包 OCR 均正常；cv2 图像算法本身未变。
+
+未改动任何转换器、版面/表格/OCR 算法、模型权重或质量阈值；质量基线（版面、字符召回、
+OCR CER/表格 F1）口径与代码路径不变。后续若想继续压低体积，禁止删除默认启用的模型、
+算法或质量相关依赖；宁可停在更大体积。
 
 ## 4. 打包冒烟验证
 

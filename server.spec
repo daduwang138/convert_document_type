@@ -47,9 +47,13 @@ TABLE_MODEL = [
     )
 ]
 
-# TableFormer（约 215 MB）默认不打包，即便本地已有权重也不自动带入；
-# 确需随包分发时显式设置 CONVERT_INCLUDE_TABLEFORMER=1，并配合运行期
-# CONVERT_TABLEFORMER=1 启用。默认包保持 SLANet+ 轻量路径，控制绿色版体积。
+# TableFormer（约 215 MB）默认不打包：运行期默认关闭（tableformer.is_enabled()
+# 只在 CONVERT_TABLEFORMER=1 时开启），且 26 份公开样本实测当前接入的 cell CER
+# 比 SLANet+ 更差（如 clean-200 由 30.43% 变 38.46%），默认精度路径本来就是
+# 随包的 SLANet+。因此不打包 TableFormer 不降低默认转换精度；需要做实验时设置
+# CONVERT_INCLUDE_TABLEFORMER=1 并配合运行期 CONVERT_TABLEFORMER=1。
+# 原则：任何体积裁剪不得删除默认启用的精度模型/算法；只裁剪未使用依赖与
+# 非文档链路的视频编解码 DLL。
 TABLEFORMER_DIR = SPEC_DIR / "convert_tool" / "infrastructure" / "tables" / "models" / "tableformer"
 INCLUDE_TABLEFORMER = os.getenv("CONVERT_INCLUDE_TABLEFORMER", "0").strip().lower() in {
     "1",
