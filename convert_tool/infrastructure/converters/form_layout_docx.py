@@ -295,7 +295,7 @@ def _build_table(document, layout: PageLayout):
             trpr,
             "trHeight",
             val=str(max(1, int((row.y1 - row.y0) * TWIPS_PER_PT))),
-            hRule="atLeast",
+            hRule="exact",
         )
         for cell in _merge_empty_cells(row.cells, layout.vertical):
             span = xs.index(cell.x1) - xs.index(cell.x0)

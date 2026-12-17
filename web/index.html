@@ -79,14 +79,14 @@
                 <input type="radio" name="layout-mode" value="flow" checked />
                 <span class="layout-body">
                   <strong>可编辑</strong>
-                  <small>文字是普通段落，方便修改；复杂排版页数可能比原 PDF 多</small>
+                  <small>文字是普通段落，方便修改；自动保证页数与源 PDF 一致，无法流式还原时保留原格式</small>
                 </span>
               </label>
               <label class="layout-option">
                 <input type="radio" name="layout-mode" value="fixed" />
                 <span class="layout-body">
                   <strong>保留原版式</strong>
-                  <small>按原 PDF 坐标落版，页数与源文件一致；正文是文本框，重排不便</small>
+                  <small>按原 PDF 坐标落版，页数与源文件一致；正文是文本框，重排不便（页数仍不一致时自动整页原图兜底）</small>
                 </span>
               </label>
             </div>

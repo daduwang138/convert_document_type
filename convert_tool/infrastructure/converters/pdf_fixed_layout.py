@@ -544,7 +544,7 @@ def _write_picture(paragraph, blob: bytes, rect, order: int, *, behind: bool = F
     _anchorize(drawing, x=rect.x0, y=rect.y0, behind=behind, order=order)
 
 
-def _write_text_crop(paragraph, page, box: Sequence[float], order: int) -> None:
+def _write_text_crop(paragraph, page, box: Sequence[float], order: int, text: str = "") -> None:
     """竖排/斜排文字裁图落版。
 
     Word 的文本框只能整体旋转，`a:xfrm rot` 与 `bodyPr vert` 两条路都试过：
@@ -567,6 +567,18 @@ def _write_text_crop(paragraph, page, box: Sequence[float], order: int) -> None:
     if drawing is None:  # pragma: no cover - 防御
         return
     _anchorize(drawing, x=clip.x0, y=clip.y0, behind=False, order=order)
+    if text:
+        # 竖排/斜排文字视觉上保留原裁图；同时写入隐藏文本节点，保证复制/检索/字符召回不丢字。
+        fallback = paragraph.add_run()
+        rpr = fallback._r.get_or_add_rPr()
+        rpr.append(OxmlElement("w:vanish"))
+        size = OxmlElement("w:sz")
+        size.set(qn("w:val"), "2")
+        rpr.append(size)
+        node = OxmlElement("w:t")
+        node.set(qn("xml:space"), "preserve")
+        node.text = xml_safe(text)
+        fallback._r.append(node)
 
 
 def _graphics_only_png(page) -> bytes | None:
@@ -650,11 +662,59 @@ def build_fixed_layout(
                         continue
                     order += 1
                     if _is_vertical(line):
-                        _write_text_crop(holder, page, line["bbox"], order)
+                        text = "".join(
+                            str(span.get("text") or "") for span in line.get("spans", [])
+                        )
+                        _write_text_crop(holder, page, line["bbox"], order, text)
                         continue
                     xml = _box_xml(line, shape_id=order, page_width=width_pt, page_height=height_pt)
                     if xml:
                         holder._p.append(parse_xml(xml))
+            if progress is not None:
+                progress(int((index + 1) * 100 / total))
+        stream = io.BytesIO()
+        docx.save(stream)
+        target.write_bytes(stream.getvalue())
+    finally:
+        document.close()
+
+
+def build_page_image_docx(
+    source: Path,
+    target: Path,
+    dpi: int = int(_BACKGROUND_DPI),
+    progress: Callable[[int], None] | None = None,
+    should_abort: Callable[[], bool] | None = None,
+) -> None:
+    """整页原图落版：每页一张按原页面尺寸锚定的图片，页数严格 1:1。
+
+    这是页数守护的最后一级兜底：当流式重排和固定版式都无法保证页数一致，
+    或不值得继续解析的页面，直接保留 PDF 原始页面外观，避免丢页/多页。
+    """
+    pymupdf = load_pymupdf()
+    document = pymupdf.open(str(source))
+    try:
+        if getattr(document, "needs_pass", False):
+            raise ValueError("该 PDF 已加密，无法直接转换")
+        docx = Document()
+        total = document.page_count or 1
+        order = 0
+        for index, page in enumerate(document):
+            if should_abort is not None and should_abort():
+                raise RuntimeError("转换已取消")
+            section = docx.sections[0] if index == 0 else docx.add_section(WD_SECTION.NEW_PAGE)
+            width_pt, height_pt = page.rect.width, page.rect.height
+            section.page_width = Pt(width_pt)
+            section.page_height = Pt(height_pt)
+            for margin in ("left_margin", "right_margin", "top_margin", "bottom_margin"):
+                setattr(section, margin, Pt(0))
+            section.header_distance = Pt(0)
+            section.footer_distance = Pt(0)
+            holder = docx.add_paragraph()
+            _shrink(holder)
+            pixmap = page.get_pixmap(dpi=dpi, alpha=False)
+            order += 1
+            _write_picture(holder, pixmap.tobytes("png"), page.rect, order, behind=True)
             if progress is not None:
                 progress(int((index + 1) * 100 / total))
         stream = io.BytesIO()
@@ -671,4 +731,4 @@ def is_enabled(environ: dict[str, str] | None = None) -> bool:
     return value.strip().lower() in {"1", "true", "yes", "on"}
 
 
-__all__: Sequence[str] = ("build_fixed_layout", "is_enabled")
+__all__: Sequence[str] = ("build_fixed_layout", "build_page_image_docx", "is_enabled")

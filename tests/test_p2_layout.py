@@ -283,7 +283,11 @@ def test_double_column_pdf_avoids_fake_tables(tmp_path):
 
     result = Document(str(target))
     assert len(result.tables) == 0
-    text = "\n".join(paragraph.text for paragraph in result.paragraphs)
+    from docx.oxml.ns import qn
+
+    # 页数守护可能把页数漂移的流式结果回退为定位式固定版式，文字仍在浮动文本框里，
+    # 因此按全部 w:t（含文本框）检查，而不是只取 document.paragraphs。
+    text = "\n".join(node.text or "" for node in result.element.body.iter(qn("w:t")))
     assert "Left column line 0" in text and "Right column line 0" in text
 
 

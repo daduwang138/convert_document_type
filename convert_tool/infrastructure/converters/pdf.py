@@ -346,10 +346,12 @@ class PdfToDocxConverter:
         scanned_fallback: ScannedPdfFallback | None = None,
         max_pages: int = 1500,
         max_scanned_pages: int = 500,
+        docx_page_counter: Callable[[Path], int | None] | None = None,
     ) -> None:
         self._scanned_fallback = scanned_fallback
         self._max_pages = max_pages
         self._max_scanned_pages = max_scanned_pages
+        self._docx_page_counter = docx_page_counter
 
     def _guard_page_count(self, path: Path, scanned: bool) -> int:
         pymupdf = _pymupdf()
@@ -387,13 +389,15 @@ class PdfToDocxConverter:
         finally:
             probe.close()
         scanned = not self._has_text_layer(context.source_path)
-        self._guard_page_count(context.source_path, scanned)
+        source_pages = self._guard_page_count(context.source_path, scanned)
         if scanned:
             if self._scanned_fallback is None:
                 raise ConversionError(
                     "该 PDF 是扫描件（无文本层），无法转为可编辑 Word；请先用 OCR 或改用图片导出"
                 )
             self._scanned_fallback.convert(context)
+            if context.target_path.exists():
+                self._enforce_page_count(context, source_pages)
             return
         # 三段式：页面画像 → 引擎选择 → 统一保真链。
         from .fidelity import (
@@ -421,8 +425,10 @@ class PdfToDocxConverter:
                 progress=context.progress,
                 should_abort=context.should_abort,
             )
+            self._enforce_page_count(context, source_pages, fixed_already=True)
             context.progress(99)
             return
+        fixed_start = False
         if choice.engine is EngineKind.COORDINATE:
             from .pdf_form_layout import convert_form_document
 
@@ -446,9 +452,19 @@ class PdfToDocxConverter:
                     progress=context.progress,
                     should_abort=context.should_abort,
                 )
-                context.progress(99)
+                fixed_start = True
             else:
                 self._convert_pdf2docx(context, ir)
+
+        # 先保证页数一致：流式结果与源 PDF 页数不符时立即回退原格式，
+        # 不进入后续昂贵的公式 OCR/版式 pass；固定版式结果在保真链后再核验一次。
+        pre_verified = False
+        if not fixed_start:
+            status = self._enforce_page_count(context, source_pages)
+            if status in {"fixed", "raster"}:
+                context.progress(99)
+                return
+            pre_verified = status == "matched"
 
         results = FidelityChain().run(
             FidelityContext(
@@ -461,6 +477,29 @@ class PdfToDocxConverter:
         changed = {result.pass_name: result.changed for result in results if result.changed}
         if changed:
             logger.info("保真链改写：%s", changed)
+        if fixed_start:
+            self._enforce_page_count(context, source_pages, fixed_already=True)
+        elif pre_verified and changed:
+            status = self._enforce_page_count(context, source_pages)
+            if status in {"fixed", "raster"}:
+                context.progress(99)
+
+    def _enforce_page_count(
+        self,
+        context: ConversionContext,
+        source_pages: int,
+        *,
+        fixed_already: bool = False,
+    ) -> str:
+        from .page_guard import enforce_page_count
+
+        return enforce_page_count(
+            context.source_path,
+            context.target_path,
+            source_pages,
+            self._docx_page_counter,
+            fixed_already=fixed_already,
+        )
 
     def _use_fixed_layout(self, context: ConversionContext | None = None) -> bool:
         """是否走「保留原始版式」引擎。

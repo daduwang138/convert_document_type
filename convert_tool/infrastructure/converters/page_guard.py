@@ -1,0 +1,153 @@
+"""PDF→Word 页数一致性守护：先保证输出页数与源 PDF 一致，再谈排版精度。
+
+策略（优先级从高到低）：
+1. 流式产物重新渲染后的页数 == 源 PDF 页数：保留可编辑流式结果；
+2. 不一致：自动回退固定版式（定位式文本框，仍是可编辑文字，保留原格式）；
+3. 固定版式仍不一致或构建失败：整页原图落版（最保守保留原格式，页数严格 1:1）；
+4. 本机没有 Office / WPS / LibreOffice 时无法渲染核验，跳过并记录日志。
+"""
+
+from __future__ import annotations
+
+import logging
+import os
+import tempfile
+from collections.abc import Callable
+from pathlib import Path
+
+logger = logging.getLogger(__name__)
+
+_OFFICE = None
+
+PageCounter = Callable[[Path], int | None]
+
+
+def _office_engine():
+    """惰性构建 Office 渲染引擎，避免转换器导入时探测 COM/进程。"""
+    global _OFFICE
+    if _OFFICE is None:
+        from ..external.libreoffice import LibreOfficeRunner
+        from ..external.office_com import OfficeComRunner
+        from ..external.office_engine import OfficeEngine
+
+        _OFFICE = OfficeEngine(LibreOfficeRunner(None), OfficeComRunner())
+    return _OFFICE
+
+
+def rendered_docx_page_count(docx_path: Path) -> int | None:
+    """把 DOCX 交给本机 Office/WPS/LibreOffice 渲染成 PDF 后数页；不可用返回 None。"""
+    try:
+        from convert_tool.domain.value_objects import FileFormat
+        from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
+
+        office = _office_engine()
+        if not office.supports(FileFormat("docx")):
+            return None
+        with tempfile.TemporaryDirectory(prefix="docx-page-count-") as folder:
+            rendered = Path(folder) / "rendered.pdf"
+            office.convert_to(docx_path, rendered, FileFormat("pdf"))
+            pymupdf = load_pymupdf()
+            document = pymupdf.open(str(rendered))
+            try:
+                return int(document.page_count)
+            finally:
+                document.close()
+    except Exception as error:  # noqa: BLE001 - 核验失败不应阻断主转换
+        logger.warning("无法渲染核验 Word 页数：%s", error)
+        return None
+
+
+def _swap_in(temp: Path, target: Path) -> None:
+    os.replace(temp, target)
+
+
+def _fallback_fixed(
+    source_pdf: Path,
+    target_docx: Path,
+    source_pages: int,
+    counter: PageCounter,
+) -> bool:
+    from .pdf_fixed_layout import build_fixed_layout
+
+    temp = target_docx.with_name(f".{target_docx.stem}.fixed{target_docx.suffix}")
+    try:
+        build_fixed_layout(source_pdf, temp)
+        fixed_pages = counter(temp)
+        if fixed_pages is not None and fixed_pages != source_pages:
+            logger.warning(
+                "固定版式输出仍与源 PDF 页数不一致：源 %d 页，固定版式 %d 页；改用整页原图保留原格式",
+                source_pages,
+                fixed_pages,
+            )
+            return False
+        _swap_in(temp, target_docx)
+        logger.info(
+            "页数守护：流式结果页数不一致，已改用固定版式（定位式可编辑文本）保留原格式，共 %d 页",
+            source_pages,
+        )
+        return True
+    except Exception as error:  # noqa: BLE001 - 固定版式失败继续走整页原图
+        logger.warning("固定版式回退失败，改用整页原图：%s", error)
+        return False
+    finally:
+        if temp.exists():
+            try:
+                temp.unlink()
+            except OSError:
+                pass
+
+
+def _fallback_raster(source_pdf: Path, target_docx: Path, source_pages: int) -> bool:
+    from .pdf_fixed_layout import build_page_image_docx
+
+    temp = target_docx.with_name(f".{target_docx.stem}.raster{target_docx.suffix}")
+    try:
+        build_page_image_docx(source_pdf, temp)
+        _swap_in(temp, target_docx)
+        logger.info(
+            "页数守护：已按整页原图保留原格式（不可编辑兜底），共 %d 页",
+            source_pages,
+        )
+        return True
+    except Exception as error:  # noqa: BLE001 - 兜底失败保留现有流式产物
+        logger.warning("整页原图兜底失败，保留当前 Word 产物：%s", error)
+        return False
+    finally:
+        if temp.exists():
+            try:
+                temp.unlink()
+            except OSError:
+                pass
+
+
+def enforce_page_count(
+    source_pdf: Path,
+    target_docx: Path,
+    source_pages: int,
+    counter: PageCounter | None = None,
+    *,
+    fixed_already: bool = False,
+) -> str:
+    """核验并强制 Word 页数与源 PDF 一致。
+
+    返回值：`matched`（原本一致）、`fixed`（已回退固定版式）、`raster`
+    （已回退整页原图）、`unverified`（无渲染引擎无法核验）、`kept`（兜底失败）。
+    """
+    probe = counter if counter is not None else rendered_docx_page_count
+    rendered = probe(target_docx)
+    if rendered is None:
+        logger.info("未检测到可用的 Office/WPS/LibreOffice，跳过 Word 页数核验")
+        return "unverified"
+    if rendered == source_pages:
+        return "matched"
+
+    logger.warning(
+        "Word 输出页数与源 PDF 不一致：源 %d 页，输出 %d 页；优先保证页数一致，改用保留原格式落版",
+        source_pages,
+        rendered,
+    )
+    if not fixed_already and _fallback_fixed(source_pdf, target_docx, source_pages, probe):
+        return "fixed"
+    if _fallback_raster(source_pdf, target_docx, source_pages):
+        return "raster"
+    return "kept"

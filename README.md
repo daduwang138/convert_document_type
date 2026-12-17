@@ -76,7 +76,7 @@ convert-tool batch a.pdf b.pdf --template rules.json -o out
 | GET | `/api/health` | 健康检查与任务计数 |
 | GET | `/api/metrics` | Prometheus 指标（免鉴权） |
 | GET | `/api/transformations` | 统一能力表，前端唯一数据源 |
-| POST | `/api/conversions` | 多文件上传 + `target_format`；可选 `password` 解密加密 PDF；可选 `layout=flow\|fixed` 指定 PDF→Word 落版方式（前端"可编辑 / 保留原版式"二选一），后台执行；**高密度单页多栏统计公报/指标解释类文档在 flow/默认模式自动回退为定位式可编辑文本**，避免左右栏混排与页数膨胀 |
+| POST | `/api/conversions` | 多文件上传 + `target_format`；可选 `password` 解密加密 PDF；可选 `layout=flow\|fixed` 指定 PDF→Word 落版方式（前端"可编辑 / 保留原版式"二选一），后台执行；**flow 默认优先保证输出页数与源 PDF 一致：页数不一致自动回退固定版式（定位式可编辑文本），固定版式仍不一致或解析失败则整页原图保留原格式**；高密度单页多栏统计公报/指标解释类文档在 flow/默认模式也自动回退为定位式可编辑文本，避免左右栏混排与页数膨胀 |
 | GET | `/api/tasks` | 批量查询进度；支持 `?ids=a,b`，`limit` 只取最近 N 条并回 `X-Total-Count` |
 | GET | `/api/tasks/{task_id}/result` | 下载单个结果 |
 | POST | `/api/tasks/{task_id}/cancel` | 协作式取消 |
@@ -138,7 +138,7 @@ convert-tool batch a.pdf b.pdf --template rules.json -o out
 
 ## 已知边界
 
-PDF→Word 属「尽力还原」，扫描件与复杂表格公式不保证排版；扫描件转文本会提示先 OCR。**票据型页面（电子发票 / 行程单等）走独立的「按坐标重建」路径**：框线、列宽、行高、字体、边框颜色、图片位置都取自 PDF 原件，字符召回可达 1.000，见 `docs/DESIGN.md`。加密 PDF 可在「格式转换」页填写打开密码，服务在本地解密后进入转换；密码不写入任务元数据。公式候选一律标「需人工校对」，不等于模型保证。非 Windows 无内置 OCR，需装 Tesseract / RapidOCR。任务取消为协作式，外部子进程只能在任务边界生效。
+PDF→Word 属「尽力还原」，扫描件与复杂表格公式不保证排版；扫描件转文本会提示先 OCR。**页数优先**：flow 模式转换后会渲染核验输出页数，与源 PDF 不一致时自动回退固定版式（定位式可编辑文本，保留原格式），固定版式仍不一致或解析失败则每页整页原图落版保证页数严格 1:1。页数核验依赖本机 WPS / Microsoft Office / LibreOffice；三者都没有时跳过核验并在日志提示安装。**票据型页面（电子发票 / 行程单等）走独立的「按坐标重建」路径**：框线、列宽、行高、字体、边框颜色、图片位置都取自 PDF 原件，字符召回可达 1.000，见 `docs/DESIGN.md`。加密 PDF 可在「格式转换」页填写打开密码，服务在本地解密后进入转换；密码不写入任务元数据。公式候选一律标「需人工校对」，不等于模型保证。非 Windows 无内置 OCR，需装 Tesseract / RapidOCR。任务取消为协作式，外部子进程只能在任务边界生效。
 
 ## 测试
 

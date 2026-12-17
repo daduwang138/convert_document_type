@@ -507,7 +507,9 @@ pdf2docx 用 OpenCV 对**页面位图**做轮廓检测找「SVG 区域」，于�
 
 三个契约由 `tests/test_fidelity_architecture.py` 锁住：有关键词但无框线不能判表单；混合文档不能走坐标引擎；字体 pass 必须声明对两引擎都适用；单个 pass 抛异常只记 `skipped`，不影响后续 pass。
 
-`pdf.py::convert` 现在是三段式入口：`profile_document` → `choose_engine` → 生成 DOCX → `FidelityChain().run(...)`。坐标重建失败仍会回退到 pdf2docx，并把引擎选择改为 `pdf2docx`，使保真链按回退后的引擎执行。
+`pdf.py::convert` 现在是三段式入口：`profile_document` → `choose_engine` → 生成 DOCX → 页数守护/`FidelityChain().run(...)`。坐标重建失败仍会回退到 pdf2docx，并把引擎选择改为 `pdf2docx`，使保真链按回退后的引擎执行。
+
+**页数一致性守护（`page_guard.py`，2026-12-17）**：`PDF→Word` 的默认 flow 模式现在先保证输出页数与源 PDF 一致，再谈排版精度。转换后把 DOCX 交给本机 WPS / Microsoft Office / LibreOffice 渲染为 PDF 数页：页数一致才保留流式可编辑产物；不一致时自动回退固定版式（定位式文本框，仍是可编辑文字，保留原格式）；固定版式仍不一致或构建失败则整页原图落版（每页一张按页面尺寸锚定的图片，页数严格 1:1，最保守保留原格式）。预检放在昂贵保真链之前，页数已超出源页数的流式文档直接回退，不再浪费公式 OCR；保真链改写后若页数变化还会再核验一次。本机没有上述任一办公套件时无法渲染核验，跳过核验并记录日志/提示安装。`pdf_fixed_layout` 的逐页解析失败兜底（单页固定版式）仍是第一层容错，页数守护是文档级第二层/第三层兜底；票据坐标重建的表格行高改为 exact 以严格贴合源页行高，竖排/斜排文字裁图补隐藏文本节点保证可检索。测试见 `tests/test_page_count_guard.py`。
 
 ### 100% 评测标准与口径修正
 
