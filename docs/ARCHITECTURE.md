@@ -297,7 +297,7 @@ GET /api/transformations  ← 合并 conversion + operation + ocr
 
 | 分组 | 操作 | 分流参数 | 实现函数 |
 |---|---|---|---|
-| 页面与版面 | `manage_pages` | `action=merge\|extract\|delete\|reorder` | `manage_pages` → `merge_pdfs` / `edit_pages` |
+| 页面与版面 | `manage_pages` | `action=merge\|extract\|delete\|reorder\|insert_blank\|remove_blank\|nup\|poster\|deskew\|toc`、`pages`、`count`、`per_sheet`、`rows`/`cols`/`overlap_mm`、`toc` | `manage_pages` → `merge_pdfs` / `edit_pages`（含插空白页、清空白页、N-up、海报打印、扫描页自动纠偏、书签编辑） |
 | 页面与版面 | `split_pdf` | — | `split_pdf`（逐页 ZIP） |
 | 页面与版面 | `rotate_pdf` | — | `rotate_pdf` |
 | 页面与版面 | `crop_pdf` | — | `crop_pdf` |

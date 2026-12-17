@@ -131,6 +131,66 @@ def test_poster_rejects_single_tile(tmp_path):
         manage_pages([source], tmp_path / "o.pdf", {"action": "poster", "rows": "1", "cols": "1"})
 
 
+def _scanned_pdf(path, angle: float, include_text_page: bool = False):
+    import pymupdf
+    from PIL import Image, ImageDraw
+
+    image = Image.new("L", (800, 1000), 255)
+    draw = ImageDraw.Draw(image)
+    for y in range(100, 900, 40):
+        draw.rectangle([100, y, 650, y + 10], fill=0)
+    rotated = image.rotate(angle, resample=Image.Resampling.BILINEAR, fillcolor=255)
+    png = path.with_suffix(".png")
+    rotated.save(png)
+    document = pymupdf.open()
+    if include_text_page:
+        page = document.new_page(width=595, height=842)
+        page.insert_text((72, 100), "keep-text", fontsize=12)
+    scan = document.new_page(width=595, height=842)
+    scan.insert_image(pymupdf.Rect(0, 0, 595, 842), filename=str(png))
+    document.save(str(path))
+    document.close()
+
+
+def test_deskew_corrects_skewed_scan_and_keeps_selected_other_page(tmp_path):
+    import io
+
+    import pymupdf
+    from PIL import Image
+
+    from convert_tool.infrastructure.operations.pages import _estimate_skew_correction
+
+    source = tmp_path / "scan.pdf"
+    _scanned_pdf(source, 5.0, include_text_page=True)
+    target = tmp_path / "deskewed.pdf"
+    manage_pages([source], target, {"action": "deskew", "pages": "2"})
+    document = pymupdf.open(str(target))
+    try:
+        assert "keep-text" in document[0].get_text()
+        second = document[1]
+        images = second.get_images(full=True)
+        assert images
+        payload = document.extract_image(images[0][0])
+        out_image = Image.open(io.BytesIO(payload["image"])).convert("L")
+        residual = _estimate_skew_correction(out_image)
+        assert abs(residual) < 1.0
+    finally:
+        document.close()
+
+
+def test_deskew_skips_straight_native_pages_without_rasterizing(tmp_path):
+    source = tmp_path / "native.pdf"
+    target = tmp_path / "same.pdf"
+    _make_pdf(source, ["one", "two"])
+    manage_pages([source], target, {"action": "deskew"})
+    document = _open(target)
+    try:
+        assert "one" in document[0].get_text()
+        assert "two" in document[1].get_text()
+    finally:
+        document.close()
+
+
 def test_unknown_action_lists_new_actions(tmp_path):
     source = tmp_path / "in.pdf"
     _make_pdf(source, ["p1"])

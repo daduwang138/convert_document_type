@@ -422,10 +422,11 @@ class PageEditParams:
             "remove_blank",
             "nup",
             "poster",
+            "deskew",
             "toc",
         ):
             raise InvalidOperationInputError(
-                "action 只能是 delete / extract / reorder / insert_blank / remove_blank / nup / poster / toc"
+                "action 只能是 delete / extract / reorder / insert_blank / remove_blank / nup / poster / deskew / toc"
             )
         return cls(
             action=action,

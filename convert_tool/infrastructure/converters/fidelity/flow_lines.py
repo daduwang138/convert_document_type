@@ -10,13 +10,17 @@ pdf2docx 生成的是「一个段落若干 run」，Word 重新排版时会按�
 4. 段内用 ``<w:br/>`` 强制在源行尾断行，用行宽补偿 ``w:spacing`` 对齐行宽，
    用基线差重算段前距与 ``exact`` 行距，并按源行 x 重设左右/首行缩进。
 
-只处理能精确对齐的段落；多栏页、含图页、含公式/超链接/域/图片的
-段落跳过，保持原样。单栏判定与语言无关：英文/数学单栏论文只要正文行
-跨过页面中线即可启用；真双栏/多栏页正文收在各自栏内、跨中线比例接近 0。
+只处理能精确对齐的段落；多栏页、含图页、含超链接/域/图片的段落跳过，
+保持原样。含 OMML 公式的段落不能改写 run，但会按可见公式文本匹配源行后
+重算段前距与行距，避免公式段落保留 pdf2docx 的松散间距把整页顶开。
+单栏判定与语言无关：英文/数学单栏论文只要正文行跨过页面中线即可启用；
+真双栏/多栏页正文收在各自栏内、跨中线比例接近 0。
 """
 
 from __future__ import annotations
 
+import re
+from collections import Counter
 from copy import deepcopy
 from pathlib import Path
 from statistics import median
@@ -77,6 +81,131 @@ def _dominant_baseline(spans: list[dict], fallback: float) -> float:
     if not weights:
         return fallback
     return max(weights.items(), key=lambda item: (item[1][0], item[1][1], -item[0]))[0]
+
+
+_PAGE_NUMBER = re.compile(r"^\d{1,4}$")
+
+
+def _footer_page_numbers(pages: list[dict]) -> tuple[list[tuple[int, int, str]], int | None]:
+    """识别每页底部连续页码，返回 [(源页序号, 页码值, 原文)] 与固定偏移。"""
+    found: list[tuple[int, int, str]] = []
+    for index, page in enumerate(pages):
+        lines = page.get("lines") or []
+        if not lines:
+            continue
+        bottom = max(lines, key=lambda line: line["by"])
+        text = str(bottom.get("compact") or "")
+        if not _PAGE_NUMBER.match(text):
+            continue
+        if float(bottom.get("y") or 0.0) < float(page.get("height") or 0.0) * 0.78:
+            continue
+        found.append((index, int(text), text))
+    if len(found) < 3:
+        return [], None
+    offsets = {value - (index + 1) for index, value, _ in found}
+    if len(offsets) != 1:
+        return [], None
+    return found, offsets.pop()
+
+
+def _top_band_keys(pages: list[dict]) -> set[str]:
+    """反复出现在页顶的页眉文本（跨页合并后没有分节符时用来定位页码段）。"""
+    keys = [str(page["lines"][0].get("compact") or "") for page in pages if page.get("lines")]
+    threshold = max(3, int(len(pages) * 0.6 + 0.5))
+    counts = Counter(key for key in keys if len(key) >= 4)
+    return {key for key, count in counts.items() if count >= threshold}
+
+
+def _add_footer_page_field(document) -> None:
+    """把正文里的天然页码迁到 Word 页脚域，避免页码正文多占一行导致分页漂移。"""
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+    from docx.shared import Pt
+
+    for index, section in enumerate(document.sections):
+        section.footer_distance = Pt(0)
+        if index > 0 and section.footer.is_linked_to_previous:
+            continue
+        footer = section.footer
+        paragraph = footer.paragraphs[0] if footer.paragraphs else footer.add_paragraph()
+        paragraph.text = ""
+        paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        paragraph.paragraph_format.space_before = Pt(0)
+        paragraph.paragraph_format.space_after = Pt(0)
+        paragraph.paragraph_format.line_spacing = Pt(4)
+        field = OxmlElement("w:fldSimple")
+        field.set(qn("w:instr"), " PAGE ")
+        run = OxmlElement("w:r")
+        rpr = OxmlElement("w:rPr")
+        size = OxmlElement("w:sz")
+        size.set(qn("w:val"), "12")
+        rpr.append(size)
+        run.append(rpr)
+        text = OxmlElement("w:t")
+        text.text = "1"
+        run.append(text)
+        field.append(run)
+        paragraph._p.append(field)
+
+
+def _drop_footer_page_numbers(document, body, pages: list[dict]) -> int:
+    """删除恒在页底的纯数字页码段；正文里被顶到次页的孤行页码也会随之消失。"""
+    from docx.oxml.ns import qn
+
+    found, offset = _footer_page_numbers(pages)
+    if not found:
+        return 0
+    top_keys = _top_band_keys(pages)
+    values = [value for _, value, _ in found]
+    children = list(body.iterchildren())
+
+    def next_context(index: int) -> tuple[str, str]:
+        for child in children[index + 1 :]:
+            if child.tag == qn("w:p"):
+                if child.xpath("./w:pPr/w:sectPr"):
+                    return "sect", ""
+                text = "".join(child.xpath(".//w:t/text()")).strip()
+                if text:
+                    return "text", _compact(text)
+            elif child.tag == qn("w:tbl"):
+                return "other", ""
+            elif child.tag == qn("w:sectPr"):
+                return "end", ""
+        return "end", ""
+
+    candidates: list[tuple[Any, int]] = []
+    for index, child in enumerate(children):
+        if child.tag != qn("w:p") or child.xpath("./w:pPr/w:sectPr"):
+            continue
+        if any(
+            element.tag in (f"{_W}drawing", f"{_W}pict", f"{_W}object") for element in child.iter()
+        ):
+            continue
+        text = "".join(child.xpath(".//w:t/text()")).strip()
+        if not _PAGE_NUMBER.match(text):
+            continue
+        value = int(text)
+        if value not in values:
+            continue
+        kind, key = next_context(index)
+        if kind == "sect" or kind == "end" or (kind == "text" and key in top_keys):
+            candidates.append((child, value))
+    if not candidates:
+        return 0
+    position = 0
+    removed = 0
+    for value in values:
+        while position < len(candidates) and candidates[position][1] != value:
+            position += 1
+        if position >= len(candidates):
+            break
+        body.remove(candidates[position][0])
+        position += 1
+        removed += 1
+    if removed and offset == 0:
+        _add_footer_page_field(document)
+    return removed
 
 
 def _source_pages(source_pdf: Path) -> list[dict]:
@@ -280,7 +409,14 @@ def _match_source_lines(
     长度 ≤3 的短源行、同一页内最多 4 行；正文行必须按顺序逐字消费。
     """
     count = len(all_lines)
-    for start in range(cursor, count):
+    if cursor >= count:
+        return None
+    cursor_page = all_lines[cursor]["page"]
+    # 只向前看一小段：参考文献里的重复 DOI/标题会把游标直接甩到文末，
+    # 后续公式段与正文段全部失配，整篇分页跟着漂移。
+    for start in range(cursor, min(count, cursor + 160)):
+        if all_lines[start]["page"] - cursor_page > 2:
+            break
         first = all_lines[start]["compact"]
         if not compact.startswith(first):
             continue
@@ -290,6 +426,57 @@ def _match_source_lines(
         if _walk_source_match(compact, all_lines, page, start, 0, 0, consumed, failed):
             return [all_lines[index] for index in consumed], consumed[-1] + 1
     return None
+
+
+def _bigrams(text: str) -> set[str]:
+    if len(text) < 2:
+        return set()
+    return {text[index : index + 2] for index in range(len(text) - 1)}
+
+
+def _approx_match_omml(
+    compact: str, all_lines: list[dict], cursor: int
+) -> tuple[list[dict], int] | None:
+    """OMML 可见文本与源行常有符号映射差异，按 bigram 覆盖率就近匹配。"""
+    if len(compact) < 4:
+        return None
+    wanted = _bigrams(compact)
+    if not wanted:
+        return None
+    best: tuple[float, int, list[dict], int] | None = None
+    if cursor >= len(all_lines):
+        return None
+    cursor_page = all_lines[cursor]["page"]
+    limit = min(len(all_lines), cursor + 60)
+    for start in range(cursor, limit):
+        if all_lines[start]["page"] - cursor_page > 2:
+            break
+        page = all_lines[start]["page"]
+        combined = ""
+        lines: list[dict] = []
+        for end in range(start, min(len(all_lines), start + 12)):
+            line = all_lines[end]
+            if line["page"] != page:
+                break
+            lines.append(line)
+            combined += line["compact"]
+            if len(combined) > len(compact) * 2.5 + 20:
+                break
+            if len(combined) < len(compact) * 0.45:
+                continue
+            got = _bigrams(combined)
+            coverage = len(wanted & got) / len(wanted)
+            if coverage < 0.55:
+                continue
+            ratio = len(combined) / max(1, len(compact))
+            if ratio > 3.5:
+                continue
+            score = coverage - max(0.0, ratio - 1.35) * 0.15
+            if best is None or score > best[0]:
+                best = (score, end - start, list(lines), end + 1)
+    if best is None:
+        return None
+    return best[2], best[3]
 
 
 def _insert_source_spaces(runs: list[tuple[Any, str]], lines: list[dict]) -> list[tuple[Any, str]]:
@@ -423,6 +610,71 @@ def _paragraph_runs(paragraph, *, allow_breaks: bool = False) -> list[tuple[Any,
 def _has_structure_risk(paragraph, *, allow_breaks: bool = False) -> bool:
     skip_tags = _SKIP_TAGS - {f"{_W}br"} if allow_breaks else _SKIP_TAGS
     return any(element.tag in skip_tags for element in paragraph.iter())
+
+
+def _visible_text_with_math(paragraph) -> str:
+    """按文档顺序拼接正文文本与 OMML 可见文本（m:t），供源行匹配。"""
+    return "".join(
+        element.text or "" for element in paragraph.iter() if element.tag in (f"{_W}t", f"{_M}t")
+    )
+
+
+def _layout_omml_paragraph(
+    paragraph,
+    lines: list[dict],
+    *,
+    previous_line: dict | None,
+    previous_line_tw: int | None,
+) -> None:
+    """只重算 OMML 段落的垂直间距，保留公式 run 不变。"""
+    from docx.oxml import OxmlElement
+
+    ppr = paragraph.find(f"{_W}pPr")
+    if ppr is None:
+        ppr = OxmlElement("w:pPr")
+        paragraph.insert(0, ppr)
+    spacing = ppr.find(f"{_W}spacing")
+    if spacing is None:
+        spacing = OxmlElement("w:spacing")
+        ppr.append(spacing)
+    deltas = [
+        lines[index + 1]["by"] - lines[index]["by"]
+        for index in range(len(lines) - 1)
+        if lines[index + 1]["by"] > lines[index]["by"]
+    ]
+    line_tw: int | None = None
+    if deltas:
+        line_tw = int(round(median(deltas) * 20.0))
+    else:
+        try:
+            existing = int(spacing.get(f"{_W}line") or 0)
+        except ValueError:
+            existing = 0
+        max_size = max(line["size"] for line in lines)
+        if existing > 0 and spacing.get(f"{_W}lineRule") == "exact":
+            # pdf2docx 有时用超大固定行高把公式推到目标 y（例如单页报表公式
+            # 行高=155pt），直接保留会把整页内容顶到下一张；超过约 2.5 倍字号
+            # 视为定位遗留，改回字号派生的常规行高。
+            limit = max(360, int(round(max_size * 20.0 * 2.5)))
+            line_tw = existing if existing <= limit else max(120, int(round(max_size * 20.0 * 1.2)))
+    if line_tw is not None:
+        spacing.set(f"{_W}line", str(max(120, line_tw)))
+        spacing.set(f"{_W}lineRule", "exact")
+    base_tw = (
+        line_tw
+        if line_tw is not None
+        else max(120, int(round(max(line["size"] for line in lines) * 20.0)))
+    )
+    before_tw = 0
+    first = lines[0]
+    if previous_line is not None and previous_line["page"] == first["page"]:
+        delta = (first["by"] - previous_line["by"]) * 20.0
+        prev_tw = previous_line_tw if previous_line_tw is not None else base_tw
+        candidate = int(max(0, round(delta - prev_tw)))
+        if candidate / 20.0 <= 160.0:
+            before_tw = candidate
+    spacing.set(f"{_W}before", str(before_tw))
+    spacing.set(f"{_W}after", "0")
 
 
 def _set_attr(parent, tag: str, values: dict[str, str]):
@@ -1230,7 +1482,7 @@ def restore_flow_lines(docx_path: Path | DocumentObject, source_pdf: Path) -> in
     document, owned = load_docx(docx_path)
     body = document.element.body
     rotated_compacts = {text for page in pages for text in page.get("rotated", set())}
-    prepass_changed = False
+    prepass_changed = bool(_drop_footer_page_numbers(document, body, pages))
     if rotated_compacts:
         for paragraph in list(body.iterchildren(qn("w:p"))):
             if paragraph.getparent() is not body:
@@ -1260,6 +1512,26 @@ def restore_flow_lines(docx_path: Path | DocumentObject, source_pdf: Path) -> in
             continue
         runs = _paragraph_runs(paragraph, allow_breaks=allow_breaks)
         if runs is None:
+            if any(element.tag in (f"{_M}oMath", f"{_M}oMathPara") for element in paragraph.iter()):
+                visible = _visible_text_with_math(paragraph)
+                visible_compact = _compact(visible)
+                if len(visible_compact) >= 4:
+                    omml_match = _match_source_lines(visible_compact, all_lines, cursor)
+                    if omml_match is None:
+                        omml_match = _approx_match_omml(visible_compact, all_lines, cursor)
+                    if omml_match is not None:
+                        omml_lines, next_cursor = omml_match
+                        _layout_omml_paragraph(
+                            paragraph,
+                            omml_lines,
+                            previous_line=previous_line,
+                            previous_line_tw=previous_line_tw,
+                        )
+                        previous_line = omml_lines[-1]
+                        previous_line_tw = None
+                        cursor = next_cursor
+                        changed += 1
+                        continue
             drawing_match = _drawing_text_line(paragraph, all_lines, cursor)
             if drawing_match is not None:
                 line_index, line = drawing_match

@@ -6,8 +6,8 @@
  */
 const OPERATION_FIELDS = {
   manage_pages: [
-    { key: 'action', label: '动作', type: 'select', options: [['merge', '合并这些 PDF'], ['extract', '仅保留这些页'], ['delete', '删除这些页'], ['reorder', '按此顺序重排'], ['insert_blank', '在指定页后插入空白页'], ['remove_blank', '清理空白页'], ['nup', 'N-up 拼版（每张多页）'], ['poster', '海报打印（每页切成多张放大）'], ['toc', '编辑书签/目录']], default: 'merge' },
-    { key: 'pages', label: '页码（如 1-3,5；插空白页时表示在这些页后插入；合并/清理空白页/N-up/海报/书签时可留空）', type: 'text', default: '' },
+    { key: 'action', label: '动作', type: 'select', options: [['merge', '合并这些 PDF'], ['extract', '仅保留这些页'], ['delete', '删除这些页'], ['reorder', '按此顺序重排'], ['insert_blank', '在指定页后插入空白页'], ['remove_blank', '清理空白页'], ['nup', 'N-up 拼版（每张多页）'], ['poster', '海报打印（每页切成多张放大）'], ['deskew', '扫描页自动纠偏（倾斜页转正）'], ['toc', '编辑书签/目录']], default: 'merge' },
+    { key: 'pages', label: '页码（如 1-3,5；插空白页时表示在这些页后插入；合并/清理空白页/N-up/海报时可留空；纠偏留空=全部页）', type: 'text', default: '' },
     { key: 'count', label: '每个位置插入的空白页数', type: 'number', default: '1', min: 1, max: 50, showWhen: { key: 'action', values: ['insert_blank'] } },
     { key: 'per_sheet', label: '每张纸拼几页', type: 'select', options: [['2', '2 页（1×2）'], ['4', '4 页（2×2）'], ['6', '6 页（3×2）'], ['9', '9 页（3×3）']], default: '2', showWhen: { key: 'action', values: ['nup'] } },
     { key: 'rows', label: '海报纵向切几行', type: 'number', default: '2', min: 1, max: 10, showWhen: { key: 'action', values: ['poster'] } },

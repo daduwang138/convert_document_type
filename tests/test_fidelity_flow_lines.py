@@ -719,3 +719,120 @@ def test_toc_entry_skip_keeps_later_body_locked(tmp_path):
     changed = restore_flow_lines(docx_path, pdf_path)
     # 目录条目跳过，后文 3 个正文/图注段仍应全部锁定，不能被目录条目一次跳到末页。
     assert changed == 3
+
+
+def test_flow_lines_matching_does_not_jump_to_far_duplicate_line():
+    from convert_tool.infrastructure.converters.fidelity.flow_lines import _match_source_lines
+
+    lines = [
+        {"page": 0, "compact": "first body line", "by": 100.0, "size": 10.0},
+        {"page": 0, "compact": "second body line", "by": 112.0, "size": 10.0},
+    ]
+    for index in range(280):
+        page = 2 + index // 35
+        lines.append(
+            {
+                "page": page,
+                "compact": f"filler line {index}",
+                "by": 100.0 + (index % 35) * 12.0,
+                "size": 10.0,
+            }
+        )
+    lines.append({"page": 10, "compact": "duplicate paragraph text", "by": 100.0, "size": 10.0})
+
+    assert _match_source_lines("duplicate paragraph text", lines, 0) is None
+
+
+def test_flow_lines_strips_page_numbers_into_word_footer(tmp_path):
+    from convert_tool.infrastructure.converters.fidelity.flow_lines import restore_flow_lines
+
+    pdf = tmp_path / "numbered.pdf"
+    source = pymupdf.open()
+    body_text = (
+        "This body line is long enough to cross the page midpoint for single column flow handling."
+    )
+    for index in range(3):
+        page = source.new_page(width=595, height=842)
+        page.insert_text((72, 40), "REPORT HEADER", fontname="helv", fontsize=9)
+        page.insert_text((72, 120), body_text, fontname="helv", fontsize=10)
+        page.insert_text((290, 800), str(index + 1), fontname="helv", fontsize=9)
+    source.save(str(pdf))
+    source.close()
+
+    docx_path = tmp_path / "numbered.docx"
+    document = Document()
+    for index in range(3):
+        document.add_paragraph("REPORT HEADER")
+        document.add_paragraph(body_text)
+        document.add_paragraph(str(index + 1))
+    document.save(str(docx_path))
+
+    restore_flow_lines(docx_path, pdf)
+
+    result = Document(str(docx_path))
+    texts = [paragraph.text.strip() for paragraph in result.paragraphs if paragraph.text.strip()]
+    assert texts.count("REPORT HEADER") == 3
+    assert texts.count(body_text) == 3
+    assert "1" not in texts and "2" not in texts and "3" not in texts
+    footer_xml = "".join(paragraph._p.xml for paragraph in result.sections[0].footer.paragraphs)
+    assert "PAGE" in footer_xml
+
+
+def test_omml_paragraph_layout_normalizes_before_and_line_spacing():
+    from docx import Document
+
+    from convert_tool.infrastructure.converters.fidelity.flow_lines import _layout_omml_paragraph
+
+    document = Document()
+    paragraph = document.add_paragraph("x")
+    paragraph.paragraph_format.space_before = Pt(30)
+    lines = [
+        {"by": 100.0, "size": 10.0, "page": 0},
+        {"by": 112.0, "size": 10.0, "page": 0},
+    ]
+    _layout_omml_paragraph(
+        paragraph._p,
+        lines,
+        previous_line={"by": 90.0, "page": 0},
+        previous_line_tw=None,
+    )
+    spacing = paragraph._p.find(qn("w:pPr")).find(qn("w:spacing"))
+    assert spacing.get(qn("w:lineRule")) == "exact"
+    assert int(spacing.get(qn("w:line"))) == 240
+    assert int(spacing.get(qn("w:before"))) <= 200
+    assert spacing.get(qn("w:after")) == "0"
+
+
+def test_approx_match_omml_snapshots_only_matched_lines():
+    """近似匹配结果必须冻结快照，不能把后续表格/页脚行一起带入行距计算。"""
+    from convert_tool.infrastructure.converters.fidelity.flow_lines import _approx_match_omml
+
+    lines = [
+        {"page": 0, "compact": "E=mc^2±2/x_i=y_1±3", "by": 100.0, "size": 11.0},
+        {"page": 0, "compact": "T00T01", "by": 300.0, "size": 9.0},
+        {"page": 0, "compact": "T10T11", "by": 340.0, "size": 9.0},
+    ]
+    matched = _approx_match_omml("E=mc2±2/xi=y1±3", lines, 0)
+    assert matched is not None
+    matched_lines, cursor = matched
+    assert len(matched_lines) == 1
+    assert cursor == 1
+
+
+def test_omml_single_line_clamps_oversized_placement_spacing():
+    """pdf2docx 用超大固定行高定位公式时，单行 OMML 应回落正常行高。"""
+    from convert_tool.infrastructure.converters.fidelity.flow_lines import _layout_omml_paragraph
+
+    document = Document()
+    paragraph = document.add_paragraph("x")
+    spacing = paragraph._p.get_or_add_pPr().get_or_add_spacing()
+    spacing.set(qn("w:line"), "3100")
+    spacing.set(qn("w:lineRule"), "exact")
+    _layout_omml_paragraph(
+        paragraph._p,
+        [{"by": 260.0, "size": 11.0, "page": 0}],
+        previous_line=None,
+        previous_line_tw=None,
+    )
+    assert spacing.get(qn("w:lineRule")) == "exact"
+    assert int(spacing.get(qn("w:line"))) == 264

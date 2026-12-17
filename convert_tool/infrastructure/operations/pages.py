@@ -133,7 +133,7 @@ def crop_pdf(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -
 
 
 def edit_pages(sources: Sequence[Path], target: Path, opts: PageEditParams) -> None:
-    """页面管理：删除/提取/重排/插入空白页/清理空白页/N-up/书签编辑。"""
+    """页面管理：删除/提取/重排/插入空白页/清理空白页/N-up/海报打印/自动纠偏/书签编辑。"""
     pymupdf = _pymupdf()
     document = pymupdf.open(str(sources[0]))
     try:
@@ -159,6 +159,13 @@ def edit_pages(sources: Sequence[Path], target: Path, opts: PageEditParams) -> N
             return
         elif opts.action == "poster":
             result = _build_poster(document, opts.rows, opts.cols, opts.overlap_mm)
+            try:
+                result.save(str(target), garbage=4, deflate=True)
+            finally:
+                result.close()
+            return
+        elif opts.action == "deskew":
+            result = _build_deskewed(document, opts.pages)
             try:
                 result.save(str(target), garbage=4, deflate=True)
             finally:
@@ -229,6 +236,93 @@ def _build_nup(document, per_sheet: int):
                     (row + 1) * tile_h,
                 )
                 sheet.show_pdf_page(rect, document, start + offset)
+    except Exception:
+        output.close()
+        raise
+    return output
+
+
+_DESKEW_DPI = 150
+
+
+def _estimate_skew_correction(gray_image) -> float:
+    """用水平投影方差估计纠偏角（度）；文本行越水平，行投影方差越大。"""
+    import numpy as np
+    from PIL import Image
+
+    width, height = gray_image.size
+    scale = min(1.0, 900.0 / max(width, height))
+    if scale < 1.0:
+        gray_image = gray_image.resize(
+            (max(1, int(width * scale)), max(1, int(height * scale))),
+            Image.Resampling.BILINEAR,
+        )
+    array = np.asarray(gray_image)
+    ink_ratio = float((array < 200).mean())
+    if ink_ratio < 0.002 or ink_ratio > 0.5:
+        return 0.0
+
+    def score(angle: float) -> float:
+        rotated = gray_image.rotate(
+            angle, resample=Image.Resampling.BILINEAR, expand=False, fillcolor=255
+        )
+        ink = np.asarray(rotated) < 200
+        return float(ink.sum(axis=1).astype(np.float32).var())
+
+    best_angle = 0.0
+    best_score = score(0.0)
+    for step in range(-10, 11):
+        candidate = float(step)
+        candidate_score = score(candidate)
+        if candidate_score > best_score:
+            best_angle, best_score = candidate, candidate_score
+    coarse = best_angle
+    for quarter in range(-3, 4):
+        candidate = coarse + quarter * 0.25
+        candidate_score = score(candidate)
+        if candidate_score > best_score:
+            best_angle, best_score = candidate, candidate_score
+    return best_angle
+
+
+def _build_deskewed(document, pages_expression: str):
+    """扫描页自动纠偏：仅重排倾斜页为纠偏后的整页图像，其余页原样保留。"""
+    from io import BytesIO
+
+    from PIL import Image
+
+    pymupdf = _pymupdf()
+    total = document.page_count
+    selected = (
+        set(_parse_page_selection(pages_expression, total))
+        if pages_expression.strip()
+        else set(range(total))
+    )
+    output = pymupdf.open()
+    try:
+        for index in range(total):
+            page = document[index]
+            if index not in selected:
+                output.insert_pdf(document, from_page=index, to_page=index)
+                continue
+            pixmap = page.get_pixmap(dpi=_DESKEW_DPI, colorspace=pymupdf.csRGB, alpha=False)
+            image = Image.frombytes("RGB", (pixmap.width, pixmap.height), pixmap.samples)
+            angle = _estimate_skew_correction(image.convert("L"))
+            if abs(angle) < 0.5:
+                output.insert_pdf(document, from_page=index, to_page=index)
+                continue
+            rotated = image.rotate(
+                angle,
+                resample=Image.Resampling.BICUBIC,
+                expand=False,
+                fillcolor=(255, 255, 255),
+            )
+            buffer = BytesIO()
+            rotated.save(buffer, format="PNG")
+            width = pixmap.width * 72.0 / _DESKEW_DPI
+            height = pixmap.height * 72.0 / _DESKEW_DPI
+            new_page = output.new_page(width=width, height=height)
+            new_page.insert_image(pymupdf.Rect(0, 0, width, height), stream=buffer.getvalue())
     except Exception:
         output.close()
         raise
@@ -315,10 +409,11 @@ def manage_pages(sources: Sequence[Path], target: Path, params: Mapping[str, str
         "remove_blank",
         "nup",
         "poster",
+        "deskew",
         "toc",
     ):
         raise InvalidOperationInputError(
-            "action 只能是 merge / delete / extract / reorder / insert_blank / remove_blank / nup / poster / toc"
+            "action 只能是 merge / delete / extract / reorder / insert_blank / remove_blank / nup / poster / deskew / toc"
         )
     if len(sources) > 1:
         raise InvalidOperationInputError(
