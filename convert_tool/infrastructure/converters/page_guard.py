@@ -89,10 +89,30 @@ def _fallback_fixed(
                 fixed_pages,
             )
             return False
+        restored = 0
+        try:
+            from .docx_layout_fidelity import restore_formulas_fixed_layout
+
+            restored = restore_formulas_fixed_layout(temp)
+            if restored:
+                restored_pages = counter(temp)
+                if restored_pages is not None and restored_pages != source_pages:
+                    logger.warning(
+                        "固定版式文本框转 OMML 后页数变化（%d→%d），回退无 OMML 的固定版式",
+                        source_pages,
+                        restored_pages,
+                    )
+                    build_fixed_layout(source_pdf, temp)
+                    restored = 0
+        except Exception as error:  # noqa: BLE001 - 公式可编辑化失败不能破坏固定版式
+            logger.warning("固定版式文本框公式转换跳过：%s", error)
+            restored = 0
         _swap_in(temp, target_docx)
         logger.info(
-            "页数守护：流式结果页数不一致，已改用固定版式（定位式可编辑文本）保留原格式，共 %d 页",
+            "页数守护：流式结果页数不一致，已改用固定版式（定位式可编辑文本）保留原格式，共 %d 页；"
+            "文本框公式转 OMML %d 处",
             source_pages,
+            restored,
         )
         return True
     except Exception as error:  # noqa: BLE001 - 固定版式失败继续走整页原图

@@ -56,3 +56,20 @@ def test_char_recall_detects_real_loss():
 
     assert char_recall("完整的一段文字内容", "完整的一段文字") < 1.0
     assert char_recall("完整的一段文字内容", "完整的一段文字内容") == 1.0
+
+
+def test_docx_text_includes_omml_visible_text(tmp_path):
+    import zipfile
+
+    from tools.eval_real_fidelity import docx_text
+
+    path = tmp_path / "formula.docx"
+    xml = (
+        '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" '
+        'xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math">'
+        "<w:body><w:p><m:oMath><m:r><m:t>∆Z = å</m:t></m:r></m:oMath></w:p></w:body></w:document>"
+    )
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr("word/document.xml", xml)
+
+    assert "∆Z = å" in docx_text(path)

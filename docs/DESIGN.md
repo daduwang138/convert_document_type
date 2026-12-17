@@ -425,7 +425,7 @@ OCR 结果带**显式坐标契约**：`OcrGeometry(render_zoom, space)` 声明 b
 | 关键锚点 | 6/6 |
 | 公式符号 `∆` / `tan` / `ln` / `´` | **6→6 / 2→2 / 3→3 / 5→5，一字不差** |
 
-**已知局限（历史记录，现已部分修复）**：pdf2docx 初版输出里公式只是普通文本（`oMath` 计数为 0）。现在由 `restore_formulas`（启发式）与 `restore_formulas_ocr`（pix2tex 识别 PDF 行框，命令白名单/覆盖率/长度三重校验）把公式行转为可编辑 OMML；5 份 arXiv 数学论文全文同口径可编辑率从 0.6275 提升到 **0.7360**（全量 18 份 3189 行 **0.7375**，见 `docs/baselines/formula_retention.md`）。`omml.py` 已支持 `array/matrix/pmatrix/bmatrix/Bmatrix/vmatrix/Vmatrix` 矩阵（`m:m`/`m:d`）与 `\overset/\underset/\stackrel`（`m:limUpp`/`m:limLow`）；剩余未转 OMML 的主要是嵌在正文句中的行内数学、OCR 输出仍含白名单外命令或结构歧义的行。
+**已知局限（历史记录，现已部分修复）**：pdf2docx 初版输出里公式只是普通文本（`oMath` 计数为 0）。流式路径由 `restore_formulas`（启发式）与 `restore_formulas_ocr`（pix2tex 识别 PDF 行框，命令白名单/覆盖率/长度三重校验）把公式行转为可编辑 OMML；页数守护回退固定版式后，`restore_formulas_fixed_layout` 只对文本框内“数学字体占比高 / 命中 `is_formula_line` 且非叙述正文”的安全纯公式行转 OMML，保留 `w:pPr` 与文本框定位并二次核验页数。当前默认转换 5 份 arXiv 数学论文 2534 条公式行可编辑率 **0.1630**（`math_ph` **0.6596**；页数守护前历史流式基线为 5 份 0.7360、全量 18 份 0.7375，见 `docs/baselines/formula_retention.md` 与 `docs/baselines/20261218_fixed_layout_textbox_omml.md`）。`omml.py` 已支持 `array/matrix/pmatrix/bmatrix/Bmatrix/vmatrix/Vmatrix` 矩阵（`m:m`/`m:d`）与 `\overset/\underset/\stackrel`（`m:limUpp`/`m:limLow`）；剩余未转 OMML 的主要是固定版式中夹在正文句子里的行内数学、以及 OCR/启发式判定不准的碎片行。
 
 **另一局限：pdf2docx 的 `line_overlap_threshold` 调参无效**（0.9→1.0 召回 0.8451→0.8452），说明公式丢失并非 overlap 删除所致——实测内容并未丢失。
 

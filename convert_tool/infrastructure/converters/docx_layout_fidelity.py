@@ -238,6 +238,88 @@ def restore_formulas(docx_path: Path | DocumentObject) -> int:
     return converted
 
 
+# 固定版式把每个文本行装进文本框，直接对整篇做公式转换会把含公式的英文叙述
+# 一起变成公式字，历史上曾造成公式错位。这里只对「边界清晰的纯公式文本框」
+# 做 OMML 替换：必须位于文本框内、通过 looks_like_formula、长度受限、且不含
+# 明显叙述性英文词。保留 pPr（行距/缩进）可让固定版式的文本框位置不变。
+_FIXED_FORMULA_MAX_CHARS = 80
+_FIXED_FORMULA_PROSE = re.compile(
+    r"\b(?:let|set|since|one|has|have|gives|given|then|every|holds|is|are|was|"
+    r"were|be|by|of|on|in|to|would|figure|table|proof|section|where|which|when|"
+    r"this|that|these|those|can|may|must|such)\b",
+    re.IGNORECASE,
+)
+
+
+def _paragraph_math_font_ratio(element) -> float:
+    """固定版式段落的数学字体字符占比（固定版式保留源 PDF 的 run 字体）。"""
+    from convert_tool.infrastructure.analysis.formula import MATH_FONT_HINTS
+
+    total = 0
+    math_chars = 0
+    for run in element.iter(f"{_W}r"):
+        text = "".join(node.text or "" for node in run.iter(f"{_W}t")).strip()
+        if not text:
+            continue
+        total += len(text)
+        rpr = run.find(f"{_W}rPr")
+        font = ""
+        if rpr is not None:
+            fonts = rpr.find(f"{_W}rFonts")
+            if fonts is not None:
+                font = " ".join(str(value) for value in fonts.attrib.values()).lower()
+        if any(hint in font for hint in MATH_FONT_HINTS):
+            math_chars += len(text)
+    return math_chars / total if total else 0.0
+
+
+def restore_formulas_fixed_layout(docx_path: Path | DocumentObject) -> int:
+    """在固定版式 docx 的文本框内，把安全公式行原地转为可编辑 OMML。
+
+    固定版式保留了源 PDF 的数学字体（如 Cambria Math）；用段落内数学字体
+    字符占比复用 `is_formula_line`，比只看字符符号能覆盖更多公式。只处理
+    ``w:txbxContent`` 内的段落，保留段落 ``w:pPr``，不改变文本框定位与行距。
+    返回转换的文本框段落数。
+    """
+    from convert_tool.infrastructure.analysis.formula import is_formula_line, to_latex
+
+    from .omml import latex_to_omml
+
+    try:
+        import docx  # noqa: F401 - 确认依赖存在
+    except ImportError:  # pragma: no cover - 可选依赖
+        return 0
+
+    from docx.text.paragraph import Paragraph
+
+    document, owned = load_docx(docx_path)
+    converted = 0
+    for text_box in document.element.body.iter(f"{_W}txbxContent"):
+        for element in text_box.iter(f"{_W}p"):
+            paragraph = Paragraph(element, document)
+            text = paragraph.text.strip()
+            if (
+                not text
+                or len(text) > _FIXED_FORMULA_MAX_CHARS
+                or not is_formula_line(text, _paragraph_math_font_ratio(element))
+                or _looks_like_prose(text)
+                or _FIXED_FORMULA_PROSE.search(text)
+            ):
+                continue
+            try:
+                omath = latex_to_omml(to_latex(text))
+            except (ValueError, TypeError):
+                continue
+            for child in list(element):
+                if child.tag != f"{_W}pPr":
+                    element.remove(child)
+            element.append(omath)
+            converted += 1
+    if converted:
+        commit_docx(document, docx_path, owned=owned)
+    return converted
+
+
 # pix2tex 是 350MB 级深度学习模型：只对「PDF 文本层公式行 ↔ DOCX 段落」签名
 # 完全一致、且启发式未命中的段落兜底，每次转换最多 OCR 这么多个公式。
 _FORMULA_OCR_LIMIT = 300

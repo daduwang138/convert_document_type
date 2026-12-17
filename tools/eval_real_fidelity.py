@@ -48,7 +48,8 @@ def docx_text(path: Path) -> str:
     xml = zipfile.ZipFile(path).read("word/document.xml").decode("utf-8")
     import re
 
-    return "\n".join(re.findall(r"<w:t[^>]*>([^<]*)</w:t>", xml))
+    # 公式转成 OMML 后文字在 m:t 中，与 w:t 一样属于可见正文，不能漏算。
+    return "\n".join(re.findall(r"<(?:w|m):t[^>]*>([^<]*)</(?:w|m):t>", xml))
 
 
 def omml_count(path: Path) -> int:
