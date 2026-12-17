@@ -27,10 +27,10 @@ def test_normalize_leaves_english_text_untouched():
 
 
 def test_merge_signature_line_into_label():
-    lines = (_line("张卫龙"), _line("承诺人 (签字): "))
+    lines = (_line("小老鼠"), _line("承诺人 (签字): "))
     merged = merge_signature_lines(lines)
     assert len(merged) == 1
-    assert merged[0].text == "承诺人 (签字):张卫龙"
+    assert merged[0].text == "承诺人 (签字):小老鼠"
 
 
 def test_merge_keeps_unrelated_lines():

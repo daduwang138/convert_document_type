@@ -32,11 +32,11 @@ def test_matrix_covers_row_rejects_partial_rebuild():
     from convert_tool.infrastructure.converters.docx_layout_fidelity import _matrix_covers_row
 
     row = _single_cell_row(
-        "张卫龙，硕士研究生学历，现任西安信息职业大学计算机与大模型学院专任教师。"
+        "小老鼠，硕士研究生学历，现任西安信息职业大学计算机与大模型学院专任教师。"
     )
-    assert not _matrix_covers_row(row, [["张卫龙", "硕士研究生"]])
+    assert not _matrix_covers_row(row, [["小老鼠", "硕士研究生"]])
     assert _matrix_covers_row(
-        row, [["张卫龙", "硕士研究生学历，现任西安信息职业大学计算机与大模型学院专任教师。"]]
+        row, [["小老鼠", "硕士研究生学历，现任西安信息职业大学计算机与大模型学院专任教师。"]]
     )
 
 
