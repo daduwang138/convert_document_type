@@ -515,6 +515,138 @@ def test_flow_lines_removes_spurious_in_page_section_break(tmp_path):
     assert sections[0].find(qn("w:type")).get(qn("w:val")) == "continuous"
 
 
+def test_dominant_baseline_prefers_main_text_over_fraction_fragment():
+    """同一 PDF 行里的分式碎片基线偏移不能带偏整行基线。"""
+    from convert_tool.infrastructure.converters.fidelity.flow_lines import _dominant_baseline
+
+    spans = [
+        {"text": "1", "origin": (0.0, 96.0), "size": 7.0},
+        {"text": "2∂xxu+ψW", "origin": (0.0, 100.0), "size": 10.0},
+    ]
+    assert _dominant_baseline(spans, 96.0) == 100.0
+
+
+def test_match_source_lines_skips_only_short_orphans_in_order():
+    """允许跳过 ≤3 字的孤立分式碎片，长行不能跳过且必须按顺序消费。"""
+    from convert_tool.infrastructure.converters.fidelity.flow_lines import _match_source_lines
+
+    lines = [
+        {"page": 0, "compact": "alphabeta"},
+        {"page": 0, "compact": "1"},
+        {"page": 0, "compact": "gammadelta"},
+    ]
+    matched = _match_source_lines("alphabetagammadelta", lines, 0)
+    assert matched is not None
+    assert [line["compact"] for line in matched[0]] == ["alphabeta", "gammadelta"]
+    assert matched[1] == 3
+    # 长度 4 的“长行”不能当孤儿跳过。
+    blocked = [
+        {"page": 0, "compact": "alpha"},
+        {"page": 0, "compact": "long"},
+        {"page": 0, "compact": "beta"},
+    ]
+    assert _match_source_lines("alphabeta", blocked, 0) is None
+    assert _match_source_lines("alphalongbeta", blocked, 0) is not None
+
+
+def test_flow_lines_restores_source_spaces_when_docx_drops_fragment(tmp_path):
+    """docx 丢掉孤立分式碎片后仍应匹配源行，并按源行补回英文空格。"""
+    from convert_tool.infrastructure.converters.fidelity.flow_lines import restore_flow_lines
+
+    pdf = tmp_path / "orphan.pdf"
+    docx = tmp_path / "orphan.docx"
+    first_line = "Alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu"
+    last_line = "Nu xi omicron pi rho sigma tau upsilon phi chi psi omega alpha beta"
+    source = pymupdf.open()
+    page = source.new_page(width=612, height=792)
+    page.insert_text((72, 100), first_line, fontname="times-roman", fontsize=11)
+    page.insert_text((72, 113), "1", fontname="times-roman", fontsize=7)
+    page.insert_text((72, 126), last_line, fontname="times-roman", fontsize=11)
+    source.save(str(pdf))
+    source.close()
+
+    document = Document()
+    document.sections[0].left_margin = Pt(72)
+    document.add_paragraph((first_line + " " + last_line).replace(" ", ""))
+    document.save(str(docx))
+
+    assert restore_flow_lines(docx, pdf) == 1
+    restored = Document(str(docx))
+    text = "\n".join(p.text for p in restored.paragraphs if p.text)
+    assert first_line in text
+    assert last_line in text
+    assert (
+        restored.paragraphs[0]._p.find(qn("w:pPr")).find(qn("w:spacing")).get(qn("w:lineRule"))
+        == "exact"
+    )
+
+
+def test_flow_lines_ignores_tab_stop_definitions_when_counting_table_tabs(tmp_path):
+    """pPr/w:tabs 的制表位定义不是表格列分隔 tab，不能误跳过正文段落。"""
+    from docx.oxml import OxmlElement
+
+    from convert_tool.infrastructure.converters.fidelity.flow_lines import restore_flow_lines
+
+    pdf = tmp_path / "tabstops.pdf"
+    docx = tmp_path / "tabstops.docx"
+    line = "Title body alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu"
+    source = pymupdf.open()
+    page = source.new_page(width=612, height=792)
+    page.insert_text((72, 100), line, fontname="times-roman", fontsize=11)
+    source.save(str(pdf))
+    source.close()
+
+    document = Document()
+    document.sections[0].left_margin = Pt(72)
+    paragraph = document.add_paragraph()
+    ppr = paragraph._p.get_or_add_pPr()
+    tabs = OxmlElement("w:tabs")
+    for stop in (1000, 2000, 3000, 4000):
+        tab = OxmlElement("w:tab")
+        tab.set(qn("w:val"), "left")
+        tab.set(qn("w:pos"), str(stop))
+        tabs.append(tab)
+    ppr.append(tabs)
+    paragraph.add_run("Title")
+    paragraph.add_run().add_tab()
+    paragraph.add_run(line[len("Title ") :])
+    document.save(str(docx))
+
+    assert restore_flow_lines(docx, pdf) == 1
+    restored = Document(str(docx))
+    body = next(p for p in restored.paragraphs if p.text.strip())
+    spacing = body._p.find(qn("w:pPr")).find(qn("w:spacing"))
+    assert spacing.get(qn("w:lineRule")) == "exact"
+    assert "alpha beta gamma delta" in body.text
+
+
+def test_relax_constrained_indent_detects_pure_omml_formula_paragraph():
+    """纯 OMML 段落没有 w:t，也要放宽大缩进，避免公式被挤成多行把整页顶开。"""
+    from docx.oxml import OxmlElement
+    from lxml import etree
+
+    from convert_tool.infrastructure.converters.fidelity.flow_lines import (
+        _relax_constrained_indent,
+    )
+
+    document = Document()
+    paragraph = document.add_paragraph()
+    ppr = paragraph._p.get_or_add_pPr()
+    ind = OxmlElement("w:ind")
+    ind.set(qn("w:left"), "2600")
+    ind.set(qn("w:right"), "2600")
+    ppr.append(ind)
+    math_ns = "http://schemas.openxmlformats.org/officeDocument/2006/math"
+    math = OxmlElement("m:oMath")
+    run = etree.SubElement(math, f"{{{math_ns}}}r")
+    text = etree.SubElement(run, f"{{{math_ns}}}t")
+    text.text = "u_t=1/2 u_xx"
+    paragraph._p.append(math)
+
+    assert _relax_constrained_indent(paragraph._p) is True
+    assert ind.get(qn("w:right")) == "-2500"
+
+
 def test_flow_lines_collapses_consecutive_empty_section_breaks(tmp_path):
     """连续两个空分节符（中间仅隔空段）应合并，避免凭空多出空白页。"""
     from lxml import etree

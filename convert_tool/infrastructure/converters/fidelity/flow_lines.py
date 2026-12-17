@@ -55,6 +55,30 @@ def _compact(text: str) -> str:
     return "".join(char for char in text if not char.isspace())
 
 
+def _dominant_baseline(spans: list[dict], fallback: float) -> float:
+    """取行内字符数最多的基线作为物理行基线。
+
+    分式/根号会把分子分母拆成不同 baseline 的 span；第一个 span 常是 7pt 的
+    分式分子或分母（比正文基线偏 3–4pt），直接拿它做行基线会把同一视觉行
+    拆成两条源行，并让 Word 多换一行。按字符数投票，正文主基线最稳。
+    """
+    weights: dict[float, tuple[int, float]] = {}
+    for span in spans:
+        text = str(span.get("text") or "")
+        if not text.strip():
+            continue
+        y = float((span.get("origin") or (0.0, fallback))[1])
+        key = round(y, 1)
+        count, max_size = weights.get(key, (0, 0.0))
+        weights[key] = (
+            count + len(text.strip()),
+            max(max_size, float(span.get("size") or 0.0)),
+        )
+    if not weights:
+        return fallback
+    return max(weights.items(), key=lambda item: (item[1][0], item[1][1], -item[0]))[0]
+
+
 def _source_pages(source_pdf: Path) -> list[dict]:
     """返回每页的源行、页面尺寸与是否适合锁行。"""
     pymupdf = load_pymupdf()
@@ -116,7 +140,9 @@ def _source_pages(source_pdf: Path) -> list[dict]:
                         "".join(str(span["text"]) for span in line_spans)
                     ):
                         continue
-                    origin_y = float(line_spans[0].get("origin", (0.0, line["bbox"][1]))[1])
+                    origin_y = _dominant_baseline(
+                        line_spans, float(line_spans[0].get("origin", (0.0, line["bbox"][1]))[1])
+                    )
                     chunks.append((origin_y, float(line["bbox"][0]), line))
             chunks.sort(key=lambda item: (item[0], item[1]))
             groups: list[list[tuple[float, float, dict]]] = []
@@ -143,7 +169,7 @@ def _source_pages(source_pdf: Path) -> list[dict]:
                     max(float(item[2]["bbox"][2]) for item in items),
                     max(float(item[2]["bbox"][3]) for item in items),
                 ]
-                baseline = float(spans[0].get("origin", (0.0, bbox[1]))[1])
+                baseline = _dominant_baseline(spans, float(bbox[1]))
                 size = max(float(span.get("size") or 10.0) for span in spans)
                 raw = {
                     "spans": spans,
@@ -200,6 +226,110 @@ def _source_pages(source_pdf: Path) -> list[dict]:
     finally:
         document.close()
     return pages
+
+
+_ORPHAN_MAX_CHARS = 3
+_MAX_ORPHAN_SKIPS = 4
+
+
+def _walk_source_match(
+    compact: str,
+    all_lines: list[dict],
+    page: int,
+    index: int,
+    position: int,
+    skipped: int,
+    consumed: list[int],
+    failed: set[tuple[int, int, int]],
+) -> bool:
+    if position == len(compact):
+        return True
+    if index >= len(all_lines):
+        return False
+    line = all_lines[index]
+    if line["page"] != page:
+        return False
+    state = (index, position, skipped)
+    if state in failed:
+        return False
+    piece = line["compact"]
+    if compact.startswith(piece, position):
+        consumed.append(index)
+        if _walk_source_match(
+            compact, all_lines, page, index + 1, position + len(piece), skipped, consumed, failed
+        ):
+            return True
+        consumed.pop()
+    if len(piece) <= _ORPHAN_MAX_CHARS and skipped < _MAX_ORPHAN_SKIPS:
+        if _walk_source_match(
+            compact, all_lines, page, index + 1, position, skipped + 1, consumed, failed
+        ):
+            return True
+    failed.add(state)
+    return False
+
+
+def _match_source_lines(
+    compact: str, all_lines: list[dict], cursor: int
+) -> tuple[list[dict], int] | None:
+    """在源行序列中匹配一个段落，允许跳过极短的孤立公式碎片。
+
+    pdf2docx 会丢掉分式分子/根号等极小片段（例如 ``1/2`` 只留下 ``2``），
+    若仍要求源行拼接与段落文本逐字相等，整段会被跳过，前一段的垂直误差
+    会累积到页面后续所有行（实测单页偏移 30–90pt）。这里只允许跳过
+    长度 ≤3 的短源行、同一页内最多 4 行；正文行必须按顺序逐字消费。
+    """
+    count = len(all_lines)
+    for start in range(cursor, count):
+        first = all_lines[start]["compact"]
+        if not compact.startswith(first):
+            continue
+        page = all_lines[start]["page"]
+        consumed: list[int] = []
+        failed: set[tuple[int, int, int]] = set()
+        if _walk_source_match(compact, all_lines, page, start, 0, 0, consumed, failed):
+            return [all_lines[index] for index in consumed], consumed[-1] + 1
+    return None
+
+
+def _insert_source_spaces(runs: list[tuple[Any, str]], lines: list[dict]) -> list[tuple[Any, str]]:
+    """按源行原始空白给段落补缺失空格（只增不减，保持 run 格式）。
+
+    spaces pass 以「段落紧凑文本在主文本流中唯一命中」为门槛；一旦段落里
+    少了分式分子之类的极小片段，唯一命中失败，整段英文空格都不会恢复。
+    这里已经在源行层面完成匹配，按对应源行文字重建每个词前的空格即可。
+    """
+    flags: list[bool] = []
+    for line in lines:
+        pending = False
+        seen = False
+        for char in str(line.get("text") or ""):
+            if char.isspace():
+                if seen:
+                    pending = True
+                continue
+            flags.append(seen and pending)
+            pending = False
+            seen = True
+    if len(flags) != sum(1 for _, text in runs for char in text if not char.isspace()):
+        return runs
+    updated: list[tuple[Any, str]] = []
+    cursor = 0
+    last_space = True
+    for element, text in runs:
+        pieces: list[str] = []
+        for char in text:
+            if char.isspace():
+                pieces.append(char)
+                last_space = True
+                continue
+            if flags[cursor] and not last_space:
+                pieces.append(" ")
+            pieces.append(char)
+            last_space = False
+            cursor += 1
+        updated.append((element, "".join(pieces)))
+    return updated
 
 
 def _group_lines(lines: list[dict]) -> list[list[dict]]:
@@ -917,27 +1047,23 @@ def _relax_constrained_indent(paragraph) -> bool:
     except (TypeError, ValueError):
         return False
     text = "".join(paragraph.xpath(".//w:t/text()"))
-    math_like = any(char in _MATH_CHARS for char in text)
+    math_like = any(char in _MATH_CHARS for char in text) or any(
+        element.tag in (f"{_M}oMath", f"{_M}oMathPara") for element in paragraph.iter()
+    )
     if not math_like:
         return False
-    if right <= 1500:
-        if right >= 0 and left > 1200 and math_like:
+    if math_like and left > 1200:
+        # 公式段常同时带大左缩进与右缩进/大左缩进+零右缩进：仅把右缩进放宽
+        # 到 -2500 twips（约 -125pt），让可用行宽恢复接近整页宽度，公式就不会
+        # 被挤成多行把整页顶开。已更宽的不回缩。
+        current_right = right
+        if current_right > -2500:
             ind.set(qn("w:right"), "-2500")
             return True
         return False
-    sizes: list[float] = []
-    for size in paragraph.iter(qn("w:sz")):
-        try:
-            value = float(size.get(qn("w:val")) or 0) / 2.0
-        except (TypeError, ValueError):
-            continue
-        if value > 0:
-            sizes.append(value)
-    font_size = max(sizes) if sizes else 10.0
-    if right >= 3000:
-        ind.set(qn("w:right"), "-2500")
-    else:
-        ind.set(qn("w:right"), str(-max(120, round(font_size * 0.8 * 20))))
+    if right <= 1500:
+        return False
+    ind.set(qn("w:right"), "-2500")
     return True
 
 
@@ -1124,7 +1250,22 @@ def restore_flow_lines(docx_path: Path | DocumentObject, source_pdf: Path) -> in
             previous_line = None
             previous_line_tw = None
             continue
-        if not cover_gate and len(paragraph.xpath(".//w:tab")) >= 4 and "\n" not in paragraph.text:
+        # 只数段落里真正用于定位的 w:r/w:tab；pPr/w:tabs 里的制表位定义不算，
+        # 否则带两个缩进 tab 的普通段也会被误判成多列表格段而整段跳过。
+        text = paragraph.text
+        internal_tabs = 0
+        seen_content = False
+        for char in text:
+            if char == "\t":
+                if seen_content:
+                    internal_tabs += 1
+            elif not char.isspace():
+                seen_content = True
+        if (
+            not cover_gate
+            and (len(paragraph.xpath("./w:r/w:tab")) >= 4 or internal_tabs >= 2)
+            and "\n" not in text
+        ):
             # 单行多列表格段用多枚 w:tab 定位各列；流式重写会丢掉 tab 停靠位，
             # 导致长行自动折成多行、把整页顶开。含换行的正文段/段首 1–2 个
             # 缩进 tab 仍正常参与锁行。
@@ -1144,31 +1285,17 @@ def restore_flow_lines(docx_path: Path | DocumentObject, source_pdf: Path) -> in
             previous_line = None
             previous_line_tw = None
             continue
-        # 在源行序列中寻找连续、唯一、同页的匹配
-        found: tuple[int, int] | None = None
-        for start in range(cursor, len(all_lines)):
-            acc = ""
-            end = start
-            while end < len(all_lines) and len(acc) < len(compact):
-                if end > start and all_lines[end]["page"] != all_lines[start]["page"]:
-                    break
-                acc += all_lines[end]["compact"]
-                end += 1
-                if len(acc) >= len(compact):
-                    break
-            if acc == compact and end > start:
-                found = (start, end)
-                break
-            if len(acc) > len(compact) and not compact.startswith(acc[: len(compact)]):
-                continue
-        if found is None:
+        # 在源行序列中寻找连续、唯一、同页的匹配；允许跳过 pdf2docx 丢失的
+        # 极小公式碎片（分式分子/根号等），避免整段被跳过后的页内垂直漂移。
+        matched = _match_source_lines(compact, all_lines, cursor)
+        if matched is None:
             if not cover_gate:
                 _relax_constrained_indent(paragraph)
             previous_line = None
             previous_line_tw = None
             continue
-        start, end = found
-        lines = all_lines[start:end]
+        lines, next_cursor = matched
+        runs = _insert_source_spaces(runs, lines)
 
         # 原 run 字符区间与源行字符区间一一对应
         char_positions: list[int] = []
@@ -1264,7 +1391,7 @@ def restore_flow_lines(docx_path: Path | DocumentObject, source_pdf: Path) -> in
             _align_page_top(paragraph, first, top_margin)
         previous_line = lines[-1]
         previous_line_tw = None
-        cursor = end
+        cursor = next_cursor
         changed += 1
 
     section_removed = 0
