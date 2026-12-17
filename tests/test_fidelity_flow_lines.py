@@ -676,3 +676,46 @@ def test_flow_lines_collapses_consecutive_empty_section_breaks(tmp_path):
     assert len(sections) == 2
     assert sections[0].find(qn("w:type")).get(qn("w:val")) == "continuous"
     assert sections[1].find(qn("w:type")).get(qn("w:val")) == "nextPage"
+
+
+def test_toc_entry_skip_keeps_later_body_locked(tmp_path):
+    """normalize_toc 拆出的目录条目不能被拿去匹配后文同名图注。"""
+    import pymupdf
+    from docx import Document
+
+    from convert_tool.infrastructure.converters.docx_toc import normalize_toc
+    from convert_tool.infrastructure.converters.fidelity.flow_lines import (
+        _is_toc_entry,
+        restore_flow_lines,
+    )
+
+    toc_line = "Figure 1 chart " + "." * 100 + " 1"
+    body_one = "Body paragraph one spans past the page center for single column detection."
+    body_two = "Body paragraph two spans past the page center for single column detection."
+    pdf_path = tmp_path / "toc_jump.pdf"
+    pdf = pymupdf.open()
+    page = pdf.new_page(width=595, height=800)
+    page.insert_text((72, 80), toc_line)
+    page = pdf.new_page(width=595, height=800)
+    page.insert_text((72, 80), body_one)
+    page = pdf.new_page(width=595, height=800)
+    page.insert_text((72, 80), "Figure 1 chart")
+    page.insert_text((72, 100), body_two)
+    pdf.save(str(pdf_path))
+    pdf.close()
+
+    docx_path = tmp_path / "toc_jump.docx"
+    document = Document()
+    document.add_paragraph(toc_line)
+    document.add_paragraph(body_one)
+    document.add_paragraph("Figure 1 chart")
+    document.add_paragraph(body_two)
+    document.save(str(docx_path))
+    assert normalize_toc(docx_path) == 1
+
+    normalized = Document(str(docx_path))
+    assert _is_toc_entry(normalized.paragraphs[0]._p)
+
+    changed = restore_flow_lines(docx_path, pdf_path)
+    # 目录条目跳过，后文 3 个正文/图注段仍应全部锁定，不能被目录条目一次跳到末页。
+    assert changed == 3

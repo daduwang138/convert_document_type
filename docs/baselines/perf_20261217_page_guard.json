@@ -1,0 +1,72 @@
+{
+  "generated_at": "2026-12-17 21:37",
+  "target_seconds_100_pages": 30.0,
+  "rows": [
+    {
+      "sample": "公开-云计算白皮书2024.pdf",
+      "pages": 61,
+      "workers": 6,
+      "seconds": 14.41,
+      "seconds_per_page": 0.2362,
+      "projected_100_pages": 23.62,
+      "projected": true,
+      "within_target": true,
+      "slice": false
+    },
+    {
+      "sample": "公开-可信数据空间发展报告.pdf",
+      "pages": 61,
+      "workers": 6,
+      "seconds": 11.03,
+      "seconds_per_page": 0.1808,
+      "projected_100_pages": 18.08,
+      "projected": true,
+      "within_target": true,
+      "slice": false
+    },
+    {
+      "sample": "公开-数字中国发展报告2024.pdf",
+      "pages": 68,
+      "workers": 6,
+      "seconds": 9.9,
+      "seconds_per_page": 0.1456,
+      "projected_100_pages": 14.56,
+      "projected": true,
+      "within_target": true,
+      "slice": false
+    },
+    {
+      "sample": "公开-arxiv_cs_lg_02.pdf",
+      "pages": 54,
+      "workers": 6,
+      "seconds": 74.22,
+      "seconds_per_page": 1.3744,
+      "projected_100_pages": 137.44,
+      "projected": true,
+      "within_target": false,
+      "slice": false
+    },
+    {
+      "sample": "AI系统：原理与架构--911页.pdf（前 100 页）",
+      "pages": 100,
+      "workers": 6,
+      "seconds": 23.79,
+      "seconds_per_page": 0.2379,
+      "projected_100_pages": 23.79,
+      "projected": false,
+      "within_target": true,
+      "slice": true
+    },
+    {
+      "sample": "公开-病历基础模板_黑龙江.pdf（前 77 页）",
+      "pages": 77,
+      "workers": 6,
+      "seconds": 19.05,
+      "seconds_per_page": 0.2474,
+      "projected_100_pages": 24.74,
+      "projected": true,
+      "within_target": true,
+      "slice": true
+    }
+  ]
+}

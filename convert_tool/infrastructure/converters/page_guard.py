@@ -41,6 +41,15 @@ def rendered_docx_page_count(docx_path: Path) -> int | None:
         from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
         office = _office_engine()
+        # 快速路径：直接读 Word/WPS 排版页数（ComputeStatistics），避免整份 DOCX→PDF。
+        if office.com.supports(FileFormat("docx")):
+            try:
+                pages = office.com.count_docx_pages(docx_path)
+            except Exception as error:  # noqa: BLE001 - 统计失败退回渲染核验
+                logger.warning("Office 直接统计页数失败，改用渲染核验：%s", error)
+                pages = None
+            if pages is not None:
+                return pages
         if not office.supports(FileFormat("docx")):
             return None
         with tempfile.TemporaryDirectory(prefix="docx-page-count-") as folder:

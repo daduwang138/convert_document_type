@@ -10,6 +10,7 @@ from convert_tool.infrastructure.external.office_com import OfficeComRunner
 from convert_tool.infrastructure.external.office_host import (
     HostPool,
     HostUnavailable,
+    decode_page_count_response,
     decode_response,
     encode_request,
     host_limit,
@@ -52,6 +53,17 @@ def test_request_is_single_line_json():
 def test_decode_response_reads_ok_and_error():
     assert decode_response('{"ok":true,"error":""}') == (True, "")
     assert decode_response('{"ok":false,"error":"文件已加密"}') == (False, "文件已加密")
+
+
+def test_count_pages_request_and_response():
+    payload = encode_request(
+        Path(r"D:\文档\a.docx"), Path(r"D:\x.pdf"), "Word.Application", "word", action="count_pages"
+    )
+    data = json.loads(payload)
+    assert data["action"] == "count_pages"
+    assert decode_page_count_response('{"ok":true,"error":"","pages":23}') == 23
+    assert decode_page_count_response('{"ok":true,"error":""}') is None
+    assert decode_page_count_response('{"ok":false,"error":"x"}') is None
 
 
 @pytest.mark.parametrize("line", ["", "   ", "not-json", '{"error":"缺 ok"}'])

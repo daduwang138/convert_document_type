@@ -144,7 +144,7 @@ py -3.12 -m tools.eval_table_cer --only "可信数据空间,云计算白皮书,�
 ```
 
 打开后的优先级：规则法（框线）→ 投影聚类 → **TableFormer** → SLANet+。`server.spec`
-只在 `tables/models/tableformer/` 存在时才把权重打进包，没下载就还是 7.4 MB 的 SLANet+。
+默认不打 TableFormer 权重（约 215 MB），只保留 7.4 MB 的 SLANet+；确需随包分发时，先下载权重，再在构建机设置 `CONVERT_INCLUDE_TABLEFORMER=1` 后重新打包，否则即使本地存在权重也不会自动带入绿色版。
 
 
 

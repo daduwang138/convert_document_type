@@ -1,4 +1,5 @@
 """浏览器模式打包配置：exe 内置 Python/依赖，web/ 与 storage/ 外置到同级目录。"""
+import os
 from importlib.util import find_spec
 from pathlib import Path
 
@@ -8,9 +9,12 @@ from PyInstaller.utils.hooks import collect_all, collect_submodules
 SPEC_DIR = Path(SPECPATH).resolve()
 block_cipher = None
 
-# 运行时不需要的可选重依赖：公式模型（torch 约 800MB）与测试工具。
+# 运行时不需要的可选重依赖：公式模型（torch 约 800MB）、未被主链路使用的
+# 科学计算/数据分析包与测试工具。scipy/pandas 会通过依赖被 PyInstaller
+# 顺带收集约 80MB，但转换主链路没有直接导入它们；若后续功能新增导入需及时移出。
 EXCLUDED = [
     "torch", "torchvision", "transformers", "tokenizers", "pix2tex",
+    "scipy", "pandas",
     "matplotlib", "pytest", "mypy", "ruff", "IPython", "jupyter",
     "tkinter", "curses", "tornado",
 ]
@@ -43,13 +47,19 @@ TABLE_MODEL = [
     )
 ]
 
-# TableFormer（185 MB）默认不打包：本地执行 tools/fetch_table_models.py 下载到
-# tables/models/tableformer/ 后（该目录 .gitignore 排除），构建时才自动带上，配合
-# 运行期 CONVERT_TABLEFORMER=1 启用；没下载就维持 SLANet+ 那条路径。
+# TableFormer（约 215 MB）默认不打包，即便本地已有权重也不自动带入；
+# 确需随包分发时显式设置 CONVERT_INCLUDE_TABLEFORMER=1，并配合运行期
+# CONVERT_TABLEFORMER=1 启用。默认包保持 SLANet+ 轻量路径，控制绿色版体积。
 TABLEFORMER_DIR = SPEC_DIR / "convert_tool" / "infrastructure" / "tables" / "models" / "tableformer"
+INCLUDE_TABLEFORMER = os.getenv("CONVERT_INCLUDE_TABLEFORMER", "0").strip().lower() in {
+    "1",
+    "true",
+    "yes",
+    "on",
+}
 TABLEFORMER_MODEL = (
     [(str(TABLEFORMER_DIR), "convert_tool/infrastructure/tables/models/tableformer")]
-    if TABLEFORMER_DIR.is_dir()
+    if INCLUDE_TABLEFORMER and TABLEFORMER_DIR.is_dir()
     else []
 )
 
@@ -88,6 +98,14 @@ a = Analysis(
     cipher=block_cipher,
     noarchive=False,
 )
+
+# cv2 的 videoio ffmpeg DLL（两个版本合计约 69 MB）只服务视频读写，文档/图片/OCR
+# 链路只用到图像编解码与处理；去掉后可正常 import cv2 与 imdecode/resize（已实测）。
+DROP_BINARIES = {
+    "opencv_videoio_ffmpeg500_64.dll",
+    "opencv_videoio_ffmpeg510_64.dll",
+}
+a.binaries = [item for item in a.binaries if Path(item[0]).name not in DROP_BINARIES]
 
 pyz = PYZ(a.pure, a.zipped_data, cipher=block_cipher)
 

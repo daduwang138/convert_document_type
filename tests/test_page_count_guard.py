@@ -52,6 +52,31 @@ def test_page_image_docx_keeps_pages_and_full_page_picture(tmp_path):
     assert abs(int(extent.get("cy")) / 12700 - 500) < 2
 
 
+def test_rendered_page_count_prefers_fast_com_statistics(tmp_path, monkeypatch):
+    from convert_tool.infrastructure.converters import page_guard
+
+    class FakeCom:
+        def supports(self, fmt):
+            return fmt.value == "docx"
+
+        def count_docx_pages(self, _path):
+            return 7
+
+    class FakeOffice:
+        com = FakeCom()
+
+        def supports(self, fmt):
+            raise AssertionError("COM 快速统计成功时不应退回渲染")
+
+        def convert_to(self, *_args, **_kwargs):
+            raise AssertionError("COM 快速统计成功时不应导出 PDF")
+
+    monkeypatch.setattr(page_guard, "_office_engine", lambda: FakeOffice())
+    docx = tmp_path / "x.docx"
+    docx.write_bytes(b"x")
+    assert page_guard.rendered_docx_page_count(docx) == 7
+
+
 def test_enforce_page_count_keeps_matching_output(tmp_path):
     from convert_tool.infrastructure.converters.page_guard import enforce_page_count
 

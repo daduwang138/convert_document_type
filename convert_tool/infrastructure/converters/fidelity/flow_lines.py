@@ -364,6 +364,26 @@ def _group_lines(lines: list[dict]) -> list[list[dict]]:
     return groups
 
 
+def _is_toc_entry(paragraph) -> bool:
+    """normalize_toc 拆出的目录条目：右对齐点前导制表位。
+
+    这些条目的点线已被去掉，文本变成「标题+页码」，与源 PDF 目录行不再逐字相等；
+    若继续参与源行匹配，短标题可能前缀命中后文同名图注/正文并让 cursor 跳到几十页
+    之后，导致中间所有正文页失去锁行、页数膨胀。目录条目保留 normalize_toc 的
+    成品，跳过锁行匹配，也不推进 cursor。
+    """
+    ppr = paragraph.find(f"{_W}pPr")
+    if ppr is None:
+        return False
+    tabs = ppr.find(f"{_W}tabs")
+    if tabs is None:
+        return False
+    return any(
+        (tab.get(f"{_W}leader") or "").lower() in {"dot", "middleDot"}
+        for tab in tabs.findall(f"{_W}tab")
+    )
+
+
 def _paragraph_runs(paragraph, *, allow_breaks: bool = False) -> list[tuple[Any, str]] | None:
     """取出段落的直接文本 run 及文字；复杂结构返回 None 表示跳过。"""
     skip_tags = _SKIP_TAGS - {f"{_W}br"} if allow_breaks else _SKIP_TAGS
@@ -1231,6 +1251,10 @@ def restore_flow_lines(docx_path: Path | DocumentObject, source_pdf: Path) -> in
     previous_line_tw: int | None = None
     for paragraph in list(body.iterchildren()):
         if paragraph.tag != qn("w:p") or paragraph.getparent() is not body:
+            previous_line = None
+            previous_line_tw = None
+            continue
+        if _is_toc_entry(paragraph):
             previous_line = None
             previous_line_tw = None
             continue

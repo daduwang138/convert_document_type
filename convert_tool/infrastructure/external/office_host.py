@@ -29,6 +29,19 @@ $ErrorActionPreference = 'Stop'
 [Console]::InputEncoding = New-Object System.Text.UTF8Encoding $false
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
 
+function Count-Pages($req) {
+    $app = New-Object -ComObject $req.progid
+    try {
+        $app.Visible = $false
+        $app.DisplayAlerts = 0
+        $doc = $app.Documents.Open($req.source, $false, $true)
+        try {
+            try { $doc.Repaginate() } catch {}
+            return [int]$doc.ComputeStatistics(2)
+        } finally { try { $doc.Close($false) } catch {} }
+    } finally { try { $app.Quit() } catch {} }
+}
+
 function Export-Pdf($req) {
     $app = New-Object -ComObject $req.progid
     try {
@@ -63,8 +76,15 @@ while ($true) {
     if ($line.Trim().Length -eq 0) { continue }
     try {
         $req = $line | ConvertFrom-Json
-        Export-Pdf $req
-        $resp = @{ ok = $true; error = '' }
+        $action = 'convert'
+        if ($req.PSObject.Properties.Name -contains 'action') { $action = [string]$req.action }
+        if ($action -eq 'count_pages') {
+            $pages = Count-Pages $req
+            $resp = @{ ok = $true; error = ''; pages = $pages }
+        } else {
+            Export-Pdf $req
+            $resp = @{ ok = $true; error = '' }
+        }
     } catch {
         $message = ($_.Exception.Message -split "`r?`n")[0]
         $resp = @{ ok = $false; error = $message }
@@ -95,17 +115,35 @@ def host_limit() -> int:
     return DEFAULT_HOSTS
 
 
-def encode_request(source: Path, target: Path, progid: str, family: str) -> str:
+def encode_request(
+    source: Path,
+    target: Path,
+    progid: str,
+    family: str,
+    action: str = "convert",
+) -> str:
     """一行 JSON；单引号无关，路径里的反斜杠由 json 统一转义。"""
-    return json.dumps(
-        {
-            "source": str(source),
-            "target": str(target),
-            "progid": progid,
-            "family": family,
-        },
-        ensure_ascii=False,
-    )
+    payload = {
+        "source": str(source),
+        "target": str(target),
+        "progid": progid,
+        "family": family,
+    }
+    if action != "convert":
+        payload["action"] = action
+    return json.dumps(payload, ensure_ascii=False)
+
+
+def decode_page_count_response(line: str) -> int | None:
+    """解析宿主页数统计响应；失败或无 pages 字段返回 None。"""
+    ok, _detail = decode_response(line)
+    if not ok:
+        return None
+    payload = json.loads(line)
+    pages = payload.get("pages")
+    if isinstance(pages, bool) or not isinstance(pages, int) or pages <= 0:
+        return None
+    return pages
 
 
 def decode_response(line: str) -> tuple[bool, str]:

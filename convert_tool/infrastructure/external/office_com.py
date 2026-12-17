@@ -28,6 +28,7 @@ from convert_tool.domain.value_objects import FileFormat
 
 from .office_host import (
     HostUnavailable,
+    decode_page_count_response,
     decode_response,
     encode_request,
     host_enabled,
@@ -88,6 +89,21 @@ if (-not (Test-Path $target)) {{ throw 'Office 未生成 PDF 文件' }}
 """
 
 _SCRIPTS = {"word": _WORD_SCRIPT, "excel": _EXCEL_SCRIPT, "ppt": _PPT_SCRIPT}
+
+_COUNT_PAGES_SCRIPT = """$ErrorActionPreference = 'Stop'
+$source = '{source}'
+$app = New-Object -ComObject {progid}
+try {{
+  $app.Visible = $false
+  $app.DisplayAlerts = 0
+  $doc = $app.Documents.Open($source, $false, $true)
+  try {{
+    try {{ $doc.Repaginate() }} catch {{}}
+    $n = [int]$doc.ComputeStatistics(2)
+    Write-Output ('PAGES=' + $n)
+  }} finally {{ try {{ $doc.Close($false) }} catch {{}} }}
+}} finally {{ try {{ $app.Quit() }} catch {{}} }}
+"""
 
 # 「另存为指定格式」用：{format_id} 是套件自己的枚举值（Word RTF=6、HTML=8 等）。
 _SAVE_AS_SCRIPTS = {
@@ -251,6 +267,70 @@ class OfficeComRunner:
         if self._convert_via_host(source, target_path, progid, family):
             return
         self._convert_via_process(source, target_path, progid, family, target)
+
+    def count_docx_pages(self, source: Path) -> int | None:
+        """直接读取 Word/WPS 排版页数，避免整份导出 PDF 的耗时。
+
+        仅支持 Word 家族（``docx``）；COM 不可用、失败或返回非法值时返回 None，
+        由调用方决定是否退回渲染后数页。
+        """
+        progid = self._progids.get("word")
+        if progid is None or source.suffix.lower() != ".docx":
+            return None
+        source = source.resolve()
+        if host_enabled():
+            target = source.with_name(f".{source.stem}.pages.pdf")
+            payload = encode_request(source, target, progid, "word", action="count_pages")
+            try:
+                line = shared_pool().execute(payload, self.timeout)
+                pages = decode_page_count_response(line)
+                if pages is not None:
+                    return pages
+                ok, detail = decode_response(line)
+                logger.warning(
+                    "Office 宿主页数统计失败，改用一次性进程：%s", detail if not ok else "无页数"
+                )
+            except (HostUnavailable, ValueError) as error:
+                logger.warning("Office 宿主页数统计异常，改用一次性进程：%s", error)
+
+        script = _COUNT_PAGES_SCRIPT.format(
+            source=_ps_quote(source),
+            progid=progid,
+        )
+        script_path = source.parent / f".office_count_{uuid.uuid4().hex[:8]}.ps1"
+        # PowerShell 5.1 只认带 BOM 的 UTF-8，中文路径不带 BOM 会乱码。
+        script_path.write_text(script, encoding="utf-8-sig")
+        try:
+            completed = subprocess.run(
+                [
+                    "powershell.exe",
+                    "-NoProfile",
+                    "-NonInteractive",
+                    "-ExecutionPolicy",
+                    "Bypass",
+                    "-File",
+                    str(script_path),
+                ],
+                capture_output=True,
+                text=True,
+                errors="replace",
+                timeout=self.timeout,
+                check=False,
+            )
+        except (subprocess.TimeoutExpired, OSError) as error:
+            logger.warning("Office 直接统计页数失败：%s", error)
+            return None
+        finally:
+            script_path.unlink(missing_ok=True)
+        for line in (completed.stdout or "").splitlines():
+            stripped = line.strip()
+            if stripped.startswith("PAGES="):
+                try:
+                    pages = int(stripped.split("=", 1)[1])
+                except ValueError:
+                    return None
+                return pages if pages > 0 else None
+        return None
 
     def save_as(self, source: Path, target_path: Path, family: str, format_id: int) -> None:
         """把 Office 文档另存为指定格式（如 Word → RTF 的 format_id=6）。"""
