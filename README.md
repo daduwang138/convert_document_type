@@ -76,7 +76,7 @@ convert-tool batch a.pdf b.pdf --template rules.json -o out
 | GET | `/api/health` | 健康检查与任务计数 |
 | GET | `/api/metrics` | Prometheus 指标（免鉴权） |
 | GET | `/api/transformations` | 统一能力表，前端唯一数据源 |
-| POST | `/api/conversions` | 多文件上传 + `target_format`；可选 `password` 解密加密 PDF；可选 `layout=flow\|fixed` 指定 PDF→Word 落版方式（前端"可编辑 / 保留原版式"二选一），后台执行 |
+| POST | `/api/conversions` | 多文件上传 + `target_format`；可选 `password` 解密加密 PDF；可选 `layout=flow\|fixed` 指定 PDF→Word 落版方式（前端"可编辑 / 保留原版式"二选一），后台执行；**高密度单页多栏统计公报/指标解释类文档在 flow/默认模式自动回退为定位式可编辑文本**，避免左右栏混排与页数膨胀 |
 | GET | `/api/tasks` | 批量查询进度；支持 `?ids=a,b`，`limit` 只取最近 N 条并回 `X-Total-Count` |
 | GET | `/api/tasks/{task_id}/result` | 下载单个结果 |
 | POST | `/api/tasks/{task_id}/cancel` | 协作式取消 |

@@ -436,7 +436,19 @@ class PdfToDocxConverter:
                 )
                 self._convert_pdf2docx(context, ir)
         else:
-            self._convert_pdf2docx(context, ir)
+            if self._single_page_multicolumn_fallback(context):
+                from .pdf_fixed_layout import build_fixed_layout
+
+                logger.info("单页多栏文档流式重排会丢失栏序，自动改用定位式可编辑文本落版")
+                build_fixed_layout(
+                    context.source_path,
+                    context.target_path,
+                    progress=context.progress,
+                    should_abort=context.should_abort,
+                )
+                context.progress(99)
+            else:
+                self._convert_pdf2docx(context, ir)
 
         results = FidelityChain().run(
             FidelityContext(
@@ -592,6 +604,53 @@ class PdfToDocxConverter:
                 logger.info("图片密集页已聚块栅格化：%s", source.name)
                 current = flattened
         return current
+
+    @staticmethod
+    def _single_page_multicolumn_fallback(context: ConversionContext) -> bool:
+        """单页多栏且流式无法保留栏位置时，回退定位式可编辑文本。
+
+        多栏页的 pdf2docx 流式输出会把左右栏按行混排，且流式行锁只处理单栏页；
+        单页统计公报/指标解释这类高密度多栏版式会从 1 页膨胀成 3–4 页并打乱栏序。
+        仅在“源文件恰好 1 页 + 检测到多栏”时回退；用户显式选 fixed 时已在更早
+        分支返回，多页论文仍走流式，坐标型票据在更早的引擎选择分支被截走。
+        """
+        from .docx_chunks import page_count
+
+        if context.layout is LayoutMode.FIXED:
+            return False
+        if page_count(context.source_path) != 1:
+            return False
+        if not PdfToDocxConverter._is_dense_single_page(context.source_path):
+            return False
+        return PdfToDocxConverter._is_multi_column(context.source_path)
+
+    @staticmethod
+    def _is_dense_single_page(path: Path) -> bool:
+        """高密度单页门槛：至少 100 条文本行或 1000 个非空白字符。
+
+        简单单页双栏（每栏几行）仍交给流式处理，只有统计公报/指标解释这类
+        整版多栏信息图式文档才回退定位式，避免误伤测试与普通双栏短页。
+        """
+        pymupdf = _pymupdf()
+        document = pymupdf.open(path)
+        try:
+            if document.page_count != 1:
+                return False
+            page = document[0]
+            line_count = 0
+            chars = 0
+            for block in page.get_text("dict").get("blocks", []):
+                if block.get("type") != 0:
+                    continue
+                for line in block.get("lines", []):
+                    text = "".join(str(span.get("text") or "") for span in line.get("spans", []))
+                    compact = "".join(text.split())
+                    if compact:
+                        line_count += 1
+                        chars += len(compact)
+            return line_count >= 100 or chars >= 1000
+        finally:
+            document.close()
 
     @staticmethod
     def _is_multi_column(path: Path) -> bool:

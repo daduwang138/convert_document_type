@@ -157,3 +157,55 @@ def test_api_accepts_layout_and_persists_it(container):
     assert tasks
     stored = container._tasks.get(response.task_ids[0])
     assert stored.layout is LayoutMode.FIXED
+
+
+def test_flow_single_page_multicolumn_auto_fallback_to_fixed(tmp_path):
+    """单页多栏流式会混排栏序：flow/默认模式自动回退定位式，显式 fixed 不走此分支。"""
+    import pymupdf
+
+    from convert_tool.domain.value_objects import ConversionKey, FileFormat, LayoutMode
+    from convert_tool.infrastructure.converters.contracts import ConversionContext
+    from convert_tool.infrastructure.converters.pdf import PdfToDocxConverter
+
+    pdf = tmp_path / "two-columns.pdf"
+    document = pymupdf.open()
+    page = document.new_page(width=595, height=842)
+    for index in range(60):
+        y = 30 + index * 12
+        page.insert_text((30, y), f"Left line {index}")
+        page.insert_text((340, y), f"Right line {index}")
+    document.save(str(pdf))
+    document.close()
+
+    converter = PdfToDocxConverter(scanned_fallback=None, max_pages=50)
+    key = ConversionKey(FileFormat("pdf"), FileFormat("docx"))
+    flow = ConversionContext(
+        key=key, source_path=pdf, target_path=tmp_path / "a.docx", layout=LayoutMode.FLOW
+    )
+    fixed = ConversionContext(
+        key=key, source_path=pdf, target_path=tmp_path / "b.docx", layout=LayoutMode.FIXED
+    )
+    assert converter._single_page_multicolumn_fallback(flow) is True
+    assert converter._single_page_multicolumn_fallback(fixed) is False
+
+
+def test_single_page_multicolumn_fallback_skips_plain_single_column(tmp_path):
+    import pymupdf
+
+    from convert_tool.domain.value_objects import ConversionKey, FileFormat, LayoutMode
+    from convert_tool.infrastructure.converters.contracts import ConversionContext
+    from convert_tool.infrastructure.converters.pdf import PdfToDocxConverter
+
+    pdf = tmp_path / "single-column.pdf"
+    document = pymupdf.open()
+    page = document.new_page(width=595, height=842)
+    for index in range(8):
+        page.insert_text((40, 60 + index * 30), f"Single column body line number {index}")
+    document.save(str(pdf))
+    document.close()
+    converter = PdfToDocxConverter(scanned_fallback=None, max_pages=50)
+    key = ConversionKey(FileFormat("pdf"), FileFormat("docx"))
+    flow = ConversionContext(
+        key=key, source_path=pdf, target_path=tmp_path / "a.docx", layout=LayoutMode.FLOW
+    )
+    assert converter._single_page_multicolumn_fallback(flow) is False
