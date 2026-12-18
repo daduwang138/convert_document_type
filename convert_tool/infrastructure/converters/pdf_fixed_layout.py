@@ -711,6 +711,7 @@ def build_fixed_layout(
     background: bool = True,
     progress: Callable[[int], None] | None = None,
     should_abort: Callable[[], bool] | None = None,
+    text_cache: dict[int, list[dict]] | None = None,
 ) -> None:
     """按页面坐标重建 DOCX；`background` 控制是否渲染矢量图形底图。"""
     pymupdf = load_pymupdf()
@@ -742,7 +743,10 @@ def build_fixed_layout(
                     order += 1
                     _write_picture(holder, png, page.rect, order, behind=True, images=images)
 
-            for block in page.get_text("dict")["blocks"]:
+            blocks = page.get_text("dict").get("blocks", [])
+            if text_cache is not None:
+                text_cache[index] = blocks
+            for block in blocks:
                 if block.get("type") == 1:
                     blob = block.get("image")
                     if not blob:

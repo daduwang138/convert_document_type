@@ -75,17 +75,22 @@ def _fallback_fixed(
     target_docx: Path,
     source_pages: int,
     counter: PageCounter,
+    *,
+    reason: str = "流式结果页数不一致",
 ) -> bool:
     from .pdf_fixed_layout import build_fixed_layout
 
     temp = target_docx.with_name(f".{target_docx.stem}.fixed{target_docx.suffix}")
     try:
-        build_fixed_layout(source_pdf, temp)
+        text_cache: dict[int, list[dict]] = {}
+        build_fixed_layout(source_pdf, temp, text_cache=text_cache)
         restored = 0
         try:
             from .docx_layout_fidelity import restore_formulas_fixed_layout
 
-            restored = restore_formulas_fixed_layout(temp, source_pdf=source_pdf)
+            restored = restore_formulas_fixed_layout(
+                temp, source_pdf=source_pdf, pdf_text_cache=text_cache
+            )
         except Exception as error:  # noqa: BLE001 - 公式可编辑化失败不能破坏固定版式
             logger.warning("固定版式文本框公式转换跳过：%s", error)
             restored = 0
@@ -110,8 +115,9 @@ def _fallback_fixed(
             return False
         _swap_in(temp, target_docx)
         logger.info(
-            "页数守护：流式结果页数不一致，已改用固定版式（定位式可编辑文本）保留原格式，共 %d 页；"
+            "页数守护：%s，已改用固定版式（定位式可编辑文本）保留原格式，共 %d 页；"
             "文本框公式转 OMML %d 处",
+            reason,
             source_pages,
             restored,
         )

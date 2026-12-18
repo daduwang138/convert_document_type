@@ -481,3 +481,28 @@ def test_restore_formulas_fixed_layout_chinese_inline_formula(tmp_path) -> None:
         xml_out = archive.read("word/document.xml").decode("utf-8")
     assert xml_out.count("<m:oMath") == 2
     assert "其中" in xml_out and "成立，且" in xml_out
+
+
+def test_restore_formulas_fixed_layout_reuses_cached_pdf_blocks(tmp_path) -> None:
+    """固定版式与公式还原共用一次 PDF 文本提取，结果应与独立提取一致。"""
+    from convert_tool.infrastructure.converters.pdf_fixed_layout import build_fixed_layout
+
+    pdf = tmp_path / "mixed.pdf"
+    _write_mixed_symbol_pdf(pdf, "We use ", "x > 0", " here.")
+    cached_docx = tmp_path / "cached.docx"
+    plain_docx = tmp_path / "plain.docx"
+    cache: dict[int, list[dict]] = {}
+    build_fixed_layout(pdf, cached_docx, text_cache=cache)
+    build_fixed_layout(pdf, plain_docx)
+    assert cache
+
+    cached_changed = restore_formulas_fixed_layout(
+        cached_docx, source_pdf=pdf, pdf_text_cache=cache
+    )
+    plain_changed = restore_formulas_fixed_layout(plain_docx, source_pdf=pdf)
+    assert cached_changed == plain_changed
+    with zipfile.ZipFile(cached_docx) as archive:
+        cached_xml = archive.read("word/document.xml").decode("utf-8")
+    with zipfile.ZipFile(plain_docx) as archive:
+        plain_xml = archive.read("word/document.xml").decode("utf-8")
+    assert cached_xml.count("<m:oMath") == plain_xml.count("<m:oMath")

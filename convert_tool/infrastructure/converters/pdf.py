@@ -442,6 +442,20 @@ class PdfToDocxConverter:
                 )
                 self._convert_pdf2docx(context, ir)
         else:
+            if self._dense_figure_fixed_fallback(context, ir, source_pages):
+                from .page_guard import _fallback_fixed, rendered_docx_page_count
+
+                logger.info("图册/矢量密集长文档流式重排易页数漂移，直接使用定位式可编辑文本落版")
+                if _fallback_fixed(
+                    context.source_path,
+                    context.target_path,
+                    source_pages,
+                    self._docx_page_counter or rendered_docx_page_count,
+                    reason="图册/矢量密集长文档直接采用定位式落版",
+                ):
+                    context.progress(99)
+                    return
+                logger.warning("图册/矢量密集长文档直接固定版式失败，回退流式引擎")
             if self._single_page_multicolumn_fallback(context):
                 from .pdf_fixed_layout import build_fixed_layout
 
@@ -483,6 +497,34 @@ class PdfToDocxConverter:
             status = self._enforce_page_count(context, source_pages)
             if status in {"fixed", "raster"}:
                 context.progress(99)
+
+    def _dense_figure_fixed_fallback(
+        self,
+        context: ConversionContext,
+        ir: object,
+        source_pages: int,
+    ) -> bool:
+        """图册/矢量密集长文档跳过流式试错，直接走页数稳定的固定版式。
+
+        仅用于自动模式；用户显式选择流式（``LayoutMode.FLOW``）时仍尊重用户选择。
+        判据保守：≥20 页且文件 ≥20MB，并且抽样页中至少 1/4 的页面含图片。
+        这类文档流式段落重排几乎必然页数膨胀，先流式再回退会多花约 25 秒。
+        """
+        if context.layout is not None:
+            return False
+        if source_pages < 20:
+            return False
+        pages = list(getattr(ir, "pages", ()))
+        if not pages:
+            return False
+        image_pages = sum(1 for page in pages if getattr(page, "image_count", 0) > 0)
+        if image_pages < max(2, (len(pages) + 3) // 4):
+            return False
+        try:
+            size_mb = context.source_path.stat().st_size / (1024 * 1024)
+        except OSError:
+            return False
+        return size_mb >= 20.0
 
     def _enforce_page_count(
         self,

@@ -507,6 +507,7 @@ def _compact_formula_key(text: str) -> str:
 
 def _pdf_formula_line_evidence(
     source_pdf: Path,
+    cached_blocks: dict[int, list[dict]] | None = None,
 ) -> tuple[set[str], dict[str, tuple[bool, ...]]]:
     """源 PDF 行证据：纯公式签名集合 + 逐字符「是否数学字体」掩码。
 
@@ -524,14 +525,19 @@ def _pdf_formula_line_evidence(
 
     keys: set[str] = set()
     inline_masks: dict[str, tuple[bool, ...]] = {}
+    document = None
+    if cached_blocks is not None:
+        page_block_iter = (cached_blocks[index] for index in sorted(cached_blocks))
+    else:
+        try:
+            document = load_pymupdf().open(str(source_pdf))
+        except Exception:  # noqa: BLE001 - 源 PDF 打不开时退回 DOCX 自身线索
+            return keys, inline_masks
+        page_block_iter = (page.get_text("dict").get("blocks", []) for page in document)
     try:
-        document = load_pymupdf().open(str(source_pdf))
-    except Exception:  # noqa: BLE001 - 源 PDF 打不开时退回 DOCX 自身线索
-        return keys, inline_masks
-    try:
-        for page in document:
+        for page_blocks in page_block_iter:
             page_lines = []
-            for block in page.get_text("dict").get("blocks", []):
+            for block in page_blocks:
                 if block.get("type") != 0:
                     continue
                 for line in block.get("lines", []):
@@ -591,7 +597,8 @@ def _pdf_formula_line_evidence(
                     mask = [a or b for a, b in zip(existing, mask, strict=True)]
                 inline_masks[text] = tuple(mask)
     finally:
-        document.close()
+        if document is not None:
+            document.close()
     return keys, inline_masks
 
 
@@ -901,6 +908,8 @@ def _rewrite_fixed_paragraph_with_inline_formulas(
 def restore_formulas_fixed_layout(
     docx_path: Path | DocumentObject,
     source_pdf: Path | None = None,
+    *,
+    pdf_text_cache: dict[int, list[dict]] | None = None,
 ) -> int:
     """在固定版式 docx 的文本框内，把安全公式行原地转为可编辑 OMML。
 
@@ -925,7 +934,9 @@ def restore_formulas_fixed_layout(
 
     document, owned = load_docx(docx_path)
     if source_pdf is not None:
-        source_keys, inline_masks = _pdf_formula_line_evidence(source_pdf)
+        source_keys, inline_masks = _pdf_formula_line_evidence(
+            source_pdf, cached_blocks=pdf_text_cache
+        )
     else:
         source_keys, inline_masks = set(), {}
     converted = 0
