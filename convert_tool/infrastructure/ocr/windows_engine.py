@@ -118,7 +118,27 @@ class WindowsMediaOcrEngine:
         """对单张 PNG 图片识别并返回带坐标的行；供表格结构重建使用。"""
         if not self._status.available:
             raise ConversionError(self._status.reason)
-        return self._lines_from_result(self._recognize_bitmap(image))
+        from .enhance import (
+            choose_better,
+            needs_detail_retry,
+            prepare_small_image,
+            retry_upscale_factor,
+            scale_line_boxes,
+            upscale_image,
+        )
+
+        prepared, scale = prepare_small_image(image)
+        lines = scale_line_boxes(self._lines_from_result(self._recognize_bitmap(prepared)), scale)
+        if needs_detail_retry(lines):
+            retry_factor = retry_upscale_factor(prepared, scale)
+            if retry_factor > 1:
+                retry_image = upscale_image(prepared, retry_factor)
+                alt = scale_line_boxes(
+                    self._lines_from_result(self._recognize_bitmap(retry_image)),
+                    scale * retry_factor,
+                )
+                lines = choose_better(lines, alt)
+        return lines
 
     def recognize(
         self,

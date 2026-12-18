@@ -358,14 +358,44 @@ class RapidOcrEngine:
         return tuple(results[index] for index in range(total))
 
     def recognize_image_boxes(self, image: bytes) -> tuple[OcrLine, ...]:
-        from .enhance import choose_better, safe_red_stamp, to_array, to_red_channel
+        from .enhance import (
+            choose_better,
+            needs_detail_retry,
+            prepare_small_image,
+            retry_upscale_factor,
+            safe_red_stamp,
+            scale_line_boxes,
+            to_array,
+            to_red_channel,
+            upscale_image,
+        )
 
-        array, stamped = safe_red_stamp(image)
+        prepared, scale = prepare_small_image(image)
+        array, stamped = safe_red_stamp(prepared)
         engine = rapidocr_engine()
-        lines = _rapidocr_lines(engine, array if array is not None else image)
+        lines = scale_line_boxes(
+            _rapidocr_lines(engine, array if array is not None else prepared),
+            scale,
+        )
         if stamped:
-            alt = _rapidocr_lines(engine, to_array(to_red_channel(image)))
+            alt = scale_line_boxes(
+                _rapidocr_lines(engine, to_array(to_red_channel(prepared))),
+                scale,
+            )
             lines = choose_better(lines, alt)
+        if needs_detail_retry(lines):
+            retry_factor = retry_upscale_factor(prepared, scale)
+            if retry_factor > 1:
+                retry_image = upscale_image(prepared, retry_factor)
+                retry_array, _ = safe_red_stamp(retry_image)
+                alt = scale_line_boxes(
+                    _rapidocr_lines(
+                        engine,
+                        retry_array if retry_array is not None else retry_image,
+                    ),
+                    scale * retry_factor,
+                )
+                lines = choose_better(lines, alt)
         return lines
 
 
@@ -494,7 +524,28 @@ class TesseractOcrEngine:
         return tuple(pages)
 
     def recognize_image_boxes(self, image: bytes) -> tuple[OcrLine, ...]:
+        from .enhance import (
+            choose_better,
+            needs_detail_retry,
+            prepare_small_image,
+            retry_upscale_factor,
+            scale_line_boxes,
+            upscale_image,
+        )
+
+        prepared, scale = prepare_small_image(image)
         with tempfile.TemporaryDirectory() as folder:
             image_path = Path(folder) / "table.png"
-            image_path.write_bytes(image)
-            return parse_tesseract_output(self._run_tsv(image_path))
+            image_path.write_bytes(prepared)
+            lines = scale_line_boxes(parse_tesseract_output(self._run_tsv(image_path)), scale)
+            if needs_detail_retry(lines):
+                retry_factor = retry_upscale_factor(prepared, scale)
+                if retry_factor > 1:
+                    retry_path = Path(folder) / "table_2x.png"
+                    retry_path.write_bytes(upscale_image(prepared, retry_factor))
+                    alt = scale_line_boxes(
+                        parse_tesseract_output(self._run_tsv(retry_path)),
+                        scale * retry_factor,
+                    )
+                    lines = choose_better(lines, alt)
+            return lines
