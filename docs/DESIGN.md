@@ -16,7 +16,7 @@
 
 OCR 引擎状态由 `GET /api/transformations` 的 `kind=ocr` 项返回；`POST /api/ocr` 把扫描件 PDF 转为可搜索 PDF（隐藏文本层）或 TXT。`OcrEngine` 是可插拔端口：项目统一 Python 3.12 后，`winrt-runtime` 与各 `winrt-Windows.*` 包可通过 `pip install -e .[ocr-windows]` 一条命令安装，Windows 内置 OCR 开箱可用；Tesseract / RapidOCR 仍是可选备选。引擎按运行时探测结果选择，能力矩阵显示实际可用状态与原因，不静默失败。
 
-OCR 运行时按 `RapidOCR → Tesseract → Windows OCR → 明确降级` 顺序探测：Tesseract 通过 PATH 自动发现并读取 `--list-langs` 选用 `chi_sim` / `eng`；任一就绪即自动启用，无需改代码。
+OCR 运行时按 `RapidOCR → Tesseract → Windows OCR → 明确降级` 顺序探测：Tesseract 通过 PATH 自动发现并读取 `--list-langs`（同时解析 stdout/stderr）探测已安装语言包，默认选用 `chi_sim` / `eng`；请求语言未安装时回退到已安装语言并在 OCR 状态原因中明确提示；任一引擎就绪即自动启用，无需改代码。
 
 `POST /api/ocr/pipeline` 是阶段化任务模型的第一个垂直切片：创建任务后按「文本层检测 → 页面渲染与文字识别 → 结果写出」三阶段推进，阶段状态、聚合进度、产物与任务状态随任务存储持久化，可通过 `/api/tasks` 与前端任务卡片查看。可搜索 PDF 使用 PyMuPDF 内置简体中文字体写入隐藏文本层，中英文均可检索。
 

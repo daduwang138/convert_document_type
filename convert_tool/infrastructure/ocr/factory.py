@@ -54,7 +54,8 @@ def _resolve_tesseract(configured: str | None) -> str | None:
     return shutil.which("tesseract")
 
 
-def tesseract_languages(executable: str) -> tuple[str, ...]:
+def tesseract_installed_languages(executable: str) -> tuple[str, ...]:
+    """读取 Tesseract 实际已安装的语言包（兼容不同版本写到 stdout/stderr）。"""
     try:
         completed = subprocess.run(
             [executable, "--list-langs"],
@@ -66,8 +67,48 @@ def tesseract_languages(executable: str) -> tuple[str, ...]:
         )
     except (OSError, subprocess.TimeoutExpired):
         return ()
-    installed = {line.strip() for line in completed.stdout.splitlines()}
-    return tuple(lang for lang in ("chi_sim", "eng") if lang in installed)
+    output = f"{completed.stdout or ''}\n{completed.stderr or ''}"
+    installed: list[str] = []
+    for raw in output.splitlines():
+        line = raw.strip()
+        if not line or line.lower().startswith("list of available"):
+            continue
+        if line.startswith("-") or any(char.isspace() for char in line):
+            continue
+        if line.endswith(".traineddata"):
+            line = line[: -len(".traineddata")]
+        if line and line not in installed:
+            installed.append(line)
+    return tuple(installed)
+
+
+def _preferred_tesseract_languages(installed: tuple[str, ...]) -> tuple[str, ...]:
+    preferred = tuple(lang for lang in ("chi_sim", "eng") if lang in installed)
+    return preferred or installed[:1]
+
+
+def tesseract_languages(executable: str) -> tuple[str, ...]:
+    return _preferred_tesseract_languages(tesseract_installed_languages(executable))
+
+
+def _select_tesseract_languages(
+    installed: tuple[str, ...],
+    requested: tuple[str, ...],
+) -> tuple[tuple[str, ...], str]:
+    """优先使用请求且已安装的语言；探测失败（无输出）时保持请求原样。"""
+    if not installed:
+        return requested, ""
+    if not requested:
+        return _preferred_tesseract_languages(installed), ""
+    selected = tuple(lang for lang in requested if lang in installed)
+    missing = tuple(lang for lang in requested if lang not in installed)
+    if missing:
+        fallback = selected or _preferred_tesseract_languages(installed)
+        warning = (
+            f"请求的语言包 {'+'.join(missing)} 未安装，已回退到 {'+'.join(fallback) or '默认'}"
+        )
+        return fallback, warning
+    return selected, ""
 
 
 def build_ocr_engine(
@@ -86,8 +127,16 @@ def build_ocr_engine(
 
     executable = _resolve_tesseract(tesseract_path)
     if executable:
-        selected = languages or tesseract_languages(executable)
-        return TesseractOcrEngine(executable, selected, storage, render_zoom)
+        installed = tesseract_installed_languages(executable)
+        selected, warning = _select_tesseract_languages(installed, languages)
+        return TesseractOcrEngine(
+            executable,
+            selected,
+            storage,
+            render_zoom,
+            available_languages=installed,
+            language_note=warning,
+        )
     windows = WindowsMediaOcrEngine(storage, render_zoom)
     if windows.status.available:
         return windows

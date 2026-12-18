@@ -336,16 +336,21 @@ class TesseractOcrEngine:
         languages: tuple[str, ...] = (),
         storage=None,
         render_zoom: float | None = None,
+        *,
+        available_languages: tuple[str, ...] = (),
+        language_note: str = "",
     ) -> None:
         self._executable = executable
         self._languages = languages
         self._storage = storage
         self._zoom = DEFAULT_RENDER_ZOOM if render_zoom is None else render_zoom
-        self._status = OcrStatus(
-            engine="tesseract",
-            available=True,
-            reason=f"语言包: {'+'.join(languages) if languages else '默认'}",
-        )
+        selected = "+".join(languages) if languages else "默认"
+        reason = f"语言包: {selected}"
+        if available_languages:
+            reason += f"（已安装: {'+'.join(available_languages)}）"
+        if language_note:
+            reason += f"；{language_note}"
+        self._status = OcrStatus(engine="tesseract", available=True, reason=reason)
 
     @property
     def status(self) -> OcrStatus:

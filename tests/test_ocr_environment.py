@@ -184,3 +184,38 @@ def test_doctor_diagnoses_current_environment():
     assert "LibreOffice:" in result.stdout
     if "available=False" in result.stdout:
         assert "winget install -e --id UB-Mannheim.TesseractOCR" in result.stdout
+
+
+def test_tesseract_language_probe_parses_stdout_and_stderr(monkeypatch):
+    from types import SimpleNamespace
+
+    calls = []
+
+    def fake_run(command, **kwargs):
+        calls.append(command)
+        return SimpleNamespace(
+            stdout="List of available languages (3):\neng\nchi_sim\nchi_sim\n",
+            stderr="jpn\n",
+        )
+
+    monkeypatch.setattr(ocr_factory.subprocess, "run", fake_run)
+    assert ocr_factory.tesseract_installed_languages("tesseract") == ("eng", "chi_sim", "jpn")
+    assert ocr_factory.tesseract_languages("tesseract") == ("chi_sim", "eng")
+    assert calls == [["tesseract", "--list-langs"], ["tesseract", "--list-langs"]]
+
+
+def test_tesseract_missing_requested_language_falls_back_with_note(tmp_path, monkeypatch):
+    force_no_rapidocr(monkeypatch)
+    executable = tmp_path / "tesseract.bin"
+    executable.write_bytes(b"placeholder")
+    monkeypatch.setattr(
+        ocr_factory, "tesseract_installed_languages", lambda path: ("eng", "chi_sim")
+    )
+
+    engine = ocr_factory.build_ocr_engine(languages=("jpn", "eng"), tesseract_path=str(executable))
+
+    assert isinstance(engine, TesseractOcrEngine)
+    assert engine._languages == ("eng",)
+    assert "已安装: eng+chi_sim" in engine.status.reason
+    assert "jpn 未安装" in engine.status.reason
+    assert "已回退到 eng" in engine.status.reason

@@ -128,7 +128,7 @@ AVIF 使用 Pillow 内置 libavif；HEIC 编码依赖 pillow-heif 的 x265 编�
 
 | 能力 | 状态 | 还原度 |
 |---|---|---|
-| OCR 识别 | RapidOCR（默认）/ Tesseract / Windows OCR 三引擎自动回退 | **0% 字符错误率**（5 份逐字门禁：手写 ×2、红章、手机拍照、证件） |
+| OCR 识别 | RapidOCR（默认）/ Tesseract（启动探测 `--list-langs`，缺失语言自动回退并提示）/ Windows OCR 三引擎自动回退 | **0% 字符错误率**（5 份逐字门禁：手写 ×2、红章、手机拍照、证件） |
 | OCR 关键内容召回 | 锚点模式门禁 | 100%（4 份长文档/长图） |
 | 扫描件 → 可编辑 Word / PPT / TXT / MD | 已实现 | 表格重建 + 置信度标注 |
 | 版面分析（`POST /api/ocr/analyze`） | 已实现 | 逐页文字 + 坐标 + 置信度 |
