@@ -339,3 +339,70 @@ def test_recognize_table_cells_runs_second_pass_on_upscaled_frame(monkeypatch):
     assert seen_sizes[0] == (100, 100)
     assert seen_sizes[1] == (150, 150)
     assert sorted(line.text for line in merged) == ["2", "3"]
+
+
+def test_skewed_table_photo_is_straightened_before_ocr(tmp_path):
+    """斜拍表格截图：先做透视矫正，再交给 OCR 切行列（未矫正时假引擎一律返回空）。"""
+    import io
+
+    from PIL import Image
+
+    from convert_tool.infrastructure.ocr.perspective import detect_page_quad
+
+    page = Image.new("RGB", (640, 900), (252, 252, 250))
+    from PIL import ImageDraw
+
+    draw = ImageDraw.Draw(page)
+    for row in range(3):
+        for column in range(3):
+            draw.rectangle(
+                [60 + column * 180, 120 + row * 220, 200 + column * 180, 200 + row * 220],
+                fill=(40, 40, 40),
+            )
+    import cv2
+    import numpy as np
+
+    array = np.array(page)
+    src = np.array([[0, 0], [639, 0], [639, 899], [0, 899]], dtype=np.float32)
+    dst = np.array([[120, 60], [520, 110], [560, 840], [80, 790]], dtype=np.float32)
+    matrix = cv2.getPerspectiveTransform(src, dst)
+    photo = cv2.warpPerspective(
+        array,
+        matrix,
+        (700, 1000),
+        flags=cv2.INTER_LINEAR,
+        borderMode=cv2.BORDER_CONSTANT,
+        borderValue=(70, 72, 78),
+    )
+    source = tmp_path / "photo.png"
+    Image.fromarray(photo).save(source)
+
+    seen_upright: list[bool] = []
+
+    class _Engine:
+        status = OcrStatus(engine="fake", available=True, reason="")
+
+        def recognize_image_boxes(self, image: bytes):
+            with Image.open(io.BytesIO(image)) as bitmap:
+                factor = bitmap.width / 300.0
+                upright = detect_page_quad(np.array(bitmap.convert("RGB"))) is None
+            seen_upright.append(upright)
+            if not upright:  # 模拟真实管线：斜拍切不出行列
+                return ()
+            return tuple(
+                OcrLine(cell.text, tuple(value * factor for value in cell.bbox)) for cell in CELLS
+            )
+
+    target = tmp_path / "photo.xlsx"
+    ImageTableToXlsxConverter(_Engine()).convert(
+        ConversionContext(
+            key=ConversionKey(FileFormat("png"), FileFormat("xlsx")),
+            source_path=source,
+            target_path=target,
+        )
+    )
+
+    assert seen_upright[0] is True
+    sheet = openpyxl.load_workbook(target)["表格1"]
+    assert sheet.max_row == 3
+    assert sheet.max_column == 3

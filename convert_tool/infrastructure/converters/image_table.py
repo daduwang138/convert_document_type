@@ -145,8 +145,12 @@ class ImageTableToXlsxConverter:
         if recognize is None:
             raise ConversionError("当前 OCR 引擎不支持表格图片识别")
 
+        from convert_tool.infrastructure.ocr.perspective import correct_perspective
+
         tables: list[list[list[str]]] = []
         for frame in _frame_images(context.source_path):
+            # 斜拍表格截图：先把纸张四边形拉正，再切行列；未检测到透视时原样使用。
+            frame, _perspective = correct_perspective(frame)
             try:
                 boxes = recognize_table_cells(recognize, frame)
             except ConversionError:

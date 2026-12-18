@@ -70,7 +70,7 @@
 | PDF → Markdown（含表格公式） | ◐ 部分 | 表格结构已保留；公式走「外部模型 → pix2tex → 启发式 → Windows OCR」四级链，未装重依赖时只剩启发式 |
 | 简单排版 PDF → Word | ✅ 本地可用 | `pdf → docx`（pdf2docx）；扫描件自动 OCR 重建可编辑文本 |
 | 有框线表格 PDF → Excel | ✅ 本地可用 | `pdf → xlsx` 支持线框/无框、跨页合并、多表分 sheet |
-| 截图/照片表格 → Excel | ✅ 本地可用 | 图片 → xlsx：OCR 行框 → 行聚类 + 列投影重建（`tables/image_table.py`），每页一张表；倾斜/反光/小字会掉字，标「尽力还原」 |
+| 截图/照片表格 → Excel | ✅ 本地可用 | 图片 → xlsx：先做透视（梯形）矫正（`ocr/perspective.py`，斜拍纸张拉正再切行列），再 OCR 行框 → 行聚类 + 列投影重建（`tables/image_table.py`），每页一张表；反光/小字仍会掉字，标「尽力还原」 |
 | 扫描 PDF → 文字（印刷体 OCR） | ✅ 本地可用 | `/api/ocr`：RapidOCR → Tesseract → Windows OCR 三级回退，按运行时可用性自动选择；输出可搜索 PDF / TXT |
 | EPUB → 文本 / Markdown / HTML（无 DRM） | ✅ 本地可用 | `EpubToText/Markdown/HtmlConverter`：zipfile + ElementTree 按 spine 顺序读章节；含 `META-INF/encryption.xml` 的 DRM 电子书直接拒绝 |
 | EPUB → PDF / Word | ⛔ 不做 | 流式转分页属重排，无对应关系；用文本 / Markdown 导出后再排版 |
