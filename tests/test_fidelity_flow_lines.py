@@ -379,6 +379,43 @@ def test_flow_lines_generic_path_skips_tab_aligned_table_rows(tmp_path):
     assert row._p.find(qn("w:pPr")) is None
 
 
+def test_flow_lines_locks_merged_patent_label_paragraphs(tmp_path):
+    """多个专利段号被合并成带 Tab 的一段时，不能按多列表格行跳过。"""
+    from convert_tool.infrastructure.converters.fidelity.flow_lines import restore_flow_lines
+
+    first = "[0058]本实施例中的物理环境数据可包括环境信息和基础数据。"
+    second = "[0059]本实施例中的环境信息可包括局点名称环境规模和类型版本。"
+    pdf = tmp_path / "patent.pdf"
+    docx = tmp_path / "patent.docx"
+    source = pymupdf.open()
+    page = source.new_page(width=595, height=842)
+    page.insert_text((65, 100), first, fontname="china-s", fontsize=12)
+    page.insert_text((65, 118), second, fontname="china-s", fontsize=12)
+    source.save(str(pdf))
+    source.close()
+
+    document = Document()
+    document.sections[0].left_margin = Pt(72)
+    paragraph = document.add_paragraph()
+    for label, body in (
+        ("[0058]", "本实施例中的物理环境数据可包括环境信息和基础数据。"),
+        ("[0059]", "本实施例中的环境信息可包括局点名称环境规模和类型版本。"),
+    ):
+        paragraph.add_run(label)
+        paragraph.add_run().add_tab()
+        paragraph.add_run(body)
+    document.save(str(docx))
+
+    assert restore_flow_lines(docx, pdf) == 1
+
+    document = Document(str(docx))
+    rewritten = next(p for p in document.paragraphs if "[0058]" in p.text)
+    assert len(rewritten._p.xpath(".//w:br")) == 1
+    assert rewritten.text.count("\t") == 2
+    spacing = rewritten._p.find(qn("w:pPr")).find(qn("w:spacing"))
+    assert spacing.get(qn("w:lineRule")) == "exact"
+
+
 def test_flow_lines_splits_centered_title_lines_by_center(tmp_path):
     """居中多行标题中心对齐但每行起点不同，应各自成段，不能都拉回第一行起点。"""
     from convert_tool.infrastructure.converters.fidelity.flow_lines import restore_flow_lines

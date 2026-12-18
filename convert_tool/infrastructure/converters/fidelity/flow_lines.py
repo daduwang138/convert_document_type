@@ -91,6 +91,24 @@ def _dominant_baseline(spans: list[dict], fallback: float) -> float:
 
 
 _PAGE_NUMBER = re.compile(r"^\d{1,4}$")
+_LEAD_BRACKET_LABEL_END = re.compile(r"(?:^|[\s。！？；;])\s*\[\d{2,}\]$")
+
+
+def _is_repeated_label_tab_sequence(text: str) -> bool:
+    """识别被 pdf2docx 合并到同一段的多个「[0001]<Tab>正文」专利段落。
+
+    多列表格行也使用 Tab 分列，但每个 Tab 前是短单元格内容；专利合并段的每个
+    Tab 都紧跟方括号段号，且段号前通常是上一句句号。此类文本应继续走源行锁行，
+    不能按多列表格行整体跳过，否则相邻段之间不会补强制换行。
+    """
+    parts = text.split("\t")
+    if len(parts) < 3:
+        return False
+    tab_count = len(parts) - 1
+    label_tabs = sum(
+        bool(_LEAD_BRACKET_LABEL_END.search(parts[index])) for index in range(tab_count)
+    )
+    return label_tabs >= 2 and label_tabs == tab_count
 
 
 def _footer_page_numbers(pages: list[dict]) -> tuple[list[tuple[int, int, str]], int | None]:
@@ -1606,14 +1624,16 @@ def restore_flow_lines(docx_path: Path | DocumentObject, source_pdf: Path) -> in
                     internal_tabs += 1
             elif not char.isspace():
                 seen_content = True
+        repeated_label_tabs = _is_repeated_label_tab_sequence(text)
         if (
             not cover_gate
+            and not repeated_label_tabs
             and (len(paragraph.xpath("./w:r/w:tab")) >= 4 or internal_tabs >= 2)
             and "\n" not in text
         ):
             # 单行多列表格段用多枚 w:tab 定位各列；流式重写会丢掉 tab 停靠位，
             # 导致长行自动折成多行、把整页顶开。含换行的正文段/段首 1–2 个
-            # 缩进 tab 仍正常参与锁行。
+            # 缩进 tab 仍正常参与锁行。多个专利段号 Tab 合并的长正文不属于表格行。
             _relax_constrained_indent(paragraph)
             previous_line = None
             previous_line_tw = None

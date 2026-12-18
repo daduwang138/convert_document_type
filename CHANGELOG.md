@@ -8,10 +8,14 @@
 
 - **流式 PDF→Word 版面质量门**：默认自动模式在最终保真链后把 DOCX 回导 PDF 做行级几何评分；前 40 页至少匹配 100 行且位置分 <0.80、严格对齐 <0.60 时，即使页数一致也回退固定版式，固定版式失败再整页原图落版。显式选择 `flow` 时尊重用户选择，不做质量回退。
 
+### Fixed
+
+- 修复流式 PDF→Word 中多个专利 `[0001]` 段被 pdf2docx 合并为同一段、并因包含多个 Tab 被误判为多列表格行而跳过锁行的问题；仅当所有 Tab 均为段号引导 Tab 时继续按源行补换行，真实多列表格仍保持跳过。
+
 ### Quality
 
-- 新增 `tests/test_layout_quality_gate.py` 5 项；全量测试 **1569 passed in 404.83s**，ruff / format / mypy（173 files）通过。
-- 奖项专利“16 页但错位”实验稿生产评分为 **0.6640 / 0.2000 / 445 行**，可被质量门准确拦截；证据见 `docs/baselines/20261219_flow_layout_quality_gate.md`。
+- 新增 `tests/test_layout_quality_gate.py` 5 项与专利合并段号回归 1 项；全量测试 **1570 passed in 404.68s**，ruff / format / mypy（173 files）通过。
+- 奖项专利“16 页但错位”实验稿生产评分为 **0.6640 / 0.2000 / 445 行**，可被质量门准确拦截；段号 Tab 修正后同一 flow 检查点仍为 17 页、0.6403 / 0.1591，未达到纯流式交付标准，默认路径继续保守回退固定版式。证据见 `docs/baselines/20261219_flow_layout_quality_gate.md`。
 
 ## [1.4.0] - 2026-12-18
 
