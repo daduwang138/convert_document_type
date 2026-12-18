@@ -397,12 +397,16 @@ def test_flow_lines_locks_merged_patent_label_paragraphs(tmp_path):
     document = Document()
     document.sections[0].left_margin = Pt(72)
     paragraph = document.add_paragraph()
-    for label, body in (
-        ("[0058]", "本实施例中的物理环境数据可包括环境信息和基础数据。"),
-        ("[0059]", "本实施例中的环境信息可包括局点名称环境规模和类型版本。"),
+    for index, (label, body) in enumerate(
+        (
+            ("[0058]", "本实施例中的物理环境数据可包括环境信息和基础数据。"),
+            ("[0059]", "本实施例中的环境信息可包括局点名称环境规模和类型版本。"),
+        )
     ):
         paragraph.add_run(label)
         paragraph.add_run().add_tab()
+        if index == 1:
+            paragraph.add_run().add_tab()
         paragraph.add_run(body)
     document.save(str(docx))
 
@@ -411,7 +415,7 @@ def test_flow_lines_locks_merged_patent_label_paragraphs(tmp_path):
     document = Document(str(docx))
     rewritten = next(p for p in document.paragraphs if "[0058]" in p.text)
     assert len(rewritten._p.xpath(".//w:br")) == 1
-    assert rewritten.text.count("\t") == 2
+    assert rewritten.text.count("\t") == 3
     spacing = rewritten._p.find(qn("w:pPr")).find(qn("w:spacing"))
     assert spacing.get(qn("w:lineRule")) == "exact"
 

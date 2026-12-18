@@ -91,24 +91,21 @@ def _dominant_baseline(spans: list[dict], fallback: float) -> float:
 
 
 _PAGE_NUMBER = re.compile(r"^\d{1,4}$")
-_LEAD_BRACKET_LABEL_END = re.compile(r"(?:^|[\s。！？；;])\s*\[\d{2,}\]$")
+_LABEL_TAB_GROUP = re.compile(r"\[\d{2,}\]\t+")
 
 
 def _is_repeated_label_tab_sequence(text: str) -> bool:
     """识别被 pdf2docx 合并到同一段的多个「[0001]<Tab>正文」专利段落。
 
-    多列表格行也使用 Tab 分列，但每个 Tab 前是短单元格内容；专利合并段的每个
-    Tab 都紧跟方括号段号，且段号前通常是上一句句号。此类文本应继续走源行锁行，
-    不能按多列表格行整体跳过，否则相邻段之间不会补强制换行。
+    多列表格行也使用 Tab 分列，但 Tab 前是短单元格内容；专利合并段的 Tab 组
+    紧跟方括号段号，部分段号因 Word 制表位还会连续写两个 Tab。至少有两组且
+    所有 Tab 都属于段号引导 Tab 时，才按正文源行处理，避免误放真实表格行。
     """
-    parts = text.split("\t")
-    if len(parts) < 3:
+    matches = list(_LABEL_TAB_GROUP.finditer(text))
+    if len(matches) < 2:
         return False
-    tab_count = len(parts) - 1
-    label_tabs = sum(
-        bool(_LEAD_BRACKET_LABEL_END.search(parts[index])) for index in range(tab_count)
-    )
-    return label_tabs >= 2 and label_tabs == tab_count
+    remaining = _LABEL_TAB_GROUP.sub("", text)
+    return "\t" not in remaining
 
 
 def _footer_page_numbers(pages: list[dict]) -> tuple[list[tuple[int, int, str]], int | None]:
