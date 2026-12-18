@@ -45,6 +45,7 @@ from .markup import (
     MarkdownToHtmlConverter,
     MarkdownToTextConverter,
 )
+from .odf import OdpToPptxConverter, OdsToCsvConverter, OdsToXlsxConverter
 from .odt_pdf import OdtToPdfConverter
 from .office import LibreOfficeConverter
 from .office_image import OfficeToImageConverter, SpreadsheetToImageConverter
@@ -583,6 +584,30 @@ def build_converter_registry(
         Quality.HIGH,
         "文本 / Markdown → Word",
         prober=docx,
+    )
+    register(
+        ("ods",),
+        "xlsx",
+        OdsToXlsxConverter(),
+        Quality.HIGH,
+        "OpenDocument 表格 → Excel（保留多工作表、数值类型与合并单元格）",
+        prober=openpyxl,
+    )
+    register(
+        ("ods",),
+        "csv",
+        OdsToCsvConverter(),
+        Quality.HIGH,
+        "OpenDocument 表格 → CSV（单表格式，导出第一张工作表）",
+        prober=stdlib,
+    )
+    register(
+        ("odp",),
+        "pptx",
+        OdpToPptxConverter(),
+        Quality.BEST_EFFORT,
+        "OpenDocument 演示 → PPT（按页转可编辑文本框，保留段落文字；样式/动画/媒体尽力保留）",
+        prober=pptx,
     )
     register(
         ("xlsx",),

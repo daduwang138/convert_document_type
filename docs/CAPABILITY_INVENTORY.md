@@ -1,6 +1,6 @@
 # 能力清单 · 还原度评级 · 优先级排序
 
-> 生成日期：2026-12-11；2026-12-18 同步（能力矩阵 199 条，新增 `pdf_annotations` 批注清单导出；TSV/YAML/通用 XML 互通、OOXML 宏/放映格式别名、图片导出与像素格式 P1 及 P2 AVIF/HEIC 编码、PSD 合并图、相机 RAW 只读解码已落地）。数据来源全部来自代码实测（`build_converter_registry()` / `build_operation_registry()` / `Container.list_transformations`）与本仓库的真实样本门禁，不依赖人工记忆。
+> 生成日期：2026-12-11；2026-12-18 同步（能力矩阵 202 条，新增 ODS → XLSX/CSV、ODP → PPTX 与 `pdf_annotations` 批注清单导出；TSV/YAML/通用 XML 互通、OOXML 宏/放映格式别名、图片导出与像素格式 P1 及 P2 AVIF/HEIC 编码、PSD 合并图、相机 RAW 只读解码已落地）。数据来源全部来自代码实测（`build_converter_registry()` / `build_operation_registry()` / `Container.list_transformations`）与本仓库的真实样本门禁，不依赖人工记忆。
 > 目标依据：`docs/PROJECT_GOALS.md`（所有者 2026-12-09 定稿）、`docs/PRODUCT_ROADMAP.md`、`docs/FEATURE_GAP.md`、`todolist.md`。
 > 本文是**现状盘点与排序**，不是承诺清单；与代码冲突时以代码为准。
 
@@ -10,22 +10,22 @@
 
 | 类别 | 数量 | 说明 |
 |---|---|---|
-| 格式转换 | **174** | 31 种源格式 → 24 种目标格式 |
+| 格式转换 | **177** | 33 种源格式 → 24 种目标格式 |
 | 文档操作 | **24** | 复合操作（一个入口多模式） |
 | OCR 与版面分析 | 1 | 三引擎回退，含质量报告 |
-| **能力矩阵合计** | **199** | 前端「能力说明」页的唯一数据源（`GET /api/transformations`） |
+| **能力矩阵合计** | **202** | 前端「能力说明」页的唯一数据源（`GET /api/transformations`） |
 
-**还原度分布**（转换类 174 条）：
+**还原度分布**（转换类 177 条）：
 
 | 标签 | 条数 | 占比 | 含义 |
 |---|---|---|---|
-| `high` 高保真 | 120 | 69% | 内容与结构确定，输出可预期 |
+| `high` 高保真 | 122 | 69% | 内容与结构确定，输出可预期 |
 | `lossless` 无损 | 37 | 21% | 像素/字节级不丢失 |
-| `best_effort` 尽力还原 | 17 | 10% | 有损或依赖外部条件，**不保证版式** |
+| `best_effort` 尽力还原 | 18 | 10% | 有损或依赖外部条件，**不保证版式** |
 
 ---
 
-## 2. 格式转换能力清单（174 条）
+## 2. 格式转换能力清单（177 条）
 
 ### 2.1 文本层 PDF 为源（12 条）—— 核心场景
 
@@ -74,6 +74,8 @@ AVIF 使用 Pillow 内置 libavif；HEIC 编码依赖 pillow-heif 的 x265 编�
 | PPT / PPTX / XLS / XLSX | → PNG / JPG | 高保真 | 同上两段式，必须依赖 WPS / Microsoft Office / LibreOffice；缺套件时明确报错不产错版图 |
 | DOC / PPT / PPTX / XLS / XLSX / RTF | → PDF | 高保真 | 依赖 LibreOffice 或 WPS / Microsoft Office（COM 导出，版式与原文一致） |
 | ODT | → PDF | 尽力还原 | LibreOffice / 真 Microsoft Word COM 优先（WPS 打开 .odt 会挂起，已跳过），否则解析 content.xml 内置排版 |
+| ODS | → XLSX / CSV | 高保真 | 解析 content.xml：保留多工作表、数值/布尔/日期类型与合并单元格；CSV 单表格式导出第一张工作表 |
+| ODP | → PPTX | 尽力还原 | 解析 content.xml 按页转可编辑文本框，保留段落文字与表格行，保留近似坐标；样式/动画/内嵌媒体不做完整还原 |
 | TXT / MD | → Word | 高保真 | |
 | MD | → HTML | 高保真 | |
 | MD / HTML / TXT | → PDF | 尽力还原 | 无 LibreOffice 时用内置 Story 排版；**MD 表格尚未解析** |
@@ -173,11 +175,11 @@ AVIF 使用 Pillow 内置 libavif；HEIC 编码依赖 pillow-heif 的 x265 编�
 
 ### 5.4 格式覆盖缺口
 
-目标全景（`PROJECT_GOALS.md` §6.1）约 50+ 种格式，现状 31 种源格式（DOCM/XLSM/PPSX 等 OOXML 别名归一到对应主格式，不重复计数）。缺口分三类：
+目标全景（`PROJECT_GOALS.md` §6.1）约 50+ 种格式，现状 33 种源格式（DOCM/XLSM/PPSX 等 OOXML 别名归一到对应主格式，不重复计数）。缺口分三类：
 
 | 类别 | 缺口 | 成本 |
 |---|---|---|
-| **低成本可补** | TSV、ODS、ODP、XML、YAML、DOCM、XLSM、PPSX、WPS | 低（多为现成库 + 一行注册） |
+| **低成本可补** | TSV/XML/YAML/DOCM/XLSM/PPSX/ODS/ODP 已补齐；WPS 按不做口径 | 已收口 |
 | **中等成本** | MoBI/AZW3/FB2/DJVU/CBR、PostScript 等 | 中（需新依赖与格式知识） |
 | **明确不做** | DWG/DXF、XPS/OXPS、PS/EPS、MSG/PST/ICS、JPEG XL（JXL，GPL-3.0 阻塞）、CMYK 印刷链路、HDR、音视频 | 高（生态复杂、需求长尾；JXL/CMYK/HDR 已于 2026-12-16 按所有者决定 P2 收口不做；相机 RAW 已以可选 `raw` extra 落地，不在不做清单） |
 
@@ -212,7 +214,7 @@ AVIF 使用 Pillow 内置 libavif；HEIC 编码依赖 pillow-heif 的 x265 编�
 | # | 事项 | 价值 | 成本 | 理由 |
 |---|---|---|---|---|
 | 1 | **打包版完整流程实测**（拖文件 → 转换 → 下载） | 高 | 低 | 「双击即用」是目标第 2 节明文承诺，至今只验证过"能启动" |
-| 2 | **补齐低成本格式**（TSV/ODS/ODP/XML/YAML/SVG/ICO/DOCM/XLSM/PPSX） | 中 | 低 | 目标全景缺口，每条多为「写转换器 + 注册一行」 |
+| 2 | ~~**补齐低成本格式**（TSV/ODS/ODP/XML/YAML/DOCM/XLSM/PPSX）~~ **已完成** | 中 | 低 | ODS → XLSX/CSV、ODP → PPTX 已注册；WPS 按不做口径 |
 | 3 | **真实样本门禁扩到全部文本层 PDF** | 高 | 低 | 当前只覆盖 1 份；门禁是所有精度改动的安全网 |
 | 4 | **PDF → Word 装饰线/竖排小字保留** | 中 | 低 | 修 PDF→Word 保真尾巴，用户对账时最容易被发现 |
 | 5 | **多栏扫描件 OCR 行序修复**（把已有 `reading_order` 接入 OCR） | 高 | 低 | 能力已存在，只是没接线；影响所有多栏扫描件 |

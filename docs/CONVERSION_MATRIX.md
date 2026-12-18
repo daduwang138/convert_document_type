@@ -13,7 +13,7 @@
 | ⬜ 值得补 | 当前没有，本地实现成本可控，建议排期 |
 | ⛔ 不做 | 专用软件已覆盖、属逆向收费重灾区，或存在法律/技术前提 |
 
-当前实现规模：**174 条转换能力 · 24 项文档操作 · 1 项 OCR**（`GET /api/transformations` 实测 199 条）。
+当前实现规模：**177 条转换能力 · 24 项文档操作 · 1 项 OCR**（`GET /api/transformations` 实测 202 条）。
 
 ---
 
@@ -31,6 +31,7 @@
 | HTML → PDF | ✅ 本地可用 | `HtmlToPdfConverter`：LibreOffice 时高保真，否则内置 PyMuPDF Story（去掉 script/style/link 后排版）；复杂 CSS 分页仍有瑕疵 |
 | Word → HTML / Markdown | ✅ 本地可用 | `docx → md` / `docx → html`：保留标题层级、列表、粗斜体、表格；不导出图片与视觉样式 |
 | Excel ↔ CSV/TSV | ✅ 本地可用 | `xlsx ↔ csv/tsv`，另支持 `csv/tsv/json/xlsx` 互通；TSV 使用制表符分隔 |
+| OpenDocument 表格 / 演示 | ✅ 本地可用 | `ods → xlsx/csv`（保留多工作表、数值/布尔/日期类型与合并单元格）；`odp → pptx`（按页转可编辑文本框，保留段落与表格文字） |
 | Word / PPT / Excel → 图片 | ✅ Word 本地可用 / PPT、Excel 需外部程序 | `docx/pptx/ppt/xlsx/xls → png/jpg` 已连成一条龙（先排版成 PDF 再逐页渲染）。docx 无套件时有内置排版兜底；Excel / PPT 无内置渲染器，缺套件时明确报错而不是产出错版图 |
 | SVG → PDF / PNG | ⛔ 不做 | 需 cairosvg/Inkscape 依赖，非文档转换核心，用 Inkscape 更合适 |
 | LaTeX → PDF | ⛔ 不做 | 需完整 TeX 发行版，属排版工具职责 |
@@ -115,11 +116,11 @@
 
 ## 六、汇总
 
-### 6.1 已覆盖（174 条转换能力，以 `GET /api/transformations` 实测为准）
+### 6.1 已覆盖（177 条转换能力，以 `GET /api/transformations` 实测为准）
 
 - **PDF 为源（12 条）**：PDF → DOCX / HTML（语义或保真）/ JPEG / JPG / JPEG 2000 / Markdown / PNG / PPTX / RTF / TIFF / TXT / XLSX / XML
 - **图片为源（106 条）**：9 种栅格格式（PNG / JPG / BMP / TIFF / WebP / GIF / ICO / AVIF / HEIC）两两互转 72 条；PSD 合并图 → 9 种栅格 + PDF 10 条；相机 RAW → 9 种栅格 + PDF 10 条（可选 rawpy）；图片 → PDF 8 条（JPG/PNG/WEBP/BMP/TIFF/GIF/HEIC/AVIF）；图片 → Excel 6 条（5 种表格截图 + HEIC）
-- **Office 为源（26 条注册转换；DOCM/DOTX/XLSM/XLTX/PPTM/PPSX/POTX 作为同构扩展名复用这些链路）**：DOCX → HTML / MD / PDF / PNG / JPG / TXT；DOC / RTF → PDF；PPT / PPTX / XLS / XLSX → PNG / JPG；PPT / PPTX / XLS / XLSX / ODT → PDF；XLSX → CSV / TSV / JSON / HTML / XML（SpreadsheetML 或结构树）
+- **Office / OpenDocument 为源（29 条注册转换；DOCM/DOTX/XLSM/XLTX/PPTM/PPSX/POTX 作为同构扩展名复用这些链路）**：DOCX → HTML / MD / PDF / PNG / JPG / TXT；DOC / RTF → PDF；PPT / PPTX / XLS / XLSX → PNG / JPG；PPT / PPTX / XLS / XLSX / ODT → PDF；ODS → XLSX / CSV；ODP → PPTX；XLSX → CSV / TSV / JSON / HTML / XML（SpreadsheetML 或结构树）
 - **文本 / 标记 / 结构化（29 条）**：TXT / MD / HTML（10 条，含 MD → DOCX/HTML/TXT/PDF/JSON(AST)/LaTeX）；EML / EPUB → TXT / MD / HTML（6 条）；CSV / TSV / JSON 互转及 → XLSX（7 条）；JSON ↔ YAML、YAML → CSV/XLSX（4 条）；XML → JSON/YAML（2 条）
 - **漫画包（1 条）**：CBZ → PDF
 

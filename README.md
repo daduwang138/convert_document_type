@@ -2,7 +2,7 @@
 
 # 文档格式转换器
 
-**本地运行 · 文件不上传云端 · 一套工具处理 199 项文档任务**
+**本地运行 · 文件不上传云端 · 一套工具处理 202 项文档任务**
 
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.12-blue.svg)](https://www.python.org/)
@@ -25,7 +25,7 @@
 ## 功能特性
 
 - **本地优先、隐私安全**：默认绑定 `127.0.0.1`，本地转换 / OCR / 公式不需要任何外部 API key；上传与结果按 TTL 自动清理。
-- **格式转换（174 条）**：覆盖图片、PDF、Office、表格数据、文本、Markdown、HTML、邮件、EPUB、漫画归档等 **31 种源格式 → 24 种目标格式**；每条能力都有 `high` / `lossless` / `best_effort` 质量标签。
+- **格式转换（177 条）**：覆盖图片、PDF、Office、OpenDocument、表格数据、文本、Markdown、HTML、邮件、EPUB、漫画归档等 **33 种源格式 → 24 种目标格式**；每条能力都有 `high` / `lossless` / `best_effort` 质量标签。
 - **文档操作（24 项 / 7 类）**：合并、拆分、旋转、裁剪、页码、水印、压缩、加密、脱敏、表单、文字替换、块级编辑、批注、差异比较、大纲、字段抽取、发票台账与分类归档。
 - **OCR 与版面分析**：扫描件转可搜索 PDF / TXT、版面分析、可插拔公式识别链；OCR 引擎按 **RapidOCR > Tesseract > Windows OCR** 自动选择，精度首选 RapidOCR。
 - **PDF → Word 页数优先**：支持「可编辑 / 保留原版式」两种落版方式；流式输出会核验页数，不一致自动回退固定版式（定位式可编辑文本），固定版式仍不一致或失败时整页原图落版，严格保证页数与源 PDF 一致。
@@ -45,6 +45,7 @@
 | Office | Word / Excel / PPT → PNG / JPG（先排版 PDF 再逐页渲染）；Office / 文本 → PDF；Word → 文本 / Markdown / HTML；Excel → CSV / TSV / JSON / HTML / XML（SpreadsheetML 或结构树）。Office → PDF / 图片自动按 **WPS / Microsoft Office（COM 导出）→ LibreOffice → 内置排版兜底（仅 Word）** 选路，不依赖额外 Python 包。 |
 | 表格与结构化数据 | CSV / TSV / JSON / YAML / XML / Excel 互通；YAML 可转 JSON / CSV / Excel，JSON 可转 YAML，通用 XML 可转 JSON / YAML；Excel → JSON 单表输出二维数组、多表输出 `{表名: 二维数组}`，Excel → CSV 只导出活动工作表。 |
 | OOXML 宏文档 | DOCM / DOTX / XLSM / XLTX / PPTM / PPSX / POTX 按对应 OOXML 文档读取，并输出无宏标准格式（不执行宏）。 |
+| OpenDocument 表格 / 演示 | ODS → XLSX / CSV（保留多工作表、数值/布尔/日期类型与合并单元格）；ODP → PPTX（按页转可编辑文本框，保留段落与表格文字，样式/动画/媒体尽力保留）。 |
 | 文本与网页 | Markdown → HTML / 文本 / Word / PDF / JSON（AST）/ LaTeX；HTML → 文本；邮件（EML）→ 文本 / Markdown / HTML；EPUB → 文本 / Markdown / HTML（无 DRM）；CBZ 漫画 → PDF。 |
 | 加密 PDF | 在「格式转换」页填写打开密码，本地解密后进入转换；密码不写入任务元数据。 |
 

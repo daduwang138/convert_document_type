@@ -61,7 +61,7 @@ convert_tool/
 │   ├── validation.py          MagicNumberValidator（文件头校验）
 │   ├── image_support.py       统一图片读取入口（HEIC 注册）
 │   ├── converters/            格式转换器 + factory.py 注册表 + engine.py 执行器
-│   │   ├── factory.py         174 条转换能力的唯一注册点
+│   │   ├── factory.py         177 条转换能力的唯一注册点
 │   │   ├── registry.py        ConverterRegistry（按 key 索引 + 探针叠加）
 │   │   ├── image*.py          图片互转 / 图片→PDF / 截图表格→Excel
 │   │   ├── office_image.py    Word/Excel/PPT→图片（两段式：先 PDF 再逐页渲染）
@@ -224,7 +224,7 @@ GET /api/transformations  ← 合并 conversion + operation + ocr
 
 双击 `run.bat`（或打包后的 `文档转换服务.exe`）启动本地服务，服务就绪后自动打开浏览器访问 `http://127.0.0.1:<port>/`；CLI 入口直接装配同一套能力，不经 HTTP。
 
-## 4. 格式化能力 → 实现文件映射（事实：174 条转换能力 / 24 项文档操作）
+## 4. 格式化能力 → 实现文件映射（事实：177 条转换能力 / 24 项文档操作）
 
 所有注册集中在 `convert_tool/infrastructure/converters/factory.py`（`build_converter_registry`），探测由 `infrastructure/probers.py` 提供。可用性按运行时探测，未安装依赖的能力自动标记不可用，不阻塞其余能力。
 
@@ -250,6 +250,8 @@ GET /api/transformations  ← 合并 conversion + operation + ocr
 | 转换 | 实现类 | 实现文件 | 依赖探测 | 当前可用 |
 |---|---|---|---|---|
 | doc/rtf/xls/xlsx/ppt/pptx → pdf | `LibreOfficeConverter` + `OfficeEngine`（LibreOffice / WPS / Microsoft Office 任一条） | `converters/office.py`、`external/office_engine.py` | `soffice` 或 Office COM ProgID | ✓（本机走 Microsoft Office COM） |
+| ods → xlsx / csv | `OdsToXlsxConverter` / `OdsToCsvConverter`（解析 `content.xml` 多工作表、类型、合并单元格） | `converters/odf.py` | Python 标准库 + openpyxl | ✓ |
+| odp → pptx | `OdpToPptxConverter`（按页把 draw:frame 转可编辑文本框） | `converters/odf.py` | Python 标准库 + python-pptx | ✓ |
 | odt → pdf | `OdtToPdfConverter`（LibreOffice → **仅真 Microsoft Word COM**（`is_wps` 排除 WPS，WPS 打开 .odt 会挂起）→ 解析 `content.xml` 转 DOCX 后内置排版） | `converters/odt_pdf.py` | Python 标准库 + python-docx + PyMuPDF（无 Office 也可用） | ✓ |
 | docx → pdf | `DocxToPdfConverter`（`OfficeEngine` 优先，否则内置渲染） | `converters/docx_pdf.py` | python-docx + PyMuPDF | ✓ |
 | html / txt → pdf | `HtmlToPdfConverter` / `TextToPdfConverter`（LibreOffice 时高保真，否则 PyMuPDF Story；排版前去掉 `<script>/<style>/<noscript>/<link>`，否则整站页会中途截断） | `converters/markdown_pdf.py` | PyMuPDF | ✓ |
@@ -388,7 +390,7 @@ GET /api/transformations  ← 合并 conversion + operation + ocr
 
 1. `domain/value_objects.py` — 认清 `FileFormat` / `ConversionKey` / `Quality`
 2. `interfaces/http/container.py` — 装配全景，依赖怎么接起来
-3. `infrastructure/converters/factory.py` — 174 条能力长什么样
+3. `infrastructure/converters/factory.py` — 177 条能力长什么样
 4. `infrastructure/converters/engine.py` — 一条转换的完整生命周期（最短路径）
 5. `infrastructure/operations/params.py` — 参数边界校验的范式
 6. `web/core.js` — 浏览器页面共用的纯逻辑
