@@ -458,6 +458,7 @@ class OcrPage:
     lines: tuple[str, ...] = ()
     boxes: tuple[OcrLine, ...] = ()
     geometry: OcrGeometry = OcrGeometry()
+    notices: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

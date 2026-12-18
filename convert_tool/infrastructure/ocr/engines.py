@@ -180,13 +180,19 @@ def parse_tesseract_output(stdout: str) -> tuple[OcrLine, ...]:
     return tuple(OcrLine(text=line.strip()) for line in rows if line.strip())
 
 
-def _from_lines(lines: tuple[OcrLine, ...], page: int, zoom: float) -> OcrPage:
+def _from_lines(
+    lines: tuple[OcrLine, ...],
+    page: int,
+    zoom: float,
+    notices: tuple[str, ...] = (),
+) -> OcrPage:
     positioned = tuple(line for line in lines if line.bbox is not None)
     return OcrPage(
         page=page,
         lines=tuple(line.text for line in lines if line.text),
         boxes=positioned,
         geometry=OcrGeometry(render_zoom=zoom, space=CoordinateSpace.IMAGE_PIXEL),
+        notices=notices,
     )
 
 
@@ -268,7 +274,13 @@ class RapidOcrEngine:
         return self._status
 
     def _recognize_page(self, path: Path, index: int, engine) -> OcrPage:
-        from .enhance import choose_better, safe_red_stamp, to_array, to_red_channel
+        from .enhance import (
+            RED_STAMP_NOTICE,
+            choose_better,
+            safe_red_stamp,
+            to_array,
+            to_red_channel,
+        )
 
         image = render_page(path, index, self._zoom)
         array, stamped = safe_red_stamp(image)
@@ -281,7 +293,8 @@ class RapidOcrEngine:
                 alt = _rapidocr_lines(engine, to_array(to_red_channel(image)))
                 lines = choose_better(lines, alt)
             lines = _recover_ids(lines, array, engine)
-        return _from_lines(_postprocess(lines), index, self._zoom)
+        notices = (RED_STAMP_NOTICE,) if stamped else ()
+        return _from_lines(_postprocess(lines), index, self._zoom, notices)
 
     def recognize(
         self,
@@ -384,7 +397,12 @@ class TesseractOcrEngine:
         on_page: Callable[[int, int], None] | None = None,
     ) -> tuple[OcrPage, ...]:
         from .digits import array_to_png, recover_lines
-        from .enhance import choose_better, safe_red_stamp, to_red_channel
+        from .enhance import (
+            RED_STAMP_NOTICE,
+            choose_better,
+            safe_red_stamp,
+            to_red_channel,
+        )
 
         pages: list[OcrPage] = []
         with tempfile.TemporaryDirectory() as folder:
@@ -414,7 +432,8 @@ class TesseractOcrEngine:
                         ]
 
                     lines = recover_lines(lines, array, _texts)[0]
-                pages.append(_from_lines(_postprocess(lines), index, self._zoom))
+                notices = (RED_STAMP_NOTICE,) if stamped else ()
+                pages.append(_from_lines(_postprocess(lines), index, self._zoom, notices))
                 if on_page is not None:
                     on_page(index + 1, len(images))
         return tuple(pages)

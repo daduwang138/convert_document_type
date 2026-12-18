@@ -23,6 +23,9 @@ _RED_DOMINANCE = 45
 # 红色像素占比/绝对数达到该值才认为存在印章。
 _MIN_RED_RATIO = 0.002
 _MIN_RED_PIXELS = 400
+RED_STAMP_NOTICE = (
+    "检测到红色印章，已启用 R 通道去章并择优；若公章完全覆盖文字仍可能缺字，建议人工核对"
+)
 
 
 def to_array(image: bytes) -> np.ndarray:

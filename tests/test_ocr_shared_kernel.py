@@ -200,3 +200,36 @@ def test_synchronous_ocr_runs_same_three_stages(tmp_path):
     assert writer.calls == 1
     assert isinstance(ref, BlobRef)
     assert filename == "ocr_result.txt"
+
+
+def test_kernel_reports_red_stamp_page_notice():
+    from convert_tool.infrastructure.ocr.enhance import RED_STAMP_NOTICE
+
+    page = OcrPage(0, ("正文",), notices=(RED_STAMP_NOTICE,))
+    kernel = OcrRecognitionKernel(FakeAnalyzer(), FakeEngine((page,)), FakeWriter())
+    messages: list[str] = []
+
+    outcome = kernel.run(
+        doc(),
+        BlobRef("out.pdf"),
+        FileFormat("pdf"),
+        on_complete=lambda name, message: messages.append(message),
+    )
+
+    assert outcome.low_confidence == 0
+    assert "第 1 页检测到红色印章" in outcome.review_note
+    assert "建议人工核对" in outcome.review_note
+    assert any("红色印章" in message for message in messages)
+
+
+def test_kernel_flags_repeated_watermark_text_but_not_normal_repeats():
+    watermark = OcrPage(0, ("内部资料", "内部资料", "内部资料", "正文"))
+    kernel = OcrRecognitionKernel(FakeAnalyzer(), FakeEngine((watermark,)), FakeWriter())
+    outcome = kernel.run(doc(), BlobRef("out.pdf"), FileFormat("pdf"))
+    assert "第 1 页检测到疑似水印重复文字" in outcome.review_note
+    assert "「内部资料」×3" in outcome.review_note
+
+    normal = OcrPage(0, ("是", "是", "是", "姓名", "年龄"))
+    kernel = OcrRecognitionKernel(FakeAnalyzer(), FakeEngine((normal,)), FakeWriter())
+    outcome = kernel.run(doc(), BlobRef("out.pdf"), FileFormat("pdf"))
+    assert outcome.review_note == ""

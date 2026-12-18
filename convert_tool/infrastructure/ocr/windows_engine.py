@@ -128,7 +128,12 @@ class WindowsMediaOcrEngine:
         if not self._status.available:
             raise ConversionError(self._status.reason)
         from .digits import array_to_png, recover_lines
-        from .enhance import choose_better, safe_red_stamp, to_red_channel
+        from .enhance import (
+            RED_STAMP_NOTICE,
+            choose_better,
+            safe_red_stamp,
+            to_red_channel,
+        )
 
         pages: list[OcrPage] = []
         images = render_pages(document, self._storage, self._zoom)
@@ -161,6 +166,7 @@ class WindowsMediaOcrEngine:
                         render_zoom=self._zoom,
                         space=CoordinateSpace.IMAGE_PIXEL,
                     ),
+                    notices=(RED_STAMP_NOTICE,) if stamped else (),
                 )
             )
             if on_page is not None:
