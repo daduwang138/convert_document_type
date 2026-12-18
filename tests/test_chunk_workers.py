@@ -38,6 +38,7 @@ def test_worker_default_capped_and_at_least_two(monkeypatch):
     monkeypatch.delenv("CONVERT_CHUNK_WORKERS", raising=False)
     monkeypatch.setattr(docx_chunks.os, "cpu_count", lambda: 64)
     monkeypatch.setattr(docx_chunks, "total_memory_gb", lambda: 32.0)
+    monkeypatch.setattr(docx_chunks, "available_memory_gb", lambda: 32.0)
     assert docx_chunks.default_chunk_workers() == docx_chunks._MAX_WORKERS
 
     monkeypatch.setattr(docx_chunks.os, "cpu_count", lambda: 2)
@@ -51,6 +52,31 @@ def test_worker_default_limited_by_memory(monkeypatch):
     monkeypatch.delenv("CONVERT_CHUNK_WORKERS", raising=False)
     monkeypatch.setattr(docx_chunks.os, "cpu_count", lambda: 16)
     monkeypatch.setattr(docx_chunks, "total_memory_gb", lambda: 2.0)
+    assert docx_chunks.default_chunk_workers() == 1
+
+
+def test_worker_limited_by_current_available_memory(monkeypatch):
+    """总内存足够但其他程序占用较多时，按当前可用内存降并发。"""
+    from convert_tool.infrastructure.converters import docx_chunks
+
+    monkeypatch.delenv("CONVERT_CHUNK_WORKERS", raising=False)
+    monkeypatch.setattr(docx_chunks.os, "cpu_count", lambda: 16)
+    monkeypatch.setattr(docx_chunks, "total_memory_gb", lambda: 32.0)
+    monkeypatch.setattr(docx_chunks, "available_memory_gb", lambda: 4.2)
+
+    # 预留 2 GB 给主进程/系统后，剩余约 2.2 GB，只能容纳 2 个 0.85 GB worker。
+    assert docx_chunks.default_chunk_workers() == 2
+
+
+def test_available_memory_never_exceeds_total(monkeypatch):
+    from convert_tool.infrastructure.converters import docx_chunks
+
+    monkeypatch.delenv("CONVERT_CHUNK_WORKERS", raising=False)
+    monkeypatch.setattr(docx_chunks.os, "cpu_count", lambda: 16)
+    monkeypatch.setattr(docx_chunks, "total_memory_gb", lambda: 2.0)
+    monkeypatch.setattr(docx_chunks, "available_memory_gb", lambda: 32.0)
+
+    # 探测异常或容器口径给出超过总量的值时，按总量预留，仍至少保留 1 个 worker。
     assert docx_chunks.default_chunk_workers() == 1
 
 

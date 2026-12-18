@@ -60,43 +60,66 @@ _CONTENT_TYPES = "[Content_Types].xml"
 # 并发数按「CPU 核数」与「可用内存」两头取小，避免小内存机器被系统杀掉进程。
 _WORKER_MEMORY_GB = 0.85
 _WORKER_MEMORY_SHARE = 0.4  # 分块进程最多占用物理内存的 40%
+_MEMORY_RESERVE_GB = 2.0  # 给主进程、PDF 解析结果和系统/Office 计页预留
 _MAX_WORKERS = 6  # 实测 6 之后不再提速（100 页 18.9 s / 911 页 151.5 s）
+
+
+def _unix_physical_memory_gb(name: str) -> float | None:
+    sysconf = getattr(os, "sysconf", None)
+    sysconf_names = getattr(os, "sysconf_names", None)
+    if not (callable(sysconf) and sysconf_names and "SC_PAGE_SIZE" in sysconf_names):
+        return None
+    try:  # pragma: no cover - Linux/macOS
+        pages = sysconf(name)
+        size = sysconf("SC_PAGE_SIZE")
+        return pages * size / 1024**3
+    except (ValueError, OSError):  # pragma: no cover - 平台差异
+        return None
+
+
+def _windows_memory_gb() -> tuple[float | None, float | None]:  # pragma: no cover - Windows 专用
+    try:
+        import ctypes
+
+        class _MemoryStatus(ctypes.Structure):
+            _fields_ = [
+                ("dwLength", ctypes.c_ulong),
+                ("dwMemoryLoad", ctypes.c_ulong),
+                ("ullTotalPhys", ctypes.c_ulonglong),
+                ("ullAvailPhys", ctypes.c_ulonglong),
+                ("ullTotalPageFile", ctypes.c_ulonglong),
+                ("ullAvailPageFile", ctypes.c_ulonglong),
+                ("ullTotalVirtual", ctypes.c_ulonglong),
+                ("ullAvailVirtual", ctypes.c_ulonglong),
+                ("ullAvailExtendedVirtual", ctypes.c_ulonglong),
+            ]
+
+        status = _MemoryStatus()
+        status.dwLength = ctypes.sizeof(_MemoryStatus)
+        if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
+            return None, None
+        return status.ullTotalPhys / 1024**3, status.ullAvailPhys / 1024**3
+    except Exception:  # noqa: BLE001 - 拿不到内存就退回只看 CPU
+        return None, None
 
 
 def total_memory_gb() -> float | None:
     """物理内存总量（GB）；取不到返回 None。"""
-    sysconf = getattr(os, "sysconf", None)
-    sysconf_names = getattr(os, "sysconf_names", None)
-    if callable(sysconf) and sysconf_names and "SC_PAGE_SIZE" in sysconf_names:
-        try:  # pragma: no cover - Linux/macOS
-            pages = sysconf("SC_PHYS_PAGES")
-            size = sysconf("SC_PAGE_SIZE")
-            return pages * size / 1024**3
-        except (ValueError, OSError):  # pragma: no cover - 平台差异
-            pass
-    if os.name == "nt":  # pragma: no cover - Windows 专用
-        try:
-            import ctypes
+    unix_memory = _unix_physical_memory_gb("SC_PHYS_PAGES")
+    if unix_memory is not None:
+        return unix_memory
+    if os.name == "nt":
+        return _windows_memory_gb()[0]
+    return None
 
-            class _MemoryStatus(ctypes.Structure):
-                _fields_ = [
-                    ("dwLength", ctypes.c_ulong),
-                    ("dwMemoryLoad", ctypes.c_ulong),
-                    ("ullTotalPhys", ctypes.c_ulonglong),
-                    ("ullAvailPhys", ctypes.c_ulonglong),
-                    ("ullTotalPageFile", ctypes.c_ulonglong),
-                    ("ullAvailPageFile", ctypes.c_ulonglong),
-                    ("ullTotalVirtual", ctypes.c_ulonglong),
-                    ("ullAvailVirtual", ctypes.c_ulonglong),
-                    ("ullAvailExtendedVirtual", ctypes.c_ulonglong),
-                ]
 
-            status = _MemoryStatus()
-            status.dwLength = ctypes.sizeof(_MemoryStatus)
-            if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
-                return status.ullTotalPhys / 1024**3
-        except Exception:  # noqa: BLE001 - 拿不到内存就退回只看 CPU
-            return None
+def available_memory_gb() -> float | None:
+    """当前可用物理内存（GB）；取不到返回 None。"""
+    unix_memory = _unix_physical_memory_gb("SC_AVPHYS_PAGES")
+    if unix_memory is not None:
+        return unix_memory
+    if os.name == "nt":
+        return _windows_memory_gb()[1]
     return None
 
 
@@ -118,6 +141,13 @@ def default_chunk_workers() -> int:
     if memory is not None:
         affordable = int(memory * _WORKER_MEMORY_SHARE / _WORKER_MEMORY_GB)
         workers = min(workers, max(1, affordable))
+    available = available_memory_gb()
+    if available is not None:
+        if memory is not None:
+            available = min(available, memory)
+        usable = max(0.0, available - _MEMORY_RESERVE_GB)
+        available_workers = int(usable / _WORKER_MEMORY_GB)
+        workers = min(workers, max(1, available_workers))
     return max(1, min(_MAX_WORKERS, workers))
 
 

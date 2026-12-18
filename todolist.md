@@ -24,7 +24,7 @@
   - 自动模式下 ≥20 页、≥20 MB、抽样图片页 ≥1/4 时直接走固定版式，显式 `LayoutMode.FLOW` 仍尊重用户；`build_fixed_layout` 与 `restore_formulas_fixed_layout` 复用同一份逐页 PDF 文本提取。
   - 54 页图册论文同机 57.22→**26.19–27.81 s（≤30 s 达标）**；`test_formula_restore.py` 缓存等价、`test_page_count_guard.py` 路由测试，全量 1524 passed。
 - [x] **P1-5 页数守护固定版式核验合并（2026-12-18）**：`_fallback_fixed` 先转 OMML 再核验一次页数，仅 OMML 引起变化才重建复核；54 页图册论文同机 63.73→57.22 s（-10.2%），`test_page_count_guard.py` 11 项，全量 1522 passed。
-- [ ] **P1-5 大文件性能与稳定性**：911 页级 Word/扫描件分段处理、图册型单页尖峰、进度/取消/续传（2026-12-18 已落地：Tesseract/Windows OCR 逐页流式渲染 + 页末临时文件清理，位图/临时盘峰值不再随总页数累积，见 `docs/baselines/20261218_ocr_streaming_render.md`；进度回调页级取消实时生效，OCR 并发取消撤销排队页、PDF 分块并行取消终止子进程，不再等整份任务跑完）、内存峰值与产物大小；精度不得被并行切片破坏。2026-12-19 前 100 页教材默认链路实测自动并发 26.19s/约965MB，worker=2 为 35.76s/约597MB，worker=1 为 42.39s/约734MB，DOCX 均 21.6MB，flow 100→191 页后自动固定回退至 100 页；911 页整份与分段 Office 计页仍待处理，见 `docs/baselines/20261219_large_pdf_memory_probe.md`。
+- [ ] **P1-5 大文件性能与稳定性**：911 页级 Word/扫描件分段处理、图册型单页尖峰、进度/取消/续传（2026-12-18 已落地：Tesseract/Windows OCR 逐页流式渲染 + 页末临时文件清理，位图/临时盘峰值不再随总页数累积，见 `docs/baselines/20261218_ocr_streaming_render.md`；进度回调页级取消实时生效，OCR 并发取消撤销排队页、PDF 分块并行取消终止子进程，不再等整份任务跑完）、内存峰值与产物大小；精度不得被并行切片破坏。2026-12-19 前 100 页教材默认链路实测自动并发 26.19s/约965MB，worker=2 为 35.76s/约597MB，worker=1 为 42.39s/约734MB，DOCX 均 21.6MB，flow 100→191 页后自动固定回退至 100 页；911 页整份与分段 Office 计页仍待处理；分块并发已增加当前可用内存与 2GB 预留推导（新增 2 项测试，全量 1572 passed），见 `docs/baselines/20261219_large_pdf_memory_probe.md`。
 
 > 第四十五轮证据：专利样本 16/16 页、字符召回 0.9954、阅读顺序 τ=1.0；18 份公开样本 flow 行位置分 0.3136、τ=0.9735；表格冒烟 CER 0.14%、结构一致率 100%；911 页全量 228.54s、DOCX 180.18MB。详见 `docs/baselines/20261216_editable_flow_refresh.md`。
 
