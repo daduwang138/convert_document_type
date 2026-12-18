@@ -32,7 +32,7 @@
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [],
-      "seconds": 227.78
+      "seconds": 272.48
     },
     "全国大学生英语六级考试监考人员操作规程.pdf": {
       "status": "skipped",
@@ -55,9 +55,9 @@
       "formula_lines": 26,
       "retained": 26,
       "retention": 1.0,
-      "editable": 1,
-      "editable_rate": 0.0385,
-      "omml_objects": 1,
+      "editable": 4,
+      "editable_rate": 0.1538,
+      "omml_objects": 4,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [
@@ -77,52 +77,52 @@
           "page": 16,
           "text": "language model. arXiv preprint arXiv:2502.02737, 2025.",
           "coverage": 1.0,
-          "omml_coverage": 0.0
+          "omml_coverage": 0.27
         },
         {
           "page": 16,
           "text": "agents on machine learning engineering. arXiv preprint arXiv:2410.07095, 2024.",
           "coverage": 1.0,
-          "omml_coverage": 0.0
+          "omml_coverage": 0.22
         },
         {
           "page": 16,
           "text": "math word problems. arXiv preprint arXiv:2110.14168, 2021.",
           "coverage": 1.0,
-          "omml_coverage": 0.0
+          "omml_coverage": 0.23
         },
         {
           "page": 16,
           "text": "engineer the infrastructure that powers them? arXiv preprint arXiv:2609.10226, 2",
           "coverage": 1.0,
-          "omml_coverage": 0.0
+          "omml_coverage": 0.17
         },
         {
           "page": 16,
           "text": "SWE-bench: Can language models resolve real-world GitHub issues? In Internationa",
           "coverage": 1.0,
-          "omml_coverage": 0.0
+          "omml_coverage": 0.01
         },
         {
           "page": 16,
           "text": "Representations (ICLR), 2024.",
           "coverage": 1.0,
-          "omml_coverage": 0.0
+          "omml_coverage": 0.1
         },
         {
           "page": 17,
           "text": "Proceedings of the 29th Symposium on Operating Systems Principles, 2023.",
           "coverage": 1.0,
-          "omml_coverage": 0.0
+          "omml_coverage": 0.04
         },
         {
           "page": 17,
           "text": "of ML research. arXiv preprint arXiv:2612.03329, 2026.",
           "coverage": 1.0,
-          "omml_coverage": 0.0
+          "omml_coverage": 0.24
         }
       ],
-      "seconds": 42.34
+      "seconds": 54.37
     },
     "公开-arxiv_cs_ai_02.pdf": {
       "status": "ok",
@@ -149,7 +149,7 @@
           "omml_coverage": 0.0
         }
       ],
-      "seconds": 23.68
+      "seconds": 30.06
     },
     "公开-arxiv_cs_cl_01.pdf": {
       "status": "ok",
@@ -157,56 +157,20 @@
       "formula_lines": 14,
       "retained": 14,
       "retention": 1.0,
-      "editable": 7,
-      "editable_rate": 0.5,
-      "omml_objects": 16,
+      "editable": 13,
+      "editable_rate": 0.9286,
+      "omml_objects": 24,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [
         {
-          "page": 6,
-          "text": "IBFS(k) = C(s) −C(ek)",
-          "coverage": 1.0,
-          "omml_coverage": 0.0
-        },
-        {
-          "page": 7,
-          "text": "PVI(c →y∗| x) = log2 pBASE(y∗| x, c, zc)",
-          "coverage": 1.0,
-          "omml_coverage": 0.44
-        },
-        {
-          "page": 7,
-          "text": "−log2 pBASE(y∗| x, z∅)",
-          "coverage": 1.0,
-          "omml_coverage": 0.55
-        },
-        {
-          "page": 22,
-          "text": "ds(u) + 1 + dt(v), ds(v) +",
-          "coverage": 1.0,
-          "omml_coverage": 0.0
-        },
-        {
-          "page": 22,
-          "text": "1 + dt(u)",
-          "coverage": 1.0,
-          "omml_coverage": 0.0
-        },
-        {
-          "page": 22,
-          "text": "ds(u) + 1 + dt(v), ds(v) + 1 + dt(u)",
-          "coverage": 1.0,
-          "omml_coverage": 0.0
-        },
-        {
           "page": 28,
           "text": "thinking block (<think> z≤t </think>), teacher-force y∗, and sum the log-probabi",
           "coverage": 0.98,
-          "omml_coverage": 0.05
+          "omml_coverage": 0.07
         }
       ],
-      "seconds": 134.43
+      "seconds": 139.01
     },
     "公开-arxiv_cs_cl_02.pdf": {
       "status": "ok",
@@ -214,74 +178,13 @@
       "formula_lines": 12,
       "retained": 12,
       "retention": 1.0,
-      "editable": 0,
-      "editable_rate": 0.0,
-      "omml_objects": 0,
+      "editable": 12,
+      "editable_rate": 1.0,
+      "omml_objects": 12,
       "missed": 0,
       "missing_examples": [],
-      "plain_only_examples": [
-        {
-          "page": 2,
-          "text": "st = (Et, Kt, R, p),",
-          "coverage": 1.0,
-          "omml_coverage": 0.0
-        },
-        {
-          "page": 2,
-          "text": "Et+1, Kt+1",
-          "coverage": 1.0,
-          "omml_coverage": 0.0
-        },
-        {
-          "page": 2,
-          "text": "Et+1 = Et ∪(rt, et+1),",
-          "coverage": 1.0,
-          "omml_coverage": 0.0
-        },
-        {
-          "page": 2,
-          "text": "Kt+1 = Kt ∪Interpret(rt, et+1).",
-          "coverage": 1.0,
-          "omml_coverage": 0.0
-        },
-        {
-          "page": 2,
-          "text": "Bk = {r(1)",
-          "coverage": 1.0,
-          "omml_coverage": 0.0
-        },
-        {
-          "page": 2,
-          "text": "k<u Bk denote",
-          "coverage": 1.0,
-          "omml_coverage": 0.0
-        },
-        {
-          "page": 2,
-          "text": "r(i) ∈Cu.",
-          "coverage": 1.0,
-          "omml_coverage": 0.0
-        },
-        {
-          "page": 3,
-          "text": "(Et, Kt, R, p)",
-          "coverage": 1.0,
-          "omml_coverage": 0.0
-        },
-        {
-          "page": 3,
-          "text": "Eu+1 = Eu ∪{(r(i), e(i)",
-          "coverage": 1.0,
-          "omml_coverage": 0.0
-        },
-        {
-          "page": 3,
-          "text": "u ) | r(i) ∈Cu},",
-          "coverage": 1.0,
-          "omml_coverage": 0.0
-        }
-      ],
-      "seconds": 9.58
+      "plain_only_examples": [],
+      "seconds": 14.99
     },
     "公开-arxiv_cs_cv_01.pdf": {
       "status": "ok",
@@ -289,74 +192,38 @@
       "formula_lines": 39,
       "retained": 39,
       "retention": 1.0,
-      "editable": 1,
-      "editable_rate": 0.0256,
-      "omml_objects": 1,
+      "editable": 35,
+      "editable_rate": 0.8974,
+      "omml_objects": 35,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [
         {
-          "page": 4,
-          "text": "Ti αi ci,",
-          "coverage": 1.0,
-          "omml_coverage": 0.0
-        },
-        {
-          "page": 4,
-          "text": "B(s0) −B(s1)",
-          "coverage": 1.0,
-          "omml_coverage": 0.0
-        },
-        {
-          "page": 4,
-          "text": "B(s) = e−σbss. An MLP",
-          "coverage": 1.0,
-          "omml_coverage": 0.11
-        },
-        {
-          "page": 4,
-          "text": "sin θ2 = ηr sin θ1.",
-          "coverage": 1.0,
-          "omml_coverage": 0.0
-        },
-        {
-          "page": 4,
-          "text": "Ti αi ci A(si)",
-          "coverage": 1.0,
-          "omml_coverage": 0.0
-        },
-        {
-          "page": 4,
-          "text": "B(si−1) −B(si)",
-          "coverage": 1.0,
-          "omml_coverage": 0.0
-        },
-        {
-          "page": 4,
-          "text": "T<k Ck + T<K Lbg(pK, dK),",
-          "coverage": 1.0,
-          "omml_coverage": 0.0
-        },
-        {
-          "page": 4,
-          "text": "Ti αi ci",
-          "coverage": 1.0,
-          "omml_coverage": 0.0
-        },
-        {
-          "page": 5,
-          "text": "E = { i | µi ∈M \\ H }.",
-          "coverage": 1.0,
-          "omml_coverage": 0.0
-        },
-        {
           "page": 6,
-          "text": "1 −IoU(ˆαv, Sedit",
+          "text": "∑︁ab/ ∑︁(a + b −ab). Lmask removes haze outside the",
           "coverage": 1.0,
-          "omml_coverage": 0.11
+          "omml_coverage": 0.07
+        },
+        {
+          "page": 7,
+          "text": "λhull = 0.03, λmask = 0.02, and λcolor = 0.05 ramp up",
+          "coverage": 1.0,
+          "omml_coverage": 0.04
+        },
+        {
+          "page": 18,
+          "text": "three sums, and writes g ⊙∂C/∂(·) for every segment of",
+          "coverage": 1.0,
+          "omml_coverage": 0.12
+        },
+        {
+          "page": 26,
+          "text": "We estimate ∂L/∂η by central differences, rendering the",
+          "coverage": 1.0,
+          "omml_coverage": 0.08
         }
       ],
-      "seconds": 76.28
+      "seconds": 89.76
     },
     "公开-arxiv_cs_cv_02.pdf": {
       "status": "ok",
@@ -364,38 +231,13 @@
       "formula_lines": 6,
       "retained": 6,
       "retention": 1.0,
-      "editable": 2,
-      "editable_rate": 0.3333,
-      "omml_objects": 4,
+      "editable": 6,
+      "editable_rate": 1.0,
+      "omml_objects": 8,
       "missed": 0,
       "missing_examples": [],
-      "plain_only_examples": [
-        {
-          "page": 3,
-          "text": "zt = (1 −t)z + tϵ,",
-          "coverage": 1.0,
-          "omml_coverage": 0.0
-        },
-        {
-          "page": 3,
-          "text": "LFM(θ) = ∥vθ(zt, t) −u∥2",
-          "coverage": 1.0,
-          "omml_coverage": 0.0
-        },
-        {
-          "page": 3,
-          "text": "t = m ⊙z + (1 −m) ⊙zt,",
-          "coverage": 1.0,
-          "omml_coverage": 0.0
-        },
-        {
-          "page": 4,
-          "text": "θT ←β θT + (1 −β) θS,",
-          "coverage": 1.0,
-          "omml_coverage": 0.0
-        }
-      ],
-      "seconds": 42.09
+      "plain_only_examples": [],
+      "seconds": 46.97
     },
     "公开-arxiv_cs_lg_01.pdf": {
       "status": "ok",
@@ -403,38 +245,13 @@
       "formula_lines": 6,
       "retained": 6,
       "retention": 1.0,
-      "editable": 2,
-      "editable_rate": 0.3333,
-      "omml_objects": 4,
+      "editable": 6,
+      "editable_rate": 1.0,
+      "omml_objects": 8,
       "missed": 0,
       "missing_examples": [],
-      "plain_only_examples": [
-        {
-          "page": 3,
-          "text": "zt = (1 −t)z + tϵ,",
-          "coverage": 1.0,
-          "omml_coverage": 0.0
-        },
-        {
-          "page": 3,
-          "text": "LFM(θ) = ∥vθ(zt, t) −u∥2",
-          "coverage": 1.0,
-          "omml_coverage": 0.0
-        },
-        {
-          "page": 3,
-          "text": "t = m ⊙z + (1 −m) ⊙zt,",
-          "coverage": 1.0,
-          "omml_coverage": 0.0
-        },
-        {
-          "page": 4,
-          "text": "θT ←β θT + (1 −β) θS,",
-          "coverage": 1.0,
-          "omml_coverage": 0.0
-        }
-      ],
-      "seconds": 41.9
+      "plain_only_examples": [],
+      "seconds": 49.03
     },
     "公开-arxiv_cs_lg_02.pdf": {
       "status": "ok",
@@ -442,18 +259,12 @@
       "formula_lines": 139,
       "retained": 139,
       "retention": 1.0,
-      "editable": 13,
-      "editable_rate": 0.0935,
-      "omml_objects": 10,
+      "editable": 78,
+      "editable_rate": 0.5612,
+      "omml_objects": 82,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [
-        {
-          "page": 2,
-          "text": "π exp(−2ζas ∥r−Ra∥)",
-          "coverage": 1.0,
-          "omml_coverage": 0.25
-        },
         {
           "page": 4,
           "text": "cal accuracy (≤1 kcal/mol), with over 99% of the QM9 data below this threshold, ",
@@ -462,27 +273,15 @@
         },
         {
           "page": 6,
-          "text": "xk ·Fk",
-          "coverage": 1.0,
-          "omml_coverage": 0.0
-        },
-        {
-          "page": 6,
           "text": "The force terms are related to the potential Fk = −∂V/∂xk so that if the potenti",
           "coverage": 1.0,
-          "omml_coverage": 0.05
+          "omml_coverage": 0.06
         },
         {
           "page": 6,
           "text": "densities directly. Indeed, the ≈2 kcal/mol deviations are comparable or lower t",
           "coverage": 1.0,
-          "omml_coverage": 0.04
-        },
-        {
-          "page": 16,
-          "text": "L = L(ρ, ˜ρ)+0.1L(∇ρ,∇˜ρ)",
-          "coverage": 1.0,
-          "omml_coverage": 0.0
+          "omml_coverage": 0.06
         },
         {
           "page": 17,
@@ -491,25 +290,43 @@
           "omml_coverage": 0.1
         },
         {
-          "page": 17,
-          "text": "qA = ZA −",
+          "page": 18,
+          "text": "where l = 0,1 and s = |∇ρ|/(2kF ρ), with kF = (3π2ρ)1/3 the Fermi wavevector, is",
           "coverage": 1.0,
-          "omml_coverage": 0.0
+          "omml_coverage": 0.08
         },
         {
-          "page": 17,
-          "text": "B(r)ρ(r)dr,",
+          "page": 19,
+          "text": "whole, without fragmentation. RhoVER-AE was trained on ωB97M-V/def2-TZVPD densit",
           "coverage": 1.0,
-          "omml_coverage": 0.5
+          "omml_coverage": 0.08
         },
         {
-          "page": 17,
-          "text": "E = Ts[ρ]+Ees[ρ]+Exc[ρ]+∆Elpp[ρ],",
+          "page": 20,
+          "text": "the converged Kohn–Sham density of the asymmetric unit (ωB97M-V/def2-TZVPD, the ",
           "coverage": 1.0,
           "omml_coverage": 0.09
+        },
+        {
+          "page": 21,
+          "text": "The NCI analysis was based on the reduced density gradient, s = |∇ρ|/[2(3π2)1/3ρ",
+          "coverage": 1.0,
+          "omml_coverage": 0.09
+        },
+        {
+          "page": 27,
+          "text": "where rI = |r−RI|, and αI = 1/(",
+          "coverage": 1.0,
+          "omml_coverage": 0.25
+        },
+        {
+          "page": 28,
+          "text": "where ∆rI(r) = |r −RI| −rcut",
+          "coverage": 1.0,
+          "omml_coverage": 0.5
         }
       ],
-      "seconds": 47.55
+      "seconds": 59.53
     },
     "公开-arxiv_deepseekmath_01.pdf": {
       "status": "ok",
@@ -517,9 +334,9 @@
       "formula_lines": 9,
       "retained": 9,
       "retention": 1.0,
-      "editable": 7,
-      "editable_rate": 0.7778,
-      "omml_objects": 79,
+      "editable": 8,
+      "editable_rate": 0.8889,
+      "omml_objects": 80,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [
@@ -527,16 +344,10 @@
           "page": 14,
           "text": "𝑖=1 ∼𝜋𝜃𝑜𝑙𝑑(· | 𝑞) for each question 𝑞∈D𝑏",
           "coverage": 1.0,
-          "omml_coverage": 0.0
-        },
-        {
-          "page": 14,
-          "text": "−mean(R)",
-          "coverage": 1.0,
-          "omml_coverage": 0.0
+          "omml_coverage": 0.06
         }
       ],
-      "seconds": 16.92
+      "seconds": 19.32
     },
     "公开-arxiv_econ_em_01.pdf": {
       "status": "ok",
@@ -544,33 +355,15 @@
       "formula_lines": 391,
       "retained": 391,
       "retention": 1.0,
-      "editable": 137,
-      "editable_rate": 0.3504,
-      "omml_objects": 50,
+      "editable": 275,
+      "editable_rate": 0.7033,
+      "omml_objects": 255,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [
         {
           "page": 6,
-          "text": "τt(ω) = E[Y 1",
-          "coverage": 1.0,
-          "omml_coverage": 0.67
-        },
-        {
-          "page": 6,
-          "text": "it −Y 0",
-          "coverage": 1.0,
-          "omml_coverage": 0.67
-        },
-        {
-          "page": 6,
           "text": "it and Y 0",
-          "coverage": 1.0,
-          "omml_coverage": 0.5
-        },
-        {
-          "page": 6,
-          "text": "t≥1 vtτt,",
           "coverage": 1.0,
           "omml_coverage": 0.5
         },
@@ -582,36 +375,54 @@
         },
         {
           "page": 7,
-          "text": "it −Y 0",
-          "coverage": 1.0,
-          "omml_coverage": 0.67
-        },
-        {
-          "page": 7,
-          "text": "i,t−1 | ω, Di = 1] = E[Y 0",
-          "coverage": 1.0,
-          "omml_coverage": 0.62
-        },
-        {
-          "page": 7,
-          "text": "it −Y 0",
-          "coverage": 1.0,
-          "omml_coverage": 0.67
-        },
-        {
-          "page": 7,
-          "text": "i,t−1 | ω, Di = 0]",
-          "coverage": 1.0,
-          "omml_coverage": 0.6
-        },
-        {
-          "page": 7,
           "text": "(βt(ω) = 0 for t ≤0), while the post-treatment DiD estimands correspond to the A",
           "coverage": 1.0,
-          "omml_coverage": 0.17
+          "omml_coverage": 0.24
+        },
+        {
+          "page": 7,
+          "text": "(βt(ω) = τt for t ≥1). Accordingly, standard inference procedures are applied to",
+          "coverage": 1.0,
+          "omml_coverage": 0.24
+        },
+        {
+          "page": 10,
+          "text": "procedures ignore. To see this most clearly, let ut = ˆβt −βt(ω) be the DiD esti",
+          "coverage": 1.0,
+          "omml_coverage": 0.2
+        },
+        {
+          "page": 12,
+          "text": "Assumption 2 (Approximation error independence). Let Rs(t; ω) = R(t; ω) −R(s; ω)",
+          "coverage": 1.0,
+          "omml_coverage": 0.14
+        },
+        {
+          "page": 12,
+          "text": "k=1 and Rs(t; ω)",
+          "coverage": 1.0,
+          "omml_coverage": 0.29
+        },
+        {
+          "page": 14,
+          "text": "d−→N(0, Υt) as n →∞with Υt > 0, and",
+          "coverage": 1.0,
+          "omml_coverage": 0.2
+        },
+        {
+          "page": 14,
+          "text": "p−→Υt as n →∞.",
+          "coverage": 1.0,
+          "omml_coverage": 0.5
+        },
+        {
+          "page": 15,
+          "text": "present the result for the transformed estimator ∆ˆβt = (ˆβ−T −ˆβ1−T, . . . , ˆβ",
+          "coverage": 1.0,
+          "omml_coverage": 0.21
         }
       ],
-      "seconds": 17.12
+      "seconds": 20.72
     },
     "公开-arxiv_gpt4_01.pdf": {
       "status": "ok",
@@ -619,9 +430,9 @@
       "formula_lines": 6,
       "retained": 6,
       "retention": 1.0,
-      "editable": 0,
-      "editable_rate": 0.0,
-      "omml_objects": 0,
+      "editable": 4,
+      "editable_rate": 0.6667,
+      "omml_objects": 4,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [
@@ -633,36 +444,12 @@
         },
         {
           "page": 35,
-          "text": "d2T/dx2 = 0",
-          "coverage": 1.0,
-          "omml_coverage": 0.0
-        },
-        {
-          "page": 35,
-          "text": "dT/dx = C1",
-          "coverage": 1.0,
-          "omml_coverage": 0.0
-        },
-        {
-          "page": 35,
-          "text": "T(x) = C1x + C2",
-          "coverage": 1.0,
-          "omml_coverage": 0.0
-        },
-        {
-          "page": 35,
-          "text": "T(x) = (Tb −T0) ∗(x/L) + T0",
-          "coverage": 1.0,
-          "omml_coverage": 0.0
-        },
-        {
-          "page": 35,
           "text": "of (Tb −T0)/L.",
           "coverage": 1.0,
-          "omml_coverage": 0.0
+          "omml_coverage": 0.5
         }
       ],
-      "seconds": 19.52
+      "seconds": 28.14
     },
     "公开-arxiv_math_ap_01.pdf": {
       "status": "ok",
@@ -670,35 +457,23 @@
       "formula_lines": 787,
       "retained": 787,
       "retention": 1.0,
-      "editable": 79,
-      "editable_rate": 0.1004,
-      "omml_objects": 58,
+      "editable": 613,
+      "editable_rate": 0.7789,
+      "omml_objects": 623,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [
         {
           "page": 2,
-          "text": "Write Ui = (ui",
-          "coverage": 1.0,
-          "omml_coverage": 0.14
-        },
-        {
-          "page": 2,
           "text": "R)T and Us = (us",
           "coverage": 1.0,
-          "omml_coverage": 0.29
-        },
-        {
-          "page": 3,
-          "text": "A)uA = 0,",
-          "coverage": 1.0,
-          "omml_coverage": 0.67
+          "omml_coverage": 0.43
         },
         {
           "page": 3,
           "text": "1+kβ, k = ω√εµ, where ε and µ are the permittivity and",
           "coverage": 1.0,
-          "omml_coverage": 0.08
+          "omml_coverage": 0.12
         },
         {
           "page": 3,
@@ -710,7 +485,7 @@
           "page": 3,
           "text": "bA := ℑγA > 0,",
           "coverage": 1.0,
-          "omml_coverage": 0.0
+          "omml_coverage": 0.67
         },
         {
           "page": 3,
@@ -720,24 +495,36 @@
         },
         {
           "page": 3,
-          "text": "H1(JM) = 0,",
+          "text": "in R2 \\ D,",
           "coverage": 1.0,
           "omml_coverage": 0.5
         },
         {
           "page": 3,
-          "text": "zs ∈L∞(Γ(p)",
+          "text": "as r = |x| →∞,",
           "coverage": 1.0,
-          "omml_coverage": 0.67
+          "omml_coverage": 0.33
         },
         {
           "page": 3,
-          "text": "0 < z∗≤zs ≤z∗< ∞",
+          "text": "uniformly in x/|x| ∈S1. For energy solutions (2.7b)–(2.7c) are understood in the",
           "coverage": 1.0,
-          "omml_coverage": 0.5
+          "omml_coverage": 0.07
+        },
+        {
+          "page": 3,
+          "text": "SNUtot + SBUtot = 0",
+          "coverage": 1.0,
+          "omml_coverage": 0.33
+        },
+        {
+          "page": 3,
+          "text": "B := iS−1Λs,",
+          "coverage": 1.0,
+          "omml_coverage": 0.25
         }
       ],
-      "seconds": 24.09
+      "seconds": 28.89
     },
     "公开-arxiv_math_na_01.pdf": {
       "status": "ok",
@@ -745,74 +532,74 @@
       "formula_lines": 415,
       "retained": 415,
       "retention": 1.0,
-      "editable": 79,
-      "editable_rate": 0.1904,
-      "omml_objects": 30,
+      "editable": 399,
+      "editable_rate": 0.9614,
+      "omml_objects": 425,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [
         {
-          "page": 3,
-          "text": "hu2 + 1",
+          "page": 5,
+          "text": "w,i,j and σy,n",
           "coverage": 1.0,
-          "omml_coverage": 0.0
+          "omml_coverage": 0.43
         },
         {
-          "page": 3,
-          "text": "2gh2",
+          "page": 6,
+          "text": "where r = x for α ∈{L, R} and r = y for α ∈{D, U}. If pi,j = 0, all four predict",
           "coverage": 1.0,
-          "omml_coverage": 0.0
+          "omml_coverage": 0.1
         },
         {
-          "page": 3,
-          "text": "hv2 + 1",
+          "page": 7,
+          "text": "and ˜︁U n+1/2",
           "coverage": 1.0,
-          "omml_coverage": 0.0
+          "omml_coverage": 0.5
         },
         {
-          "page": 3,
-          "text": "2gh2",
+          "page": 7,
+          "text": "sRFr(UL) −sLFr(UR) + sLsR(UR −UL)",
           "coverage": 1.0,
-          "omml_coverage": 0.0
+          "omml_coverage": 0.4
         },
         {
-          "page": 3,
-          "text": "−ghzx",
+          "page": 7,
+          "text": "sL < 0 < sR,",
           "coverage": 1.0,
-          "omml_coverage": 0.0
+          "omml_coverage": 0.5
         },
         {
-          "page": 3,
-          "text": "−ghzy",
+          "page": 9,
+          "text": "discretization, a conservative choice is typically CFL ≤1/2.",
           "coverage": 1.0,
-          "omml_coverage": 0.0
+          "omml_coverage": 0.07
         },
         {
-          "page": 3,
-          "text": "U = (h, hu, hv)T : h ≥0,",
+          "page": 9,
+          "text": "for all i, j,",
           "coverage": 1.0,
-          "omml_coverage": 0.14
+          "omml_coverage": 0.29
         },
         {
-          "page": 3,
-          "text": "H = h + z = H0,",
+          "page": 10,
+          "text": "Hence, κx,n",
           "coverage": 1.0,
-          "omml_coverage": 0.0
+          "omml_coverage": 0.33
         },
         {
-          "page": 3,
-          "text": "h = max{H0 −z, 0},",
+          "page": 12,
+          "text": "i+1/2,j and h∗",
           "coverage": 1.0,
-          "omml_coverage": 0.0
+          "omml_coverage": 0.57
         },
         {
-          "page": 3,
-          "text": "H = max{H0, z}.",
+          "page": 12,
+          "text": "where M x,n",
           "coverage": 1.0,
-          "omml_coverage": 0.0
+          "omml_coverage": 0.29
         }
       ],
-      "seconds": 26.6
+      "seconds": 33.28
     },
     "公开-arxiv_math_ph_01.pdf": {
       "status": "ok",
@@ -887,7 +674,7 @@
           "omml_coverage": 0.09
         }
       ],
-      "seconds": 10.47
+      "seconds": 12.31
     },
     "公开-arxiv_math_pr_01.pdf": {
       "status": "ok",
@@ -895,30 +682,12 @@
       "formula_lines": 965,
       "retained": 965,
       "retention": 1.0,
-      "editable": 147,
-      "editable_rate": 0.1523,
-      "omml_objects": 141,
+      "editable": 625,
+      "editable_rate": 0.6477,
+      "omml_objects": 677,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [
-        {
-          "page": 1,
-          "text": "∂tut(x) = 1",
-          "coverage": 1.0,
-          "omml_coverage": 0.25
-        },
-        {
-          "page": 1,
-          "text": "2∂xxut(x) +",
-          "coverage": 1.0,
-          "omml_coverage": 0.4
-        },
-        {
-          "page": 1,
-          "text": "ut(x) ˙W(t, x),",
-          "coverage": 1.0,
-          "omml_coverage": 0.25
-        },
         {
           "page": 1,
           "text": "2∂xxu + |u|γ ˙W (0 < γ ≤1), pathwise uniqueness holds for γ > 3/4 (Mytnik",
@@ -944,25 +713,43 @@
           "omml_coverage": 0.19
         },
         {
-          "page": 1,
-          "text": "2∂xxu+ψ+up ˙W",
+          "page": 2,
+          "text": "{︁v ∈C(R) : |v|λ < ∞for every λ > 0",
+          "coverage": 1.0,
+          "omml_coverage": 0.25
+        },
+        {
+          "page": 2,
+          "text": "write ∥·∥p for the Lp(R, dx) norm and ⟨u, v⟩:=",
+          "coverage": 1.0,
+          "omml_coverage": 0.25
+        },
+        {
+          "page": 2,
+          "text": "R u(x)v(x) dx whenever uv ∈L1(R, dx). For a",
           "coverage": 1.0,
           "omml_coverage": 0.17
         },
         {
           "page": 2,
-          "text": "|v|λ := sup",
+          "text": "λ < ∞for all T, λ > 0, 1 ≤p < ∞and j = 1, 2, such that",
           "coverage": 1.0,
-          "omml_coverage": 0.33
+          "omml_coverage": 0.26
         },
         {
           "page": 2,
-          "text": "e−λ|x||v(x)|,",
+          "text": "ε = 2−N with N →∞, we choose ηε ↓0 and construct nonnegative processes X1,ε and ",
           "coverage": 1.0,
-          "omml_coverage": 0.67
+          "omml_coverage": 0.19
+        },
+        {
+          "page": 3,
+          "text": "1 ≤i ≤(4ε)−1 and j ∈{1, 2}, let Aj",
+          "coverage": 1.0,
+          "omml_coverage": 0.36
         }
       ],
-      "seconds": 20.51
+      "seconds": 24.94
     },
     "公开-arxiv_math_st_01.pdf": {
       "status": "ok",
@@ -970,74 +757,74 @@
       "formula_lines": 273,
       "retained": 273,
       "retention": 1.0,
-      "editable": 46,
-      "editable_rate": 0.1685,
-      "omml_objects": 48,
+      "editable": 155,
+      "editable_rate": 0.5678,
+      "omml_objects": 167,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [
         {
-          "page": 1,
-          "text": "M = n−1 ∑︁n",
+          "page": 3,
+          "text": "to rℓΦn(ℓ). These assertions concern a growing effective rank R →∞with R = o(n).",
           "coverage": 1.0,
-          "omml_coverage": 0.33
-        },
-        {
-          "page": 1,
-          "text": "i=1 XiX⊤",
-          "coverage": 1.0,
-          "omml_coverage": 0.0
-        },
-        {
-          "page": 2,
-          "text": "aIr ⪯Λ ⪯Ir,",
-          "coverage": 1.0,
-          "omml_coverage": 0.33
-        },
-        {
-          "page": 2,
-          "text": "0 ⪯V ⪯bI,",
-          "coverage": 1.0,
-          "omml_coverage": 0.33
-        },
-        {
-          "page": 2,
-          "text": "H(z) = S + D⊤(zI −C)−1D.",
-          "coverage": 1.0,
-          "omml_coverage": 0.0
-        },
-        {
-          "page": 2,
-          "text": "H(z) = cn(z){S + En(z)},",
-          "coverage": 1.0,
-          "omml_coverage": 0.29
-        },
-        {
-          "page": 2,
-          "text": "n tr[V (zI −C)−1]",
-          "coverage": 1.0,
-          "omml_coverage": 0.29
-        },
-        {
-          "page": 2,
-          "text": "z ∥En(z)∥= OP(",
-          "coverage": 1.0,
-          "omml_coverage": 0.4
-        },
-        {
-          "page": 2,
-          "text": "fn(z) = zcn(z)−1",
-          "coverage": 1.0,
-          "omml_coverage": 0.17
+          "omml_coverage": 0.15
         },
         {
           "page": 3,
-          "text": "n tr[V (zI −V )−1],",
+          "text": "n(λj) and λjΦn(λj).",
+          "coverage": 1.0,
+          "omml_coverage": 0.5
+        },
+        {
+          "page": 3,
+          "text": "bounds at scale min{1, (R/n + 1/(nδ2))1/2} under a fourth-moment nondegeneracy c",
+          "coverage": 1.0,
+          "omml_coverage": 0.14
+        },
+        {
+          "page": 4,
+          "text": "repeated cluster and holds throughout the regime R = o(n), including R/√n →∞. A ",
+          "coverage": 1.0,
+          "omml_coverage": 0.1
+        },
+        {
+          "page": 4,
+          "text": "independent copies of M1/2Y . Assume that, uniformly in dimension, for some h, Q",
+          "coverage": 1.0,
+          "omml_coverage": 0.16
+        },
+        {
+          "page": 4,
+          "text": "j /K) ≤2. The moment assumptions allow depen-",
+          "coverage": 1.0,
+          "omml_coverage": 0.16
+        },
+        {
+          "page": 4,
+          "text": "i )⊤. Thus Eaia⊤",
+          "coverage": 1.0,
+          "omml_coverage": 0.25
+        },
+        {
+          "page": 4,
+          "text": "and Ebia⊤",
+          "coverage": 1.0,
+          "omml_coverage": 0.33
+        },
+        {
+          "page": 4,
+          "text": "i , t = R/n, and",
+          "coverage": 1.0,
+          "omml_coverage": 0.5
+        },
+        {
+          "page": 5,
+          "text": "Then S = AnA⊤",
           "coverage": 1.0,
           "omml_coverage": 0.29
         }
       ],
-      "seconds": 13.89
+      "seconds": 16.23
     },
     "公开-arxiv_mistral7b_01.pdf": {
       "status": "skipped",
@@ -1050,26 +837,13 @@
       "formula_lines": 4,
       "retained": 4,
       "retention": 1.0,
-      "editable": 2,
-      "editable_rate": 0.5,
-      "omml_objects": 5,
+      "editable": 4,
+      "editable_rate": 1.0,
+      "omml_objects": 8,
       "missed": 0,
       "missing_examples": [],
-      "plain_only_examples": [
-        {
-          "page": 11,
-          "text": "𝑀opt = 𝑀base · 𝐶𝑎,",
-          "coverage": 1.0,
-          "omml_coverage": 0.33
-        },
-        {
-          "page": 11,
-          "text": "𝐷opt = 𝐷base · 𝐶𝑏,",
-          "coverage": 1.0,
-          "omml_coverage": 0.33
-        }
-      ],
-      "seconds": 31.26
+      "plain_only_examples": [],
+      "seconds": 40.4
     },
     "公开-云计算白皮书2024.pdf": {
       "status": "skipped",

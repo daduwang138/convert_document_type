@@ -87,6 +87,85 @@ def test_restore_formulas_fixed_layout_skips_long_mixed_text(tmp_path) -> None:
     assert restore_formulas_fixed_layout(path) == 0
 
 
+def test_restore_formulas_fixed_layout_rebuilds_baseline_scripts(tmp_path) -> None:
+    path = tmp_path / "fixed-scripts.docx"
+    document = Document()
+    font = '<w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math"/>'
+    xml = (
+        f"<w:txbxContent {nsdecls('w')}>"
+        '<w:p><w:pPr><w:spacing w:line="240"/></w:pPr>'
+        f"<w:r><w:rPr>{font}</w:rPr><w:t>e</w:t></w:r>"
+        f'<w:r><w:rPr>{font}<w:position w:val="8"/><w:sz w:val="12"/></w:rPr>'
+        "<w:t>j</w:t></w:r>"
+        f'<w:r><w:rPr>{font}</w:rPr><w:t xml:space="preserve"> + x</w:t></w:r>'
+        f'<w:r><w:rPr>{font}<w:position w:val="-4"/><w:sz w:val="12"/></w:rPr>'
+        "<w:t>i</w:t></w:r>"
+        f'<w:r><w:rPr>{font}</w:rPr><w:t xml:space="preserve"> = </w:t></w:r>'
+        f'<w:r><w:rPr>{font}<w:position w:val="9"/><w:sz w:val="12"/></w:rPr>'
+        "<w:t>1</w:t></w:r>"
+        "</w:p></w:txbxContent>"
+    )
+    document.element.body.append(parse_xml(xml))
+    document.save(path)
+
+    assert restore_formulas_fixed_layout(path) == 1
+    with zipfile.ZipFile(path) as archive:
+        xml_out = archive.read("word/document.xml").decode("utf-8")
+    # e 的上标 j、x 的下标 i 必须重建为结构；= 后面的抬高数字不硬挂成 =^{1}
+    assert xml_out.count("<m:sSup") == 1
+    assert xml_out.count("<m:sSub") == 1
+    assert 'w:line="240"' in xml_out
+
+
+def _write_symbol_formula_pdf(path, text: str) -> None:
+    from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
+
+    pymupdf = load_pymupdf()
+    document = pymupdf.open()
+    page = document.new_page()
+    page.insert_text((72, 72), text, fontname="symb", fontsize=11)
+    document.save(str(path))
+    document.close()
+
+
+def test_restore_formulas_fixed_layout_matches_source_pdf_formula_signature(
+    tmp_path,
+) -> None:
+    pdf = tmp_path / "source.pdf"
+    _write_symbol_formula_pdf(pdf, "t > 0, xy")
+    path = tmp_path / "fixed-source-formula.docx"
+    document = Document()
+    xml = (
+        f"<w:txbxContent {nsdecls('w')}>"
+        "<w:p><w:r><w:rPr>"
+        '<w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/>'
+        '</w:rPr><w:t xml:space="preserve">t &gt; 0, xy</w:t></w:r></w:p>'
+        "</w:txbxContent>"
+    )
+    document.element.body.append(parse_xml(xml))
+    document.save(path)
+
+    # 固定版式把数学字体映射成 Times，单靠 DOCX 认不出；源 PDF 签名匹配后能转。
+    assert restore_formulas_fixed_layout(path) == 0
+    assert restore_formulas_fixed_layout(path, source_pdf=pdf) == 1
+    with zipfile.ZipFile(path) as archive:
+        xml_out = archive.read("word/document.xml").decode("utf-8")
+    assert "<m:oMath" in xml_out
+
+
+def test_restore_formulas_fixed_layout_source_match_rejects_connector_words(
+    tmp_path,
+) -> None:
+    pdf = tmp_path / "source-prose.pdf"
+    _write_symbol_formula_pdf(pdf, "t > 0 with xy")
+    path = tmp_path / "fixed-source-prose.docx"
+    document = Document()
+    _append_textbox_formula(document, "t > 0 with xy")
+    document.save(path)
+
+    assert restore_formulas_fixed_layout(path, source_pdf=pdf) == 0
+
+
 def test_restore_formulas_splits_inline_math_from_english_prose(tmp_path) -> None:
     """夹数学符号的英文叙述段只拆行内公式，正文仍保留为普通文本。"""
     path = tmp_path / "inline-prose.docx"

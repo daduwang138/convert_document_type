@@ -96,7 +96,7 @@ py -3.12 -m tools.eval_fidelity_baseline --output docs/baselines/fidelity_baseli
 
 ## 6. 已知未覆盖
 
-- 公式仍是碎片化普通文本，OMML 公式数为 **0**（全部文本层样本）。——**2026-12-18 更新**：流式路径由 `restore_formulas` + `restore_formulas_ocr`（pix2tex 行框 OCR）转 OMML；页数守护回退固定版式后由 `restore_formulas_fixed_layout` 对文本框内安全公式行转 OMML。当前默认转换 5 份数学论文可编辑率 **0.1630**（`math_ph` 0.6596），保留率 1.0；页数守护前历史流式基线 5 份 0.7360、全量 18 份 0.7375。见 `formula_retention.md` 与 `20261218_fixed_layout_textbox_omml.md`。
+- 公式仍是碎片化普通文本，OMML 公式数为 **0**（全部文本层样本）。——**2026-12-18 更新**：流式路径由 `restore_formulas` + `restore_formulas_ocr`（pix2tex 行框 OCR）转 OMML；页数守护回退固定版式后由 `restore_formulas_fixed_layout` 结合源 PDF 数学字体签名与 run `w:position` 基线重建上下标，对文本框内安全公式行转 OMML。当前默认转换 5 份数学论文可编辑率 **0.7316**（`math_na` 0.9614、`math_ap` 0.7789、`math_ph` 0.6596、`math_pr` 0.6477、`math_st` 0.5678），全量 18 份 **0.7212**，保留率 1.0；页数守护前历史流式基线 5 份 0.7360、全量 18 份 0.7375。见 `formula_retention.md` 与 `20261218_fixed_layout_source_baseline_formula.md`。
 - 扫描件没有绝对精度真值，只有 5 份人工抽样；更大规模的扫描件 CER 需要可分发样本。
 - 版式相似度（文本块 IoU）仍未测，现有指标只回答「字有没有丢」。
 
@@ -203,8 +203,8 @@ Word 里只剩那十几个字和原图，正文根本没有跑 OCR。
 不用 bag-of-chars，否则「同样的字出现在别处」会把整段丢失掩盖掉）。
 
 > 公式类别另见 `tools/eval_formula_retention.py` → `docs/baselines/formula_retention.md/.json`：
-> 当前默认转换（页数守护后固定版式 + 文本框安全 OMML）全量 18 份含公式样本 3189 条公式行，保留率 **1.0000**、OMML 可编辑率 **0.1838**；
-> 其中 5 份 arXiv 数学论文同口径 2534 条：保留率 **1.0000**、可编辑率 **0.1630**（`math_ph` 0.6596）。
+> 当前默认转换（页数守护后固定版式 + 源 PDF 公式签名 + 基线上下标重建）全量 18 份含公式样本 3189 条公式行，保留率 **1.0000**、OMML 可编辑率 **0.7212**；
+> 其中 5 份 arXiv 数学论文同口径 2534 条：保留率 **1.0000**、可编辑率 **0.7316**（`math_na` 0.9614、`math_ap` 0.7789、`math_ph` 0.6596、`math_pr` 0.6477、`math_st` 0.5678）。
 > 页数守护前历史流式基线：18 份 0.7375、math 5 份 0.7360（pix2tex OCR + 矩阵/上下叠标）；其余条目见该文件。
 
 ```powershell
@@ -315,7 +315,8 @@ py -3.12 -m tools.eval_layout_iou --only 公开- --max-pages 40 --layout fixed `
 > **2026-12-17 固定版式落版提速**：去掉 python-docx 逐图全文扫描 `//@id`、逐图重算已有图片 SHA1，以及内存标准 PNG 的重复解码重压；`map_font` 增加纯映射缓存。固定版式落版本体 47.15→12.31 s，`arxiv_cs_lg_02` 端到端 74.22→42.93–44.05 s，产物 38.4→33.3 MB；100 页切片复测 25.32 s（仍 ≤30 s）。文字/公式/坐标落版不变，页数仍 54。发现并处理无 JFIF 头灰度 JPEG 被 python-docx 拒收的直通边界。详见 `docs/baselines/20261217_fixed_layout_fastpath.md`。
 > **2026-12-17 流式锁行目录跳过修复**：`flow_lines` 跳过 `normalize_toc` 点前导目录条目，避免目录条目前缀命中后文同名图注使 cursor 前跳几十页；关闭页数守护后云计算白皮书纯 flow 91→65 页（源 61）、数字中国 68=68 页匹配；回归测试覆盖。详见 `docs/baselines/20261217_flow_toc_cursor_fix.md`。
 > **2026-12-18 流式版式：页码迁页脚 + OMML 段距归一 + 源行游标限幅**：`flow_lines` 源行匹配向前只看 160 行/2 页，避免重复 DOI 把 cursor 从第 2 页甩到第 13 页；含 `m:oMath` 的段落按 `w:t+m:t` 匹配源行后重算段前距/行距（不改 OMML run）；源页底部连续纯数字页码迁到 Word 页脚 `PAGE` 域。关闭页数守护纯 flow：`math_ph` 24→**17 页**（源 14；保留 63 个 OMML 段，正文页码迁到页脚域，跳过结构段后按源行重锚消除 TOC 孤立页），`云计算白皮书2024` 65→**64 页**（移除 53 个正文页码）。同时修复 OMML 近似匹配携带后续表格行、单行公式沿用超大定位行高的回归，`mixed_layout` 保持 1 页可编辑文本。`math_ph` 仍因 17≠14 走页数守护回退固定版式，全量 flow 基线不变。详见 `docs/baselines/20261218_flow_page_number_omml_cursor.md`。
-> **2026-12-18 固定版式文本框公式转 OMML**：页数守护回退固定版式后公式可编辑率为 0；`restore_formulas_fixed_layout` 只对 `w:txbxContent` 内数学字体占比高/`is_formula_line` 命中且非叙述正文的公式行转 OMML，保留 `w:pPr` 与文本框定位，并二次核验页数。默认转换 `math_ph` 可编辑率 **0→0.6596**（62/94 行、142 OMML，页数 14=14），行位置分 0.9342→**0.9502**、严格对齐 0.8616→**0.9329**、块 IoU 0.4736→**0.4846**、τ 0.9878→**0.9907**；5 份 arXiv 数学论文 2534 行汇总 **0→0.1630**（保留率 1.0）。固定版式全量与源签名匹配全量会破坏复杂公式视觉，已放弃。详见 `docs/baselines/20261218_fixed_layout_textbox_omml.md`。
+> **2026-12-18 固定版式源 PDF 公式签名与基线上下标重建**：固定版式为了行宽把 LMMath/CMMI/CMSY 映射成 Times New Roman，导致 DOCX 内读不到数学字体；`restore_formulas_fixed_layout` 新增源 PDF 文本层数学字体公式签名回查（仅长度 ≤80、ASCII 签名 ≥4、无叙述/连接词的纯公式行逐字匹配）与 run `w:position` 上下标重建（仅在紧跟字母/数字/希腊字母/右括号/竖线时挂 `^{}/_{}`）。全量 18 份含公式样本 3189 行保留率 1.0、可编辑率 **0.1838→0.7212**；5 份数学论文 2534 行 **0.1630→0.7316**（`math_na` 0.9614、`math_ap` 0.7789、`math_ph` 0.6596、`math_pr` 0.6477、`math_st` 0.5678）；`math_pr` 40=40 页、前 4 页人工渲染对比无新增错位重叠。新增 3 项单测（`test_formula_restore.py` 共 13 项），定向 65 passed。详见 `docs/baselines/20261218_fixed_layout_source_baseline_formula.md`。
+> **2026-12-18 固定版式文本框公式转 OMML**：页数守护回退固定版式后公式可编辑率为 0；`restore_formulas_fixed_layout` 只对 `w:txbxContent` 内数学字体占比高/`is_formula_line` 命中且非叙述正文的公式行转 OMML，保留 `w:pPr` 与文本框定位，并二次核验页数。默认转换 `math_ph` 可编辑率 **0→0.6596**（62/94 行、142 OMML，页数 14=14），行位置分 0.9342→**0.9502**、严格对齐 0.8616→**0.9329**、块 IoU 0.4736→**0.4846**、τ 0.9878→**0.9907**；5 份 arXiv 数学论文 2534 行汇总 **0→0.1630**（保留率 1.0）。早期无约束的固定版式全量/源签名全量会破坏复杂公式视觉，已放弃；后续仅以严格边界回查安全纯公式行。详见 `docs/baselines/20261218_fixed_layout_textbox_omml.md`。
 > **2026-12-18 浮动图与图注成组归位**：`restore_image_position` 新增每页单图上下文提取：源 PDF 图注优先取图下 90 pt 内 `图N`/`Figure N`/`Fig. N` 行（次选图上 60 pt），按底行优先的纵向重叠文字作锚点，将「图片 + 图注」作为整体移到环绕文字之后、图注下方正文之前；支持图在任意页与多页各一张图，幂等；含多个图片块的一页保守跳过，无图注时沿用旧逻辑与单节表单多图逻辑。合成单页、2 页图在第 2 页、2 页两图端到端页数均守恒且图文紧邻；新增 3 项回归（`test_figure_caption_position.py`），相关 4 文件 41 passed。详见 `docs/baselines/20261218_flow_figure_caption_ownership.md`。
 
 > **2026-12-18 续页无重复表头自动回填**：`restore_repeated_table_headers` 识别 `pdf2docx` 分节符切出的同列宽续表；上一页表后与下一页表前只有空段/页码、续页首行不是已有表头时，把上一表表头（单层或两层分组表头）复制到续表顶部并标 `w:tblHeader`，不再把续页首行数据误标成表头；中间有正文或列宽不同时不猜测，幂等。合成两页续表端到端转换后第二表 4 行且第 0 行为 `Name/Qty/Price`、原首行 `Grape/9/5.1` 不带表头标记；新增 4 项单测（`test_pdf_table_rebuild.py` 共 26 项），真实跨页评审样本字符召回门禁保持通过。详见 `docs/baselines/20261218_flow_continuation_table_headers.md`。

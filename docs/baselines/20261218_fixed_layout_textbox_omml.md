@@ -1,5 +1,9 @@
 # 固定版式文本框公式转 OMML（2026-12-18）
 
+> 后续更新：源 PDF 数学字体公式签名回查 + `w:position` 基线上下标重建已把 5 份数学论文
+> 可编辑率从 0.1630 提升到 **0.7316**，全量 18 份从 0.1838 提升到 **0.7212**；
+> 见 `docs/baselines/20261218_fixed_layout_source_baseline_formula.md` 与 `formula_retention.md`。
+
 ## 背景
 
 页数一致性守护上线后，公式密集的 PDF 流式输出页数往往多于源 PDF，会回退到固定版式。

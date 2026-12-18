@@ -93,7 +93,7 @@ def _fallback_fixed(
         try:
             from .docx_layout_fidelity import restore_formulas_fixed_layout
 
-            restored = restore_formulas_fixed_layout(temp)
+            restored = restore_formulas_fixed_layout(temp, source_pdf=source_pdf)
             if restored:
                 restored_pages = counter(temp)
                 if restored_pages is not None and restored_pages != source_pages:

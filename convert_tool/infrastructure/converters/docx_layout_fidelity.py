@@ -432,6 +432,14 @@ _FIXED_FORMULA_PROSE = re.compile(
     r"this|that|these|those|can|may|must|such)\b",
     re.IGNORECASE,
 )
+# 源 PDF 签名匹配会把固定版式丢失的数学字体身份找回来，覆盖面变大，必须额外
+# 拦住 and/for/with 这类连接词，避免把「公式 + 一句英文」整行变成公式对象。
+_FIXED_FORMULA_SOURCE_PROSE = re.compile(
+    r"\b(?:and|for|with|from|if|else|all|any|also|only|more|than|respectively|"
+    r"thus|hence|therefore|we|our|their|there|here|but|so|as|at|or|not|into|"
+    r"onto|over|under|after|before|between|through|during|without|within)\b",
+    re.IGNORECASE,
+)
 
 
 def _paragraph_math_font_ratio(element) -> float:
@@ -456,15 +464,140 @@ def _paragraph_math_font_ratio(element) -> float:
     return math_chars / total if total else 0.0
 
 
-def restore_formulas_fixed_layout(docx_path: Path | DocumentObject) -> int:
+def _fixed_formula_shape_ok(text: str, *, strict: bool = False) -> bool:
+    """固定版式公式候选的文本形态：长度、叙述词、纯文本边界。"""
+    if (
+        not text
+        or len(text) > _FIXED_FORMULA_MAX_CHARS
+        or _looks_like_prose(text)
+        or _FIXED_FORMULA_PROSE.search(text)
+    ):
+        return False
+    return not (strict and _FIXED_FORMULA_SOURCE_PROSE.search(text))
+
+
+def _fixed_formula_candidate(text: str, ratio: float, *, source: bool = False) -> bool:
+    from convert_tool.infrastructure.analysis.formula import is_formula_line
+
+    if not _fixed_formula_shape_ok(text, strict=source) or not is_formula_line(text, ratio):
+        return False
+    return not source or len(_formula_signature(text)) >= 4
+
+
+def _compact_formula_key(text: str) -> str:
+    return "".join(text.split())
+
+
+def _pdf_formula_line_keys(source_pdf: Path) -> set[str]:
+    """源 PDF 里数学字体/符号命中的公式行签名集合（用于固定版式失忆时找回公式身份）。
+
+    固定版式为了字宽一致会把 LMMath/CMMI 等映射成 Times New Roman，DOCX 里
+    读不到数学字体信息；但源 PDF 的文本层仍保留它。这里只收集「纯公式、无叙述
+    英文、ASCII 签名至少 4 位」的行，DOCX 文本框全文与某个源行逐字一致时才采用。
+    """
+    from convert_tool.infrastructure.analysis.formula import math_font_ratio
+    from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
+
+    keys: set[str] = set()
+    try:
+        document = load_pymupdf().open(str(source_pdf))
+    except Exception:  # noqa: BLE001 - 源 PDF 打不开时退回 DOCX 自身线索
+        return keys
+    try:
+        for page in document:
+            for block in page.get_text("dict").get("blocks", []):
+                if block.get("type") != 0:
+                    continue
+                for line in block.get("lines", []):
+                    spans = line.get("spans", [])
+                    text = "".join(str(span.get("text", "")) for span in spans).strip()
+                    if _fixed_formula_candidate(text, math_font_ratio(spans), source=True):
+                        keys.add(_compact_formula_key(text))
+    finally:
+        document.close()
+    return keys
+
+
+def _run_script_kind(run) -> str:
+    """固定版式 run 的基线/字号是否为上下标（w:position，单位 half-points）。"""
+    rpr = run.find(f"{_W}rPr")
+    if rpr is None:
+        return ""
+    position = rpr.find(f"{_W}position")
+    if position is not None:
+        raw = position.get(f"{_W}val")
+        try:
+            value = int(raw) if raw is not None else 0
+        except (TypeError, ValueError):
+            value = 0
+        if value >= 2:
+            return "sup"
+        if value <= -2:
+            return "sub"
+    valign = rpr.find(f"{_W}vertAlign")
+    if valign is not None:
+        value = valign.get(f"{_W}val")
+        if value == "superscript":
+            return "sup"
+        if value == "subscript":
+            return "sub"
+    return ""
+
+
+_SCRIPT_BASE_RE = re.compile(r"[0-9A-Za-z\u0370-\u03ff)\]}|]")
+
+
+def _fixed_paragraph_with_scripts(element) -> str:
+    """把固定版式 run 的 w:position 基线信息重建为 LaTeX 上下标结构。
+
+    仅当脚本紧跟在字母、数字、希腊字母或右括号/竖线之后才挂成 ``^{}``/``_{}``；
+    像公式行尾被抬高的分子数字（前面是空格或运算符）保持普通文本，避免把
+    ``= 1`` 误写成 ``=^{1}``。
+    """
+    tokens: list[tuple[str, str]] = []
+    for run in element.iter(f"{_W}r"):
+        text = "".join(node.text or "" for node in run.iter(f"{_W}t"))
+        if not text:
+            continue
+        kind = _run_script_kind(run)
+        if tokens and tokens[-1][0] == kind:
+            tokens[-1] = (kind, tokens[-1][1] + text)
+        else:
+            tokens.append((kind, text))
+    pieces: list[str] = []
+    last_char = ""
+    for kind, raw in tokens:
+        if not kind:
+            pieces.append(raw)
+            if raw:
+                last_char = raw[-1]
+            continue
+        inner = raw.strip()
+        if not inner:
+            pieces.append(raw)
+            continue
+        if last_char and _SCRIPT_BASE_RE.match(last_char):
+            marker = "^" if kind == "sup" else "_"
+            pieces.append(f"{marker}{{{inner}}}")
+        else:
+            pieces.append(inner)
+            last_char = inner[-1]
+    return "".join(pieces).strip()
+
+
+def restore_formulas_fixed_layout(
+    docx_path: Path | DocumentObject,
+    source_pdf: Path | None = None,
+) -> int:
     """在固定版式 docx 的文本框内，把安全公式行原地转为可编辑 OMML。
 
-    固定版式保留了源 PDF 的数学字体（如 Cambria Math）；用段落内数学字体
-    字符占比复用 `is_formula_line`，比只看字符符号能覆盖更多公式。只处理
-    ``w:txbxContent`` 内的段落，保留段落 ``w:pPr``，不改变文本框定位与行距。
-    返回转换的文本框段落数。
+    固定版式为了字宽一致常把数学字体映射成 Times New Roman，DOCX run 上读不到
+    数学字体；因此优先用 DOCX 自身数学字体，其次用源 PDF 文本层里数学字体占比
+    高的公式行签名逐字匹配。转换前还会读取 run 的 ``w:position`` 基线偏移，把
+    上下标重建为 LaTeX ``^{}/_{}`` 结构。只处理 ``w:txbxContent`` 内的段落，
+    保留段落 ``w:pPr``，不改变文本框定位与行距。返回转换的文本框段落数。
     """
-    from convert_tool.infrastructure.analysis.formula import is_formula_line, to_latex
+    from convert_tool.infrastructure.analysis.formula import to_latex
 
     from .omml import latex_to_omml
 
@@ -476,21 +609,24 @@ def restore_formulas_fixed_layout(docx_path: Path | DocumentObject) -> int:
     from docx.text.paragraph import Paragraph
 
     document, owned = load_docx(docx_path)
+    source_keys = _pdf_formula_line_keys(source_pdf) if source_pdf is not None else set()
     converted = 0
     for text_box in document.element.body.iter(f"{_W}txbxContent"):
         for element in text_box.iter(f"{_W}p"):
             paragraph = Paragraph(element, document)
             text = paragraph.text.strip()
-            if (
-                not text
-                or len(text) > _FIXED_FORMULA_MAX_CHARS
-                or not is_formula_line(text, _paragraph_math_font_ratio(element))
-                or _looks_like_prose(text)
-                or _FIXED_FORMULA_PROSE.search(text)
-            ):
+            own_match = _fixed_formula_candidate(text, _paragraph_math_font_ratio(element))
+            source_match = bool(
+                source_keys
+                and _fixed_formula_shape_ok(text, strict=True)
+                and len(_formula_signature(text)) >= 4
+                and _compact_formula_key(text) in source_keys
+            )
+            if not own_match and not source_match:
                 continue
+            latex_source = _fixed_paragraph_with_scripts(element) or text
             try:
-                omath = latex_to_omml(to_latex(text))
+                omath = latex_to_omml(to_latex(latex_source))
             except (ValueError, TypeError):
                 continue
             for child in list(element):
