@@ -1,5 +1,8 @@
 # 固定版式源 PDF 公式签名匹配与基线上下标重建（2026-12-18）
 
+> 后续轮次已在此之上增加固定版式行内数学片段与源 PDF 拆行防护，最新指标与完整说明见
+> `docs/baselines/20261218_fixed_layout_inline_formula.md`；本文保留为本轮历史基线。
+
 ## 背景
 
 页数守护回退固定版式后，上一轮 `restore_formulas_fixed_layout` 只依靠 DOCX 段落

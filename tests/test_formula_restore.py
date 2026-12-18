@@ -156,14 +156,128 @@ def test_restore_formulas_fixed_layout_matches_source_pdf_formula_signature(
 def test_restore_formulas_fixed_layout_source_match_rejects_connector_words(
     tmp_path,
 ) -> None:
+    from convert_tool.infrastructure.converters.docx_layout_fidelity import (
+        _pdf_formula_line_keys,
+    )
+
     pdf = tmp_path / "source-prose.pdf"
     _write_symbol_formula_pdf(pdf, "t > 0 with xy")
+    assert _pdf_formula_line_keys(pdf) == set()
     path = tmp_path / "fixed-source-prose.docx"
     document = Document()
     _append_textbox_formula(document, "t > 0 with xy")
     document.save(path)
 
+    # 连接词行不能整行转成公式段；行内只处理源数学字体片段，正文词保留。
+    assert restore_formulas_fixed_layout(path, source_pdf=pdf) == 1
+    with zipfile.ZipFile(path) as archive:
+        xml_out = archive.read("word/document.xml").decode("utf-8")
+    assert "<m:oMathPara" not in xml_out
+    assert "with xy" in xml_out
+
+
+def _write_mixed_symbol_pdf(path, prefix: str, formula: str, suffix: str) -> None:
+    from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
+
+    pymupdf = load_pymupdf()
+    document = pymupdf.open()
+    page = document.new_page()
+    x = 72.0
+    y = 72.0
+    for chunk, font in ((prefix, "tiro"), (formula, "symb"), (suffix, "tiro")):
+        if not chunk:
+            continue
+        page.insert_text((x, y), chunk, fontname=font, fontsize=11)
+        x += pymupdf.get_text_length(chunk, fontname=font, fontsize=11)
+    document.save(str(path))
+    document.close()
+
+
+def test_restore_formulas_fixed_layout_inline_formula_from_source_pdf(
+    tmp_path,
+) -> None:
+    pdf = tmp_path / "mixed.pdf"
+    _write_mixed_symbol_pdf(pdf, "We have ", "x > 0", " here.")
+    path = tmp_path / "fixed-inline.docx"
+    document = Document()
+    xml = (
+        f"<w:txbxContent {nsdecls('w')}>"
+        '<w:p><w:pPr><w:spacing w:line="240"/></w:pPr>'
+        '<w:r><w:rPr><w:rFonts w:ascii="Times New Roman"/></w:rPr>'
+        '<w:t xml:space="preserve">We have x &gt; 0 here.</w:t></w:r>'
+        "</w:p></w:txbxContent>"
+    )
+    document.element.body.append(parse_xml(xml))
+    document.save(path)
+
+    # 没有源 PDF 证据时不猜行内公式；有源数学字体掩码后才局部转 OMML。
+    assert restore_formulas_fixed_layout(path) == 0
+    assert restore_formulas_fixed_layout(path, source_pdf=pdf) == 1
+    with zipfile.ZipFile(path) as archive:
+        xml_out = archive.read("word/document.xml").decode("utf-8")
+    assert "<m:oMath>" in xml_out or "<m:oMath " in xml_out
+    assert "<m:oMathPara" not in xml_out
+    assert "We have " in xml_out and " here." in xml_out
+    assert 'w:line="240"' in xml_out
+
+
+def test_restore_formulas_fixed_layout_inline_skips_overlapping_pdf_fragments(
+    tmp_path,
+) -> None:
+    from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
+
+    pymupdf = load_pymupdf()
+    pdf = tmp_path / "fragmented.pdf"
+    document = pymupdf.open()
+    page = document.new_page()
+    page.insert_text((72, 72), "We have x > 0 here.", fontname="tiro", fontsize=11)
+    page.insert_text((100, 78), "2x, with y > 0 here.", fontname="symb", fontsize=11)
+    document.save(str(pdf))
+    document.close()
+
+    path = tmp_path / "fixed-fragment.docx"
+    doc = Document()
+    _append_textbox_formula(doc, "2x, with y &gt; 0 here.")
+    doc.save(path)
+    # 上下标把同一行拆成两个重叠 PDF 行：任何一段都不做行内转换，避免丢分子分母。
     assert restore_formulas_fixed_layout(path, source_pdf=pdf) == 0
+
+
+def test_restore_formulas_fixed_layout_inline_rejects_glued_prose_word(
+    tmp_path,
+) -> None:
+    pdf = tmp_path / "glued.pdf"
+    _write_mixed_symbol_pdf(pdf, "We have ", "|v| < ∞", "for here.")
+    path = tmp_path / "fixed-glued.docx"
+    document = Document()
+    _append_textbox_formula(document, "We have |v| &lt; ∞for here.")
+    document.save(path)
+
+    assert restore_formulas_fixed_layout(path, source_pdf=pdf) == 0
+
+
+def test_restore_formulas_fixed_layout_inline_keeps_baseline_scripts(
+    tmp_path,
+) -> None:
+    pdf = tmp_path / "mixed-script.pdf"
+    _write_mixed_symbol_pdf(pdf, "We have ", "x2 > 0", " here.")
+    path = tmp_path / "fixed-inline-script.docx"
+    document = Document()
+    xml = (
+        f"<w:txbxContent {nsdecls('w')}>"
+        '<w:p><w:r><w:t xml:space="preserve">We have x</w:t></w:r>'
+        '<w:r><w:rPr><w:position w:val="8"/><w:sz w:val="12"/></w:rPr>'
+        "<w:t>2</w:t></w:r>"
+        '<w:r><w:t xml:space="preserve"> &gt; 0 here.</w:t></w:r>'
+        "</w:p></w:txbxContent>"
+    )
+    document.element.body.append(parse_xml(xml))
+    document.save(path)
+
+    assert restore_formulas_fixed_layout(path, source_pdf=pdf) == 1
+    with zipfile.ZipFile(path) as archive:
+        xml_out = archive.read("word/document.xml").decode("utf-8")
+    assert "<m:sSup" in xml_out
 
 
 def test_restore_formulas_splits_inline_math_from_english_prose(tmp_path) -> None:

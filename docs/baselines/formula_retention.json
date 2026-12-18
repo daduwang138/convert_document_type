@@ -32,7 +32,7 @@
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [],
-      "seconds": 272.48
+      "seconds": 324.92
     },
     "全国大学生英语六级考试监考人员操作规程.pdf": {
       "status": "skipped",
@@ -57,7 +57,7 @@
       "retention": 1.0,
       "editable": 4,
       "editable_rate": 0.1538,
-      "omml_objects": 4,
+      "omml_objects": 7,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [
@@ -65,7 +65,7 @@
           "page": 3,
           "text": "compute budget, and the others a faster system that computes the same result (be",
           "coverage": 1.0,
-          "omml_coverage": 0.0
+          "omml_coverage": 0.02
         },
         {
           "page": 3,
@@ -122,7 +122,7 @@
           "omml_coverage": 0.24
         }
       ],
-      "seconds": 54.37
+      "seconds": 50.79
     },
     "公开-arxiv_cs_ai_02.pdf": {
       "status": "ok",
@@ -149,7 +149,7 @@
           "omml_coverage": 0.0
         }
       ],
-      "seconds": 30.06
+      "seconds": 26.59
     },
     "公开-arxiv_cs_cl_01.pdf": {
       "status": "ok",
@@ -159,7 +159,7 @@
       "retention": 1.0,
       "editable": 13,
       "editable_rate": 0.9286,
-      "omml_objects": 24,
+      "omml_objects": 41,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [
@@ -170,7 +170,7 @@
           "omml_coverage": 0.07
         }
       ],
-      "seconds": 139.01
+      "seconds": 145.74
     },
     "公开-arxiv_cs_cl_02.pdf": {
       "status": "ok",
@@ -180,11 +180,11 @@
       "retention": 1.0,
       "editable": 12,
       "editable_rate": 1.0,
-      "omml_objects": 12,
+      "omml_objects": 13,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [],
-      "seconds": 14.99
+      "seconds": 13.88
     },
     "公开-arxiv_cs_cv_01.pdf": {
       "status": "ok",
@@ -194,7 +194,7 @@
       "retention": 1.0,
       "editable": 35,
       "editable_rate": 0.8974,
-      "omml_objects": 35,
+      "omml_objects": 77,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [
@@ -223,7 +223,7 @@
           "omml_coverage": 0.08
         }
       ],
-      "seconds": 89.76
+      "seconds": 94.31
     },
     "公开-arxiv_cs_cv_02.pdf": {
       "status": "ok",
@@ -233,11 +233,11 @@
       "retention": 1.0,
       "editable": 6,
       "editable_rate": 1.0,
-      "omml_objects": 8,
+      "omml_objects": 26,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [],
-      "seconds": 46.97
+      "seconds": 48.41
     },
     "公开-arxiv_cs_lg_01.pdf": {
       "status": "ok",
@@ -247,11 +247,11 @@
       "retention": 1.0,
       "editable": 6,
       "editable_rate": 1.0,
-      "omml_objects": 8,
+      "omml_objects": 26,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [],
-      "seconds": 49.03
+      "seconds": 50.28
     },
     "公开-arxiv_cs_lg_02.pdf": {
       "status": "ok",
@@ -261,7 +261,7 @@
       "retention": 1.0,
       "editable": 78,
       "editable_rate": 0.5612,
-      "omml_objects": 82,
+      "omml_objects": 179,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [
@@ -293,7 +293,7 @@
           "page": 18,
           "text": "where l = 0,1 and s = |∇ρ|/(2kF ρ), with kF = (3π2ρ)1/3 the Fermi wavevector, is",
           "coverage": 1.0,
-          "omml_coverage": 0.08
+          "omml_coverage": 0.1
         },
         {
           "page": 19,
@@ -311,7 +311,7 @@
           "page": 21,
           "text": "The NCI analysis was based on the reduced density gradient, s = |∇ρ|/[2(3π2)1/3ρ",
           "coverage": 1.0,
-          "omml_coverage": 0.09
+          "omml_coverage": 0.13
         },
         {
           "page": 27,
@@ -326,7 +326,7 @@
           "omml_coverage": 0.5
         }
       ],
-      "seconds": 59.53
+      "seconds": 62.33
     },
     "公开-arxiv_deepseekmath_01.pdf": {
       "status": "ok",
@@ -347,7 +347,7 @@
           "omml_coverage": 0.06
         }
       ],
-      "seconds": 19.32
+      "seconds": 20.91
     },
     "公开-arxiv_econ_em_01.pdf": {
       "status": "ok",
@@ -357,7 +357,7 @@
       "retention": 1.0,
       "editable": 275,
       "editable_rate": 0.7033,
-      "omml_objects": 255,
+      "omml_objects": 533,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [
@@ -422,7 +422,7 @@
           "omml_coverage": 0.21
         }
       ],
-      "seconds": 20.72
+      "seconds": 22.4
     },
     "公开-arxiv_gpt4_01.pdf": {
       "status": "ok",
@@ -432,7 +432,7 @@
       "retention": 1.0,
       "editable": 4,
       "editable_rate": 0.6667,
-      "omml_objects": 4,
+      "omml_objects": 6,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [
@@ -440,7 +440,7 @@
           "page": 2,
           "text": "these challenges, we find an approximate power law relationship −EP [log(pass_ra",
           "coverage": 1.0,
-          "omml_coverage": 0.0
+          "omml_coverage": 0.02
         },
         {
           "page": 35,
@@ -449,7 +449,7 @@
           "omml_coverage": 0.5
         }
       ],
-      "seconds": 28.14
+      "seconds": 31.08
     },
     "公开-arxiv_math_ap_01.pdf": {
       "status": "ok",
@@ -457,9 +457,9 @@
       "formula_lines": 787,
       "retained": 787,
       "retention": 1.0,
-      "editable": 613,
-      "editable_rate": 0.7789,
-      "omml_objects": 623,
+      "editable": 614,
+      "editable_rate": 0.7802,
+      "omml_objects": 1202,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [
@@ -524,7 +524,7 @@
           "omml_coverage": 0.25
         }
       ],
-      "seconds": 28.89
+      "seconds": 32.4
     },
     "公开-arxiv_math_na_01.pdf": {
       "status": "ok",
@@ -534,7 +534,7 @@
       "retention": 1.0,
       "editable": 399,
       "editable_rate": 0.9614,
-      "omml_objects": 425,
+      "omml_objects": 510,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [
@@ -599,7 +599,7 @@
           "omml_coverage": 0.29
         }
       ],
-      "seconds": 33.28
+      "seconds": 36.99
     },
     "公开-arxiv_math_ph_01.pdf": {
       "status": "ok",
@@ -609,7 +609,7 @@
       "retention": 1.0,
       "editable": 62,
       "editable_rate": 0.6596,
-      "omml_objects": 142,
+      "omml_objects": 224,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [
@@ -617,7 +617,7 @@
           "page": 3,
           "text": "For g ∈SO(3) set Tgψ(x) = ψ(g−1x). With",
           "coverage": 1.0,
-          "omml_coverage": 0.11
+          "omml_coverage": 0.26
         },
         {
           "page": 3,
@@ -653,7 +653,7 @@
           "page": 5,
           "text": "Equivalently, φ(θ,ϕ) = w(θ)e−ikϕ. Every covariant window has zonal modulus, and ",
           "coverage": 1.0,
-          "omml_coverage": 0.04
+          "omml_coverage": 0.06
         },
         {
           "page": 5,
@@ -674,7 +674,7 @@
           "omml_coverage": 0.09
         }
       ],
-      "seconds": 12.31
+      "seconds": 14.18
     },
     "公开-arxiv_math_pr_01.pdf": {
       "status": "ok",
@@ -682,9 +682,9 @@
       "formula_lines": 965,
       "retained": 965,
       "retention": 1.0,
-      "editable": 625,
-      "editable_rate": 0.6477,
-      "omml_objects": 677,
+      "editable": 633,
+      "editable_rate": 0.656,
+      "omml_objects": 1316,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [
@@ -749,7 +749,7 @@
           "omml_coverage": 0.36
         }
       ],
-      "seconds": 24.94
+      "seconds": 27.37
     },
     "公开-arxiv_math_st_01.pdf": {
       "status": "ok",
@@ -759,7 +759,7 @@
       "retention": 1.0,
       "editable": 155,
       "editable_rate": 0.5678,
-      "omml_objects": 167,
+      "omml_objects": 367,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [
@@ -824,7 +824,7 @@
           "omml_coverage": 0.29
         }
       ],
-      "seconds": 16.23
+      "seconds": 17.2
     },
     "公开-arxiv_mistral7b_01.pdf": {
       "status": "skipped",
@@ -843,7 +843,7 @@
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [],
-      "seconds": 40.4
+      "seconds": 38.61
     },
     "公开-云计算白皮书2024.pdf": {
       "status": "skipped",

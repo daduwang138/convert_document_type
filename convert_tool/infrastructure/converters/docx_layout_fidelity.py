@@ -434,10 +434,13 @@ _FIXED_FORMULA_PROSE = re.compile(
 )
 # 源 PDF 签名匹配会把固定版式丢失的数学字体身份找回来，覆盖面变大，必须额外
 # 拦住 and/for/with 这类连接词，避免把「公式 + 一句英文」整行变成公式对象。
+# 只把两侧是空白/行首行尾（或标点）的词当连接词：`e^{-at}`、`e^{-as/2}` 里藏在
+# 数学表达式中的 at/as 不是英文叙述，不能被 \b 误伤。
 _FIXED_FORMULA_SOURCE_PROSE = re.compile(
-    r"\b(?:and|for|with|from|if|else|all|any|also|only|more|than|respectively|"
-    r"thus|hence|therefore|we|our|their|there|here|but|so|as|at|or|not|into|"
-    r"onto|over|under|after|before|between|through|during|without|within)\b",
+    r"(?:^|(?<=[\s(\[]))(?:and|for|with|from|if|else|all|any|also|only|more|than|"
+    r"respectively|thus|hence|therefore|we|our|their|there|here|but|so|as|at|or|"
+    r"not|into|onto|over|under|after|before|between|through|during|without|within)"
+    r"(?=$|[\s.,;:)\]])",
     re.IGNORECASE,
 )
 
@@ -488,33 +491,88 @@ def _compact_formula_key(text: str) -> str:
     return "".join(text.split())
 
 
-def _pdf_formula_line_keys(source_pdf: Path) -> set[str]:
-    """源 PDF 里数学字体/符号命中的公式行签名集合（用于固定版式失忆时找回公式身份）。
+def _pdf_formula_line_evidence(
+    source_pdf: Path,
+) -> tuple[set[str], dict[str, tuple[bool, ...]]]:
+    """源 PDF 行证据：纯公式签名集合 + 逐字符「是否数学字体」掩码。
 
-    固定版式为了字宽一致会把 LMMath/CMMI 等映射成 Times New Roman，DOCX 里
-    读不到数学字体信息；但源 PDF 的文本层仍保留它。这里只收集「纯公式、无叙述
-    英文、ASCII 签名至少 4 位」的行，DOCX 文本框全文与某个源行逐字一致时才采用。
+    同一遍扫描同时服务两件事：
+    1. `keys`：纯公式行（长度 ≤80、ASCII 签名 ≥4、无叙述/连接词），用于
+       固定版式整行公式识别；
+    2. `inline_masks`：所有含数学字体字符的行 → 每个字符是否数学字体，用于
+       固定版式正文行内公式片段（只转换源 PDF 明确是数学字体的片段）。
     """
-    from convert_tool.infrastructure.analysis.formula import math_font_ratio
+    from convert_tool.infrastructure.analysis.formula import (
+        MATH_FONT_HINTS,
+        math_font_ratio,
+    )
     from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
     keys: set[str] = set()
+    inline_masks: dict[str, tuple[bool, ...]] = {}
     try:
         document = load_pymupdf().open(str(source_pdf))
     except Exception:  # noqa: BLE001 - 源 PDF 打不开时退回 DOCX 自身线索
-        return keys
+        return keys, inline_masks
     try:
         for page in document:
+            page_lines = []
             for block in page.get_text("dict").get("blocks", []):
                 if block.get("type") != 0:
                     continue
                 for line in block.get("lines", []):
                     spans = line.get("spans", [])
-                    text = "".join(str(span.get("text", "")) for span in spans).strip()
-                    if _fixed_formula_candidate(text, math_font_ratio(spans), source=True):
-                        keys.add(_compact_formula_key(text))
+                    raw = "".join(str(span.get("text", "")) for span in spans)
+                    text = raw.strip()
+                    if text:
+                        page_lines.append((line.get("bbox"), spans, raw, text))
+            # 上下标在 PDF 里会拆成同排重叠的多个「行」；其中任一行只是公式碎片，
+            # 单独转 OMML 会丢分子/分母并挤坏相邻文本框，整组都跳过行内转换。
+            fragmented: set[int] = set()
+            boxes = [
+                tuple(float(value) for value in (item[0] or (0.0, 0.0, 0.0, 0.0)))
+                for item in page_lines
+            ]
+            for first in range(len(page_lines)):
+                x0a, y0a, x1a, y1a = boxes[first]
+                height_a = y1a - y0a
+                for second in range(first + 1, len(page_lines)):
+                    x0b, y0b, x1b, y1b = boxes[second]
+                    height_b = y1b - y0b
+                    if height_a <= 0 or height_b <= 0:
+                        continue
+                    overlap_x = min(x1a, x1b) - max(x0a, x0b)
+                    overlap_y = min(y1a, y1b) - max(y0a, y0b)
+                    if overlap_x > 1.0 and overlap_y > 0.5 * min(height_a, height_b):
+                        fragmented.add(first)
+                        fragmented.add(second)
+            for index, (_, spans, raw, text) in enumerate(page_lines):
+                if _fixed_formula_candidate(text, math_font_ratio(spans), source=True):
+                    keys.add(_compact_formula_key(text))
+                if index in fragmented or len(text) > 240 or "\u4e00" <= text[0] <= "\u9fff":
+                    continue
+                lead = len(raw) - len(raw.lstrip())
+                mask: list[bool] = []
+                for span in spans:
+                    span_text = str(span.get("text", ""))
+                    font = str(span.get("font", "")).lower()
+                    is_math = any(hint in font for hint in MATH_FONT_HINTS)
+                    mask.extend([is_math] * len(span_text))
+                mask = mask[lead : lead + len(text)]
+                if len(mask) != len(text) or not any(mask):
+                    continue
+                existing = inline_masks.get(text)
+                if existing is not None:
+                    mask = [a or b for a, b in zip(existing, mask, strict=True)]
+                inline_masks[text] = tuple(mask)
     finally:
         document.close()
+    return keys, inline_masks
+
+
+def _pdf_formula_line_keys(source_pdf: Path) -> set[str]:
+    """源 PDF 里数学字体/符号命中的公式行签名集合（兼容旧调用）。"""
+    keys, _ = _pdf_formula_line_evidence(source_pdf)
     return keys
 
 
@@ -547,23 +605,7 @@ def _run_script_kind(run) -> str:
 _SCRIPT_BASE_RE = re.compile(r"[0-9A-Za-z\u0370-\u03ff)\]}|]")
 
 
-def _fixed_paragraph_with_scripts(element) -> str:
-    """把固定版式 run 的 w:position 基线信息重建为 LaTeX 上下标结构。
-
-    仅当脚本紧跟在字母、数字、希腊字母或右括号/竖线之后才挂成 ``^{}``/``_{}``；
-    像公式行尾被抬高的分子数字（前面是空格或运算符）保持普通文本，避免把
-    ``= 1`` 误写成 ``=^{1}``。
-    """
-    tokens: list[tuple[str, str]] = []
-    for run in element.iter(f"{_W}r"):
-        text = "".join(node.text or "" for node in run.iter(f"{_W}t"))
-        if not text:
-            continue
-        kind = _run_script_kind(run)
-        if tokens and tokens[-1][0] == kind:
-            tokens[-1] = (kind, tokens[-1][1] + text)
-        else:
-            tokens.append((kind, text))
+def _scripted_tokens_text(tokens: list[tuple[str, str]]) -> str:
     pieces: list[str] = []
     last_char = ""
     for kind, raw in tokens:
@@ -585,6 +627,252 @@ def _fixed_paragraph_with_scripts(element) -> str:
     return "".join(pieces).strip()
 
 
+def _fixed_paragraph_with_scripts(element) -> str:
+    """把固定版式 run 的 w:position 基线信息重建为 LaTeX 上下标结构。
+
+    仅当脚本紧跟在字母、数字、希腊字母或右括号/竖线之后才挂成 ``^{}``/``_{}``；
+    像公式行尾被抬高的分子数字（前面是空格或运算符）保持普通文本，避免把
+    ``= 1`` 误写成 ``=^{1}``。
+    """
+    tokens: list[tuple[str, str]] = []
+    for run in element.iter(f"{_W}r"):
+        text = "".join(node.text or "" for node in run.iter(f"{_W}t"))
+        if not text:
+            continue
+        kind = _run_script_kind(run)
+        if tokens and tokens[-1][0] == kind:
+            tokens[-1] = (kind, tokens[-1][1] + text)
+        else:
+            tokens.append((kind, text))
+    return _scripted_tokens_text(tokens)
+
+
+def _fixed_span_with_scripts(element, start: int, end: int) -> str:
+    """按字符区间提取固定版式 run 文本，并保留该区间内的 w:position 上下标。"""
+    chars: list[tuple[str, str]] = []
+    for run in element.findall(f"{_W}r"):
+        text = "".join(node.text or "" for node in run.iter(f"{_W}t"))
+        if not text:
+            continue
+        kind = _run_script_kind(run)
+        chars.extend((char, kind) for char in text)
+    if not chars or start < 0 or end > len(chars) or start >= end:
+        return ""
+    tokens: list[tuple[str, str]] = []
+    for char, kind in chars[start:end]:
+        if tokens and tokens[-1][0] == kind:
+            tokens[-1] = (kind, tokens[-1][1] + char)
+        else:
+            tokens.append((kind, char))
+    return _scripted_tokens_text(tokens)
+
+
+_INLINE_PROSE_WORD_RE = re.compile(r"(?:^|[\s(\[\]\)\}∞])([A-Za-z]{2,})(?=$|[\s.,;:\)\]\}])")
+
+_INLINE_PROSE_REJECT_WORDS = {
+    "and",
+    "for",
+    "with",
+    "from",
+    "if",
+    "else",
+    "all",
+    "any",
+    "also",
+    "only",
+    "more",
+    "than",
+    "respectively",
+    "thus",
+    "hence",
+    "therefore",
+    "we",
+    "our",
+    "their",
+    "there",
+    "here",
+    "but",
+    "so",
+    "as",
+    "at",
+    "or",
+    "not",
+    "into",
+    "onto",
+    "over",
+    "under",
+    "after",
+    "before",
+    "between",
+    "through",
+    "during",
+    "without",
+    "within",
+    "the",
+    "is",
+    "are",
+    "was",
+    "were",
+    "be",
+    "by",
+    "of",
+    "on",
+    "in",
+    "to",
+    "would",
+    "let",
+    "set",
+    "since",
+    "one",
+    "has",
+    "have",
+    "gives",
+    "given",
+    "then",
+    "every",
+    "holds",
+    "where",
+    "which",
+    "when",
+    "this",
+    "that",
+    "these",
+    "those",
+    "can",
+    "may",
+    "must",
+    "such",
+    "choose",
+    "it",
+    "its",
+    "they",
+    "them",
+    "because",
+    "each",
+}
+
+
+def _fixed_inline_fragment_ok(fragment: str, source_math_ratio: float) -> bool:
+    """固定版式正文行内公式片段的保守边界：源数学字体占比、括号平衡、无叙述词。"""
+    if source_math_ratio < 0.35:
+        return False
+    text = fragment.strip()
+    if not (2 <= len(text) <= 80):
+        return False
+    if any("\u4e00" <= char <= "\u9fff" for char in text):
+        return False
+    if text[0] in ")]}" or text[-1] in "([{":
+        return False
+    pairs = {")": "(", "]": "[", "}": "{"}
+    stack: list[str] = []
+    for char in text:
+        if char in "([{":
+            stack.append(char)
+        elif char in pairs:
+            if not stack or stack[-1] != pairs[char]:
+                return False
+            stack.pop()
+    if stack:
+        return False
+    words = [word.lower() for word in _INLINE_PROSE_WORD_RE.findall(text)]
+    if any(word in _INLINE_PROSE_REJECT_WORDS for word in words):
+        return False
+    if not re.search(r"[A-Za-z\u0370-\u03ff]", text):
+        return False
+    return bool(
+        re.search(
+            r"[0-9\u0370-\u03ff=<>≤≥≈≠±×÷→←↔∈⊂⊃∑∫√∞^_/|+\-−∗·∂]",
+            text,
+        )
+    )
+
+
+def _fragment_has_unmasked_prose_word(fragment: str, mask: tuple[bool, ...], start: int) -> bool:
+    """粘连在 ∞/括号后的英文连接词（源字体非数学字体）不能混进公式片段。"""
+    for match in re.finditer(r"[A-Za-z]{2,}", fragment):
+        if match.group().lower() not in _INLINE_PROSE_REJECT_WORDS:
+            continue
+        indices = range(start + match.start(), start + match.end())
+        if sum(1 for index in indices if index < len(mask) and mask[index]) < len(indices) / 2:
+            return True
+    return False
+
+
+def _plain_fixed_text_runs_only(element) -> bool:
+    """行内重写会按字符偏移重建 run，仅接受只含 rPr/w:t 的纯文本 run。"""
+    for child in element:
+        if child.tag == f"{_W}pPr":
+            continue
+        if child.tag != f"{_W}r":
+            return False
+        for node in child:
+            if node.tag not in {f"{_W}rPr", f"{_W}t"}:
+                return False
+    return True
+
+
+def _rewrite_fixed_paragraph_with_inline_formulas(
+    element,
+    replacements: list[tuple[int, int, str]],
+) -> int:
+    """保留固定版式原 run 格式/基线，只把正文中的公式片段替换为行内 OMML。"""
+    import copy
+
+    from docx.oxml import OxmlElement
+
+    from .omml import latex_to_omml
+
+    runs = []
+    offset = 0
+    for run in element.findall(f"{_W}r"):
+        text = "".join(node.text or "" for node in run.iter(f"{_W}t"))
+        if not text:
+            continue
+        rpr = run.find(f"{_W}rPr")
+        end = offset + len(text)
+        runs.append((offset, end, text, copy.deepcopy(rpr) if rpr is not None else None))
+        offset = end
+
+    pieces: list[tuple[str, object]] = []
+    cursor = 0
+    for start, end, latex in replacements:
+        if start > cursor:
+            pieces.append(("text", (cursor, start)))
+        pieces.append(("omml", latex))
+        cursor = end
+    if cursor < offset:
+        pieces.append(("text", (cursor, offset)))
+
+    for child in list(element):
+        if child.tag != f"{_W}pPr":
+            element.remove(child)
+    for kind, value in pieces:
+        if kind == "omml":
+            element.append(latex_to_omml(str(value))[0])
+            continue
+        if not isinstance(value, tuple):
+            continue
+        seg_start = int(value[0])
+        seg_end = int(value[1])
+        for rstart, rend, text, rpr in runs:
+            lo = max(seg_start, rstart)
+            hi = min(seg_end, rend)
+            if lo >= hi:
+                continue
+            chunk = text[lo - rstart : hi - rstart]
+            if not chunk:
+                continue
+            run = OxmlElement("w:r")
+            if rpr is not None:
+                run.append(copy.deepcopy(rpr))
+            node = OxmlElement("w:t")
+            node.set("{http://www.w3.org/XML/1998/namespace}space", "preserve")
+            node.text = xml_safe(chunk)
+            run.append(node)
+            element.append(run)
+    return len(replacements)
+
+
 def restore_formulas_fixed_layout(
     docx_path: Path | DocumentObject,
     source_pdf: Path | None = None,
@@ -595,7 +883,9 @@ def restore_formulas_fixed_layout(
     数学字体；因此优先用 DOCX 自身数学字体，其次用源 PDF 文本层里数学字体占比
     高的公式行签名逐字匹配。转换前还会读取 run 的 ``w:position`` 基线偏移，把
     上下标重建为 LaTeX ``^{}/_{}`` 结构。只处理 ``w:txbxContent`` 内的段落，
-    保留段落 ``w:pPr``，不改变文本框定位与行距。返回转换的文本框段落数。
+    保留段落 ``w:pPr``，不改变文本框定位与行距。带 ``source_pdf`` 时还可识别
+    正文行内数学片段（源 PDF 数学字体占比 ≥0.35），保留周围正文 run，仅把片段
+    换成行内 ``m:oMath``；无源 PDF 时仍只做整行公式。返回转换的文本框段落数。
     """
     from convert_tool.infrastructure.analysis.formula import to_latex
 
@@ -609,12 +899,16 @@ def restore_formulas_fixed_layout(
     from docx.text.paragraph import Paragraph
 
     document, owned = load_docx(docx_path)
-    source_keys = _pdf_formula_line_keys(source_pdf) if source_pdf is not None else set()
+    if source_pdf is not None:
+        source_keys, inline_masks = _pdf_formula_line_evidence(source_pdf)
+    else:
+        source_keys, inline_masks = set(), {}
     converted = 0
     for text_box in document.element.body.iter(f"{_W}txbxContent"):
         for element in text_box.iter(f"{_W}p"):
             paragraph = Paragraph(element, document)
-            text = paragraph.text.strip()
+            raw_text = paragraph.text
+            text = raw_text.strip()
             own_match = _fixed_formula_candidate(text, _paragraph_math_font_ratio(element))
             source_match = bool(
                 source_keys
@@ -623,6 +917,42 @@ def restore_formulas_fixed_layout(
                 and _compact_formula_key(text) in source_keys
             )
             if not own_match and not source_match:
+                if (
+                    not inline_masks
+                    or raw_text != text
+                    or not text
+                    or len(text) > 240
+                    or not _is_plain_run_paragraph(element)
+                    or not _plain_fixed_text_runs_only(element)
+                ):
+                    continue
+                mask = inline_masks.get(text)
+                if mask is None or len(mask) != len(text):
+                    continue
+                replacements: list[tuple[int, int, str]] = []
+                for start, end in _inline_math_spans(text):
+                    chars = [index for index in range(start, end) if not text[index].isspace()]
+                    if not chars:
+                        continue
+                    source_math_ratio = sum(1 for index in chars if mask[index]) / len(chars)
+                    fragment = text[start:end]
+                    if not _fixed_inline_fragment_ok(fragment, source_math_ratio):
+                        continue
+                    if _fragment_has_unmasked_prose_word(fragment, mask, start):
+                        continue
+                    latex_source = _fixed_span_with_scripts(element, start, end) or fragment
+                    try:
+                        latex = to_latex(latex_source)
+                        omath = latex_to_omml(latex)[0]
+                    except (ValueError, TypeError, IndexError):
+                        continue
+                    if not latex or not _visible_omml_text(omath).strip():
+                        continue
+                    replacements.append((start, end, latex))
+                if not replacements:
+                    continue
+                if _rewrite_fixed_paragraph_with_inline_formulas(element, replacements):
+                    converted += 1
                 continue
             latex_source = _fixed_paragraph_with_scripts(element) or text
             try:
