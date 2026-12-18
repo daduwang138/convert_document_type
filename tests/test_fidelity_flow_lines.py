@@ -148,20 +148,23 @@ def test_source_pages_merges_adjacent_mixed_size_label_and_body(tmp_path):
     pdf = tmp_path / "mixed_baseline.pdf"
     document = pymupdf.open()
     page = document.new_page(width=595, height=842)
-    # 专利段号 10.5pt 与正文 12pt 的基线可相差约 1.3pt，但水平相邻且属于同一行。
+    # 专利段号 10.5pt 与中文正文 12pt 的基线可相差约 1.3pt，但水平相邻且属于同一行。
     page.insert_text((65, 140.0), "[0001]", fontname="helv", fontsize=10.5)
-    page.insert_text(
-        (112, 141.3), "Body text on the same source baseline.", fontname="helv", fontsize=12
-    )
+    page.insert_text((112, 141.3), "中文正文同一行内容", fontname="china-s", fontsize=12)
+    # 英文数学公式的相邻碎片即使字号/基线接近，也不能借中文专利规则合并。
+    page.insert_text((65, 190.0), "x", fontname="helv", fontsize=10.5)
+    page.insert_text((82, 191.3), "+1", fontname="helv", fontsize=12)
     # 同基线但水平距离很远的左右内容不能借放宽阈值合并。
-    page.insert_text((65, 220.0), "LEFT", fontname="helv", fontsize=10.5)
-    page.insert_text((430, 221.2), "RIGHT", fontname="helv", fontsize=12)
+    page.insert_text((65, 240.0), "LEFT", fontname="helv", fontsize=10.5)
+    page.insert_text((430, 241.2), "RIGHT", fontname="helv", fontsize=12)
     document.save(str(pdf))
     document.close()
 
     lines = _source_pages(pdf)[0]["lines"]
     first = next(line for line in lines if "[0001]" in line["compact"])
-    assert "Bodytext" in first["compact"].replace(" ", "")
+    assert "中文正文同一行内容" in first["compact"]
+    formula_parts = [line for line in lines if line["compact"] in {"x", "+1"}]
+    assert len(formula_parts) == 2
     far_pairs = [line for line in lines if "LEFT" in line["compact"] or "RIGHT" in line["compact"]]
     assert len(far_pairs) == 2
 

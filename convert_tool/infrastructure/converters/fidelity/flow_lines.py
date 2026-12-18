@@ -59,6 +59,13 @@ def _compact(text: str) -> str:
     return "".join(char for char in text if not char.isspace())
 
 
+def _has_cjk(text: str) -> bool:
+    return any(
+        "\u4e00" <= char <= "\u9fff" or "\u3000" <= char <= "\u303f" or "\uff00" <= char <= "\uffef"
+        for char in text
+    )
+
+
 def _dominant_baseline(spans: list[dict], fallback: float) -> float:
     """取行内字符数最多的基线作为物理行基线。
 
@@ -282,12 +289,26 @@ def _source_pages(source_pdf: Path) -> list[dict]:
                     current_size = max(
                         float(span.get("size") or 10.0) for span in line.get("spans", [])
                     )
+                    last_size = max(
+                        float(span.get("size") or 10.0) for span in last_line.get("spans", [])
+                    )
+                    current_text = "".join(
+                        str(span.get("text") or "") for span in line.get("spans", [])
+                    )
+                    last_text = "".join(
+                        str(span.get("text") or "") for span in last_line.get("spans", [])
+                    )
                     last_x1 = float(last_line["bbox"][2])
                     horizontal_gap = x0 - last_x1
-                    # 混合字号的同行片段（如 10.5pt 专利段号与 12pt 正文）基线可相差
-                    # 1–2pt；仅在水平相邻时放宽阈值，避免把上下标/相邻正文行并成一行。
+                    # 混合字号的中文同行片段（如 10.5pt 专利段号与 12pt 正文）基线可
+                    # 相差 1–2pt；英文数学论文的分式/上下标碎片也可能水平相邻，因此
+                    # 额外要求中文语境和真实字号差，避免误伤公式块结构。
+                    mixed_cjk_pair = _has_cjk(current_text) or _has_cjk(last_text)
+                    mixed_size_pair = abs(current_size - last_size) >= 0.4
                     same_line = baseline_gap <= 0.8 or (
-                        baseline_gap <= max(1.4, current_size * 0.14)
+                        mixed_cjk_pair
+                        and mixed_size_pair
+                        and baseline_gap <= max(1.4, current_size * 0.14)
                         and -2.0 <= horizontal_gap <= max(18.0, current_size * 3.0)
                     )
                 else:
