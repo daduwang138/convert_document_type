@@ -953,12 +953,14 @@ def _apply_horizontal_merge(cells: list, start: int, span: int) -> bool:
 
 
 def restore_image_position(docx_path: Path | DocumentObject, source_pdf: Path) -> int:
-    """把浮动图移到正确位置，返回移动次数。
+    """把浮动图/图注移到正确位置，返回移动次数。
 
-    单图：移到与其垂直重叠的文字之后。
-    多图：pdf2docx 会把图片堆到段首，表格被推到图片之后。按 PDF 图片的 y 坐标
-    把图片段落集中到第一个含文字的段落之后、第一个表格之前——还原「图片在页面上方、
-    表格在下方」的版面（电子发票即此结构：二维码/监制章在顶部，表格在下方）。
+    1. 每页至多一个图片块且有图注时，先按源 PDF 坐标把「图片 + 图注」配成整体，
+       放到与图片纵向重叠的环绕文字之后、图注下方正文之前；支持多页各一张图。
+    2. 无图注的单图沿用旧逻辑：移到与其垂直重叠的文字之后。
+    3. 多图且不是「每页单图」的表单/发票：pdf2docx 会把图片堆到段首，表格被推到图片
+       之后。按 PDF 图片的 y 坐标把图片段落集中到第一个含文字的段落之后、第一个表格
+       之前——还原「图片在页面上方、表格在下方」（电子发票即此结构）。
     """
     try:
         import docx  # noqa: F401 - 确认依赖存在
@@ -974,17 +976,19 @@ def restore_image_position(docx_path: Path | DocumentObject, source_pdf: Path) -
     shape_count = len(image_paragraphs)
     if shape_count == 0:
         return 0
-    if shape_count == 1:
-        moved = _restore_single_image(document, source_pdf)
-    else:
-        moved = _restore_multi_image(document, source_pdf)
+    moved = _restore_figures_with_caption(document, source_pdf)
+    if moved is None:
+        if shape_count == 1:
+            moved = _restore_single_image_legacy(document, source_pdf)
+        else:
+            moved = _restore_multi_image(document, source_pdf)
     if moved:
         commit_docx(document, docx_path, owned=owned)
     return moved
 
 
-def _restore_single_image(document, source_pdf: Path) -> int:
-    """单图：移到与其垂直重叠的文字之后。"""
+def _restore_single_image_legacy(document, source_pdf: Path) -> int:
+    """无图注单图：移到与其垂直重叠的文字之后。"""
     overlap = _pdf_image_overlap(source_pdf)
     if overlap is None:
         return 0
@@ -1011,6 +1015,200 @@ def _restore_single_image(document, source_pdf: Path) -> int:
     parent.remove(image_paragraph._p)
     target._p.addnext(image_paragraph._p)
     return 1
+
+
+_CAPTION_RE = re.compile(
+    r"^\s*(?:图\s*[0-9０-９一二三四五六七八九十]+|(?:fig(?:ure)?\.?)\s*\d+)(?![0-9])",
+    re.IGNORECASE,
+)
+
+
+def _norm_text(text: str) -> str:
+    return re.sub(r"\s+", "", text or "").lower()
+
+
+def _pdf_figure_contexts(source: Path) -> list[dict] | None:
+    """提取每页单图片块的 bbox、纵向重叠文字（底行优先）和最近图注。
+
+    任一含图页有多个图片块（组合图/发票碎片）时返回 None，避免误搬图片；
+    完全无图片或路径不可读也返回 None，走旧逻辑。
+    """
+    try:
+        import pymupdf
+    except ImportError:  # pragma: no cover - 可选依赖
+        return None
+    try:
+        document = pymupdf.open(str(source))
+    except Exception:  # noqa: BLE001 - 源 PDF 不可读时退回旧逻辑
+        return None
+    try:
+        pages: list[tuple[int, list, dict]] = []
+        for page_index in range(len(document)):
+            page = document[page_index]
+            blocks = page.get_text("dict")["blocks"]
+            images = [block for block in blocks if block.get("type") == 1]
+            if images:
+                if len(images) != 1:
+                    return None
+                pages.append((page_index, blocks, images[0]))
+        if not pages:
+            return None
+        contexts = []
+        for page_index, blocks, image in pages:
+            rect = tuple(float(v) for v in image["bbox"])
+            lines = []
+            for block in blocks:
+                for line in block.get("lines", []):
+                    text = "".join(span.get("text", "") for span in line.get("spans", [])).strip()
+                    if text:
+                        lines.append((tuple(float(v) for v in line["bbox"]), text))
+            caption_line = None
+            caption_above = False
+            below = [
+                (bbox, text)
+                for bbox, text in lines
+                if _CAPTION_RE.match(text) and bbox[1] >= rect[3] - 2 and bbox[1] - rect[3] <= 90
+            ]
+            if below:
+                caption_line = min(below, key=lambda item: item[0][1])[1]
+            else:
+                above = [
+                    (bbox, text)
+                    for bbox, text in lines
+                    if _CAPTION_RE.match(text)
+                    and bbox[3] <= rect[1] + 2
+                    and rect[1] - bbox[3] <= 60
+                ]
+                if above:
+                    caption_line = max(above, key=lambda item: item[0][3])[1]
+                    caption_above = True
+            overlapping_raw = [
+                (bbox, text)
+                for bbox, text in lines
+                if not (bbox[3] < rect[1] or bbox[1] > rect[3]) and text != caption_line
+            ]
+            # 底行优先，确保“放到环绕文字之后”锚定在垂直方向最靠下的那行文字。
+            overlapping_raw.sort(key=lambda item: item[0][3], reverse=True)
+            overlapping = []
+            seen = set()
+            for _bbox, text in overlapping_raw:
+                if text not in seen:
+                    seen.add(text)
+                    overlapping.append(text)
+            contexts.append(
+                {
+                    "page": page_index,
+                    "rect": rect,
+                    "overlapping": overlapping,
+                    "caption": caption_line,
+                    "caption_above": caption_above,
+                }
+            )
+        return contexts
+    finally:
+        document.close()
+
+
+def _paragraph_positions(body) -> tuple[list, dict]:
+    elements = [elem for elem in body if elem.tag in {f"{_W}p", f"{_W}tbl"}]
+    return elements, {id(elem): index for index, elem in enumerate(elements)}
+
+
+def _restore_figures_with_caption(document, source_pdf: Path) -> int | None:
+    """每页单图片块 + 至少一处图注时，批量配图注并归位；不适用返回 None。"""
+    contexts = _pdf_figure_contexts(source_pdf)
+    if not contexts or not any(context.get("caption") for context in contexts):
+        return None
+    body = document.element.body
+    image_paragraphs = [
+        elem for elem in body if elem.tag == f"{_W}p" and elem.xpath(".//w:drawing")
+    ]
+    if len(image_paragraphs) != len(contexts):
+        return None
+    moved = 0
+    for context, image_p in zip(contexts, image_paragraphs, strict=True):
+        if not context.get("caption"):
+            continue
+        result = _restore_figure_with_caption(document, context, image_p)
+        if result:
+            moved += result
+    return moved
+
+
+def _restore_figure_with_caption(document, context: dict, image_p) -> int | None:
+    """把一个图片段落与其源 PDF 图注配成整体，放到环绕文字之后。"""
+    body = document.element.body
+    if image_p.getparent() is not body:
+        return None
+    elements, positions = _paragraph_positions(body)
+    if id(image_p) not in positions:
+        return None
+    image_index = positions[id(image_p)]
+    caption_norm = _norm_text(str(context.get("caption") or ""))
+    if not caption_norm:
+        return None
+    caption_candidates = []
+    for elem in elements:
+        if elem is image_p or elem.tag != f"{_W}p" or elem.xpath(".//w:drawing"):
+            continue
+        text_norm = _norm_text(_paragraph_text(elem))
+        if caption_norm in text_norm:
+            caption_candidates.append((abs(positions[id(elem)] - image_index), elem))
+    if not caption_candidates:
+        return None
+    caption_p = min(caption_candidates, key=lambda item: item[0])[1]
+
+    overlap_norms = [
+        _norm_text(line) for line in context.get("overlapping", []) if _norm_text(line)
+    ]
+    anchor = None
+    for part in overlap_norms:
+        if len(part) < 3:
+            continue
+        matches = []
+        for elem in elements:
+            if elem in {image_p, caption_p} or elem.tag != f"{_W}p" or elem.xpath(".//w:drawing"):
+                continue
+            text_norm = _norm_text(_paragraph_text(elem))
+            if text_norm and part in text_norm:
+                matches.append(elem)
+        if matches:
+            anchor = min(matches, key=lambda elem: abs(positions[id(elem)] - image_index))
+            break
+    if anchor is None:
+        return None
+    desired_order = [caption_p, image_p] if context.get("caption_above") else [image_p, caption_p]
+    if _figure_block_placed(elements, anchor, desired_order):
+        return 0
+    if anchor.getparent() is not body or caption_p.getparent() is not body:
+        return None
+    reference = anchor
+    for elem in desired_order:
+        if elem.getparent() is not None:
+            elem.getparent().remove(elem)
+        reference.addnext(elem)
+        reference = elem
+    return 1
+
+
+def _figure_block_placed(elements: list, anchor, desired_order: list) -> bool:
+    """图片与图注是否已经紧邻排在环绕文字锚点之后（忽略空段）。"""
+    if anchor is None:
+        return False
+    anchor_index = elements.index(anchor)
+    nonempty = [
+        elem
+        for elem in elements[anchor_index + 1 :]
+        if elem.tag == f"{_W}tbl"
+        or (elem.tag == f"{_W}p" and (_paragraph_text(elem) or elem.xpath(".//w:drawing")))
+    ]
+    return (
+        len(nonempty) >= 2 and nonempty[0] is desired_order[0] and nonempty[1] is desired_order[1]
+    )
+
+
+def _paragraph_text(elem) -> str:
+    return "".join(node.text or "" for node in elem.iter(f"{_W}t")).strip()
 
 
 def _first_section_elements(body) -> list:
