@@ -425,3 +425,59 @@ def test_restore_formulas_prose_skips_paragraph_with_hyperlink(tmp_path) -> None
         saved = archive.read("word/document.xml").decode("utf-8")
     assert "<m:oMath" not in saved
     assert "w:hyperlink" in saved
+
+
+def _write_chinese_math_pdf(path) -> None:
+    from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
+
+    pymupdf = load_pymupdf()
+    document = pymupdf.open()
+    page = document.new_page()
+    x = 72.0
+    for chunk, font in (
+        ("其中", "china-s"),
+        ("x > 0", "symb"),
+        ("成立，且", "china-s"),
+        ("E = mc^2", "symb"),
+        ("。", "china-s"),
+    ):
+        page.insert_text((x, 72), chunk, fontname=font, fontsize=11)
+        x += pymupdf.get_text_length(chunk, fontname=font, fontsize=11)
+    document.save(str(path))
+    document.close()
+
+
+def test_restore_formulas_splits_inline_math_between_chinese_without_spaces(tmp_path) -> None:
+    """中文正文无空格夹公式时只拆行内公式，不能把整句当公式。"""
+    path = tmp_path / "cn-inline-prose.docx"
+    document = Document()
+    document.add_paragraph("其中x > 0成立，且E = mc^2。")
+    document.save(path)
+
+    assert restore_formulas(path) == 2
+    with zipfile.ZipFile(path) as archive:
+        xml = archive.read("word/document.xml").decode("utf-8")
+    assert xml.count("<m:oMath") == 2
+    assert "其中" in xml and "成立，且" in xml
+    assert Document(path).paragraphs[0].text == "其中成立，且。"
+
+
+def test_restore_formulas_fixed_layout_chinese_inline_formula(tmp_path) -> None:
+    """固定版式文本框里中文与公式紧邻时保留中文并转换为行内 OMML。"""
+    pdf = tmp_path / "cn-mixed.pdf"
+    _write_chinese_math_pdf(pdf)
+    path = tmp_path / "fixed-cn-inline.docx"
+    document = Document()
+    xml = (
+        f"<w:txbxContent {nsdecls('w')}>"
+        "<w:p><w:r><w:t>其中x &gt; 0成立，且E = mc^2。</w:t></w:r></w:p>"
+        "</w:txbxContent>"
+    )
+    document.element.body.append(parse_xml(xml))
+    document.save(path)
+
+    assert restore_formulas_fixed_layout(path, source_pdf=pdf) == 1
+    with zipfile.ZipFile(path) as archive:
+        xml_out = archive.read("word/document.xml").decode("utf-8")
+    assert xml_out.count("<m:oMath") == 2
+    assert "其中" in xml_out and "成立，且" in xml_out

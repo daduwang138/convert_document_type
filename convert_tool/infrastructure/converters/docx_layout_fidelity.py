@@ -247,7 +247,9 @@ _INLINE_MATH_WORDS = frozenset(
 
 
 def _has_prose_words(text: str) -> bool:
-    """段落里是否含叙述性英文单词（2 字母以上，排除数学函数名与常见符号词）。"""
+    """段落里是否含叙述性文字（英文单词或中文，排除数学函数名与符号词）。"""
+    if any("\u4e00" <= char <= "\u9fff" for char in text):
+        return True
     words = [
         word
         for word in re.findall(r"[A-Za-z]{2,}", text)
@@ -327,7 +329,12 @@ def _inline_math_spans(text: str) -> list[tuple[int, int]]:
                 spans.append((start, end))
         run, run_anchor, run_last_end = [], False, -1
 
-    for match in re.finditer(r"\S+", text):
+    # 中文没有空格，叙述里的公式直接与汉字/全角标点相连；先把这些字符当作
+    # 天然分词边界，否则整句会被当成一个含中文的 token 丢掉行内公式。
+    token_pattern = re.compile(
+        r"[^\s\u3000-\u303f\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff00-\uffef]+"
+    )
+    for match in token_pattern.finditer(text):
         raw = match.group()
         stripped = raw.strip(",.;:!?")
         if not stripped:
@@ -385,7 +392,10 @@ def restore_formulas(docx_path: Path | DocumentObject) -> int:
     converted = 0
     for paragraph in _all_document_paragraphs(document):
         text = paragraph.text.strip()
-        if not text or not looks_like_formula(text):
+        if not text:
+            continue
+        has_chinese = any("\u4e00" <= char <= "\u9fff" for char in text)
+        if not looks_like_formula(text) and not has_chinese:
             continue
         if _has_prose_words(text):
             if not _is_plain_run_paragraph(paragraph._p):
@@ -393,6 +403,9 @@ def restore_formulas(docx_path: Path | DocumentObject) -> int:
             replacements: list[tuple[int, int, str]] = []
             for start, end in _inline_math_spans(paragraph.text):
                 fragment = paragraph.text[start:end].strip()
+                # 中文叙述里的数字区间（如「3-5 天」）不能算公式，必须含字母/希腊字母。
+                if has_chinese and not re.search(r"[A-Za-z\u0370-\u03ff]", fragment):
+                    continue
                 try:
                     latex = to_latex(fragment)
                     omath = latex_to_omml(latex)[0]
@@ -472,6 +485,7 @@ def _fixed_formula_shape_ok(text: str, *, strict: bool = False) -> bool:
     if (
         not text
         or len(text) > _FIXED_FORMULA_MAX_CHARS
+        or any("\u4e00" <= char <= "\u9fff" for char in text)
         or _looks_like_prose(text)
         or _FIXED_FORMULA_PROSE.search(text)
     ):
@@ -560,7 +574,7 @@ def _pdf_formula_line_evidence(
             for index, (_, spans, raw, text) in enumerate(page_lines):
                 if _fixed_formula_candidate(text, math_font_ratio(spans), source=True):
                     keys.add(_compact_formula_key(text))
-                if index in fragmented or len(text) > 240 or "\u4e00" <= text[0] <= "\u9fff":
+                if index in fragmented or len(text) > 240:
                     continue
                 lead = len(raw) - len(raw.lstrip())
                 mask: list[bool] = []
