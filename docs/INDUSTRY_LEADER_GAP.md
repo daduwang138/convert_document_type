@@ -52,7 +52,7 @@
 | 能力矩阵 | 202 项（177 转换 + 24 操作 + OCR） | 数量对标 Stirling 的 60+ 工具，不吃亏 |
 | 转换覆盖 | 33 种源格式 → 24 种目标，177 条；DOCM/XLSM/PPTM/PPSX 等 OOXML 扩展名复用主格式引擎，TSV/YAML/XML/ODS/ODP 已纳入结构化与 OpenDocument 链路 | 对比 CloudConvert 221 种格式，广度仍有差距，但优先补高频办公格式 |
 | 质量标签 | 高保真 122 / 无损 37 / **尽力还原 18** | 18 条「不保证版式」正是核心场景（PDF→Word/PPT） |
-| 测试 | **1562 passed**（359.07 s，2026-12-18 含透视矫正/流式渲染/分节整理/表格小字放大新增用例） | 「没坏」有保障；「比别人好」有证据 |
+| 测试 | **1563 passed**（354.95 s，2026-12-18 含透视矫正/流式渲染/分节整理/表格小字放大/低清浅线恢复新增用例） | 「没坏」有保障；「比别人好」有证据 |
 | 真实样本 | 公开基准语料 36 份（31 份评估成功、5 份扫描件跳过）；`tests/测试文件` 共 69 份 PDF；保真门禁自动覆盖 **1 份** | 证据厚度不足 |
 | OCR | RapidOCR 可用，SLANet+ 表格结构模型随包（TableFormer 默认不打包）；语种仅 `chi_sim` + `eng`，手写有限 | 对 ABBYY 百级语种是硬伤 |
 | Office→PDF/图片/合并 | 已补 WPS / Microsoft Office COM 兜底与统一安装提示；LibreOffice 未装时自动退到 COM，全部路径缺失时明确提示安装 WPS/Office/LibreOffice | 干净机器安装办公套件后可用；不内置数百 MB 运行时 |
@@ -70,7 +70,7 @@ $env:PYTHONNOUSERSITE="0"
 cd E:\zwl\convert
 py -3.12 -m convert_tool.doctor          # 引擎探测：OCR 可用 / LibreOffice 未找到
 py -3.12 -m convert_tool.cli info        # 94 可用 / 7 不可用
-py -3.12 -m pytest -q                    # 1562 passed（359.07 s，--ignore=test_frontend_render）
+py -3.12 -m pytest -q                    # 1563 passed（354.95 s，--ignore=test_frontend_render）
 py -3.12 -m tools.bench_perf --workers 6 # 100 页 PDF→Word 25.32 s（本轮，指标 7，含页数守护）
 ```
 
@@ -118,7 +118,7 @@ py -3.12 -m tools.bench_perf --workers 6 # 100 页 PDF→Word 25.32 s（本轮�
 | 7 | **可发布基准集** | 100+ 份**可分发**样本（公开数据集 + 自建公文/发票/试卷/论文），覆盖单栏/双栏/浮动图/跨页表/公式/竖排；现有个人样本不能对外 | 2 周 |
 | 8 | **指标升级到版面级** | 现只有字符召回，改用：文本块 bbox IoU、阅读顺序 Kendall τ、表格单元格 F1、图片位置误差、字体字号一致率，口径对齐 OmniDocBench/DP-Bench | 1 周 |
 | 9 | **公式 → OMML 落地** | 行内/行间切分 + pix2tex/texify 识别 + OMML 注入；打包版模型按需下载 | 2 周 |
-| 10 | **OCR 补强** | PaddleOCR 多语模型（日/韩/俄）；表格结构识别；~~透视矫正~~（2026-12-18 已完成：四角检测 + 透视变换 + 三引擎原图择优；曲面弯曲/书脊卷曲仍未做）；表格小字自适应放大与坐标回映（2026-12-18 已完成区域 OCR 链路；clean-200 与模拟低清 A/B 无汇总增益，追加全局小字重试实验已撤回，低清结构问题转向网格/VLM 路线）；~~把已有 `reading_order` 接进 OCR 路径~~（2026-12-15 已完成，含「5 栏报纸保序」护栏） | 2–3 周 |
+| 10 | **OCR 补强** | PaddleOCR 多语模型（日/韩/俄）；表格结构识别；~~透视矫正~~（2026-12-18 已完成：四角检测 + 透视变换 + 三引擎原图择优；曲面弯曲/书脊卷曲仍未做）；表格小字自适应放大与坐标回映（2026-12-18 已完成区域 OCR 链路；clean-200 与模拟低清 A/B 无汇总增益，追加全局小字重试实验已撤回）；低清浅框线高阈值重建（2026-12-18 已完成，模拟低清 F1 0.7583→0.8497、黑龙江病历 CER 0.2048→0.1084，clean-200 不回归）；后续复杂结构转向 VLM 整页表格路线；~~把已有 `reading_order` 接进 OCR 路径~~（2026-12-15 已完成，含「5 栏报纸保序」护栏） | 2–3 周 |
 | 11 | **公开精度看板** | 静态汇总看板 `docs/BENCHMARK.md` 与版本曲线（`docs/benchmark_history.json`）已由 `tools/build_benchmark_dashboard.py` 生成/记录并纳入 CI `--check`；每次 commit 自动重跑完整基准仍需独立 benchmark 机器/耗时预算 | 3 天 |
 
 ### P2 · 编辑与标准（6–10 周，与商业软件的分水岭）

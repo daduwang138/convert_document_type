@@ -34,6 +34,9 @@ from .image_table import CellText, normalize_text
 INK_THRESHOLD = 160
 # 软阈值只用来补「浅灰行线」：这类线在 160 下整条扫不到，会把两行并成一行。
 SOFT_INK_THRESHOLD = 200
+# 低清缩放/JPEG 压缩后的浅灰框线可能在 200 阈值下仍断续；只在常规扫描失败且
+# 高阈值确实多出大量长直线时作为兜底，避免正常页面把浅底纹误判成表格。
+FAINT_INK_THRESHOLD = 220
 # 一条线的最短长度占图宽/图高的比例。
 MIN_H_RUN_RATIO = 0.20
 MIN_V_RUN_RATIO = 0.08
@@ -171,6 +174,15 @@ def _scan_lines(
         )
     )
     return horizontal, vertical, width, height
+
+
+def _has_faint_line_signal(image: Image.Image) -> bool:
+    """常规阈值漏线、但更浅阈值能恢复成组框线时返回 True。"""
+    hard_h, hard_v, _, _ = _scan_lines(image, INK_THRESHOLD)
+    faint_h, faint_v, _, _ = _scan_lines(image, FAINT_INK_THRESHOLD)
+    if len(faint_h) < 4 or len(faint_v) < 4:
+        return False
+    return (len(faint_h) - len(hard_h) >= 6) or (len(faint_v) - len(hard_v) >= 4)
 
 
 def _segments(
@@ -1376,6 +1388,21 @@ def _stack_tables(tables: list[list[list[str]]]) -> list[list[str]]:
     return [row + [""] * (columns - len(row)) for table in tables for row in table]
 
 
+def _recover_faint_tables(
+    image: Image.Image,
+    cells: list[CellText],
+    ocr=None,
+    rerender=None,
+) -> list[list[str]]:
+    """低清浅灰框线在高灰度阈值下重建；几何/空表校验仍由各网格构造函数把关。"""
+    if not _has_faint_line_signal(image):
+        return []
+    matrix = _single_table(image, cells, ocr, rerender, FAINT_INK_THRESHOLD)
+    if matrix:
+        return matrix
+    return _stack_tables(_multi_tables(image, cells, ocr, rerender, FAINT_INK_THRESHOLD))
+
+
 def _recognize(ocr, image: Image.Image) -> list[CellText]:
     """整图重认一次，返回文本块（坐标就是这张图的坐标）。"""
     buffer = io.BytesIO()
@@ -1435,8 +1462,12 @@ def matrix_from_image_bytes(
     # 倾斜扫描件：竖线在逐行扫描里断成小段，一根线都找不到。先摆正再试一次。
     straightened, angle, center = _straighten(image)
     if not angle:
-        # 没倾斜：只有坐标系可信时才敢走「一页多表」分段。
-        return [] if rerender is None else _stack_tables(_multi_tables(image, cells, ocr, rerender))
+        # 矢量重渲存在时，常规阈值的一页多表分段可直接使用；低清浅灰扫描再走高阈值兜底。
+        if rerender is not None:
+            tables = _multi_tables(image, cells, ocr, rerender)
+            if tables:
+                return _stack_tables(tables)
+        return _recover_faint_tables(image, cells, ocr, rerender)
     # 文字也在摆正图上重认：斜 0.7° 的整页 OCR 会把「药品名称」「商品名」读成
     # `药品口名称`「|商品名」，摆正后同样一段文字一次就读对了。只换坐标系、
     # 不换图（rotate_cells）等于把倾斜造成的认字错白白留着（病历 rotate 14.95%）。

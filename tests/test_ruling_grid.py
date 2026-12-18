@@ -11,6 +11,7 @@ from convert_tool.infrastructure.tables.ruling_grid import (
     detect_grid,
     estimate_skew,
     matrix_from_grid,
+    matrix_from_image_bytes,
     rotate_cells,
 )
 
@@ -19,14 +20,14 @@ LEFTS = [40, 240, 420, 560]
 TOPS = [40, 160, 280, 360]
 
 
-def _grid_image(draw_lines: bool = True) -> bytes:
+def _grid_image(draw_lines: bool = True, line_fill: str = "black") -> bytes:
     image = Image.new("RGB", (WIDTH, HEIGHT), "white")
     if draw_lines:
         drawer = ImageDraw.Draw(image)
         for left in LEFTS:
-            drawer.line((left, TOPS[0], left, TOPS[-1]), fill="black", width=2)
+            drawer.line((left, TOPS[0], left, TOPS[-1]), fill=line_fill, width=2)
         for top in TOPS:
-            drawer.line((LEFTS[0], top, LEFTS[-1], top), fill="black", width=2)
+            drawer.line((LEFTS[0], top, LEFTS[-1], top), fill=line_fill, width=2)
     buffer = io.BytesIO()
     image.save(buffer, format="PNG")
     return buffer.getvalue()
@@ -54,6 +55,15 @@ def test_detect_grid_finds_ruling_lines():
     assert grid is not None
     assert grid.columns == 3
     assert grid.rows == 3
+
+
+def test_faint_low_contrast_lines_are_recovered():
+    """低清/JPEG 后浅灰框线在 160 阈值漏检，220 兜底仍应按网格落格。"""
+    image = _grid_image(line_fill=(205, 205, 205))
+    assert detect_grid(Image.open(io.BytesIO(image))) is None
+    matrix = matrix_from_image_bytes(image, _cells())
+    assert len(matrix) >= 2
+    assert matrix[0] == ["基本要素", "主要方面", "重点内容"]
 
 
 def test_matrix_from_grid_merges_multiline_cell():
