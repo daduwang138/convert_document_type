@@ -22,7 +22,7 @@
 
 项目按 DDD 分层组织，转换能力通过统一注册表暴露给 Web、CLI 和 API；每条能力都带保真度标签（`high` / `lossless` / `best_effort`）与可用性判断。
 
-> 版本变更记录见 [CHANGELOG.md](CHANGELOG.md)，精度与性能证据见 [docs/baselines/README.md](docs/baselines/README.md)。
+> 版本变更记录见 [CHANGELOG.md](CHANGELOG.md)，公开精度与性能汇总看板见 [docs/BENCHMARK.md](docs/BENCHMARK.md)，逐项证据见 [docs/baselines/README.md](docs/baselines/README.md)。
 
 ## 功能特性
 
@@ -291,6 +291,7 @@ tests/               # 单元、契约、端到端与保真门禁测试
 | [docs/TEST_DESIGN.md](docs/TEST_DESIGN.md) | 测试策略与回归门禁 |
 | [docs/FORMAT_EXPANSION_PLAN.md](docs/FORMAT_EXPANSION_PLAN.md) | 格式与像素能力扩展规划 |
 | [docs/INDUSTRY_LEADER_GAP.md](docs/INDUSTRY_LEADER_GAP.md) | 与业界工具的能力差距 |
+| [docs/BENCHMARK.md](docs/BENCHMARK.md) | 由基线 JSON 自动生成的公开精度/性能看板（CI 校验一致） |
 | [docs/baselines/README.md](docs/baselines/README.md) | 保真、性能与专项基线记录 |
 | [todolist.md](todolist.md) | 迭代待办与历史记录 |
 

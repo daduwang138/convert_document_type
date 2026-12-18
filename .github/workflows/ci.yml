@@ -43,6 +43,9 @@ jobs:
       - name: Frontend syntax
         run: node --check web/app.js
 
+      - name: Benchmark dashboard check
+        run: python -m tools.build_benchmark_dashboard --check
+
   packaged-e2e:
     needs: test
     runs-on: windows-latest

@@ -6,6 +6,7 @@
 ## 🚦 当前执行批次（2026-12-16 第四十五轮起）
 
 > 2026-12-18 所有者口径补充：绿色版体积按现有约 333 MB 收口，不再为压到 300 MB 牺牲精度或继续投入。
+> 2026-12-18 公开精度看板静态版落地：`tools/build_benchmark_dashboard.py` 从基线 JSON 生成 `docs/BENCHMARK.md`，`--check` 校验数字不漂移。
 >
 > 所有者最新口径：干净 Windows **不内置 LibreOffice**，但必须在能力状态、前端提示、README、打包内置使用说明中明确要求安装 WPS / Microsoft Office / LibreOffice；复杂版面的**可编辑 PDF→Word** 是精度主线；所有优化先刷新可复现基准；下列 P1 五项全部排入执行。
 
