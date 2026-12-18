@@ -1,7 +1,12 @@
 from __future__ import annotations
 
 from tests.conftest import ROOT
-from tools.build_benchmark_dashboard import build_markdown, main
+from tools.build_benchmark_dashboard import (
+    build_markdown,
+    main,
+    record_history,
+    snapshot_from_baselines,
+)
 
 
 def test_dashboard_matches_baselines() -> None:
@@ -25,3 +30,32 @@ def test_dashboard_check_reports_stale(tmp_path) -> None:
     assert main(["--check", "--output", str(stale)]) == 1
     assert main(["--output", str(stale)]) == 0
     assert main(["--check", "--output", str(stale)]) == 0
+
+
+def test_history_curve_is_rendered() -> None:
+    markdown = build_markdown()
+    assert "## 版本曲线" in markdown
+    assert "`24321e0`" in markdown
+    assert (
+        "| 2026-12-18 | `24321e0` | 0.9551 / 0.9290 | 0.9526 / 0.9169 | 72.47% | 73.56% | 0.9607 | 77.78% |"
+        in markdown
+    )
+
+
+def test_record_history_deduplicates_same_commit_and_metrics(tmp_path) -> None:
+    history = tmp_path / "history.json"
+    first = record_history(history, recorded_at="2026-12-18", commit="abc123")
+    assert first["formula_editable_rate"] == 0.7247
+    assert first["table_structure_rate"] == 0.7778
+    snapshot_from_baselines()
+
+    again = record_history(history, recorded_at="2026-12-18", commit="abc123")
+    assert again == first
+    lines = __import__("json").loads(history.read_text(encoding="utf-8"))
+    assert len(lines) == 1
+
+    record_history(history, recorded_at="2026-12-19", commit="def456")
+    lines = __import__("json").loads(history.read_text(encoding="utf-8"))
+    assert [item["commit"] for item in lines] == ["abc123", "def456"]
+    markdown = build_markdown(history)
+    assert "`abc123`" in markdown and "`def456`" in markdown

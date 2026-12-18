@@ -1,0 +1,15 @@
+[
+  {
+    "recorded_at": "2026-12-18",
+    "commit": "24321e0",
+    "flow_line_position": 0.9551,
+    "flow_line_aligned": 0.929,
+    "fixed_line_position": 0.9526,
+    "fixed_line_aligned": 0.9169,
+    "formula_editable_rate": 0.7247,
+    "math_formula_editable_rate": 0.7356,
+    "table_cell_cer_clean": 0.0049,
+    "table_cell_f1_clean": 0.9607,
+    "table_structure_rate": 0.7778
+  }
+]

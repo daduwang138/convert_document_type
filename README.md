@@ -291,7 +291,7 @@ tests/               # 单元、契约、端到端与保真门禁测试
 | [docs/TEST_DESIGN.md](docs/TEST_DESIGN.md) | 测试策略与回归门禁 |
 | [docs/FORMAT_EXPANSION_PLAN.md](docs/FORMAT_EXPANSION_PLAN.md) | 格式与像素能力扩展规划 |
 | [docs/INDUSTRY_LEADER_GAP.md](docs/INDUSTRY_LEADER_GAP.md) | 与业界工具的能力差距 |
-| [docs/BENCHMARK.md](docs/BENCHMARK.md) | 由基线 JSON 自动生成的公开精度/性能看板（CI 校验一致） |
+| [docs/BENCHMARK.md](docs/BENCHMARK.md) | 由基线 JSON 自动生成的公开精度/性能看板与版本曲线（CI 校验一致；`--record` 追加历史快照） |
 | [docs/baselines/README.md](docs/baselines/README.md) | 保真、性能与专项基线记录 |
 | [todolist.md](todolist.md) | 迭代待办与历史记录 |
 

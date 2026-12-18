@@ -7,12 +7,15 @@ from __future__ import annotations
 
 import argparse
 import json
+import subprocess
 import sys
+from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 BASELINES = ROOT / "docs" / "baselines"
 OUTPUT = ROOT / "docs" / "BENCHMARK.md"
+HISTORY = ROOT / "docs" / "benchmark_history.json"
 
 
 def _load(name: str) -> dict:
@@ -97,6 +100,108 @@ def _table_rows() -> list[str]:
     return rows
 
 
+def snapshot_from_baselines() -> dict:
+    """提取可跨版本对比的核心质量指标快照（百分比统一保留 4 位小数）。"""
+    flow = _load("layout_iou_flow.json").get("summary", {})
+    fixed = _load("layout_iou_fixed.json").get("summary", {})
+    samples = _load("formula_retention.json").get("samples", {})
+    ok = {
+        key: value
+        for key, value in samples.items()
+        if value.get("status") == "ok" and value.get("formula_lines")
+    }
+    total = sum(int(value["formula_lines"]) for value in ok.values()) or 1
+    editable = sum(int(value["editable"]) for value in ok.values())
+    math = {key: value for key, value in ok.items() if "arxiv_math_" in key}
+    math_total = sum(int(value["formula_lines"]) for value in math.values()) or 1
+    math_editable = sum(int(value["editable"]) for value in math.values())
+    table = _load("table_cer.json").get("summary", {}).get("clean-200", {})
+    return {
+        "flow_line_position": round(float(flow.get("mean_line_position", 0)), 4),
+        "flow_line_aligned": round(float(flow.get("mean_line_aligned", 0)), 4),
+        "fixed_line_position": round(float(fixed.get("mean_line_position", 0)), 4),
+        "fixed_line_aligned": round(float(fixed.get("mean_line_aligned", 0)), 4),
+        "formula_editable_rate": round(editable / total, 4),
+        "math_formula_editable_rate": round(math_editable / math_total, 4),
+        "table_cell_cer_clean": round(float(table.get("cell_cer", 0)), 4),
+        "table_cell_f1_clean": round(float(table.get("cell_f1", 0)), 4),
+        "table_structure_rate": round(float(table.get("structure_rate", 0)), 4),
+    }
+
+
+def _history_rows(history_path: Path = HISTORY) -> list[str]:
+    rows = ["## 版本曲线", ""]
+    history = json.loads(history_path.read_text(encoding="utf-8")) if history_path.is_file() else []
+    if not history:
+        rows.extend(["暂无历史记录。", ""])
+        return rows
+    rows.extend(
+        [
+            "| 日期 | 提交 | 流式位置/对齐 | 固定位置/对齐 | 公式可编辑率 | 数学公式 | 表格 F1 | 表格结构 |",
+            "|---|---|---|---:|---:|---:|---:|---:|",
+        ]
+    )
+    for item in history:
+        rows.append(
+            f"| {item.get('recorded_at', '')} | `{item.get('commit', 'unknown')}` | "
+            f"{item.get('flow_line_position', 0):.4f} / {item.get('flow_line_aligned', 0):.4f} | "
+            f"{item.get('fixed_line_position', 0):.4f} / {item.get('fixed_line_aligned', 0):.4f} | "
+            f"{_pct(float(item.get('formula_editable_rate', 0)))} | "
+            f"{_pct(float(item.get('math_formula_editable_rate', 0)))} | "
+            f"{item.get('table_cell_f1_clean', 0):.4f} | "
+            f"{_pct(float(item.get('table_structure_rate', 0)))} |"
+        )
+    rows.extend(["", "数据源：`docs/benchmark_history.json`（`--record` 追加）", ""])
+    return rows
+
+
+def record_history(
+    history_path: Path = HISTORY,
+    *,
+    recorded_at: str | None = None,
+    commit: str | None = None,
+) -> dict:
+    """追加一条当前基线快照；同 commit + 同指标时不重复追加。"""
+    if recorded_at is None:
+        recorded_at = date.today().isoformat()
+    if commit is None:
+        try:
+            completed = subprocess.run(
+                ["git", "rev-parse", "--short", "HEAD"],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+                timeout=10,
+                check=False,
+            )
+            commit = completed.stdout.strip() or "unknown"
+        except (OSError, subprocess.TimeoutExpired):
+            commit = "unknown"
+    history: list[dict] = (
+        json.loads(history_path.read_text(encoding="utf-8")) if history_path.is_file() else []
+    )
+    snapshot = {
+        "recorded_at": recorded_at,
+        "commit": commit,
+        **snapshot_from_baselines(),
+    }
+    identity = {
+        key: value for key, value in snapshot.items() if key not in {"recorded_at", "commit"}
+    }
+    if history:
+        last = history[-1]
+        last_identity = {
+            key: value for key, value in last.items() if key not in {"recorded_at", "commit"}
+        }
+        if last.get("commit") == commit and last_identity == identity:
+            return last
+    history.append(snapshot)
+    history_path.write_text(
+        json.dumps(history, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    return snapshot
+
+
 def _perf_rows() -> list[str]:
     rows = ["## 性能", ""]
     guard = _load("perf_20261217_page_guard.json")
@@ -145,8 +250,8 @@ def _perf_rows() -> list[str]:
     return rows
 
 
-def build_markdown() -> str:
-    """根据基线 JSON 生成稳定的 Markdown 看板文本。"""
+def build_markdown(history_path: Path = HISTORY) -> str:
+    """根据基线 JSON 与历史快照生成稳定的 Markdown 看板文本。"""
     lines = [
         "# 公开精度看板",
         "",
@@ -171,6 +276,7 @@ def build_markdown() -> str:
     )
     lines.extend(_formula_rows())
     lines.extend(_table_rows())
+    lines.extend(_history_rows(history_path))
     lines.extend(_perf_rows())
     return "\n".join(lines).rstrip() + "\n"
 
@@ -182,9 +288,14 @@ def _normalize(text: str) -> str:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="只检查看板是否与基线 JSON 一致")
+    parser.add_argument("--record", action="store_true", help="追加当前核心指标到版本历史")
     parser.add_argument("--output", type=Path, default=OUTPUT)
+    parser.add_argument("--history", type=Path, default=HISTORY)
     args = parser.parse_args(argv)
-    generated = build_markdown()
+    if args.record:
+        recorded = record_history(args.history)
+        print(f"已记录版本快照 {recorded['recorded_at']} {recorded['commit']}")
+    generated = build_markdown(args.history)
     if args.check:
         current = args.output.read_text(encoding="utf-8") if args.output.is_file() else ""
         if _normalize(current) != generated:
