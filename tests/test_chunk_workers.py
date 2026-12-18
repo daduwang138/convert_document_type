@@ -64,7 +64,10 @@ def test_worker_limited_by_current_available_memory(monkeypatch):
     monkeypatch.setattr(docx_chunks, "total_memory_gb", lambda: 32.0)
     monkeypatch.setattr(docx_chunks, "available_memory_gb", lambda: 4.2)
 
-    # 预留 2 GB 给主进程/系统后，剩余约 2.2 GB，只能容纳 2 个 0.85 GB worker。
+    # 预留 1 GB 给分块阶段主进程/系统后，剩余约 3.2 GB，可容纳 3 个 0.85 GB worker。
+    assert docx_chunks.default_chunk_workers() == 3
+
+    monkeypatch.setattr(docx_chunks, "available_memory_gb", lambda: 2.9)
     assert docx_chunks.default_chunk_workers() == 2
 
 

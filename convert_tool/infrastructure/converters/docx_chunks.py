@@ -60,7 +60,7 @@ _CONTENT_TYPES = "[Content_Types].xml"
 # 并发数按「CPU 核数」与「可用内存」两头取小，避免小内存机器被系统杀掉进程。
 _WORKER_MEMORY_GB = 0.85
 _WORKER_MEMORY_SHARE = 0.4  # 分块进程最多占用物理内存的 40%
-_MEMORY_RESERVE_GB = 2.0  # 给主进程、PDF 解析结果和系统/Office 计页预留
+_MEMORY_RESERVE_GB = 1.0  # 分块阶段给主进程、PDF 切片对象和系统预留；Office 计页在进程池关闭后
 _MAX_WORKERS = 6  # 实测 6 之后不再提速（100 页 18.9 s / 911 页 151.5 s）
 
 

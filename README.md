@@ -211,7 +211,7 @@ convert-tool batch a.pdf b.pdf --template rules.json -o out
 | `CONVERT_MAX_UPLOAD_MB` / `CONVERT_MAX_BATCH_MB` | `100` / `500` | 单文件 / 单批总上传限额 |
 | `CONVERT_MAX_PDF_PAGES` | `200` | PDF→图片 / PDF→PPT 页数上限（超限提示先拆分） |
 | `CONVERT_MAX_DOCX_PAGES` / `CONVERT_MAX_SCANNED_DOCX_PAGES` | `1500` / `500` | 转 Word 页数上限（超限提示预计耗时并建议改用 Markdown/纯文本） |
-| `CONVERT_CHUNK_WORKERS` | 自动 | PDF→Word 分块并行度；按 CPU、物理内存总量与当前可用内存推导，上限 6（每进程约 0.85 GB、最多占总内存 40%，并预留 2 GB）；内存紧张可设 `1` 单进程 |
+| `CONVERT_CHUNK_WORKERS` | 自动 | PDF→Word 分块并行度；按 CPU、物理内存总量与当前可用内存推导，上限 6（每进程约 0.85 GB、最多占总内存 40%，分块阶段另预留 1 GB）；Office 计页在分块进程池关闭后执行，内存紧张可设 `1` 单进程 |
 | `CONVERT_CHUNK_PAGES` | 自动 | PDF→Word 单块页数；默认 10 页/块，重页自动改 5 页/块；>200 页整份文档按 100 页/块 |
 | `CONVERT_PDF_FIXED_LAYOUT` | 关 | 设 `1` 时默认走「保留原版式」；前端选择优先于此开关 |
 | `CONVERT_RESULT_TTL_HOURS` / `CONVERT_TASK_RETENTION_HOURS` | `24` / `72` | 结果 / 任务保留时间 |
