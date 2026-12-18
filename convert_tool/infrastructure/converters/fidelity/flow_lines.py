@@ -276,7 +276,23 @@ def _source_pages(source_pdf: Path) -> list[dict]:
             chunks.sort(key=lambda item: (item[0], item[1]))
             groups: list[list[tuple[float, float, dict]]] = []
             for origin_y, x0, line in chunks:
-                if groups and abs(origin_y - groups[-1][0][0]) <= 0.8:
+                if groups:
+                    last_y, _last_x, last_line = groups[-1][-1]
+                    baseline_gap = abs(origin_y - last_y)
+                    current_size = max(
+                        float(span.get("size") or 10.0) for span in line.get("spans", [])
+                    )
+                    last_x1 = float(last_line["bbox"][2])
+                    horizontal_gap = x0 - last_x1
+                    # 混合字号的同行片段（如 10.5pt 专利段号与 12pt 正文）基线可相差
+                    # 1–2pt；仅在水平相邻时放宽阈值，避免把上下标/相邻正文行并成一行。
+                    same_line = baseline_gap <= 0.8 or (
+                        baseline_gap <= max(1.4, current_size * 0.14)
+                        and -2.0 <= horizontal_gap <= max(18.0, current_size * 3.0)
+                    )
+                else:
+                    same_line = False
+                if groups and same_line:
                     groups[-1].append((origin_y, x0, line))
                 else:
                     groups.append([(origin_y, x0, line)])
@@ -891,9 +907,21 @@ def _rewrite_paragraph(
             ind = OxmlElement("w:ind")
             ppr.append(ind)
         ind.set(qn("w:left"), str(int(left_tw)))
-        # 右缩进留出约 0.8 em 的负余量，抵消源 PDF 与目标字体宽度度量的舍入差，
-        # 避免已经按源行显式断行的长行在行末差 0.5–2 pt 又自动折成两行。
-        right_slack = max(120, round(max(line["size"] for line in group) * 0.8 * 20.0))
+        # 右缩进留出负余量，抵消源 PDF 与目标字体宽度度量的舍入差，避免已经按源行
+        # 显式断行的长行在行末差 0.5–2 pt 又自动折成两行；中文密排页字体替换偏差
+        # 会逐行累计，阈值放宽到约 1.4 em，西文行维持较保守的 0.8 em。
+        group_compact = "".join(line.get("compact", "") for line in group)
+        cjk_chars = sum(
+            1
+            for char in group_compact
+            if "\u4e00" <= char <= "\u9fff" or "\u3000" <= char <= "\u303f"
+        )
+        cjk_ratio = cjk_chars / len(group_compact) if group_compact else 0.0
+        slack_em = 1.4 if cjk_ratio >= 0.5 else 0.8
+        right_slack = max(
+            120,
+            round(max(line["size"] for line in group) * slack_em * 20.0),
+        )
         ind.set(qn("w:right"), str(-int(right_slack)))
         ind.set(qn("w:firstLine"), str(int(first_tw)))
         for attr in ("hanging",):

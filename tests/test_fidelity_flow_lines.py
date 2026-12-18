@@ -63,6 +63,8 @@ def test_flow_lines_splits_tab_merged_title_and_locks_source_lines(tmp_path):
     # 源 x=110pt，默认节左边距 72pt，段落相对缩进应为 38pt=760 twips。
     assert abs(int(ind.get(qn("w:left"))) - 760) <= 4
     assert ind.get(qn("w:firstLine")) is not None
+    # 中文行允许约 1.4em 的负右余量，避免字体替换后末字差 1–2pt 被自然折行。
+    assert int(ind.get(qn("w:right"))) == -294
 
 
 def test_flow_lines_generic_single_column_document_uses_section_margin(tmp_path):
@@ -138,6 +140,30 @@ def test_source_pages_treats_two_column_page_as_multi_column(tmp_path):
 
     pages = _source_pages(pdf)
     assert pages[0]["single_column"] is False
+
+
+def test_source_pages_merges_adjacent_mixed_size_label_and_body(tmp_path):
+    from convert_tool.infrastructure.converters.fidelity.flow_lines import _source_pages
+
+    pdf = tmp_path / "mixed_baseline.pdf"
+    document = pymupdf.open()
+    page = document.new_page(width=595, height=842)
+    # 专利段号 10.5pt 与正文 12pt 的基线可相差约 1.3pt，但水平相邻且属于同一行。
+    page.insert_text((65, 140.0), "[0001]", fontname="helv", fontsize=10.5)
+    page.insert_text(
+        (112, 141.3), "Body text on the same source baseline.", fontname="helv", fontsize=12
+    )
+    # 同基线但水平距离很远的左右内容不能借放宽阈值合并。
+    page.insert_text((65, 220.0), "LEFT", fontname="helv", fontsize=10.5)
+    page.insert_text((430, 221.2), "RIGHT", fontname="helv", fontsize=12)
+    document.save(str(pdf))
+    document.close()
+
+    lines = _source_pages(pdf)[0]["lines"]
+    first = next(line for line in lines if "[0001]" in line["compact"])
+    assert "Bodytext" in first["compact"].replace(" ", "")
+    far_pairs = [line for line in lines if "LEFT" in line["compact"] or "RIGHT" in line["compact"]]
+    assert len(far_pairs) == 2
 
 
 def test_source_pages_accepts_english_single_column_with_centered_formulas(tmp_path):
