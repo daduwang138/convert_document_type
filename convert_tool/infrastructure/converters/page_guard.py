@@ -70,6 +70,40 @@ def _swap_in(temp: Path, target: Path) -> None:
     os.replace(temp, target)
 
 
+def verify_or_restore_checkpoint(
+    target_docx: Path,
+    source_pages: int,
+    checkpoint: bytes | None,
+    counter: PageCounter | None = None,
+) -> tuple[str, int | None]:
+    """保真链改写后计页；膨胀时尝试恢复链尾 pass 前的检查点。
+
+    用于 ``flow_lines`` 这类链尾分页高风险 pass：先数当前稿，若已与源页数一致，
+    返回 ``("matched", 页数)``；不一致且有检查点，则恢复检查点再数一次，检查点
+    恰好匹配时返回 ``("rolled_back", 页数)``；否则返回 ``("mismatch", 最后页数)``，
+    交给完整页数守护走固定版式/原图兜底。无渲染器时返回 ``("unverified", None)``。
+    """
+    probe = counter if counter is not None else rendered_docx_page_count
+    current = probe(target_docx)
+    if current is None:
+        return "unverified", None
+    if current == source_pages:
+        return "matched", current
+    if checkpoint is None:
+        return "mismatch", current
+
+    logger.info(
+        "保真链改写后页数 %d≠%d，恢复链尾检查点复核",
+        current,
+        source_pages,
+    )
+    target_docx.write_bytes(checkpoint)
+    restored = probe(target_docx)
+    if restored == source_pages:
+        return "rolled_back", restored
+    return "mismatch", restored
+
+
 def _fallback_fixed(
     source_pdf: Path,
     target_docx: Path,
