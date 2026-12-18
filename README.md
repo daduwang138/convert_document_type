@@ -100,7 +100,7 @@ py -3.12 build_server.py
 - 浏览器模式包**不包含公式模型**；默认不打包可选的 TableFormer 实验权重（约 215 MB，运行期默认关闭），设置 `CONVERT_INCLUDE_TABLEFORMER=1` 才会带入；默认保留 SLANet+ 表格模型与 RapidOCR，保持离线可用。
 - 需要 OCR 时，构建机需提前安装 RapidOCR（`.[ocr-rapid]`，模型随包进入 `_internal/rapidocr_onnxruntime/`）、Tesseract 或 Windows OCR（`.[ocr-windows]`）。
 - 相机 RAW 需要先在构建机安装 `.[raw]`（rawpy）再打包；**JXL、CMYK 印刷链路与 HDR 已明确不做**，不提供对应入口，也不引入相关依赖。
-- 默认产物约 333 MB（已排除 TableFormer、scipy/pandas 与 cv2 视频 ffmpeg DLL）；体积裁剪不得删除默认启用的精度模型或算法。
+- 默认产物约 333 MB（已排除 TableFormer、scipy/pandas 与 cv2 视频 ffmpeg DLL）；体积裁剪不得删除默认启用的精度模型或算法；当前体积已确认收口，不再继续瘦身。
 - 打 `v*` tag 推送后，GitHub Actions（`.github/workflows/release.yml`）会在 `windows-latest` 跑测试、打包并发布绿色版 zip 与 SHA256 校验和。
 
 ### 方式二：源码运行
