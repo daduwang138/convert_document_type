@@ -81,7 +81,26 @@ def _fallback_fixed(
     temp = target_docx.with_name(f".{target_docx.stem}.fixed{target_docx.suffix}")
     try:
         build_fixed_layout(source_pdf, temp)
+        restored = 0
+        try:
+            from .docx_layout_fidelity import restore_formulas_fixed_layout
+
+            restored = restore_formulas_fixed_layout(temp, source_pdf=source_pdf)
+        except Exception as error:  # noqa: BLE001 - 公式可编辑化失败不能破坏固定版式
+            logger.warning("固定版式文本框公式转换跳过：%s", error)
+            restored = 0
+        # 固定版式与 OMML 合并在同一次页数核验里检查：大多数样本无 OMML 改动，
+        # 这样比先数一遍固定版式、再数一遍 OMML 少启动一次 WPS/Office（约 5–6 秒）。
         fixed_pages = counter(temp)
+        if fixed_pages is not None and fixed_pages != source_pages and restored:
+            logger.warning(
+                "固定版式文本框转 OMML 后页数变化（%d→%d），回退无 OMML 的固定版式",
+                source_pages,
+                fixed_pages,
+            )
+            build_fixed_layout(source_pdf, temp)
+            restored = 0
+            fixed_pages = counter(temp)
         if fixed_pages is not None and fixed_pages != source_pages:
             logger.warning(
                 "固定版式输出仍与源 PDF 页数不一致：源 %d 页，固定版式 %d 页；改用整页原图保留原格式",
@@ -89,24 +108,6 @@ def _fallback_fixed(
                 fixed_pages,
             )
             return False
-        restored = 0
-        try:
-            from .docx_layout_fidelity import restore_formulas_fixed_layout
-
-            restored = restore_formulas_fixed_layout(temp, source_pdf=source_pdf)
-            if restored:
-                restored_pages = counter(temp)
-                if restored_pages is not None and restored_pages != source_pages:
-                    logger.warning(
-                        "固定版式文本框转 OMML 后页数变化（%d→%d），回退无 OMML 的固定版式",
-                        source_pages,
-                        restored_pages,
-                    )
-                    build_fixed_layout(source_pdf, temp)
-                    restored = 0
-        except Exception as error:  # noqa: BLE001 - 公式可编辑化失败不能破坏固定版式
-            logger.warning("固定版式文本框公式转换跳过：%s", error)
-            restored = 0
         _swap_in(temp, target_docx)
         logger.info(
             "页数守护：流式结果页数不一致，已改用固定版式（定位式可编辑文本）保留原格式，共 %d 页；"

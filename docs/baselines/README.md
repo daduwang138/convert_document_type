@@ -1371,3 +1371,5 @@ validate、页/帧结构断言、表格尺寸断言、基线 JSON/MD 一致性�
   ruff check/format、mypy 164 源文件全绿。
 
 > **2026-12-18 固定版式中文紧邻公式行内拆分**：`_inline_math_spans` 将中文汉字/全角标点作为分词边界，`_has_prose_words` 把中文视为叙述，`_fixed_formula_shape_ok` 拒绝含中文整行候选，源 PDF 掩码不再跳过中文开头的行；中文技术文档中“其中x > 0成立”这类无空格混排可把公式片段转为行内 OMML 且保留中文正文。英文公式基线不变（全量 18 份 0.7247、数学 5 份 0.7356、`math_pr` 965 行 0.657/1534 OMML）；`test_formula_restore.py` 20 项，定向 70 passed，全量 **1516 passed**。详见 `docs/baselines/20261218_fixed_layout_chinese_inline_formula.md`。
+
+> **2026-12-18 页数守护固定版式单次核验**：`_fallback_fixed` 合并「固定版式页数核验 + OMML 后核验」为一次 `ComputeStatistics`，仅当 OMML 造成页数变化时重建并复核；无 OMML 改动仍保证页数不一致继续转整页原图。54 页图册论文本轮同机 63.73 s → **57.22 s（-10.2%）**；`test_page_count_guard.py` 11 项、全量 **1522 passed**。详见 `docs/baselines/20261218_page_guard_single_count.md`。

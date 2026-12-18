@@ -374,7 +374,7 @@ GET /api/transformations  ← 合并 conversion + operation + ocr
 - 移植矩阵：用孙进程模拟 1/2/4/8/16/64 核、自定义存储路径与绑定地址，剔除宿主 `CONVERT_*` 变量。
 - 静态检查：`ruff check` + `ruff format --check` + `mypy`（162 源文件），三项均通过。
 - 当前基线：1474 passed / 2 skipped（2026-12-17 全量 373.95 s；以 `py -3.12 -m pytest` 实测为准，数字会随用例增减变化）。
-- 性能基线：`py -3.12 -m tools.bench_perf`（页数守护后 100 页 PDF→Word 本轮复测 25.32 s、此前 23.79 s；61/61/68 页公开样本折算 23.62/18.08/14.56 s；图册/矢量密集 `arxiv_cs_lg_02` 54 页 74.22 s；固定版式落版图片/SHA1/字体映射提速后 arxiv 端到端 42.93–44.05 s，详见 `docs/baselines/perf_20261217_page_guard.md`、`docs/baselines/perf_20261217_fixed_layout_fastpath.md`）。
+- 性能基线：`py -3.12 -m tools.bench_perf`（页数守护后 100 页 PDF→Word 本轮复测 25.32 s、此前 23.79 s；61/61/68 页公开样本折算 23.62/18.08/14.56 s；图册/矢量密集 `arxiv_cs_lg_02` 54 页约 57.22 s（本轮合并页数核验后；优化前同机 63.73 s、历史 74.22 s）；固定版式落版图片/SHA1/字体映射提速后 arxiv 端到端 42.93–44.05 s，详见 `docs/baselines/perf_20261217_page_guard.md`、`docs/baselines/perf_20261217_fixed_layout_fastpath.md`）。
 
 ## 9. 已知边界
 

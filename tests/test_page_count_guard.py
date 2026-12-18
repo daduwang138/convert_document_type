@@ -224,3 +224,41 @@ def test_converter_fixed_layout_page_mismatch_uses_raster(tmp_path, monkeypatch)
     assert len(document.sections) == 2
     assert list(document.element.body.iter(qn("wp:anchor")))
     assert not list(document.element.body.iter(qn("w:txbxContent")))
+
+
+def test_enforce_page_count_counts_fixed_once_without_formula_changes(tmp_path, monkeypatch):
+    """固定版式无 OMML 改动时只核验一次页数，避免重复启动 WPS/Office。"""
+    from convert_tool.infrastructure.converters import docx_layout_fidelity, page_guard
+
+    monkeypatch.setattr(docx_layout_fidelity, "restore_formulas_fixed_layout", lambda *a, **k: 0)
+    pdf = tmp_path / "two.pdf"
+    _make_pdf(pdf, pages=2)
+    target = tmp_path / "flow.docx"
+    target.write_bytes(b"flow")
+    calls = {"n": 0}
+
+    def counter(_path: Path) -> int:
+        calls["n"] += 1
+        return 3 if calls["n"] == 1 else 2
+
+    status = page_guard.enforce_page_count(pdf, target, 2, counter=counter)
+    assert status == "fixed"
+    assert calls["n"] == 2
+
+
+def test_enforce_page_count_rechecks_after_omml_changes_pages(tmp_path, monkeypatch):
+    """OMML 改动导致页数变化时重建无 OMML 固定版式并复核页数。"""
+    from convert_tool.infrastructure.converters import docx_layout_fidelity, page_guard
+
+    monkeypatch.setattr(docx_layout_fidelity, "restore_formulas_fixed_layout", lambda *a, **k: 1)
+    pdf = tmp_path / "two.pdf"
+    _make_pdf(pdf, pages=2)
+    target = tmp_path / "flow.docx"
+    target.write_bytes(b"flow")
+    sequence = iter([3, 4, 2])
+
+    def counter(_path: Path) -> int:
+        return next(sequence)
+
+    status = page_guard.enforce_page_count(pdf, target, 2, counter=counter)
+    assert status == "fixed"
