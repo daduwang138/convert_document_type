@@ -99,9 +99,10 @@ def build_use_case(tmp_path: Path, engine):
 def test_tesseract_engine_parses_recognized_lines(tmp_path, monkeypatch):
     monkeypatch.setattr(
         engines_module,
-        "render_pages",
-        lambda source, storage=None, zoom=2.0: [b"fake-png"],
+        "iter_render_pages",
+        lambda source, storage=None, zoom=2.0: iter([b"fake-png"]),
     )
+    monkeypatch.setattr(engines_module, "page_count", lambda source, storage=None: 1)
 
     def fake_run(command, **kwargs):
         assert command[-2:] == ["-l", "chi_sim+eng"]

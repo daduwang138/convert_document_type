@@ -12,7 +12,7 @@ from convert_tool.domain.value_objects import (
     OcrStatus,
 )
 
-from .engines import DEFAULT_RENDER_ZOOM, render_pages
+from .engines import DEFAULT_RENDER_ZOOM, iter_render_pages, page_count
 
 INSTALL_HINT = (
     "pip install winrt-Windows.Media.Ocr winrt-Windows.Graphics.Imaging "
@@ -137,8 +137,9 @@ class WindowsMediaOcrEngine:
         from .perspective import PERSPECTIVE_NOTICE, correct_perspective
 
         pages: list[OcrPage] = []
-        images = render_pages(document, self._storage, self._zoom)
-        for index, image in enumerate(images):
+        total = page_count(document, self._storage)
+        # 逐页渲染，避免长扫描件一次性把全部 PNG 读进内存。
+        for index, image in enumerate(iter_render_pages(document, self._storage, self._zoom)):
             original = image
             image, perspective = correct_perspective(image)
             lines = self._lines_from_result(self._recognize_bitmap(image))
@@ -185,5 +186,5 @@ class WindowsMediaOcrEngine:
                 )
             )
             if on_page is not None:
-                on_page(index + 1, len(images))
+                on_page(index + 1, total)
         return tuple(pages)

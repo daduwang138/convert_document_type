@@ -74,9 +74,10 @@ def test_tesseract_engine_declares_image_pixel_geometry(tmp_path, monkeypatch):
     )
     monkeypatch.setattr(
         engines_module,
-        "render_pages",
-        lambda document, storage=None, zoom=2.0: [b"fake-png"],
+        "iter_render_pages",
+        lambda document, storage=None, zoom=2.0: iter([b"fake-png"]),
     )
+    monkeypatch.setattr(engines_module, "page_count", lambda document, storage=None: 1)
     monkeypatch.setattr(
         engines_module.subprocess,
         "run",

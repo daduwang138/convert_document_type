@@ -48,19 +48,26 @@ def resolve_source(document: Document | Path, storage=None) -> Path:
     return storage.path_of(document)
 
 
-def render_pages(document: Document | Path, storage=None, zoom: float | None = None) -> list[bytes]:
+def iter_render_pages(document: Document | Path, storage=None, zoom: float | None = None):
+    """逐页渲染 PNG 的生成器：长扫描件不再一次性持有全部页面位图。
+
+    与 :func:`render_pages` 同口径（同一缩放、同一 PNG 编码），但文档只打开一次、
+    每页字节在被消费后即可释放；需要总页数时另调 :func:`page_count`。
+    """
     zoom = DEFAULT_RENDER_ZOOM if zoom is None else zoom
     pymupdf = _pymupdf()
     path = resolve_source(document, storage)
     opened = pymupdf.open(path)
     try:
         matrix = pymupdf.Matrix(zoom, zoom)
-        return [
-            opened[index].get_pixmap(matrix=matrix, alpha=False).tobytes("png")
-            for index in range(opened.page_count)
-        ]
+        for index in range(opened.page_count):
+            yield opened[index].get_pixmap(matrix=matrix, alpha=False).tobytes("png")
     finally:
         opened.close()
+
+
+def render_pages(document: Document | Path, storage=None, zoom: float | None = None) -> list[bytes]:
+    return list(iter_render_pages(document, storage, zoom))
 
 
 def page_count(document: Document | Path, storage=None) -> int:
@@ -425,54 +432,65 @@ class TesseractOcrEngine:
         )
 
         pages: list[OcrPage] = []
+        total = page_count(document, self._storage)
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            images = render_pages(document, self._storage, self._zoom)
-            for index, image in enumerate(images):
-                from .perspective import PERSPECTIVE_NOTICE, correct_perspective
+            # 逐页渲染、逐页落临时文件并在页末清理：229 页扫描件的内存与临时盘峰值
+            # 都只与单页大小相关，而不是整本文档。
+            for index, image in enumerate(iter_render_pages(document, self._storage, self._zoom)):
+                try:
+                    from .perspective import PERSPECTIVE_NOTICE, correct_perspective
 
-                original = image
-                image, perspective = correct_perspective(image)
-                image_path = root / f"page_{index:03d}.png"
-                image_path.write_bytes(image)
-                lines = parse_tesseract_output(self._run_tsv(image_path))
-                if perspective:
-                    original_path = root / f"page_{index:03d}_orig.png"
-                    original_path.write_bytes(original)
-                    lines = choose_better(
-                        lines, parse_tesseract_output(self._run_tsv(original_path))
+                    original = image
+                    image, perspective = correct_perspective(image)
+                    image_path = root / f"page_{index:03d}.png"
+                    image_path.write_bytes(image)
+                    lines = parse_tesseract_output(self._run_tsv(image_path))
+                    if perspective:
+                        original_path = root / f"page_{index:03d}_orig.png"
+                        original_path.write_bytes(original)
+                        lines = choose_better(
+                            lines, parse_tesseract_output(self._run_tsv(original_path))
+                        )
+                    array, stamped = safe_red_stamp(image)
+                    if stamped:
+                        alt_path = root / f"page_{index:03d}_r.png"
+                        alt_path.write_bytes(to_red_channel(image))
+                        alt = parse_tesseract_output(self._run_tsv(alt_path))
+                        lines = choose_better(lines, alt)
+                    if array is not None:
+                        from itertools import count
+
+                        seq = count(1)
+
+                        def _texts(variant, _seq=seq, _root=root) -> list[str]:
+                            variant_path = _root / f"id_{next(_seq)}.png"
+                            variant_path.write_bytes(array_to_png(variant))
+                            return [
+                                line.text
+                                for line in parse_tesseract_output(self._run_tsv(variant_path))
+                            ]
+
+                        lines = recover_lines(lines, array, _texts)[0]
+                    notices = tuple(
+                        item
+                        for item in (
+                            RED_STAMP_NOTICE if stamped else "",
+                            PERSPECTIVE_NOTICE if perspective else "",
+                        )
+                        if item
                     )
-                array, stamped = safe_red_stamp(image)
-                if stamped:
-                    alt_path = root / f"page_{index:03d}_r.png"
-                    alt_path.write_bytes(to_red_channel(image))
-                    alt = parse_tesseract_output(self._run_tsv(alt_path))
-                    lines = choose_better(lines, alt)
-                if array is not None:
-                    from itertools import count
-
-                    seq = count(1)
-
-                    def _texts(variant, _seq=seq, _root=root) -> list[str]:
-                        variant_path = _root / f"id_{next(_seq)}.png"
-                        variant_path.write_bytes(array_to_png(variant))
-                        return [
-                            line.text
-                            for line in parse_tesseract_output(self._run_tsv(variant_path))
-                        ]
-
-                    lines = recover_lines(lines, array, _texts)[0]
-                notices = tuple(
-                    item
-                    for item in (
-                        RED_STAMP_NOTICE if stamped else "",
-                        PERSPECTIVE_NOTICE if perspective else "",
-                    )
-                    if item
-                )
-                pages.append(_from_lines(_postprocess(lines), index, self._zoom, notices))
-                if on_page is not None:
-                    on_page(index + 1, len(images))
+                    pages.append(_from_lines(_postprocess(lines), index, self._zoom, notices))
+                    if on_page is not None:
+                        on_page(index + 1, total)
+                finally:
+                    # 本页派生的临时图（page/id 前缀）立即删除，避免长文档临时目录堆积。
+                    for pattern in (f"page_{index:03d}*.png", "id_*.png"):
+                        for leftover in root.glob(pattern):
+                            try:
+                                leftover.unlink()
+                            except OSError:
+                                pass
         return tuple(pages)
 
     def recognize_image_boxes(self, image: bytes) -> tuple[OcrLine, ...]:
