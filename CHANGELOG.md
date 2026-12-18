@@ -2,6 +2,17 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 风格，版本号按 [语义化版本](https://semver.org/lang/zh-CN/) 维护。
 
+## [Unreleased] - 2026-12-19
+
+### Added
+
+- **流式 PDF→Word 版面质量门**：默认自动模式在最终保真链后把 DOCX 回导 PDF 做行级几何评分；前 40 页至少匹配 100 行且位置分 <0.80、严格对齐 <0.60 时，即使页数一致也回退固定版式，固定版式失败再整页原图落版。显式选择 `flow` 时尊重用户选择，不做质量回退。
+
+### Quality
+
+- 新增 `tests/test_layout_quality_gate.py` 5 项；全量测试 **1569 passed in 404.83s**，ruff / format / mypy（173 files）通过。
+- 奖项专利“16 页但错位”实验稿生产评分为 **0.6640 / 0.2000 / 445 行**，可被质量门准确拦截；证据见 `docs/baselines/20261219_flow_layout_quality_gate.md`。
+
 ## [1.4.0] - 2026-12-18
 
 ### Added

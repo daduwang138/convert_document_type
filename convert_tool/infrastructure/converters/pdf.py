@@ -507,8 +507,10 @@ class PdfToDocxConverter:
             logger.info("保真链改写：%s", changed)
         if fixed_start:
             self._enforce_page_count(context, source_pages, fixed_already=True)
-        elif pre_verified and changed:
-            status = self._enforce_page_count(context, source_pages)
+        elif pre_verified and context.layout is not LayoutMode.FLOW:
+            # 最终保真链可能改变行距/断行；即使页数仍一致，也要在默认自动模式下
+            # 做一次保守版面质量门。用户显式选择流式时尊重其可编辑优先选择。
+            status = self._enforce_page_count(context, source_pages, quality_gate=True)
             if status in {"fixed", "raster"}:
                 context.progress(99)
 
@@ -546,6 +548,7 @@ class PdfToDocxConverter:
         source_pages: int,
         *,
         fixed_already: bool = False,
+        quality_gate: bool = False,
     ) -> str:
         from .page_guard import enforce_page_count
 
@@ -555,6 +558,7 @@ class PdfToDocxConverter:
             source_pages,
             self._docx_page_counter,
             fixed_already=fixed_already,
+            quality_gate=quality_gate,
         )
 
     def _use_fixed_layout(self, context: ConversionContext | None = None) -> bool:

@@ -156,6 +156,45 @@ def _fallback_raster(source_pdf: Path, target_docx: Path, source_pages: int) -> 
                 pass
 
 
+def _fallback_low_quality_flow(
+    source_pdf: Path,
+    target_docx: Path,
+    source_pages: int,
+    counter: PageCounter,
+) -> str | None:
+    """页数一致但行级版面严重错位时，保守回退固定版式。"""
+    from .layout_quality import assess_docx_layout
+
+    quality = assess_docx_layout(source_pdf, target_docx)
+    if quality is None or not quality.low_quality:
+        if quality is not None:
+            logger.info(
+                "流式版面质量门通过：位置 %.4f / 严格对齐 %.4f / %d 行",
+                quality.line_position,
+                quality.line_aligned,
+                quality.matched_lines,
+            )
+        return None
+
+    logger.warning(
+        "流式稿页数一致但版面质量过低（位置 %.4f、严格对齐 %.4f、%d 行），回退固定版式",
+        quality.line_position,
+        quality.line_aligned,
+        quality.matched_lines,
+    )
+    if _fallback_fixed(
+        source_pdf,
+        target_docx,
+        source_pages,
+        counter,
+        reason="流式结果页数一致但版面错位明显",
+    ):
+        return "fixed"
+    if _fallback_raster(source_pdf, target_docx, source_pages):
+        return "raster"
+    return None
+
+
 def enforce_page_count(
     source_pdf: Path,
     target_docx: Path,
@@ -163,6 +202,7 @@ def enforce_page_count(
     counter: PageCounter | None = None,
     *,
     fixed_already: bool = False,
+    quality_gate: bool = False,
 ) -> str:
     """核验并强制 Word 页数与源 PDF 一致。
 
@@ -175,6 +215,12 @@ def enforce_page_count(
         logger.info("未检测到可用的 Office/WPS/LibreOffice，跳过 Word 页数核验")
         return "unverified"
     if rendered == source_pages:
+        if quality_gate and not fixed_already:
+            fallback_status = _fallback_low_quality_flow(
+                source_pdf, target_docx, source_pages, probe
+            )
+            if fallback_status is not None:
+                return fallback_status
         return "matched"
 
     logger.warning(
