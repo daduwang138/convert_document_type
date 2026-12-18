@@ -15,3 +15,9 @@
 
 - 新增 4 项测试：进度写库遇到并发取消抛出 `TaskCancelledError`；取消发生在进度回调时任务收敛为 `task_cancelled` 且后续代码不再执行；`ConversionContext.progress` 页级检查；RapidOCR 串行循环在首个进度回调取消后只识别 1 页。
 - 定向测试 `test_conversion_progress.py`、`test_cancellation*.py`、`test_cas_resilience.py` 共 32 passed。
+
+
+## 追加：PDF 分块并行取消不再等待全部切片（2026-12-18）
+
+- `_convert_pdf2docx_chunked` 的 `ProcessPoolExecutor` 从 `with` 改为显式生命周期：进度回调抛出 `TaskCancelledError` 时调用 `_cancel_chunk_pool` 撤销排队 futures、`terminate()` 运行中的子进程并 `shutdown(wait=False, cancel_futures=True)`，不再等所有切片跑完；失败降级为单进程前与合并前也检查取消。
+- 新增 2 项测试：切片串行路径在首个进度点取消后只转换第 1 块且不合并；`_cancel_chunk_pool` 依次取消 futures、终止子进程、非阻塞关闭进程池。

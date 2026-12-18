@@ -7,7 +7,7 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-from convert_tool.domain.exceptions import ConversionError
+from convert_tool.domain.exceptions import ConversionError, TaskCancelledError
 from convert_tool.domain.value_objects import LayoutMode
 from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
@@ -619,35 +619,57 @@ class PdfToDocxConverter:
             slices = split_pdf(source, root, chunk_pages(chunk_size or CHUNK_SIZE_PAGES))
             total = len(slices)
             docx_parts = [root / f"chunk_{index:03d}.docx" for index in range(1, total + 1)]
+            context.abort_if_requested()
             if workers > 1 and total > 1:
                 from concurrent.futures import ProcessPoolExecutor, as_completed
                 from concurrent.futures.process import BrokenProcessPool
 
+                pool = ProcessPoolExecutor(max_workers=min(workers, total))
+                futures: dict = {}
                 try:
-                    with ProcessPoolExecutor(max_workers=min(workers, total)) as pool:
-                        futures = {
-                            pool.submit(
-                                _convert_slice, str(slice_path), str(part), multi_column
-                            ): index
-                            for index, (slice_path, part) in enumerate(
-                                zip(slices, docx_parts, strict=True), start=1
-                            )
-                        }
-                        for done, future in enumerate(as_completed(futures), start=1):
-                            future.result()  # 单块失败直接抛出，由上层按转换失败处理
-                            logger.info("分块转换 %d/%d 完成", done, total)
-                            context.progress(int(done * 95 / total))
+                    futures = {
+                        pool.submit(_convert_slice, str(slice_path), str(part), multi_column): index
+                        for index, (slice_path, part) in enumerate(
+                            zip(slices, docx_parts, strict=True), start=1
+                        )
+                    }
+                    for done, future in enumerate(as_completed(futures), start=1):
+                        future.result()  # 单块失败直接抛出，由上层按转换失败处理
+                        logger.info("分块转换 %d/%d 完成", done, total)
+                        context.progress(int(done * 95 / total))
+                except TaskCancelledError:
+                    # 取消时不再等待所有切片跑完：撤销排队任务并终止运行中的子进程。
+                    self._cancel_chunk_pool(pool, futures)
+                    raise
                 except (BrokenProcessPool, MemoryError, OSError) as error:
                     # 内存吃紧时多个 pdf2docx 进程会被系统杀掉（Windows 上表现为
                     # BrokenProcessPool）。并行只是提速手段，不能成为失败原因：
                     # 清掉半成品后按单进程顺序重跑一遍。
+                    pool.shutdown(wait=False, cancel_futures=True)
                     logger.warning("分块并行失败（%s），改单进程顺序转换", error)
                     for part in docx_parts:
                         part.unlink(missing_ok=True)
+                    context.abort_if_requested()
                     self._convert_slices_serial(slices, docx_parts, multi_column, context)
+                else:
+                    pool.shutdown(wait=True)
             else:
                 self._convert_slices_serial(slices, docx_parts, multi_column, context)
+            context.abort_if_requested()
             merge_docx(docx_parts, context.target_path)
+
+    @staticmethod
+    def _cancel_chunk_pool(pool, futures: dict) -> None:
+        """取消分块转换：撤销排队 future、终止正在跑的子进程并立即返回。"""
+        for future in futures:
+            future.cancel()
+        processes = getattr(pool, "_processes", None) or {}
+        for process in list(processes.values()):
+            try:
+                process.terminate()
+            except Exception:  # pragma: no cover - 子进程已退出/平台差异
+                logger.debug("终止分块子进程失败", exc_info=True)
+        pool.shutdown(wait=False, cancel_futures=True)
 
     @staticmethod
     def _convert_slices_serial(

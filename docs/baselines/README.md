@@ -1378,4 +1378,4 @@ validate、页/帧结构断言、表格尺寸断言、基线 JSON/MD 一致性�
 
 > **2026-12-18 单页多图组合图 + 共享图注成组归位**：同页多张相邻图片（横纵间隙 ≤80pt、无多个独立图注）按组合图合并 bbox，并支持一个 DOCX 段落含多张 drawing，按页图片数量配对后与共享图注整体移到环绕文字之后；`test_figure_caption_position.py` 5 项、相关 62 passed。详见 `docs/baselines/20261218_flow_grouped_figure_caption.md`。
 
-> **2026-12-18 长任务页级取消实时生效**：`ConversionContext.progress` 前后检查取消；进度写库不再吞 `TaskCancelledError`，OCR/逐页转换在下一页立即中止；RapidOCR 并发取消撤销排队 futures；4 项新测、定向 32 passed。详见 `docs/baselines/20261218_progress_cancellation.md`。
+> **2026-12-18 长任务页级取消实时生效**：`ConversionContext.progress` 前后检查取消；进度写库不再吞 `TaskCancelledError`，OCR/逐页转换在下一页立即中止；RapidOCR 并发取消撤销排队 futures；PDF 分块并行取消撤销排队切片并终止运行中子进程、跳过半成品合并；6 项新测、定向 32 passed。详见 `docs/baselines/20261218_progress_cancellation.md`。

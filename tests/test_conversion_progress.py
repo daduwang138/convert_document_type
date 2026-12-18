@@ -219,3 +219,86 @@ def test_ocr_serial_loop_stops_after_cancel_callback(tmp_path, monkeypatch):
     with pytest.raises(TaskCancelledError):
         engine.recognize(document, on_page=on_page)
     assert calls["pages"] == 1
+
+
+def test_pdf_chunk_serial_aborts_on_progress_cancellation(tmp_path):
+    """PDF 切片串行路径在进度点取消后不继续下一块，也不合并半成品。"""
+    import pymupdf
+
+    from convert_tool.domain.exceptions import TaskCancelledError
+    from convert_tool.domain.value_objects import ConversionKey, LayoutMode
+    from convert_tool.infrastructure.converters import docx_chunks
+    from convert_tool.infrastructure.converters import pdf as pdf_module
+    from convert_tool.infrastructure.converters.contracts import ConversionContext
+    from convert_tool.infrastructure.converters.pdf import PdfToDocxConverter
+
+    source = tmp_path / "big.pdf"
+    document = pymupdf.open()
+    document.new_page()
+    document.save(str(source))
+    document.close()
+
+    slices = [tmp_path / "chunk1.pdf", tmp_path / "chunk2.pdf"]
+    called: list[str] = []
+    merged: list[bool] = []
+
+    monkeypatch = pytest.MonkeyPatch()
+    try:
+        monkeypatch.setattr(PdfToDocxConverter, "convert", lambda self, _context: None)
+        monkeypatch.setattr(PdfToDocxConverter, "_is_multi_column", lambda self, _path: False)
+        monkeypatch.setattr(PdfToDocxConverter, "_rasterized_source", lambda self, path: path)
+        monkeypatch.setattr(docx_chunks, "split_pdf", lambda _source, _root, _size: slices)
+        monkeypatch.setattr(
+            pdf_module,
+            "_convert_slice",
+            lambda slice_path, _part, _multi: called.append(slice_path),
+        )
+        monkeypatch.setattr(docx_chunks, "default_chunk_workers", lambda: 1)
+        monkeypatch.setattr(docx_chunks, "merge_docx", lambda _parts, _target: merged.append(True))
+        flag = {"abort": False}
+
+        def on_progress(value: int) -> None:
+            if value > 0:
+                flag["abort"] = True
+
+        context = ConversionContext(
+            ConversionKey(FileFormat("pdf"), FileFormat("docx")),
+            source,
+            tmp_path / "out.docx",
+            should_abort=lambda: flag["abort"],
+            report_progress=on_progress,
+            layout=LayoutMode.FLOW,
+        )
+        with pytest.raises(TaskCancelledError):
+            PdfToDocxConverter()._convert_pdf2docx_chunked(context, 100)
+        assert called == [str(slices[0])]
+        assert merged == []
+    finally:
+        monkeypatch.undo()
+
+
+def test_cancel_chunk_pool_terminates_processes_and_cancels_pending():
+    from convert_tool.infrastructure.converters.pdf import PdfToDocxConverter
+
+    events: list[str] = []
+
+    class FakeFuture:
+        def __init__(self, name: str) -> None:
+            self.name = name
+
+        def cancel(self) -> bool:
+            events.append(f"cancel:{self.name}")
+            return True
+
+    class FakeProcess:
+        def terminate(self) -> None:
+            events.append("terminate")
+
+    class FakePool:
+        _processes = {"p1": FakeProcess()}
+
+        def shutdown(self, **kwargs) -> None:
+            events.append(f"shutdown:{kwargs.get('wait')}:{kwargs.get('cancel_futures')}")
+
+    PdfToDocxConverter._cancel_chunk_pool(FakePool(), {FakeFuture("a"): 1, FakeFuture("b"): 2})
+    assert events == ["cancel:a", "cancel:b", "terminate", "shutdown:False:True"]
