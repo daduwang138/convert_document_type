@@ -18,9 +18,6 @@ from .ir import DocumentIR, PageKind
 if TYPE_CHECKING:  # pragma: no cover - 仅类型检查
     from ..docx_session import DocxTarget
 
-#: 每个 pass 执行前的检查点回调：(pass 名, 已打开的共享文档或 None)。
-BeforePassHook = Callable[[str, "DocxTarget | None"], None]
-
 
 @dataclass(frozen=True)
 class FidelityContext:
@@ -254,12 +251,7 @@ class FidelityChain:
     def __init__(self, passes: Sequence[FidelityPass] | None = None) -> None:
         self._passes = tuple(passes) if passes is not None else _passes()
 
-    def run(
-        self,
-        context: FidelityContext,
-        *,
-        before_pass: BeforePassHook | None = None,
-    ) -> list[FidelityResult]:
+    def run(self, context: FidelityContext) -> list[FidelityResult]:
         from pathlib import Path
 
         from ..docx_session import commit_docx, load_docx
@@ -268,14 +260,7 @@ class FidelityChain:
         owned = False
         if Path(context.docx_path).exists():
             document, owned = load_docx(context.docx_path)
-        results = []
-        for pass_ in self._passes:
-            if before_pass is not None:
-                try:
-                    before_pass(pass_.name, document)
-                except Exception:  # noqa: BLE001 - 检查点失败不应阻断保真链
-                    pass
-            results.append(pass_.run(context, document))
+        results = [pass_.run(context, document) for pass_ in self._passes]
         changed = any(result.changed for result in results)
         if owned and changed:
             commit_docx(document, context.docx_path, owned=owned)  # type: ignore[arg-type]

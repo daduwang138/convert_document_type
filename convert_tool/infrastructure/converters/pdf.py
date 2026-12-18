@@ -494,29 +494,13 @@ class PdfToDocxConverter:
                 return
             pre_verified = status == "matched"
 
-        # flow_lines 是链尾且最依赖 Word 字体度量，中文密排样本可能因自然折行膨胀
-        # 数页；在它执行前把共享文档序列化为内存检查点，膨胀时只回滚这一个 pass，
-        # 保留前面公式/空格/表头等修复，避免整份退回固定文本框。
-        flow_checkpoint: bytes | None = None
-
-        def _checkpoint_before_pass(pass_name: str, document: object) -> None:
-            nonlocal flow_checkpoint
-            if pass_name != "flow_lines" or document is None:
-                return
-            from io import BytesIO
-
-            buffer = BytesIO()
-            document.save(buffer)  # type: ignore[attr-defined]
-            flow_checkpoint = buffer.getvalue()
-
         results = FidelityChain().run(
             FidelityContext(
                 docx_path=context.target_path,
                 source_pdf=context.source_path,
                 ir=ir,
                 engine=choice.engine,
-            ),
-            before_pass=_checkpoint_before_pass,
+            )
         )
         changed = {result.pass_name: result.changed for result in results if result.changed}
         if changed:
@@ -524,33 +508,9 @@ class PdfToDocxConverter:
         if fixed_start:
             self._enforce_page_count(context, source_pages, fixed_already=True)
         elif pre_verified and changed:
-            from .page_guard import (
-                enforce_page_count,
-                rendered_docx_page_count,
-                verify_or_restore_checkpoint,
-            )
-
-            probe = self._docx_page_counter or rendered_docx_page_count
-            outcome, measured = verify_or_restore_checkpoint(
-                context.target_path,
-                source_pages,
-                flow_checkpoint,
-                probe,
-            )
-            if outcome == "rolled_back":
-                logger.info(
-                    "flow_lines 改写导致页数漂移，已回滚该 pass，恢复为 %d 页",
-                    measured,
-                )
-            elif outcome == "mismatch":
-                status = enforce_page_count(
-                    context.source_path,
-                    context.target_path,
-                    source_pages,
-                    probe,
-                )
-                if status in {"fixed", "raster"}:
-                    context.progress(99)
+            status = self._enforce_page_count(context, source_pages)
+            if status in {"fixed", "raster"}:
+                context.progress(99)
 
     def _dense_figure_fixed_fallback(
         self,
