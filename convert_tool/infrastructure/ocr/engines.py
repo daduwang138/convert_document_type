@@ -281,8 +281,11 @@ class RapidOcrEngine:
             to_array,
             to_red_channel,
         )
+        from .perspective import PERSPECTIVE_NOTICE, correct_perspective
 
         image = render_page(path, index, self._zoom)
+        straight_image, perspective = correct_perspective(image)
+        image = straight_image
         array, stamped = safe_red_stamp(image)
         if array is None:
             lines = _rapidocr_lines(engine, image)
@@ -293,7 +296,17 @@ class RapidOcrEngine:
                 alt = _rapidocr_lines(engine, to_array(to_red_channel(image)))
                 lines = choose_better(lines, alt)
             lines = _recover_ids(lines, array, engine)
-        notices = (RED_STAMP_NOTICE,) if stamped else ()
+        if perspective:
+            # 斜拍页矫正后与原图择优：矫正没变好就保留原图结果。
+            lines = choose_better(lines, _rapidocr_lines(engine, straight_image))
+        notices = tuple(
+            item
+            for item in (
+                RED_STAMP_NOTICE if stamped else "",
+                PERSPECTIVE_NOTICE if perspective else "",
+            )
+            if item
+        )
         return _from_lines(_postprocess(lines), index, self._zoom, notices)
 
     def recognize(
@@ -416,9 +429,19 @@ class TesseractOcrEngine:
             root = Path(folder)
             images = render_pages(document, self._storage, self._zoom)
             for index, image in enumerate(images):
+                from .perspective import PERSPECTIVE_NOTICE, correct_perspective
+
+                original = image
+                image, perspective = correct_perspective(image)
                 image_path = root / f"page_{index:03d}.png"
                 image_path.write_bytes(image)
                 lines = parse_tesseract_output(self._run_tsv(image_path))
+                if perspective:
+                    original_path = root / f"page_{index:03d}_orig.png"
+                    original_path.write_bytes(original)
+                    lines = choose_better(
+                        lines, parse_tesseract_output(self._run_tsv(original_path))
+                    )
                 array, stamped = safe_red_stamp(image)
                 if stamped:
                     alt_path = root / f"page_{index:03d}_r.png"
@@ -439,7 +462,14 @@ class TesseractOcrEngine:
                         ]
 
                     lines = recover_lines(lines, array, _texts)[0]
-                notices = (RED_STAMP_NOTICE,) if stamped else ()
+                notices = tuple(
+                    item
+                    for item in (
+                        RED_STAMP_NOTICE if stamped else "",
+                        PERSPECTIVE_NOTICE if perspective else "",
+                    )
+                    if item
+                )
                 pages.append(_from_lines(_postprocess(lines), index, self._zoom, notices))
                 if on_page is not None:
                     on_page(index + 1, len(images))

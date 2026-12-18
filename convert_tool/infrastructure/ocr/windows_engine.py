@@ -134,11 +134,19 @@ class WindowsMediaOcrEngine:
             safe_red_stamp,
             to_red_channel,
         )
+        from .perspective import PERSPECTIVE_NOTICE, correct_perspective
 
         pages: list[OcrPage] = []
         images = render_pages(document, self._storage, self._zoom)
         for index, image in enumerate(images):
+            original = image
+            image, perspective = correct_perspective(image)
             lines = self._lines_from_result(self._recognize_bitmap(image))
+            if perspective:
+                # 斜拍页：矫正图与原图各识别一遍，按综合分择优。
+                lines = choose_better(
+                    lines, self._lines_from_result(self._recognize_bitmap(original))
+                )
             array, stamped = safe_red_stamp(image)
             if stamped:
                 alt = self._lines_from_result(self._recognize_bitmap(to_red_channel(image)))
@@ -166,7 +174,14 @@ class WindowsMediaOcrEngine:
                         render_zoom=self._zoom,
                         space=CoordinateSpace.IMAGE_PIXEL,
                     ),
-                    notices=(RED_STAMP_NOTICE,) if stamped else (),
+                    notices=tuple(
+                        item
+                        for item in (
+                            RED_STAMP_NOTICE if stamped else "",
+                            PERSPECTIVE_NOTICE if perspective else "",
+                        )
+                        if item
+                    ),
                 )
             )
             if on_page is not None:
