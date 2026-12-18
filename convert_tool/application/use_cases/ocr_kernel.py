@@ -59,6 +59,30 @@ class OcrRequestPolicy:
             raise InvalidOperationInputError("OCR 只支持输出 pdf / txt")
 
 
+# 相机自带水印（如「Shot on HUAWEI P50 Pro」「小米 AI 摄影」）常贴在照片底部，
+# 容易被 OCR 当正文；这里只提示、不删除，避免误删包含品牌名的票据/合同正文。
+_CAMERA_WATERMARK_PATTERNS = (
+    re.compile(r"^\s*(?:shot on|photo by|captured with|ai camera)\b", re.IGNORECASE),
+    re.compile(
+        r"\b(?:huawei|honor|xiaomi|redmi|vivo|oppo|iphone|samsung|galaxy|oneplus|realme|meizu|nubia)"
+        r"\s+(?:p\d|mate\s*\d|nova\s*\d|mi\s*\d|redmi\b|find\s*x\d|iphone\b|galaxy\b|sm-|[a-z]?\d)[\w\s+-]{0,24}$",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"\b(?:leica|hasselblad|zeiss)\b.*\b(?:camera|photo|shot|watermark)\b", re.IGNORECASE
+    ),
+    re.compile(r"^\s*(?:拍摄于|摄影[:：]|相机水印|以下照片由).*"),
+    re.compile(r"\bAI\s*(?:摄影|相机)\b", re.IGNORECASE),
+)
+
+
+def _looks_like_camera_watermark(line: str) -> bool:
+    text = line.strip()
+    if len(text) < 4 or len(text) > 48:
+        return False
+    return any(pattern.search(text) for pattern in _CAMERA_WATERMARK_PATTERNS)
+
+
 _WATERMARK_HINTS = (
     "水印",
     "内部资料",
@@ -102,6 +126,15 @@ def _page_alert_notes(pages: Sequence[OcrPage]) -> list[str]:
             notes.append(
                 f"第 {page_no} 页检测到疑似水印重复文字 {'、'.join(flagged[:3])}，"
                 "可能覆盖正文，建议人工核对"
+            )
+        camera_lines = [
+            text.strip() for text in raw_lines if text and _looks_like_camera_watermark(text)
+        ]
+        if camera_lines:
+            unique = list(dict.fromkeys(camera_lines))[:3]
+            notes.append(
+                f"第 {page_no} 页检测到疑似相机水印行 {'、'.join(f'「{item}」' for item in unique)}，"
+                "可能被当作正文保留，建议人工核对"
             )
     return notes
 

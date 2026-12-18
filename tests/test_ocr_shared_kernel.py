@@ -233,3 +233,17 @@ def test_kernel_flags_repeated_watermark_text_but_not_normal_repeats():
     kernel = OcrRecognitionKernel(FakeAnalyzer(), FakeEngine((normal,)), FakeWriter())
     outcome = kernel.run(doc(), BlobRef("out.pdf"), FileFormat("pdf"))
     assert outcome.review_note == ""
+
+
+def test_kernel_flags_camera_watermark_lines_without_dropping():
+    page = OcrPage(0, ("正文", "Shot on HUAWEI P50 Pro", "小米 AI 摄影"))
+    kernel = OcrRecognitionKernel(FakeAnalyzer(), FakeEngine((page,)), FakeWriter())
+    outcome = kernel.run(doc(), BlobRef("out.pdf"), FileFormat("pdf"))
+    assert "第 1 页检测到疑似相机水印行" in outcome.review_note
+    assert "「Shot on HUAWEI P50 Pro」" in outcome.review_note
+    assert "「小米 AI 摄影」" in outcome.review_note
+
+    normal = OcrPage(0, ("HUAWEI 是一家通信设备公司。", "AI 摄影行业报告", "正文"))
+    kernel = OcrRecognitionKernel(FakeAnalyzer(), FakeEngine((normal,)), FakeWriter())
+    outcome = kernel.run(doc(), BlobRef("out.pdf"), FileFormat("pdf"))
+    assert "相机水印" not in outcome.review_note
