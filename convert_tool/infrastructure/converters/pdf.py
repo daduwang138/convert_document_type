@@ -474,6 +474,20 @@ class PdfToDocxConverter:
         # 不进入后续昂贵的公式 OCR/版式 pass；固定版式结果在保真链后再核验一次。
         pre_verified = False
         if not fixed_start:
+            # pdf2docx 每页一个 nextPage 分节，满页时分节承载空段落会溢出成空白页；
+            # 计页前先把这类空段落压到最小高度（专利样本 17→16 的唯一多余页）。
+            try:
+                from .section_marks import normalize_pdf2docx_sections
+
+                compacted, removed_spacers = normalize_pdf2docx_sections(context.target_path)
+                if compacted or removed_spacers:
+                    logger.info(
+                        "分节区整理：压缩空段落 %d 个，移除空白衬底图 %d 个",
+                        compacted,
+                        removed_spacers,
+                    )
+            except Exception:  # noqa: BLE001 - 整理失败不应阻断转换，页数守护仍会兜底
+                logger.debug("分节区整理失败", exc_info=True)
             status = self._enforce_page_count(context, source_pages)
             if status in {"fixed", "raster"}:
                 context.progress(99)
