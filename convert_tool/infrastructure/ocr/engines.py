@@ -317,17 +317,24 @@ class RapidOcrEngine:
 
         results: dict[int, OcrPage] = {}
         finished = 0
-        with ThreadPoolExecutor(max_workers=min(self._workers, total)) as pool:
-            futures = {
-                pool.submit(self._recognize_page, path, index, engine): index
-                for index in range(total)
-            }
+        pool = ThreadPoolExecutor(max_workers=min(self._workers, total))
+        futures = {
+            pool.submit(self._recognize_page, path, index, engine): index for index in range(total)
+        }
+        try:
             for future in as_completed(futures):
                 index = futures[future]
                 results[index] = future.result()
                 finished += 1
                 if on_page is not None:
                     on_page(finished, total)
+        except BaseException:
+            # 进度回调抛出取消异常时不再等待剩余排队页；运行中的页最多再完成当前一页。
+            for pending in futures:
+                pending.cancel()
+            pool.shutdown(wait=False, cancel_futures=True)
+            raise
+        pool.shutdown(wait=True)
         return tuple(results[index] for index in range(total))
 
     def recognize_image_boxes(self, image: bytes) -> tuple[OcrLine, ...]:

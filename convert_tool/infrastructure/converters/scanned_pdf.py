@@ -27,6 +27,7 @@ def recognize_pages(
     229 页样本约需 16 分钟，没有进度用户会以为卡死）。引擎未实现该回调时
     由适配层降级调用，进度不是硬性依赖。
     """
+    context.abort_if_requested()
     with context.source_path.open("rb") as stream:
         source = storage.store_upload(context.source_path.name, stream)
     try:

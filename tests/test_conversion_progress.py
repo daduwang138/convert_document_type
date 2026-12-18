@@ -126,3 +126,96 @@ def test_converter_reports_monotonic_progress(tmp_path, target):
     assert seen, f"{target} 未上报任何进度"
     assert seen == sorted(seen), f"{target} 进度非单调递增: {seen}"
     assert max(seen) >= 90, f"{target} 进度未接近完成: {max(seen)}"
+
+
+def test_progress_sink_propagates_cancellation(tmp_path):
+    """进度写库遇到并发取消时必须抛出取消，而不是被当作进度失败吞掉。"""
+    from convert_tool.application.use_cases.cancellation import CancelTaskUseCase
+    from convert_tool.domain.exceptions import TaskCancelledError
+
+    repo = _repo(tmp_path)
+    task = _task(tmp_path, repo)
+    now = datetime.now(UTC)
+    task.start(now)
+    task.advance(20, now)
+    state = {"expected": task.version, "last": 0}
+    use_case = ExecuteConversionUseCase(repo, ProgressRunner([]), lambda: now)
+    sink = use_case._progress_sink(task, state)
+    CancelTaskUseCase(repo, lambda: now).execute(task.id)
+
+    with pytest.raises(TaskCancelledError):
+        sink(50)
+
+
+def test_cancellation_during_progress_marks_task_cancelled(tmp_path):
+    """转换器上报进度时任务被取消：执行立即中止，任务进入 cancelled。"""
+    from convert_tool.application.use_cases.cancellation import CancelTaskUseCase
+    from convert_tool.domain.value_objects import TaskStatus
+
+    repo = _repo(tmp_path)
+    task = _task(tmp_path, repo)
+    now = datetime.now(UTC)
+    calls = {"progress": 0}
+
+    class CancellingRunner:
+        def run(self, task, on_progress=None) -> Document:
+            CancelTaskUseCase(repo, lambda: now).execute(task.id)
+            on_progress(40)
+            calls["progress"] += 1
+            return Document(file_id=task.id, name="out.txt", format=FileFormat("txt"), size=1)
+
+    use_case = ExecuteConversionUseCase(repo, CancellingRunner(), lambda: now)
+    use_case.execute(task.id)
+
+    final = repo.get(task.id)
+    assert final is not None
+    assert final.status is TaskStatus.FAILED
+    assert final.error_code == "task_cancelled"
+    assert calls["progress"] == 0
+
+
+def test_context_progress_checks_cancellation_before_next_page():
+    from convert_tool.domain.exceptions import TaskCancelledError
+    from convert_tool.domain.value_objects import ConversionKey
+    from convert_tool.infrastructure.converters.contracts import ConversionContext
+
+    flag = {"cancel": False}
+    seen: list[int] = []
+    context = ConversionContext(
+        ConversionKey(FileFormat("pdf"), FileFormat("docx")),
+        __import__("pathlib").Path("a.pdf"),
+        __import__("pathlib").Path("out.docx"),
+        should_abort=lambda: flag["cancel"],
+        report_progress=seen.append,
+    )
+    context.progress(10)
+    flag["cancel"] = True
+    with pytest.raises(TaskCancelledError):
+        context.progress(20)
+    assert seen == [10]
+
+
+def test_ocr_serial_loop_stops_after_cancel_callback(tmp_path, monkeypatch):
+    from convert_tool.domain.exceptions import TaskCancelledError
+    from convert_tool.domain.value_objects import Document
+    from convert_tool.infrastructure.ocr import engines as ocr_engines
+
+    calls = {"pages": 0}
+    engine = ocr_engines.RapidOcrEngine(workers=1)
+    document = Document("f", "a.pdf", FileFormat("pdf"), 1)
+    monkeypatch.setattr(ocr_engines, "rapidocr_engine", lambda: object())
+    monkeypatch.setattr(ocr_engines, "resolve_source", lambda _doc, _storage: tmp_path / "a.pdf")
+    monkeypatch.setattr(ocr_engines, "page_count", lambda _doc, _storage: 5)
+
+    def fake_recognize(path, index, inner):
+        calls["pages"] += 1
+        return ocr_engines.OcrPage(index, ("text",))
+
+    monkeypatch.setattr(engine, "_recognize_page", fake_recognize)
+
+    def on_page(done, total):
+        raise TaskCancelledError("cancelled")
+
+    with pytest.raises(TaskCancelledError):
+        engine.recognize(document, on_page=on_page)
+    assert calls["pages"] == 1

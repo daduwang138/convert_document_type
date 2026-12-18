@@ -172,6 +172,10 @@ class ExecuteConversionUseCase:
                 return
             try:
                 saved = self._save(task, int(expected))
+            except TaskCancelledError:
+                # 取消是控制流，不能被「进度写库失败不影响转换」吞掉；
+                # 抛回转换器页级循环，立即停止后续页并回收中间产物。
+                raise
             except Exception:  # 进度写库失败不影响转换本身
                 logger.debug("进度上报失败 task_id=%s", task.id, exc_info=True)
                 return

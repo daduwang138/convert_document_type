@@ -32,9 +32,15 @@ class ConversionContext:
             raise TaskCancelledError(f"任务在 {self.key} 转换过程中被取消")
 
     def progress(self, percent: float) -> None:
-        """上报完成百分比（0–100 映射到任务进度区间由调用方决定）。"""
+        """上报完成百分比；长任务在页级进度点检查取消，尽早中断。
+
+        0–100 映射到任务进度区间由调用方决定。取消检查放在进度回调前后，
+        让 OCR/切片等逐页循环在下一次进度点即可抛出 TaskCancelledError。
+        """
+        self.abort_if_requested()
         if self.report_progress is not None:
             self.report_progress(int(max(0, min(100, percent))))
+        self.abort_if_requested()
 
 
 class Converter(Protocol):
