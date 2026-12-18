@@ -1375,3 +1375,5 @@ validate、页/帧结构断言、表格尺寸断言、基线 JSON/MD 一致性�
 > **2026-12-18 页数守护固定版式单次核验**：`_fallback_fixed` 合并「固定版式页数核验 + OMML 后核验」为一次 `ComputeStatistics`，仅当 OMML 造成页数变化时重建并复核；无 OMML 改动仍保证页数不一致继续转整页原图。54 页图册论文本轮同机 63.73 s → **57.22 s（-10.2%）**；`test_page_count_guard.py` 11 项、全量 **1522 passed**。详见 `docs/baselines/20261218_page_guard_single_count.md`。
 
 > **2026-12-18 图册长文档直走固定版式 + PDF 文本提取复用**：自动模式下 ≥20 页、≥20 MB 且抽样图片页 ≥1/4 的图册/矢量密集长文档跳过流式试错，直接固定版式；显式流式仍尊重用户。`build_fixed_layout` 缓存逐页 `get_text("dict")` 并供 `restore_formulas_fixed_layout` 复用。54 页图册论文同机 **63.73 s → 57.22 s（单次核验）→ 26.19–27.81 s（≤30 s 达标）**；新增缓存等价与路由测试共 2 项；全量 **1524 passed**。详见 `docs/baselines/20261218_dense_figure_direct_fixed.md`。
+
+> **2026-12-18 单页多图组合图 + 共享图注成组归位**：同页多张相邻图片（横纵间隙 ≤80pt、无多个独立图注）按组合图合并 bbox，并支持一个 DOCX 段落含多张 drawing，按页图片数量配对后与共享图注整体移到环绕文字之后；`test_figure_caption_position.py` 5 项、相关 62 passed。详见 `docs/baselines/20261218_flow_grouped_figure_caption.md`。
