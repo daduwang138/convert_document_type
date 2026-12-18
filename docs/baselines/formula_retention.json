@@ -32,7 +32,7 @@
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [],
-      "seconds": 324.92
+      "seconds": 274.45
     },
     "全国大学生英语六级考试监考人员操作规程.pdf": {
       "status": "skipped",
@@ -57,7 +57,7 @@
       "retention": 1.0,
       "editable": 4,
       "editable_rate": 0.1538,
-      "omml_objects": 7,
+      "omml_objects": 10,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [
@@ -122,7 +122,7 @@
           "omml_coverage": 0.24
         }
       ],
-      "seconds": 50.79
+      "seconds": 49.07
     },
     "公开-arxiv_cs_ai_02.pdf": {
       "status": "ok",
@@ -149,7 +149,7 @@
           "omml_coverage": 0.0
         }
       ],
-      "seconds": 26.59
+      "seconds": 26.54
     },
     "公开-arxiv_cs_cl_01.pdf": {
       "status": "ok",
@@ -170,7 +170,7 @@
           "omml_coverage": 0.07
         }
       ],
-      "seconds": 145.74
+      "seconds": 135.84
     },
     "公开-arxiv_cs_cl_02.pdf": {
       "status": "ok",
@@ -184,7 +184,7 @@
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [],
-      "seconds": 13.88
+      "seconds": 11.91
     },
     "公开-arxiv_cs_cv_01.pdf": {
       "status": "ok",
@@ -223,7 +223,7 @@
           "omml_coverage": 0.08
         }
       ],
-      "seconds": 94.31
+      "seconds": 81.26
     },
     "公开-arxiv_cs_cv_02.pdf": {
       "status": "ok",
@@ -237,7 +237,7 @@
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [],
-      "seconds": 48.41
+      "seconds": 47.64
     },
     "公开-arxiv_cs_lg_01.pdf": {
       "status": "ok",
@@ -251,7 +251,7 @@
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [],
-      "seconds": 50.28
+      "seconds": 45.37
     },
     "公开-arxiv_cs_lg_02.pdf": {
       "status": "ok",
@@ -261,7 +261,7 @@
       "retention": 1.0,
       "editable": 78,
       "editable_rate": 0.5612,
-      "omml_objects": 179,
+      "omml_objects": 185,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [
@@ -326,7 +326,7 @@
           "omml_coverage": 0.5
         }
       ],
-      "seconds": 62.33
+      "seconds": 54.91
     },
     "公开-arxiv_deepseekmath_01.pdf": {
       "status": "ok",
@@ -347,7 +347,7 @@
           "omml_coverage": 0.06
         }
       ],
-      "seconds": 20.91
+      "seconds": 19.26
     },
     "公开-arxiv_econ_em_01.pdf": {
       "status": "ok",
@@ -355,9 +355,9 @@
       "formula_lines": 391,
       "retained": 391,
       "retention": 1.0,
-      "editable": 275,
-      "editable_rate": 0.7033,
-      "omml_objects": 533,
+      "editable": 276,
+      "editable_rate": 0.7059,
+      "omml_objects": 551,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [
@@ -422,7 +422,7 @@
           "omml_coverage": 0.21
         }
       ],
-      "seconds": 22.4
+      "seconds": 19.84
     },
     "公开-arxiv_gpt4_01.pdf": {
       "status": "ok",
@@ -449,7 +449,7 @@
           "omml_coverage": 0.5
         }
       ],
-      "seconds": 31.08
+      "seconds": 26.43
     },
     "公开-arxiv_math_ap_01.pdf": {
       "status": "ok",
@@ -459,7 +459,7 @@
       "retention": 1.0,
       "editable": 614,
       "editable_rate": 0.7802,
-      "omml_objects": 1202,
+      "omml_objects": 1322,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [
@@ -524,7 +524,7 @@
           "omml_coverage": 0.25
         }
       ],
-      "seconds": 32.4
+      "seconds": 31.24
     },
     "公开-arxiv_math_na_01.pdf": {
       "status": "ok",
@@ -534,7 +534,7 @@
       "retention": 1.0,
       "editable": 399,
       "editable_rate": 0.9614,
-      "omml_objects": 510,
+      "omml_objects": 529,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [
@@ -599,7 +599,7 @@
           "omml_coverage": 0.29
         }
       ],
-      "seconds": 36.99
+      "seconds": 33.82
     },
     "公开-arxiv_math_ph_01.pdf": {
       "status": "ok",
@@ -609,7 +609,7 @@
       "retention": 1.0,
       "editable": 62,
       "editable_rate": 0.6596,
-      "omml_objects": 224,
+      "omml_objects": 238,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [
@@ -674,7 +674,7 @@
           "omml_coverage": 0.09
         }
       ],
-      "seconds": 14.18
+      "seconds": 12.24
     },
     "公开-arxiv_math_pr_01.pdf": {
       "status": "ok",
@@ -682,9 +682,9 @@
       "formula_lines": 965,
       "retained": 965,
       "retention": 1.0,
-      "editable": 633,
-      "editable_rate": 0.656,
-      "omml_objects": 1316,
+      "editable": 634,
+      "editable_rate": 0.657,
+      "omml_objects": 1534,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [
@@ -749,7 +749,7 @@
           "omml_coverage": 0.36
         }
       ],
-      "seconds": 27.37
+      "seconds": 28.38
     },
     "公开-arxiv_math_st_01.pdf": {
       "status": "ok",
@@ -759,7 +759,7 @@
       "retention": 1.0,
       "editable": 155,
       "editable_rate": 0.5678,
-      "omml_objects": 367,
+      "omml_objects": 409,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [
@@ -824,7 +824,7 @@
           "omml_coverage": 0.29
         }
       ],
-      "seconds": 17.2
+      "seconds": 17.44
     },
     "公开-arxiv_mistral7b_01.pdf": {
       "status": "skipped",
@@ -843,7 +843,7 @@
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [],
-      "seconds": 38.61
+      "seconds": 39.08
     },
     "公开-云计算白皮书2024.pdf": {
       "status": "skipped",

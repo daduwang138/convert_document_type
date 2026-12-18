@@ -536,14 +536,25 @@ def _pdf_formula_line_evidence(
             for first in range(len(page_lines)):
                 x0a, y0a, x1a, y1a = boxes[first]
                 height_a = y1a - y0a
+                width_a = x1a - x0a
                 for second in range(first + 1, len(page_lines)):
                     x0b, y0b, x1b, y1b = boxes[second]
                     height_b = y1b - y0b
+                    width_b = x1b - x0b
                     if height_a <= 0 or height_b <= 0:
                         continue
                     overlap_x = min(x1a, x1b) - max(x0a, x0b)
                     overlap_y = min(y1a, y1b) - max(y0a, y0b)
-                    if overlap_x > 1.0 and overlap_y > 0.5 * min(height_a, height_b):
+                    # 正常排版里相邻/同排文本行也常在行尾横向轻擦 3-4 pt，
+                    # 只有较窄的一行有 ≥15% 宽度落在对方里面才是被拆开的
+                    # 上下标/上下限碎片；避免把整条正文行误跳过行内公式。
+                    narrow_width = min(width_a, width_b)
+                    if (
+                        overlap_x > 1.0
+                        and overlap_y > 0.5 * min(height_a, height_b)
+                        and narrow_width <= 120.0
+                        and overlap_x >= 0.15 * narrow_width
+                    ):
                         fragmented.add(first)
                         fragmented.add(second)
             for index, (_, spans, raw, text) in enumerate(page_lines):

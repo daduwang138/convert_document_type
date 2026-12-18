@@ -96,7 +96,7 @@ py -3.12 -m tools.eval_fidelity_baseline --output docs/baselines/fidelity_baseli
 
 ## 6. 已知未覆盖
 
-- 公式仍是碎片化普通文本，OMML 公式数为 **0**（全部文本层样本）。——**2026-12-18 更新**：流式路径由 `restore_formulas` + `restore_formulas_ocr`（pix2tex 行框 OCR）转 OMML；页数守护回退固定版式后由 `restore_formulas_fixed_layout` 结合源 PDF 数学字体签名与 run `w:position` 基线重建上下标，对文本框内安全整行公式与正文行内数学片段转 OMML（行内片段需源数学字体占比 ≥0.35、括号平衡、无叙述/粘连连接词，并跳过上下标拆成的同排重叠行）。当前默认转换 5 份数学论文可编辑率 **0.7352**（`math_na` 0.9614、`math_ap` 0.7802、`math_ph` 0.6596、`math_pr` 0.656、`math_st` 0.5678），全量 18 份 **0.7241**，保留率 1.0；页数守护前历史流式基线 5 份 0.7360、全量 18 份 0.7375。见 `formula_retention.md`、`20261218_fixed_layout_source_baseline_formula.md` 与 `20261218_fixed_layout_inline_formula.md`。
+- 公式仍是碎片化普通文本，OMML 公式数为 **0**（全部文本层样本）。——**2026-12-18 更新**：流式路径由 `restore_formulas` + `restore_formulas_ocr`（pix2tex 行框 OCR）转 OMML；页数守护回退固定版式后由 `restore_formulas_fixed_layout` 结合源 PDF 数学字体签名与 run `w:position` 基线重建上下标，对文本框内安全整行公式与正文行内数学片段转 OMML（行内片段需源数学字体占比 ≥0.35、括号平衡、无叙述/粘连连接词，拆行碎片需窄行且重叠占比达阈值）。当前默认转换 5 份数学论文可编辑率 **0.7356**（`math_na` 0.9614、`math_ap` 0.7802、`math_ph` 0.6596、`math_pr` 0.657、`math_st` 0.5678），全量 18 份 **0.7247**，保留率 1.0；页数守护前历史流式基线 5 份 0.7360、全量 18 份 0.7375。见 `formula_retention.md`、`20261218_fixed_layout_source_baseline_formula.md`、`20261218_fixed_layout_inline_formula.md` 与 `20261218_fixed_layout_overlap_ratio.md`。
 - 扫描件没有绝对精度真值，只有 5 份人工抽样；更大规模的扫描件 CER 需要可分发样本。
 - 版式相似度（文本块 IoU）仍未测，现有指标只回答「字有没有丢」。
 
@@ -203,8 +203,8 @@ Word 里只剩那十几个字和原图，正文根本没有跑 OCR。
 不用 bag-of-chars，否则「同样的字出现在别处」会把整段丢失掩盖掉）。
 
 > 公式类别另见 `tools/eval_formula_retention.py` → `docs/baselines/formula_retention.md/.json`：
-> 当前默认转换（页数守护后固定版式 + 源 PDF 公式签名 + 基线上下标重建 + 行内数学片段）全量 18 份含公式样本 3189 条公式行，保留率 **1.0000**、OMML 可编辑率 **0.7241**；
-> 其中 5 份 arXiv 数学论文同口径 2534 条：保留率 **1.0000**、可编辑率 **0.7352**（`math_na` 0.9614、`math_ap` 0.7802、`math_ph` 0.6596、`math_pr` 0.656、`math_st` 0.5678）；`math_pr` 的 `m:oMath` 对象数 677→1316、`math_ph` 142→224。
+> 当前默认转换（页数守护后固定版式 + 源 PDF 公式签名 + 基线上下标重建 + 行内数学片段）全量 18 份含公式样本 3189 条公式行，保留率 **1.0000**、OMML 可编辑率 **0.7247**；
+> 其中 5 份 arXiv 数学论文同口径 2534 条：保留率 **1.0000**、可编辑率 **0.7356**（`math_na` 0.9614、`math_ap` 0.7802、`math_ph` 0.6596、`math_pr` 0.657、`math_st` 0.5678）；`math_pr` 的 `m:oMath` 对象数 677→1534、`math_ph` 142→238、`math_ap` 623→1322。
 > 页数守护前历史流式基线：18 份 0.7375、math 5 份 0.7360（pix2tex OCR + 矩阵/上下叠标）；其余条目见该文件。
 
 ```powershell
@@ -324,6 +324,7 @@ py -3.12 -m tools.eval_layout_iou --only 公开- --max-pages 40 --layout fixed `
 > **2026-12-18 流式正文行内数学片段拆分**：`restore_formulas` 对含英文叙述的命中段不再整段转 OMML，改为保守定位行内数学片段只替换为行内 `m:oMath`、正文保留普通文本；`=` 两侧须有操作数，URL/百分比/无可信片段不转换，含超链接/图片/换行段落跳过重建。原始 `math_ph` 草稿（含表格 811 段）：`looks_like_formula` 命中 27 段中 23 段含英文叙述，改前 23 段全部整段变公式字，改后 17 段拆出 26 个行内 OMML、6 段保持原文；默认页数守护回退路径与全量公式指标不变。新增 6 项回归（`test_formula_restore.py` 共 10 项）。详见 `docs/baselines/20261218_flow_prose_inline_formulas.md`。
 
 > **2026-12-18 固定版式行内数学片段与源 PDF 拆行防护**：`_FIXED_FORMULA_SOURCE_PROSE` 改为空白/行首/括号/标点边界，`e−at`/`e−as` 等表达式不再被误判为英文连接词（`math_pr` 可编辑率 0.6477→0.6539 预验证）；`_pdf_formula_line_evidence()` 同时返回源 PDF 逐字符数学字体掩码，`restore_formulas_fixed_layout` 对正文行内片段做保守转换：源 PDF 行与文本框逐字一致、源数学字体占比 ≥0.35、括号平衡、无英文叙述/粘连连接词（`∞for` 拒绝）、保留 run `w:position` 上下标、重建普通 run 与 `pPr`；同页上下标拆成水平重叠的同排 PDF 行时整组跳过，避免 `1/2∂xx` 丢分子并遮挡相邻文本框（人工对比 `math_pr` p4/p10、`math_ph` p1/p4/p8 修复）。默认转换全量 18 份 3189 行保留率 1.0、可编辑率 **0.7212→0.7241**；5 份数学 2534 行 **0.7316→0.7352**（`math_ap` 0.7789→0.7802、`math_pr` 0.6477→0.656、其余不变）；行内 OMML 对象数 `math_pr` 677→1316、`math_ph` 142→224、`math_ap` 623→1202；`math_ph` 14=14、`math_pr` 40=40 页。版面评测几何指标保持/提升（`math_ph` 行位置 0.9494、严格对齐 0.9306；`math_pr` 0.9230、0.8172），块 IoU/召回因 OMML 导出文本层抽取口径下降并记录于基线文档；暂不混入全量 `layout_iou_flow.md` 汇总。`test_formula_restore.py` 新增/调整 4 项（共 17 项）。详见 `docs/baselines/20261218_fixed_layout_inline_formula.md`。
+> **2026-12-18 固定版式拆行碎片判定收紧**：`_pdf_formula_line_evidence()` 的拆行碎片判定在原有“横向重叠 >1pt 且纵向重叠 >50% 较矮行高”之外，新增较窄行宽 ≤120pt 且横向重叠 ≥较窄行宽 15%；正常排版行尾轻擦 3–4pt 的正文行（如 `2∂xxu + |u|γ ˙W ... pathwise ...`）不再被误标碎片整行跳过行内 OMML，而 `t`/`i`/`2`/`(e2` 等被拆开的窄上下标碎片仍整组跳过（`math_pr` p4 `½∂xx` 分子保护保持）。默认转换全量 18 份 3189 行保留率 1.0、可编辑率 **0.7241→0.7247**（`math_pr` 0.656→**0.657**、`econ_em` 0.7033→**0.7059**），5 份数学 2534 行 **0.7352→0.7356**；行内 OMML 对象数 `math_pr` 1316→**1534**、`math_ap` 1202→**1322**、`math_ph` 224→**238**、`math_st` 367→**409**、`econ_em` 533→**551**；页数保持 1:1。`tests/test_formula_restore.py` 新增 1 项（共 18 项）。详见 `docs/baselines/20261218_fixed_layout_overlap_ratio.md`。
 
 **短行 dw 改按绝对容差（2026-12-15，0.9436 / 0.8775 → 0.9526 / 0.9169）**：
 严格对齐要求 `dw ≤ 5%`，但 5% 在 10 pt 宽的行上只有 **0.5 pt**，低于 PDF 文本提取的

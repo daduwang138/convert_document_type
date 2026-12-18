@@ -243,6 +243,62 @@ def test_restore_formulas_fixed_layout_inline_skips_overlapping_pdf_fragments(
     assert restore_formulas_fixed_layout(path, source_pdf=pdf) == 0
 
 
+def test_pdf_formula_line_evidence_ignores_tiny_overlap_between_text_lines(
+    tmp_path, monkeypatch
+) -> None:
+    from convert_tool.infrastructure import pymupdf_compat
+
+    class FakePage:
+        def get_text(self, _mode):
+            return {
+                "blocks": [
+                    {
+                        "type": 0,
+                        "lines": [
+                            {
+                                "bbox": (72.0, 642.9, 152.2, 658.7),
+                                "spans": [
+                                    {
+                                        "text": "signs in ∂tu = 1",
+                                        "font": "LMMathItalic10-Regular",
+                                    }
+                                ],
+                            },
+                            {
+                                "bbox": (147.9, 642.9, 521.9, 660.9),
+                                "spans": [
+                                    {"text": "We have ", "font": "LMRoman10-Regular"},
+                                    {"text": "x > 0", "font": "LMMathItalic10-Regular"},
+                                    {"text": " here.", "font": "LMRoman10-Regular"},
+                                ],
+                            },
+                        ],
+                    }
+                ]
+            }
+
+    class FakeDocument:
+        def __iter__(self):
+            return iter([FakePage()])
+
+        def close(self):
+            pass
+
+    class FakePymupdf:
+        def open(self, _path):
+            return FakeDocument()
+
+    monkeypatch.setattr(pymupdf_compat, "load_pymupdf", lambda: FakePymupdf())
+    pdf = tmp_path / "source.pdf"
+    pdf.write_bytes(b"%PDF-1.4\n")
+    path = tmp_path / "fixed-touch.docx"
+    document = Document()
+    _append_textbox_formula(document, "We have x &gt; 0 here.")
+    document.save(path)
+    # 正常文本行只在行尾横向轻擦 4.3pt：不应被当成拆行碎片跳过行内转换。
+    assert restore_formulas_fixed_layout(path, source_pdf=pdf) == 1
+
+
 def test_restore_formulas_fixed_layout_inline_rejects_glued_prose_word(
     tmp_path,
 ) -> None:
