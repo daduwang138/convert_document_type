@@ -72,6 +72,10 @@
 - 全量 `pytest --ignore=tests/test_frontend_render.py -q`：**1564 passed in 348.31s**。
 - `ruff check`、`ruff format --check`、`mypy convert_tool`（172 files）通过。
 
+## 追加负实验
+
+针对中英/数字边界可能由 Word `autoSpaceDE` / `autoSpaceDN` 自动加空隙的假设，曾在 `_rewrite_paragraph()` 生成的锁行段落中显式写入 `w:autoSpaceDE=0`、`w:autoSpaceDN=0`。同一 `exp_norm.docx` 检查点仅执行 `flow_lines` 后仍为 **17 页**，未消除剩余漂移，因此代码已撤回，不把无收益的 OOXML 差异带入产物。
+
 ## 未做
 
 - 未把 17 页 flow 稿作为自动模式默认产物；页数仍未达到源 16 页，固定版式回退继续保证页数与视觉位置。
