@@ -48,6 +48,9 @@ jobs:
       - name: Build onedir bundle
         run: python build_server.py
 
+      - name: Packaged exe end-to-end gate
+        run: python tools/e2e_packaged.py --timeout 120
+
       - name: Package portable zip
         shell: pwsh
         run: |

@@ -42,3 +42,26 @@ jobs:
 
       - name: Frontend syntax
         run: node --check web/app.js
+
+  packaged-e2e:
+    needs: test
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+
+      - name: Install build dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,ocr-rapid,pdf2docx,heic]" pyinstaller
+
+      - name: Build onedir bundle
+        run: python build_server.py
+
+      - name: Packaged exe end-to-end gate
+        run: python tools/e2e_packaged.py --timeout 120

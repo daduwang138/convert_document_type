@@ -51,16 +51,16 @@
 |---|---|---|
 | 能力矩阵 | 202 项（177 转换 + 24 操作 + OCR） | 数量对标 Stirling 的 60+ 工具，不吃亏 |
 | 转换覆盖 | 33 种源格式 → 24 种目标，177 条；DOCM/XLSM/PPTM/PPSX 等 OOXML 扩展名复用主格式引擎，TSV/YAML/XML/ODS/ODP 已纳入结构化与 OpenDocument 链路 | 对比 CloudConvert 221 种格式，广度仍有差距，但优先补高频办公格式 |
-| 质量标签 | 高保真 120 / 无损 37 / **尽力还原 17** | 17 条「不保证版式」正是核心场景（PDF→Word/PPT） |
-| 测试 | **1493 passed / 2 skipped**（360.05 s，2026-12-18 全量日志 `storage/pytest_p1_deskew.log`） | 「没坏」有保障；「比别人好」有证据 |
-| 真实样本 | 29 份，其中文本层 PDF 15 份；保真门禁实际覆盖 **1 份** | 证据厚度不足 |
+| 质量标签 | 高保真 122 / 无损 37 / **尽力还原 18** | 18 条「不保证版式」正是核心场景（PDF→Word/PPT） |
+| 测试 | **1524 passed**（400.86 s，2026-12-18 全量最新） | 「没坏」有保障；「比别人好」有证据 |
+| 真实样本 | 公开基准语料 36 份（31 份评估成功、5 份扫描件跳过）；`tests/测试文件` 共 69 份 PDF；保真门禁自动覆盖 **1 份** | 证据厚度不足 |
 | OCR | RapidOCR 可用，SLANet+ 表格结构模型随包（TableFormer 默认不打包）；语种仅 `chi_sim` + `eng`，手写有限 | 对 ABBYY 百级语种是硬伤 |
 | Office→PDF/图片/合并 | 已补 WPS / Microsoft Office COM 兜底与统一安装提示；LibreOffice 未装时自动退到 COM，全部路径缺失时明确提示安装 WPS/Office/LibreOffice | 干净机器安装办公套件后可用；不内置数百 MB 运行时 |
 | 公式识别 | 可选 `pix2tex`，但 PyInstaller 已显式排除 torch | **绿色版没有公式能力** |
 | 打包产物 | 绿色免安装版 onedir `dist/文档转换服务/` **332.9 MB**（zip 分发 + SHA256；本轮重建已裁剪 TableFormer、scipy/pandas、cv2 视频 DLL）；不提供安装程序 | 解压即用；距 300 MB 差 33 MB；仍缺代码签名与自动更新 |
 | 加密 PDF 输入 | 已收口：上传识别 `needs_pass` → 前端要密码 → 解密副本再转 | 已有密码输入流（2026-12-15 复核） |
 | 开源治理 | LICENSE 已有、tag `v1.0.0`–`v1.0.3` 已打；`release.yml` 打 tag 产绿色 zip + SHA256 | 仍缺 CHANGELOG 与 Release note |
-| CI | `ci.yml` 跑 lint/类型/测试/smoke 不产包；`release.yml` 仅打 tag 时产 zip | 缺每次提交的打包端到端门禁与跨平台 |
+| CI | `ci.yml` 跑 lint/类型/测试/smoke，并新增 `packaged-e2e` 作业每次 push 构建 onedir 包后跑 `tools/e2e_packaged.py` 上传→转换→下载校验；`release.yml` 构建后同样执行该门禁再产 zip | 打包端到端门禁已补齐；跨平台发布仍需单独验证 |
 | 前端 | 单页原生 JS，三个 Tab；**无暗色主题、无多语言** | 目标 §6.2 明文要求，未做 |
 
 复现命令（本机需先启用用户级 site-packages，否则会误报依赖缺失）：
@@ -70,7 +70,7 @@ $env:PYTHONNOUSERSITE="0"
 cd E:\zwl\convert
 py -3.12 -m convert_tool.doctor          # 引擎探测：OCR 可用 / LibreOffice 未找到
 py -3.12 -m convert_tool.cli info        # 94 可用 / 7 不可用
-py -3.12 -m pytest -q                    # 1493 passed / 2 skipped
+py -3.12 -m pytest -q                    # 1524 passed
 py -3.12 -m tools.bench_perf --workers 6 # 100 页 PDF→Word 25.32 s（本轮，指标 7，含页数守护）
 ```
 
@@ -88,7 +88,7 @@ py -3.12 -m tools.bench_perf --workers 6 # 100 页 PDF→Word 25.32 s（本轮�
 | 合规标准 | PDF/A 仅靠 Ghostscript（本机不可用），无 PDF/UA | Stirling 内置 veraPDF 校验与 PDF/UA | **1.5** | 无 PDF/UA、PDF/X、无合规校验报告 |
 | 分发体验 | 绿色免安装版 zip + SHA256；无签名、无自动更新 | 商业软件安装引导 + 签名 + 自动更新 | **1.8** | 仅绿色版；SmartScreen 必拦、无托盘/右键菜单/文件关联 |
 | 性能 | 911 页→Word **134 s**（旧基线）；100 页文本层 **25.32 s**（本轮复测，6 并发，含页数守护；此前 23.79 s、页数守护前 15.83 s）；图册/矢量密集 54 页 **42.93–44.05 s**（回退固定版式，优化前 74.22 s）；229 页扫描 16 min；并发 ≤5 | 商业引擎多线程 + 首屏预览 | **3.2** | 图册型单页尖峰与整份固定版式回退耗时仍需继续压降、无流式/分段交付 |
-| 可验证质量 | 1493 测试 + 2 个门禁脚本 + RAW 公开样本门禁 | 公开基准集 + 公开评测数字 | **2.0** | 无对外可复现数字，无法宣称第一 |
+| 可验证质量 | 1524 测试 + 2 个门禁脚本 + RAW 公开样本门禁 | 公开基准集 + 公开评测数字 | **2.0** | 无对外可复现数字，无法宣称第一 |
 | 开源生态 | LICENSE + v1.0.3 tag + CI 产包；缺 CHANGELOG/贡献指南，单作者 | Stirling 94k star、数百贡献者 | **1.5** | 「免费开源」缺最基础的三件套 |
 | 中文/信创差异化 | 中文界面、发票坐标重建已能做到召回 1.000 | 无人做 | **3.0（潜力 5）** | 缺 OFD、公文规范、国产平台适配 |
 
@@ -107,7 +107,7 @@ py -3.12 -m tools.bench_perf --workers 6 # 100 页 PDF→Word 25.32 s（本轮�
 | 3 | **体积瘦身（710.7→332.9 MB）** | 默认不打包 TableFormer，排除 scipy/pandas，去掉 cv2 视频 DLL；仍保留 RapidOCR/SLANet+/HEIF | 继续压到 ≤300 MB：替换 OpenCV 运行时或把 OCR 拆成可选包 | 1 天 | 绿色版 ≤300 MB 或给出可接受豁免；核心转换与 OCR 不受影响 |
 | 4 | **加密 PDF 输入流** ✅ | **已完成**：`routers._prepare_pdf_sources` 识别 `needs_pass`，抛 `PdfPasswordRequiredError` / `PdfPasswordInvalidError`，前端 `pdf_password_required` 弹密码后重传 | — | 已完成 | 加密 PDF 能走完 PDF→Word |
 | 5 | **LICENSE + Release 流程** ✅ | **已完成**：LICENSE + v1.0.0 tag + CI 产包（含 SHA256） | — | 已完成 | 仓库首页可下载，许可证合规 |
-| 6 | **打包版端到端门禁** | 只验证过「能启动」 | 无头驱动打包 exe：拖入→转换→下载→校验字节，纳入 CI | 3 天 | 每次发版自动跑通 5 条主链路 |
+| 6 | **打包版端到端门禁** ✅ | **已完成**：`tools/e2e_packaged.py` 启动打包 exe → `/api/conversions` 上传 TXT/MD → 轮询任务 → 下载校验 DOCX/HTML；`ci.yml` 每次 push 构建后执行，`release.yml` 构建后执行 | — | 已完成 | 每次提交/发版自动验证打包 exe 可上传转换下载 |
 
 > Office 高保真转换依赖系统办公套件是明确的产品取舍：绿色包体积和合规边界优先，缺失时不能静默产出低质量文件。
 

@@ -4,6 +4,10 @@
 
 MFQ（邰晓梅提出的结构化测试分析方法）分三阶段：**KYM**（Know Your Mission，理解测试对象）→ **MD/FI/QC** 三个维度的测试分析与设计 → 用例设计。流程为「需求/规格 → 测试分析 → 测试设计 → 用例设计」，本文件覆盖前两步，用例由 `tests/test_mfq_*.py` 承接。
 
+## 0. 打包 exe 端到端门禁
+
+`tools/e2e_packaged.py` 启动 `dist/文档转换服务/文档转换服务.exe`（临时 storage、自动空闲端口），调用 `/api/health`、`/api/conversions` 上传 TXT/MD，轮询 `/api/tasks` 后下载校验 DOCX ZIP 与 HTML 正文；`ci.yml` 的 `packaged-e2e` 作业每次 push 构建后执行，`release.yml` 构建后执行。
+
 ## 1. KYM — 理解测试对象
 
 按 CIDTESTD 引导词记录：

@@ -22,6 +22,8 @@
 
 项目按 DDD 分层组织，转换能力通过统一注册表暴露给 Web、CLI 和 API；每条能力都带保真度标签（`high` / `lossless` / `best_effort`）与可用性判断。
 
+> 版本变更记录见 [CHANGELOG.md](CHANGELOG.md)，精度与性能证据见 [docs/baselines/README.md](docs/baselines/README.md)。
+
 ## 功能特性
 
 - **本地优先、隐私安全**：默认绑定 `127.0.0.1`，本地转换 / OCR / 公式不需要任何外部 API key；上传与结果按 TTL 自动清理。
