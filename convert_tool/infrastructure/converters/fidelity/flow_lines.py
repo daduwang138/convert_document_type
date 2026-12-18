@@ -91,14 +91,14 @@ def _dominant_baseline(spans: list[dict], fallback: float) -> float:
 
 
 _PAGE_NUMBER = re.compile(r"^\d{1,4}$")
-_LABEL_TAB_GROUP = re.compile(r"\[\d{2,}\]\t+")
+_LABEL_TAB_GROUP = re.compile(r"\[\d{2,}\][ \u00a0]*\t+")
 
 
 def _is_repeated_label_tab_sequence(text: str) -> bool:
     """识别被 pdf2docx 合并到同一段的多个「[0001]<Tab>正文」专利段落。
 
     多列表格行也使用 Tab 分列，但 Tab 前是短单元格内容；专利合并段的 Tab 组
-    紧跟方括号段号，部分段号因 Word 制表位还会连续写两个 Tab。至少有两组且
+    紧跟方括号段号（段号与 Tab 间可能有空格），部分段号因 Word 制表位还会连续写两个 Tab。至少有两组且
     所有 Tab 都属于段号引导 Tab 时，才按正文源行处理，避免误放真实表格行。
     """
     matches = list(_LABEL_TAB_GROUP.finditer(text))

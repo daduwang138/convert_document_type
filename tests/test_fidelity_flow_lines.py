@@ -400,7 +400,7 @@ def test_flow_lines_locks_merged_patent_label_paragraphs(tmp_path):
     for index, (label, body) in enumerate(
         (
             ("[0058]", "本实施例中的物理环境数据可包括环境信息和基础数据。"),
-            ("[0059]", "本实施例中的环境信息可包括局点名称环境规模和类型版本。"),
+            ("[0059] ", "本实施例中的环境信息可包括局点名称环境规模和类型版本。"),
         )
     ):
         paragraph.add_run(label)
