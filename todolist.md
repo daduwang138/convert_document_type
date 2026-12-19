@@ -9,6 +9,8 @@
 > 2026-12-18 公开精度看板静态版落地：`tools/build_benchmark_dashboard.py` 从基线 JSON 生成 `docs/BENCHMARK.md`，`--check` 校验数字不漂移；`--record` 追加 `docs/benchmark_history.json` 快照并在看板渲染版本曲线。
 >
 > 所有者最新口径：干净 Windows **不内置 LibreOffice**，但必须在能力状态、前端提示、README、打包内置使用说明中明确要求安装 WPS / Microsoft Office / LibreOffice；复杂版面的**可编辑 PDF→Word** 是精度主线；所有优化先刷新可复现基准；下列 P1 五项全部排入执行。
+>
+> **2026-12-20 收敛口径**：B2/P1 中未勾选项不再按“无限微调”推进，统一按 [`docs/CONVERGENCE_LEDGER.md`](docs/CONVERGENCE_LEDGER.md) 分为达标冻结、保守保留原版式/原图、评测口径、可选离线架构实验、产品化长尾和明确不做；只有出现可复现真实缺陷、页数/内容丢失/乱码或已达标指标回归时才重开修复轮次。
 
 - [x] **B0 基准刷新（第一轮）**：用公开下载样本、合成边界样本和本地专利样本，重跑 PDF→Word 字符召回、页数守恒、flow/fixed 行位置分、严格对齐、表格 CER/F1 与 911 页性能；结果写入 `docs/baselines/`，失败样本转回归测试。
 - [x] **B1 Office 依赖提示收口（代码/文档/测试完成，待全量回归）**：无 WPS/Office/LibreOffice 时，Office→PDF/图片、Word/PPT 真合并等外部依赖能力必须给出统一、可执行的中文原因与安装建议；前端、API reason、README、`打包.md`、`build_server.py` 使用说明和测试一致。
