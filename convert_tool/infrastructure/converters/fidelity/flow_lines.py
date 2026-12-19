@@ -174,15 +174,10 @@ def _filter_existing_spaces(
     return "".join(output), cursor
 
 
-def _source_gap_positions(line: dict) -> set[int]:
-    """返回源行内相邻 span 存在明显水平空档的 compact 字符边界。
-
-    专利 PDF 的段号 ``[0021]``（10.5pt）与正文（12pt）会被合并成同一源行以保持
-    同段，但 pdf2docx 丢掉水平 gap 后两段文字直接贴在一起；若已有 w:tab 则保留，
-    这里只把源 PDF 的真实水平空档标记出来，重写时补一个制表位。
-    """
+def _source_gap_offsets(line: dict) -> dict[int, float]:
+    """返回源行内明显水平空档：compact 字符边界 → 后继 span 的起始 x 坐标。"""
     spans = line.get("raw", {}).get("spans") or []
-    gaps: set[int] = set()
+    gaps: dict[int, float] = {}
     cursor = 0
     previous_x1: float | None = None
     previous_size = float(line.get("size") or 12.0)
@@ -203,11 +198,21 @@ def _source_gap_positions(line: dict) -> set[int]:
         if previous_x1 is not None and cursor > 0:
             threshold = max(8.0, max(previous_size, span_size) * 0.65)
             if x0 - previous_x1 >= threshold:
-                gaps.add(cursor)
+                gaps[cursor] = x0
         cursor += len(text)
         previous_x1 = x1
         previous_size = span_size
     return gaps
+
+
+def _source_gap_positions(line: dict) -> set[int]:
+    """返回源行内相邻 span 存在明显水平空档的 compact 字符边界。
+
+    专利 PDF 的段号 ``[0021]``（10.5pt）与正文（12pt）会被合并成同一源行以保持
+    同段，但 pdf2docx 丢掉水平 gap 后两段文字直接贴在一起；若已有 w:tab 则保留，
+    这里只把源 PDF 的真实水平空档标记出来，重写时补一个制表位。
+    """
+    return set(_source_gap_offsets(line))
 
 
 def _dominant_baseline(spans: list[dict], fallback: float) -> float:
@@ -1064,6 +1069,34 @@ def _flush_text_buffer(
         buffer.clear()
 
 
+def _ensure_source_gap_tab_stops(ppr, stops: list[int]) -> None:
+    """为源行水平空档补显式制表位，避免 Word 按默认网格提前落位。
+
+    仅当段落没有既有 ``w:tabs`` 时补，保留 pdf2docx 原有制表位定义不动。
+    """
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+
+    valid = sorted({int(pos) for pos in stops if pos > 0})
+    if not valid or ppr.find(qn("w:tabs")) is not None:
+        return
+    tabs = OxmlElement("w:tabs")
+    for pos in valid:
+        tab = OxmlElement("w:tab")
+        tab.set(qn("w:val"), "left")
+        tab.set(qn("w:pos"), str(pos))
+        tabs.append(tab)
+    anchor = None
+    for tag in ("w:spacing", "w:ind", "w:jc"):
+        anchor = ppr.find(qn(tag))
+        if anchor is not None:
+            break
+    if anchor is not None:
+        anchor.addprevious(tabs)
+    else:
+        ppr.append(tabs)
+
+
 def _rewrite_paragraph(
     paragraph,
     runs: list[tuple[Any, str]],
@@ -1187,6 +1220,12 @@ def _rewrite_paragraph(
         )
         ind.set(qn("w:right"), str(-int(right_slack)))
         ind.set(qn("w:firstLine"), str(int(first_tw)))
+        gap_stops: list[int] = []
+        for gap_line in group:
+            gap_line_x = float(gap_line.get("x", min_x))
+            for gap_x in _source_gap_offsets(gap_line).values():
+                gap_stops.append(int(round(left_tw + (gap_x - gap_line_x) * 20.0)))
+        _ensure_source_gap_tab_stops(ppr, gap_stops)
         for attr in ("hanging",):
             if ind.get(qn(f"w:{attr}")) is not None:
                 del ind.attrib[qn(f"w:{attr}")]

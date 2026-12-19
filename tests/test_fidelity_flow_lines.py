@@ -1306,3 +1306,46 @@ def test_flow_lines_rewrites_prose_paragraph_with_internal_tabs(tmp_path):
     paragraph = result.paragraphs[-1]
     assert paragraph._p.find(qn("w:pPr")) is not None
     assert "".join(paragraph._p.xpath(".//w:t/text()")).replace("\t", "") == compact
+
+
+def test_source_gap_offsets_records_following_span_x():
+    from convert_tool.infrastructure.converters.fidelity.flow_lines import _source_gap_offsets
+
+    line = {
+        "size": 12.0,
+        "raw": {
+            "spans": [
+                {"text": "[0073]", "bbox": (65.2, 71.0, 96.9, 84.0), "size": 10.5},
+                {"text": "本实施例中", "bbox": (112.4, 71.0, 172.4, 84.0), "size": 12.0},
+            ]
+        },
+    }
+    offsets = _source_gap_offsets(line)
+    assert list(offsets) == [6]
+    assert offsets[6] == 112.4
+
+
+def test_ensure_source_gap_tab_stops_inserts_once_and_preserves_existing():
+    from docx.oxml import OxmlElement
+
+    from convert_tool.infrastructure.converters.fidelity.flow_lines import (
+        _ensure_source_gap_tab_stops,
+    )
+
+    ppr = OxmlElement("w:pPr")
+    spacing = OxmlElement("w:spacing")
+    ppr.append(spacing)
+    _ensure_source_gap_tab_stops(ppr, [981, 981, 0])
+    tags = [child.tag.split("}")[-1] for child in ppr]
+    assert tags.index("tabs") < tags.index("spacing")
+    tab = ppr.find(qn("w:tabs")).find(qn("w:tab"))
+    assert tab.get(qn("w:pos")) == "981"
+
+    existing = OxmlElement("w:pPr")
+    original_tabs = OxmlElement("w:tabs")
+    original_tab = OxmlElement("w:tab")
+    original_tab.set(qn("w:pos"), "690")
+    original_tabs.append(original_tab)
+    existing.append(original_tabs)
+    _ensure_source_gap_tab_stops(existing, [981])
+    assert [t.get(qn("w:pos")) for t in existing.find(qn("w:tabs")).findall(qn("w:tab"))] == ["690"]

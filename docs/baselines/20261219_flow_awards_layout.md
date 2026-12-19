@@ -9,7 +9,8 @@
 | --- | ---: | ---: | ---: | ---: | ---: |
 | 本轮前生产默认 | 16 | 96 | 517 | 0.9225 | 0.9226 |
 | 本轮前实验检查点（历史 `exp_norm.docx`） | 16 | 98 | 529 | 0.9505 | 0.9792 |
-| **本轮后生产默认**（`clip convert ... --to docx`） | **16** | **98** | **519** | **0.9504** | **0.9788** |
+| 本轮后生产默认（修复 2 Tab 长正文误跳过） | 16 | 98 | 519 | 0.9504 | 0.9788 |
+| **本轮最终生产默认**（补源空档显式制表位） | **16** | **98** | **521** | **0.9502** | **0.9789** |
 
 生产复测命令：
 
@@ -17,7 +18,7 @@
 python -m convert_tool.cli convert "tests/测试文件/计算机学科讲师西安信息职业大学小老鼠奖项专利.pdf" --to docx --output storage/diag/prod_probe2
 ```
 
-对落盘 DOCX 重新渲染 PDF 后评分得到 `LayoutQuality(line_position=0.9504, line_aligned=0.9788, matched_lines=519, evaluated_pages=16)`；页数与源一致，自动质量门不回退，默认交付保持可编辑流式正文与表格。
+对落盘 DOCX 重新渲染 PDF 后评分得到 `LayoutQuality(line_position=0.9502, line_aligned=0.9789, matched_lines=521, evaluated_pages=16)`；页数与源一致，自动质量门不回退，默认交付保持可编辑流式正文与表格。
 
 ## 本轮修复内容
 
@@ -27,6 +28,7 @@ python -m convert_tool.cli convert "tests/测试文件/计算机学科讲师西�
 4. **段号基线抬升**：`_run_with_text` 对独立 `[00xx]` 段号 run 跳过整行字距补偿并写入 `w:position=2`，匹配源 SimHei 10.5 段号比正文高约 1.3pt 的基线。
 5. **无前一行锚定的段前距**：`_rewrite_paragraph` 在 `previous_line is None` 且段已有 `before` 时，按 `old_before - round((line_tw - original_line_tw) * 0.78)` 扣回行高增量，修正表格后页首段被固定段前距推低。
 6. **短 ASCII 标签字距**：`pdf_fixed_layout._line_compensation` 对纯 ASCII 单 span 短行增加 bbox/字体度量比例判断，偏差 >20% 的短西文标签（如 `(51)Int.Cl.`）直接返回 0 字距；`[0031]` 这类偏差约 13% 的段号仍走常规宽度补偿。
+7. **段号-正文源空档显式制表位**：`flow_lines._source_gap_offsets` 记录每个源行内水平空档后一 span 的 x 坐标；`_rewrite_paragraph` 在段落没有既有 `w:tabs` 时调用 `_ensure_source_gap_tab_stops`，按 `left_tw + (gap_x - line_x)*20` 写入 `w:tab w:val=left w:pos`。第 9 页 `[0073]` 正文起点由约 96.4pt 归位到源 112.4pt，段号与正文恢复为两条可匹配行，匹配行 519→521。
 
 ## 检查点演进
 
@@ -38,10 +40,11 @@ python -m convert_tool.cli convert "tests/测试文件/计算机学科讲师西�
 | 段号 position=3 + 因子 0.78 | 16 | 529 | 0.9333 | 0.9263 | 段号基线抬升过冲 1 级，改 val=2 |
 | 段号 position=2 + 跳过段号 tracking | 16 | 529 | 0.9505 | 0.9792 | 历史实验稿达到目标 |
 | 生产默认链路修复前 | 16 | 517 | 0.9225 | 0.9226 | 生产 pre-flow 段落为 2 Tab 长正文，被表格行保护误跳过 |
-| **生产默认链路修复后** | **16** | **519** | **0.9504** | **0.9788** | 真实 CLI 产物达标，质量门不回退 |
+| 生产默认链路修复后 | 16 | 519 | 0.9504 | 0.9788 | 真实 CLI 产物达标，质量门不回退 |
+| **生产默认链路补显式制表位后** | **16** | **521** | **0.9502** | **0.9789** | 第 9 页 `[0073]` 正文 x=112.4 与源一致，视觉空档补齐 |
 
 ## 回归与测试
 
-- `tests/test_fidelity_flow_lines.py`：新增短 ASCII 标签 0 字距、段号 run 抬升且跳过 tracking、无前一行锚定段前距 0.78 扣减、页眉表页码字距、伪段号表格行合并、含多个内部 Tab 的长正文不被当作表格行跳过等回归；定向 **42 passed**。
-- 全量后端测试：`pytest --ignore=tests/test_frontend_render.py -q` → **1585 passed in 402.00s**。
+- `tests/test_fidelity_flow_lines.py`：新增短 ASCII 标签 0 字距、段号 run 抬升且跳过 tracking、无前一行锚定段前距 0.78 扣减、页眉表页码字距、伪段号表格行合并、含多个内部 Tab 的长正文不被当作表格行跳过、源空档 x 提取与显式制表位插入回归；定向 **44 passed**。
+- 全量后端测试：`pytest --ignore=tests/test_frontend_render.py -q` → **1587 passed in 412.33s**。
 - 质量门阈值保持不变（位置 <0.80 且严格对齐 <0.60 才回退固定版式），本次生产结果不再触发回退。
