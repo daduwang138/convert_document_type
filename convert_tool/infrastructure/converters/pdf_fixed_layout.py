@@ -556,6 +556,83 @@ def _is_vertical(line) -> bool:
     return abs(float(direction[1])) >= 0.5
 
 
+def _trim_line_padding_spaces(blocks: list[dict], raw_blocks: list[dict]) -> None:
+    """去掉文本行首尾的填充空白，并把可见边界落到真实字形范围。
+
+    PDF 行首/行尾的空白常常只是排版填充（表单缩进、两端对齐），实际渲染时
+    不同办公套件会把行首空格压窄或从 PDF 文本层丢弃；若继续把空白当正文写进
+    文本框，行宽补偿会按含空白的 bbox 把正字距摊到可见字符上，整行被撑宽且
+    可见起点偏移（统计指标解释 P0/P65/P15 行目标左移约 10pt、行宽多约 7%）。
+    这里用 rawdict 字符坐标求出首个/末个可见字形的 x 范围，裁掉首尾空白并
+    收缩行 bbox；空白的视觉缩进改由文本框左边界承担，行内补偿只看可见文字。
+    """
+    for block, raw_block in zip(blocks, raw_blocks, strict=False):
+        if block.get("type") != 0 or raw_block.get("type") != 0:
+            continue
+        for line, raw_line in zip(block.get("lines", []), raw_block.get("lines", []), strict=False):
+            spans = line.get("spans") or []
+            raw_spans = raw_line.get("spans") or []
+            dict_text = "".join(str(span.get("text") or "") for span in spans)
+            raw_text = "".join(
+                str(char.get("c") or "") for span in raw_spans for char in span.get("chars") or []
+            )
+            if not dict_text or raw_text != dict_text:
+                continue
+            chars = [char for span in raw_spans for char in span.get("chars") or []]
+            visible = [
+                char for char in chars if str(char.get("c") or "").strip() and char.get("bbox")
+            ]
+            if not visible or not visible[0].get("origin"):
+                continue
+            left = min(float(char["bbox"][0]) for char in visible)
+            right = max(float(char["bbox"][2]) for char in visible)
+            if right <= left:
+                continue
+            first_index = next(
+                (index for index, span in enumerate(spans) if str(span.get("text") or "").strip()),
+                None,
+            )
+            last_index = next(
+                (
+                    index
+                    for index in range(len(spans) - 1, -1, -1)
+                    if str(spans[index].get("text") or "").strip()
+                ),
+                None,
+            )
+            if first_index is None or last_index is None:
+                continue
+            new_spans: list[dict] = []
+            for index in range(first_index, last_index + 1):
+                span = dict(spans[index])
+                text = str(span.get("text") or "")
+                bbox = list(span.get("bbox") or (left, line["bbox"][1], right, line["bbox"][3]))
+                if index == first_index:
+                    stripped = text.lstrip()
+                    if len(stripped) != len(text):
+                        text = stripped
+                        bbox[0] = left
+                if index == last_index:
+                    stripped = text.rstrip()
+                    if len(stripped) != len(text):
+                        text = stripped
+                        bbox[2] = right
+                if not text:
+                    continue
+                span["text"] = text
+                span["bbox"] = tuple(bbox)
+                new_spans.append(span)
+            if not new_spans:
+                continue
+            line["spans"] = new_spans
+            line["bbox"] = (
+                left,
+                float(line["bbox"][1]),
+                right,
+                float(line["bbox"][3]),
+            )
+
+
 def _box_xml(line, *, shape_id: int, page_width: float, page_height: float) -> str:
     """把一个 PDF 文本行写成锚定页面坐标的浮动文本框。
 
@@ -891,6 +968,15 @@ def build_fixed_layout(
                     _write_picture(holder, png, page.rect, order, behind=True, images=images)
 
             blocks = page.get_text("dict").get("blocks", [])
+            if any(
+                str(span.get("text") or "") != str(span.get("text") or "").strip()
+                for block in blocks
+                if block.get("type") == 0
+                for line in block.get("lines", [])
+                for span in line.get("spans", [])
+            ):
+                raw_blocks = page.get_text("rawdict").get("blocks", [])
+                _trim_line_padding_spaces(blocks, raw_blocks)
             if text_cache is not None:
                 text_cache[index] = blocks
             for block in blocks:

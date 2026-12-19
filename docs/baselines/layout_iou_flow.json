@@ -5,12 +5,12 @@
   "summary": {
     "samples": 36,
     "evaluated": 31,
-    "mean_block_iou": 0.8022,
+    "mean_block_iou": 0.802,
     "mean_block_recall": 0.9041,
     "mean_reading_order_tau": 0.9921,
     "mean_page_match_rate": 1.0,
-    "mean_line_position": 0.9768,
-    "mean_line_aligned": 0.9685
+    "mean_line_position": 0.9782,
+    "mean_line_aligned": 0.9717
   },
   "samples": [
     {
@@ -42,7 +42,7 @@
       "sample": "公开-2025年国民经济和社会发展统计公报.pdf",
       "original_pages": 1,
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 8.3,
+      "seconds": 8.5,
       "docx_mb": 0.46
     },
     {
@@ -437,7 +437,7 @@
       "sample": "公开-arxiv_cs_ai_01.pdf",
       "original_pages": 34,
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 70.5,
+      "seconds": 71.6,
       "docx_mb": 0.54
     },
     {
@@ -714,7 +714,7 @@
           "blocks": 46,
           "matched": 46,
           "mean_iou": 0.8948,
-          "line_position": 0.9843,
+          "line_position": 0.9845,
           "line_aligned": 1.0,
           "lines": 302
         },
@@ -725,7 +725,7 @@
           "blocks": 14,
           "matched": 14,
           "mean_iou": 0.8813,
-          "line_position": 0.9792,
+          "line_position": 0.9797,
           "line_aligned": 1.0,
           "lines": 49
         },
@@ -777,7 +777,7 @@
       "sample": "公开-arxiv_cs_ai_02.pdf",
       "original_pages": 29,
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 32.7,
+      "seconds": 33.4,
       "docx_mb": 2.5
     },
     {
@@ -1238,7 +1238,7 @@
       "sample": "公开-arxiv_cs_cl_01.pdf",
       "original_pages": 40,
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 164.2,
+      "seconds": 167.5,
       "docx_mb": 1.11
     },
     {
@@ -1347,7 +1347,7 @@
       "sample": "公开-arxiv_cs_cl_02.pdf",
       "original_pages": 8,
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 13.6,
+      "seconds": 14.5,
       "docx_mb": 0.24
     },
     {
@@ -1808,7 +1808,7 @@
       "sample": "公开-arxiv_cs_cv_01.pdf",
       "original_pages": 50,
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 107.6,
+      "seconds": 108.9,
       "docx_mb": 19.11
     },
     {
@@ -2104,7 +2104,7 @@
       "sample": "公开-arxiv_cs_cv_02.pdf",
       "original_pages": 25,
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 24.5,
+      "seconds": 27.0,
       "docx_mb": 34.84
     },
     {
@@ -2400,7 +2400,7 @@
       "sample": "公开-arxiv_cs_lg_01.pdf",
       "original_pages": 25,
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 24.3,
+      "seconds": 27.0,
       "docx_mb": 34.84
     },
     {
@@ -2861,7 +2861,7 @@
       "sample": "公开-arxiv_cs_lg_02.pdf",
       "original_pages": 54,
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 29.1,
+      "seconds": 31.6,
       "docx_mb": 22.6
     },
     {
@@ -3212,7 +3212,7 @@
       "sample": "公开-arxiv_deepseekmath_01.pdf",
       "original_pages": 30,
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 24.4,
+      "seconds": 24.8,
       "docx_mb": 1.27
     },
     {
@@ -3673,7 +3673,7 @@
       "sample": "公开-arxiv_econ_em_01.pdf",
       "original_pages": 54,
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 25.5,
+      "seconds": 26.3,
       "docx_mb": 0.33
     },
     {
@@ -4134,7 +4134,7 @@
       "sample": "公开-arxiv_gpt4_01.pdf",
       "original_pages": 100,
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 22.9,
+      "seconds": 23.6,
       "docx_mb": 3.93
     },
     {
@@ -4595,7 +4595,7 @@
       "sample": "公开-arxiv_math_ap_01.pdf",
       "original_pages": 52,
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 39.6,
+      "seconds": 40.5,
       "docx_mb": 0.48
     },
     {
@@ -5023,7 +5023,7 @@
       "sample": "公开-arxiv_math_na_01.pdf",
       "original_pages": 37,
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 46.9,
+      "seconds": 50.7,
       "docx_mb": 8.23
     },
     {
@@ -5198,7 +5198,7 @@
       "sample": "公开-arxiv_math_ph_01.pdf",
       "original_pages": 14,
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 13.5,
+      "seconds": 13.8,
       "docx_mb": 0.67
     },
     {
@@ -5659,7 +5659,7 @@
       "sample": "公开-arxiv_math_pr_01.pdf",
       "original_pages": 40,
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 41.9,
+      "seconds": 43.0,
       "docx_mb": 0.48
     },
     {
@@ -5900,7 +5900,7 @@
       "sample": "公开-arxiv_math_st_01.pdf",
       "original_pages": 20,
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 18.4,
+      "seconds": 19.0,
       "docx_mb": 0.22
     },
     {
@@ -6020,7 +6020,7 @@
       "sample": "公开-arxiv_mistral7b_01.pdf",
       "original_pages": 9,
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 18.3,
+      "seconds": 19.4,
       "docx_mb": 2.43
     },
     {
@@ -6481,7 +6481,7 @@
       "sample": "公开-arxiv_zephyr_01.pdf",
       "original_pages": 48,
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 49.2,
+      "seconds": 50.9,
       "docx_mb": 5.7
     },
     {
@@ -6490,10 +6490,10 @@
       "target_pages": 40,
       "matched_pages": 40,
       "page_match_rate": 1.0,
-      "block_iou": 0.9023,
+      "block_iou": 0.9024,
       "block_recall": 1.0,
       "reading_order_tau": 1.0,
-      "line_position": 0.9886,
+      "line_position": 0.9881,
       "line_aligned": 0.9887,
       "lines_matched": 896,
       "align": "page",
@@ -6560,7 +6560,7 @@
           "blocks": 18,
           "matched": 18,
           "mean_iou": 0.8214,
-          "line_position": 0.9712,
+          "line_position": 0.9772,
           "line_aligned": 1.0,
           "lines": 20
         },
@@ -6604,7 +6604,7 @@
           "blocks": 27,
           "matched": 27,
           "mean_iou": 0.8609,
-          "line_position": 0.9932,
+          "line_position": 0.9931,
           "line_aligned": 1.0,
           "lines": 54
         },
@@ -6614,8 +6614,8 @@
           "page_similarity": 1.0,
           "blocks": 19,
           "matched": 19,
-          "mean_iou": 0.8737,
-          "line_position": 0.9933,
+          "mean_iou": 0.8738,
+          "line_position": 0.9935,
           "line_aligned": 1.0,
           "lines": 27
         },
@@ -6626,7 +6626,7 @@
           "blocks": 13,
           "matched": 13,
           "mean_iou": 0.9215,
-          "line_position": 0.9934,
+          "line_position": 0.993,
           "line_aligned": 1.0,
           "lines": 15
         },
@@ -6636,7 +6636,7 @@
           "page_similarity": 1.0,
           "blocks": 22,
           "matched": 22,
-          "mean_iou": 0.9142,
+          "mean_iou": 0.9143,
           "line_position": 0.9955,
           "line_aligned": 1.0,
           "lines": 23
@@ -6670,7 +6670,7 @@
           "blocks": 21,
           "matched": 21,
           "mean_iou": 0.9598,
-          "line_position": 0.9949,
+          "line_position": 0.994,
           "line_aligned": 1.0,
           "lines": 23
         },
@@ -6681,7 +6681,7 @@
           "blocks": 22,
           "matched": 22,
           "mean_iou": 0.9224,
-          "line_position": 0.9941,
+          "line_position": 0.9933,
           "line_aligned": 1.0,
           "lines": 23
         },
@@ -6692,7 +6692,7 @@
           "blocks": 22,
           "matched": 22,
           "mean_iou": 0.9037,
-          "line_position": 0.9935,
+          "line_position": 0.9927,
           "line_aligned": 1.0,
           "lines": 23
         },
@@ -6703,7 +6703,7 @@
           "blocks": 20,
           "matched": 20,
           "mean_iou": 0.9175,
-          "line_position": 0.9944,
+          "line_position": 0.9934,
           "line_aligned": 1.0,
           "lines": 21
         },
@@ -6713,8 +6713,8 @@
           "page_similarity": 1.0,
           "blocks": 22,
           "matched": 22,
-          "mean_iou": 0.9167,
-          "line_position": 0.9946,
+          "mean_iou": 0.9165,
+          "line_position": 0.9939,
           "line_aligned": 1.0,
           "lines": 24
         },
@@ -6725,7 +6725,7 @@
           "blocks": 22,
           "matched": 22,
           "mean_iou": 0.9369,
-          "line_position": 0.9941,
+          "line_position": 0.9932,
           "line_aligned": 1.0,
           "lines": 23
         },
@@ -6736,7 +6736,7 @@
           "blocks": 15,
           "matched": 15,
           "mean_iou": 0.906,
-          "line_position": 0.9938,
+          "line_position": 0.9926,
           "line_aligned": 1.0,
           "lines": 18
         },
@@ -6746,8 +6746,8 @@
           "page_similarity": 1.0,
           "blocks": 19,
           "matched": 19,
-          "mean_iou": 0.8342,
-          "line_position": 0.9904,
+          "mean_iou": 0.8343,
+          "line_position": 0.99,
           "line_aligned": 1.0,
           "lines": 48
         },
@@ -6758,7 +6758,7 @@
           "blocks": 25,
           "matched": 25,
           "mean_iou": 0.8662,
-          "line_position": 0.9911,
+          "line_position": 0.9908,
           "line_aligned": 1.0,
           "lines": 73
         },
@@ -6769,7 +6769,7 @@
           "blocks": 20,
           "matched": 20,
           "mean_iou": 0.8915,
-          "line_position": 0.9908,
+          "line_position": 0.9903,
           "line_aligned": 1.0,
           "lines": 30
         },
@@ -6780,7 +6780,7 @@
           "blocks": 21,
           "matched": 21,
           "mean_iou": 0.9596,
-          "line_position": 0.9942,
+          "line_position": 0.9936,
           "line_aligned": 1.0,
           "lines": 23
         },
@@ -6791,7 +6791,7 @@
           "blocks": 22,
           "matched": 22,
           "mean_iou": 0.9399,
-          "line_position": 0.9946,
+          "line_position": 0.9937,
           "line_aligned": 1.0,
           "lines": 23
         },
@@ -6802,7 +6802,7 @@
           "blocks": 22,
           "matched": 22,
           "mean_iou": 0.9456,
-          "line_position": 0.9949,
+          "line_position": 0.994,
           "line_aligned": 1.0,
           "lines": 23
         },
@@ -6813,7 +6813,7 @@
           "blocks": 22,
           "matched": 22,
           "mean_iou": 0.9516,
-          "line_position": 0.9948,
+          "line_position": 0.9939,
           "line_aligned": 1.0,
           "lines": 23
         },
@@ -6824,7 +6824,7 @@
           "blocks": 15,
           "matched": 15,
           "mean_iou": 0.9449,
-          "line_position": 0.9948,
+          "line_position": 0.9936,
           "line_aligned": 1.0,
           "lines": 17
         },
@@ -6834,8 +6834,8 @@
           "page_similarity": 1.0,
           "blocks": 11,
           "matched": 11,
-          "mean_iou": 0.8627,
-          "line_position": 0.9889,
+          "mean_iou": 0.863,
+          "line_position": 0.9878,
           "line_aligned": 1.0,
           "lines": 12
         },
@@ -6846,7 +6846,7 @@
           "blocks": 10,
           "matched": 10,
           "mean_iou": 0.897,
-          "line_position": 0.9903,
+          "line_position": 0.9885,
           "line_aligned": 1.0,
           "lines": 11
         },
@@ -6857,7 +6857,7 @@
           "blocks": 11,
           "matched": 11,
           "mean_iou": 0.9028,
-          "line_position": 0.9912,
+          "line_position": 0.9896,
           "line_aligned": 1.0,
           "lines": 12
         },
@@ -6868,7 +6868,7 @@
           "blocks": 13,
           "matched": 13,
           "mean_iou": 0.9262,
-          "line_position": 0.9922,
+          "line_position": 0.9908,
           "line_aligned": 1.0,
           "lines": 14
         },
@@ -6879,7 +6879,7 @@
           "blocks": 20,
           "matched": 20,
           "mean_iou": 0.8183,
-          "line_position": 0.9299,
+          "line_position": 0.9292,
           "line_aligned": 0.75,
           "lines": 28
         },
@@ -6889,8 +6889,8 @@
           "page_similarity": 1.0,
           "blocks": 16,
           "matched": 16,
-          "mean_iou": 0.8608,
-          "line_position": 0.9678,
+          "mean_iou": 0.8609,
+          "line_position": 0.9662,
           "line_aligned": 1.0,
           "lines": 29
         },
@@ -6901,7 +6901,7 @@
           "blocks": 5,
           "matched": 5,
           "mean_iou": 0.8733,
-          "line_position": 0.9849,
+          "line_position": 0.9816,
           "line_aligned": 1.0,
           "lines": 6
         },
@@ -6911,8 +6911,8 @@
           "page_similarity": 1.0,
           "blocks": 18,
           "matched": 18,
-          "mean_iou": 0.945,
-          "line_position": 0.9943,
+          "mean_iou": 0.9452,
+          "line_position": 0.9932,
           "line_aligned": 1.0,
           "lines": 19
         },
@@ -6923,7 +6923,7 @@
           "blocks": 11,
           "matched": 11,
           "mean_iou": 0.8693,
-          "line_position": 0.9896,
+          "line_position": 0.988,
           "line_aligned": 1.0,
           "lines": 12
         },
@@ -6933,8 +6933,8 @@
           "page_similarity": 1.0,
           "blocks": 9,
           "matched": 9,
-          "mean_iou": 0.8575,
-          "line_position": 0.9889,
+          "mean_iou": 0.8578,
+          "line_position": 0.9873,
           "line_aligned": 1.0,
           "lines": 10
         }
@@ -6942,7 +6942,7 @@
       "sample": "公开-云计算白皮书2024.pdf",
       "original_pages": 61,
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 13.5,
+      "seconds": 13.9,
       "docx_mb": 0.58
     },
     {
@@ -6954,8 +6954,8 @@
       "block_iou": 0.423,
       "block_recall": 1.0,
       "reading_order_tau": 0.9996,
-      "line_position": 0.97,
-      "line_aligned": 0.9625,
+      "line_position": 0.9726,
+      "line_aligned": 0.9667,
       "lines_matched": 400,
       "align": "page",
       "pages": [
@@ -7043,7 +7043,7 @@
           "blocks": 2,
           "matched": 2,
           "mean_iou": 0.4198,
-          "line_position": 0.9608,
+          "line_position": 0.9708,
           "line_aligned": 1.0,
           "lines": 3
         },
@@ -7054,7 +7054,7 @@
           "blocks": 25,
           "matched": 25,
           "mean_iou": 0.4335,
-          "line_position": 0.9759,
+          "line_position": 0.9778,
           "line_aligned": 1.0,
           "lines": 26
         },
@@ -7065,7 +7065,7 @@
           "blocks": 2,
           "matched": 2,
           "mean_iou": 0.4198,
-          "line_position": 0.9414,
+          "line_position": 0.9547,
           "line_aligned": 1.0,
           "lines": 3
         },
@@ -7076,7 +7076,7 @@
           "blocks": 18,
           "matched": 18,
           "mean_iou": 0.4673,
-          "line_position": 0.9768,
+          "line_position": 0.9777,
           "line_aligned": 1.0,
           "lines": 32
         },
@@ -7087,8 +7087,8 @@
           "blocks": 24,
           "matched": 24,
           "mean_iou": 0.448,
-          "line_position": 0.9729,
-          "line_aligned": 0.9714,
+          "line_position": 0.9752,
+          "line_aligned": 1.0,
           "lines": 35
         },
         {
@@ -7098,7 +7098,7 @@
           "blocks": 24,
           "matched": 24,
           "mean_iou": 0.4527,
-          "line_position": 0.9793,
+          "line_position": 0.9803,
           "line_aligned": 1.0,
           "lines": 32
         },
@@ -7109,7 +7109,7 @@
           "blocks": 25,
           "matched": 25,
           "mean_iou": 0.3986,
-          "line_position": 0.9781,
+          "line_position": 0.9816,
           "line_aligned": 1.0,
           "lines": 26
         },
@@ -7120,7 +7120,7 @@
           "blocks": 2,
           "matched": 2,
           "mean_iou": 0.4199,
-          "line_position": 0.9404,
+          "line_position": 0.9538,
           "line_aligned": 1.0,
           "lines": 3
         },
@@ -7131,8 +7131,8 @@
           "blocks": 17,
           "matched": 17,
           "mean_iou": 0.3858,
-          "line_position": 0.9776,
-          "line_aligned": 0.9444,
+          "line_position": 0.9809,
+          "line_aligned": 1.0,
           "lines": 18
         },
         {
@@ -7142,7 +7142,7 @@
           "blocks": 22,
           "matched": 22,
           "mean_iou": 0.4552,
-          "line_position": 0.9774,
+          "line_position": 0.9781,
           "line_aligned": 1.0,
           "lines": 43
         },
@@ -7153,7 +7153,7 @@
           "blocks": 7,
           "matched": 7,
           "mean_iou": 0.4447,
-          "line_position": 0.9822,
+          "line_position": 0.9835,
           "line_aligned": 1.0,
           "lines": 52
         },
@@ -7164,7 +7164,7 @@
           "blocks": 16,
           "matched": 16,
           "mean_iou": 0.3572,
-          "line_position": 0.9884,
+          "line_position": 0.989,
           "line_aligned": 1.0,
           "lines": 17
         },
@@ -7183,7 +7183,7 @@
       "sample": "公开-全国数据资源调查报告2024.pdf",
       "original_pages": 20,
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 11.0,
+      "seconds": 11.4,
       "docx_mb": 0.2
     },
     {
@@ -7192,10 +7192,10 @@
       "target_pages": 38,
       "matched_pages": 38,
       "page_match_rate": 1.0,
-      "block_iou": 0.9148,
+      "block_iou": 0.9153,
       "block_recall": 0.9979,
       "reading_order_tau": 1.0,
-      "line_position": 0.9802,
+      "line_position": 0.9812,
       "line_aligned": 0.9804,
       "lines_matched": 494,
       "align": "page",
@@ -7229,7 +7229,7 @@
           "blocks": 0,
           "matched": 0,
           "mean_iou": 0.0,
-          "line_position": 0.9725,
+          "line_position": 0.9825,
           "line_aligned": 1.0,
           "lines": 1
         },
@@ -7239,8 +7239,8 @@
           "page_similarity": 1.0,
           "blocks": 22,
           "matched": 22,
-          "mean_iou": 0.9411,
-          "line_position": 0.9898,
+          "mean_iou": 0.941,
+          "line_position": 0.9914,
           "line_aligned": 1.0,
           "lines": 23
         },
@@ -7250,8 +7250,8 @@
           "page_similarity": 1.0,
           "blocks": 2,
           "matched": 2,
-          "mean_iou": 0.8698,
-          "line_position": 0.9873,
+          "mean_iou": 0.8748,
+          "line_position": 0.983,
           "line_aligned": 1.0,
           "lines": 2
         },
@@ -7261,8 +7261,8 @@
           "page_similarity": 1.0,
           "blocks": 26,
           "matched": 26,
-          "mean_iou": 0.9244,
-          "line_position": 0.9876,
+          "mean_iou": 0.9247,
+          "line_position": 0.9882,
           "line_aligned": 1.0,
           "lines": 26
         },
@@ -7272,8 +7272,8 @@
           "page_similarity": 1.0,
           "blocks": 11,
           "matched": 11,
-          "mean_iou": 0.9283,
-          "line_position": 0.9916,
+          "mean_iou": 0.9295,
+          "line_position": 0.9917,
           "line_aligned": 1.0,
           "lines": 11
         },
@@ -7284,7 +7284,7 @@
           "blocks": 18,
           "matched": 18,
           "mean_iou": 0.9351,
-          "line_position": 0.9839,
+          "line_position": 0.9838,
           "line_aligned": 1.0,
           "lines": 18
         },
@@ -7294,8 +7294,8 @@
           "page_similarity": 1.0,
           "blocks": 14,
           "matched": 14,
-          "mean_iou": 0.9047,
-          "line_position": 0.99,
+          "mean_iou": 0.9061,
+          "line_position": 0.9913,
           "line_aligned": 1.0,
           "lines": 14
         },
@@ -7305,8 +7305,8 @@
           "page_similarity": 1.0,
           "blocks": 23,
           "matched": 23,
-          "mean_iou": 0.9153,
-          "line_position": 0.9843,
+          "mean_iou": 0.915,
+          "line_position": 0.9835,
           "line_aligned": 1.0,
           "lines": 23
         },
@@ -7316,8 +7316,8 @@
           "page_similarity": 1.0,
           "blocks": 2,
           "matched": 2,
-          "mean_iou": 0.8842,
-          "line_position": 0.9875,
+          "mean_iou": 0.8865,
+          "line_position": 0.9926,
           "line_aligned": 1.0,
           "lines": 2
         },
@@ -7327,8 +7327,8 @@
           "page_similarity": 1.0,
           "blocks": 13,
           "matched": 13,
-          "mean_iou": 0.914,
-          "line_position": 0.9732,
+          "mean_iou": 0.9136,
+          "line_position": 0.9742,
           "line_aligned": 1.0,
           "lines": 14
         },
@@ -7338,8 +7338,8 @@
           "page_similarity": 1.0,
           "blocks": 14,
           "matched": 14,
-          "mean_iou": 0.8939,
-          "line_position": 0.9477,
+          "mean_iou": 0.8941,
+          "line_position": 0.9467,
           "line_aligned": 0.8667,
           "lines": 15
         },
@@ -7349,8 +7349,8 @@
           "page_similarity": 1.0,
           "blocks": 28,
           "matched": 28,
-          "mean_iou": 0.9031,
-          "line_position": 0.967,
+          "mean_iou": 0.9033,
+          "line_position": 0.9666,
           "line_aligned": 0.8929,
           "lines": 28
         },
@@ -7360,8 +7360,8 @@
           "page_similarity": 1.0,
           "blocks": 6,
           "matched": 6,
-          "mean_iou": 0.9314,
-          "line_position": 0.9866,
+          "mean_iou": 0.9322,
+          "line_position": 0.9843,
           "line_aligned": 1.0,
           "lines": 6
         },
@@ -7371,8 +7371,8 @@
           "page_similarity": 1.0,
           "blocks": 13,
           "matched": 13,
-          "mean_iou": 0.9155,
-          "line_position": 0.9832,
+          "mean_iou": 0.9159,
+          "line_position": 0.9823,
           "line_aligned": 1.0,
           "lines": 14
         },
@@ -7383,7 +7383,7 @@
           "blocks": 16,
           "matched": 16,
           "mean_iou": 0.9184,
-          "line_position": 0.9802,
+          "line_position": 0.9786,
           "line_aligned": 1.0,
           "lines": 16
         },
@@ -7393,8 +7393,8 @@
           "page_similarity": 1.0,
           "blocks": 2,
           "matched": 2,
-          "mean_iou": 0.88,
-          "line_position": 0.9851,
+          "mean_iou": 0.8843,
+          "line_position": 0.9838,
           "line_aligned": 1.0,
           "lines": 2
         },
@@ -7404,8 +7404,8 @@
           "page_similarity": 1.0,
           "blocks": 9,
           "matched": 9,
-          "mean_iou": 0.9364,
-          "line_position": 0.9915,
+          "mean_iou": 0.9374,
+          "line_position": 0.9912,
           "line_aligned": 1.0,
           "lines": 9
         },
@@ -7415,8 +7415,8 @@
           "page_similarity": 1.0,
           "blocks": 20,
           "matched": 20,
-          "mean_iou": 0.8801,
-          "line_position": 0.9608,
+          "mean_iou": 0.8806,
+          "line_position": 0.9621,
           "line_aligned": 0.95,
           "lines": 20
         },
@@ -7426,8 +7426,8 @@
           "page_similarity": 1.0,
           "blocks": 21,
           "matched": 21,
-          "mean_iou": 0.9347,
-          "line_position": 0.9842,
+          "mean_iou": 0.9351,
+          "line_position": 0.984,
           "line_aligned": 1.0,
           "lines": 21
         },
@@ -7437,8 +7437,8 @@
           "page_similarity": 1.0,
           "blocks": 15,
           "matched": 15,
-          "mean_iou": 0.9079,
-          "line_position": 0.9507,
+          "mean_iou": 0.9085,
+          "line_position": 0.9505,
           "line_aligned": 0.9333,
           "lines": 15
         },
@@ -7448,8 +7448,8 @@
           "page_similarity": 1.0,
           "blocks": 6,
           "matched": 6,
-          "mean_iou": 0.8702,
-          "line_position": 0.9504,
+          "mean_iou": 0.8717,
+          "line_position": 0.9571,
           "line_aligned": 0.8571,
           "lines": 7
         },
@@ -7459,8 +7459,8 @@
           "page_similarity": 1.0,
           "blocks": 22,
           "matched": 22,
-          "mean_iou": 0.8841,
-          "line_position": 0.9702,
+          "mean_iou": 0.8844,
+          "line_position": 0.9713,
           "line_aligned": 0.9583,
           "lines": 24
         },
@@ -7470,8 +7470,8 @@
           "page_similarity": 1.0,
           "blocks": 2,
           "matched": 2,
-          "mean_iou": 0.8814,
-          "line_position": 0.9866,
+          "mean_iou": 0.8838,
+          "line_position": 0.989,
           "line_aligned": 1.0,
           "lines": 2
         },
@@ -7481,8 +7481,8 @@
           "page_similarity": 1.0,
           "blocks": 16,
           "matched": 16,
-          "mean_iou": 0.914,
-          "line_position": 0.9919,
+          "mean_iou": 0.9145,
+          "line_position": 0.9928,
           "line_aligned": 1.0,
           "lines": 17
         },
@@ -7492,8 +7492,8 @@
           "page_similarity": 1.0,
           "blocks": 16,
           "matched": 16,
-          "mean_iou": 0.9545,
-          "line_position": 0.9915,
+          "mean_iou": 0.955,
+          "line_position": 0.9922,
           "line_aligned": 1.0,
           "lines": 17
         },
@@ -7503,8 +7503,8 @@
           "page_similarity": 1.0,
           "blocks": 17,
           "matched": 17,
-          "mean_iou": 0.9218,
-          "line_position": 0.9916,
+          "mean_iou": 0.9224,
+          "line_position": 0.9927,
           "line_aligned": 1.0,
           "lines": 18
         },
@@ -7514,8 +7514,8 @@
           "page_similarity": 1.0,
           "blocks": 16,
           "matched": 16,
-          "mean_iou": 0.9391,
-          "line_position": 0.9835,
+          "mean_iou": 0.9398,
+          "line_position": 0.9848,
           "line_aligned": 0.9412,
           "lines": 17
         },
@@ -7525,8 +7525,8 @@
           "page_similarity": 1.0,
           "blocks": 3,
           "matched": 3,
-          "mean_iou": 0.9088,
-          "line_position": 0.9874,
+          "mean_iou": 0.9104,
+          "line_position": 0.9887,
           "line_aligned": 1.0,
           "lines": 5
         },
@@ -7536,8 +7536,8 @@
           "page_similarity": 1.0,
           "blocks": 6,
           "matched": 5,
-          "mean_iou": 0.8788,
-          "line_position": 0.9668,
+          "mean_iou": 0.8809,
+          "line_position": 0.9718,
           "line_aligned": 1.0,
           "lines": 5
         },
@@ -7547,8 +7547,8 @@
           "page_similarity": 1.0,
           "blocks": 19,
           "matched": 19,
-          "mean_iou": 0.9028,
-          "line_position": 0.9716,
+          "mean_iou": 0.9032,
+          "line_position": 0.9723,
           "line_aligned": 0.8947,
           "lines": 19
         },
@@ -7558,8 +7558,8 @@
           "page_similarity": 1.0,
           "blocks": 17,
           "matched": 17,
-          "mean_iou": 0.8997,
-          "line_position": 0.9842,
+          "mean_iou": 0.9005,
+          "line_position": 0.9861,
           "line_aligned": 1.0,
           "lines": 17
         },
@@ -7569,8 +7569,8 @@
           "page_similarity": 1.0,
           "blocks": 14,
           "matched": 14,
-          "mean_iou": 0.8997,
-          "line_position": 0.9882,
+          "mean_iou": 0.9005,
+          "line_position": 0.9883,
           "line_aligned": 1.0,
           "lines": 14
         },
@@ -7580,8 +7580,8 @@
           "page_similarity": 1.0,
           "blocks": 15,
           "matched": 15,
-          "mean_iou": 0.8834,
-          "line_position": 0.9738,
+          "mean_iou": 0.8839,
+          "line_position": 0.9747,
           "line_aligned": 1.0,
           "lines": 15
         },
@@ -7591,8 +7591,8 @@
           "page_similarity": 1.0,
           "blocks": 15,
           "matched": 15,
-          "mean_iou": 0.952,
-          "line_position": 0.9922,
+          "mean_iou": 0.9525,
+          "line_position": 0.9929,
           "line_aligned": 1.0,
           "lines": 15
         },
@@ -7602,8 +7602,8 @@
           "page_similarity": 1.0,
           "blocks": 20,
           "matched": 20,
-          "mean_iou": 0.9366,
-          "line_position": 0.9847,
+          "mean_iou": 0.937,
+          "line_position": 0.9854,
           "line_aligned": 1.0,
           "lines": 20
         },
@@ -7613,8 +7613,8 @@
           "page_similarity": 1.0,
           "blocks": 2,
           "matched": 2,
-          "mean_iou": 0.8812,
-          "line_position": 0.9873,
+          "mean_iou": 0.8836,
+          "line_position": 0.9909,
           "line_aligned": 1.0,
           "lines": 2
         }
@@ -7622,7 +7622,7 @@
       "sample": "公开-公共云发展模式与路径研究.pdf",
       "original_pages": 38,
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 20.1,
+      "seconds": 20.2,
       "docx_mb": 8.32
     },
     {
@@ -8083,7 +8083,7 @@
       "sample": "公开-可信数据空间发展报告.pdf",
       "original_pages": 61,
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 13.0,
+      "seconds": 13.3,
       "docx_mb": 1.65
     },
     {
@@ -8258,7 +8258,7 @@
       "sample": "公开-可信数据空间发展行动计划征求意见稿.pdf",
       "original_pages": 14,
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 5.7,
+      "seconds": 5.9,
       "docx_mb": 0.24
     },
     {
@@ -8290,7 +8290,7 @@
       "sample": "公开-妇女发展纲要统计监测报告2024.pdf",
       "original_pages": 1,
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 4.9,
+      "seconds": 5.3,
       "docx_mb": 0.18
     },
     {
@@ -8761,7 +8761,7 @@
       "sample": "公开-数字中国发展报告2024.pdf",
       "original_pages": 68,
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 10.3,
+      "seconds": 10.4,
       "docx_mb": 0.79
     },
     {
@@ -8785,12 +8785,12 @@
       "target_pages": 40,
       "matched_pages": 40,
       "page_match_rate": 1.0,
-      "block_iou": 0.9461,
+      "block_iou": 0.9473,
       "block_recall": 0.9687,
       "reading_order_tau": 0.9998,
-      "line_position": 0.9828,
-      "line_aligned": 0.9748,
-      "lines_matched": 943,
+      "line_position": 0.9846,
+      "line_aligned": 0.977,
+      "lines_matched": 939,
       "align": "page",
       "pages": [
         {
@@ -8865,8 +8865,8 @@
           "page_similarity": 1.0,
           "blocks": 12,
           "matched": 11,
-          "mean_iou": 0.8891,
-          "line_position": 0.9742,
+          "mean_iou": 0.8894,
+          "line_position": 0.9735,
           "line_aligned": 0.9375,
           "lines": 16
         },
@@ -8909,8 +8909,8 @@
           "page_similarity": 1.0,
           "blocks": 27,
           "matched": 27,
-          "mean_iou": 0.8057,
-          "line_position": 0.9176,
+          "mean_iou": 0.8176,
+          "line_position": 0.9309,
           "line_aligned": 0.7586,
           "lines": 29
         },
@@ -8920,9 +8920,9 @@
           "page_similarity": 1.0,
           "blocks": 5,
           "matched": 5,
-          "mean_iou": 0.9158,
-          "line_position": 0.8916,
-          "line_aligned": 0.6774,
+          "mean_iou": 0.9161,
+          "line_position": 0.9257,
+          "line_aligned": 0.7419,
           "lines": 31
         },
         {
@@ -8931,8 +8931,8 @@
           "page_similarity": 1.0,
           "blocks": 8,
           "matched": 7,
-          "mean_iou": 0.866,
-          "line_position": 0.9341,
+          "mean_iou": 0.8988,
+          "line_position": 0.9466,
           "line_aligned": 0.8387,
           "lines": 31
         },
@@ -8943,7 +8943,7 @@
           "blocks": 7,
           "matched": 7,
           "mean_iou": 0.9816,
-          "line_position": 0.9873,
+          "line_position": 0.9898,
           "line_aligned": 1.0,
           "lines": 11
         },
@@ -8954,7 +8954,7 @@
           "blocks": 13,
           "matched": 13,
           "mean_iou": 0.9571,
-          "line_position": 0.9892,
+          "line_position": 0.9897,
           "line_aligned": 1.0,
           "lines": 22
         },
@@ -8964,8 +8964,8 @@
           "page_similarity": 1.0,
           "blocks": 12,
           "matched": 12,
-          "mean_iou": 0.9582,
-          "line_position": 0.9893,
+          "mean_iou": 0.9579,
+          "line_position": 0.9898,
           "line_aligned": 1.0,
           "lines": 19
         },
@@ -9206,10 +9206,10 @@
           "page_similarity": 1.0,
           "blocks": 24,
           "matched": 20,
-          "mean_iou": 0.8781,
-          "line_position": 0.987,
-          "line_aligned": 0.961,
-          "lines": 77
+          "mean_iou": 0.8783,
+          "line_position": 0.9943,
+          "line_aligned": 0.9863,
+          "lines": 73
         },
         {
           "source_page": 39,
@@ -9237,7 +9237,7 @@
       "sample": "公开-病历基础模板_黑龙江.pdf",
       "original_pages": 77,
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 13.1,
+      "seconds": 13.5,
       "docx_mb": 0.12
     },
     {
@@ -9269,7 +9269,7 @@
       "sample": "公开-统计公报75周年.pdf",
       "original_pages": 1,
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 8.9,
+      "seconds": 9.1,
       "docx_mb": 1.2
     },
     {
@@ -9301,7 +9301,7 @@
       "sample": "公开-统计工作会议报道.pdf",
       "original_pages": 1,
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 9.4,
+      "seconds": 9.9,
       "docx_mb": 2.95
     },
     {
@@ -9310,11 +9310,11 @@
       "target_pages": 1,
       "matched_pages": 1,
       "page_match_rate": 1.0,
-      "block_iou": 0.8318,
+      "block_iou": 0.8254,
       "block_recall": 0.9062,
       "reading_order_tau": 0.9988,
-      "line_position": 0.9561,
-      "line_aligned": 0.91,
+      "line_position": 0.9923,
+      "line_aligned": 1.0,
       "lines_matched": 100,
       "align": "page",
       "pages": [
@@ -9324,16 +9324,16 @@
           "page_similarity": 1.0,
           "blocks": 64,
           "matched": 58,
-          "mean_iou": 0.8318,
-          "line_position": 0.9561,
-          "line_aligned": 0.91,
+          "mean_iou": 0.8254,
+          "line_position": 0.9923,
+          "line_aligned": 1.0,
           "lines": 100
         }
       ],
       "sample": "公开-统计指标解释2023.pdf",
       "original_pages": 1,
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 3.2,
+      "seconds": 3.3,
       "docx_mb": 0.05
     },
     {
@@ -9365,7 +9365,7 @@
       "sample": "公开-统计服务成效回顾2025.pdf",
       "original_pages": 1,
       "renderer": "Excel（Excel.Application） / PowerPoint（PowerPoint.Application） / Word（Word.Application）",
-      "seconds": 6.3,
+      "seconds": 6.4,
       "docx_mb": 0.91
     }
   ]

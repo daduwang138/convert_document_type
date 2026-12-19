@@ -363,3 +363,80 @@ def test_line_compensation_uses_half_point_rounded_render_size():
         ],
     }
     assert _line_compensation(line) == (0, 0)
+
+
+def test_trim_line_padding_spaces_uses_rawdict_visible_bounds():
+    """行首/行尾填充空格裁掉，文本框与行宽收缩到可见字形范围。"""
+    from convert_tool.infrastructure.converters.pdf_fixed_layout import (
+        _trim_line_padding_spaces,
+    )
+
+    blocks = [
+        {
+            "type": 0,
+            "lines": [
+                {
+                    "bbox": (100.0, 0.0, 130.0, 10.0),
+                    "spans": [
+                        {
+                            "text": "  甲乙  ",
+                            "font": "SimSun",
+                            "size": 10.0,
+                            "flags": 0,
+                            "bbox": (100.0, 0.0, 130.0, 10.0),
+                        }
+                    ],
+                }
+            ],
+        }
+    ]
+    raw_blocks = [
+        {
+            "type": 0,
+            "lines": [
+                {
+                    "spans": [
+                        {
+                            "chars": [
+                                {
+                                    "c": " ",
+                                    "bbox": (100.0, 0.0, 103.0, 10.0),
+                                    "origin": (100.0, 8.0),
+                                },
+                                {
+                                    "c": " ",
+                                    "bbox": (103.0, 0.0, 106.0, 10.0),
+                                    "origin": (103.0, 8.0),
+                                },
+                                {
+                                    "c": "甲",
+                                    "bbox": (106.0, 0.0, 116.0, 10.0),
+                                    "origin": (106.0, 8.0),
+                                },
+                                {
+                                    "c": "乙",
+                                    "bbox": (116.0, 0.0, 126.0, 10.0),
+                                    "origin": (116.0, 8.0),
+                                },
+                                {
+                                    "c": " ",
+                                    "bbox": (126.0, 0.0, 128.0, 10.0),
+                                    "origin": (126.0, 8.0),
+                                },
+                                {
+                                    "c": " ",
+                                    "bbox": (128.0, 0.0, 130.0, 10.0),
+                                    "origin": (128.0, 8.0),
+                                },
+                            ]
+                        }
+                    ]
+                }
+            ],
+        }
+    ]
+    _trim_line_padding_spaces(blocks, raw_blocks)
+    line = blocks[0]["lines"][0]
+    assert line["spans"][0]["text"] == "甲乙"
+    assert line["bbox"] == (106.0, 0.0, 126.0, 10.0)
+    assert line["spans"][0]["bbox"] == (106.0, 0.0, 126.0, 10.0)

@@ -1,5 +1,7 @@
 # 版面行位置/行宽改按可见字形墨迹度量（2026-12-19）
 
+> 后续同日在固定版式侧加入首尾填充空白裁剪（`docs/baselines/20261219_fixed_layout_trim_padding_spaces.md`），公开双基线再刷新为 flow **0.9782 / 0.9717**、fixed **0.9773 / 0.9669**；本文下面保留该轮口径变更时的对比数字。
+
 ## 问题
 
 `tools/eval_layout_iou.py::page_lines` 原先用 PyMuPDF `dict` 的 `line["bbox"]` 与首 span 的 `origin` 计算行起点 `bx` 和行宽 `width`，而 PDF 文本层里的行首/行尾填充空格也被算进这两个量。
