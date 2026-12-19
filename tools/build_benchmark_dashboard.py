@@ -57,16 +57,37 @@ def _formula_rows() -> list[str]:
     }
     total = sum(int(value["formula_lines"]) for value in ok.values())
     editable = sum(int(value["editable"]) for value in ok.values())
+    evaluable = sum(int(value.get("evaluable_lines", 0)) for value in ok.values())
+    evaluable_editable = sum(int(value.get("evaluable_editable", 0)) for value in ok.values())
     math = {key: value for key, value in ok.items() if "arxiv_math_" in key}
     math_total = sum(int(value["formula_lines"]) for value in math.values())
     math_editable = sum(int(value["editable"]) for value in math.values())
+    math_evaluable = sum(int(value.get("evaluable_lines", 0)) for value in math.values())
+    math_evaluable_editable = sum(
+        int(value.get("evaluable_editable", 0)) for value in math.values()
+    )
+    display_total = sum(int(value.get("display_lines", 0)) for value in ok.values())
+    display_editable = sum(int(value.get("display_editable", 0)) for value in ok.values())
+    inline_total = sum(int(value.get("inline_lines", 0)) for value in ok.values())
+    inline_editable = sum(int(value.get("inline_editable", 0)) for value in ok.values())
     return [
         "## 公式可编辑率",
         "",
-        "| 范围 | 公式行 | 可编辑（OMML 覆盖率 ≥0.70） | 可编辑率 |",
+        "| 范围 | 公式行（含短片段） | 可评估对象 | 可编辑 | 保守可编辑率 | 可评估可编辑率 |",
+        "|---|---:|---:|---:|---:|---:|",
+        f"| 全量含公式样本（{len(ok)} 份） | {total} | {evaluable} | {editable} "
+        f"| {_pct(editable / total)} | {_pct(evaluable_editable / max(evaluable, 1))} |",
+        f"| arXiv 数学/统计论文（{len(math)} 份） | {math_total} | {math_evaluable} "
+        f"| {math_editable} | {_pct(math_editable / math_total)} "
+        f"| {_pct(math_evaluable_editable / max(math_evaluable, 1))} |",
+        "",
+        "| 公式类型 | 对象数 | 可编辑 | 可编辑率 |",
         "|---|---:|---:|---:|",
-        f"| 全量含公式样本（{len(ok)} 份） | {total} | {editable} | {_pct(editable / total)} |",
-        f"| arXiv 数学/统计论文（{len(math)} 份） | {math_total} | {math_editable} | {_pct(math_editable / math_total)} |",
+        f"| 独立公式行 | {display_total} | {display_editable} | {_pct(display_editable / max(display_total, 1))} |",
+        f"| 混排行内公式 | {inline_total} | {inline_editable} | {_pct(inline_editable / max(inline_total, 1))} |",
+        "",
+        "“保守可编辑率”沿用历史同分母，正文单个变量等过短片段按未转公式计；"
+        "“可评估可编辑率”只统计独立公式行与可复算的行内数学片段（OMML 文本并集覆盖率 ≥0.70）。",
         "",
         "数据源：`docs/baselines/formula_retention.json`",
         "",

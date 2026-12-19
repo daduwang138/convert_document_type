@@ -58,6 +58,18 @@ def test_formula_lines_detects_formula_and_skips_prose(tmp_path):
     assert any("E = mc^2" in text for text in texts)
     assert not any("Introduction paragraph" in text for text in texts)
     assert all(len(line["signature"]) >= 4 for line in lines)
+    assert all(line["kind"] == "display" for line in lines)
+
+
+def test_formula_lines_marks_mixed_prose_as_inline(tmp_path):
+    document = pymupdf.open()
+    page = document.new_page(width=595, height=842)
+    page.insert_text((72, 100), "We have x^2 + y^2 ± z^2 and", fontsize=12)
+    document.save(str(tmp_path / "mixed.pdf"))
+    document.close()
+    lines = formula_lines(tmp_path / "mixed.pdf")
+    assert len(lines) == 1
+    assert lines[0]["kind"] == "inline"
 
 
 def test_docx_formula_parts_extracts_omml_objects(tmp_path):
@@ -83,3 +95,9 @@ def test_evaluate_end_to_end_reports_editable_formula(tmp_path):
     assert row["retention"] == 1.0
     assert row["editable"] >= 1
     assert row["editable_rate"] == 1.0
+    assert row["evaluable_lines"] >= 1
+    assert row["editable_evaluable_rate"] == 1.0
+    assert row["display_lines"] >= 1
+    assert row["display_editable_rate"] == 1.0
+    assert row["inline_lines"] == 0
+    assert row["short_math_lines"] == 0

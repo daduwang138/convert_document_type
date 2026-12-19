@@ -9,10 +9,19 @@
 1. 公式行候选：无中日韩字符、≥2 字符的文本行，满足以下任一条件：
    - 行内数学字体（CM / LM Math / STIX / Symbol 等）字符占比 ≥ 35%；
    - 或 `looks_like_formula()` 命中（与转换侧同一套启发式）。
-2. 行内容签名：只取字母数字并转小写；少于 4 个实义字符的签名太短，不参与统计。
-3. 字符 bigram 覆盖率 ≥ 0.7 视为「保留」（文本或 OMML 均可）；
-   同一行签名与某个 `m:oMath` 对象的文本 bigram 覆盖率 ≥ 0.7 视为「可编辑」。
-4. 结果按样本输出公式行数、保留率、可编辑率、缺失与未转 OMML 的样例。
+2. 候选再按转换侧的叙述词守卫分为两类：
+   - **独立公式行（display）**：整行都是公式，不含英文叙述词；
+   - **混排行内公式行（inline）**：英文正文中夹着行内数学片段；只用源 PDF 数学字体
+     span 的签名字段参与可编辑判定，不要求整句变成一个 OMML。
+3. 行内容签名：只取字母数字并转小写；少于 4 个实义字符的签名太短，不参与统计。
+4. 字符 bigram 覆盖率 ≥ 0.7 视为「保留」（文本或 OMML 均可）。
+   可编辑判定：独立公式行与单个 `m:oMath` 对象覆盖率 ≥ 0.7；混排行内公式行与全部
+   `m:oMath` 文本 bigram 并集覆盖率 ≥ 0.7（允许一行拆成多个行内 OMML）。
+   数学字体实义字符 < 4 的短行内片段（正文里单个变量）无法可靠复算，保守地按旧的
+   整行单 OMML 判定且记入 `short_math_lines`，不计入补充的 `evaluable` 口径。
+5. 输出两套互补口径：`formula_lines` 保留全部检出候选（与历史基线同分母）的保守
+   可编辑率 `editable_rate`；`evaluable_lines` 只含可评估的独立/行内公式对象，给出
+   `editable_evaluable_rate`、独立/行内拆分、缺失与未转 OMML 的样例。
 
 用法：
 
@@ -30,8 +39,14 @@ import zipfile
 from pathlib import Path
 
 from convert_tool.infrastructure.analysis.formula import (
+    MATH_FONT_HINTS,
     is_formula_line,
     math_font_ratio,
+)
+from convert_tool.infrastructure.converters.docx_layout_fidelity import (
+    _FIXED_FORMULA_PROSE,
+    _FIXED_FORMULA_SOURCE_PROSE,
+    _looks_like_prose,
 )
 
 SAMPLE_DIR = Path("tests/测试文件")
@@ -81,12 +96,33 @@ def formula_lines(path: Path, max_pages: int | None = None) -> list[dict]:
                 for line in block.get("lines", []):
                     spans = line.get("spans", [])
                     text = "".join(str(span.get("text", "")) for span in spans).strip()
-                    if not is_formula_line(text, math_font_ratio(spans)):
+                    ratio = math_font_ratio(spans)
+                    if not is_formula_line(text, ratio):
                         continue
                     sig = signature(text)
                     if len(sig) < MIN_SIGNATURE:
                         continue
-                    lines.append({"page": page_index + 1, "text": text, "signature": sig})
+                    mixed = bool(
+                        _looks_like_prose(text)
+                        or _FIXED_FORMULA_PROSE.search(text)
+                        or _FIXED_FORMULA_SOURCE_PROSE.search(text)
+                    )
+                    math_text = "".join(
+                        str(span.get("text", ""))
+                        for span in spans
+                        if any(
+                            hint in str(span.get("font", "")).lower() for hint in MATH_FONT_HINTS
+                        )
+                    )
+                    lines.append(
+                        {
+                            "page": page_index + 1,
+                            "text": text,
+                            "signature": sig,
+                            "kind": "inline" if mixed else "display",
+                            "math_signature": signature(math_text),
+                        }
+                    )
     finally:
         document.close()
     return lines
@@ -137,46 +173,115 @@ def evaluate(source: Path, workspace: Path, max_pages: int | None = None) -> dic
     full_signature, omml_signatures = docx_formula_parts(output)
     full_grams = bigrams(full_signature)
     omml_grams = [bigrams(sig) for sig in omml_signatures]
+    omml_union = set().union(*omml_grams) if omml_grams else set()
+
+    detected = len(lines)
+    evaluable_lines = sum(
+        1
+        for line in lines
+        if line["kind"] == "display" or len(line["math_signature"]) >= MIN_SIGNATURE
+    )
+    short_math_lines = detected - evaluable_lines
 
     retained = 0
     editable = 0
+    evaluable_editable = 0
     missing: list[dict] = []
     plain_only: list[dict] = []
+    short_examples: list[dict] = []
+    buckets = {kind: {"lines": 0, "retained": 0, "editable": 0} for kind in ("display", "inline")}
     for line in lines:
+        kind = line["kind"]
         sig = line["signature"]
+        math_signature = line["math_signature"]
+        evaluable = kind == "display" or len(math_signature) >= MIN_SIGNATURE
         coverage = bigram_coverage(sig, full_grams)
         if coverage < COVERAGE_THRESHOLD:
             missing.append(
-                {"page": line["page"], "text": line["text"][:80], "coverage": round(coverage, 2)}
+                {
+                    "page": line["page"],
+                    "kind": kind,
+                    "text": line["text"][:80],
+                    "coverage": round(coverage, 2),
+                }
             )
             continue
         retained += 1
-        best_omml = max((bigram_coverage(sig, grams) for grams in omml_grams), default=0.0)
+        if evaluable:
+            bucket = buckets[kind]
+            bucket["lines"] += 1
+            bucket["retained"] += 1
+            if kind == "display":
+                target = sig
+                best_omml = max(
+                    (bigram_coverage(target, grams) for grams in omml_grams), default=0.0
+                )
+            else:
+                target = math_signature
+                best_omml = bigram_coverage(target, omml_union)
+        else:
+            # 正文里单个变量等过短片段：不能可靠复算行内数学签名，保守沿用旧口径。
+            target = sig
+            best_omml = max((bigram_coverage(target, grams) for grams in omml_grams), default=0.0)
+            if len(short_examples) < 5:
+                short_examples.append(
+                    {
+                        "page": line["page"],
+                        "text": line["text"][:80],
+                        "math_signature": math_signature,
+                        "omml_coverage": round(best_omml, 2),
+                    }
+                )
         if best_omml >= COVERAGE_THRESHOLD:
             editable += 1
+            if evaluable:
+                evaluable_editable += 1
+                buckets[kind]["editable"] += 1
         else:
             plain_only.append(
                 {
                     "page": line["page"],
+                    "kind": kind,
                     "text": line["text"][:80],
+                    "math_text": target,
                     "coverage": round(coverage, 2),
                     "omml_coverage": round(best_omml, 2),
                 }
             )
 
-    count = len(lines)
+    count = detected
+    display = buckets["display"]
+    inline = buckets["inline"]
     return {
         "status": "ok",
         "original_pages": original_pages,
         "formula_lines": count,
+        "detected_lines": detected,
+        "short_math_lines": short_math_lines,
         "retained": retained,
-        "retention": round(retained / count, 4),
+        "retention": round(retained / count, 4) if count else 0.0,
         "editable": editable,
-        "editable_rate": round(editable / count, 4),
+        "editable_rate": round(editable / count, 4) if count else 0.0,
+        "evaluable_lines": evaluable_lines,
+        "evaluable_editable": evaluable_editable,
+        "editable_evaluable_rate": round(evaluable_editable / evaluable_lines, 4)
+        if evaluable_lines
+        else 0.0,
+        "display_lines": display["lines"],
+        "display_editable": display["editable"],
+        "display_editable_rate": round(display["editable"] / display["lines"], 4)
+        if display["lines"]
+        else 0.0,
+        "inline_lines": inline["lines"],
+        "inline_editable": inline["editable"],
+        "inline_editable_rate": round(inline["editable"] / inline["lines"], 4)
+        if inline["lines"]
+        else 0.0,
         "omml_objects": len(omml_signatures),
         "missed": len(missing),
         "missing_examples": missing[:10],
         "plain_only_examples": plain_only[:10],
+        "short_math_examples": short_examples,
         "seconds": seconds,
     }
 
@@ -217,24 +322,31 @@ def run(
 def summarize(payload: dict) -> str:
     rows = [(name, row) for name, row in payload["samples"].items() if row.get("status") == "ok"]
     lines = [
-        "| 样本 | 公式行 | 保留率 | 可编辑率 | OMML 对象 | 未保留 | 耗时 |",
-        "|---|---|---|---|---|---|---|",
+        "| 样本 | 公式行 | 可评估 | 独立/行内 | 保留率 | 可编辑率 | 可评估可编辑率 | OMML 对象 | 未保留 | 耗时 |",
+        "|---|---:|---:|---|---:|---:|---:|---:|---:|---:|",
     ]
     for name, row in rows:
+        breakdown = (
+            f"{row.get('display_editable_rate', 0):.4f} / {row.get('inline_editable_rate', 0):.4f}"
+        )
         lines.append(
-            f"| {name} | {row['formula_lines']} | {row['retention']} "
-            f"| {row['editable_rate']} | {row['omml_objects']} "
+            f"| {name} | {row['formula_lines']} | {row.get('evaluable_lines', 0)} | {breakdown} "
+            f"| {row['retention']} | {row['editable_rate']} "
+            f"| {row.get('editable_evaluable_rate', 0):.4f} | {row['omml_objects']} "
             f"| {row['missed']} | {row['seconds']}s |"
         )
     total = sum(row["formula_lines"] for _, row in rows)
+    evaluable = sum(row.get("evaluable_lines", 0) for _, row in rows)
     retained = sum(row["retained"] for _, row in rows)
     editable = sum(row["editable"] for _, row in rows)
+    evaluable_editable = sum(row.get("evaluable_editable", 0) for _, row in rows)
     if total:
         lines += [
             "",
-            "| 汇总 | 公式行 | 保留率 | 可编辑率 |",
-            "|---|---|---|---|",
-            f"| {len(rows)} 份样本 | {total} | {retained / total:.4f} | {editable / total:.4f} |",
+            "| 汇总 | 公式行 | 可评估 | 保留率 | 可编辑率 | 可评估可编辑率 |",
+            "|---|---:|---:|---:|---:|---:|",
+            f"| {len(rows)} 份样本 | {total} | {evaluable} | {retained / total:.4f} "
+            f"| {editable / total:.4f} | {evaluable_editable / max(evaluable, 1):.4f} |",
         ]
     return "\n".join(lines)
 

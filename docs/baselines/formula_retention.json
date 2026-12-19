@@ -24,15 +24,26 @@
       "status": "ok",
       "original_pages": 911,
       "formula_lines": 1,
+      "detected_lines": 1,
+      "short_math_lines": 0,
       "retained": 1,
       "retention": 1.0,
       "editable": 1,
       "editable_rate": 1.0,
+      "display_lines": 1,
+      "display_editable": 1,
+      "display_editable_rate": 1.0,
+      "inline_lines": 0,
+      "inline_editable": 0,
+      "inline_editable_rate": 0.0,
       "omml_objects": 13,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [],
-      "seconds": 274.45
+      "seconds": 106.88,
+      "evaluable_lines": 1,
+      "evaluable_editable": 1,
+      "editable_evaluable_rate": 1.0
     },
     "全国大学生英语六级考试监考人员操作规程.pdf": {
       "status": "skipped",
@@ -53,778 +64,986 @@
       "status": "ok",
       "original_pages": 34,
       "formula_lines": 26,
+      "detected_lines": 26,
+      "short_math_lines": 0,
       "retained": 26,
       "retention": 1.0,
       "editable": 4,
       "editable_rate": 0.1538,
+      "display_lines": 4,
+      "display_editable": 4,
+      "display_editable_rate": 1.0,
+      "inline_lines": 22,
+      "inline_editable": 0,
+      "inline_editable_rate": 0.0,
       "omml_objects": 10,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [
         {
           "page": 3,
+          "kind": "inline",
           "text": "compute budget, and the others a faster system that computes the same result (be",
+          "math_text": "computebudgetfastersystemthatcomputesthesameresult",
           "coverage": 1.0,
-          "omml_coverage": 0.02
+          "omml_coverage": 0.03
         },
         {
           "page": 3,
+          "kind": "inline",
           "text": "forecast made before training or a smaller model at the same quality.",
+          "math_text": "forecastmadebeforetrainingsmallermodelatthesamequality",
           "coverage": 1.0,
           "omml_coverage": 0.0
         },
         {
           "page": 16,
+          "kind": "inline",
           "text": "language model. arXiv preprint arXiv:2502.02737, 2025.",
+          "math_text": "arxivpreprintarxiv250202737",
           "coverage": 1.0,
-          "omml_coverage": 0.27
+          "omml_coverage": 0.45
         },
         {
           "page": 16,
+          "kind": "inline",
           "text": "agents on machine learning engineering. arXiv preprint arXiv:2410.07095, 2024.",
+          "math_text": "arxivpreprintarxiv241007095",
           "coverage": 1.0,
-          "omml_coverage": 0.22
+          "omml_coverage": 0.43
         },
         {
           "page": 16,
+          "kind": "inline",
           "text": "math word problems. arXiv preprint arXiv:2110.14168, 2021.",
+          "math_text": "arxivpreprintarxiv211014168",
           "coverage": 1.0,
-          "omml_coverage": 0.23
+          "omml_coverage": 0.29
         },
         {
           "page": 16,
+          "kind": "inline",
           "text": "engineer the infrastructure that powers them? arXiv preprint arXiv:2609.10226, 2",
+          "math_text": "arxivpreprintarxiv260910226",
           "coverage": 1.0,
-          "omml_coverage": 0.17
+          "omml_coverage": 0.45
         },
         {
           "page": 16,
+          "kind": "inline",
           "text": "SWE-bench: Can language models resolve real-world GitHub issues? In Internationa",
+          "math_text": "internationalconferenceonlearning",
           "coverage": 1.0,
-          "omml_coverage": 0.01
+          "omml_coverage": 0.08
         },
         {
           "page": 16,
+          "kind": "inline",
           "text": "Representations (ICLR), 2024.",
+          "math_text": "representationsiclr",
           "coverage": 1.0,
-          "omml_coverage": 0.1
+          "omml_coverage": 0.0
         },
         {
           "page": 17,
+          "kind": "inline",
           "text": "Proceedings of the 29th Symposium on Operating Systems Principles, 2023.",
+          "math_text": "proceedingsofthe29thsymposiumonoperatingsystemsprinciples",
           "coverage": 1.0,
           "omml_coverage": 0.04
         },
         {
           "page": 17,
+          "kind": "inline",
           "text": "of ML research. arXiv preprint arXiv:2612.03329, 2026.",
+          "math_text": "arxivpreprintarxiv261203329",
           "coverage": 1.0,
-          "omml_coverage": 0.24
+          "omml_coverage": 0.33
         }
       ],
-      "seconds": 49.07
+      "seconds": 45.51,
+      "evaluable_lines": 26,
+      "evaluable_editable": 4,
+      "editable_evaluable_rate": 0.1538
     },
     "公开-arxiv_cs_ai_02.pdf": {
       "status": "ok",
       "original_pages": 29,
       "formula_lines": 2,
+      "detected_lines": 2,
+      "short_math_lines": 2,
       "retained": 2,
       "retention": 1.0,
       "editable": 0,
       "editable_rate": 0.0,
+      "evaluable_lines": 0,
+      "evaluable_editable": 0,
+      "editable_evaluable_rate": 0.0,
+      "display_lines": 0,
+      "display_editable": 0,
+      "display_editable_rate": 0.0,
+      "inline_lines": 0,
+      "inline_editable": 0,
+      "inline_editable_rate": 0.0,
       "omml_objects": 0,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [
         {
           "page": 9,
+          "kind": "inline",
           "text": "• Reflection coeﬀicient: Γ = (z −1)/(z + 1) How far is the point from",
+          "math_text": "reflectioncoeicientz1z1howfaristhepointfrom",
           "coverage": 1.0,
           "omml_coverage": 0.0
         },
         {
           "page": 9,
+          "kind": "inline",
           "text": "CSSRR = (1 + |Γ|)/(1 −|Γ|) It is a ratio of relationship and match-",
+          "math_text": "cssrr11itisaratioofrelationshipandmatch",
           "coverage": 1.0,
           "omml_coverage": 0.0
         }
       ],
-      "seconds": 26.54
+      "short_math_examples": [
+        {
+          "page": 9,
+          "text": "• Reflection coeﬀicient: Γ = (z −1)/(z + 1) How far is the point from",
+          "math_signature": "",
+          "omml_coverage": 0.0
+        },
+        {
+          "page": 9,
+          "text": "CSSRR = (1 + |Γ|)/(1 −|Γ|) It is a ratio of relationship and match-",
+          "math_signature": "",
+          "omml_coverage": 0.0
+        }
+      ],
+      "seconds": 25.64
     },
     "公开-arxiv_cs_cl_01.pdf": {
       "status": "ok",
       "original_pages": 40,
       "formula_lines": 14,
+      "detected_lines": 14,
+      "short_math_lines": 1,
       "retained": 14,
       "retention": 1.0,
       "editable": 13,
       "editable_rate": 0.9286,
+      "evaluable_lines": 13,
+      "evaluable_editable": 13,
+      "editable_evaluable_rate": 1.0,
+      "display_lines": 12,
+      "display_editable": 12,
+      "display_editable_rate": 1.0,
+      "inline_lines": 1,
+      "inline_editable": 1,
+      "inline_editable_rate": 1.0,
       "omml_objects": 41,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [
         {
           "page": 28,
+          "kind": "inline",
           "text": "thinking block (<think> z≤t </think>), teacher-force y∗, and sum the log-probabi",
+          "math_text": "thinkingblockthinkztthinkteacherforceyandsumthelogprobabilitiesofallits",
           "coverage": 0.98,
           "omml_coverage": 0.07
         }
       ],
-      "seconds": 135.84
+      "short_math_examples": [
+        {
+          "page": 28,
+          "text": "thinking block (<think> z≤t </think>), teacher-force y∗, and sum the log-probabi",
+          "math_signature": "zty",
+          "omml_coverage": 0.07
+        }
+      ],
+      "seconds": 124.99
     },
     "公开-arxiv_cs_cl_02.pdf": {
       "status": "ok",
       "original_pages": 8,
       "formula_lines": 12,
+      "detected_lines": 12,
+      "short_math_lines": 0,
       "retained": 12,
       "retention": 1.0,
       "editable": 12,
       "editable_rate": 1.0,
+      "display_lines": 12,
+      "display_editable": 12,
+      "display_editable_rate": 1.0,
+      "inline_lines": 0,
+      "inline_editable": 0,
+      "inline_editable_rate": 0.0,
       "omml_objects": 13,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [],
-      "seconds": 11.91
+      "seconds": 9.91,
+      "evaluable_lines": 12,
+      "evaluable_editable": 12,
+      "editable_evaluable_rate": 1.0
     },
     "公开-arxiv_cs_cv_01.pdf": {
       "status": "ok",
       "original_pages": 50,
       "formula_lines": 39,
+      "detected_lines": 39,
+      "short_math_lines": 4,
       "retained": 39,
       "retention": 1.0,
       "editable": 35,
       "editable_rate": 0.8974,
+      "display_lines": 34,
+      "display_editable": 34,
+      "display_editable_rate": 1.0,
+      "inline_lines": 1,
+      "inline_editable": 0,
+      "inline_editable_rate": 0.0,
       "omml_objects": 77,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [
         {
           "page": 6,
+          "kind": "inline",
           "text": "∑︁ab/ ∑︁(a + b −ab). Lmask removes haze outside the",
+          "math_text": "abababl",
           "coverage": 1.0,
-          "omml_coverage": 0.07
-        },
-        {
-          "page": 7,
-          "text": "λhull = 0.03, λmask = 0.02, and λcolor = 0.05 ramp up",
-          "coverage": 1.0,
-          "omml_coverage": 0.04
-        },
-        {
-          "page": 18,
-          "text": "three sums, and writes g ⊙∂C/∂(·) for every segment of",
-          "coverage": 1.0,
-          "omml_coverage": 0.12
-        },
-        {
-          "page": 26,
-          "text": "We estimate ∂L/∂η by central differences, rendering the",
-          "coverage": 1.0,
-          "omml_coverage": 0.08
+          "omml_coverage": 0.0
         }
       ],
-      "seconds": 81.26
+      "seconds": 15.56,
+      "evaluable_lines": 35,
+      "evaluable_editable": 34,
+      "editable_evaluable_rate": 0.9714
     },
     "公开-arxiv_cs_cv_02.pdf": {
       "status": "ok",
       "original_pages": 25,
       "formula_lines": 6,
+      "detected_lines": 6,
+      "short_math_lines": 0,
       "retained": 6,
       "retention": 1.0,
       "editable": 6,
       "editable_rate": 1.0,
+      "display_lines": 6,
+      "display_editable": 6,
+      "display_editable_rate": 1.0,
+      "inline_lines": 0,
+      "inline_editable": 0,
+      "inline_editable_rate": 0.0,
       "omml_objects": 26,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [],
-      "seconds": 47.64
+      "seconds": 14.69,
+      "evaluable_lines": 6,
+      "evaluable_editable": 6,
+      "editable_evaluable_rate": 1.0
     },
     "公开-arxiv_cs_lg_01.pdf": {
       "status": "ok",
       "original_pages": 25,
       "formula_lines": 6,
+      "detected_lines": 6,
+      "short_math_lines": 0,
       "retained": 6,
       "retention": 1.0,
       "editable": 6,
       "editable_rate": 1.0,
+      "display_lines": 6,
+      "display_editable": 6,
+      "display_editable_rate": 1.0,
+      "inline_lines": 0,
+      "inline_editable": 0,
+      "inline_editable_rate": 0.0,
       "omml_objects": 26,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [],
-      "seconds": 45.37
+      "seconds": 14.74,
+      "evaluable_lines": 6,
+      "evaluable_editable": 6,
+      "editable_evaluable_rate": 1.0
     },
     "公开-arxiv_cs_lg_02.pdf": {
       "status": "ok",
       "original_pages": 54,
       "formula_lines": 139,
+      "detected_lines": 139,
+      "short_math_lines": 42,
       "retained": 139,
       "retention": 1.0,
-      "editable": 78,
-      "editable_rate": 0.5612,
+      "editable": 82,
+      "editable_rate": 0.5899,
+      "display_lines": 75,
+      "display_editable": 75,
+      "display_editable_rate": 1.0,
+      "inline_lines": 22,
+      "inline_editable": 7,
+      "inline_editable_rate": 0.3182,
       "omml_objects": 185,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [
         {
-          "page": 4,
-          "text": "cal accuracy (≤1 kcal/mol), with over 99% of the QM9 data below this threshold, ",
-          "coverage": 1.0,
-          "omml_coverage": 0.08
-        },
-        {
-          "page": 6,
-          "text": "The force terms are related to the potential Fk = −∂V/∂xk so that if the potenti",
-          "coverage": 1.0,
-          "omml_coverage": 0.06
-        },
-        {
-          "page": 6,
-          "text": "densities directly. Indeed, the ≈2 kcal/mol deviations are comparable or lower t",
-          "coverage": 1.0,
-          "omml_coverage": 0.06
-        },
-        {
-          "page": 17,
-          "text": "molecular-conformer DFT single-point calculations computed at the ωB97M-V/def2-T",
-          "coverage": 1.0,
-          "omml_coverage": 0.1
-        },
-        {
           "page": 18,
+          "kind": "inline",
           "text": "where l = 0,1 and s = |∇ρ|/(2kF ρ), with kF = (3π2ρ)1/3 the Fermi wavevector, is",
+          "math_text": "lskfkfri",
           "coverage": 1.0,
-          "omml_coverage": 0.1
-        },
-        {
-          "page": 19,
-          "text": "whole, without fragmentation. RhoVER-AE was trained on ωB97M-V/def2-TZVPD densit",
-          "coverage": 1.0,
-          "omml_coverage": 0.08
-        },
-        {
-          "page": 20,
-          "text": "the converged Kohn–Sham density of the asymmetric unit (ωB97M-V/def2-TZVPD, the ",
-          "coverage": 1.0,
-          "omml_coverage": 0.09
-        },
-        {
-          "page": 21,
-          "text": "The NCI analysis was based on the reduced density gradient, s = |∇ρ|/[2(3π2)1/3ρ",
-          "coverage": 1.0,
-          "omml_coverage": 0.13
-        },
-        {
-          "page": 27,
-          "text": "where rI = |r−RI|, and αI = 1/(",
-          "coverage": 1.0,
-          "omml_coverage": 0.25
+          "omml_coverage": 0.5
         },
         {
           "page": 28,
-          "text": "where ∆rI(r) = |r −RI| −rcut",
+          "kind": "inline",
+          "text": "where l = 0,1 and s = |∇ρ|/(2kF ρ), with kF = (3π2ρ)1/3 the Fermi wavevector, is",
+          "math_text": "lskfkf",
           "coverage": 1.0,
           "omml_coverage": 0.5
+        },
+        {
+          "page": 33,
+          "kind": "inline",
+          "text": "in-plane x / Å",
+          "math_text": "inplanex",
+          "coverage": 1.0,
+          "omml_coverage": 0.43
+        },
+        {
+          "page": 33,
+          "kind": "inline",
+          "text": "in-plane y / Å",
+          "math_text": "inplaney",
+          "coverage": 1.0,
+          "omml_coverage": 0.29
+        },
+        {
+          "page": 33,
+          "kind": "inline",
+          "text": "RhoVER − archived fragHAR",
+          "math_text": "rhoverarchivedfraghar",
+          "coverage": 1.0,
+          "omml_coverage": 0.65
+        },
+        {
+          "page": 33,
+          "kind": "inline",
+          "text": "−0.15 to +0.14 e Å−3, r.m.s. 0.013",
+          "math_text": "015to014e3rms0013",
+          "coverage": 1.0,
+          "omml_coverage": 0.57
+        },
+        {
+          "page": 33,
+          "kind": "inline",
+          "text": "in-plane x / Å",
+          "math_text": "inplanex",
+          "coverage": 1.0,
+          "omml_coverage": 0.43
+        },
+        {
+          "page": 33,
+          "kind": "inline",
+          "text": "recalculated − archived fragHAR",
+          "math_text": "recalculatedarchivedfraghar",
+          "coverage": 1.0,
+          "omml_coverage": 0.42
+        },
+        {
+          "page": 33,
+          "kind": "inline",
+          "text": "−0.14 to +0.14 e Å−3, r.m.s. 0.013",
+          "math_text": "014to014e3rms0013",
+          "coverage": 1.0,
+          "omml_coverage": 0.54
+        },
+        {
+          "page": 33,
+          "kind": "inline",
+          "text": "in-plane x / Å",
+          "math_text": "inplanex",
+          "coverage": 1.0,
+          "omml_coverage": 0.43
         }
       ],
-      "seconds": 54.91
+      "seconds": 22.98,
+      "evaluable_lines": 97,
+      "evaluable_editable": 82,
+      "editable_evaluable_rate": 0.8454
     },
     "公开-arxiv_deepseekmath_01.pdf": {
       "status": "ok",
       "original_pages": 30,
       "formula_lines": 9,
+      "detected_lines": 9,
+      "short_math_lines": 1,
       "retained": 9,
       "retention": 1.0,
       "editable": 8,
       "editable_rate": 0.8889,
+      "display_lines": 8,
+      "display_editable": 8,
+      "display_editable_rate": 1.0,
+      "inline_lines": 0,
+      "inline_editable": 0,
+      "inline_editable_rate": 0.0,
       "omml_objects": 80,
       "missed": 0,
       "missing_examples": [],
-      "plain_only_examples": [
-        {
-          "page": 14,
-          "text": "𝑖=1 ∼𝜋𝜃𝑜𝑙𝑑(· | 𝑞) for each question 𝑞∈D𝑏",
-          "coverage": 1.0,
-          "omml_coverage": 0.06
-        }
-      ],
-      "seconds": 19.26
+      "plain_only_examples": [],
+      "seconds": 14.86,
+      "evaluable_lines": 8,
+      "evaluable_editable": 8,
+      "editable_evaluable_rate": 1.0
     },
     "公开-arxiv_econ_em_01.pdf": {
       "status": "ok",
       "original_pages": 54,
       "formula_lines": 391,
+      "detected_lines": 391,
+      "short_math_lines": 47,
       "retained": 391,
       "retention": 1.0,
-      "editable": 276,
-      "editable_rate": 0.7059,
+      "editable": 323,
+      "editable_rate": 0.8261,
+      "display_lines": 251,
+      "display_editable": 251,
+      "display_editable_rate": 1.0,
+      "inline_lines": 93,
+      "inline_editable": 72,
+      "inline_editable_rate": 0.7742,
       "omml_objects": 551,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [
         {
-          "page": 6,
-          "text": "it and Y 0",
-          "coverage": 1.0,
-          "omml_coverage": 0.5
-        },
-        {
-          "page": 6,
-          "text": "it | ω, Di = 1], but it does",
-          "coverage": 1.0,
-          "omml_coverage": 0.36
-        },
-        {
-          "page": 7,
-          "text": "(βt(ω) = 0 for t ≤0), while the post-treatment DiD estimands correspond to the A",
-          "coverage": 1.0,
-          "omml_coverage": 0.24
-        },
-        {
-          "page": 7,
-          "text": "(βt(ω) = τt for t ≥1). Accordingly, standard inference procedures are applied to",
-          "coverage": 1.0,
-          "omml_coverage": 0.24
-        },
-        {
-          "page": 10,
-          "text": "procedures ignore. To see this most clearly, let ut = ˆβt −βt(ω) be the DiD esti",
-          "coverage": 1.0,
-          "omml_coverage": 0.2
-        },
-        {
           "page": 12,
-          "text": "Assumption 2 (Approximation error independence). Let Rs(t; ω) = R(t; ω) −R(s; ω)",
-          "coverage": 1.0,
-          "omml_coverage": 0.14
-        },
-        {
-          "page": 12,
+          "kind": "inline",
           "text": "k=1 and Rs(t; ω)",
+          "math_text": "krst",
           "coverage": 1.0,
-          "omml_coverage": 0.29
+          "omml_coverage": 0.67
         },
         {
-          "page": 14,
-          "text": "d−→N(0, Υt) as n →∞with Υt > 0, and",
+          "page": 16,
+          "kind": "inline",
+          "text": "than to the limiting standard deviation (tσ2 + e′Vte)1/2 and are therefore too s",
+          "math_text": "tevte",
           "coverage": 1.0,
-          "omml_coverage": 0.2
+          "omml_coverage": 0.67
         },
         {
-          "page": 14,
-          "text": "p−→Υt as n →∞.",
+          "page": 21,
+          "kind": "inline",
+          "text": "half-length of a Wald-type interval centered at ˆτt(s2) is ˆht(s2) = (ˆcα −˙ℓ(s2",
+          "math_text": "tshtscsts",
+          "coverage": 1.0,
+          "omml_coverage": 0.67
+        },
+        {
+          "page": 21,
+          "kind": "inline",
+          "text": "The boundaries are determined by the set Sα = {s2 ≥0: ˙ℓ(s2) ≤ˆcα}, which contai",
+          "math_text": "sssc",
           "coverage": 1.0,
           "omml_coverage": 0.5
         },
         {
-          "page": 15,
-          "text": "present the result for the transformed estimator ∆ˆβt = (ˆβ−T −ˆβ1−T, . . . , ˆβ",
+          "page": 38,
+          "kind": "inline",
+          "text": "j:Dj=0(Yjt −Yj0) and ˆuit = (ˆui,−T , . . . , ˆui,−1, ˆuit)′. First, we",
+          "math_text": "jdjyjtyjuituituiuit",
           "coverage": 1.0,
-          "omml_coverage": 0.21
+          "omml_coverage": 0.45
+        },
+        {
+          "page": 38,
+          "kind": "inline",
+          "text": "GLR d−→u GLR(z, Vt), where z = √n(∆β∗",
+          "math_text": "duzvtzn",
+          "coverage": 1.0,
+          "omml_coverage": 0.5
+        },
+        {
+          "page": 38,
+          "kind": "inline",
+          "text": "cα = supσ2≥0 cα(σ2; Vt), which we establish to be finite. The first two steps im",
+          "math_text": "ccvt",
+          "coverage": 1.0,
+          "omml_coverage": 0.67
+        },
+        {
+          "page": 39,
+          "kind": "inline",
+          "text": "To prove the second step, we establish that cα(V ) = supσ2≥0 cα(σ2; V ) is finit",
+          "math_text": "cvcv",
+          "coverage": 1.0,
+          "omml_coverage": 0.5
+        },
+        {
+          "page": 39,
+          "kind": "inline",
+          "text": "cα(σ2; V ) is continuous, cα(0; V ) is bounded for each V > 0, and limσ2→∞cα(σ2;",
+          "math_text": "cvcvvcvc",
+          "coverage": 0.97,
+          "omml_coverage": 0.33
+        },
+        {
+          "page": 39,
+          "kind": "inline",
+          "text": "(Lemma 2). To verify continuity of cα(σ2; V ), observe that GLR(Ωt(σ2; V )1/2x, ",
+          "math_text": "cvtvxv",
+          "coverage": 1.0,
+          "omml_coverage": 0.6
         }
       ],
-      "seconds": 19.84
+      "seconds": 16.71,
+      "evaluable_lines": 344,
+      "evaluable_editable": 323,
+      "editable_evaluable_rate": 0.939
     },
     "公开-arxiv_gpt4_01.pdf": {
       "status": "ok",
       "original_pages": 100,
       "formula_lines": 6,
+      "detected_lines": 6,
+      "short_math_lines": 1,
       "retained": 6,
       "retention": 1.0,
       "editable": 4,
       "editable_rate": 0.6667,
+      "display_lines": 4,
+      "display_editable": 4,
+      "display_editable_rate": 1.0,
+      "inline_lines": 1,
+      "inline_editable": 0,
+      "inline_editable_rate": 0.0,
       "omml_objects": 6,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [
         {
-          "page": 2,
-          "text": "these challenges, we find an approximate power law relationship −EP [log(pass_ra",
-          "coverage": 1.0,
-          "omml_coverage": 0.02
-        },
-        {
           "page": 35,
+          "kind": "inline",
           "text": "of (Tb −T0)/L.",
+          "math_text": "tbtl",
           "coverage": 1.0,
-          "omml_coverage": 0.5
+          "omml_coverage": 0.67
         }
       ],
-      "seconds": 26.43
+      "seconds": 24.09,
+      "evaluable_lines": 5,
+      "evaluable_editable": 4,
+      "editable_evaluable_rate": 0.8
     },
     "公开-arxiv_math_ap_01.pdf": {
       "status": "ok",
       "original_pages": 52,
       "formula_lines": 787,
+      "detected_lines": 787,
+      "short_math_lines": 58,
       "retained": 787,
       "retention": 1.0,
-      "editable": 614,
-      "editable_rate": 0.7802,
+      "editable": 718,
+      "editable_rate": 0.9123,
+      "display_lines": 612,
+      "display_editable": 610,
+      "display_editable_rate": 0.9967,
+      "inline_lines": 117,
+      "inline_editable": 108,
+      "inline_editable_rate": 0.9231,
       "omml_objects": 1322,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [
         {
-          "page": 2,
-          "text": "R)T and Us = (us",
-          "coverage": 1.0,
-          "omml_coverage": 0.43
-        },
-        {
           "page": 3,
-          "text": "1+kβ, k = ω√εµ, where ε and µ are the permittivity and",
-          "coverage": 1.0,
-          "omml_coverage": 0.12
-        },
-        {
-          "page": 3,
-          "text": "permeability of the medium and β is its chirality parameter. Here ω > 0, k̸ = 0 ",
-          "coverage": 1.0,
-          "omml_coverage": 0.08
-        },
-        {
-          "page": 3,
+          "kind": "display",
           "text": "bA := ℑγA > 0,",
+          "math_text": "baa0",
           "coverage": 1.0,
           "omml_coverage": 0.67
         },
         {
-          "page": 3,
-          "text": "For p ∈P = {P, I, M}, let Γ(p)",
+          "page": 4,
+          "kind": "inline",
+          "text": "extension identify Tp with ˜︁H1/2(Γ(p)",
+          "math_text": "tphp",
           "coverage": 1.0,
-          "omml_coverage": 0.2
+          "omml_coverage": 0.67
         },
         {
-          "page": 3,
-          "text": "in R2 \\ D,",
+          "page": 17,
+          "kind": "inline",
+          "text": "have ˜︁u ∈H1(Q). For every φ ∈C∞",
+          "math_text": "uhqc",
+          "coverage": 1.0,
+          "omml_coverage": 0.33
+        },
+        {
+          "page": 17,
+          "kind": "inline",
+          "text": "where ζB = eiπ/4/√8πγB, with the principal square root. The last equality follow",
+          "math_text": "beib",
+          "coverage": 1.0,
+          "omml_coverage": 0.67
+        },
+        {
+          "page": 18,
+          "kind": "inline",
+          "text": "this single incidence and gives ΓP,1 = ΓP,2, hence ΓI,1 = ΓI,2.",
+          "math_text": "ppii",
+          "coverage": 1.0,
+          "omml_coverage": 0.67
+        },
+        {
+          "page": 36,
+          "kind": "inline",
+          "text": "L2 ≤(z∗−z∗)∥ζpj −ζp∥L1. The data in (2.30),",
+          "math_text": "lzzpjpl",
+          "coverage": 1.0,
+          "omml_coverage": 0.67
+        },
+        {
+          "page": 37,
+          "kind": "inline",
+          "text": "Fix 0 < r−< r+ < R and K > 0, and set",
+          "math_text": "rrrk",
           "coverage": 1.0,
           "omml_coverage": 0.5
         },
         {
-          "page": 3,
-          "text": "as r = |x| →∞,",
+          "page": 43,
+          "kind": "inline",
+          "text": "two integrals are bounded by Hölder’s inequality and the embedding H1/2 ↪→Lq/(q−",
+          "math_text": "hlqq",
           "coverage": 1.0,
-          "omml_coverage": 0.33
+          "omml_coverage": 0.67
         },
         {
-          "page": 3,
-          "text": "uniformly in x/|x| ∈S1. For energy solutions (2.7b)–(2.7c) are understood in the",
-          "coverage": 1.0,
-          "omml_coverage": 0.07
-        },
-        {
-          "page": 3,
-          "text": "SNUtot + SBUtot = 0",
-          "coverage": 1.0,
-          "omml_coverage": 0.33
-        },
-        {
-          "page": 3,
-          "text": "B := iS−1Λs,",
+          "page": 45,
+          "kind": "inline",
+          "text": "a , with 0 < qa < 1. For ZP",
+          "math_text": "aqazp",
           "coverage": 1.0,
           "omml_coverage": 0.25
+        },
+        {
+          "page": 47,
+          "kind": "inline",
+          "text": "ℓ/R = 0.53, θ = 25◦and h/R = 0.13. Let ξ denote normalized arclength measured fr",
+          "math_text": "rhrt",
+          "coverage": 1.0,
+          "omml_coverage": 0.67
         }
       ],
-      "seconds": 31.24
+      "seconds": 25.63,
+      "evaluable_lines": 729,
+      "evaluable_editable": 718,
+      "editable_evaluable_rate": 0.9849
     },
     "公开-arxiv_math_na_01.pdf": {
       "status": "ok",
       "original_pages": 37,
       "formula_lines": 415,
+      "detected_lines": 415,
+      "short_math_lines": 8,
       "retained": 415,
       "retention": 1.0,
-      "editable": 399,
-      "editable_rate": 0.9614,
+      "editable": 403,
+      "editable_rate": 0.9711,
+      "display_lines": 402,
+      "display_editable": 399,
+      "display_editable_rate": 0.9925,
+      "inline_lines": 5,
+      "inline_editable": 4,
+      "inline_editable_rate": 0.8,
       "omml_objects": 529,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [
         {
-          "page": 5,
-          "text": "w,i,j and σy,n",
-          "coverage": 1.0,
-          "omml_coverage": 0.43
-        },
-        {
-          "page": 6,
-          "text": "where r = x for α ∈{L, R} and r = y for α ∈{D, U}. If pi,j = 0, all four predict",
-          "coverage": 1.0,
-          "omml_coverage": 0.1
-        },
-        {
           "page": 7,
-          "text": "and ˜︁U n+1/2",
-          "coverage": 1.0,
-          "omml_coverage": 0.5
-        },
-        {
-          "page": 7,
+          "kind": "inline",
           "text": "sRFr(UL) −sLFr(UR) + sLsR(UR −UL)",
-          "coverage": 1.0,
-          "omml_coverage": 0.4
-        },
-        {
-          "page": 7,
-          "text": "sL < 0 < sR,",
-          "coverage": 1.0,
-          "omml_coverage": 0.5
-        },
-        {
-          "page": 9,
-          "text": "discretization, a conservative choice is typically CFL ≤1/2.",
-          "coverage": 1.0,
-          "omml_coverage": 0.07
-        },
-        {
-          "page": 9,
-          "text": "for all i, j,",
-          "coverage": 1.0,
-          "omml_coverage": 0.29
-        },
-        {
-          "page": 10,
-          "text": "Hence, κx,n",
-          "coverage": 1.0,
-          "omml_coverage": 0.33
-        },
-        {
-          "page": 12,
-          "text": "i+1/2,j and h∗",
+          "math_text": "srrlslrrslsrrl",
           "coverage": 1.0,
           "omml_coverage": 0.57
         },
         {
-          "page": 12,
-          "text": "where M x,n",
+          "page": 7,
+          "kind": "display",
+          "text": "sL < 0 < sR,",
+          "math_text": "sl0sr",
           "coverage": 1.0,
-          "omml_coverage": 0.29
+          "omml_coverage": 0.5
+        },
+        {
+          "page": 19,
+          "kind": "display",
+          "text": "1.4 < x < 1.6,",
+          "math_text": "14x16",
+          "coverage": 1.0,
+          "omml_coverage": 0.5
+        },
+        {
+          "page": 19,
+          "kind": "display",
+          "text": "1.1 < x < 1.2,",
+          "math_text": "11x12",
+          "coverage": 1.0,
+          "omml_coverage": 0.5
         }
       ],
-      "seconds": 33.82
+      "seconds": 24.07,
+      "evaluable_lines": 407,
+      "evaluable_editable": 403,
+      "editable_evaluable_rate": 0.9902
     },
     "公开-arxiv_math_ph_01.pdf": {
       "status": "ok",
       "original_pages": 14,
       "formula_lines": 94,
+      "detected_lines": 94,
+      "short_math_lines": 34,
       "retained": 94,
       "retention": 1.0,
       "editable": 62,
       "editable_rate": 0.6596,
+      "display_lines": 60,
+      "display_editable": 60,
+      "display_editable_rate": 1.0,
+      "inline_lines": 0,
+      "inline_editable": 0,
+      "inline_editable_rate": 0.0,
       "omml_objects": 238,
       "missed": 0,
       "missing_examples": [],
-      "plain_only_examples": [
-        {
-          "page": 3,
-          "text": "For g ∈SO(3) set Tgψ(x) = ψ(g−1x). With",
-          "coverage": 1.0,
-          "omml_coverage": 0.26
-        },
-        {
-          "page": 3,
-          "text": "q = (sinβ cosα,sinβ sinα,cosβ), choose the measurable section",
-          "coverage": 1.0,
-          "omml_coverage": 0.12
-        },
-        {
-          "page": 3,
-          "text": "of SO(3) →SO(3)/SO(2) ≃S2. It is smooth away from the poles; no global smooth se",
-          "coverage": 1.0,
-          "omml_coverage": 0.12
-        },
-        {
-          "page": 3,
-          "text": "Let φ ∈H with ∥φ∥= 1 and set",
-          "coverage": 1.0,
-          "omml_coverage": 0.17
-        },
-        {
-          "page": 4,
-          "text": "The Gabor transform (Lφψ)(p,q) = 〈ηp,q,ψ〉is therefore an isometry H →L2(Γ).",
-          "coverage": 1.0,
-          "omml_coverage": 0.09
-        },
-        {
-          "page": 4,
-          "text": "∥F∥∞= esssupℓ,q ∥Fℓ(q)∥op. For ∥F∥∞< ∞define, in the weak sense,",
-          "coverage": 1.0,
-          "omml_coverage": 0.09
-        },
-        {
-          "page": 5,
-          "text": "Equivalently, φ(θ,ϕ) = w(θ)e−ikϕ. Every covariant window has zonal modulus, and ",
-          "coverage": 1.0,
-          "omml_coverage": 0.06
-        },
-        {
-          "page": 5,
-          "text": "F = AF∗, where (F∗)ℓ= F∗",
-          "coverage": 1.0,
-          "omml_coverage": 0.11
-        },
-        {
-          "page": 5,
-          "text": "〈(Lφψ)ℓ(q), Fℓ(q)(Lφψ)ℓ(q)〉dΩ(q) on its natural",
-          "coverage": 1.0,
-          "omml_coverage": 0.17
-        },
-        {
-          "page": 6,
-          "text": "m |Yℓm|2 = (2ℓ+ 1)/4π gives",
-          "coverage": 1.0,
-          "omml_coverage": 0.09
-        }
-      ],
-      "seconds": 12.24
+      "plain_only_examples": [],
+      "seconds": 8.85,
+      "evaluable_lines": 60,
+      "evaluable_editable": 60,
+      "editable_evaluable_rate": 1.0
     },
     "公开-arxiv_math_pr_01.pdf": {
       "status": "ok",
       "original_pages": 40,
       "formula_lines": 965,
+      "detected_lines": 965,
+      "short_math_lines": 82,
       "retained": 965,
       "retention": 1.0,
-      "editable": 634,
-      "editable_rate": 0.657,
+      "editable": 863,
+      "editable_rate": 0.8943,
+      "display_lines": 621,
+      "display_editable": 616,
+      "display_editable_rate": 0.9919,
+      "inline_lines": 262,
+      "inline_editable": 247,
+      "inline_editable_rate": 0.9427,
       "omml_objects": 1534,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [
         {
-          "page": 1,
-          "text": "2∂xxu + |u|γ ˙W (0 < γ ≤1), pathwise uniqueness holds for γ > 3/4 (Mytnik",
-          "coverage": 1.0,
-          "omml_coverage": 0.12
-        },
-        {
-          "page": 1,
-          "text": "and Perkins [13, Theorem 1.2]) and at the critical exponent γ = 3/4 (Li, Xiong a",
-          "coverage": 1.0,
-          "omml_coverage": 0.18
-        },
-        {
-          "page": 1,
-          "text": "nonuniqueness for 0 < γ < 3/4 (including γ = 1/2) by constructing a nontrivial s",
-          "coverage": 1.0,
-          "omml_coverage": 0.16
-        },
-        {
-          "page": 1,
-          "text": "known with an external immigration term ψ ∈Cc(R) (ψ ≥0, ψ̸ ≡0): for ∂tu = 1",
-          "coverage": 1.0,
-          "omml_coverage": 0.19
-        },
-        {
-          "page": 2,
-          "text": "{︁v ∈C(R) : |v|λ < ∞for every λ > 0",
-          "coverage": 1.0,
-          "omml_coverage": 0.25
-        },
-        {
-          "page": 2,
-          "text": "write ∥·∥p for the Lp(R, dx) norm and ⟨u, v⟩:=",
-          "coverage": 1.0,
-          "omml_coverage": 0.25
-        },
-        {
-          "page": 2,
-          "text": "R u(x)v(x) dx whenever uv ∈L1(R, dx). For a",
-          "coverage": 1.0,
-          "omml_coverage": 0.17
-        },
-        {
-          "page": 2,
-          "text": "λ < ∞for all T, λ > 0, 1 ≤p < ∞and j = 1, 2, such that",
-          "coverage": 1.0,
-          "omml_coverage": 0.26
-        },
-        {
-          "page": 2,
-          "text": "ε = 2−N with N →∞, we choose ηε ↓0 and construct nonnegative processes X1,ε and ",
-          "coverage": 1.0,
-          "omml_coverage": 0.19
-        },
-        {
           "page": 3,
+          "kind": "inline",
           "text": "1 ≤i ≤(4ε)−1 and j ∈{1, 2}, let Aj",
+          "math_text": "ijaj",
           "coverage": 1.0,
-          "omml_coverage": 0.36
+          "omml_coverage": 0.33
+        },
+        {
+          "page": 10,
+          "kind": "display",
+          "text": "s≤T, |x|>R",
+          "math_text": "stxr",
+          "coverage": 1.0,
+          "omml_coverage": 0.67
+        },
+        {
+          "page": 11,
+          "kind": "inline",
+          "text": "For an integer N ≥2, define the dyadic scales hj := 2−j (0 ≤j ≤N), ε := hN, and",
+          "math_text": "nhjjjnhn",
+          "coverage": 1.0,
+          "omml_coverage": 0.6
+        },
+        {
+          "page": 13,
+          "kind": "inline",
+          "text": "supported cutoffs 0 ≤χn ≤1 with ∥χnϕ −ϕ∥∞→0, the L∞-contraction ∥Vt−r(χnϕ) −",
+          "math_text": "nnlvtrn",
+          "coverage": 1.0,
+          "omml_coverage": 0.67
+        },
+        {
+          "page": 13,
+          "kind": "inline",
+          "text": "a∥1 ≤C|h|√a) gives",
+          "math_text": "acha",
+          "coverage": 1.0,
+          "omml_coverage": 0.67
+        },
+        {
+          "page": 14,
+          "kind": "inline",
+          "text": "χ(x/R) with 0 ≤χ ≤1, χ = 1 on [−1, 1], and supp χ ⊂[−2, 2], set fR := χRf ∈C∞",
+          "math_text": "xrfrrfc",
+          "coverage": 1.0,
+          "omml_coverage": 0.6
+        },
+        {
+          "page": 15,
+          "kind": "display",
+          "text": "1π dx < −1",
+          "math_text": "1dx1",
+          "coverage": 1.0,
+          "omml_coverage": 0.67
+        },
+        {
+          "page": 15,
+          "kind": "inline",
+          "text": "s/2,sg∥∞≤∥ps/2∥∞∥g∥1 gives (3.7a). For Dq",
+          "math_text": "ssgpsgdq",
+          "coverage": 1.0,
+          "omml_coverage": 0.67
+        },
+        {
+          "page": 21,
+          "kind": "inline",
+          "text": "tem := {w ∈Ctem : w ≥0}, we have 0 ≤L(w, x) ≤q2ℓ−1e−1",
+          "math_text": "wcwlwxq",
+          "coverage": 1.0,
+          "omml_coverage": 0.67
+        },
+        {
+          "page": 23,
+          "kind": "inline",
+          "text": "states at time s + ε. Because F + ≥0 ≥F −, Lemma 2.1(ii) (applied with b = 0 and",
+          "math_text": "sffbsf",
+          "coverage": 1.0,
+          "omml_coverage": 0.5
         }
       ],
-      "seconds": 28.38
+      "seconds": 22.2,
+      "evaluable_lines": 883,
+      "evaluable_editable": 863,
+      "editable_evaluable_rate": 0.9773
     },
     "公开-arxiv_math_st_01.pdf": {
       "status": "ok",
       "original_pages": 20,
       "formula_lines": 273,
+      "detected_lines": 273,
+      "short_math_lines": 34,
       "retained": 273,
       "retention": 1.0,
-      "editable": 155,
-      "editable_rate": 0.5678,
+      "editable": 217,
+      "editable_rate": 0.7949,
+      "display_lines": 146,
+      "display_editable": 146,
+      "display_editable_rate": 1.0,
+      "inline_lines": 93,
+      "inline_editable": 71,
+      "inline_editable_rate": 0.7634,
       "omml_objects": 409,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [
         {
-          "page": 3,
-          "text": "to rℓΦn(ℓ). These assertions concern a growing effective rank R →∞with R = o(n).",
-          "coverage": 1.0,
-          "omml_coverage": 0.15
-        },
-        {
-          "page": 3,
-          "text": "n(λj) and λjΦn(λj).",
-          "coverage": 1.0,
-          "omml_coverage": 0.5
-        },
-        {
-          "page": 3,
-          "text": "bounds at scale min{1, (R/n + 1/(nδ2))1/2} under a fourth-moment nondegeneracy c",
-          "coverage": 1.0,
-          "omml_coverage": 0.14
-        },
-        {
           "page": 4,
-          "text": "repeated cluster and holds throughout the regime R = o(n), including R/√n →∞. A ",
-          "coverage": 1.0,
-          "omml_coverage": 0.1
-        },
-        {
-          "page": 4,
+          "kind": "inline",
           "text": "independent copies of M1/2Y . Assume that, uniformly in dimension, for some h, Q",
-          "coverage": 1.0,
-          "omml_coverage": 0.16
-        },
-        {
-          "page": 4,
-          "text": "j /K) ≤2. The moment assumptions allow depen-",
-          "coverage": 1.0,
-          "omml_coverage": 0.16
-        },
-        {
-          "page": 4,
-          "text": "i )⊤. Thus Eaia⊤",
-          "coverage": 1.0,
-          "omml_coverage": 0.25
-        },
-        {
-          "page": 4,
-          "text": "and Ebia⊤",
+          "math_text": "myhq",
           "coverage": 1.0,
           "omml_coverage": 0.33
         },
         {
-          "page": 4,
-          "text": "i , t = R/n, and",
+          "page": 6,
+          "kind": "inline",
+          "text": "i |ui|mj ≤1 if ∥u∥= 1. H¨older’s",
+          "math_text": "iuimju",
+          "coverage": 1.0,
+          "omml_coverage": 0.6
+        },
+        {
+          "page": 6,
+          "kind": "inline",
+          "text": "to the centered projection form gives Qk2/(s −k)4 ≤16Q/s2 in the stated range.",
+          "math_text": "qkskqs",
+          "coverage": 1.0,
+          "omml_coverage": 0.4
+        },
+        {
+          "page": 7,
+          "kind": "inline",
+          "text": "data1(x,∞)(W)Ydata dx.",
+          "math_text": "xwydx",
           "coverage": 1.0,
           "omml_coverage": 0.5
         },
         {
-          "page": 5,
-          "text": "Then S = AnA⊤",
+          "page": 8,
+          "kind": "inline",
+          "text": "|u| | ˆ︁Fz(u)| du are",
+          "math_text": "ufzudu",
           "coverage": 1.0,
-          "omml_coverage": 0.29
+          "omml_coverage": 0.2
+        },
+        {
+          "page": 9,
+          "kind": "inline",
+          "text": "R/n for t ≤1. Multiplication by c−1",
+          "math_text": "rntc",
+          "coverage": 1.0,
+          "omml_coverage": 0.67
+        },
+        {
+          "page": 9,
+          "kind": "inline",
+          "text": "times R/n on G. By Lemma 2.3, ∥C −V ∥= oP(1). Resolvent identities therefore giv",
+          "math_text": "rngcvopmn",
+          "coverage": 1.0,
+          "omml_coverage": 0.62
+        },
+        {
+          "page": 9,
+          "kind": "inline",
+          "text": "Also cn −1 = m + OP(t2), c′",
+          "math_text": "cnmoptc",
+          "coverage": 1.0,
+          "omml_coverage": 0.67
+        },
+        {
+          "page": 9,
+          "kind": "inline",
+          "text": "r = #{j : λj > 1/2}, the convention of Tran and Vu [18]. Write δ = 1 −λ2, L = ∥ˆ",
+          "math_text": "rjjluu",
+          "coverage": 1.0,
+          "omml_coverage": 0.6
+        },
+        {
+          "page": 10,
+          "kind": "inline",
+          "text": "If ω12 ≥ω∗> 0 whenever δ < 1/2, there are c∗, R∗> 0 depending only on K, r, ω∗su",
+          "math_text": "crkr",
+          "coverage": 1.0,
+          "omml_coverage": 0.33
         }
       ],
-      "seconds": 17.44
+      "seconds": 12.53,
+      "evaluable_lines": 239,
+      "evaluable_editable": 217,
+      "editable_evaluable_rate": 0.9079
     },
     "公开-arxiv_mistral7b_01.pdf": {
       "status": "skipped",
@@ -835,15 +1054,26 @@
       "status": "ok",
       "original_pages": 48,
       "formula_lines": 4,
+      "detected_lines": 4,
+      "short_math_lines": 0,
       "retained": 4,
       "retention": 1.0,
       "editable": 4,
       "editable_rate": 1.0,
+      "display_lines": 4,
+      "display_editable": 4,
+      "display_editable_rate": 1.0,
+      "inline_lines": 0,
+      "inline_editable": 0,
+      "inline_editable_rate": 0.0,
       "omml_objects": 8,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [],
-      "seconds": 39.08
+      "seconds": 27.56,
+      "evaluable_lines": 4,
+      "evaluable_editable": 4,
+      "editable_evaluable_rate": 1.0
     },
     "公开-云计算白皮书2024.pdf": {
       "status": "skipped",

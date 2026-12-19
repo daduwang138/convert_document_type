@@ -96,7 +96,7 @@ py -3.12 -m tools.eval_fidelity_baseline --output docs/baselines/fidelity_baseli
 
 ## 6. 已知未覆盖
 
-- 公式仍是碎片化普通文本，OMML 公式数为 **0**（全部文本层样本）。——**2026-12-18 更新**：流式路径由 `restore_formulas` + `restore_formulas_ocr`（pix2tex 行框 OCR）转 OMML；页数守护回退固定版式后由 `restore_formulas_fixed_layout` 结合源 PDF 数学字体签名与 run `w:position` 基线重建上下标，对文本框内安全整行公式与正文行内数学片段转 OMML（行内片段需源数学字体占比 ≥0.35、括号平衡、无叙述/粘连连接词，拆行碎片需窄行且重叠占比达阈值）。当前默认转换 5 份数学论文可编辑率 **0.7356**（`math_na` 0.9614、`math_ap` 0.7802、`math_ph` 0.6596、`math_pr` 0.657、`math_st` 0.5678），全量 18 份 **0.7247**，保留率 1.0；页数守护前历史流式基线 5 份 0.7360、全量 18 份 0.7375。见 `formula_retention.md`、`20261218_fixed_layout_source_baseline_formula.md`、`20261218_fixed_layout_inline_formula.md` 与 `20261218_fixed_layout_overlap_ratio.md`。
+- 公式仍是碎片化普通文本，OMML 公式数为 **0**（全部文本层样本）。——**2026-12-18 更新**：流式路径由 `restore_formulas` + `restore_formulas_ocr`（pix2tex 行框 OCR）转 OMML；页数守护回退固定版式后由 `restore_formulas_fixed_layout` 结合源 PDF 数学字体签名与 run `w:position` 基线重建上下标，对文本框内安全整行公式与正文行内数学片段转 OMML（行内片段需源数学字体占比 ≥0.35、括号平衡、无叙述/粘连连接词，拆行碎片需窄行且重叠占比达阈值）。当前默认转换 5 份数学论文同分母保守可编辑率 **0.8931**、可评估公式对象 **0.9754**（`math_na` 0.9902、`math_ap` 0.9849、`math_ph` 1.0、`math_pr` 0.9773、`math_st` 0.9079；独立公式行 99.46%、行内公式 90.15%），全量 18 份 3189 行保守可编辑率 **0.8658**、可评估可编辑率 **0.9593**，保留率 1.0；2026-12-19 评测拆分见 `20261219_formula_inline_metric_split.md`，历史旧口径见 `20261218_fixed_layout_source_baseline_formula.md`、`20261218_fixed_layout_inline_formula.md` 与 `20261218_fixed_layout_overlap_ratio.md`。
 - 扫描件没有绝对精度真值，只有 5 份人工抽样；更大规模的扫描件 CER 需要可分发样本。
 - 版式相似度（文本块 IoU）仍未测，现有指标只回答「字有没有丢」。
 
@@ -203,9 +203,9 @@ Word 里只剩那十几个字和原图，正文根本没有跑 OCR。
 不用 bag-of-chars，否则「同样的字出现在别处」会把整段丢失掩盖掉）。
 
 > 公式类别另见 `tools/eval_formula_retention.py` → `docs/baselines/formula_retention.md/.json`：
-> 当前默认转换（页数守护后固定版式 + 源 PDF 公式签名 + 基线上下标重建 + 行内数学片段）全量 18 份含公式样本 3189 条公式行，保留率 **1.0000**、OMML 可编辑率 **0.7247**；
-> 其中 5 份 arXiv 数学论文同口径 2534 条：保留率 **1.0000**、可编辑率 **0.7356**（`math_na` 0.9614、`math_ap` 0.7802、`math_ph` 0.6596、`math_pr` 0.657、`math_st` 0.5678）；`math_pr` 的 `m:oMath` 对象数 677→1534、`math_ph` 142→238、`math_ap` 623→1322。
-> 页数守护前历史流式基线：18 份 0.7375、math 5 份 0.7360（pix2tex OCR + 矩阵/上下叠标）；其余条目见该文件。
+> 当前默认转换（页数守护后固定版式 + 源 PDF 公式签名 + 基线上下标重建 + 行内数学片段）全量 18 份含公式样本 3189 条公式行，保留率 **1.0000**、同分母保守可编辑率 **0.8658**、可评估公式对象可编辑率 **0.9593**；
+> 其中 5 份 arXiv 数学论文 2534 条：保留率 **1.0000**、保守可编辑率 **0.8931**、可评估可编辑率 **0.9754**（独立公式行 99.46%、混排行内公式 90.15%；`math_na` 0.9902、`math_ap` 0.9849、`math_ph` 1.0、`math_pr` 0.9773、`math_st` 0.9079）；`math_pr` 的 `m:oMath` 对象数 677→1534、`math_ph` 142→238、`math_ap` 623→1322。
+> 2026-12-19 起评测拆分独立公式行/混排行内公式（行内用源数学字体 span 签名与全部 OMML 并集覆盖），并保留原分母保守率；历史旧口径基线 0.7375 / 0.7360 与证据见 `20261219_formula_inline_metric_split.md`、`20261218_fixed_layout_*.md`。
 
 ```powershell
 py -3.12 -m tools.eval_small_text --only arxiv --exclude cv_01 `
@@ -315,6 +315,7 @@ py -3.12 -m tools.eval_layout_iou --only 公开- --max-pages 40 --layout fixed `
 > **2026-12-17 固定版式落版提速**：去掉 python-docx 逐图全文扫描 `//@id`、逐图重算已有图片 SHA1，以及内存标准 PNG 的重复解码重压；`map_font` 增加纯映射缓存。固定版式落版本体 47.15→12.31 s，`arxiv_cs_lg_02` 端到端 74.22→42.93–44.05 s，产物 38.4→33.3 MB；100 页切片复测 25.32 s（仍 ≤30 s）。文字/公式/坐标落版不变，页数仍 54。发现并处理无 JFIF 头灰度 JPEG 被 python-docx 拒收的直通边界。详见 `docs/baselines/20261217_fixed_layout_fastpath.md`。
 > **2026-12-17 流式锁行目录跳过修复**：`flow_lines` 跳过 `normalize_toc` 点前导目录条目，避免目录条目前缀命中后文同名图注使 cursor 前跳几十页；关闭页数守护后云计算白皮书纯 flow 91→65 页（源 61）、数字中国 68=68 页匹配；回归测试覆盖。详见 `docs/baselines/20261217_flow_toc_cursor_fix.md`。
 > **2026-12-18 流式版式：页码迁页脚 + OMML 段距归一 + 源行游标限幅**：`flow_lines` 源行匹配向前只看 160 行/2 页，避免重复 DOI 把 cursor 从第 2 页甩到第 13 页；含 `m:oMath` 的段落按 `w:t+m:t` 匹配源行后重算段前距/行距（不改 OMML run）；源页底部连续纯数字页码迁到 Word 页脚 `PAGE` 域。关闭页数守护纯 flow：`math_ph` 24→**17 页**（源 14；保留 63 个 OMML 段，正文页码迁到页脚域，跳过结构段后按源行重锚消除 TOC 孤立页），`云计算白皮书2024` 65→**64 页**（移除 53 个正文页码）。同时修复 OMML 近似匹配携带后续表格行、单行公式沿用超大定位行高的回归，`mixed_layout` 保持 1 页可编辑文本。`math_ph` 仍因 17≠14 走页数守护回退固定版式，全量 flow 基线不变。详见 `docs/baselines/20261218_flow_page_number_omml_cursor.md`。
+> **2026-12-19 公式可编辑率评测拆分（独立公式行 / 混排行内公式）**：旧判定要求单个 `m:oMath` 覆盖整行签名 ≥0.7，已正确拆成行内 OMML 的英文叙述行与正文单变量短句都被误记为不可编辑。`tools/eval_formula_retention.py` 按转换侧叙述词守卫拆分：独立公式行沿用单 OMML 整行覆盖，混排行取源 PDF 数学字体 span 签名与全部 OMML bigram 并集覆盖，<4 位实义字符短片段保守沿用旧口径并记入 `short_math_lines`；`formula_lines` 保持同分母（全量 18 份 3189 行、数学 5 份 2534 行），新增 `evaluable_lines`/`editable_evaluable_rate` 与独立/行内拆分。全量保守可编辑率 **0.7247→0.8658**（2761/3189），可评估 **0.9593**（2758/2875）；数学保守 **0.7356→0.8931**（2263/2534），可评估 **0.9754**（2261/2318）；独立公式行 **0.9956**（2258/2248）、混排行内公式 **0.8266**（510/617），数学独立 0.9946、行内 0.9015。看板公式表新增可评估/类型拆分，版本曲线快照继续使用同分母保守率。评测单测 6 passed、`math_ph` 复跑 62/94 与 60/60 一致、看板/文档门禁通过。详见 `docs/baselines/20261219_formula_inline_metric_split.md`。
 > **2026-12-18 固定版式源 PDF 公式签名与基线上下标重建**：固定版式为了行宽把 LMMath/CMMI/CMSY 映射成 Times New Roman，导致 DOCX 内读不到数学字体；`restore_formulas_fixed_layout` 新增源 PDF 文本层数学字体公式签名回查（仅长度 ≤80、ASCII 签名 ≥4、无叙述/连接词的纯公式行逐字匹配）与 run `w:position` 上下标重建（仅在紧跟字母/数字/希腊字母/右括号/竖线时挂 `^{}/_{}`）。全量 18 份含公式样本 3189 行保留率 1.0、可编辑率 **0.1838→0.7212**；5 份数学论文 2534 行 **0.1630→0.7316**（`math_na` 0.9614、`math_ap` 0.7789、`math_ph` 0.6596、`math_pr` 0.6477、`math_st` 0.5678）；`math_pr` 40=40 页、前 4 页人工渲染对比无新增错位重叠。新增 3 项单测（`test_formula_restore.py` 共 13 项），定向 65 passed。详见 `docs/baselines/20261218_fixed_layout_source_baseline_formula.md`。
 > **2026-12-18 奖项专利 16 页样本页数守护复测**：所有者早期反馈的 16→23 页样本，当前 flow 试排 17 页后自动回退固定版式，COM 复核 **16=16 页**、实义字符召回 **1.0000**（12241/12241）、1190 个可编辑文本框 + 10 张附图，未走整页位图；flow 临界溢出 1 页与原生表格化仍未解决。详见 `20261218_awards_patent_page_guard.md`。
 >
