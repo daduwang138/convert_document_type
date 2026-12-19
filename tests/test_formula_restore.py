@@ -299,6 +299,98 @@ def test_pdf_formula_line_evidence_ignores_tiny_overlap_between_text_lines(
     assert restore_formulas_fixed_layout(path, source_pdf=pdf) == 1
 
 
+def test_inline_math_spans_joins_leading_term_before_balanced_brace() -> None:
+    from convert_tool.infrastructure.converters.docx_layout_fidelity import (
+        _fixed_inline_fragment_ok,
+        _inline_math_spans,
+    )
+
+    line = (
+        "bounds at scale min{1, (R/n + 1/(nδ2))1/2} under a fourth-moment nondegeneracy condition"
+    )
+    fragments = [line[start:end] for start, end in _inline_math_spans(line)]
+    assert fragments == ["min{1, (R/n + 1/(nδ2))1/2}"]
+    assert _fixed_inline_fragment_ok(fragments[0], 0.42)
+
+
+def test_pdf_formula_evidence_blocks_only_overlapping_span_on_long_line(
+    tmp_path, monkeypatch
+) -> None:
+    from convert_tool.infrastructure import pymupdf_compat
+    from convert_tool.infrastructure.converters.docx_layout_fidelity import (
+        _pdf_formula_line_evidence,
+    )
+
+    long_text = "R/n for t ≤1. Multiplication by c−1"
+    long_spans = [
+        ("R/n ", "CMMI10", (100.0, 100.0, 120.0, 112.0)),
+        ("for ", "CMR10", (120.0, 100.0, 136.0, 112.0)),
+        ("t ≤1. ", "CMMI10", (136.0, 100.0, 158.0, 112.0)),
+        ("Multiplication by ", "CMR10", (158.0, 100.0, 235.0, 112.0)),
+        ("c−1", "CMMI10", (235.0, 100.0, 255.0, 112.0)),
+    ]
+
+    class FakePage:
+        def get_text(self, _mode):
+            return {
+                "blocks": [
+                    {
+                        "type": 0,
+                        "lines": [
+                            {
+                                "bbox": (100.0, 100.0, 255.0, 112.0),
+                                "spans": [
+                                    {"text": text, "font": font, "bbox": bbox}
+                                    for text, font, bbox in long_spans
+                                ],
+                            },
+                            {
+                                "bbox": (235.5, 104.0, 240.5, 113.0),
+                                "spans": [
+                                    {
+                                        "text": "n",
+                                        "font": "CMMI8",
+                                        "bbox": (235.5, 104.0, 240.5, 113.0),
+                                    }
+                                ],
+                            },
+                        ],
+                    }
+                ]
+            }
+
+    class FakeDocument:
+        def __iter__(self):
+            return iter([FakePage()])
+
+        def close(self):
+            pass
+
+    class FakePymupdf:
+        def open(self, _path):
+            return FakeDocument()
+
+    monkeypatch.setattr(pymupdf_compat, "load_pymupdf", lambda: FakePymupdf())
+    pdf = tmp_path / "long-overlap.pdf"
+    pdf.write_bytes(b"%PDF-1.4\n")
+
+    _keys, masks, blocked = _pdf_formula_line_evidence(pdf)
+    assert long_text in masks
+    assert sum(blocked[long_text]) == 3
+    assert all(blocked[long_text][index] for index in range(32, 35))
+    assert not any(blocked[long_text][index] for index in range(0, 12))
+
+    path = tmp_path / "fixed-partial-block.docx"
+    document = Document()
+    _append_textbox_formula(document, long_text)
+    document.save(path)
+    assert restore_formulas_fixed_layout(path, source_pdf=pdf) == 1
+    with zipfile.ZipFile(path) as archive:
+        xml = archive.read("word/document.xml").decode("utf-8")
+    assert xml.count("<m:oMath>") + xml.count("<m:oMath ") == 2
+    assert "Multiplication by c" in xml
+
+
 def test_restore_formulas_fixed_layout_inline_rejects_glued_prose_word(
     tmp_path,
 ) -> None:

@@ -365,7 +365,8 @@ def _inline_math_spans(text: str) -> list[tuple[int, int]]:
             flush()
             continue
         gap = text[run_last_end:core_start] if run_last_end >= 0 else " "
-        if run and (not gap.isspace() or len(gap) > 2):
+        comma_gap = bool(re.fullmatch(r",\s?", gap)) and kind == "anchor" and not run_anchor
+        if run and not ((gap.isspace() and len(gap) <= 2) or comma_gap):
             flush()
         run.append((core_start, core_end, kind))
         run_last_end = core_end
@@ -520,17 +521,40 @@ def _compact_formula_key(text: str) -> str:
     return "".join(text.split())
 
 
+def _block_overlapping_line_spans(
+    page_lines: list[tuple],
+    blocked_raw: dict[int, set[int]],
+    line_index: int,
+    other_box: tuple[float, ...],
+) -> bool:
+    spans = page_lines[line_index][1]
+    if not all(span.get("bbox") for span in spans):
+        return False
+    offset = 0
+    target = blocked_raw.setdefault(line_index, set())
+    for span in spans:
+        span_text = str(span.get("text", ""))
+        span_box = tuple(float(value) for value in span["bbox"])
+        span_overlap = min(span_box[2], other_box[2]) - max(span_box[0], other_box[0])
+        if span_overlap > 0.5:
+            target.update(range(offset, offset + len(span_text)))
+        offset += len(span_text)
+    return True
+
+
 def _pdf_formula_line_evidence(
     source_pdf: Path,
     cached_blocks: dict[int, list[dict]] | None = None,
-) -> tuple[set[str], dict[str, tuple[bool, ...]]]:
-    """源 PDF 行证据：纯公式签名集合 + 逐字符「是否数学字体」掩码。
+) -> tuple[set[str], dict[str, tuple[bool, ...]], dict[str, tuple[bool, ...]]]:
+    """源 PDF 行证据：纯公式签名集合 + 逐字符「是否数学字体」掩码 + 局部遮挡掩码。
 
-    同一遍扫描同时服务两件事：
+    同一遍扫描同时服务三件事：
     1. `keys`：纯公式行（长度 ≤80、ASCII 签名 ≥4、无叙述/连接词），用于
        固定版式整行公式识别；
     2. `inline_masks`：所有含数学字体字符的行 → 每个字符是否数学字体，用于
-       固定版式正文行内公式片段（只转换源 PDF 明确是数学字体的片段）。
+       固定版式正文行内公式片段（只转换源 PDF 明确是数学字体的片段）；
+    3. `inline_blocked`：长正文行某几个字符被同排微小上下标行覆盖时只挡住
+       对应字符所在片段，其余行内公式仍可安全转换（短碎片/整行碎片仍整行跳过）。
     """
     from convert_tool.infrastructure.analysis.formula import (
         MATH_FONT_HINTS,
@@ -540,6 +564,7 @@ def _pdf_formula_line_evidence(
 
     keys: set[str] = set()
     inline_masks: dict[str, tuple[bool, ...]] = {}
+    inline_blocked: dict[str, tuple[bool, ...]] = {}
     document = None
     if cached_blocks is not None:
         page_block_iter = (cached_blocks[index] for index in sorted(cached_blocks))
@@ -547,7 +572,7 @@ def _pdf_formula_line_evidence(
         try:
             document = load_pymupdf().open(str(source_pdf))
         except Exception:  # noqa: BLE001 - 源 PDF 打不开时退回 DOCX 自身线索
-            return keys, inline_masks
+            return keys, inline_masks, inline_blocked
         page_block_iter = (page.get_text("dict").get("blocks", []) for page in document)
     try:
         for page_blocks in page_block_iter:
@@ -563,11 +588,15 @@ def _pdf_formula_line_evidence(
                         page_lines.append((line.get("bbox"), spans, raw, text))
             # 上下标在 PDF 里会拆成同排重叠的多个「行」；其中任一行只是公式碎片，
             # 单独转 OMML 会丢分子/分母并挤坏相邻文本框，整组都跳过行内转换。
+            # 例外：很长的正文行只被极窄的上下标（≤24pt）轻擦时，不必整行跳过，
+            # 只把被覆盖的那几个 span 记为 blocked，其余行内公式仍可转换。
             fragmented: set[int] = set()
+            blocked_raw: dict[int, set[int]] = {}
             boxes = [
                 tuple(float(value) for value in (item[0] or (0.0, 0.0, 0.0, 0.0)))
                 for item in page_lines
             ]
+
             for first in range(len(page_lines)):
                 x0a, y0a, x1a, y1a = boxes[first]
                 height_a = y1a - y0a
@@ -580,18 +609,38 @@ def _pdf_formula_line_evidence(
                         continue
                     overlap_x = min(x1a, x1b) - max(x0a, x0b)
                     overlap_y = min(y1a, y1b) - max(y0a, y0b)
+                    if overlap_x <= 1.0 or overlap_y <= 0.5 * min(height_a, height_b):
+                        continue
+                    narrow_width = min(width_a, width_b)
                     # 正常排版里相邻/同排文本行也常在行尾横向轻擦 3-4 pt，
                     # 只有较窄的一行有 ≥15% 宽度落在对方里面才是被拆开的
                     # 上下标/上下限碎片；避免把整条正文行误跳过行内公式。
-                    narrow_width = min(width_a, width_b)
-                    if (
-                        overlap_x > 1.0
-                        and overlap_y > 0.5 * min(height_a, height_b)
-                        and narrow_width <= 120.0
-                        and overlap_x >= 0.15 * narrow_width
-                    ):
-                        fragmented.add(first)
-                        fragmented.add(second)
+                    if narrow_width > 120.0 or overlap_x < 0.15 * narrow_width:
+                        continue
+                    if width_a >= width_b:
+                        wide_index, narrow_index = first, second
+                        wide_box, narrow_box = boxes[first], boxes[second]
+                        wide_width, narrow_w = width_a, narrow_width
+                    else:
+                        wide_index, narrow_index = second, first
+                        wide_box, narrow_box = boxes[second], boxes[first]
+                        wide_width, narrow_w = width_b, narrow_width
+                    # 长正文行只被同排上下标/根号等极小范围擦到时，不必整行退出：
+                    # 只把重叠到的 span 记为 blocked，其余行内公式仍可安全转换。
+                    # 若对方本身是极窄碎片行（≤24pt），仍整行跳过避免拆坏公式。
+                    if wide_width > 140.0 and overlap_x <= min(24.0, 0.15 * wide_width):
+                        wide_ok = _block_overlapping_line_spans(
+                            page_lines, blocked_raw, wide_index, narrow_box
+                        )
+                        other_ok = narrow_w <= 24.0 or _block_overlapping_line_spans(
+                            page_lines, blocked_raw, narrow_index, wide_box
+                        )
+                        if wide_ok and other_ok:
+                            if narrow_w <= 24.0:
+                                fragmented.add(narrow_index)
+                            continue
+                    fragmented.add(first)
+                    fragmented.add(second)
             for index, (_, spans, raw, text) in enumerate(page_lines):
                 if _fixed_formula_candidate(text, math_font_ratio(spans), source=True):
                     keys.add(_compact_formula_key(text))
@@ -599,27 +648,38 @@ def _pdf_formula_line_evidence(
                     continue
                 lead = len(raw) - len(raw.lstrip())
                 mask: list[bool] = []
+                blocked: list[bool] = []
+                covered = blocked_raw.get(index, set())
+                cursor = 0
                 for span in spans:
                     span_text = str(span.get("text", ""))
                     font = str(span.get("font", "")).lower()
                     is_math = any(hint in font for hint in MATH_FONT_HINTS)
                     mask.extend([is_math] * len(span_text))
+                    blocked.extend(cursor + offset in covered for offset in range(len(span_text)))
+                    cursor += len(span_text)
                 mask = mask[lead : lead + len(text)]
+                blocked = blocked[lead : lead + len(text)]
                 if len(mask) != len(text) or not any(mask):
                     continue
                 existing = inline_masks.get(text)
                 if existing is not None:
                     mask = [a or b for a, b in zip(existing, mask, strict=True)]
                 inline_masks[text] = tuple(mask)
+                if any(blocked):
+                    existing_blocked = inline_blocked.get(text)
+                    if existing_blocked is not None:
+                        blocked = [a or b for a, b in zip(existing_blocked, blocked, strict=True)]
+                    inline_blocked[text] = tuple(blocked)
     finally:
         if document is not None:
             document.close()
-    return keys, inline_masks
+    return keys, inline_masks, inline_blocked
 
 
 def _pdf_formula_line_keys(source_pdf: Path) -> set[str]:
     """源 PDF 里数学字体/符号命中的公式行签名集合（兼容旧调用）。"""
-    keys, _ = _pdf_formula_line_evidence(source_pdf)
+    keys, _, _ = _pdf_formula_line_evidence(source_pdf)
     return keys
 
 
@@ -954,11 +1014,11 @@ def restore_formulas_fixed_layout(
 
     document, owned = load_docx(docx_path)
     if source_pdf is not None:
-        source_keys, inline_masks = _pdf_formula_line_evidence(
+        source_keys, inline_masks, inline_blocked = _pdf_formula_line_evidence(
             source_pdf, cached_blocks=pdf_text_cache
         )
     else:
-        source_keys, inline_masks = set(), {}
+        source_keys, inline_masks, inline_blocked = set(), {}, {}
     converted = 0
     for text_box in document.element.body.iter(f"{_W}txbxContent"):
         for element in text_box.iter(f"{_W}p"):
@@ -985,8 +1045,11 @@ def restore_formulas_fixed_layout(
                 mask = inline_masks.get(text)
                 if mask is None or len(mask) != len(text):
                     continue
+                blocked = inline_blocked.get(text)
                 replacements: list[tuple[int, int, str]] = []
                 for start, end in _inline_math_spans(text):
+                    if blocked is not None and any(blocked[start:end]):
+                        continue
                     chars = [index for index in range(start, end) if not text[index].isspace()]
                     if not chars:
                         continue
