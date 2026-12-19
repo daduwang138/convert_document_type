@@ -1137,6 +1137,21 @@ def test_line_compensation_skips_short_ascii_label_with_wide_bbox():
     tracking, _scale = _line_compensation(marker)
     assert tracking > 0
 
+    digits = {
+        "bbox": (0.0, 0.0, 13.0, 12.0),
+        "spans": [
+            {
+                "text": "40",
+                "font": "Times-Roman",
+                "size": 10.5,
+                "bbox": (0.0, 0.0, 13.0, 12.0),
+            }
+        ],
+    }
+    # 纯数字/符号行不做西文标签豁免，仍按源 bbox 补正字距。
+    tracking, _scale = _line_compensation(digits)
+    assert tracking > 0
+
 
 def test_run_with_text_lifts_marker_and_skips_tracking():
     from docx.oxml import OxmlElement

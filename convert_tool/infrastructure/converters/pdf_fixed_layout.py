@@ -251,9 +251,30 @@ def _line_box_height(line) -> float:
 
 _TRACKING_FONTS: dict[str, object] = {}
 _CAMBRIA_PATH = Path(r"C:\Windows\Fonts\cambria.ttc")
+_CJK_TRACKING_FILES: tuple[tuple[tuple[str, ...], tuple[str, ...]], ...] = (
+    (("simhei", "heiti", "stheiti"), ("simhei.ttf",)),
+    (("simsun", "nsimsun", "stsong", "songti", "fangsong", "stfangsong"), ("simsun.ttc",)),
+    (("microsoft yahei", "yahei", "msyh"), ("msyh.ttc", "msyh.ttf")),
+    (("kaiti", "stkaiti"), ("simkai.ttf",)),
+    (("fangsong",), ("simfang.ttf",)),
+)
 
 
-def _measure_font(target: str = "Times New Roman", bold: bool = False):
+def _cjk_tracking_font_path(target: str) -> Path | None:
+    lowered = target.lower()
+    for hints, filenames in _CJK_TRACKING_FILES:
+        if any(hint in lowered for hint in hints):
+            for filename in filenames:
+                candidate = Path(r"C:\Windows\Fonts") / filename
+                if candidate.exists():
+                    return candidate
+            return None
+    return None
+
+
+def _measure_font(
+    target: str = "Times New Roman", bold: bool = False, *, cjk_metrics: bool = False
+):
     """目标字体对应的度量表。
 
     必须按**实际渲染的字体**量自然宽：标题映射到 Arial Bold，若拿 Times 量，
@@ -264,10 +285,15 @@ def _measure_font(target: str = "Times New Roman", bold: bool = False):
     用同文件的 Cambria Regular（第 0 个）代替——它就是 Cambria Math 的字母原型，
     比 Times 接近得多；文件不存在（非 Windows 打包环境）时退回 Times。
     """
-    key = f"{target}|{int(bold)}"
+    key = f"{target}|{int(bold)}|{int(cjk_metrics)}"
     font = _TRACKING_FONTS.get(key)
     if font is None:
         lowered = target.lower()
+        cjk_path = _cjk_tracking_font_path(lowered) if cjk_metrics else None
+        if cjk_path is not None:
+            font = load_pymupdf().Font(fontfile=str(cjk_path))
+            _TRACKING_FONTS[key] = font
+            return font
         if "courier" in lowered:
             name = "cobo" if bold else "cour"
         elif "cambria" in lowered and _CAMBRIA_PATH.exists():
@@ -350,16 +376,20 @@ def _line_compensation(line, *, exclude_gaps: bool = False) -> tuple[int, int]:
     has_cjk = any(
         0x4E00 <= ord(char) <= 0x9FFF or 0x3000 <= ord(char) <= 0x303F for char in compact
     )
-    if not has_cjk and len(compact) <= 16 and len(spans) == 1:
+    ascii_letters = sum(char.isascii() and char.isalpha() for char in compact)
+    if not has_cjk and ascii_letters >= 3 and len(compact) <= 16 and len(spans) == 1:
         # 短西文标签（如封面“(51)Int.Cl.”）若字体度量与源 bbox 明显不符
-        # （>20%），通常是替换字体字宽异常；按源 bbox 落位不补字距。段号
-        # “[0031]”这类度量偏差仅约 9%，仍走常规补偿把目标宽度补到源宽度。
+        # （>20%），通常是替换字体字宽异常；按源 bbox 落位不补字距。纯数字/
+        # 符号行（如“[40]”“149943.9”）仍走常规补偿，避免固定版式宽度失真；
+        # 段号“[0031]”这类度量偏差仅约 9%，同样走常规补偿。
         bbox = spans[0].get("bbox")
         if bbox and float(bbox[2]) > float(bbox[0]):
             span = spans[0]
             try:
                 measured = _measure_font(
-                    str(span.get("font") or ""), bool(span.get("flags", 0) & 16)
+                    str(span.get("font") or ""),
+                    bool(span.get("flags", 0) & 16),
+                    cjk_metrics=True,
                 ).text_length(
                     "".join(char for char in str(span.get("text") or "") if not char.isspace()),
                     fontsize=float(span.get("size") or size),
@@ -449,7 +479,7 @@ def _line_compensation(line, *, exclude_gaps: bool = False) -> tuple[int, int]:
                     wide_chars += 0
                     continue
         for seg_text, seg_font in _span_segments(span):
-            measure = _measure_font(seg_font, bold)
+            measure = _measure_font(seg_font, bold, cjk_metrics=not has_cjk)
             cjk = _is_cjk_font(seg_font)
             wide = _wide_char_count(seg_text, cjk)
             latin = "".join(char for char in seg_text if not _is_wide_char(char, cjk))
