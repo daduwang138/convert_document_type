@@ -8,6 +8,15 @@ MFQ（邰晓梅提出的结构化测试分析方法）分三阶段：**KYM**（K
 
 `tools/e2e_packaged.py` 启动 `dist/文档转换服务/文档转换服务.exe`（临时 storage、自动空闲端口），调用 `/api/health`、`/api/conversions` 上传 TXT/MD，轮询 `/api/tasks` 后下载校验 DOCX ZIP 与 HTML 正文；`ci.yml` 的 `packaged-e2e` 作业每次 push 构建后执行，`release.yml` 构建后执行。
 
+## 0.1 公开基准与提交门禁
+
+`tools/benchmark_gate.py --check` 在每次提交（`.githooks/pre-commit`）和 CI 中自动运行：
+
+- 校验 `tools/public_corpus.json` 至少 100 份公开样本、字段/类别完整、文件名唯一、静态 URL 去重；
+- 校验 `docs/BENCHMARK.md` 与 `docs/baselines/*.json` 同步；
+- 校验 13 项核心指标不低于收敛台账阈值：流式/固定版式行位置分 ≥0.95、严格对齐 ≥0.88、页匹配 ≥0.95；公式全量保守可编辑率 ≥0.88、可评估 ≥0.95，数学公式保守 ≥0.90、可评估 ≥0.95；表格 CER ≤1%、F1 ≥0.95、结构一致率 ≥0.88。
+- 本地用 `py -3.12 -m tools.fetch_public_corpus --workers 6` 下载 111 份公开样本到 `tests/公开样本/` 后，可追加 `--require-samples` 核对文件存在、下载状态与 sha256；PDF 本体不入库，CI 默认只校验清单与基线快照。
+
 ## 1. KYM — 理解测试对象
 
 按 CIDTESTD 引导词记录：

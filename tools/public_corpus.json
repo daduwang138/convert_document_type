@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "note": "可公开分发的中文 PDF 语料清单。只收政府/事业单位公开发布的报告、白皮书、卫生行业标准与病历/处方模板、官方证件样证（带「样本/样证」水印、虚构信息），以及 arXiv 开放获取论文；不收真实发票、真实个人材料、需登录或付费的内容。",
+  "version": 2,
+  "note": "可公开分发的中文与开放获取 PDF 基准语料清单（目标 100+ 份）。只收政府/事业单位公开发布的报告、白皮书、卫生行业标准与病历/处方模板、官方证件样证（带「样本/样证」水印、虚构信息），以及 arXiv 开放获取论文；不收真实发票、真实个人材料、需登录或付费的内容。",
   "documents": [
     {
       "name": "数字中国发展报告2024.pdf",
@@ -46,31 +46,39 @@
     },
     {
       "name": "arxiv_cs_cl_01.pdf",
-      "url": "arxiv:cs.CL",
+      "url": "https://arxiv.org/pdf/2612.29450v1",
       "category": "academic_oa",
-      "source": "arXiv",
-      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+      "source": "arXiv cs.CL",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）",
+      "arxiv_id": "2612.29450v1",
+      "title": "On Post-Hoc Dimensionality Reduction of Text Embeddings"
     },
     {
       "name": "arxiv_cs_cl_02.pdf",
-      "url": "arxiv:cs.CL",
+      "url": "https://arxiv.org/pdf/2612.29437v1",
       "category": "academic_oa",
-      "source": "arXiv",
-      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+      "source": "arXiv cs.CL",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）",
+      "arxiv_id": "2612.29437v1",
+      "title": "Joint Discrete Diffusion"
     },
     {
       "name": "arxiv_cs_cv_01.pdf",
-      "url": "arxiv:cs.CV",
+      "url": "https://arxiv.org/pdf/2612.29449v1",
       "category": "academic_oa",
-      "source": "arXiv",
-      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+      "source": "arXiv cs.CV",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）",
+      "arxiv_id": "2612.29449v1",
+      "title": "AMoMo: The Future as a Query for World Motion Models"
     },
     {
       "name": "arxiv_cs_cv_02.pdf",
-      "url": "arxiv:cs.CV",
+      "url": "https://arxiv.org/pdf/2612.29448v1",
       "category": "academic_oa",
-      "source": "arXiv",
-      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+      "source": "arXiv cs.CV",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）",
+      "arxiv_id": "2612.29448v1",
+      "title": "RankGPO: Efficient Reward Alignment for Video Flow Models via Listwise Ranking"
     },
     {
       "name": "统计公报75周年.pdf",
@@ -109,45 +117,57 @@
     },
     {
       "name": "arxiv_cs_lg_01.pdf",
-      "url": "arxiv:cs.LG",
+      "url": "https://arxiv.org/pdf/2612.29447v1",
       "category": "academic_oa",
-      "source": "arXiv",
-      "license": "arXiv 开放获取"
+      "source": "arXiv cs.LG",
+      "license": "arXiv 开放获取",
+      "arxiv_id": "2612.29447v1",
+      "title": "Self-Sparsifying Representations in Joint-Embedding Predictive Architectures"
     },
     {
       "name": "arxiv_cs_lg_02.pdf",
-      "url": "arxiv:cs.LG",
+      "url": "https://arxiv.org/pdf/2612.29435v1",
       "category": "academic_oa",
-      "source": "arXiv",
-      "license": "arXiv 开放获取"
+      "source": "arXiv cs.LG",
+      "license": "arXiv 开放获取",
+      "arxiv_id": "2612.29435v1",
+      "title": "Inside a Visual Token: Modeling Bit Dependencies with Walsh Amplitudes"
     },
     {
       "name": "arxiv_cs_ai_01.pdf",
-      "url": "arxiv:cs.AI",
+      "url": "https://arxiv.org/pdf/2612.29444v1",
       "category": "academic_oa",
-      "source": "arXiv",
-      "license": "arXiv 开放获取"
+      "source": "arXiv cs.AI",
+      "license": "arXiv 开放获取",
+      "arxiv_id": "2612.29444v1",
+      "title": "Accelerating Video World Models at the Edge via Defect-Adaptive Reanchoring"
     },
     {
       "name": "arxiv_cs_ai_02.pdf",
-      "url": "arxiv:cs.AI",
+      "url": "https://arxiv.org/pdf/2612.29421v1",
       "category": "academic_oa",
-      "source": "arXiv",
-      "license": "arXiv 开放获取"
+      "source": "arXiv cs.AI",
+      "license": "arXiv 开放获取",
+      "arxiv_id": "2612.29421v1",
+      "title": "Tokens Where it Matters: Surprise-Driven Adaptive Tokenization for 3D Masked Autoencoding"
     },
     {
       "name": "arxiv_math_na_01.pdf",
-      "url": "arxiv:math.NA",
+      "url": "https://arxiv.org/pdf/2612.29167v1",
       "category": "academic_oa",
-      "source": "arXiv",
-      "license": "arXiv 开放获取"
+      "source": "arXiv math.NA",
+      "license": "arXiv 开放获取",
+      "arxiv_id": "2612.29167v1",
+      "title": "The Chebyshev method for stochastic volatility models"
     },
     {
       "name": "arxiv_econ_em_01.pdf",
-      "url": "arxiv:econ.EM",
+      "url": "https://arxiv.org/pdf/2612.29377v1",
       "category": "academic_oa",
-      "source": "arXiv",
-      "license": "arXiv 开放获取"
+      "source": "arXiv econ.EM",
+      "license": "arXiv 开放获取",
+      "arxiv_id": "2612.29377v1",
+      "title": "The Discrete-Continuous Choice Neural Network (DCC-NN): A Neural Network-Assisted Kuhn-Tucker Demand Model"
     },
     {
       "name": "病历基础模板_黑龙江.pdf",
@@ -193,31 +213,759 @@
     },
     {
       "name": "arxiv_math_ap_01.pdf",
-      "url": "arxiv:math.AP",
+      "url": "https://arxiv.org/pdf/2612.29387v1",
       "category": "academic_oa",
-      "source": "arXiv",
-      "license": "arXiv 开放获取"
+      "source": "arXiv math.AP",
+      "license": "arXiv 开放获取",
+      "arxiv_id": "2612.29387v1",
+      "title": "Two-plane rigidity and regularity at branch points for~the~$p$-Bernoulli functional"
     },
     {
       "name": "arxiv_math_pr_01.pdf",
-      "url": "arxiv:math.PR",
+      "url": "https://arxiv.org/pdf/2612.29345v1",
       "category": "academic_oa",
-      "source": "arXiv",
-      "license": "arXiv 开放获取"
+      "source": "arXiv math.PR",
+      "license": "arXiv 开放获取",
+      "arxiv_id": "2612.29345v1",
+      "title": "New thoughts on stochastic maximal regularity: a harmonic analytic approach"
     },
     {
       "name": "arxiv_math_st_01.pdf",
-      "url": "arxiv:math.ST",
+      "url": "https://arxiv.org/pdf/2612.29396v1",
       "category": "academic_oa",
-      "source": "arXiv",
-      "license": "arXiv 开放获取"
+      "source": "arXiv math.ST",
+      "license": "arXiv 开放获取",
+      "arxiv_id": "2612.29396v1",
+      "title": "Local statistical adaptation of the nonparametric maximum likelihood estimator in mixture models"
     },
     {
       "name": "arxiv_math_ph_01.pdf",
-      "url": "arxiv:math-ph",
+      "url": "https://arxiv.org/pdf/2612.29440v1",
       "category": "academic_oa",
-      "source": "arXiv",
-      "license": "arXiv 开放获取"
+      "source": "arXiv math-ph",
+      "license": "arXiv 开放获取",
+      "arxiv_id": "2612.29440v1",
+      "title": "Algebraic structures from lattice surgery on Hopf-algebra surface codes"
+    },
+    {
+      "name": "arxiv_cs_cl_05.pdf",
+      "url": "https://arxiv.org/pdf/2612.29415v1",
+      "arxiv_id": "2612.29415v1",
+      "title": "DuplexKV: Understanding and Learning KV Cache Eviction in Full-Duplex Speech Models",
+      "category": "academic_oa",
+      "source": "arXiv cs.CL",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_cs_cl_06.pdf",
+      "url": "https://arxiv.org/pdf/2612.29410v1",
+      "arxiv_id": "2612.29410v1",
+      "title": "Ask Twice: Bidirectional Cross-Encoder Scoring for Faithfulness Evaluation",
+      "category": "academic_oa",
+      "source": "arXiv cs.CL",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_cs_cl_07.pdf",
+      "url": "https://arxiv.org/pdf/2612.29399v1",
+      "arxiv_id": "2612.29399v1",
+      "title": "CRISP: Validity Criteria for Intervention-Based Chain-of-Thought Faithfulness",
+      "category": "academic_oa",
+      "source": "arXiv cs.CL",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_cs_cl_08.pdf",
+      "url": "https://arxiv.org/pdf/2612.29372v1",
+      "arxiv_id": "2612.29372v1",
+      "title": "Entropy-Weighted Window Coverage for Auditing Language Model Watermarks",
+      "category": "academic_oa",
+      "source": "arXiv cs.CL",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_cs_cv_05.pdf",
+      "url": "https://arxiv.org/pdf/2612.29445v1",
+      "arxiv_id": "2612.29445v1",
+      "title": "OctoPhys: Orthogonal Disentanglement of Concurrent Events for Physically Plausible Video Generation",
+      "category": "academic_oa",
+      "source": "arXiv cs.CV",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_cs_cv_06.pdf",
+      "url": "https://arxiv.org/pdf/2612.29446v1",
+      "arxiv_id": "2612.29446v1",
+      "title": "What to Trust, What to Learn: A Grounded Learning Curriculum for Self-Evolving Large Multimodal Models",
+      "category": "academic_oa",
+      "source": "arXiv cs.CV",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_cs_cv_07.pdf",
+      "url": "https://arxiv.org/pdf/2612.29443v1",
+      "arxiv_id": "2612.29443v1",
+      "title": "Feed-forward Novel View Synthesis using Latent Representations for In-the-Wild Images",
+      "category": "academic_oa",
+      "source": "arXiv cs.CV",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_cs_cv_08.pdf",
+      "url": "https://arxiv.org/pdf/2612.29442v1",
+      "arxiv_id": "2612.29442v1",
+      "title": "DriveMirror: Benchmarking Executable Driving Scene Construction from Video and Language",
+      "category": "academic_oa",
+      "source": "arXiv cs.CV",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_cs_lg_05.pdf",
+      "url": "https://arxiv.org/pdf/2612.29416v1",
+      "arxiv_id": "2612.29416v1",
+      "title": "Executable annotations of SAE features",
+      "category": "academic_oa",
+      "source": "arXiv cs.LG",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_cs_lg_06.pdf",
+      "url": "https://arxiv.org/pdf/2612.29429v1",
+      "arxiv_id": "2612.29429v1",
+      "title": "Hybrid Analytic Differentiability for Physics Simulation",
+      "category": "academic_oa",
+      "source": "arXiv cs.LG",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_cs_lg_07.pdf",
+      "url": "https://arxiv.org/pdf/2612.29405v1",
+      "arxiv_id": "2612.29405v1",
+      "title": "Minimal Front-Door Adjustment Sets: Fast Algorithms for a Generalized Complete Criterion",
+      "category": "academic_oa",
+      "source": "arXiv cs.LG",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_cs_lg_08.pdf",
+      "url": "https://arxiv.org/pdf/2612.29403v1",
+      "arxiv_id": "2612.29403v1",
+      "title": "Curse of Corpus: Do Models Reason Beyond Counting and Composition?",
+      "category": "academic_oa",
+      "source": "arXiv cs.LG",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_cs_ai_05.pdf",
+      "url": "https://arxiv.org/pdf/2612.29395v1",
+      "arxiv_id": "2612.29395v1",
+      "title": "Measurement Is Not Enough: Causal Verification of Agentic AI Responsibility",
+      "category": "academic_oa",
+      "source": "arXiv cs.AI",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_cs_ai_06.pdf",
+      "url": "https://arxiv.org/pdf/2612.29411v1",
+      "arxiv_id": "2612.29411v1",
+      "title": "What Your Policy Cannot See: Robot Data Curation via Observability Estimation",
+      "category": "academic_oa",
+      "source": "arXiv cs.AI",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_cs_ai_07.pdf",
+      "url": "https://arxiv.org/pdf/2612.29393v1",
+      "arxiv_id": "2612.29393v1",
+      "title": "Benchmarking Embodied Fluid Intelligence",
+      "category": "academic_oa",
+      "source": "arXiv cs.AI",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_cs_ai_08.pdf",
+      "url": "https://arxiv.org/pdf/2612.29424v1",
+      "arxiv_id": "2612.29424v1",
+      "title": "FrontierCutBench: Benchmarking AI Agents for Professional Video Editing and Creation",
+      "category": "academic_oa",
+      "source": "arXiv cs.AI",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_cs_ir_05.pdf",
+      "url": "https://arxiv.org/pdf/2612.29110v1",
+      "arxiv_id": "2612.29110v1",
+      "title": "J2List: Two-Level Listwise Scoring with JEV for Long-Document Reranking",
+      "category": "academic_oa",
+      "source": "arXiv cs.IR",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_cs_ir_06.pdf",
+      "url": "https://arxiv.org/pdf/2612.28950v1",
+      "arxiv_id": "2612.28950v1",
+      "title": "Gettier strikes again: A benchmark for event-centric multi-video claim verification",
+      "category": "academic_oa",
+      "source": "arXiv cs.IR",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_cs_ir_07.pdf",
+      "url": "https://arxiv.org/pdf/2612.28886v1",
+      "arxiv_id": "2612.28886v1",
+      "title": "User Satisfaction Prediction in the Era of AI-Generated Summaries at NAVER",
+      "category": "academic_oa",
+      "source": "arXiv cs.IR",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_cs_ir_08.pdf",
+      "url": "https://arxiv.org/pdf/2612.28824v1",
+      "arxiv_id": "2612.28824v1",
+      "title": "How access assignments shape audits of protected vector search",
+      "category": "academic_oa",
+      "source": "arXiv cs.IR",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_cs_se_05.pdf",
+      "url": "https://arxiv.org/pdf/2612.29253v1",
+      "arxiv_id": "2612.29253v1",
+      "title": "Generative Verification of Evolving Code States for Early Feedback and RL Rewards",
+      "category": "academic_oa",
+      "source": "arXiv cs.SE",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_cs_se_06.pdf",
+      "url": "https://arxiv.org/pdf/2612.29230v1",
+      "arxiv_id": "2612.29230v1",
+      "title": "Phase-specific evaluation of Virtual Preparation and Commissioning - Two industrial cases",
+      "category": "academic_oa",
+      "source": "arXiv cs.SE",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_cs_se_07.pdf",
+      "url": "https://arxiv.org/pdf/2612.29125v1",
+      "arxiv_id": "2612.29125v1",
+      "title": "CuVerFlo: An Agentic Harness for Generating Formally Verified Rust CUDA Kernels",
+      "category": "academic_oa",
+      "source": "arXiv cs.SE",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_cs_se_08.pdf",
+      "url": "https://arxiv.org/pdf/2612.29043v1",
+      "arxiv_id": "2612.29043v1",
+      "title": "Modelling Templates: an open, object-oriented modelling language for engineers and agents",
+      "category": "academic_oa",
+      "source": "arXiv cs.SE",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_cs_dc_05.pdf",
+      "url": "https://arxiv.org/pdf/2612.28874v1",
+      "arxiv_id": "2612.28874v1",
+      "title": "DIC: Decoupling GPU-Initiated Communication from RNIC Control Interfaces",
+      "category": "academic_oa",
+      "source": "arXiv cs.DC",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_cs_dc_06.pdf",
+      "url": "https://arxiv.org/pdf/2612.28755v1",
+      "arxiv_id": "2612.28755v1",
+      "title": "FlowShard: Breaking Serialization Bottlenecks in GPU Graph-Based Search",
+      "category": "academic_oa",
+      "source": "arXiv cs.DC",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_cs_dc_07.pdf",
+      "url": "https://arxiv.org/pdf/2612.28716v1",
+      "arxiv_id": "2612.28716v1",
+      "title": "TwinCore: Native-Exact Heterogeneous CPU-GPU Serving for Memory-Constrained MoE Models",
+      "category": "academic_oa",
+      "source": "arXiv cs.DC",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_cs_dc_08.pdf",
+      "url": "https://arxiv.org/pdf/2612.28692v1",
+      "arxiv_id": "2612.28692v1",
+      "title": "DeciTrain: Scheduling Decentralized LLM Training with Specialized Decision Models",
+      "category": "academic_oa",
+      "source": "arXiv cs.DC",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_cs_cr_05.pdf",
+      "url": "https://arxiv.org/pdf/2612.29134v1",
+      "arxiv_id": "2612.29134v1",
+      "title": "Zero-Budget Denoising for Optimizing Differentially Private Synthetic Data Generation",
+      "category": "academic_oa",
+      "source": "arXiv cs.CR",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_cs_cr_06.pdf",
+      "url": "https://arxiv.org/pdf/2612.29095v1",
+      "arxiv_id": "2612.29095v1",
+      "title": "Playing with Fire: A Systematic Study of Infrastructure-as-Code Security and its Ecosystem",
+      "category": "academic_oa",
+      "source": "arXiv cs.CR",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_cs_cr_07.pdf",
+      "url": "https://arxiv.org/pdf/2612.29076v1",
+      "arxiv_id": "2612.29076v1",
+      "title": "Instruction Competition: Behavior-Guided Attention Signals for Hierarchy-Aware Prompt-Injection Detection",
+      "category": "academic_oa",
+      "source": "arXiv cs.CR",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_cs_cr_08.pdf",
+      "url": "https://arxiv.org/pdf/2612.29063v1",
+      "arxiv_id": "2612.29063v1",
+      "title": "CryptoBench-SC: A Benchmark for Verifiable Evaluation of Agents in Symmetric Cryptanalysis",
+      "category": "academic_oa",
+      "source": "arXiv cs.CR",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_cs_hc_05.pdf",
+      "url": "https://arxiv.org/pdf/2612.28948v1",
+      "arxiv_id": "2612.28948v1",
+      "title": "Omni-PsyBench: Benchmarking Counseling Competence of Text and Speech Language Models over Multi-Session Counseling",
+      "category": "academic_oa",
+      "source": "arXiv cs.HC",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_cs_hc_06.pdf",
+      "url": "https://arxiv.org/pdf/2612.28889v1",
+      "arxiv_id": "2612.28889v1",
+      "title": "An Empirical Case Study of Human-AI Workflow in Mathematics Lecture Preparation",
+      "category": "academic_oa",
+      "source": "arXiv cs.HC",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_cs_hc_07.pdf",
+      "url": "https://arxiv.org/pdf/2612.29398v1",
+      "arxiv_id": "2612.29398v1",
+      "title": "Teaming Without Capitulation: Measuring How Human-AI Teams Co-Adapt",
+      "category": "academic_oa",
+      "source": "arXiv cs.HC",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_cs_hc_08.pdf",
+      "url": "https://arxiv.org/pdf/2612.28679v1",
+      "arxiv_id": "2612.28679v1",
+      "title": "The Non-Player Character Bank",
+      "category": "academic_oa",
+      "source": "arXiv cs.HC",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_cs_ro_05.pdf",
+      "url": "https://arxiv.org/pdf/2612.29367v1",
+      "arxiv_id": "2612.29367v1",
+      "title": "DangerWorld for Safer Policy: Learning Safety-critical World Models for Safer Autonomous Driving Policies",
+      "category": "academic_oa",
+      "source": "arXiv cs.RO",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_cs_ro_06.pdf",
+      "url": "https://arxiv.org/pdf/2612.29351v1",
+      "arxiv_id": "2612.29351v1",
+      "title": "EgoCraft: A Recipe for Turning Human Experience into Robot Skills",
+      "category": "academic_oa",
+      "source": "arXiv cs.RO",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_cs_ro_07.pdf",
+      "url": "https://arxiv.org/pdf/2612.29342v1",
+      "arxiv_id": "2612.29342v1",
+      "title": "SwiftWAM: Rolling Multi-Horizon Latent World-Action Models from Scratch for Real-Time Manipulation",
+      "category": "academic_oa",
+      "source": "arXiv cs.RO",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_cs_ro_08.pdf",
+      "url": "https://arxiv.org/pdf/2612.29337v1",
+      "arxiv_id": "2612.29337v1",
+      "title": "Metamorphysics: A GPU Physics Engine for Real2Sim2Real Robotics",
+      "category": "academic_oa",
+      "source": "arXiv cs.RO",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_cs_db_05.pdf",
+      "url": "https://arxiv.org/pdf/2612.28376v1",
+      "arxiv_id": "2612.28376v1",
+      "title": "AI-Powered Text-to-SQL System for Large Databases",
+      "category": "academic_oa",
+      "source": "arXiv cs.DB",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_cs_db_06.pdf",
+      "url": "https://arxiv.org/pdf/2612.28108v1",
+      "arxiv_id": "2612.28108v1",
+      "title": "A Framework for Transactional Processing of Edits in Multi-Model Environments with Consistency",
+      "category": "academic_oa",
+      "source": "arXiv cs.DB",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_cs_db_07.pdf",
+      "url": "https://arxiv.org/pdf/2612.27775v1",
+      "arxiv_id": "2612.27775v1",
+      "title": "On Block Disjunctions of Dependence Atoms",
+      "category": "academic_oa",
+      "source": "arXiv cs.DB",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_cs_db_08.pdf",
+      "url": "https://arxiv.org/pdf/2612.27673v1",
+      "arxiv_id": "2612.27673v1",
+      "title": "Reducing Communication and Comparisons in Block Nested-Loop Join",
+      "category": "academic_oa",
+      "source": "arXiv cs.DB",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_cs_ds_05.pdf",
+      "url": "https://arxiv.org/pdf/2612.29226v1",
+      "arxiv_id": "2612.29226v1",
+      "title": "A Polynomial Kernel for Claw-Free Edge Deletion",
+      "category": "academic_oa",
+      "source": "arXiv cs.DS",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_cs_ds_06.pdf",
+      "url": "https://arxiv.org/pdf/2612.29200v1",
+      "arxiv_id": "2612.29200v1",
+      "title": "A Four-Thirds Upper Bound for Pancake Sorting",
+      "category": "academic_oa",
+      "source": "arXiv cs.DS",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_cs_ds_07.pdf",
+      "url": "https://arxiv.org/pdf/2612.29080v1",
+      "arxiv_id": "2612.29080v1",
+      "title": "The Jump Number of Two-Dimensional Interval Orders is NP-Complete",
+      "category": "academic_oa",
+      "source": "arXiv cs.DS",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_cs_ds_08.pdf",
+      "url": "https://arxiv.org/pdf/2612.28993v1",
+      "arxiv_id": "2612.28993v1",
+      "title": "Improving the State-of-the-Art for Directed Steiner Tree is not harder than for Santa Claus or Directed Telephone Multicast",
+      "category": "academic_oa",
+      "source": "arXiv cs.DS",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_math_na_05.pdf",
+      "url": "https://arxiv.org/pdf/2612.29010v1",
+      "arxiv_id": "2612.29010v1",
+      "title": "Strongly Monotone Polygonal Euler Schemes: Asymptotic and MLMC Analysis",
+      "category": "academic_oa",
+      "source": "arXiv math.NA",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_math_na_06.pdf",
+      "url": "https://arxiv.org/pdf/2612.28969v1",
+      "arxiv_id": "2612.28969v1",
+      "title": "A globally convergent EIT reconstruction algorithm based on low-dimensional concave autoencoder parametrization",
+      "category": "academic_oa",
+      "source": "arXiv math.NA",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_math_na_07.pdf",
+      "url": "https://arxiv.org/pdf/2612.28963v1",
+      "arxiv_id": "2612.28963v1",
+      "title": "A sticky step: an Euler-Maruyama-type method for sticky Brownian motion",
+      "category": "academic_oa",
+      "source": "arXiv math.NA",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_math_na_08.pdf",
+      "url": "https://arxiv.org/pdf/2612.28925v1",
+      "arxiv_id": "2612.28925v1",
+      "title": "An equilibrated a posteriori error estimator for the biharmonic eigenvalue problem",
+      "category": "academic_oa",
+      "source": "arXiv math.NA",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_math_pr_05.pdf",
+      "url": "https://arxiv.org/pdf/2612.29216v1",
+      "arxiv_id": "2612.29216v1",
+      "title": "Ball rigidity and global stability from boundary chord means",
+      "category": "academic_oa",
+      "source": "arXiv math.PR",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_math_pr_06.pdf",
+      "url": "https://arxiv.org/pdf/2612.29204v1",
+      "arxiv_id": "2612.29204v1",
+      "title": "A Sharp Threshold for Pathwise Uniqueness in the Stochastic Heat Equation with Stable Branching",
+      "category": "academic_oa",
+      "source": "arXiv math.PR",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_math_pr_07.pdf",
+      "url": "https://arxiv.org/pdf/2612.29180v1",
+      "arxiv_id": "2612.29180v1",
+      "title": "One-ended Cayley graphs with uniqueness threshold one",
+      "category": "academic_oa",
+      "source": "arXiv math.PR",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_math_pr_08.pdf",
+      "url": "https://arxiv.org/pdf/2612.29069v1",
+      "arxiv_id": "2612.29069v1",
+      "title": "Equidistribution of point processes on compact manifolds for $p$-Wasserstein metrics",
+      "category": "academic_oa",
+      "source": "arXiv math.PR",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_math_st_05.pdf",
+      "url": "https://arxiv.org/pdf/2612.29139v1",
+      "arxiv_id": "2612.29139v1",
+      "title": "The size of permutation-calibrated specification tests under heteroscedasticity, and a sign-flip remedy",
+      "category": "academic_oa",
+      "source": "arXiv math.ST",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_math_st_06.pdf",
+      "url": "https://arxiv.org/pdf/2612.29000v1",
+      "arxiv_id": "2612.29000v1",
+      "title": "Shifted block bootstrap for Granger causality testing",
+      "category": "academic_oa",
+      "source": "arXiv math.ST",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_math_st_07.pdf",
+      "url": "https://arxiv.org/pdf/2612.28949v1",
+      "arxiv_id": "2612.28949v1",
+      "title": "Halfspace Depth on Metric Spaces: Axioms and Geometry",
+      "category": "academic_oa",
+      "source": "arXiv math.ST",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_math_st_08.pdf",
+      "url": "https://arxiv.org/pdf/2612.28763v1",
+      "arxiv_id": "2612.28763v1",
+      "title": "E-Bayesian estimation of Gompertz distribution and its E-MSEs under several loss function in competing risks",
+      "category": "academic_oa",
+      "source": "arXiv math.ST",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_math_ap_05.pdf",
+      "url": "https://arxiv.org/pdf/2612.29255v1",
+      "arxiv_id": "2612.29255v1",
+      "title": "A Sesquiharmonic Map Flow from Three-Dimensional Compact Manifolds",
+      "category": "academic_oa",
+      "source": "arXiv math.AP",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_math_ap_06.pdf",
+      "url": "https://arxiv.org/pdf/2612.29313v1",
+      "arxiv_id": "2612.29313v1",
+      "title": "Cylindrical Simons cones at singular points and at infinity",
+      "category": "academic_oa",
+      "source": "arXiv math.AP",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_math_ap_07.pdf",
+      "url": "https://arxiv.org/pdf/2612.29179v1",
+      "arxiv_id": "2612.29179v1",
+      "title": "Unique continuation for Neumann problems via Weiss-type monotonicity formulas",
+      "category": "academic_oa",
+      "source": "arXiv math.AP",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_math_ap_08.pdf",
+      "url": "https://arxiv.org/pdf/2612.29168v1",
+      "arxiv_id": "2612.29168v1",
+      "title": "$p_c$-harmonic functions and their conjugates on the standard Sierpiński carpet",
+      "category": "academic_oa",
+      "source": "arXiv math.AP",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_math-ph_05.pdf",
+      "url": "https://arxiv.org/pdf/2612.29331v1",
+      "arxiv_id": "2612.29331v1",
+      "title": "Classification of quantum codes from symmetry and duality",
+      "category": "academic_oa",
+      "source": "arXiv math-ph",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_math-ph_06.pdf",
+      "url": "https://arxiv.org/pdf/2612.29282v1",
+      "arxiv_id": "2612.29282v1",
+      "title": "Schwarzian through Cocyclic Dressing in Projective Cartan Geometry",
+      "category": "academic_oa",
+      "source": "arXiv math-ph",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_math-ph_07.pdf",
+      "url": "https://arxiv.org/pdf/2612.29246v1",
+      "arxiv_id": "2612.29246v1",
+      "title": "Triality of quantum affine superalgebras in type A",
+      "category": "academic_oa",
+      "source": "arXiv math-ph",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_math-ph_08.pdf",
+      "url": "https://arxiv.org/pdf/2612.29236v1",
+      "arxiv_id": "2612.29236v1",
+      "title": "Classical capacity of quantum channels: Optimal signals and regularization",
+      "category": "academic_oa",
+      "source": "arXiv math-ph",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_stat_me_05.pdf",
+      "url": "https://arxiv.org/pdf/2612.29227v1",
+      "arxiv_id": "2612.29227v1",
+      "title": "Where Do Configurations Become Sufficient? Estimating Configurational Sufficiency Frontiers With SuF-QCA",
+      "category": "academic_oa",
+      "source": "arXiv stat.ME",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_stat_me_06.pdf",
+      "url": "https://arxiv.org/pdf/2612.29394v1",
+      "arxiv_id": "2612.29394v1",
+      "title": "Reading the Court: A Nonparametric Framework for Testing and Localizing Differences in Shot Patterns",
+      "category": "academic_oa",
+      "source": "arXiv stat.ME",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_stat_me_07.pdf",
+      "url": "https://arxiv.org/pdf/2612.29006v1",
+      "arxiv_id": "2612.29006v1",
+      "title": "Feature-Based Transfer Learning via Dependence-Adjusted False Negative Control",
+      "category": "academic_oa",
+      "source": "arXiv stat.ME",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_stat_me_08.pdf",
+      "url": "https://arxiv.org/pdf/2612.29350v1",
+      "arxiv_id": "2612.29350v1",
+      "title": "Certified mirror randomized benchmarking without assuming exponential decay",
+      "category": "academic_oa",
+      "source": "arXiv stat.ME",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_econ_em_05.pdf",
+      "url": "https://arxiv.org/pdf/2612.28562v1",
+      "arxiv_id": "2612.28562v1",
+      "title": "Post-Clustering Heterogeneity Pursuit in Panel Data: A Projection Approach",
+      "category": "academic_oa",
+      "source": "arXiv econ.EM",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_econ_em_06.pdf",
+      "url": "https://arxiv.org/pdf/2612.28545v1",
+      "arxiv_id": "2612.28545v1",
+      "title": "Deep Debiased Machine Learning: Practical Guide and Empirical Applications",
+      "category": "academic_oa",
+      "source": "arXiv econ.EM",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_econ_em_07.pdf",
+      "url": "https://arxiv.org/pdf/2612.28523v1",
+      "arxiv_id": "2612.28523v1",
+      "title": "Higher-Order Deep Debiasing for Nonlinear Functionals of Regression",
+      "category": "academic_oa",
+      "source": "arXiv econ.EM",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_econ_em_08.pdf",
+      "url": "https://arxiv.org/pdf/2612.28124v1",
+      "arxiv_id": "2612.28124v1",
+      "title": "Markov Perturbed Utility Route Choice",
+      "category": "academic_oa",
+      "source": "arXiv econ.EM",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_eess_sp_05.pdf",
+      "url": "https://arxiv.org/pdf/2612.28641v1",
+      "arxiv_id": "2612.28641v1",
+      "title": "Spatially Generalizable 3D Human Pose Estimation Using Distributed Streamlined mmWave Radars",
+      "category": "academic_oa",
+      "source": "arXiv eess.SP",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_eess_sp_06.pdf",
+      "url": "https://arxiv.org/pdf/2612.28481v1",
+      "arxiv_id": "2612.28481v1",
+      "title": "Robust subband adaptive filters: A Review",
+      "category": "academic_oa",
+      "source": "arXiv eess.SP",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_eess_sp_07.pdf",
+      "url": "https://arxiv.org/pdf/2612.28392v1",
+      "arxiv_id": "2612.28392v1",
+      "title": "A physically motivated layered-interface model for mapping alpine snowpack stratigraphy using SAR tomography",
+      "category": "academic_oa",
+      "source": "arXiv eess.SP",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
+    },
+    {
+      "name": "arxiv_eess_sp_08.pdf",
+      "url": "https://arxiv.org/pdf/2612.28390v1",
+      "arxiv_id": "2612.28390v1",
+      "title": "Power Amplifier Distortion Compensation in OFDM ISAC via Cross-Frame Response Transfer",
+      "category": "academic_oa",
+      "source": "arXiv eess.SP",
+      "license": "arXiv 开放获取（作者保留版权，允许下载与文本挖掘）"
     }
   ]
 }

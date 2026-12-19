@@ -18,12 +18,14 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
+from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 DEFAULT_MANIFEST = Path("tools/public_corpus.json")
 DEFAULT_DEST = Path("tests/公开样本")
 USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) convert-tool-corpus/1.0"
-ARXIV_API = "http://export.arxiv.org/api/query"
+ARXIV_API = "https://export.arxiv.org/api/query"
 
 
 def _request(url: str, timeout: int = 60) -> bytes:
@@ -68,17 +70,32 @@ def _pdf_stats(path: Path) -> dict:
 
     document = pymupdf.open(str(path))
     try:
-        text = "\n".join(page.get_text("text") for page in document)
+        text = "\n".join(
+            document.load_page(page_index).get_text("text")
+            for page_index in range(document.page_count)
+        )
         return {"pages": document.page_count, "text_chars": len(text.strip())}
     finally:
         document.close()
 
 
-def fetch(dest: Path, manifest_path: Path, force: bool = False, prefix: str = "") -> dict:
+def _download_direct(item: dict, target: Path) -> str | None:
+    try:
+        target.write_bytes(_request(item["url"], timeout=120))
+    except Exception as error:  # noqa: BLE001 - 单条失败不影响整批
+        return f"{type(error).__name__}: {error}"
+    return None
+
+
+def fetch(
+    dest: Path, manifest_path: Path, force: bool = False, prefix: str = "", workers: int = 4
+) -> dict:
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     dest.mkdir(parents=True, exist_ok=True)
-    results: list[dict] = []
-    arxiv_cursor = 0
+    rows: list[dict] = []
+    targets: list[Path] = []
+    pending: list[tuple[dict, Path]] = []
+    arxiv_indices: dict[str, int] = defaultdict(int)
     for item in manifest["documents"]:
         name = item["name"]
         target = dest / f"{prefix}{name}"
@@ -88,25 +105,50 @@ def fetch(dest: Path, manifest_path: Path, force: bool = False, prefix: str = ""
             "source": item["source"],
             "url": item["url"],
         }
+        if "arxiv_id" in item:
+            row["arxiv_id"] = item["arxiv_id"]
+        if "title" in item:
+            row["title"] = item["title"]
+        rows.append(row)
+        targets.append(target)
         if target.is_file() and not force:
             row["status"] = "exists"
-        else:
+            continue
+        if item["url"].startswith("arxiv:"):
+            # arXiv 同一类目反复查会拿到同一篇，改用该分类内的第 N 篇
+            category = item["url"].split(":", 1)[1]
+            arxiv_indices[category] += 1
             try:
-                if item["url"].startswith("arxiv:"):
-                    # arXiv 同一类目反复查会拿到同一篇，改用最近结果里的第 N 篇
-                    arxiv_cursor += 1
-                    title, payload = _arxiv_pdf(item["url"].split(":", 1)[1], index=arxiv_cursor)
-                    row["title"] = title
-                else:
-                    payload = _request(item["url"])
+                title, payload = _arxiv_pdf(category, index=arxiv_indices[category])
                 target.write_bytes(payload)
+                row["title"] = title
                 row["status"] = "downloaded"
             except Exception as error:  # noqa: BLE001 - 单条失败不影响整批
                 row["status"] = "failed"
                 row["error"] = f"{type(error).__name__}: {error}"
-                results.append(row)
-                continue
-        payload_bytes = target.read_bytes()
+        else:
+            pending.append((item, target))
+
+    if pending:
+        with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
+            futures = {pool.submit(_download_direct, item, target): row for item, target in pending}
+            for future, row in futures.items():
+                download_error = future.result()
+                if download_error:
+                    row["status"] = "failed"
+                    row["error"] = download_error
+                else:
+                    row["status"] = "downloaded"
+
+    for row, target in zip(rows, targets, strict=True):
+        if row.get("status") in {"failed", "invalid"}:
+            continue
+        try:
+            payload_bytes = target.read_bytes()
+        except OSError as read_error:
+            row["status"] = "failed"
+            row["error"] = f"{type(read_error).__name__}: {read_error}"
+            continue
         row["sha256"] = hashlib.sha256(payload_bytes).hexdigest()
         row["mb"] = round(len(payload_bytes) / 1048576, 2)
         try:
@@ -118,16 +160,15 @@ def fetch(dest: Path, manifest_path: Path, force: bool = False, prefix: str = ""
         except Exception as error:  # noqa: BLE001 - 非 PDF 或损坏
             row["status"] = "invalid"
             row["error"] = f"{type(error).__name__}: {error}"
-        results.append(row)
 
     summary = {
         "dest": str(dest),
-        "count": len(results),
-        "ok": sum(1 for row in results if row.get("status") in {"downloaded", "exists"}),
+        "count": len(rows),
+        "ok": sum(1 for row in rows if row.get("status") in {"downloaded", "exists"}),
         "failed": [
-            row["name"] for row in results if row.get("status") not in {"downloaded", "exists"}
+            row["name"] for row in rows if row.get("status") not in {"downloaded", "exists"}
         ],
-        "documents": results,
+        "documents": rows,
     }
     (dest / "manifest.local.json").write_text(
         json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8"
@@ -143,11 +184,18 @@ def main() -> int:
     parser.add_argument(
         "--prefix", default="", help="文件名前缀，便于与本地私有样本区分（如 公开-）"
     )
+    parser.add_argument("--workers", type=int, default=4, help="直链并发下载数（1–8）")
     args = parser.parse_args()
 
-    summary = fetch(args.dest, args.manifest, force=args.force, prefix=args.prefix)
+    summary = fetch(
+        args.dest,
+        args.manifest,
+        force=args.force,
+        prefix=args.prefix,
+        workers=max(1, min(args.workers, 8)),
+    )
     for row in summary["documents"]:
-        state = row.get("status")
+        state = str(row.get("status") or "unknown")
         detail = f"{row.get('pages', '-')}页 {row.get('text_chars', '-')}字 {row.get('mb', '-')}MB"
         print(f"{row['name']:<40} {state:<11} {detail}")
         if row.get("title"):

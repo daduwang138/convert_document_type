@@ -46,6 +46,9 @@ jobs:
       - name: Benchmark dashboard check
         run: python -m tools.build_benchmark_dashboard --check
 
+      - name: Benchmark gate (corpus + thresholds)
+        run: python -m tools.benchmark_gate --check
+
   packaged-e2e:
     needs: test
     runs-on: windows-latest

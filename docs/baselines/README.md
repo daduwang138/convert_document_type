@@ -100,20 +100,20 @@ py -3.12 -m tools.eval_fidelity_baseline --output docs/baselines/fidelity_baseli
 - 扫描件没有绝对精度真值，只有 5 份人工抽样；更大规模的扫描件 CER 需要可分发样本。
 - 版式相似度（文本块 IoU）仍未测，现有指标只回答「字有没有丢」。
 
-## 7. 公开语料（可对外复核，10/50 份）
+## 7. 公开语料（可对外复核，历史 10 份基线 / 当前清单 111 份）
 
 `tests/测试文件` 是个人材料，不能对外发布，所以另起了可公开分发的语料：
 
 ```powershell
-py -3.12 -m tools.fetch_public_corpus            # 按清单下载到 tests/公开样本
+py -3.12 -m tools.fetch_public_corpus --workers 6   # 下载当前 111 份清单到 tests/公开样本
+py -3.12 -m tools.benchmark_gate --check --require-samples
 py -3.12 -m tools.eval_fidelity_baseline --dir "tests/公开样本" `
     --output docs/baselines/public_corpus_baseline.json `
     --markdown docs/baselines/public_corpus_baseline.md
 ```
 
-清单 `tools/public_corpus.json`（脚本与清单一并入库，PDF 本体不入库）：国家数据局报告 4 份、
-信通院白皮书 1 份、国家信息中心报告 1 份、国家统计局公报/报告 5 份、arXiv 开放获取论文 10 份。
-只收公开发布、允许下载与文本挖掘的内容；不收真实发票、个人材料、需登录或付费的库。
+清单 `tools/public_corpus.json`（脚本与清单一并入库，PDF 本体不入库）：国家数据局报告、信通院白皮书、国家信息中心报告、国家统计局公报/报告、卫生行业标准与病历/处方模板、官方证件样证共 17 份 + 20 个 arXiv 开放获取分类 94 份，合计 **111 份**；arXiv 条目固定到具体论文 URL 并去除跨分类重复。
+只收公开发布、允许下载与文本挖掘的内容；不收真实发票、个人材料、需登录或付费的库。上面的 10 份基线是历史小批量结果，111 份清单已下载并可独立复核，后续作为扩展基准分批跑全量指标。
 
 下载按你的要求直接落到 `tests/测试文件`，用 `公开-` 前缀与本地私有样本区分：
 

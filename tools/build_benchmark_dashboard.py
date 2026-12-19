@@ -279,6 +279,7 @@ def build_markdown(history_path: Path = HISTORY) -> str:
         "> 本文件由 `tools/build_benchmark_dashboard.py` 从 `docs/baselines/*.json` 生成，请勿手改。",
         "> 更新基线后运行 `py -3.12 -m tools.build_benchmark_dashboard` 刷新；",
         "> CI 通过 `py -3.12 -m tools.build_benchmark_dashboard --check` 校验数字与 JSON 一致。",
+        "> 提交前门禁 `py -3.12 -m tools.benchmark_gate --check` 同时校验核心指标阈值、公开语料清单（111 份，PDF 下载到 gitignore 的 `tests/公开样本/`）与本看板同步。",
         "",
         "## 版式保真（PDF→Word）",
         "",
