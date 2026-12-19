@@ -66,6 +66,113 @@ def _has_cjk(text: str) -> bool:
     )
 
 
+def _ascii_code_char(char: str) -> bool:
+    """ASCII 字母数字或代码标点；用于判断字符间隙是否可能是英文词空格。"""
+    return char.isascii() and (char.isalnum() or char in "._-/:()[]{}#,;=+*")
+
+
+def _span_text_and_space_flags(span: dict) -> tuple[str, list[bool] | None]:
+    """读取 rawdict span 文本，并按真实字符位置标记每个非空字符前是否应保留空格。
+
+    PyMuPDF 的普通 dict 文本会把逐字形定位的 ASCII 标识符（如 ``RANCLI``、
+    ``queryCellpower``）也插入空格；pdf2docx 可能进一步把这些空格写进 DOCX。
+    Word 会把它们当成可折行点，在密集中文代码行里产生 ``pow/er`` 孤儿行。
+    rawdict 不生成这类推断空格，只有真实空格字符或明显大于字形侧轴承的词间距
+    才标记为词边界。
+    """
+    chars = span.get("chars")
+    if chars is None:
+        return str(span.get("text") or ""), None
+
+    text_parts: list[str] = []
+    flags: list[bool] = []
+    size = float(span.get("size") or 10.0)
+    previous_x1: float | None = None
+    previous_visible = ""
+    explicit_space = False
+
+    for char_info in chars:
+        char = str(char_info.get("c") or "")
+        if not char:
+            continue
+        bbox = char_info.get("bbox") or (0.0, 0.0, 0.0, 0.0)
+        x0, _y0, x1, _y1 = (float(value) for value in bbox)
+        text_parts.append(char)
+
+        if char.isspace():
+            # PyMuPDF 会按字符间距合成空格（synthetic=True）；逐字形排版的
+            # 标识符内部也可能被插入这种空格，不能直接当作真实词边界。真实词间距
+            # 由下方几何阈值统一判断，只有 PDF 自带空格字符才直接保留。
+            if not char_info.get("synthetic"):
+                explicit_space = True
+            previous_x1 = x1
+            continue
+
+        if not flags:
+            flags.append(False)
+        else:
+            gap = x0 - previous_x1 if previous_x1 is not None else 0.0
+            geometric_word_gap = (
+                gap >= max(1.6, size * 0.18)
+                and _ascii_code_char(previous_visible)
+                and _ascii_code_char(char)
+            )
+            flags.append(explicit_space or geometric_word_gap)
+
+        explicit_space = False
+        previous_x1 = x1
+        previous_visible = char
+
+    return "".join(text_parts), flags
+
+
+def _source_space_flags(line: dict) -> list[bool]:
+    """返回与 ``line['compact']`` 对齐的“字符前是否有真实空格”标记。"""
+    compact = str(line.get("compact") or "")
+    stored = line.get("space_before")
+    if isinstance(stored, list) and len(stored) == len(compact):
+        return [bool(value) for value in stored]
+
+    flags: list[bool] = []
+    seen = False
+    pending_space = False
+    for char in str(line.get("text") or ""):
+        if char.isspace():
+            if seen:
+                pending_space = True
+            continue
+        flags.append(seen and pending_space)
+        pending_space = False
+        seen = True
+    if len(flags) != len(compact):
+        return [False] * len(compact)
+    return flags
+
+
+def _filter_existing_spaces(
+    text: str,
+    space_flags: list[bool],
+    compact_cursor: int,
+) -> tuple[str, int]:
+    """删除 DOCX 中对应源 PDF 伪字符间隙的空格，并折叠连续空格。
+
+    ``compact_cursor`` 是当前片段之前已经处理的非空字符数；空格本身不推进游标，
+    它是否保留由下一个非空字符对应的源行标记决定。制表位（``w:tab``）不在此处理。
+    """
+    output: list[str] = []
+    cursor = compact_cursor
+    for char in text:
+        if char in (" ", "\u00a0"):
+            allowed = cursor >= len(space_flags) or space_flags[cursor]
+            if allowed and (not output or output[-1] not in (" ", "\u00a0")):
+                output.append(" ")
+            continue
+        output.append(char)
+        if not char.isspace():
+            cursor += 1
+    return "".join(output), cursor
+
+
 def _dominant_baseline(spans: list[dict], fallback: float) -> float:
     """取行内字符数最多的基线作为物理行基线。
 
@@ -241,10 +348,25 @@ def _source_pages(source_pdf: Path) -> list[dict]:
             height = float(page.rect.height)
             chunks: list[tuple[float, float, dict]] = []
             rotated_compacts: set[str] = set()
-            for block in page.get_text("dict").get("blocks", []):
+            for block in page.get_text("rawdict").get("blocks", []):
                 if block.get("type") == 1:
                     continue
                 for line in block.get("lines", []):
+                    line_spans = []
+                    for raw_span in line.get("spans", []):
+                        span_text, span_space_flags = _span_text_and_space_flags(raw_span)
+                        if not span_text:
+                            continue
+                        normalized_span = {
+                            key: value for key, value in raw_span.items() if key != "chars"
+                        }
+                        normalized_span["text"] = span_text
+                        normalized_span["_space_flags"] = span_space_flags
+                        line_spans.append(normalized_span)
+                    if not line_spans:
+                        continue
+                    line["spans"] = line_spans
+
                     # 页边竖排/旋转水印（如 arXiv 侧边编号）不是正文流：它的
                     # bbox 跨越整页，按基线排序会插进正文中间；如果被锁定成段落
                     # 前的超大间距，会把整页顶开，导致可分页数成倍膨胀。
@@ -284,12 +406,7 @@ def _source_pages(source_pdf: Path) -> list[dict]:
                         if len(rot_compact) >= 8 and in_margin and watermark_marker:
                             rotated_compacts.add(rot_compact)
                         continue
-                    line_spans = [
-                        span for span in line.get("spans", []) if str(span.get("text") or "")
-                    ]
-                    if not line_spans or not _compact(
-                        "".join(str(span["text"]) for span in line_spans)
-                    ):
+                    if not _compact("".join(str(span["text"]) for span in line_spans)):
                         continue
                     origin_y = _dominant_baseline(
                         line_spans, float(line_spans[0].get("origin", (0.0, line["bbox"][1]))[1])
@@ -336,12 +453,22 @@ def _source_pages(source_pdf: Path) -> list[dict]:
             for items in groups:
                 items.sort(key=lambda item: item[1])
                 spans: list[dict] = []
+                space_before: list[bool] = []
                 for _, _, line in items:
-                    spans.extend(
-                        span for span in line.get("spans", []) if str(span.get("text") or "")
-                    )
+                    for span in line.get("spans", []):
+                        span_text = str(span.get("text") or "")
+                        if not span_text:
+                            continue
+                        spans.append(span)
+                        flags = span.get("_space_flags")
+                        if isinstance(flags, list) and len(flags) == len(_compact(span_text)):
+                            space_before.extend(bool(value) for value in flags)
+                        else:
+                            space_before.extend(False for _ in range(len(_compact(span_text))))
                 text = "".join(str(span.get("text") or "") for span in spans)
                 compact = _compact(text)
+                if len(space_before) != len(compact):
+                    space_before = _source_space_flags({"text": text, "compact": compact})
                 if not compact:
                     continue
                 bbox = [
@@ -353,7 +480,10 @@ def _source_pages(source_pdf: Path) -> list[dict]:
                 baseline = _dominant_baseline(spans, float(bbox[1]))
                 size = max(float(span.get("size") or 10.0) for span in spans)
                 raw = {
-                    "spans": spans,
+                    "spans": [
+                        {key: value for key, value in span.items() if key != "_space_flags"}
+                        for span in spans
+                    ],
                     "bbox": bbox,
                     "wmode": items[0][2].get("wmode", 0),
                 }
@@ -368,6 +498,7 @@ def _source_pages(source_pdf: Path) -> list[dict]:
                         "y": bbox[1],
                         "by": baseline,
                         "size": size,
+                        "space_before": space_before,
                     }
                 )
             # 单栏判定：正文行应大面积跨过页面中线。
@@ -540,16 +671,7 @@ def _insert_source_spaces(runs: list[tuple[Any, str]], lines: list[dict]) -> lis
     """
     flags: list[bool] = []
     for line in lines:
-        pending = False
-        seen = False
-        for char in str(line.get("text") or ""):
-            if char.isspace():
-                if seen:
-                    pending = True
-                continue
-            flags.append(seen and pending)
-            pending = False
-            seen = True
+        flags.extend(_source_space_flags(line))
     if len(flags) != sum(1 for _, text in runs for char in text if not char.isspace()):
         return runs
     updated: list[tuple[Any, str]] = []
@@ -973,11 +1095,16 @@ def _rewrite_paragraph(
             start, end = range_by_id[id(line)]
             tracking = tracking_by_id[id(line)]
             segments = _line_segments(runs, start, end)
+            space_flags = _source_space_flags(line)
+            compact_cursor = 0
             if line_index > 0:
                 br_run = OxmlElement("w:r")
                 br_run.append(OxmlElement("w:br"))
                 new_p.append(br_run)
             for rpr, piece, _template in segments:
+                piece, compact_cursor = _filter_existing_spaces(piece, space_flags, compact_cursor)
+                if not piece:
+                    continue
                 new_p.append(_run_with_text(piece, tracking, rpr))
         output.append(new_p)
         previous_group_last = baselines[id(group[-1])]

@@ -965,3 +965,57 @@ def test_flow_lines_reanchors_after_skipped_structured_paragraph(tmp_path):
     spacing = third_paragraph._p.find(qn("w:pPr")).find(qn("w:spacing"))
     before = int(spacing.get(qn("w:before")))
     assert before <= 100
+
+
+def test_source_space_flags_distinguishes_real_and_synthetic_gaps():
+    from convert_tool.infrastructure.converters.fidelity.flow_lines import (
+        _source_space_flags,
+    )
+
+    # 普通文本提取结果中的空格在没有字符坐标时仍按旧口径视为词空格。
+    legacy = _source_space_flags({"text": "query Cell", "compact": "queryCell"})
+    assert legacy == [False, False, False, False, False, True, False, False, False]
+
+    # rawdict 几何标记：逐字形紧排的标识符内部没有真实词空格。
+    geometric = _source_space_flags({"compact": "RANCLI", "space_before": [False] * 6})
+    assert geometric == [False] * 6
+
+
+def test_filter_existing_spaces_removes_synthetic_identifier_spaces():
+    from convert_tool.infrastructure.converters.fidelity.flow_lines import (
+        _filter_existing_spaces,
+    )
+
+    flags = [False] * len("queryCellpower")
+    text, cursor = _filter_existing_spaces("q u e r y C e l l p o w e r", flags, 0)
+    assert text == "queryCellpower"
+    assert cursor == len("queryCellpower")
+
+    real_flags = [False] * 5 + [True] + [False] * 4
+    text, cursor = _filter_existing_spaces("query  Cell", real_flags, 0)
+    assert text == "query Cell"
+    assert cursor == len("queryCell")
+
+
+def test_span_text_and_space_flags_uses_actual_space_chars():
+    from convert_tool.infrastructure.converters.fidelity.flow_lines import (
+        _span_text_and_space_flags,
+    )
+
+    def char(c: str, x0: float, x1: float):
+        return {"c": c, "bbox": (x0, 88.0, x1, 103.0)}
+
+    span = {
+        "size": 12.0,
+        "text": "",
+        "chars": [
+            char("q", 72.0, 78.0),
+            char("u", 78.05, 84.05),
+            char(" ", 84.1, 87.1),
+            char("C", 87.2, 93.2),
+            char("e", 93.25, 99.25),
+        ],
+    }
+    text, flags = _span_text_and_space_flags(span)
+    assert text == "qu Ce"
+    assert flags == [False, False, True, False]
