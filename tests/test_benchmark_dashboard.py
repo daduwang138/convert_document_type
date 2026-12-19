@@ -16,8 +16,10 @@ def test_dashboard_matches_baselines() -> None:
 
 def test_dashboard_headline_metrics() -> None:
     markdown = build_markdown()
-    assert "| 行位置分 | 0.9788 |" in markdown
-    assert "| 严格对齐率 | 0.9745 |" in markdown
+    assert "| 行位置分 | 0.9800 |" in markdown
+    assert "| 严格对齐率 | 0.9794 |" in markdown
+    assert "| 行位置分 | 0.9806 |" in markdown
+    assert "| 严格对齐率 | 0.9813 |" in markdown
     assert "87.77%" in markdown
     assert "96.52%" in markdown
     assert "90.17%" in markdown

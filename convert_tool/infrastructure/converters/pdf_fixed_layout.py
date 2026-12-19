@@ -141,6 +141,7 @@ def _is_math_symbol(char: str) -> bool:
         0x2100 <= code <= 0x214F  # Letterlike（ℓ ℝ ℏ）
         or 0x2190 <= code <= 0x21FF  # 箭头（↦ →）
         or 0x2200 <= code <= 0x22FF  # 数学运算符（∀ ∈ ∑ ∥ ∇）
+        or 0x2300 <= code <= 0x23FF  # 杂项技术符号（LaTeX 可伸缩括号/花括号分段）
         or 0x27C0 <= code <= 0x27EF  # 杂项数学符号 A
         or 0x2A00 <= code <= 0x2AFF  # 补充数学运算符
         or 0x1D400 <= code <= 0x1D7FF  # 数学字母数字符号
@@ -257,6 +258,8 @@ def _line_box_height(line) -> float:
 
 _TRACKING_FONTS: dict[str, object] = {}
 _CAMBRIA_PATH = Path(r"C:\Windows\Fonts\cambria.ttc")
+_TIMES_PATH = Path(r"C:\Windows\Fonts\times.ttf")
+_TIMES_BOLD_PATH = Path(r"C:\Windows\Fonts\timesbd.ttf")
 _CJK_TRACKING_FILES: tuple[tuple[tuple[str, ...], tuple[str, ...]], ...] = (
     (("simhei", "heiti", "stheiti"), ("simhei.ttf",)),
     (("simsun", "nsimsun", "stsong", "songti", "fangsong", "stfangsong"), ("simsun.ttc",)),
@@ -304,6 +307,12 @@ def _measure_font(
             name = "cobo" if bold else "cour"
         elif "cambria" in lowered and _CAMBRIA_PATH.exists():
             font = load_pymupdf().Font(fontfile=str(_CAMBRIA_PATH))
+            _TRACKING_FONTS[key] = font
+            return font
+        elif "times" in lowered and (_TIMES_BOLD_PATH.exists() if bold else _TIMES_PATH.exists()):
+            # 实际 Times New Roman 字体文件：base14 Times 在 ≥ ≤ ∞ 等 Unicode 符号上
+            # 度量退化成 1 em（实测源 8.5pt 却算成 11pt），字距/缩放补偿全错位。
+            font = load_pymupdf().Font(fontfile=str(_TIMES_BOLD_PATH if bold else _TIMES_PATH))
             _TRACKING_FONTS[key] = font
             return font
         elif "times" in lowered or "cambria" in lowered:
@@ -374,6 +383,30 @@ def _line_compensation(line, *, exclude_gaps: bool = False) -> tuple[int, int]:
     text = "".join(str(span.get("text") or "") for span in spans)
     compact = "".join(char for char in text if not char.isspace())
     if len(compact) < 2:
+        # 单字符数学扩展符号（LaTeX 分段括号/花括号）没有字间空隙可补，
+        # 只能按源 bbox / 目标字形宽度做一次水平缩放；仅限数学符号，普通单字不动。
+        if (
+            len(compact) == 1
+            and len(spans) == 1
+            and (_is_math_symbol(compact) or "lmmat" in str(spans[0].get("font") or "").lower())
+            and not _is_wide_char(compact, False)
+        ):
+            span = spans[0]
+            width = float(line["bbox"][2]) - float(line["bbox"][0])
+            size = max(float(span.get("size") or 0.0), 1.0)
+            segments = _span_segments(span)
+            if segments and width > 1.0:
+                name = segments[0][1]
+                try:
+                    natural = _measure_font(name, False).text_length(
+                        compact, fontsize=max(1.0, round(size * 2) / 2)
+                    )
+                except Exception:  # noqa: BLE001
+                    natural = 0.0
+                if natural > 0:
+                    ratio = width / natural
+                    if 0.6 <= ratio <= 2.0 and abs(ratio - 1.0) > 0.03:
+                        return 0, max(50, min(200, round(ratio * 100)))
         return 0, 0
     size = max((float(span.get("size") or 10.0) for span in spans), default=10.0)
     width = float(line["bbox"][2]) - float(line["bbox"][0])

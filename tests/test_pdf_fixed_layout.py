@@ -365,6 +365,75 @@ def test_line_compensation_uses_half_point_rounded_render_size():
     assert _line_compensation(line) == (0, 0)
 
 
+def test_span_segments_splits_latex_extension_delimiters():
+    """LaTeX 可伸缩花括号/方括号分段属于杂项技术符号，也要切到 Cambria Math。"""
+    from convert_tool.infrastructure.converters.pdf_fixed_layout import (
+        _MATH_FALLBACK,
+        _span_segments,
+    )
+
+    segments = _span_segments(_span("⎫", font="LMMathExtension10-Regular", size=9.96))
+    assert segments == [("⎫", _MATH_FALLBACK)]
+
+
+def test_line_compensation_scales_single_lmmat_letter():
+    """LMMathItalic 单字母按源 bbox 做水平缩放，避免 t/j/i 行宽短 25%–38%。"""
+    from convert_tool.infrastructure.converters.pdf_fixed_layout import _line_compensation
+
+    line = {
+        "bbox": (260.0, 152.4, 263.1, 160.0),
+        "spans": [
+            {
+                "text": "t",
+                "font": "LMMathItalic8-Regular",
+                "size": 7.97,
+                "flags": 0,
+                "color": 0,
+            }
+        ],
+    }
+    tracking, scale = _line_compensation(line)
+    assert tracking == 0
+    assert 130 <= scale <= 145
+
+
+@pytest.mark.skipif(
+    not Path(r"C:\Windows\Fonts\cambria.ttc").exists(),
+    reason="需要本机 Cambria Math 字体文件才能度量花括号分段宽度",
+)
+def test_line_compensation_scales_single_math_delimiter():
+    """单字符数学扩展花括号没有字间空隙，按源 bbox/字体宽度做水平缩放。"""
+    from convert_tool.infrastructure.converters.pdf_fixed_layout import _line_compensation
+
+    line = {
+        "bbox": (276.7, 403.3, 285.5, 413.3),
+        "spans": [
+            {
+                "text": "⎫",
+                "font": "LMMathExtension10-Regular",
+                "size": 9.96,
+                "flags": 0,
+                "color": 0,
+            }
+        ],
+    }
+    tracking, scale = _line_compensation(line)
+    assert tracking == 0
+    assert 120 <= scale <= 140
+
+
+@pytest.mark.skipif(
+    not Path(r"C:\Windows\Fonts\times.ttf").exists(),
+    reason="需要本机 Times New Roman 字体文件才能验证符号真实度量",
+)
+def test_measure_font_uses_real_times_symbol_metrics():
+    """base14 Times 把 ≥/≤ 度量退化成 1 em，必须读真实 Times New Roman 字体文件。"""
+    from convert_tool.infrastructure.converters.pdf_fixed_layout import _measure_font
+
+    width = _measure_font("Times New Roman").text_length("≥", fontsize=10)
+    assert 5.0 < width < 6.0
+
+
 def test_trim_line_padding_spaces_uses_rawdict_visible_bounds():
     """行首/行尾填充空格裁掉，文本框与行宽收缩到可见字形范围。"""
     from convert_tool.infrastructure.converters.pdf_fixed_layout import (
