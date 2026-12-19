@@ -285,3 +285,30 @@ def test_dense_figure_long_document_prefers_fixed_layout(tmp_path):
     assert not converter._dense_figure_fixed_fallback(context, small_ir, 54)
     flow_context = ConversionContext(key, source, tmp_path / "flow.docx", layout=LayoutMode.FLOW)
     assert not converter._dense_figure_fixed_fallback(flow_context, ir, 54)
+
+
+def test_extreme_long_document_prefers_fixed_layout(tmp_path):
+    """800 页以上默认直接固定落版；普通长文档和显式流式不拦截。"""
+    from convert_tool.domain.value_objects import ConversionKey, FileFormat, LayoutMode
+    from convert_tool.infrastructure.converters.contracts import ConversionContext
+    from convert_tool.infrastructure.converters.pdf import (
+        _EXTREME_LONG_FIXED_PAGES,
+        PdfToDocxConverter,
+    )
+
+    source = tmp_path / "long.pdf"
+    source.write_bytes(b"%PDF-1.4")
+    key = ConversionKey(FileFormat("pdf"), FileFormat("docx"))
+    converter = PdfToDocxConverter()
+
+    auto_context = ConversionContext(key, source, tmp_path / "auto.docx")
+    assert converter._extreme_long_document_fixed_fallback(auto_context, _EXTREME_LONG_FIXED_PAGES)
+    assert not converter._extreme_long_document_fixed_fallback(
+        auto_context, _EXTREME_LONG_FIXED_PAGES - 1
+    )
+
+    flow_context = ConversionContext(key, source, tmp_path / "flow.docx", layout=LayoutMode.FLOW)
+    assert not converter._extreme_long_document_fixed_fallback(flow_context, 911)
+
+    fixed_context = ConversionContext(key, source, tmp_path / "fixed.docx", layout=LayoutMode.FIXED)
+    assert not converter._extreme_long_document_fixed_fallback(fixed_context, 911)

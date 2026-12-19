@@ -23,6 +23,10 @@ _pymupdf = load_pymupdf
 # 多页 TIFF 必须把全部页面位图同时驻留内存（PIL save_all 的约束），
 # 因此使用比通用单任务页数上限更保守的独立上限。
 _MAX_TIFF_PAGES = 50
+# 800 页以上教材/扫描合集在默认自动模式下直接保守落固定版式。
+# 911 页教材实测 flow 合并稿膨胀到 1642 页，先全量流式再回退会重复支付分块、
+# Office 计页和固定重建成本；显式选择 flow 的用户仍保留可编辑重排尝试。
+_EXTREME_LONG_FIXED_PAGES = 800
 
 PngPages = Iterator[bytes]
 
@@ -456,6 +460,20 @@ class PdfToDocxConverter:
                     context.progress(99)
                     return
                 logger.warning("图册/矢量密集长文档直接固定版式失败，回退流式引擎")
+            if self._extreme_long_document_fixed_fallback(context, source_pages):
+                from .page_guard import _fallback_fixed, rendered_docx_page_count
+
+                logger.info("超长文档流式重排页数漂移风险高，直接使用定位式可编辑文本落版")
+                if _fallback_fixed(
+                    context.source_path,
+                    context.target_path,
+                    source_pages,
+                    self._docx_page_counter or rendered_docx_page_count,
+                    reason="超长文档直接采用定位式落版",
+                ):
+                    context.progress(99)
+                    return
+                logger.warning("超长文档直接固定版式失败，回退流式引擎")
             if self._single_page_multicolumn_fallback(context):
                 from .pdf_fixed_layout import build_fixed_layout
 
@@ -541,6 +559,21 @@ class PdfToDocxConverter:
         except OSError:
             return False
         return size_mb >= 20.0
+
+    def _extreme_long_document_fixed_fallback(
+        self,
+        context: ConversionContext,
+        source_pages: int,
+    ) -> bool:
+        """超长文档是否跳过流式试错，直接走页数稳定的固定版式。
+
+        仅默认自动模式启用；显式 ``flow`` 表示用户优先接受重排差异，显式 ``fixed``
+        已在更早分支处理。阈值取 800 页：当前真实样本为 911 页教材，公开常规语料
+        与历史性能样本多在 250 页以内，避免改变普通长篇报告/论文的可编辑流式路径。
+        """
+        if context.layout is not None:
+            return False
+        return source_pages >= _EXTREME_LONG_FIXED_PAGES
 
     def _enforce_page_count(
         self,
