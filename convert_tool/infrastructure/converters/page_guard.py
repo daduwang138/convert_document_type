@@ -34,8 +34,8 @@ def _office_engine():
     return _OFFICE
 
 
-def rendered_docx_page_count(docx_path: Path) -> int | None:
-    """把 DOCX 交给本机 Office/WPS/LibreOffice 渲染成 PDF 后数页；不可用返回 None。"""
+def _rendered_docx_page_count_single(docx_path: Path) -> int | None:
+    """整份 DOCX 交给本机 Office/WPS/LibreOffice 统计页数；不可用返回 None。"""
     try:
         from convert_tool.domain.value_objects import FileFormat
         from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
@@ -64,6 +64,41 @@ def rendered_docx_page_count(docx_path: Path) -> int | None:
     except Exception as error:  # noqa: BLE001 - 核验失败不应阻断主转换
         logger.warning("无法渲染核验 Word 页数：%s", error)
         return None
+
+
+def _segmented_docx_page_count(docx_path: Path) -> int | None:
+    """超长固定版式 DOCX 按 nextPage 分节切成小文档逐段统计再求和。
+
+    只在文档满足「每节 nextPage、关系类型简单」时切分；流式 continuous/nextColumn
+    文档或切分异常时返回 None，由调用方回退整份统计。
+    """
+    from .docx_sections import split_docx_sections
+
+    with tempfile.TemporaryDirectory(prefix="docx-page-seg-") as folder:
+        parts = split_docx_sections(docx_path, Path(folder))
+        if not parts:
+            return None
+        total = 0
+        for part in parts:
+            count = _rendered_docx_page_count_single(part)
+            if count is None:
+                return None
+            total += count
+        logger.info("分段 Office 计页：%d 段合计 %d 页（%s）", len(parts), total, docx_path.name)
+        return total
+
+
+def rendered_docx_page_count(docx_path: Path) -> int | None:
+    """把 DOCX 交给本机 Office/WPS/LibreOffice 渲染成 PDF 后数页；不可用返回 None。"""
+    if docx_path.suffix.lower() == ".docx" and docx_path.is_file():
+        try:
+            segmented = _segmented_docx_page_count(docx_path)
+        except Exception as error:  # noqa: BLE001 - 分段失败回退整份
+            logger.warning("分段 Office 计页失败，改用整份统计：%s", error)
+            segmented = None
+        if segmented is not None:
+            return segmented
+    return _rendered_docx_page_count_single(docx_path)
 
 
 def _swap_in(temp: Path, target: Path) -> None:
