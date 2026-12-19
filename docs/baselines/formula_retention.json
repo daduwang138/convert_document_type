@@ -44,7 +44,7 @@
       "missing_examples": [],
       "plain_only_examples": [],
       "short_math_examples": [],
-      "seconds": 148.6
+      "seconds": 148.87
     },
     "全国大学生英语六级考试监考人员操作规程.pdf": {
       "status": "skipped",
@@ -90,7 +90,7 @@
           "text": "compute budget, and the others a faster system that computes the same result (be",
           "math_text": "computebudgetfastersystemthatcomputesthesameresult",
           "coverage": 1.0,
-          "omml_coverage": 0.03
+          "omml_coverage": 0.0
         },
         {
           "page": 3,
@@ -154,7 +154,7 @@
           "text": "Proceedings of the 29th Symposium on Operating Systems Principles, 2023.",
           "math_text": "proceedingsofthe29thsymposiumonoperatingsystemsprinciples",
           "coverage": 1.0,
-          "omml_coverage": 0.04
+          "omml_coverage": 0.02
         },
         {
           "page": 17,
@@ -166,7 +166,7 @@
         }
       ],
       "short_math_examples": [],
-      "seconds": 45.58
+      "seconds": 45.78
     },
     "公开-arxiv_cs_ai_02.pdf": {
       "status": "ok",
@@ -222,7 +222,7 @@
           "omml_coverage": 0.0
         }
       ],
-      "seconds": 25.26
+      "seconds": 25.27
     },
     "公开-arxiv_cs_cl_01.pdf": {
       "status": "ok",
@@ -252,7 +252,7 @@
           "kind": "inline",
           "text": "thinking block (<think> z≤t </think>), teacher-force y∗, and sum the log-probabi",
           "math_text": "thinkingblockthinkztthinkteacherforceyandsumthelogprobabilitiesofallits",
-          "coverage": 0.98,
+          "coverage": 1.0,
           "omml_coverage": 0.07
         }
       ],
@@ -264,7 +264,7 @@
           "omml_coverage": 0.07
         }
       ],
-      "seconds": 134.85
+      "seconds": 135.36
     },
     "公开-arxiv_cs_cl_02.pdf": {
       "status": "ok",
@@ -290,7 +290,7 @@
       "missing_examples": [],
       "plain_only_examples": [],
       "short_math_examples": [],
-      "seconds": 10.1
+      "seconds": 10.31
     },
     "公开-arxiv_cs_cv_01.pdf": {
       "status": "ok",
@@ -374,7 +374,7 @@
           "omml_coverage": 0.08
         }
       ],
-      "seconds": 18.58
+      "seconds": 18.45
     },
     "公开-arxiv_cs_cv_02.pdf": {
       "status": "ok",
@@ -400,7 +400,7 @@
       "missing_examples": [],
       "plain_only_examples": [],
       "short_math_examples": [],
-      "seconds": 17.21
+      "seconds": 17.0
     },
     "公开-arxiv_cs_lg_01.pdf": {
       "status": "ok",
@@ -426,7 +426,7 @@
       "missing_examples": [],
       "plain_only_examples": [],
       "short_math_examples": [],
-      "seconds": 16.9
+      "seconds": 16.92
     },
     "公开-arxiv_cs_lg_02.pdf": {
       "status": "ok",
@@ -564,7 +564,7 @@
           "omml_coverage": 0.09
         }
       ],
-      "seconds": 28.1
+      "seconds": 27.76
     },
     "公开-arxiv_deepseekmath_01.pdf": {
       "status": "ok",
@@ -585,7 +585,7 @@
       "inline_lines": 0,
       "inline_editable": 0,
       "inline_editable_rate": 0.0,
-      "omml_objects": 80,
+      "omml_objects": 52,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [
@@ -606,7 +606,7 @@
           "omml_coverage": 0.06
         }
       ],
-      "seconds": 16.71
+      "seconds": 17.07
     },
     "公开-arxiv_econ_em_01.pdf": {
       "status": "ok",
@@ -744,7 +744,7 @@
           "omml_coverage": 0.24
         }
       ],
-      "seconds": 18.15
+      "seconds": 18.77
     },
     "公开-arxiv_gpt4_01.pdf": {
       "status": "ok",
@@ -786,7 +786,7 @@
           "omml_coverage": 0.02
         }
       ],
-      "seconds": 29.44
+      "seconds": 25.97
     },
     "公开-arxiv_math_ap_01.pdf": {
       "status": "ok",
@@ -796,17 +796,17 @@
       "short_math_lines": 58,
       "retained": 787,
       "retention": 1.0,
-      "editable": 719,
-      "editable_rate": 0.9136,
+      "editable": 720,
+      "editable_rate": 0.9149,
       "evaluable_lines": 729,
-      "evaluable_editable": 719,
-      "editable_evaluable_rate": 0.9863,
+      "evaluable_editable": 720,
+      "editable_evaluable_rate": 0.9877,
       "display_lines": 612,
-      "display_editable": 610,
-      "display_editable_rate": 0.9967,
+      "display_editable": 612,
+      "display_editable_rate": 1.0,
       "inline_lines": 117,
-      "inline_editable": 109,
-      "inline_editable_rate": 0.9316,
+      "inline_editable": 108,
+      "inline_editable_rate": 0.9231,
       "omml_objects": 1508,
       "missed": 0,
       "missing_examples": [],
@@ -826,14 +826,6 @@
           "math_text": "permeabilityofthemediumandisitschiralityparameterhere0k0and1k0we",
           "coverage": 1.0,
           "omml_coverage": 0.08
-        },
-        {
-          "page": 3,
-          "kind": "display",
-          "text": "bA := ℑγA > 0,",
-          "math_text": "baa0",
-          "coverage": 1.0,
-          "omml_coverage": 0.67
         },
         {
           "page": 3,
@@ -890,6 +882,14 @@
           "math_text": "thesupportedspaceh12definedbyclosureofcompactlysupportedsmoothtracesinh12d",
           "coverage": 1.0,
           "omml_coverage": 0.12
+        },
+        {
+          "page": 4,
+          "kind": "inline",
+          "text": "extension identify Tp with ˜︁H1/2(Γ(p)",
+          "math_text": "tphp",
+          "coverage": 1.0,
+          "omml_coverage": 0.67
         }
       ],
       "short_math_examples": [
@@ -924,7 +924,7 @@
           "omml_coverage": 0.07
         }
       ],
-      "seconds": 30.11
+      "seconds": 28.18
     },
     "公开-arxiv_math_na_01.pdf": {
       "status": "ok",
@@ -934,34 +934,34 @@
       "short_math_lines": 8,
       "retained": 415,
       "retention": 1.0,
-      "editable": 404,
-      "editable_rate": 0.9735,
+      "editable": 406,
+      "editable_rate": 0.9783,
       "evaluable_lines": 407,
-      "evaluable_editable": 404,
-      "editable_evaluable_rate": 0.9926,
+      "evaluable_editable": 406,
+      "editable_evaluable_rate": 0.9975,
       "display_lines": 402,
-      "display_editable": 399,
-      "display_editable_rate": 0.9925,
+      "display_editable": 402,
+      "display_editable_rate": 1.0,
       "inline_lines": 5,
-      "inline_editable": 5,
-      "inline_editable_rate": 1.0,
+      "inline_editable": 4,
+      "inline_editable_rate": 0.8,
       "omml_objects": 545,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [
         {
+          "page": 6,
+          "kind": "inline",
+          "text": "where r = x for α ∈{L, R} and r = y for α ∈{D, U}. If pi,j = 0, all four predict",
+          "math_text": "rxlrrydupij",
+          "coverage": 1.0,
+          "omml_coverage": 0.6
+        },
+        {
           "page": 7,
           "kind": "inline",
           "text": "and ˜︁U n+1/2",
           "math_text": "andun12",
-          "coverage": 1.0,
-          "omml_coverage": 0.5
-        },
-        {
-          "page": 7,
-          "kind": "display",
-          "text": "sL < 0 < sR,",
-          "math_text": "sl0sr",
           "coverage": 1.0,
           "omml_coverage": 0.5
         },
@@ -1020,14 +1020,6 @@
           "math_text": "ashn",
           "coverage": 1.0,
           "omml_coverage": 0.33
-        },
-        {
-          "page": 19,
-          "kind": "display",
-          "text": "1.4 < x < 1.6,",
-          "math_text": "14x16",
-          "coverage": 1.0,
-          "omml_coverage": 0.5
         }
       ],
       "short_math_examples": [
@@ -1062,7 +1054,7 @@
           "omml_coverage": 0.57
         }
       ],
-      "seconds": 29.39
+      "seconds": 28.74
     },
     "公开-arxiv_math_ph_01.pdf": {
       "status": "ok",
@@ -1200,7 +1192,7 @@
           "omml_coverage": 0.09
         }
       ],
-      "seconds": 9.22
+      "seconds": 9.42
     },
     "公开-arxiv_math_pr_01.pdf": {
       "status": "ok",
@@ -1210,18 +1202,18 @@
       "short_math_lines": 82,
       "retained": 965,
       "retention": 1.0,
-      "editable": 873,
-      "editable_rate": 0.9047,
+      "editable": 878,
+      "editable_rate": 0.9098,
       "evaluable_lines": 883,
-      "evaluable_editable": 869,
-      "editable_evaluable_rate": 0.9841,
+      "evaluable_editable": 873,
+      "editable_evaluable_rate": 0.9887,
       "display_lines": 621,
-      "display_editable": 616,
-      "display_editable_rate": 0.9919,
+      "display_editable": 621,
+      "display_editable_rate": 1.0,
       "inline_lines": 262,
-      "inline_editable": 253,
-      "inline_editable_rate": 0.9656,
-      "omml_objects": 1787,
+      "inline_editable": 252,
+      "inline_editable_rate": 0.9618,
+      "omml_objects": 1786,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [
@@ -1239,7 +1231,7 @@
           "text": "nonuniqueness for 0 < γ < 3/4 (including γ = 1/2) by constructing a nontrivial s",
           "math_text": "nonuniquenessfor034including12byconstructinganontrivialsignedsolution",
           "coverage": 1.0,
-          "omml_coverage": 0.16
+          "omml_coverage": 0.14
         },
         {
           "page": 2,
@@ -1247,7 +1239,7 @@
           "text": "λ < ∞for all T, λ > 0, 1 ≤p < ∞and j = 1, 2, such that",
           "math_text": "forallt01pandj12suchthat",
           "coverage": 1.0,
-          "omml_coverage": 0.26
+          "omml_coverage": 0.22
         },
         {
           "page": 3,
@@ -1271,7 +1263,7 @@
           "text": "ℓ∈(1/2, 1). This spectral exponent also appears in the theory of boundary local ",
           "math_text": "121thisspectralexponentalsoappearsinthetheoryofboundarylocaltimeand",
           "coverage": 1.0,
-          "omml_coverage": 0.18
+          "omml_coverage": 0.16
         },
         {
           "page": 5,
@@ -1317,13 +1309,13 @@
           "page": 1,
           "text": "nonuniqueness for 0 < γ < 3/4 (including γ = 1/2) by constructing a nontrivial s",
           "math_signature": "",
-          "omml_coverage": 0.16
+          "omml_coverage": 0.14
         },
         {
           "page": 2,
           "text": "λ < ∞for all T, λ > 0, 1 ≤p < ∞and j = 1, 2, such that",
           "math_signature": "tpj",
-          "omml_coverage": 0.26
+          "omml_coverage": 0.22
         },
         {
           "page": 3,
@@ -1335,10 +1327,10 @@
           "page": 4,
           "text": "ℓ∈(1/2, 1). This spectral exponent also appears in the theory of boundary local ",
           "math_signature": "",
-          "omml_coverage": 0.18
+          "omml_coverage": 0.16
         }
       ],
-      "seconds": 24.46
+      "seconds": 23.56
     },
     "公开-arxiv_math_st_01.pdf": {
       "status": "ok",
@@ -1348,18 +1340,18 @@
       "short_math_lines": 34,
       "retained": 273,
       "retention": 1.0,
-      "editable": 229,
-      "editable_rate": 0.8388,
+      "editable": 227,
+      "editable_rate": 0.8315,
       "evaluable_lines": 239,
-      "evaluable_editable": 226,
-      "editable_evaluable_rate": 0.9456,
+      "evaluable_editable": 224,
+      "editable_evaluable_rate": 0.9372,
       "display_lines": 146,
       "display_editable": 146,
       "display_editable_rate": 1.0,
       "inline_lines": 93,
-      "inline_editable": 80,
-      "inline_editable_rate": 0.8602,
-      "omml_objects": 569,
+      "inline_editable": 78,
+      "inline_editable_rate": 0.8387,
+      "omml_objects": 568,
       "missed": 0,
       "missing_examples": [],
       "plain_only_examples": [
@@ -1438,10 +1430,10 @@
         {
           "page": 9,
           "kind": "inline",
-          "text": "n = m′/(1 −m)2, and",
-          "math_text": "nm1m2and",
+          "text": "R/n for t ≤1. Multiplication by c−1",
+          "math_text": "rntc",
           "coverage": 1.0,
-          "omml_coverage": 0.57
+          "omml_coverage": 0.67
         }
       ],
       "short_math_examples": [
@@ -1476,7 +1468,7 @@
           "omml_coverage": 0.5
         }
       ],
-      "seconds": 13.18
+      "seconds": 12.99
     },
     "公开-arxiv_mistral7b_01.pdf": {
       "status": "skipped",
@@ -1507,7 +1499,7 @@
       "missing_examples": [],
       "plain_only_examples": [],
       "short_math_examples": [],
-      "seconds": 33.07
+      "seconds": 33.17
     },
     "公开-云计算白皮书2024.pdf": {
       "status": "skipped",

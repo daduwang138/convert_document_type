@@ -87,6 +87,23 @@ def test_docx_formula_parts_extracts_omml_objects(tmp_path):
     assert "emc2ab" in omml_signatures[0]
 
 
+def test_docx_formula_parts_unescapes_xml_entities(tmp_path):
+    """XML 实体 &gt;/&lt;/&amp; 不能把 gt/lt/amp 混进公式签名。"""
+    from docx import Document
+
+    path = tmp_path / "escaped.docx"
+    document = Document()
+    paragraph = document.add_paragraph("before ")
+    paragraph._p.append(latex_to_omml(r"z := M_{0} > 0"))
+    document.save(str(path))
+
+    full_signature, omml_signatures = docx_formula_parts(path)
+    assert len(omml_signatures) == 1
+    assert omml_signatures[0] == "zm00"
+    assert "gt" not in omml_signatures[0]
+    assert "before" in full_signature
+
+
 def test_evaluate_end_to_end_reports_editable_formula(tmp_path):
     pdf = _formula_pdf(tmp_path / "formula.pdf")
     row = evaluate(pdf, tmp_path, max_pages=2)

@@ -31,6 +31,7 @@
 from __future__ import annotations
 
 import argparse
+import html
 import json
 import re
 import tempfile
@@ -140,12 +141,16 @@ def docx_formula_parts(path: Path) -> tuple[str, list[str]]:
 
     omml_signatures: list[str] = []
     for block in _OMML_BLOCK.findall(xml):
-        text = "".join(_MATH_TEXT.findall(block))
+        # XML 会把 >/<& 序列化成 &gt;/&lt;/&amp;；直接取原文会把 gt/lt/amp
+        # 当成公式字符，既可能让含不等号的公式因插入 gt 丢失相邻 bigram，
+        # 也可能把普通 &gt; 误算成字母组合，需先还原实体再签名。
+        text = "".join(html.unescape(value) for value in _MATH_TEXT.findall(block))
         sig = signature(text)
         if sig:
             omml_signatures.append(sig)
 
-    full_text = signature(re.sub(r"<[^>]+>", " ", xml))
+    plain = html.unescape(re.sub(r"<[^>]+>", " ", xml))
+    full_text = signature(plain)
     return full_text, omml_signatures
 
 
