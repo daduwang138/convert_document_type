@@ -50,5 +50,18 @@
     "table_cell_cer_clean": 0.0049,
     "table_cell_f1_clean": 0.9667,
     "table_structure_rate": 0.8889
+  },
+  {
+    "recorded_at": "2026-12-19",
+    "commit": "4ba9dd1",
+    "flow_line_position": 0.9619,
+    "flow_line_aligned": 0.9522,
+    "fixed_line_position": 0.9611,
+    "fixed_line_aligned": 0.9479,
+    "formula_editable_rate": 0.8777,
+    "math_formula_editable_rate": 0.9017,
+    "table_cell_cer_clean": 0.0049,
+    "table_cell_f1_clean": 0.9667,
+    "table_structure_rate": 0.8889
   }
 ]
