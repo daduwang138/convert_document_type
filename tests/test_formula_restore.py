@@ -652,3 +652,16 @@ def test_inline_math_spans_mixed_identifier_parentheses_fixed_only() -> None:
 
     assert _is_inline_math_token("(GitHub)") is None
     assert _is_inline_math_token("(GitHub)", allow_mixed_identifiers=True) == "anchor"
+
+
+def test_inline_math_spans_merges_leading_comma_variable_list() -> None:
+    """逗号分隔的前导变量链应并入后续数学锚点，避免漏转单独变量 h。"""
+    from convert_tool.infrastructure.converters.docx_layout_fidelity import (
+        _inline_math_spans,
+    )
+
+    line = "independent copies of M1/2Y . Assume that, for some h, Q ≥1,"
+    fragments = [
+        line[start:end] for start, end in _inline_math_spans(line, allow_mixed_identifiers=True)
+    ]
+    assert fragments == ["M1/2Y", "h, Q ≥1"]

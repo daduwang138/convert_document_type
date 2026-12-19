@@ -384,7 +384,9 @@ def _inline_math_spans(
             flush()
             continue
         gap = text[run_last_end:core_start] if run_last_end >= 0 else " "
-        comma_gap = bool(re.fullmatch(r",\s?", gap)) and kind == "anchor" and not run_anchor
+        # 尚未遇到数学锚点时，允许逗号分隔的纯变量链继续向后合并（如
+        # `some h, Q ≥1` 里的 `h, Q ≥1`），直到遇到数学锚点或叙述词截断。
+        comma_gap = bool(re.fullmatch(r",\s?", gap)) and not run_anchor
         if run and not ((gap.isspace() and len(gap) <= 2) or comma_gap):
             flush()
         run.append((core_start, core_end, kind))
