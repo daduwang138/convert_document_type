@@ -173,6 +173,43 @@ def _filter_existing_spaces(
     return "".join(output), cursor
 
 
+_MIXED_CODE_TOKEN = re.compile(r"[A-Za-z0-9_:{}.,()/+=-]{6,}")
+
+
+def _mixed_code_positive_tracking(line: dict, tracking: int) -> bool:
+    """CJK 行被整体正字距撑开、且含长 ASCII 代码 token 时，字距不能压进 token 内。
+
+    PDF 两端对齐产生的额外间隙主要属于 CJK 字符边界；旧实现按全部字符平均后，
+    会把正 spacing 同时加到不可断行的长代码标识符上，使 Word 实际宽度超过源行并
+    提前折出 ``er``、``}`` 等孤儿短行。
+    """
+    if tracking <= 0:
+        return False
+    text = str(line.get("compact") or line.get("text") or "")
+    has_cjk = any("\u4e00" <= char <= "\u9fff" for char in text)
+    return has_cjk and _MIXED_CODE_TOKEN.search(text) is not None
+
+
+def _tracking_parts(text: str, tracking: int, suppress_ascii: bool) -> list[tuple[str, int]]:
+    """把同一 run 按是否承受 CJK 对齐字距拆成连续片段。"""
+    if not text or not suppress_ascii or tracking <= 0:
+        return [(text, tracking)] if text else []
+
+    parts: list[tuple[str, int]] = []
+    current: list[str] = []
+    current_tracking: int | None = None
+    for char in text:
+        char_tracking = 0 if ord(char) < 128 else tracking
+        if current and current_tracking != char_tracking:
+            parts.append(("".join(current), current_tracking or 0))
+            current = []
+        current.append(char)
+        current_tracking = char_tracking
+    if current:
+        parts.append(("".join(current), current_tracking or 0))
+    return parts
+
+
 def _dominant_baseline(spans: list[dict], fallback: float) -> float:
     """取行内字符数最多的基线作为物理行基线。
 
@@ -1094,6 +1131,7 @@ def _rewrite_paragraph(
         for line_index, line in enumerate(group):
             start, end = range_by_id[id(line)]
             tracking = tracking_by_id[id(line)]
+            suppress_ascii_tracking = _mixed_code_positive_tracking(line, tracking)
             segments = _line_segments(runs, start, end)
             space_flags = _source_space_flags(line)
             compact_cursor = 0
@@ -1105,7 +1143,11 @@ def _rewrite_paragraph(
                 piece, compact_cursor = _filter_existing_spaces(piece, space_flags, compact_cursor)
                 if not piece:
                     continue
-                new_p.append(_run_with_text(piece, tracking, rpr))
+                for tracking_text, piece_tracking in _tracking_parts(
+                    piece, tracking, suppress_ascii_tracking
+                ):
+                    if tracking_text:
+                        new_p.append(_run_with_text(tracking_text, piece_tracking, rpr))
         output.append(new_p)
         previous_group_last = baselines[id(group[-1])]
 

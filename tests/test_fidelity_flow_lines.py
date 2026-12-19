@@ -1019,3 +1019,25 @@ def test_span_text_and_space_flags_uses_actual_space_chars():
     text, flags = _span_text_and_space_flags(span)
     assert text == "qu Ce"
     assert flags == [False, False, True, False]
+
+
+def test_mixed_code_positive_tracking_only_for_cjk_long_tokens():
+    from convert_tool.infrastructure.converters.fidelity.flow_lines import (
+        _mixed_code_positive_tracking,
+    )
+
+    line = {"compact": "特定RANCLI命令为查询小区功率"}
+    assert _mixed_code_positive_tracking(line, 9)
+    assert not _mixed_code_positive_tracking(line, -3)
+    assert not _mixed_code_positive_tracking({"compact": "RANCLI command line"}, 9)
+    assert not _mixed_code_positive_tracking({"compact": "中文短编号 ID"}, 9)
+
+
+def test_tracking_parts_removes_spacing_inside_ascii_code():
+    from convert_tool.infrastructure.converters.fidelity.flow_lines import _tracking_parts
+
+    parts = _tracking_parts("特定RANCLI命令", 9, True)
+    assert parts == [("特定", 9), ("RANCLI", 0), ("命令", 9)]
+
+    assert _tracking_parts("RANCLI", 9, False) == [("RANCLI", 9)]
+    assert _tracking_parts("特定", -3, True) == [("特定", -3)]
