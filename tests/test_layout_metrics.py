@@ -83,6 +83,53 @@ def test_page_lines_measure_visible_ink_not_padding_spaces():
     assert max(first["bx"], second["bx"]) == pytest.approx(160.0, abs=0.5)
 
 
+def test_page_lines_ignore_anomalous_fallback_glyph_bbox() -> None:
+    """回退字体的 Math 符号 bbox 可能被撑到整行大小，不能拿它当可见墨迹宽度。"""
+    chars = [
+        {
+            "c": "t",
+            "origin": (242.64, 652.01),
+            "bbox": (242.64, 643.77, 244.87, 654.47),
+        },
+        {
+            "c": "∥",
+            "origin": (246.24, 649.49),
+            "bbox": (237.53, 615.06, 262.37, 676.71),
+        },
+        {
+            "c": "2",
+            "origin": (252.72, 645.05),
+            "bbox": (252.72, 636.69, 256.74, 647.51),
+        },
+    ]
+    raw = {
+        "blocks": [
+            {
+                "type": 0,
+                "lines": [
+                    {
+                        "spans": [
+                            {"size": 8.05, "chars": [chars[0]]},
+                            {"size": 11.05, "chars": [chars[1]]},
+                            {"size": 8.05, "chars": [chars[2]]},
+                        ]
+                    }
+                ],
+            }
+        ]
+    }
+
+    class _Page:
+        def get_text(self, kind: str):
+            assert kind == "rawdict"
+            return raw
+
+    rows = page_lines(_Page())
+    assert len(rows) == 1
+    assert rows[0]["bx"] == pytest.approx(242.64)
+    assert rows[0]["width"] == pytest.approx(14.10, abs=0.05)
+
+
 def test_line_position_perfect_and_shifted():
     """行位置分只用基线/行首/行宽三项，与字体描述符无关，可被手算验算。"""
     source = [

@@ -204,27 +204,60 @@ def page_lines(page) -> list[dict]:
             key = informative(text)
             if not key:
                 continue
-            visible = [char for char in chars if str(char.get("c") or "").strip()]
-            first = next((char for char in visible if char.get("origin")), None)
-            if first is None:
+            # 逐字符记录：(origin_x, origin_y, bbox_x0, bbox_x1, span_size, bbox_height)。
+            # LibreOffice 回导 PDF 时，Cambria Math 的个别符号（``⟨``/``⟩``/``∥``/``↦``）
+            # 字形 bbox 会被撑到整个行框大小（11pt 符号宽 24.8pt、高 61.6pt），直接拿
+            # bbox 算行宽会把起点/终点都对上的公式短行误判成宽 +70%。正常数学斜体字符
+            # 也有同样偏高的 bbox，但宽度只有 0.5em；因此只在 bbox 宽 >1.5em 且高 >4em
+            # 或宽 >4em 时判为异常，用 origin 与相邻字形起点估算可见范围。
+            records: list[tuple[float, float, float, float, float, float]] = []
+            for span in spans:
+                span_size = max(float(span.get("size") or 0.0), 1.0)
+                for char in span.get("chars") or []:
+                    if not str(char.get("c") or "").strip() or not char.get("origin"):
+                        continue
+                    box = char.get("bbox") or (0.0, 0.0, 0.0, 0.0)
+                    if float(box[2]) <= float(box[0]):
+                        continue
+                    records.append(
+                        (
+                            float(char["origin"][0]),
+                            float(char["origin"][1]),
+                            float(box[0]),
+                            float(box[2]),
+                            span_size,
+                            float(box[3]) - float(box[1]),
+                        )
+                    )
+            if not records:
                 continue
-            boxes = [
-                char["bbox"]
-                for char in visible
-                if char.get("bbox") and float(char["bbox"][2]) > float(char["bbox"][0])
-            ]
-            if not boxes:
-                continue
-            left = min(float(box[0]) for box in boxes)
-            right = max(float(box[2]) for box in boxes)
+            first_origin_x, first_origin_y = records[0][0], records[0][1]
+            extents: list[tuple[float, float]] = []
+            for index, record in enumerate(records):
+                origin_x, _origin_y, box_x0, box_x1, span_size, box_height = record
+                width = box_x1 - box_x0
+                anomalous = width > 4.0 * span_size or (
+                    box_height > 4.0 * span_size and width > 1.5 * span_size
+                )
+                if not anomalous:
+                    extents.append((box_x0, box_x1))
+                    continue
+                next_origin = records[index + 1][0] if index + 1 < len(records) else None
+                if next_origin is not None and next_origin > origin_x + 0.1:
+                    right = next_origin
+                else:
+                    right = origin_x + 0.4 * span_size
+                extents.append((origin_x, max(origin_x, right)))
+            left = min(extent[0] for extent in extents)
+            right = max(extent[1] for extent in extents)
             # 行字号取**最大** span：公式行开头常是 5–7 pt 的上下标，取首 span 会把整行
             # 的主字号（10 pt）算成 5 pt，pitch 跟着缩水，dy 一归一化就爆。
             size = max((float(item.get("size") or 0.0) for item in spans), default=0.0)
             rows.append(
                 {
                     "key": key,
-                    "bx": float(first["origin"][0]),
-                    "by": float(first["origin"][1]),
+                    "bx": first_origin_x,
+                    "by": first_origin_y,
                     "width": max(right - left, 0.0),
                     "size": size,
                 }
