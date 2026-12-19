@@ -6,7 +6,7 @@
 
 ### Added
 
-- **公开基准样本扩到 111 份 + 提交自动基准门禁（2026-12-20）**：`tools/public_corpus.json` 由 31 条扩到 111 份（政府报告/公报/白皮书/医疗与证件样证 17 份 + 20 个 arXiv 开放获取分类 94 份，arXiv URL 固定且静态去重）；`tools/fetch_public_corpus.py` 修正分类内序号并支持直链并发下载。新增 `tools/benchmark_gate.py`，`--check` 校验公开清单完整性、看板同步与版式/公式/表格 13 项阈值，`--require-samples` 额外核对本地样本存在与 sha256；已接入 `.githooks/pre-commit` 与 CI。PDF 下载到 gitignore 的 `tests/公开样本/`。
+- **公开基准样本扩到 111 份 + 提交自动基准门禁（2026-12-20）**：`tools/public_corpus.json` 由 31 条扩到 111 份（政府报告/公报/白皮书/医疗与证件样证 17 份 + 20 个 arXiv 开放获取分类 94 份，arXiv URL 固定且静态去重）；`tools/fetch_public_corpus.py` 修正分类内序号并支持直链并发下载。新增 `tools/benchmark_gate.py`，`--check` 校验公开清单完整性、看板同步与版式/公式/表格 13 项阈值，`--require-samples` 额外核对本地样本存在与 sha256；已接入 `.githooks/pre-commit` 与 CI。PDF 下载到 gitignore 的 `tests/公开样本/`。同日完成 111 份扩展保真实跑：107 份成功（104 文本层 + 3 扫描件、3393 页，字符召回 1.0000、顺序 3-gram 0.9957、OMML 58445），2 份超时、2 份 WS/T 500 医疗标准因乱码文本层按扫描件拒转；证据 `docs/baselines/public_corpus_111_baseline.json/.md`。
 - **流式 PDF→Word 版面质量门**：默认自动模式在最终保真链后把 DOCX 回导 PDF 做行级几何评分；前 40 页至少匹配 100 行且位置分 <0.80、严格对齐 <0.60 时，即使页数一致也回退固定版式，固定版式失败再整页原图落版。显式选择 `flow` 时尊重用户选择，不做质量回退。
 
 ### Changed

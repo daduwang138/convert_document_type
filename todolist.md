@@ -13,6 +13,7 @@
 > **2026-12-20 收敛口径**：B2/P1 中未勾选项不再按“无限微调”推进，统一按 [`docs/CONVERGENCE_LEDGER.md`](docs/CONVERGENCE_LEDGER.md) 分为达标冻结、保守保留原版式/原图、评测口径、可选离线架构实验、产品化长尾和明确不做；只有出现可复现真实缺陷、页数/内容丢失/乱码或已达标指标回归时才重开修复轮次。
 
 - [x] **2026-12-20 公开基准样本扩充到 111 份 + 提交自动基准门禁**：`tools/public_corpus.json` 从 31 条扩到 **111 份**（政府报告/公报/白皮书/医疗与证件样证 17 份 + 20 个 arXiv 分类 94 份），arXiv 条目固定到具体论文 URL 并去除跨分类重复；PDF 下载到 `tests/公开样本/`（gitignore 不入库），`tools/fetch_public_corpus.py` 增加分类内序号修正与直链并发下载（默认 4、上限 8）。新增 `tools/benchmark_gate.py`：校验公开语料清单（≥100 份、字段/类别/文件名唯一/静态 URL 唯一）、看板与 JSON 同步、版式/公式/表格 13 项核心指标阈值，`--require-samples` 额外校验本地样本存在与 sha256；接入 `.githooks/pre-commit` 与 `.github/workflows/ci.yml`，同步 README / CONVERGENCE_LEDGER / INDUSTRY_LEADER_GAP / BENCHMARK 头部说明。
+  - [x] **111 份公开样本全量保真实跑（4 路并行，单份超时 300s）**：107/111 成功（104 文本层 + 3 扫描件，3393 页），文本层字符召回均值 **1.0000**、正文口径 **1.0000**、顺序 3-gram 均值 **0.9957**（最低 0.9781），OMML **58445**；2 份超时（`arxiv_cs_dc_06` 延长 600s 仍超时、`arxiv_math_st_06`），2 份 WS/T 500 医疗标准因乱码文本层按扫描件拒转；证据 `docs/baselines/public_corpus_111_baseline.json/.md`。
 
 - [x] **B0 基准刷新（第一轮）**：用公开下载样本、合成边界样本和本地专利样本，重跑 PDF→Word 字符召回、页数守恒、flow/fixed 行位置分、严格对齐、表格 CER/F1 与 911 页性能；结果写入 `docs/baselines/`，失败样本转回归测试。
 - [x] **B1 Office 依赖提示收口（代码/文档/测试完成，待全量回归）**：无 WPS/Office/LibreOffice 时，Office→PDF/图片、Word/PPT 真合并等外部依赖能力必须给出统一、可执行的中文原因与安装建议；前端、API reason、README、`打包.md`、`build_server.py` 使用说明和测试一致。
