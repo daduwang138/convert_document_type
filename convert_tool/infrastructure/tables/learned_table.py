@@ -21,6 +21,7 @@ from __future__ import annotations
 import io
 import logging
 import os
+import re
 import threading
 from dataclasses import dataclass
 from pathlib import Path
@@ -48,6 +49,11 @@ MAX_BAND_CELLS = 160
 # 表带端行「整行宽块」判据：块宽超过带宽这个比例、且至少这么多字，就按正文段落剥掉
 WIDE_ROW_RATIO = 0.5
 MIN_PROSE_CHARS = 12
+# 表题 / 表注行：排在表带最上方的单块标题（「表 1 ...」「Table 1 ...」）。
+_CAPTION_PREFIX = re.compile(
+    r"^(?:表|图|Table|Figure)\s*[0-9一二三四五六七八九十]+",
+    re.IGNORECASE,
+)
 # 结构置信度低于此值视为模型没看懂，宁可退回规则法
 MIN_SCORE = 0.55
 # 带内文本块被模型吸收进格子的比例下限：多栏正文页上模型只吃掉一两成文本，
@@ -148,21 +154,18 @@ def _row_groups(cells: list) -> list[list]:
 
 
 def _trim_band(band: list[list]) -> list[list]:
-    """剥掉表带顶部混进来的正文段落。
+    """剥掉表带顶部混进来的正文段落、短句尾和表题。
 
-    报告类 PDF 里表格上方常有一段正文（OCR 按行切成整段长块，块宽接近整幅表宽），
-    它与表体行距相连，会被 :func:`table_band` 并进同一条带——可信数据空间发展报告
-    p38 因此把上面两行正文一起喂给模型，输出的 12×4 里前两行是正文，cell CER 顶在
-    28.87%。只剥顶部、只剥「单块且宽过带宽一半、且至少 12 字」的行：
-    表单类文档（病历模板）的字段行块都很窄，底部的「注：」说明行也不动——把它剥掉
-    反而会让一张表单凑够「像表格」的条件而被误接管。
-
-    2026-12-15 教训（已回退的实验）：把「窄而短的单块」也当段落尾巴剥掉，能让这条
-    判据扫过「潜力。」继续剥到表题，模型随即输出正确的 10×4；但**行数一旦变少，
-    模型的多行格框就对不上 OCR 的逐行块**，两三行段落的后几行会被拼进上一行的格子
-    （「射电望远镜…」跑进「新材料」行），cell CER 从 0.35% 涨到 5.24%。
-    行数正确 ≠ 文字正确，所以这条更激进的分支没有留下。
+    裁图边界仍以 :func:`_trim_prose_rows` 的旧口径为准：如果连表题/短句尾一起
+    从裁图框里删掉，模型输入尺度会变，多行格的框可能错位到下一行。这里只把
+    结构行从文本块列表中拿掉，裁图仍覆盖原来的表带范围，模型输出的首尾空行
+    再由 :func:`_trim_boundary_empty_rows` 清理并平移合并区。
     """
+    return _strip_caption_rows(_trim_prose_rows(band))
+
+
+def _trim_prose_rows(band: list[list]) -> list[list]:
+    """只剥顶部「近全宽的长正文行」（旧口径，同时作为裁图边界基准）。"""
     if len(band) < 3:
         return band
     left = min(cell.bbox[0] for row in band for cell in row)
@@ -183,6 +186,112 @@ def _trim_band(band: list[list]) -> list[list]:
     if first >= len(band) - 1:
         return band
     return band[first:]
+
+
+def _strip_caption_rows(band: list[list]) -> list[list]:
+    """继续剥掉表题与短句尾等结构行，但不改变裁图边界。"""
+    if len(band) < 3:
+        return band
+    left = min(cell.bbox[0] for row in band for cell in row)
+    right = max(cell.bbox[2] for row in band for cell in row)
+    width = max(right - left, 1.0)
+
+    def caption(row: list) -> bool:
+        if len(row) != 1:
+            return False
+        text = row[0].text.strip()
+        return 0 < len(text) <= 80 and bool(_CAPTION_PREFIX.match(text))
+
+    def prose_tail(row: list) -> bool:
+        if len(row) != 1:
+            return False
+        cell = row[0]
+        text = cell.text.strip()
+        if not text or not text.endswith(("。", "！", "？", "；")):
+            return False
+        return len(text) <= 16 or (cell.bbox[2] - cell.bbox[0]) > width * WIDE_ROW_RATIO
+
+    first = 0
+    while first < len(band) - 1 and (caption(band[first]) or prose_tail(band[first])):
+        first += 1
+    if first >= len(band) - 1:
+        return band
+    return band[first:]
+
+
+def _is_scale_legend_row(row: list[str]) -> bool:
+    """图下色标/刻度行：首格以「高/低」开头，其余只含数字与刻度符号。"""
+    cells = [informative_text(value) for value in row if informative_text(value)]
+    if len(cells) < 2 or not cells[0].startswith(("高", "低")):
+        return False
+    rest = cells[0][1:] + "".join(cells[1:])
+    return bool(rest) and all(char.isdigit() or char in ".,，、;；:：-—–/~% " for char in rest)
+
+
+def _is_scale_number_row(row: list[str]) -> bool:
+    """色标下的纯刻度数字行（如 ``35001000 | 500 | 400300``）。"""
+    cells = [informative_text(value) for value in row if informative_text(value)]
+    if len(cells) < 2:
+        return False
+    joined = "".join(cells)
+    return bool(joined) and all(char.isdigit() or char in ".,，、;；:：-—–/~% " for char in joined)
+
+
+def _is_scale_marker_row(row: list[str]) -> bool:
+    """色标高/低端点被单独认成一格（常见于压缩/旋转后）。"""
+    cells = [informative_text(value) for value in row if informative_text(value)]
+    return cells in (["高"], ["低"])
+
+
+def informative_text(value: str) -> str:
+    return "".join(char for char in str(value) if not char.isspace())
+
+
+def _trim_scale_legend_rows(
+    values: list[list[str]],
+    merges: tuple[tuple[int, int, int, int], ...],
+) -> tuple[list[list[str]], tuple[tuple[int, int, int, int], ...]]:
+    """去掉贴在图下色标上的伪表行，避免把刻度数字当成表格数据。"""
+    bottom = len(values)
+    while bottom > 2:
+        if _is_scale_legend_row(values[bottom - 1]):
+            bottom -= 1
+            continue
+        if (
+            bottom >= 2
+            and _is_scale_number_row(values[bottom - 1])
+            and _is_scale_marker_row(values[bottom - 2])
+        ):
+            bottom -= 2
+            continue
+        break
+    if bottom == len(values):
+        return values, merges
+    kept = values[:bottom]
+    adjusted = [merge for merge in merges if merge[2] < bottom]
+    return kept, tuple(adjusted)
+
+
+def _trim_boundary_empty_rows(
+    values: list[list[str]],
+    merges: tuple[tuple[int, int, int, int], ...],
+) -> tuple[list[list[str]], tuple[tuple[int, int, int, int], ...]]:
+    """去掉模型因表带端部结构行仍回归出的首尾全空行，并同步平移合并区。"""
+    top = 0
+    while top < len(values) - 2 and not any(values[top]):
+        top += 1
+    bottom = len(values)
+    while bottom - top > 2 and not any(values[bottom - 1]):
+        bottom -= 1
+    if top == 0 and bottom == len(values):
+        return values, merges
+    trimmed = values[top:bottom]
+    adjusted: list[tuple[int, int, int, int]] = []
+    for r0, c0, r1, c1 in merges:
+        if r1 < top or r0 >= bottom:
+            continue
+        adjusted.append((max(r0, top) - top, c0, min(r1, bottom - 1) - top, c1))
+    return trimmed, tuple(adjusted)
 
 
 def table_band(cells: list) -> tuple[tuple[float, float, float, float], list] | None:
@@ -207,10 +316,13 @@ def table_band(cells: list) -> tuple[tuple[float, float, float, float], list] | 
 
     best_score = (-1, -1)
     best_cells: list = []
+    best_crop_cells: list = []
     for band in bands:
-        band = _trim_band(band)
-        flat = [cell for row in band for cell in row]
-        multi_rows = sum(1 for row in band if len(row) >= MIN_ROW_CELLS)
+        crop_band = _trim_prose_rows(band)
+        cell_band = _strip_caption_rows(crop_band)
+        flat = [cell for row in cell_band for cell in row]
+        crop_flat = [cell for row in crop_band for cell in row]
+        multi_rows = sum(1 for row in cell_band if len(row) >= MIN_ROW_CELLS)
         if len(flat) < MIN_CELLS or multi_rows < 2:
             continue
         if median([len(cell.text.strip()) for cell in flat]) > MAX_MEDIAN_CHARS:
@@ -219,13 +331,14 @@ def table_band(cells: list) -> tuple[tuple[float, float, float, float], list] | 
         if score > best_score:
             best_score = score
             best_cells = flat
+            best_crop_cells = crop_flat
 
     if not best_cells:
         return None
-    left = min(cell.bbox[0] for cell in best_cells)
-    top = min(cell.bbox[1] for cell in best_cells)
-    right = max(cell.bbox[2] for cell in best_cells)
-    bottom = max(cell.bbox[3] for cell in best_cells)
+    left = min(cell.bbox[0] for cell in best_crop_cells)
+    top = min(cell.bbox[1] for cell in best_crop_cells)
+    right = max(cell.bbox[2] for cell in best_crop_cells)
+    bottom = max(cell.bbox[3] for cell in best_crop_cells)
     return (left, top, right, bottom), best_cells
 
 
@@ -479,9 +592,12 @@ def structure_from_image_bytes(image_bytes: bytes, cells: list) -> TableStructur
     filled = sum(1 for row in values for cell in row if cell)
     if filled < MIN_CELLS:
         return None
+    merges_tuple = tuple(merges)
+    values, trimmed_merges = _trim_scale_legend_rows(values, merges_tuple)
+    values, trimmed_merges = _trim_boundary_empty_rows(values, trimmed_merges)
     return TableStructure(
         values=values,
-        merges=tuple(merges),
+        merges=trimmed_merges,
         band=(offset_x, offset_y, offset_x + crop.width, offset_y + crop.height),
         score=score,
     )

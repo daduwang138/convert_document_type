@@ -8,6 +8,7 @@ from tools.eval_table_cer import (
     edit_distance,
     informative,
     informative_cell,
+    load_truth_shape,
 )
 
 trim_empty = _trim_empty
@@ -95,3 +96,18 @@ def test_trim_empty_drops_blank_border_rows_and_columns():
     assert trim_empty(rows) == (3, 2)
     assert trim_empty([["", ""], ["", ""]]) == (0, 0)
     assert trim_empty([["甲", "乙"], ["丙", "丁"]]) == (2, 2)
+
+
+def test_load_truth_shape_reads_verified_override(tmp_path):
+    import json
+
+    source = tmp_path / "sample.pdf"
+    truth_dir = tmp_path / "truth"
+    truth_dir.mkdir()
+    (truth_dir / "sample#p3.json").write_text(
+        json.dumps({"shape": [32, 4], "cells": ["地区", "北京"]}, ensure_ascii=False),
+        encoding="utf-8",
+    )
+    assert load_truth_shape(truth_dir, source, 2) == (32, 4)
+    assert load_truth_shape(truth_dir, source, 1) is None
+    assert load_truth_shape(None, source, 2) is None

@@ -75,23 +75,48 @@ def test_trim_band_drops_leading_paragraph_rows() -> None:
     assert kept[0][0].text == ""
 
 
-def test_trim_band_keeps_short_tail_deliberately() -> None:
-    """段落尾巴（窄、≤6 字）**不**剥：剥了会让模型少两行，反而把文字拼错格。
+def test_trim_band_drops_tail_and_caption_but_keeps_crop_rows() -> None:
+    """短句尾和表题从文本块中剥掉，但仍保留在裁图边界口径里。
 
-    这是 2026-12-15 用真实样本换来的结论，不是遗漏：把「潜力。」这类窄短块也当段落
-    剥掉，模型确实能从 12×4 收敛到真值的 10×4，但行数一变，模型的多行格框与 OCR 的
-    逐行块就对不上，「射电望远镜…」被拼进上一行的「新材料」格，该页 cell CER
-    0.35% → 5.24%。**行数正确不等于文字正确**，所以这里刻意保留尾巴块。
+    若裁图边界也跳过这两行，模型输入尺度变化会让多行格框错位（真实样本
+    「射电望远镜…」会被拼进上一行）；保留裁图行、仅在模型输出后清理首尾空行
+    并平移合并区，才能同时得到 10×4 和正确文本落位。
     """
     tail = CellText(text="潜力。", bbox=(0.0, 0.0, 110.0, 30.0))
-    caption = CellText(
-        text="表 1 部分行业领域的高质量数据集价值描述", bbox=(0.0, 40.0, 760.0, 70.0)
-    )
+    caption = CellText(text="表 1部分行业领域的高质量数据集价值描述", bbox=(0.0, 40.0, 760.0, 70.0))
     header = _cells([["行业类型", "数量", "描述"]])
     body = _cells([["卫星遥感", "129", "植被覆盖变化监测"]])
-    kept = learned_table._trim_band([[tail], [caption], header, body])
-    assert len(kept) == 4
-    assert kept[0][0].text == "潜力。"
+    band = [[tail], [caption], header, body]
+    kept = learned_table._trim_band(band)
+    assert len(kept) == 2
+    assert kept[0][0].text == "行业类型"
+    assert learned_table._trim_prose_rows(band) == band
+
+
+def test_trim_boundary_empty_rows_shifts_merges() -> None:
+    values = [["", "", ""], ["", "", ""], ["行业", "数量", "描述"], ["卫星", "129", "数据"]]
+    merges = ((0, 0, 0, 2), (1, 0, 1, 2))
+    trimmed, adjusted = learned_table._trim_boundary_empty_rows(values, merges)
+    assert len(trimmed) == 2
+    assert adjusted == ()
+
+
+def test_scale_legend_row_is_not_treated_as_table_data() -> None:
+    values = [
+        ["地区指标", "样本企业数量", "数据技术企业", "数据应用企业"],
+        ["北京", "", "", ""],
+        ["高35001000", "500", "400300", "200100"],
+    ]
+    assert learned_table._is_scale_legend_row(values[-1])
+    assert not learned_table._is_scale_legend_row(values[1])
+    trimmed, _ = learned_table._trim_scale_legend_rows(values, ())
+    assert len(trimmed) == 2
+
+    # JPEG/旋转后色标常被拆成「高」一格 + 纯刻度数字一行，也要一起剥掉
+    values.insert(-1, ["高", "", "", ""])
+    values[-1] = ["35001000", "500", "400300", "2001000"]
+    trimmed, _ = learned_table._trim_scale_legend_rows(values, ())
+    assert len(trimmed) == 2
 
 
 def test_trim_band_keeps_form_field_rows() -> None:

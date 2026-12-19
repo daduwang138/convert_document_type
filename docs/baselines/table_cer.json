@@ -8,11 +8,11 @@
       "cell_chars": 3086,
       "cell_cer": 0.0049,
       "cell_accuracy": 0.9951,
-      "cell_precision": 0.9243,
+      "cell_precision": 0.9355,
       "cell_recall": 1.0,
-      "cell_f1": 0.9607,
+      "cell_f1": 0.9667,
       "structure_pages": 9,
-      "structure_rate": 0.7778
+      "structure_rate": 0.8889
     },
     "jpeg-50": {
       "docs": 5,
@@ -20,21 +20,21 @@
       "cell_chars": 3086,
       "cell_cer": 0.0045,
       "cell_accuracy": 0.9955,
-      "cell_precision": 0.928,
+      "cell_precision": 0.9355,
       "cell_recall": 1.0,
-      "cell_f1": 0.9627,
+      "cell_f1": 0.9667,
       "structure_pages": 9,
-      "structure_rate": 0.7778
+      "structure_rate": 0.8889
     },
     "rotate-0.7": {
       "docs": 5,
       "pages": 10,
       "cell_chars": 3086,
-      "cell_cer": 0.0048,
-      "cell_accuracy": 0.9952,
-      "cell_precision": 0.9243,
+      "cell_cer": 0.0055,
+      "cell_accuracy": 0.9945,
+      "cell_precision": 0.9355,
       "cell_recall": 1.0,
-      "cell_f1": 0.9607,
+      "cell_f1": 0.9667,
       "structure_pages": 9,
       "structure_rate": 0.7778
     }
@@ -54,7 +54,7 @@
       "cell_f1": 0.9302,
       "structure_pages": 2,
       "structure_ok": 2,
-      "seconds": 19.1
+      "seconds": 20.1
     },
     {
       "sample": "公开-云计算白皮书2024.pdf",
@@ -70,7 +70,7 @@
       "cell_f1": 0.9302,
       "structure_pages": 2,
       "structure_ok": 2,
-      "seconds": 12.3
+      "seconds": 13.1
     },
     {
       "sample": "公开-云计算白皮书2024.pdf",
@@ -86,7 +86,7 @@
       "cell_f1": 0.9302,
       "structure_pages": 2,
       "structure_ok": 2,
-      "seconds": 22.7
+      "seconds": 18.7
     },
     {
       "sample": "公开-全国数据资源调查报告2024.pdf",
@@ -96,10 +96,10 @@
       "cell_chars": 228,
       "cell_cer": 0.0439,
       "truth_cells": 55,
-      "predicted_cells": 60,
-      "cell_precision": 0.9167,
+      "predicted_cells": 59,
+      "cell_precision": 0.9322,
       "cell_recall": 1.0,
-      "cell_f1": 0.9565,
+      "cell_f1": 0.9649,
       "structure_pages": 2,
       "structure_ok": 1,
       "seconds": 14.4
@@ -118,7 +118,7 @@
       "cell_f1": 0.9649,
       "structure_pages": 2,
       "structure_ok": 1,
-      "seconds": 11.5
+      "seconds": 11.6
     },
     {
       "sample": "公开-全国数据资源调查报告2024.pdf",
@@ -134,7 +134,7 @@
       "cell_f1": 0.9565,
       "structure_pages": 2,
       "structure_ok": 1,
-      "seconds": 17.4
+      "seconds": 19.6
     },
     {
       "sample": "公开-可信数据空间发展报告.pdf",
@@ -144,13 +144,13 @@
       "cell_chars": 1091,
       "cell_cer": 0.0018,
       "truth_cells": 52,
-      "predicted_cells": 54,
-      "cell_precision": 0.963,
+      "predicted_cells": 52,
+      "cell_precision": 1.0,
       "cell_recall": 1.0,
-      "cell_f1": 0.9811,
+      "cell_f1": 1.0,
       "structure_pages": 2,
-      "structure_ok": 1,
-      "seconds": 10.7
+      "structure_ok": 2,
+      "seconds": 11.3
     },
     {
       "sample": "公开-可信数据空间发展报告.pdf",
@@ -160,13 +160,13 @@
       "cell_chars": 1091,
       "cell_cer": 0.0009,
       "truth_cells": 52,
-      "predicted_cells": 54,
-      "cell_precision": 0.963,
+      "predicted_cells": 52,
+      "cell_precision": 1.0,
       "cell_recall": 1.0,
-      "cell_f1": 0.9811,
+      "cell_f1": 1.0,
       "structure_pages": 2,
-      "structure_ok": 1,
-      "seconds": 8.7
+      "structure_ok": 2,
+      "seconds": 9.1
     },
     {
       "sample": "公开-可信数据空间发展报告.pdf",
@@ -176,13 +176,13 @@
       "cell_chars": 1091,
       "cell_cer": 0.0009,
       "truth_cells": 52,
-      "predicted_cells": 54,
-      "cell_precision": 0.963,
+      "predicted_cells": 52,
+      "cell_precision": 1.0,
       "cell_recall": 1.0,
-      "cell_f1": 0.9811,
+      "cell_f1": 1.0,
       "structure_pages": 2,
-      "structure_ok": 1,
-      "seconds": 21.8
+      "structure_ok": 2,
+      "seconds": 21.5
     },
     {
       "sample": "公开-可信数据空间发展行动计划征求意见稿.pdf",
@@ -198,7 +198,7 @@
       "cell_f1": 0.973,
       "structure_pages": 2,
       "structure_ok": 2,
-      "seconds": 12.8
+      "seconds": 13.1
     },
     {
       "sample": "公开-可信数据空间发展行动计划征求意见稿.pdf",
@@ -214,7 +214,7 @@
       "cell_f1": 0.973,
       "structure_pages": 2,
       "structure_ok": 2,
-      "seconds": 10.1
+      "seconds": 10.6
     },
     {
       "sample": "公开-可信数据空间发展行动计划征求意见稿.pdf",
@@ -222,7 +222,7 @@
       "pages": 2,
       "pages_ok": 2,
       "cell_chars": 962,
-      "cell_cer": 0.0031,
+      "cell_cer": 0.0021,
       "truth_cells": 36,
       "predicted_cells": 38,
       "cell_precision": 0.9474,
@@ -230,7 +230,7 @@
       "cell_f1": 0.973,
       "structure_pages": 2,
       "structure_ok": 2,
-      "seconds": 22.1
+      "seconds": 22.6
     },
     {
       "sample": "公开-病历基础模板_黑龙江.pdf",
@@ -246,7 +246,7 @@
       "cell_f1": 0.9831,
       "structure_pages": 1,
       "structure_ok": 1,
-      "seconds": 123.2
+      "seconds": 136.0
     },
     {
       "sample": "公开-病历基础模板_黑龙江.pdf",
@@ -262,7 +262,7 @@
       "cell_f1": 0.9831,
       "structure_pages": 1,
       "structure_ok": 1,
-      "seconds": 105.5
+      "seconds": 118.6
     },
     {
       "sample": "公开-病历基础模板_黑龙江.pdf",
@@ -270,15 +270,15 @@
       "pages": 2,
       "pages_ok": 2,
       "cell_chars": 107,
-      "cell_cer": 0.0,
+      "cell_cer": 0.028,
       "truth_cells": 29,
-      "predicted_cells": 30,
-      "cell_precision": 0.9667,
+      "predicted_cells": 29,
+      "cell_precision": 1.0,
       "cell_recall": 1.0,
-      "cell_f1": 0.9831,
+      "cell_f1": 1.0,
       "structure_pages": 1,
-      "structure_ok": 1,
-      "seconds": 86.0
+      "structure_ok": 0,
+      "seconds": 88.4
     }
   ]
 }

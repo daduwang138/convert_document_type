@@ -136,16 +136,39 @@ def truth_shape(page, cells: list[str]) -> tuple[int, int] | None:
 
 def load_truth_override(truth_dir: Path | None, source: Path, page_index: int) -> list[str] | None:
     """读 ``{文档名}#p{页号}.json`` 里人工校对过的单元格列表。"""
+    data = _load_truth_data(truth_dir, source, page_index)
+    if data is None:
+        return None
+    cells = data.get("cells") if isinstance(data, dict) else data
+    if not isinstance(cells, list):
+        return None
+    return [str(item) for item in cells]
+
+
+def load_truth_shape(
+    truth_dir: Path | None, source: Path, page_index: int
+) -> tuple[int, int] | None:
+    """读人工校对 JSON 的 ``shape``（如 ``[32, 4]``）；没写就回退 find_tables。"""
+    data = _load_truth_data(truth_dir, source, page_index)
+    if not isinstance(data, dict):
+        return None
+    shape = data.get("shape")
+    if (
+        isinstance(shape, list)
+        and len(shape) == 2
+        and all(isinstance(value, int) and value > 0 for value in shape)
+    ):
+        return int(shape[0]), int(shape[1])
+    return None
+
+
+def _load_truth_data(truth_dir: Path | None, source: Path, page_index: int):
     if truth_dir is None:
         return None
     path = truth_dir / f"{source.stem}#p{page_index + 1}.json"
     if not path.exists():
         return None
-    data = json.loads(path.read_text(encoding="utf-8"))
-    cells = data.get("cells") if isinstance(data, dict) else data
-    if not isinstance(cells, list):
-        return None
-    return [str(item) for item in cells]
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def cell_cer(truth: list[str], predicted: list[str]) -> dict[str, float]:
@@ -324,7 +347,7 @@ def main() -> int:
                 cells = truth_cells(page, load_truth_override(args.truth_dir, source, index))
                 if len(cells) < 5:  # 该页没有像样的表，继续往后找
                     continue
-                shape = None if args.truth_dir else truth_shape(page, cells)
+                shape = load_truth_shape(args.truth_dir, source, index) or truth_shape(page, cells)
                 pages.append((page.get_pixmap(dpi=200).tobytes("png"), cells, index, shape))
             if not pages:
                 continue
