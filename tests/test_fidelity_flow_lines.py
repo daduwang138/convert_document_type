@@ -1325,6 +1325,33 @@ def test_source_gap_offsets_records_following_span_x():
     assert offsets[6] == 112.4
 
 
+def test_wide_space_tracking_delta_compensates_ascii_space_conversion():
+    from convert_tool.infrastructure.converters.fidelity.flow_lines import (
+        _wide_space_tracking_delta,
+    )
+
+    line = {
+        "size": 10.5,
+        "raw": {
+            "spans": [
+                {"text": "(72)发明人 "},
+                {"text": "李伟山"},
+                {"text": "\u3000"},
+                {"text": "小老鼠"},
+                {"text": "\u3000"},
+                {"text": "韦征"},
+                {"text": "\u3000"},
+                {"text": "郭向兵"},
+                {"text": "\u3000"},
+            ]
+        },
+    }
+    assert _wide_space_tracking_delta(line, 22) == 21
+    assert (
+        _wide_space_tracking_delta({"size": 10.5, "raw": {"spans": [{"text": "普通行"}]}}, 22) == 0
+    )
+
+
 def test_ensure_source_gap_tab_stops_inserts_once_and_preserves_existing():
     from docx.oxml import OxmlElement
 

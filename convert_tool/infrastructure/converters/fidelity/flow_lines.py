@@ -1057,6 +1057,22 @@ def _line_segments(runs: list[tuple[Any, str]], start: int, end: int) -> list[tu
     return segments
 
 
+def _wide_space_tracking_delta(line: dict, output_chars: int) -> int:
+    """源行全角空格在流式输出转成普通空格/行尾丢失时的字距补偿。
+
+    ``_line_compensation`` 按源 span 文本把 U+3000 计为 1em，但流式重写只
+    保留 docx 里的半角空格，且会丢掉行尾空格；结果像发明人 ``吴伟山　张伟龙``
+    这类行整行偏窄。按每个全角空格约 0.55em 的差额摊到整行字符上补回，
+    显式制表位、空白段不参与。仅在源行确实含 U+3000 时触发。
+    """
+    spans = line.get("raw", {}).get("spans") or []
+    wide_count = sum(str(span.get("text") or "").count("\u3000") for span in spans)
+    if wide_count <= 0 or output_chars <= 0:
+        return 0
+    size = float(line.get("size") or 12.0)
+    return int(round(wide_count * size * 0.55 * 20.0 / output_chars))
+
+
 def _flush_text_buffer(
     paragraph,
     buffer: list[str],
@@ -2230,6 +2246,7 @@ def restore_flow_lines(docx_path: Path | DocumentObject, source_pdf: Path) -> in
             finish = char_positions[position + length - 1] + 1
             line_ranges.append((begin, finish))
             tracking, _ = _line_compensation(line["raw"], exclude_gaps=True)
+            tracking += _wide_space_tracking_delta(line, finish - begin)
             tracking_values.append(int(tracking))
             position += length
         if not valid:
