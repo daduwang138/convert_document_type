@@ -42,8 +42,10 @@ test_ocr_offline_pipeline / test_p1_ocr / test_ocr_precision_gate` 共 **30 pass
 
 ## 4. 边界（未完成部分）
 
-- **弯曲/卷曲矫正**（书脊、装订成册、纸张卷边）未做：这需要曲面建模或
-  DocUNet/DewarpNet 一类去畸变模型，属于「曲面」而非「平面透视」，本轮明确不做。
+- **弯曲/卷曲矫正**（书脊、装订成册、纸张卷边）：本轮当时未做；2026-12-19 已由
+  `ocr/curvature.py` 以竖条投影追踪 + 去线性 + 保守门限 + `cv2.remap` 列向拉直补齐
+  （纯 OpenCV/NumPy，不引入 DocUNet/DewarpNet 等模型权重），接入三引擎与图片表格链路并原图择优；
+  合成弯页验证见 `20261219_curvature_correction.md`，真实书脊拍照样本仍待补测。
 - 依赖：OpenCV 由 RapidOCR 引入（本机 `cv2 5.1.0`），未在 `pyproject.toml` 显式声明；
   代码对 OpenCV 是**可选依赖**（缺失即跳过矫正），因此不改变绿色版依赖口径。
 - 单页多花一次识别（仅当矫正生效）属精度优先的有意取舍，符合「精度优先、效率可降」口径。

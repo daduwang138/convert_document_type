@@ -147,6 +147,7 @@ class WindowsMediaOcrEngine:
     ) -> tuple[OcrPage, ...]:
         if not self._status.available:
             raise ConversionError(self._status.reason)
+        from .curvature import CURVATURE_NOTICE, correct_curvature
         from .digits import array_to_png, recover_lines
         from .enhance import (
             RED_STAMP_NOTICE,
@@ -161,10 +162,11 @@ class WindowsMediaOcrEngine:
         # 逐页渲染，避免长扫描件一次性把全部 PNG 读进内存。
         for index, image in enumerate(iter_render_pages(document, self._storage, self._zoom)):
             original = image
-            image, perspective = correct_perspective(image)
+            straight_image, perspective = correct_perspective(image)
+            image, curvature = correct_curvature(straight_image)
             lines = self._lines_from_result(self._recognize_bitmap(image))
-            if perspective:
-                # 斜拍页：矫正图与原图各识别一遍，按综合分择优。
+            if perspective or curvature:
+                # 斜拍/弯曲页：矫正图与原图各识别一遍，按综合分择优。
                 lines = choose_better(
                     lines, self._lines_from_result(self._recognize_bitmap(original))
                 )
@@ -200,6 +202,7 @@ class WindowsMediaOcrEngine:
                         for item in (
                             RED_STAMP_NOTICE if stamped else "",
                             PERSPECTIVE_NOTICE if perspective else "",
+                            CURVATURE_NOTICE if curvature else "",
                         )
                         if item
                     ),

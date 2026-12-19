@@ -281,6 +281,7 @@ class RapidOcrEngine:
         return self._status
 
     def _recognize_page(self, path: Path, index: int, engine) -> OcrPage:
+        from .curvature import CURVATURE_NOTICE, correct_curvature
         from .enhance import (
             RED_STAMP_NOTICE,
             choose_better,
@@ -291,8 +292,9 @@ class RapidOcrEngine:
         from .perspective import PERSPECTIVE_NOTICE, correct_perspective
 
         image = render_page(path, index, self._zoom)
+        original = image
         straight_image, perspective = correct_perspective(image)
-        image = straight_image
+        image, curvature = correct_curvature(straight_image)
         array, stamped = safe_red_stamp(image)
         if array is None:
             lines = _rapidocr_lines(engine, image)
@@ -303,14 +305,15 @@ class RapidOcrEngine:
                 alt = _rapidocr_lines(engine, to_array(to_red_channel(image)))
                 lines = choose_better(lines, alt)
             lines = _recover_ids(lines, array, engine)
-        if perspective:
-            # 斜拍页矫正后与原图择优：矫正没变好就保留原图结果。
-            lines = choose_better(lines, _rapidocr_lines(engine, straight_image))
+        if perspective or curvature:
+            # 斜拍/弯曲页矫正后与原图择优：矫正没变好就保留原图结果。
+            lines = choose_better(lines, _rapidocr_lines(engine, original))
         notices = tuple(
             item
             for item in (
                 RED_STAMP_NOTICE if stamped else "",
                 PERSPECTIVE_NOTICE if perspective else "",
+                CURVATURE_NOTICE if curvature else "",
             )
             if item
         )
@@ -469,14 +472,16 @@ class TesseractOcrEngine:
             # 都只与单页大小相关，而不是整本文档。
             for index, image in enumerate(iter_render_pages(document, self._storage, self._zoom)):
                 try:
+                    from .curvature import CURVATURE_NOTICE, correct_curvature
                     from .perspective import PERSPECTIVE_NOTICE, correct_perspective
 
                     original = image
-                    image, perspective = correct_perspective(image)
+                    straight_image, perspective = correct_perspective(image)
+                    image, curvature = correct_curvature(straight_image)
                     image_path = root / f"page_{index:03d}.png"
                     image_path.write_bytes(image)
                     lines = parse_tesseract_output(self._run_tsv(image_path))
-                    if perspective:
+                    if perspective or curvature:
                         original_path = root / f"page_{index:03d}_orig.png"
                         original_path.write_bytes(original)
                         lines = choose_better(
@@ -507,6 +512,7 @@ class TesseractOcrEngine:
                         for item in (
                             RED_STAMP_NOTICE if stamped else "",
                             PERSPECTIVE_NOTICE if perspective else "",
+                            CURVATURE_NOTICE if curvature else "",
                         )
                         if item
                     )
