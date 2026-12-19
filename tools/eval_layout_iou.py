@@ -185,29 +185,47 @@ def page_lines(page) -> list[dict]:
     不用 bbox 中心：bbox 高度会被源 PDF 的字体描述符撑大（同一行源 28.6 pt、
     Word 导回 9.9 pt，而两侧行距都是 18.0 pt），拿它算 IoU 上限只有 0.35，
     测出来的是字体元数据差异，不是版面差异。基线原点不受描述符影响。
+
+    行首/行尾空白不算「字画在哪里」：源 PDF 常把表单缩进空格写成独立 span，
+    LibreOffice 导出 PDF 时只保留视觉缩进、不再把空白字符写进文本层（例如
+    病历表单源行 ``'        食物或药物过敏史：        '`` 的可见文字实际在
+    x=115.6，目标也在 x=115.8）。若拿含空白的 line bbox 比较，会把完全对齐的
+    可见文字误判成 dx≈44pt、dw≈47%。这里按 rawdict 字符坐标只取非空白字形
+    的 origin 与左右边界，度量两侧可见墨迹的位置和宽度。
     """
     rows = []
-    for block in page.get_text("dict")["blocks"]:
+    for block in page.get_text("rawdict")["blocks"]:
         if block.get("type") != 0:
             continue
         for line in block["lines"]:
-            text = "".join(span["text"] for span in line["spans"])
+            spans = line.get("spans") or []
+            chars = [char for span in spans for char in span.get("chars") or []]
+            text = "".join(str(char.get("c") or "") for char in chars)
             key = informative(text)
             if not key:
                 continue
-            span = next((item for item in line["spans"] if item.get("origin")), None)
-            if span is None:
+            visible = [char for char in chars if str(char.get("c") or "").strip()]
+            first = next((char for char in visible if char.get("origin")), None)
+            if first is None:
                 continue
-            x0, _, x1, _ = line["bbox"]
+            boxes = [
+                char["bbox"]
+                for char in visible
+                if char.get("bbox") and float(char["bbox"][2]) > float(char["bbox"][0])
+            ]
+            if not boxes:
+                continue
+            left = min(float(box[0]) for box in boxes)
+            right = max(float(box[2]) for box in boxes)
             # 行字号取**最大** span：公式行开头常是 5–7 pt 的上下标，取首 span 会把整行
             # 的主字号（10 pt）算成 5 pt，pitch 跟着缩水，dy 一归一化就爆。
-            size = max((float(item.get("size") or 0.0) for item in line["spans"]), default=0.0)
+            size = max((float(item.get("size") or 0.0) for item in spans), default=0.0)
             rows.append(
                 {
                     "key": key,
-                    "bx": float(span["origin"][0]),
-                    "by": float(span["origin"][1]),
-                    "width": float(x1) - float(x0),
+                    "bx": float(first["origin"][0]),
+                    "by": float(first["origin"][1]),
+                    "width": max(right - left, 0.0),
                     "size": size,
                 }
             )

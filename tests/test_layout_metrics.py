@@ -13,6 +13,7 @@ from tools.eval_layout_iou import (
     kendall_tau,
     line_position,
     match_pages,
+    page_lines,
     page_spans,
 )
 from tools.eval_ocr_cer import edit_distance, line_cer
@@ -52,6 +53,34 @@ def test_match_pages_tolerates_reflow():
     assert pairs[1] == 2  # B 被并到第 3 页，仍能对上
     assert len(matches) == 2  # 第 3 页只能用一次，源第 3 页落空
     assert 2 not in pairs
+
+
+def test_page_lines_measure_visible_ink_not_padding_spaces():
+    """行首/行尾空白不是可见墨迹：同一可见文字有无填充空格都应按字形范围计。"""
+    pymupdf = pytest.importorskip("pymupdf")
+    document = pymupdf.open()
+    page = document.new_page()
+    page.insert_text((100, 100), "ABC")
+    page.insert_text((100, 130), "ABC   ")
+    page.insert_text((100, 160), "   DEF")
+    page.insert_text((160, 190), "DEF")
+    rows = page_lines(page)
+    document.close()
+    by_key: dict[str, list[dict]] = {}
+    for row in rows:
+        by_key.setdefault(row["key"], []).append(row)
+    assert len(by_key["ABC"]) == 2
+    assert len(by_key["DEF"]) == 2
+    # 行尾空格不影响起点/宽度（两行都从 x=100 画）
+    first, second = by_key["ABC"]
+    assert first["bx"] == pytest.approx(second["bx"], abs=0.5)
+    assert first["width"] == pytest.approx(second["width"], abs=0.5)
+    # 行首空格只推进可见字形起点，不把空白算进行宽
+    first, second = by_key["DEF"]
+    assert first["width"] == pytest.approx(second["width"], abs=0.5)
+    # 行首三个空格的起点应推进到 x>100，而不是把首个可见字形算回 x=100
+    assert min(first["bx"], second["bx"]) > 100.5
+    assert max(first["bx"], second["bx"]) == pytest.approx(160.0, abs=0.5)
 
 
 def test_line_position_perfect_and_shifted():
