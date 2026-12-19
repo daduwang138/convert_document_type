@@ -309,3 +309,12 @@ def test_span_position_reads_subscript_and_ignores_noise():
     same = _span("note", size=11.8)
     same["origin"] = (110.0, 78.0)
     assert _span_position(same, 84.0, 12.0) is None
+
+
+def test_line_paragraph_disables_autospace_at_cjk_latin_boundaries():
+    """固定版式文本框关闭中英自动间距，避免回转渲染时行宽被多撑出空格。"""
+    from convert_tool.infrastructure.converters.pdf_fixed_layout import _line_paragraph_xml
+
+    xml = _line_paragraph_xml(_line([_span("2023年提高5.5个百分点。", font="FZBSK--GBK1-0")]))
+    assert '<w:autoSpaceDE w:val="0"/>' in xml
+    assert '<w:autoSpaceDN w:val="0"/>' in xml

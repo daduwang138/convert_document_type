@@ -113,6 +113,10 @@ _SERIF_HINTS = (
     "century",
     "bookantiqua",
     "minion",
+    # 统计公报常用西文字体 NEU-B3 / NEU-HZ：数字宽约 0.49 em，与 Times 接近；
+    # 落到 Arial（0.556 em）会让中英混排行宽多出 10%–15%。
+    "neub3",
+    "neuhz",
 )
 _MONO_HINTS = (
     "mono",

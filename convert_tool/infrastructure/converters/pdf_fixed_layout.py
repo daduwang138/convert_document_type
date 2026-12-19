@@ -532,6 +532,8 @@ def _line_paragraph_xml(line) -> str:
     return (
         "<w:p><w:pPr>"
         '<w:snapToGrid w:val="0"/>'
+        '<w:autoSpaceDE w:val="0"/>'
+        '<w:autoSpaceDN w:val="0"/>'
         f'<w:spacing w:before="0" w:after="0" w:line="{max(round(height * TWIPS_PER_PT), 20)}" '
         'w:lineRule="exact"/>'
         '<w:ind w:left="0" w:right="0" w:firstLine="0"/>'

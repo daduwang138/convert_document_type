@@ -58,6 +58,9 @@ from convert_tool.infrastructure.converters.pdf_font_map import map_font  # noqa
         ("CMSS10", "Arial"),
         ("TeXGyreTermes-Regular", "Times New Roman"),
         ("LMRoman10-Regular", "Times New Roman"),
+        # 统计公报常见西文字体：数字宽约 0.49 em，落 Arial（0.556 em）行宽偏大
+        ("NEU-B3-Regular", "Times New Roman"),
+        ("NEU-HZ-Regular", "Times New Roman"),
     ],
 )
 def test_map_font(name, expected):
