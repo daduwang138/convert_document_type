@@ -447,6 +447,98 @@ def test_repeated_header_two_level_group_and_columns(tmp_path):
     assert trs[2].find(f"{W}trPr/{W}tblHeader") is None
 
 
+def test_repeated_header_three_level_group_and_columns(tmp_path):
+    """三层表头（两级分组 + 列名）的三行都应标记跨页重复。"""
+    from docx import Document
+
+    from convert_tool.infrastructure.converters.docx_layout_fidelity import (
+        restore_repeated_table_headers,
+    )
+
+    path = tmp_path / "three-level.docx"
+    document = Document()
+    table = document.add_table(rows=5, cols=8)
+    table.cell(0, 0).merge(table.cell(0, 3)).text = "上半年"
+    table.cell(0, 4).merge(table.cell(0, 7)).text = "下半年"
+    for col, value in ((0, "一季度"), (2, "二季度"), (4, "三季度"), (6, "四季度")):
+        table.cell(1, col).merge(table.cell(1, col + 1)).text = value
+    for col in range(8):
+        table.cell(2, col).text = f"{col + 1}月"
+    for row in (3, 4):
+        for col in range(8):
+            table.cell(row, col).text = f"{row}-{col}"
+    document.save(str(path))
+
+    assert restore_repeated_table_headers(path) == 1
+
+    document = Document(str(path))
+    trs = document.tables[0]._tbl.findall(f"{W}tr")
+    assert all(trs[index].find(f"{W}trPr/{W}tblHeader") is not None for index in (0, 1, 2))
+    assert trs[3].find(f"{W}trPr/{W}tblHeader") is None
+
+
+def test_continuation_table_three_level_header_copied(tmp_path):
+    """续页缺表头时三层表头一起复制，且原首行数据不被标记为表头。"""
+    from docx import Document
+
+    from convert_tool.infrastructure.converters.docx_layout_fidelity import (
+        restore_repeated_table_headers,
+    )
+
+    path = tmp_path / "continuation-three-level.docx"
+    document = Document()
+    first = document.add_table(rows=5, cols=4)
+    first.cell(0, 0).merge(first.cell(0, 1)).text = "上半年"
+    first.cell(0, 2).merge(first.cell(0, 3)).text = "下半年"
+    for col, value in ((0, "一季度"), (2, "三季度")):
+        first.cell(1, col).merge(first.cell(1, col + 1)).text = value
+    for col, value in enumerate(["指标A", "指标B", "指标C", "指标D"]):
+        first.cell(2, col).text = value
+    for col, value in enumerate(["1", "2", "3", "4"]):
+        first.cell(3, col).text = value
+    first.cell(4, 0).merge(first.cell(4, 3)).text = ""
+    _append_page_section_break(document)
+    second = document.add_table(rows=2, cols=4)
+    _fill_table(second, [["5", "6", "7", "8"], ["9", "10", "11", "12"]])
+    document.save(str(path))
+
+    assert restore_repeated_table_headers(path) == 2
+
+    saved = Document(str(path))
+    rows = saved.tables[1]._tbl.findall(f"{W}tr")
+    assert len(rows) == 5
+    assert saved.tables[1].cell(0, 0).text == "上半年"
+    assert saved.tables[1].cell(1, 0).text == "一季度"
+    assert saved.tables[1].cell(2, 0).text == "指标A"
+    assert all(rows[index].find(f"{W}trPr/{W}tblHeader") is not None for index in (0, 1, 2))
+    assert rows[3].find(f"{W}trPr/{W}tblHeader") is None
+
+
+def test_repeated_header_three_level_rejects_long_group_row(tmp_path):
+    """中间分组行若是长句说明，不把它和上方行一起误标成多级表头。"""
+    from docx import Document
+
+    from convert_tool.infrastructure.converters.docx_layout_fidelity import (
+        restore_repeated_table_headers,
+    )
+
+    path = tmp_path / "three-level-long-group.docx"
+    document = Document()
+    table = document.add_table(rows=4, cols=4)
+    table.cell(0, 0).merge(table.cell(0, 3)).text = "汇总"
+    table.cell(1, 0).merge(
+        table.cell(1, 1)
+    ).text = "这里是一段明显超过表头长度限制的说明文字用于验证不把它误标成多级表头请勿采纳"
+    table.cell(1, 2).merge(table.cell(1, 3)).text = "其他"
+    for col, value in enumerate(["甲", "乙", "丙", "丁"]):
+        table.cell(2, col).text = value
+    for col in range(4):
+        table.cell(3, col).text = str(col)
+    document.save(str(path))
+
+    assert restore_repeated_table_headers(path) == 0
+
+
 def test_repeated_header_group_without_data_grid_not_marked(tmp_path):
     """分组标题+列名后若数据被整行合并、无同构行，不标记（避免误标叙述块，评审 T9）。"""
     from docx import Document

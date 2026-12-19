@@ -2066,6 +2066,8 @@ _HEADER_BAD_MARKS = ("。", "！", "？", "；", ";", "!", "?")
 _HEADER_MIN_SAME_ROWS = 2
 # 「分组标题 + 列名」两层表头：列名行之后至少 1 行同构，避免把键值表单的小节标题误标。
 _HEADER_GROUP_MIN_SAME_ROWS = 1
+# 多级表头最多向上回溯的层数（含列名行），避免把大段短文本叙述块误判成表头。
+_HEADER_MAX_LEVELS = 5
 # CT_TrPr 中排在 tblHeader 之前的子元素（仅列常见项）；遇到其余元素即插到其前。
 _TR_HEADER_BEFORE = {
     "cnfStyle",
@@ -2087,8 +2089,9 @@ def restore_repeated_table_headers(docx_path: Path | DocumentObject) -> int:
     首行实际是数据行，不能误标成表头。支持：
 
     * 单层列名行：首行多列、每格短且单段、无整句标点，其后至少 2 行 gridSpan 同构；
-    * 两层表头：首行是更粗的合并分组标题（如「任现职以来获奖情况」），第二行才是列名，
-      列名后至少 1 行与其同构；
+    * 多层表头（2–5 层）：从最细的列名行向上逐层回溯，每层都比下一层更粗（物理单元格
+      更少）、短且单段、无整句标点，列名行后至少 1 行同构；列名行与所有分组行一起标记
+      ``w:tblHeader``；
     * 续页无重复表头：上一页最后一张表有表头且与下一页开头表同列宽，两页之间只有
       空段/页码，续页首行不是重复表头时，把上一表表头行复制到续页表顶部并标记
       ``w:tblHeader``（原数据行不被误标）。
@@ -2281,9 +2284,13 @@ def _looks_like_column_header(tr) -> bool:
 
 
 def _looks_like_group_band(tr, finer_cell_count: int) -> bool:
-    """比下一层列名更粗的分组标题行：单元格更少（有横向合并）、短且单段。"""
+    """列名上方的分组标题行：单元格数不多于下一层、短且单段。
+
+    多级表头允许两层分组键数量相同（如「上半年/下半年」下再分「一季度/三季度」），
+    因此不强制严格变少；但仍要求每格短、单段、无整句标点，并依赖下方同构数据行兜底。
+    """
     cells = tr.findall(f"{_W}tc")
-    if not cells or len(cells) >= finer_cell_count:
+    if not cells or len(cells) > finer_cell_count:
         return False
     return all(_header_cell_ok(tc, _HEADER_GROUP_MAX_CHARS) for tc in cells)
 
@@ -2307,24 +2314,29 @@ def _mark_repeated_header(table) -> bool:
     if rows[0].find(f"{_W}trPr/{_W}tblHeader") is not None:
         return False
 
-    # 形态一：第一行就是列名行，其后有足够多同构数据行（空白模板的空行也算）。
-    if _looks_like_column_header(rows[0]):
-        signature = _row_grid_spans(rows[0])
-        same = sum(1 for tr in rows[1:] if _row_grid_spans(tr) == signature)
-        if same >= _HEADER_MIN_SAME_ROWS:
-            _insert_header_flag(rows[0])
-            return True
-
-    # 形态二：合并分组标题 + 列名行，列名后至少一行同构数据。
-    if len(rows) >= 3 and _looks_like_column_header(rows[1]):
-        if _looks_like_group_band(rows[0], len(rows[1].findall(f"{_W}tc"))):
-            signature = _row_grid_spans(rows[1])
-            same = sum(1 for tr in rows[2:] if _row_grid_spans(tr) == signature)
-            if same >= _HEADER_GROUP_MIN_SAME_ROWS:
-                _insert_header_flag(rows[0])
-                _insert_header_flag(rows[1])
-                return True
-
+    # 从可能的列名行由浅入深查找：索引 0 是单层表头；索引 1 是「分组 + 列名」两层；
+    # 更大索引对应 3–5 层多级表头。必须能一路向上回溯到首行才接受，避免从半截
+    # 数据行误认表头。
+    max_header_index = min(len(rows) - 2, _HEADER_MAX_LEVELS - 1)
+    for header_index in range(max_header_index + 1):
+        if not _looks_like_column_header(rows[header_index]):
+            continue
+        signature = _row_grid_spans(rows[header_index])
+        same = sum(1 for tr in rows[header_index + 1 :] if _row_grid_spans(tr) == signature)
+        min_same = _HEADER_MIN_SAME_ROWS if header_index == 0 else _HEADER_GROUP_MIN_SAME_ROWS
+        if same < min_same:
+            continue
+        if header_index > 0 and not all(
+            _looks_like_group_band(
+                rows[index],
+                len(rows[index + 1].findall(f"{_W}tc")),
+            )
+            for index in range(header_index)
+        ):
+            continue
+        for row in rows[: header_index + 1]:
+            _insert_header_flag(row)
+        return True
     return False
 
 
