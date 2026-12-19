@@ -344,3 +344,22 @@ def test_cjk_font_ascii_width_compensates_footnote_tracking():
     tracking, _scale = _line_compensation(line)
     assert tracking <= -8
     assert tracking >= -36
+
+
+def test_line_compensation_uses_half_point_rounded_render_size():
+    """8.82pt 在 DOCX 里会落成 9pt（18 半磅），自然宽按 9pt 算，不能多补 7tw。"""
+    from convert_tool.infrastructure.converters.pdf_fixed_layout import _line_compensation
+
+    line = {
+        "bbox": (0.0, 0.0, 18.0, 10.0),
+        "spans": [
+            {
+                "text": "汉字",
+                "font": "FZKTJW--GB1-0",
+                "size": 8.82,
+                "flags": 0,
+                "bbox": (0.0, 0.0, 18.0, 10.0),
+            }
+        ],
+    }
+    assert _line_compensation(line) == (0, 0)

@@ -488,6 +488,9 @@ def _line_compensation(line, *, exclude_gaps: bool = False) -> tuple[int, int]:
             # 中文行里的凯体/宋体 run 会直接承载 ASCII 括号、数字（如脚注
             # `[23]见注释[11]。`），其西文宽度来自真实 CJK 字体文件，比 Helvetica
             # 表宽约 20%；若拿 Helvetica 估自然宽，字距补偿会少补约 7pt。
+            # DOCX 字号只支持半磅：8.82pt 实际会落成 18 半磅（9pt），自然宽必须按
+            # 实际渲染字号计算，否则会高估整行差额、把所有字符都多撑 1%–2%。
+            rendered_size = round(span_size * 2) / 2
             measure = _measure_font(
                 seg_font, bold, cjk_metrics=_is_cjk_font(seg_font) or not has_cjk
             )
@@ -495,10 +498,10 @@ def _line_compensation(line, *, exclude_gaps: bool = False) -> tuple[int, int]:
             wide = _wide_char_count(seg_text, cjk)
             latin = "".join(char for char in seg_text if not _is_wide_char(char, cjk))
             try:
-                natural += measure.text_length(latin, fontsize=span_size)
+                natural += measure.text_length(latin, fontsize=rendered_size)
             except Exception:  # noqa: BLE001 - 度量表缺失时退回不补偿
                 return 0, 0
-            natural += wide * span_size
+            natural += wide * rendered_size
             total_chars += len(seg_text)
             wide_chars += wide
     if not total_chars or natural <= 1.0:
