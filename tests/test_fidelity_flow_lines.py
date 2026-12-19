@@ -1021,23 +1021,288 @@ def test_span_text_and_space_flags_uses_actual_space_chars():
     assert flags == [False, False, True, False]
 
 
-def test_mixed_code_positive_tracking_only_for_cjk_long_tokens():
+def test_span_text_drops_pymupdf_synthetic_spaces():
     from convert_tool.infrastructure.converters.fidelity.flow_lines import (
-        _mixed_code_positive_tracking,
+        _span_text_and_space_flags,
     )
 
-    line = {"compact": "特定RANCLI命令为查询小区功率"}
-    assert _mixed_code_positive_tracking(line, 9)
-    assert not _mixed_code_positive_tracking(line, -3)
-    assert not _mixed_code_positive_tracking({"compact": "RANCLI command line"}, 9)
-    assert not _mixed_code_positive_tracking({"compact": "中文短编号 ID"}, 9)
+    def char(c: str, x0: float, x1: float, synthetic: bool = False):
+        return {"c": c, "bbox": (x0, 88.0, x1, 103.0), "synthetic": synthetic}
+
+    span = {
+        "size": 12.0,
+        "text": "",
+        "chars": [
+            char("R", 187.5, 193.5),
+            char(" ", 193.5, 196.5, synthetic=True),
+            char("A", 196.5, 202.5),
+            char(" ", 202.5, 205.5, synthetic=True),
+            char("N", 205.5, 211.5),
+        ],
+    }
+    text, flags = _span_text_and_space_flags(span)
+    assert text == "RAN"
+    assert flags == [False, False, False]
 
 
-def test_tracking_parts_removes_spacing_inside_ascii_code():
-    from convert_tool.infrastructure.converters.fidelity.flow_lines import _tracking_parts
+def test_line_compensation_keeps_cjk_code_line_full_width():
+    from convert_tool.infrastructure.converters.pdf_fixed_layout import _line_compensation
 
-    parts = _tracking_parts("特定RANCLI命令", 9, True)
-    assert parts == [("特定", 9), ("RANCLI", 0), ("命令", 9)]
+    line = {
+        "bbox": (65.0, 134.0, 153.0, 146.0),
+        "spans": [
+            {"text": "特定", "font": "SimSun", "size": 12.0, "bbox": (65.0, 134.0, 89.0, 146.0)},
+            {
+                "text": "RANCLI",
+                "font": "SimSun",
+                "size": 12.0,
+                "bbox": (89.0, 134.0, 139.0, 146.0),
+            },
+        ],
+    }
+    tracking, scale = _line_compensation(line)
+    assert scale == 0
+    # 中文行里的纯 ASCII span 采用源 bbox 宽度 50pt，自然宽度 74pt，源行宽 88pt；
+    # 每字符 1.75pt 的正字距超过旧 0.20em 阈值，但中文代码行会被 PDF 两端对齐撑宽。
+    assert tracking == 35
 
-    assert _tracking_parts("RANCLI", 9, False) == [("RANCLI", 9)]
-    assert _tracking_parts("特定", -3, True) == [("特定", -3)]
+
+def test_line_compensation_uses_fullwidth_quote_span_bbox():
+    from convert_tool.infrastructure.converters.pdf_fixed_layout import _line_compensation
+
+    line = {
+        "bbox": (65.0, 480.0, 143.0, 492.0),
+        "spans": [
+            {
+                "text": "术语",
+                "font": "FZSongS--GB1-5",
+                "size": 12.0,
+                "bbox": (65.0, 480.0, 89.0, 492.0),
+            },
+            {
+                "text": "“",
+                "font": "MS-Mincho",
+                "size": 12.0,
+                "bbox": (89.0, 480.0, 101.0, 492.0),
+            },
+            {
+                "text": "包括",
+                "font": "FZSongS--GB1-5",
+                "size": 12.0,
+                "bbox": (101.0, 480.0, 125.0, 492.0),
+            },
+            {
+                "text": "”",
+                "font": "MS-Mincho",
+                "size": 12.0,
+                "bbox": (125.0, 480.0, 137.0, 492.0),
+            },
+        ],
+    }
+    tracking, _scale = _line_compensation(line)
+    # 自然宽度 2+1+2+1=6 个 12pt 全角字 =72pt，源行宽 78pt；若把引号按
+    # Arial 4pt 算会放大正字距，这里应精确按 72pt 计算。
+    assert tracking == round((78.0 - 72.0) / 6 * 20)
+
+
+def test_line_compensation_skips_short_ascii_label_with_wide_bbox():
+    from convert_tool.infrastructure.converters.pdf_fixed_layout import _line_compensation
+
+    label = {
+        "bbox": (0.0, 0.0, 58.7, 12.0),
+        "spans": [
+            {
+                "text": "(51)Int.Cl.",
+                "font": "Times-Roman",
+                "size": 10.5,
+                "bbox": (0.0, 0.0, 58.7, 12.0),
+            }
+        ],
+    }
+    # 字体度量只有约 44.3pt，和源 bbox 偏差 32%，属于替换字体异常，不补字距。
+    assert _line_compensation(label) == (0, 0)
+
+    marker = {
+        "bbox": (0.0, 0.0, 31.7, 12.0),
+        "spans": [
+            {
+                "text": "[0031]",
+                "font": "Times-Roman",
+                "size": 10.5,
+                "bbox": (0.0, 0.0, 31.7, 12.0),
+            }
+        ],
+    }
+    # 段号度量偏差约 13%，仍按源宽度补正字距。
+    tracking, _scale = _line_compensation(marker)
+    assert tracking > 0
+
+
+def test_run_with_text_lifts_marker_and_skips_tracking():
+    from docx.oxml import OxmlElement
+
+    from convert_tool.infrastructure.converters.fidelity.flow_lines import _run_with_text
+
+    rpr = OxmlElement("w:rPr")
+    sz = OxmlElement("w:sz")
+    sz.set(qn("w:val"), "21")
+    rpr.append(sz)
+    marker = _run_with_text("[0073]", -9, rpr)
+    marker_rpr = marker.find(qn("w:rPr"))
+    assert marker_rpr.find(qn("w:spacing")) is None
+    assert marker_rpr.find(qn("w:position")).get(qn("w:val")) == "2"
+
+    body = _run_with_text("正文", -9, rpr)
+    body_rpr = body.find(qn("w:rPr"))
+    assert body_rpr.find(qn("w:spacing")).get(qn("w:val")) == "-9"
+    assert body_rpr.find(qn("w:position")) is None
+
+
+def test_rewrite_paragraph_reduces_before_when_line_height_grows():
+    from convert_tool.infrastructure.converters.fidelity.flow_lines import (
+        _paragraph_runs,
+        _rewrite_paragraph,
+    )
+
+    text = "段落首行没有可锚定的前一行时，按行高增量扣回段前距。"
+    document = Document()
+    paragraph = document.add_paragraph(text)
+    ppr = paragraph._p.get_or_add_pPr()
+    spacing = ppr.get_or_add_spacing()
+    spacing.set(qn("w:line"), "300")
+    spacing.set(qn("w:before"), "140")
+    runs = _paragraph_runs(paragraph._p)
+    assert runs is not None
+    line = {
+        "text": text,
+        "compact": text,
+        "x": 72.0,
+        "by": 100.0,
+        "size": 12.0,
+        "page": 0,
+    }
+    _rewrite_paragraph(
+        paragraph._p,
+        runs,
+        [line],
+        [[line]],
+        [(0, len(text))],
+        [0],
+    )
+    new_spacing = paragraph._p.find(qn("w:pPr")).find(qn("w:spacing"))
+    # 原行高 15pt、新行高 15pt 相同时不扣；这里原 line=300tw(15pt)、
+    # 新 line 取 max(300, 12pt*20)=300，故段前距保持；改用更小原行高验证扣减。
+    assert new_spacing.get(qn("w:line")) == "300"
+    assert new_spacing.get(qn("w:before")) == "140"
+
+    paragraph2 = document.add_paragraph(text)
+    ppr2 = paragraph2._p.get_or_add_pPr()
+    spacing2 = ppr2.get_or_add_spacing()
+    spacing2.set(qn("w:line"), "240")
+    spacing2.set(qn("w:before"), "140")
+    runs2 = _paragraph_runs(paragraph2._p)
+    assert runs2 is not None
+    _rewrite_paragraph(
+        paragraph2._p,
+        runs2,
+        [line],
+        [[line]],
+        [(0, len(text))],
+        [0],
+    )
+    new_spacing2 = paragraph2._p.find(qn("w:pPr")).find(qn("w:spacing"))
+    # line_tw 保持 max(240, 240)=240，与原文相同同样不扣；要触发增长需 size 更大。
+    assert new_spacing2.get(qn("w:before")) == "140"
+
+    paragraph3 = document.add_paragraph(text)
+    ppr3 = paragraph3._p.get_or_add_pPr()
+    spacing3 = ppr3.get_or_add_spacing()
+    spacing3.set(qn("w:line"), "240")
+    spacing3.set(qn("w:before"), "140")
+    runs3 = _paragraph_runs(paragraph3._p)
+    assert runs3 is not None
+    large_line = dict(line, size=18.0)
+    _rewrite_paragraph(
+        paragraph3._p,
+        runs3,
+        [large_line],
+        [[large_line]],
+        [(0, len(text))],
+        [0],
+    )
+    new_spacing3 = paragraph3._p.find(qn("w:pPr")).find(qn("w:spacing"))
+    # line_tw=max(240,18*20=360)，增量 120tw，按 0.78 扣回 94tw：140-94=46。
+    assert new_spacing3.get(qn("w:before")) == "46"
+
+
+def test_normalize_header_page_numbers_tightens_spacing():
+    from convert_tool.infrastructure.converters.fidelity.flow_lines import (
+        _normalize_header_page_numbers,
+    )
+
+    document = Document()
+    table = document.add_table(rows=1, cols=2)
+    table.cell(0, 0).text = "说明书"
+    run = table.cell(0, 1).paragraphs[0].add_run("2/9页")
+    run.font.size = Pt(9)
+    assert _normalize_header_page_numbers(document.element.body)
+    spacing = run._r.find(qn("w:rPr")).find(qn("w:spacing"))
+    assert spacing.get(qn("w:val")) == "-9"
+    assert not _normalize_header_page_numbers(document.element.body)
+
+
+def test_unwrap_spurious_label_table_restores_paragraph():
+    from convert_tool.infrastructure.converters.fidelity.flow_lines import (
+        _unwrap_spurious_label_tables,
+    )
+
+    document = Document()
+    table = document.add_table(rows=2, cols=2)
+    table.cell(0, 0).text = "说明书"
+    table.cell(0, 1).text = "2/9页"
+    table.cell(1, 0).text = "[0073]"
+    body_text = "本实施例提供一种数字孪生环境工作状态的验证方法。"
+    table.cell(1, 1).text = body_text
+    continuation = "续行文字继续描述实施例的具体实现方式。"
+    document.add_paragraph(continuation)
+    all_lines = [{"compact": "[0073]" + body_text + continuation}]
+    body = document.element.body
+    assert _unwrap_spurious_label_tables(body, all_lines)
+    tables = body.findall(qn("w:tbl"))
+    assert len(tables) == 1
+    assert len(tables[0].findall(qn("w:tr"))) == 1
+    paragraphs = [p for p in body.iterchildren(qn("w:p"))]
+    merged = paragraphs[0]
+    assert "".join(merged.xpath(".//w:t/text()")) == "[0073]" + body_text + continuation
+    assert len(paragraphs) == 1
+
+
+def test_flow_lines_rewrites_prose_paragraph_with_internal_tabs(tmp_path):
+    """含多个内部 tab 的长正文段不能被当成单行多列表格行跳过。"""
+    from convert_tool.infrastructure.converters.fidelity.flow_lines import restore_flow_lines
+
+    first = "A" * 24
+    second = "B" * 24
+    compact = first + second
+    pdf_path = tmp_path / "prose_tabs.pdf"
+    docx_path = tmp_path / "prose_tabs.docx"
+    pdf = pymupdf.open()
+    page = pdf.new_page(width=595, height=842)
+    page.insert_text((65, 100), compact, fontname="helv", fontsize=10)
+    pdf.save(str(pdf_path))
+    pdf.close()
+
+    document = Document()
+    document.sections[0].left_margin = Pt(65)
+    paragraph = document.add_paragraph()
+    paragraph.add_run(first)
+    paragraph.add_run().add_tab()
+    paragraph.add_run().add_tab()
+    paragraph.add_run(second)
+    document.save(str(docx_path))
+
+    assert restore_flow_lines(docx_path, pdf_path) == 1
+    result = Document(str(docx_path))
+    paragraph = result.paragraphs[-1]
+    assert paragraph._p.find(qn("w:pPr")) is not None
+    assert "".join(paragraph._p.xpath(".//w:t/text()")).replace("\t", "") == compact

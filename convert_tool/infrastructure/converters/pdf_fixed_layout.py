@@ -329,7 +329,7 @@ def _wide_char_count(text: str, cjk_font: bool) -> int:
     return sum(1 for char in text if _is_wide_char(char, cjk_font))
 
 
-def _line_compensation(line) -> tuple[int, int]:
+def _line_compensation(line, *, exclude_gaps: bool = False) -> tuple[int, int]:
     """返回（字间距 twips，字符缩放百分比）。当前只用字间距，缩放恒为 0。
 
     试过「中文行改用字符缩放 `w:w`」：视觉上更对（中文的行宽偏差来自 PDF 水平缩放
@@ -340,18 +340,114 @@ def _line_compensation(line) -> tuple[int, int]:
     """
     spans = line.get("spans") or []
     text = "".join(str(span.get("text") or "") for span in spans)
-    if len(text) < 2:
+    compact = "".join(char for char in text if not char.isspace())
+    if len(compact) < 2:
         return 0, 0
     size = max((float(span.get("size") or 10.0) for span in spans), default=10.0)
     width = float(line["bbox"][2]) - float(line["bbox"][0])
     if width <= 1.0 or size <= 1.0:
         return 0, 0
+    has_cjk = any(
+        0x4E00 <= ord(char) <= 0x9FFF or 0x3000 <= ord(char) <= 0x303F for char in compact
+    )
+    if not has_cjk and len(compact) <= 16 and len(spans) == 1:
+        # 短西文标签（如封面“(51)Int.Cl.”）若字体度量与源 bbox 明显不符
+        # （>20%），通常是替换字体字宽异常；按源 bbox 落位不补字距。段号
+        # “[0031]”这类度量偏差仅约 9%，仍走常规补偿把目标宽度补到源宽度。
+        bbox = spans[0].get("bbox")
+        if bbox and float(bbox[2]) > float(bbox[0]):
+            span = spans[0]
+            try:
+                measured = _measure_font(
+                    str(span.get("font") or ""), bool(span.get("flags", 0) & 16)
+                ).text_length(
+                    "".join(char for char in str(span.get("text") or "") if not char.isspace()),
+                    fontsize=float(span.get("size") or size),
+                )
+            except Exception:  # noqa: BLE001
+                measured = 0.0
+            if measured > 0 and width / measured > 1.20:
+                return 0, 0
+    if exclude_gaps and has_cjk:
+        # 流式重写会把大段水平空档改写成 w:tab（如专利段号 [0060] 与正文），
+        # 空档宽度不计入字符间距补偿，否则整行会被误判为过窄而加正字距撑宽。
+        gap_total = 0.0
+        previous_x1: float | None = None
+        previous_size = size
+        previous_text = ""
+        for span in spans:
+            visible = str(span.get("text") or "").strip()
+            bbox = span.get("bbox")
+            if not bbox:
+                continue
+            x0 = float(bbox[0])
+            x1 = float(bbox[2])
+            if not visible:
+                if previous_x1 is not None:
+                    previous_x1 = max(previous_x1, x1)
+                continue
+            span_size = float(span.get("size") or size)
+            if previous_x1 is not None and previous_text:
+                threshold = max(8.0, max(previous_size, span_size) * 0.65)
+                gap = x0 - previous_x1
+                if gap >= threshold:
+                    gap_total += gap
+            previous_x1 = x1
+            previous_size = span_size
+            previous_text = visible
+        width -= gap_total
+        if width <= 1.0:
+            return 0, 0
     natural = 0.0
     total_chars = 0
     wide_chars = 0
     for span in spans:
         span_size = float(span.get("size") or size)
         bold = bool(span.get("flags", 0) & 16)
+        raw_text = str(span.get("text") or "")
+        if has_cjk and raw_text and span.get("bbox"):
+            visible_chars = [char for char in raw_text if not char.isspace()]
+            # 中文语境里由西文字体输出的通用标点（“ ” … —）在 PDF 中实际是全角
+            # 字宽，但 map_font 会把 MS-Mincho 等映射到 Arial 等西文字体，按
+            # Helvetica 表算只有 0.33em，导致整行被错误加上正字距后撑宽折行。
+            # 这类纯标点 span 直接用源 PDF 的 span bbox 宽度作为自然宽度。
+            if visible_chars and all(0x2000 <= ord(char) <= 0x206F for char in visible_chars):
+                bbox = span["bbox"]
+                span_width = float(bbox[2]) - float(bbox[0])
+                if span_width > 0:
+                    natural += span_width
+                    total_chars += len(raw_text)
+                    wide_chars += len(visible_chars)
+                    continue
+            # 中文行里的纯 ASCII span（如 cellId、power、42.04}）同样直接用源 bbox 宽度：
+            # map_font 会把 SimSun 的西文字体度量落到 Helvetica 表，偏窄约 10%，
+            # 补偿出的正字距会把行末最后一个汉字挤出折行（专利页 8 的孤立“的”）。
+            if (
+                visible_chars
+                and not any(_is_wide_char(char, True) for char in visible_chars)
+                and float(span["bbox"][2]) > float(span["bbox"][0])
+            ):
+                bbox = span["bbox"]
+                bbox_width = float(bbox[2]) - float(bbox[0])
+                # 纯 ASCII span 有时在源 PDF 里被两端对齐强行拉开字距（如整行
+                # 代码标识符 queryCellpower 比自然宽度宽 45%）；若照搬 bbox 会
+                # 把源字距算进自然宽度、少补 tracking，整行偏窄。只有 bbox 与
+                # 字体度量偏差在 25% 内才视作正常西文字宽。
+                measured_width = 0.0
+                try:
+                    for seg_text, seg_font in _span_segments(span):
+                        cjk = _is_cjk_font(seg_font)
+                        latin = "".join(char for char in seg_text if not _is_wide_char(char, cjk))
+                        measured_width += _measure_font(seg_font, bold).text_length(
+                            latin, fontsize=span_size
+                        )
+                except Exception:  # noqa: BLE001
+                    measured_width = 0.0
+                if measured_width <= 0 or bbox_width / measured_width <= 1.25:
+                    natural += bbox_width
+                    total_chars += len(raw_text)
+                    wide_chars += 0
+                    continue
         for seg_text, seg_font in _span_segments(span):
             measure = _measure_font(seg_font, bold)
             cjk = _is_cjk_font(seg_font)
@@ -366,12 +462,14 @@ def _line_compensation(line) -> tuple[int, int]:
             wide_chars += wide
     if not total_chars or natural <= 1.0:
         return 0, 0
-    extra = (width - natural) / len(text)
+    extra = (width - natural) / total_chars
     # 两个方向都补：负差额（目标字比源宽，常见于标题字/图内小字落 Arial）同样让行末偏。
-    # 超过 0.2 em 视为字体判错，不补——补了会把一行字挤成一团。
+    # 超过阈值视为字体判错，不补——补了会把一行字挤成一团。中文 PDF 两端对齐常把
+    # 代码/英文行整体撑到满行宽（实测可达 0.23 em），因此中文行放宽到 0.35 em，
+    # 西文行仍保持 0.20 em。
     # 阈值按**每字符偏差 vs 字号**判，不是整体比例：公式行整行差 20% 以上很常见，
     # 按比例判会把这些行全放过（实测严格对齐会从 0.873 掉到 0.854）。
-    if abs(extra) > size * 0.20:
+    if abs(extra) > size * (0.35 if has_cjk else 0.20):
         return 0, 0
     return round(extra * TWIPS_PER_PT), 0
 

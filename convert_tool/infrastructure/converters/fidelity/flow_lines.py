@@ -97,19 +97,20 @@ def _span_text_and_space_flags(span: dict) -> tuple[str, list[bool] | None]:
             continue
         bbox = char_info.get("bbox") or (0.0, 0.0, 0.0, 0.0)
         x0, _y0, x1, _y1 = (float(value) for value in bbox)
-        text_parts.append(char)
-
         if char.isspace():
             # PyMuPDF 会按字符间距合成空格（synthetic=True）；逐字形排版的
-            # 标识符内部也可能被插入这种空格，不能直接当作真实词边界。真实词间距
-            # 由下方几何阈值统一判断，只有 PDF 自带空格字符才直接保留。
+            # 标识符内部也可能被插入这种空格，不能直接当作真实词边界，也不写进
+            # 行文本，否则行宽补偿会把伪空格也计进自然宽度。真实词间距由下方
+            # 几何阈值统一判断，只有 PDF 自带空格字符才直接保留。
             if not char_info.get("synthetic"):
+                text_parts.append(char)
                 explicit_space = True
             previous_x1 = x1
             continue
+        text_parts.append(char)
 
         if not flags:
-            flags.append(False)
+            flags.append(explicit_space)
         else:
             gap = x0 - previous_x1 if previous_x1 is not None else 0.0
             geometric_word_gap = (
@@ -173,41 +174,40 @@ def _filter_existing_spaces(
     return "".join(output), cursor
 
 
-_MIXED_CODE_TOKEN = re.compile(r"[A-Za-z0-9_:{}.,()/+=-]{6,}")
+def _source_gap_positions(line: dict) -> set[int]:
+    """返回源行内相邻 span 存在明显水平空档的 compact 字符边界。
 
-
-def _mixed_code_positive_tracking(line: dict, tracking: int) -> bool:
-    """CJK 行被整体正字距撑开、且含长 ASCII 代码 token 时，字距不能压进 token 内。
-
-    PDF 两端对齐产生的额外间隙主要属于 CJK 字符边界；旧实现按全部字符平均后，
-    会把正 spacing 同时加到不可断行的长代码标识符上，使 Word 实际宽度超过源行并
-    提前折出 ``er``、``}`` 等孤儿短行。
+    专利 PDF 的段号 ``[0021]``（10.5pt）与正文（12pt）会被合并成同一源行以保持
+    同段，但 pdf2docx 丢掉水平 gap 后两段文字直接贴在一起；若已有 w:tab 则保留，
+    这里只把源 PDF 的真实水平空档标记出来，重写时补一个制表位。
     """
-    if tracking <= 0:
-        return False
-    text = str(line.get("compact") or line.get("text") or "")
-    has_cjk = any("\u4e00" <= char <= "\u9fff" for char in text)
-    return has_cjk and _MIXED_CODE_TOKEN.search(text) is not None
-
-
-def _tracking_parts(text: str, tracking: int, suppress_ascii: bool) -> list[tuple[str, int]]:
-    """把同一 run 按是否承受 CJK 对齐字距拆成连续片段。"""
-    if not text or not suppress_ascii or tracking <= 0:
-        return [(text, tracking)] if text else []
-
-    parts: list[tuple[str, int]] = []
-    current: list[str] = []
-    current_tracking: int | None = None
-    for char in text:
-        char_tracking = 0 if ord(char) < 128 else tracking
-        if current and current_tracking != char_tracking:
-            parts.append(("".join(current), current_tracking or 0))
-            current = []
-        current.append(char)
-        current_tracking = char_tracking
-    if current:
-        parts.append(("".join(current), current_tracking or 0))
-    return parts
+    spans = line.get("raw", {}).get("spans") or []
+    gaps: set[int] = set()
+    cursor = 0
+    previous_x1: float | None = None
+    previous_size = float(line.get("size") or 12.0)
+    for span in spans:
+        text = _compact(str(span.get("text") or ""))
+        bbox = span.get("bbox")
+        if not bbox:
+            continue
+        x0 = float(bbox[0])
+        x1 = float(bbox[2])
+        if not text:
+            # 纯空白 span（真实 NBSP / 已剔除的合成空格）只推进当前右边界；
+            # 否则会把两端对齐的行内字距误判成段号制表空档。
+            if previous_x1 is not None:
+                previous_x1 = max(previous_x1, x1)
+            continue
+        span_size = float(span.get("size") or previous_size)
+        if previous_x1 is not None and cursor > 0:
+            threshold = max(8.0, max(previous_size, span_size) * 0.65)
+            if x0 - previous_x1 >= threshold:
+                gaps.add(cursor)
+        cursor += len(text)
+        previous_x1 = x1
+        previous_size = span_size
+    return gaps
 
 
 def _dominant_baseline(spans: list[dict], fallback: float) -> float:
@@ -491,17 +491,29 @@ def _source_pages(source_pdf: Path) -> list[dict]:
                 items.sort(key=lambda item: item[1])
                 spans: list[dict] = []
                 space_before: list[bool] = []
+                pending_space = False
                 for _, _, line in items:
                     for span in line.get("spans", []):
                         span_text = str(span.get("text") or "")
                         if not span_text:
                             continue
                         spans.append(span)
+                        compact_span = _compact(span_text)
+                        if not compact_span:
+                            # 纯空白 span（专利封面发明人之间的 U+3000）：保留其空白
+                            # 状态，作用到下一个跨 span 的非空字符上。
+                            if any(char.isspace() for char in span_text):
+                                pending_space = True
+                            continue
                         flags = span.get("_space_flags")
-                        if isinstance(flags, list) and len(flags) == len(_compact(span_text)):
-                            space_before.extend(bool(value) for value in flags)
+                        if isinstance(flags, list) and len(flags) == len(compact_span):
+                            span_flags = [bool(value) for value in flags]
                         else:
-                            space_before.extend(False for _ in range(len(_compact(span_text))))
+                            span_flags = [False] * len(compact_span)
+                        if pending_space and span_flags:
+                            span_flags[0] = True
+                        space_before.extend(span_flags)
+                        pending_space = span_text[-1].isspace()
                 text = "".join(str(span.get("text") or "") for span in spans)
                 compact = _compact(text)
                 if len(space_before) != len(compact):
@@ -740,9 +752,15 @@ def _group_lines(lines: list[dict]) -> list[list[dict]]:
         if lines[index + 1]["by"] > lines[index]["by"]
     ]
     typical = median(deltas) if deltas else max(lines[0]["size"] * 1.4, 10.0)
+    body_left = min(line["x"] for line in lines)
     groups: list[list[dict]] = [[lines[0]]]
     for previous, current in zip(lines, lines[1:], strict=False):
         gap = current["by"] - previous["by"]
+        # 源 PDF 的多个独立段落被 pdf2docx 合成了一段（专利权利要求里每个
+        # 子项都以 21.3pt 首行缩进起行、续行回左边界）。<w:br/> 只换行不会重置
+        # Word 首行缩进，整组会全部回到左边界；这里在明显的缩进行起点重新切段，
+        # 让每组各自按 first_x - min_x 还原首行缩进。
+        indent_start = current["x"] - body_left > max(6.0, current["size"] * 0.5)
         # 居中多行标题/副标题：每行起点不同但水平中心对齐，必须各自成段才能
         # 分别复现各自的 x；若并成一个左对齐段，第二行会被拉回第一行起点。
         center_previous = (previous["x"] + float(previous["raw"]["bbox"][2])) / 2.0
@@ -755,6 +773,7 @@ def _group_lines(lines: list[dict]) -> list[list[dict]]:
             or gap <= 0
             or gap > typical * 1.55
             or centered_pair
+            or indent_start
         ):
             groups.append([current])
         else:
@@ -901,6 +920,17 @@ def _set_attr(parent, tag: str, values: dict[str, str]):
     return element
 
 
+def _tab_run(rpr_template):
+    """只含一个 ``w:tab`` 的 run，沿用相邻文本 run 的字体属性。"""
+    from docx.oxml import OxmlElement
+
+    run = OxmlElement("w:r")
+    if rpr_template is not None:
+        run.append(deepcopy(rpr_template))
+    run.append(OxmlElement("w:tab"))
+    return run
+
+
 def _run_with_text(text: str, tracking: int, rpr_template):
     from docx.oxml import OxmlElement
     from docx.oxml.ns import qn
@@ -914,7 +944,10 @@ def _run_with_text(text: str, tracking: int, rpr_template):
         old = rpr.find(qn(tag))
         if old is not None:
             rpr.remove(old)
-    if tracking:
+    is_marker = bool(re.fullmatch(r"\[\d{2,4}\]", text))
+    if tracking and not is_marker:
+        # 段号独立成一个文本行时宽度恒定约 31.7pt；整行补偿会把负字距套到
+        # 段号上把它压窄，因此段号自身保持 0 字距，只保留基线抬升。
         spacing = OxmlElement("w:spacing")
         spacing.set(qn("w:val"), str(int(tracking)))
         size = rpr.find(qn("w:sz"))
@@ -922,6 +955,19 @@ def _run_with_text(text: str, tracking: int, rpr_template):
             size.addprevious(spacing)
         else:
             rpr.append(spacing)
+    if is_marker:
+        # 源 PDF 专利段号用 SimHei 10.5 排版，基线比正文高约 1.3pt；
+        # Word 同行混排默认对齐基线，会把段号压低约 1pt。上移半磅单位 3。
+        old_position = rpr.find(qn("w:position"))
+        if old_position is not None:
+            rpr.remove(old_position)
+        position = OxmlElement("w:position")
+        position.set(qn("w:val"), "2")
+        size = rpr.find(qn("w:sz"))
+        if size is not None:
+            size.addprevious(position)
+        else:
+            rpr.append(position)
     run.append(rpr)
     text_el = OxmlElement("w:t")
     text_el.text = text
@@ -1006,6 +1052,18 @@ def _line_segments(runs: list[tuple[Any, str]], start: int, end: int) -> list[tu
     return segments
 
 
+def _flush_text_buffer(
+    paragraph,
+    buffer: list[str],
+    tracking: int,
+    rpr_template,
+) -> None:
+    """把缓冲文字写成一个 run 并清空缓冲，避免在循环内定义闭包。"""
+    if buffer:
+        paragraph.append(_run_with_text("".join(buffer), tracking, rpr_template))
+        buffer.clear()
+
+
 def _rewrite_paragraph(
     paragraph,
     runs: list[tuple[Any, str]],
@@ -1086,6 +1144,16 @@ def _rewrite_paragraph(
                 before_tw = candidate
         elif spacing.get(qn("w:before")) is None:
             before_tw = 0
+        elif previous_line is None and spacing.get(qn("w:before")) is not None:
+            # 段前距是 pdf2docx 按原始行高标定的；锁行后 exact 行高变大时，
+            # 固定段前距会把首行基线整体推低（表格后的页首段尤其明显）。
+            # 没有前一行可锚定时按行高增量扣回段前距，保持首行基线。
+            try:
+                old_before = int(spacing.get(qn("w:before")) or 0)
+            except ValueError:
+                old_before = 0
+            adjusted = old_before - max(0, int(round((line_tw - original_line_tw) * 0.78)))
+            spacing.set(qn("w:before"), str(max(0, adjusted)))
         if before_tw is not None:
             spacing.set(qn("w:before"), str(before_tw))
         spacing.set(qn("w:after"), "0")
@@ -1131,23 +1199,38 @@ def _rewrite_paragraph(
         for line_index, line in enumerate(group):
             start, end = range_by_id[id(line)]
             tracking = tracking_by_id[id(line)]
-            suppress_ascii_tracking = _mixed_code_positive_tracking(line, tracking)
             segments = _line_segments(runs, start, end)
             space_flags = _source_space_flags(line)
+            gap_positions = _source_gap_positions(line)
             compact_cursor = 0
+            last_was_space = False
             if line_index > 0:
                 br_run = OxmlElement("w:r")
                 br_run.append(OxmlElement("w:br"))
                 new_p.append(br_run)
             for rpr, piece, _template in segments:
+                start_cursor = compact_cursor
                 piece, compact_cursor = _filter_existing_spaces(piece, space_flags, compact_cursor)
                 if not piece:
                     continue
-                for tracking_text, piece_tracking in _tracking_parts(
-                    piece, tracking, suppress_ascii_tracking
-                ):
-                    if tracking_text:
-                        new_p.append(_run_with_text(tracking_text, piece_tracking, rpr))
+                char_cursor = start_cursor
+                text_buf: list[str] = []
+
+                for char in piece:
+                    if not char.isspace():
+                        if char_cursor in gap_positions:
+                            if text_buf and not text_buf[-1].isspace():
+                                _flush_text_buffer(new_p, text_buf, tracking, rpr)
+                                new_p.append(_tab_run(rpr))
+                            elif not text_buf and not last_was_space:
+                                new_p.append(_tab_run(rpr))
+                        text_buf.append(char)
+                        char_cursor += 1
+                        last_was_space = False
+                    else:
+                        text_buf.append(char)
+                        last_was_space = True
+                _flush_text_buffer(new_p, text_buf, tracking, rpr)
         output.append(new_p)
         previous_group_last = baselines[id(group[-1])]
 
@@ -1282,6 +1365,229 @@ def _has_size_merged_tab_paragraph(body, all_lines: list[dict]) -> bool:
                 cursor = end
                 break
     return False
+
+
+def _restore_wide_cjk_spaces(body) -> bool:
+    """补偿表格纯中文标题里被写成半角的空格宽度。
+
+    pdf2docx 会把源 PDF 的 U+3000（如专利页眉 ``说　明　书``、``权　利　要　求　书``）
+    写成普通空格，Word 里空格只有半字宽，标题总宽比源少 14–28pt；表格单元格
+    又按右对齐/居中定位，导致页眉标题横向错位。这里不替换字符（直接写 U+3000
+    会让 LibreOffice 把每个字导出成独立文本对象，破坏整行匹配），而是按缺额给
+    run 增加字间距，保持原有文本对象整行结构。仅处理纯中文夹空格的表格文本。
+    """
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+
+    pattern = re.compile(r"^[\u4e00-\u9fff]+(?: +[\u4e00-\u9fff]+)+$")
+    changed = False
+    for table in body.iter(qn("w:tbl")):
+        for text_el in table.iter(qn("w:t")):
+            text = text_el.text or ""
+            if " " not in text or not pattern.fullmatch(text):
+                continue
+            run = text_el.getparent()
+            if run is None or run.tag != qn("w:r"):
+                continue
+            rpr = run.find(qn("w:rPr"))
+            if rpr is None:
+                rpr = OxmlElement("w:rPr")
+                run.insert(0, rpr)
+            size_el = rpr.find(qn("w:sz"))
+            try:
+                size_pt = int(size_el.get(qn("w:val")) or 21) / 2.0 if size_el is not None else 10.5
+            except ValueError:
+                size_pt = 10.5
+            spaces = text.count(" ")
+            extra_tw = round(spaces * size_pt * 0.5 * 20.0 / max(1, len(text)))
+            if extra_tw <= 0:
+                continue
+            spacing_el = rpr.find(qn("w:spacing"))
+            if spacing_el is None:
+                spacing_el = OxmlElement("w:spacing")
+                anchor = rpr.find(qn("w:sz"))
+                if anchor is not None:
+                    anchor.addprevious(spacing_el)
+                else:
+                    rpr.append(spacing_el)
+                current = 0
+            else:
+                try:
+                    current = int(spacing_el.get(qn("w:val")) or 0)
+                except ValueError:
+                    current = 0
+            spacing_el.set(qn("w:val"), str(current + extra_tw))
+            changed = True
+    return changed
+
+
+def _sync_equal_table_grids(body) -> bool:
+    """把 pdf2docx 误写成等宽默认值的表格网格同步回首行单元格宽度。
+
+    pdf2docx 生成封面信息表、专利页眉表时常写出 ``tblGrid`` 每列等宽（如 3 列
+    各 3123 twips），而同一行 ``tcW`` 实际是 252/4560/4520。Word/LibreOffice
+    按网格排表，结果摘要栏被挤到页面中间、页眉标题和申请号横向漂移。这里只在
+    网格本身等宽、首行单元格宽度明显不等时，用首行 tcW/gridSpan 反推每列宽度。
+    """
+    from docx.oxml.ns import qn
+
+    changed = False
+    for table in body.iter(qn("w:tbl")):
+        grid = table.find(qn("w:tblGrid"))
+        if grid is None:
+            continue
+        cols = grid.findall(qn("w:gridCol"))
+        if len(cols) < 2:
+            continue
+        try:
+            old = [int(col.get(qn("w:w")) or 0) for col in cols]
+        except ValueError:
+            continue
+        if not old or min(old) <= 0:
+            continue
+        if max(old) - min(old) > max(2, int(sum(old) / len(old) * 0.01)):
+            continue
+        row = table.find(qn("w:tr"))
+        if row is None:
+            continue
+        widths: list[int] = []
+        for cell in row.findall(qn("w:tc")):
+            tc_pr = cell.find(qn("w:tcPr"))
+            weight = None
+            span = 1
+            if tc_pr is not None:
+                width_el = tc_pr.find(qn("w:tcW"))
+                span_el = tc_pr.find(qn("w:gridSpan"))
+                if width_el is not None:
+                    try:
+                        weight = int(width_el.get(qn("w:w")) or 0)
+                    except ValueError:
+                        weight = None
+                if span_el is not None:
+                    try:
+                        span = max(1, int(span_el.get(qn("w:val")) or 1))
+                    except ValueError:
+                        span = 1
+            if not weight or span < 1 or len(widths) + span > len(cols):
+                widths = []
+                break
+            each = weight // span
+            if each <= 0:
+                widths = []
+                break
+            widths.extend([each] * span)
+        if len(widths) != len(cols):
+            continue
+        if max(abs(a - b) for a, b in zip(old, widths, strict=True)) <= max(
+            2, int(sum(old) / len(old) * 0.02)
+        ):
+            continue
+        for col, width in zip(cols, widths, strict=True):
+            col.set(qn("w:w"), str(width))
+        changed = True
+    return changed
+
+
+def _normalize_header_page_numbers(body) -> bool:
+    """按源宽度收紧页眉表页码的西文字距（目标字体数字偏宽约 2pt）。"""
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+
+    changed = False
+    for table in body.iter(qn("w:tbl")):
+        table_text = _compact("".join(table.xpath(".//w:t/text()")))
+        if not any(marker in table_text for marker in ("说明书", "权利要求书", "附图")):
+            continue
+        for cell in table.iter(qn("w:tc")):
+            text = _compact("".join(cell.xpath(".//w:t/text()")))
+            if not re.match(r"^\d+/\d+页$", text):
+                continue
+            for run in cell.iter(qn("w:r")):
+                rpr = run.find(qn("w:rPr"))
+                if rpr is None:
+                    continue
+                spacing = rpr.find(qn("w:spacing"))
+                if spacing is None:
+                    spacing = OxmlElement("w:spacing")
+                    sz = rpr.find(qn("w:sz"))
+                    if sz is not None:
+                        sz.addprevious(spacing)
+                    else:
+                        rpr.append(spacing)
+                if spacing.get(qn("w:val")) != "-9":
+                    spacing.set(qn("w:val"), "-9")
+                    changed = True
+    return changed
+
+
+def _unwrap_spurious_label_tables(body, all_lines: list[dict]) -> bool:
+    """还原 pdf2docx 误把「段号列 + 正文首行」包成的页眉附表行。
+
+    专利页眉表之后的首段若段号与正文首行被识别成两列表格，单元格宽度会被页眉
+    网格压缩，单元格内正文多折 1–2 字符，行高又锁成 exact 只够一行，导致整段
+    错位并把后续页内容整体顶下。这里把这种附表中的单元格段落合并回一个顶层
+    段落，并拼接紧邻的无段号续行段落，让后续流式锁行统一重建段落缩进与行距。
+    """
+    from docx.oxml.ns import qn
+
+    label_re = re.compile(r"^\[\d+\]$")
+    source_blob = "".join(line["compact"] for line in all_lines)
+    changed = False
+    for table in list(body.iterchildren(qn("w:tbl"))):
+        rows = table.findall(qn("w:tr"))
+        if len(rows) < 2:
+            continue
+        header_text = _compact("".join(rows[0].xpath(".//w:t/text()")))
+        if not any(marker in header_text for marker in ("说 明 书", "权利要求书", "CN ", "页")):
+            continue
+        header_compact = header_text.replace(" ", "")
+        if not any(marker in header_compact for marker in ("说明书", "权利要求书", "CN", "页")):
+            continue
+        trailing = rows[1:]
+        if len(trailing) != 1:
+            continue
+        cells = trailing[0].findall(qn("w:tc"))
+        if len(cells) != 2:
+            continue
+        cell_paragraphs = [p for cell in cells for p in cell.findall(qn("w:p"))]
+        if len(cell_paragraphs) != 2:
+            continue
+        label = _compact("".join(cell_paragraphs[0].xpath(".//w:t/text()")))
+        body_text = _compact("".join(cell_paragraphs[1].xpath(".//w:t/text()")))
+        if not label_re.match(label) or len(body_text) < 10:
+            continue
+        merged = cell_paragraphs[0]
+        for child in list(cell_paragraphs[1]):
+            if child.tag != qn("w:pPr"):
+                merged.append(child)
+        table.remove(trailing[0])
+        merged_parent = merged.getparent()
+        if merged_parent is not None:
+            merged_parent.remove(merged)
+        table.addnext(merged)
+        combined = _compact("".join(merged.xpath(".//w:t/text()")))
+        # 续行（无段号）常被 pdf2docx 拆成表后独立段落，拼回同一段以便按源行
+        # 统一重建首行/续行缩进；只在拼接文本确为源行连续片段时合并。
+        while True:
+            nxt = merged.getnext()
+            if nxt is None or nxt.tag != qn("w:p"):
+                break
+            if nxt.find(qn("w:pPr") + "/" + qn("w:sectPr")) is not None:
+                break
+            if nxt.xpath(".//w:drawing | .//w:pict | .//m:oMath"):
+                break
+            nxt_text = _compact("".join(nxt.xpath(".//w:t/text()")))
+            if len(nxt_text) < 4 or re.match(r"^\[\d+\]", nxt_text):
+                break
+            if combined + nxt_text not in source_blob:
+                break
+            for child in list(nxt):
+                if child.tag != qn("w:pPr"):
+                    merged.append(child)
+            combined += nxt_text
+            nxt.getparent().remove(nxt)
+        changed = True
+    return changed
 
 
 def _shrink_cover_tables(body, pages: list[dict]) -> bool:
@@ -1715,7 +2021,15 @@ def restore_flow_lines(docx_path: Path | DocumentObject, source_pdf: Path) -> in
     document, owned = load_docx(docx_path)
     body = document.element.body
     rotated_compacts = {text for page in pages for text in page.get("rotated", set())}
-    prepass_changed = bool(_drop_footer_page_numbers(document, body, pages))
+    prepass_changed = _sync_equal_table_grids(body)
+    if _restore_wide_cjk_spaces(body):
+        prepass_changed = True
+    if _normalize_header_page_numbers(body):
+        prepass_changed = True
+    if _unwrap_spurious_label_tables(body, all_lines):
+        prepass_changed = True
+    if _drop_footer_page_numbers(document, body, pages):
+        prepass_changed = True
     if rotated_compacts:
         for paragraph in list(body.iterchildren(qn("w:p"))):
             if paragraph.getparent() is not body:
@@ -1725,7 +2039,22 @@ def restore_flow_lines(docx_path: Path | DocumentObject, source_pdf: Path) -> in
     # 封面型（≥3 张前置表 + tab 拼接跨字号段落）沿用原有严格路径；其余单栏中文
     # 页面启用通用路径（允许处理 pdf2docx 已写出的普通换行，并在页首对齐基线）。
     cover_gate = _leading_table_count(body) >= 3 and _has_size_merged_tab_paragraph(body, all_lines)
-    allow_breaks = not cover_gate
+    first_page_lines = pages[0].get("lines") if pages else []
+    if (
+        (cover_gate or _leading_table_count(body) >= 1)
+        and first_page_lines
+        and len(first_page_lines) <= 80
+    ):
+        # 封面页常因左侧申请号/右侧公布号被栏检测判为非单栏，但顶层段落仍按
+        # 自上而下顺序对应源行；并入封面行后发明名称、地址、代理机构等窄栏段落
+        # 才能按源缩进/右缩进重排，避免标题被旧右缩进折行把摘要表整体顶下。
+        first_page_number = pages[0]["page"]
+        all_lines = list(first_page_lines) + [
+            line for line in all_lines if line["page"] != first_page_number
+        ]
+    # pdf2docx 在封面发明名称等窄栏段落里会写普通 <w:br/>；允许拆开后仍能按源行
+    # 重写，避免标题被 pdf2docx 的过宽右缩进折成两行把摘要表整体顶下 16pt。
+    allow_breaks = True
     if not cover_gate:
         if _drop_adjacent_duplicate_paragraphs(body):
             prepass_changed = True
@@ -1791,10 +2120,17 @@ def restore_flow_lines(docx_path: Path | DocumentObject, source_pdf: Path) -> in
             elif not char.isspace():
                 seen_content = True
         repeated_label_tabs = _is_repeated_label_tab_sequence(text)
+        tab_cells = [part.strip() for part in "".join(text for _, text in runs).split("\t")]
+        table_like_tabs = (
+            len(tab_cells) >= 3
+            and all(0 < len(cell) <= 20 for cell in tab_cells)
+            and len(_compact("".join(text for _, text in runs))) <= 60
+        )
         if (
             not cover_gate
             and not repeated_label_tabs
             and (len(paragraph.xpath("./w:r/w:tab")) >= 4 or internal_tabs >= 2)
+            and table_like_tabs
             and "\n" not in text
         ):
             # 单行多列表格段用多枚 w:tab 定位各列；流式重写会丢掉 tab 停靠位，
@@ -1854,7 +2190,7 @@ def restore_flow_lines(docx_path: Path | DocumentObject, source_pdf: Path) -> in
             begin = char_positions[position]
             finish = char_positions[position + length - 1] + 1
             line_ranges.append((begin, finish))
-            tracking, _ = _line_compensation(line["raw"])
+            tracking, _ = _line_compensation(line["raw"], exclude_gaps=True)
             tracking_values.append(int(tracking))
             position += length
         if not valid:
@@ -1918,7 +2254,18 @@ def restore_flow_lines(docx_path: Path | DocumentObject, source_pdf: Path) -> in
                 first_line = lines[0]
                 gap = first_line["by"] - prior_source["by"]
                 if prior_source["page"] == first_line["page"] and 0 < gap <= 160.0:
-                    anchor_previous = prior_source
+                    prior_page = pages[prior_source["page"]]
+                    prior_height = float(prior_page.get("height") or 0.0)
+                    margin_band = prior_height > 0 and (
+                        prior_source["by"] < prior_height * 0.08
+                        or prior_source["by"] > prior_height * 0.92
+                    )
+                    # 页眉/页脚行不是正文流的前一段；拿它当 anchor 会把节首正文按到
+                    # 页眉基线重算 w:before（例如专利页眉 50.4pt、正文 73.7pt 会被
+                    # 算成 +5.5pt，整页下沉约 1.8–3pt）。保留 pdf2docx 已写好的页首
+                    # 留白，避免整页纵向偏移。
+                    if not margin_band:
+                        anchor_previous = prior_source
         left_margin, top_margin = section_left.get(paragraph, (0.0, 0.0))
         _rewrite_paragraph(
             paragraph,
@@ -1931,7 +2278,11 @@ def restore_flow_lines(docx_path: Path | DocumentObject, source_pdf: Path) -> in
             previous_line_tw=previous_line_tw,
             section_left_margin=left_margin,
         )
-        if not cover_gate and first["page_index"] == 0 and not leading_objects:
+        if (
+            (not cover_gate or first["page"] > 0)
+            and first["page_index"] <= 2
+            and not leading_objects
+        ):
             _align_page_top(paragraph, first, top_margin)
         previous_line = lines[-1]
         previous_line_tw = None
