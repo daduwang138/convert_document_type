@@ -20,11 +20,11 @@ def test_dashboard_headline_metrics() -> None:
     assert "| 严格对齐率 | 0.9794 |" in markdown
     assert "| 行位置分 | 0.9806 |" in markdown
     assert "| 严格对齐率 | 0.9813 |" in markdown
-    assert "87.80%" in markdown
-    assert "96.56%" in markdown
-    assert "90.21%" in markdown
-    assert "98.23%" in markdown
-    assert "85.58%" in markdown
+    assert "87.86%" in markdown
+    assert "96.63%" in markdown
+    assert "90.25%" in markdown
+    assert "98.27%" in markdown
+    assert "85.90%" in markdown
     assert "| clean-200 | 0.49% | 0.9667 | 88.89%（8/9）" in markdown
     assert "911 页固定版式" in markdown
 
@@ -52,7 +52,7 @@ def test_history_curve_is_rendered() -> None:
 def test_record_history_deduplicates_same_commit_and_metrics(tmp_path) -> None:
     history = tmp_path / "history.json"
     first = record_history(history, recorded_at="2026-12-18", commit="abc123")
-    assert first["formula_editable_rate"] == 0.878
+    assert first["formula_editable_rate"] == 0.8786
     assert first["table_structure_rate"] == 0.8889
     snapshot_from_baselines()
 

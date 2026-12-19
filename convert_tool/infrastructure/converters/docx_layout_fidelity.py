@@ -258,7 +258,7 @@ def _has_prose_words(text: str) -> bool:
     return bool(words)
 
 
-def _is_inline_math_token(core: str) -> str | None:
+def _is_inline_math_token(core: str, *, allow_mixed_identifiers: bool = False) -> str | None:
     """把空白分词后的 token 分类为 anchor / plain / None（非数学）。"""
     if not core or any("\u4e00" <= char <= "\u9fff" for char in core):
         return None
@@ -290,6 +290,21 @@ def _is_inline_math_token(core: str) -> str | None:
     )
     alpha_runs = re.findall(r"[A-Za-z]{2,}", core)
     unknown_words = [word for word in alpha_runs if word.lower() not in _INLINE_MATH_WORDS]
+    # 固定版式数学论文里常见 `sRFr(UL)` 这类含括号的混合大小写标识符，
+    # 既不是英文单词也没有运算符，但属于公式变量；仅在固定版式行内分支开启，
+    # 流式叙述保持保守，避免把 `(GitHub)` 这类正文括号词误判公式。
+    if (
+        allow_mixed_identifiers
+        and len(core) <= 24
+        and any(bracket in core for bracket in "()[]")
+        and any(
+            len(word) >= 2
+            and any(char.isupper() for char in word)
+            and any(char.islower() for char in word)
+            for word in alpha_runs
+        )
+    ):
+        return "anchor"
     # 长英文单词绝不当作公式变量（除非该 token 本身带明确数学符号，如 mc^2）。
     if any(len(word) >= 3 for word in unknown_words) and not has_strong:
         return None
@@ -313,11 +328,15 @@ def _is_inline_math_token(core: str) -> str | None:
     return None
 
 
-def _inline_math_spans(text: str) -> list[tuple[int, int]]:
+def _inline_math_spans(
+    text: str, *, allow_mixed_identifiers: bool = False
+) -> list[tuple[int, int]]:
     """在叙述段落里定位保守的行内数学片段区间 [(start, end)]。
 
     以含数学符号/上下标/运算符的 token 为锚点，仅合并紧邻的纯数学 token；
     前后被英文单词或句读截断。片段首尾不能是二目运算符，含 `=` 时两侧都要有操作数。
+    固定版式转换可开启 `allow_mixed_identifiers`，把 `sRFr(UL)` 这类带括号的
+    混合大小写数学标识符视作锚点；流式转换保持关闭避免误判正文括号词。
     """
     spans: list[tuple[int, int]] = []
     run: list[tuple[int, int, str]] = []
@@ -360,7 +379,7 @@ def _inline_math_spans(text: str) -> list[tuple[int, int]]:
         core_start = match.start() + leading
         core_end = match.end() - trailing
         core = text[core_start:core_end]
-        kind = _is_inline_math_token(core)
+        kind = _is_inline_math_token(core, allow_mixed_identifiers=allow_mixed_identifiers)
         if kind is None:
             flush()
             continue
@@ -1047,7 +1066,7 @@ def restore_formulas_fixed_layout(
                     continue
                 blocked = inline_blocked.get(text)
                 replacements: list[tuple[int, int, str]] = []
-                for start, end in _inline_math_spans(text):
+                for start, end in _inline_math_spans(text, allow_mixed_identifiers=True):
                     if blocked is not None and any(blocked[start:end]):
                         continue
                     chars = [index for index in range(start, end) if not text[index].isspace()]

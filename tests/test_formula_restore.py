@@ -632,3 +632,23 @@ def test_inline_math_spans_keeps_short_variables_but_rejects_prose_connectors() 
     fragments = [prose[start:end] for start, end in _inline_math_spans(prose)]
     assert "if" not in " ".join(fragments)
     assert "then" not in " ".join(fragments)
+
+
+def test_inline_math_spans_mixed_identifier_parentheses_fixed_only() -> None:
+    """固定版式放行 sRFr(UL) 这类带括号混合大小写标识符，流式叙述保持保守。"""
+    from convert_tool.infrastructure.converters.docx_layout_fidelity import (
+        _inline_math_spans,
+        _is_inline_math_token,
+    )
+
+    line = "sRFr(UL) −sLFr(UR) + sLsR(UR −UL)"
+    fixed = [
+        line[start:end] for start, end in _inline_math_spans(line, allow_mixed_identifiers=True)
+    ]
+    assert fixed == [line]
+
+    stream = [line[start:end] for start, end in _inline_math_spans(line)]
+    assert stream == ["−UL)"]
+
+    assert _is_inline_math_token("(GitHub)") is None
+    assert _is_inline_math_token("(GitHub)", allow_mixed_identifiers=True) == "anchor"
