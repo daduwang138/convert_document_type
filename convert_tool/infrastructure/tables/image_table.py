@@ -270,6 +270,113 @@ def build_matrix_with_image(
     return build_table_with_image(image_bytes, cells, ocr, rerender, page_image)[0]
 
 
+_ROMAN_VALUES = {"I": 1, "V": 5, "X": 10}
+
+
+def _to_roman(number: int) -> str:
+    table = (
+        (10, "X"),
+        (9, "IX"),
+        (5, "V"),
+        (4, "IV"),
+        (1, "I"),
+    )
+    pieces: list[str] = []
+    for value, symbol in table:
+        while number >= value:
+            pieces.append(symbol)
+            number -= value
+    return "".join(pieces)
+
+
+def _parse_roman(text: str) -> int | None:
+    """把 OCR 常见误读（I/1/l/|）归一并换算成罗马数字值。"""
+    cleaned = re.sub(r"\s+", "", text).replace("1", "I").replace("l", "I").replace("|", "I")
+    if not cleaned or len(cleaned) > 5 or any(char not in _ROMAN_VALUES for char in cleaned):
+        return None
+    total = 0
+    previous = 0
+    for char in reversed(cleaned):
+        value = _ROMAN_VALUES[char]
+        total += -value if value < previous else value
+        previous = max(previous, value)
+    return total if _to_roman(total) == cleaned else None
+
+
+def _complete_roman_rows(
+    matrix: list[list[str]],
+    cells: list[CellText],
+    merges: tuple[tuple[int, int, int, int], ...],
+) -> tuple[list[list[str]], tuple[tuple[int, int, int, int], ...]]:
+    """补回 OCR 漏掉的中间罗马数字行（如体检表肋间 II/III/IV/V 漏成 II/IV/V）。
+
+    只在 OCR 文本块能证明两行之间确实隔了一行时插入：同列相邻罗马数字恰好跳号，
+    且对应文本框的纵向间距接近正常行距的两倍；否则原样返回，避免给真实跳号表补假行。
+    """
+    if not matrix or len(matrix[0]) < 2:
+        return matrix, merges
+    columns = max(len(row) for row in matrix)
+    for column in range(columns):
+        entries: list[tuple[int, int]] = []
+        for row_index, row in enumerate(matrix):
+            if column >= len(row):
+                continue
+            text = row[column].strip()
+            if not text:
+                continue
+            value = _parse_roman(text)
+            if value is not None:
+                entries.append((row_index, value))
+        if len(entries) < 2:
+            continue
+        values = [value for _, value in entries]
+        gaps = [
+            (entries[index][0], entries[index + 1][0], values[index], values[index + 1])
+            for index in range(len(entries) - 1)
+        ]
+        missing = [gap for gap in gaps if gap[3] == gap[2] + 2 and gap[1] == gap[0] + 1]
+        if len(missing) != 1 or any(gap[3] != gap[2] + 1 for gap in gaps if gap not in missing):
+            continue
+        row_a, _row_b, value_a, value_b = missing[0]
+        expected = {_to_roman(value) for _, value in entries}
+        matched = [
+            cell
+            for cell in cells
+            if cell.text.strip()
+            and (parsed := _parse_roman(cell.text)) is not None
+            and _to_roman(parsed) in expected
+        ]
+        if len(matched) != len(entries):
+            continue
+        matched.sort(key=_center_y)
+        centers = [_center_y(cell) for cell in matched]
+        distances = [centers[index + 1] - centers[index] for index in range(len(centers) - 1)]
+        gap_index = next(index for index, item in enumerate(entries) if item[0] == row_a)
+        if any(distance <= 0 for distance in distances):
+            continue
+        others = [distance for index, distance in enumerate(distances) if index != gap_index]
+        if not others or distances[gap_index] < 1.6 * min(others):
+            continue
+        insert_at = row_a + 1
+        width = len(matrix[row_a])
+        new_row = [""] * width
+        if column < width:
+            new_row[column] = _to_roman(value_a + 1)
+        updated = [list(row) for row in matrix]
+        updated.insert(insert_at, new_row)
+        shifted = tuple(
+            (
+                r0 + (1 if r0 >= insert_at else 0),
+                c0,
+                r1 + (1 if r1 >= insert_at else 0),
+                c1,
+            )
+            for r0, c0, r1, c1 in merges
+        )
+        return updated, shifted
+    return matrix, merges
+
+
 def build_table_with_image(
     image_bytes: bytes, cells: list[CellText], ocr=None, rerender=None, page_image=None
 ) -> tuple[list[list[str]], tuple[tuple[int, int, int, int], ...]]:
@@ -288,10 +395,10 @@ def build_table_with_image(
 
     matrix = matrix_from_image_bytes(image_bytes, cells, ocr, rerender, page_image)
     if matrix:
-        return matrix, ()
+        return _complete_roman_rows(matrix, cells, ())
     matrix = build_matrix(cells)
     if matrix and not _sparse(matrix):
-        return matrix, ()
+        return _complete_roman_rows(matrix, cells, ())
     if matrix:
         # 行被拆过头：先试试按「行锚列」重建行，行数降下来才有资格和结构模型对照。
         # 要求同时不比原来更空——否则行是合并了，格子却空出来一片（全国数据资源 p17
@@ -306,13 +413,13 @@ def build_table_with_image(
     if tableformer.available():
         structure = tableformer.structure_from_image_bytes(image_bytes, cells)
         if structure is not None:
-            return structure.values, structure.merges
+            return _complete_roman_rows(structure.values, cells, structure.merges)
     structure = structure_from_image_bytes(image_bytes, cells)
     if structure is None:
-        return matrix, ()
+        return _complete_roman_rows(matrix, cells, ())
     if matrix and not _prefer_structure(matrix, structure.values, len(cells)):
-        return matrix, ()
-    return structure.values, structure.merges
+        return _complete_roman_rows(matrix, cells, ())
+    return _complete_roman_rows(structure.values, cells, structure.merges)
 
 
 def _prefer_structure(projection: list[list[str]], model: list[list[str]], blocks: int) -> bool:

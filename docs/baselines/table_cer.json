@@ -30,13 +30,13 @@
       "docs": 5,
       "pages": 10,
       "cell_chars": 3086,
-      "cell_cer": 0.0055,
-      "cell_accuracy": 0.9945,
-      "cell_precision": 0.9355,
+      "cell_cer": 0.0045,
+      "cell_accuracy": 0.9955,
+      "cell_precision": 0.9317,
       "cell_recall": 1.0,
-      "cell_f1": 0.9667,
+      "cell_f1": 0.9647,
       "structure_pages": 9,
-      "structure_rate": 0.7778
+      "structure_rate": 0.8889
     }
   },
   "rows": [
@@ -86,7 +86,7 @@
       "cell_f1": 0.9302,
       "structure_pages": 2,
       "structure_ok": 2,
-      "seconds": 18.7
+      "seconds": 24.0
     },
     {
       "sample": "公开-全国数据资源调查报告2024.pdf",
@@ -134,7 +134,7 @@
       "cell_f1": 0.9565,
       "structure_pages": 2,
       "structure_ok": 1,
-      "seconds": 19.6
+      "seconds": 22.6
     },
     {
       "sample": "公开-可信数据空间发展报告.pdf",
@@ -230,7 +230,7 @@
       "cell_f1": 0.973,
       "structure_pages": 2,
       "structure_ok": 2,
-      "seconds": 22.6
+      "seconds": 22.1
     },
     {
       "sample": "公开-病历基础模板_黑龙江.pdf",
@@ -270,15 +270,15 @@
       "pages": 2,
       "pages_ok": 2,
       "cell_chars": 107,
-      "cell_cer": 0.028,
+      "cell_cer": 0.0,
       "truth_cells": 29,
-      "predicted_cells": 29,
-      "cell_precision": 1.0,
+      "predicted_cells": 30,
+      "cell_precision": 0.9667,
       "cell_recall": 1.0,
-      "cell_f1": 1.0,
+      "cell_f1": 0.9831,
       "structure_pages": 1,
-      "structure_ok": 0,
-      "seconds": 88.4
+      "structure_ok": 1,
+      "seconds": 101.5
     }
   ]
 }

@@ -19,6 +19,7 @@ from convert_tool.infrastructure.converters.contracts import ConversionContext
 from convert_tool.infrastructure.converters.image_table import ImageTableToXlsxConverter
 from convert_tool.infrastructure.tables.image_table import (
     CellText,
+    _complete_roman_rows,
     _prefer_structure,
     _sparse,
     build_matrix,
@@ -406,3 +407,40 @@ def test_skewed_table_photo_is_straightened_before_ocr(tmp_path):
     sheet = openpyxl.load_workbook(target)["表格1"]
     assert sheet.max_row == 3
     assert sheet.max_column == 3
+
+
+def test_complete_roman_rows_inserts_ocr_missed_middle_numeral() -> None:
+    matrix = [
+        ["右（cm）", "肋间", "左（cm）"],
+        ["", "II", ""],
+        ["", "IV", ""],
+        ["", "V", ""],
+        ["", "距前正中线", ""],
+    ]
+    cells = [
+        CellText("右（cm)", (348, 570, 458, 608)),
+        CellText("肋间", (740, 563, 808, 603)),
+        CellText("I1", (757, 614, 794, 652)),
+        CellText("IV", (759, 710, 796, 749)),
+        CellText("V", (763, 762, 790, 799)),
+        CellText("距前正中线", (701, 804, 853, 844)),
+    ]
+
+    updated, _merges = _complete_roman_rows(matrix, cells, ())
+
+    assert len(updated) == 6
+    assert updated[2] == ["", "III", ""]
+    assert [row[1] for row in updated[1:4]] == ["II", "III", "IV"]
+
+
+def test_complete_roman_rows_keeps_real_skipped_roman_without_vertical_gap() -> None:
+    matrix = [["", "II", ""], ["", "IV", ""], ["", "V", ""]]
+    cells = [
+        CellText("II", (10, 10, 30, 30)),
+        CellText("IV", (10, 42, 30, 62)),
+        CellText("V", (10, 74, 30, 94)),
+    ]
+
+    updated, _merges = _complete_roman_rows(matrix, cells, ())
+
+    assert updated == matrix
