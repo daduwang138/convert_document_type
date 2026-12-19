@@ -506,3 +506,37 @@ def test_restore_formulas_fixed_layout_reuses_cached_pdf_blocks(tmp_path) -> Non
     with zipfile.ZipFile(plain_docx) as archive:
         plain_xml = archive.read("word/document.xml").decode("utf-8")
     assert cached_xml.count("<m:oMath") == plain_xml.count("<m:oMath")
+
+
+def test_inline_math_spans_recognizes_bars_parallel_and_projection_ratios() -> None:
+    """绝对值/范数竖线、∥ 符号与 /( 连写分母应识别为行内公式，不吞正文。"""
+    from convert_tool.infrastructure.converters.docx_layout_fidelity import (
+        _inline_math_spans,
+    )
+
+    line = "i |ui|mj ≤1 if ∥u∥= 1. H¨older’s"
+    spans = [line[start:end] for start, end in _inline_math_spans(line)]
+    assert spans == ["i |ui|mj ≤1", "∥u∥= 1"]
+
+    projection = "to the centered projection form gives Qk2/(s −k)4 ≤16Q/s2 in the stated range."
+    fragments = [projection[start:end] for start, end in _inline_math_spans(projection)]
+    assert fragments == ["Qk2/(s −k)4 ≤16Q/s2"]
+
+    norm = "|u| | ˆ︁Fz(u)| du are"
+    fragments = [norm[start:end] for start, end in _inline_math_spans(norm)]
+    assert fragments == ["|u| | ˆ︁Fz(u)| du"]
+
+
+def test_inline_math_spans_keeps_short_variables_but_rejects_prose_connectors() -> None:
+    from convert_tool.infrastructure.converters.docx_layout_fidelity import (
+        _inline_math_spans,
+    )
+
+    line = "Also cn −1 = m + OP(t2), c′"
+    fragments = [line[start:end] for start, end in _inline_math_spans(line)]
+    assert fragments == ["cn −1 = m + OP(t2)", "c′"]
+
+    prose = "set x > 0 if y > 0 then z > 0"
+    fragments = [prose[start:end] for start, end in _inline_math_spans(prose)]
+    assert "if" not in " ".join(fragments)
+    assert "then" not in " ".join(fragments)

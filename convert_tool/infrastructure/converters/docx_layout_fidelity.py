@@ -204,7 +204,7 @@ def _looks_like_prose(text: str) -> bool:
 
 # 正文段落里夹着的行内数学片段：锚点必须含数学符号、上下标或运算符，再向两侧
 # 吃掉纯操作数/运算符 token，遇到英文单词立即停。宁可少拆，不能把叙述句拆坏。
-_INLINE_MATH_SYMBOLS = frozenset("∑∫√∂∞±∓≤≥∈∉⊆⊇∀∃→←↔⇒⇔∇∏⊗≠≈≡∝∠⊥−·×÷")
+_INLINE_MATH_SYMBOLS = frozenset("∑∫√∂∞±∓≤≥∈∉⊆⊇∀∃→←↔⇒⇔∇∏⊗≠≈≡∝∠⊥−·×÷∥⊤≃⪯≍≅∼≺≻⊕⊙′ˆ")
 _INLINE_SUPER_SUB = frozenset("⁰¹²³⁴⁵⁶⁷⁸⁹₀₁₂₃₄₅₆₇₈₉")
 _INLINE_MATH_OPERATOR = frozenset("=<>≤≥≠≈±∓")
 _INLINE_ALLOWED_PUNCT = frozenset("()[]{}|+-*/=<>^_,.;:!?'~%")
@@ -267,9 +267,11 @@ def _is_inline_math_token(core: str) -> str | None:
     for char in core:
         ascii_alnum = char.isascii() and char.isalnum()
         greek = "\u0370" <= char <= "\u03ff"
+        variation = "\ufe00" <= char <= "\ufe0f"
         if not (
             ascii_alnum
             or greek
+            or variation
             or char in _INLINE_MATH_SYMBOLS
             or char in _INLINE_SUPER_SUB
             or char in _INLINE_ALLOWED_PUNCT
@@ -277,9 +279,15 @@ def _is_inline_math_token(core: str) -> str | None:
             return None
     has_super = any(char in _INLINE_SUPER_SUB for char in core)
     has_symbol = any(char in _INLINE_MATH_SYMBOLS or "\u0370" <= char <= "\u03ff" for char in core)
-    has_strong = has_super or has_symbol or any(char in "^_" for char in core)
+    paired_bars = core.count("|") >= 2
+    has_strong = has_super or has_symbol or paired_bars or any(char in "^_" for char in core)
     has_operator = any(char in _INLINE_MATH_OPERATOR for char in core)
-    has_ratio = bool(re.search(r"[A-Za-z0-9\u0370-\u03ff]\s*/\s*[A-Za-z0-9\u0370-\u03ff]", core))
+    has_ratio = bool(
+        re.search(
+            r"[A-Za-z0-9\u0370-\u03ff)\]]\s*/\s*[A-Za-z0-9\u0370-\u03ff(\[{]",
+            core,
+        )
+    )
     alpha_runs = re.findall(r"[A-Za-z]{2,}", core)
     unknown_words = [word for word in alpha_runs if word.lower() not in _INLINE_MATH_WORDS]
     # 长英文单词绝不当作公式变量（除非该 token 本身带明确数学符号，如 mc^2）。
@@ -292,7 +300,14 @@ def _is_inline_math_token(core: str) -> str | None:
     if re.fullmatch(r"[0-9()\[\]{}|+\-*/=<>^_,.;:!?'~%.]+", core):
         return "plain"
     if not alpha_runs or all(
-        len(word) <= 1 or word.lower() in _INLINE_MATH_WORDS for word in alpha_runs
+        len(word) <= 1
+        or word.lower() in _INLINE_MATH_WORDS
+        or (
+            len(word) == 2
+            and word.lower() not in _INLINE_PROSE_REJECT_WORDS
+            and word.lower() not in _SHORT_PROSE_FILLERS
+        )
+        for word in alpha_runs
     ):
         return "plain" if len(core) <= 16 else None
     return None
@@ -783,6 +798,11 @@ _INLINE_PROSE_REJECT_WORDS = {
     "each",
 }
 
+# 未列入拒绝表的常见两字母英文词，避免被当作短数学变量拼进公式片段。
+_SHORT_PROSE_FILLERS = frozenset(
+    {"an", "am", "do", "go", "he", "me", "my", "no", "up", "us", "oh", "ok", "pm"}
+)
+
 
 def _fixed_inline_fragment_ok(fragment: str, source_math_ratio: float) -> bool:
     """固定版式正文行内公式片段的保守边界：源数学字体占比、括号平衡、无叙述词。"""
@@ -813,7 +833,7 @@ def _fixed_inline_fragment_ok(fragment: str, source_math_ratio: float) -> bool:
         return False
     return bool(
         re.search(
-            r"[0-9\u0370-\u03ff=<>≤≥≈≠±×÷→←↔∈⊂⊃∑∫√∞^_/|+\-−∗·∂]",
+            r"[0-9\u0370-\u03ff=<>≤≥≈≠±×÷→←↔∈⊂⊃∑∫√∞^_/|+\-−∗·∂∥⊤≃⪯≅∼≍≺≻′]",
             text,
         )
     )
