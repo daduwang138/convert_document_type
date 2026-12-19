@@ -318,3 +318,29 @@ def test_line_paragraph_disables_autospace_at_cjk_latin_boundaries():
     xml = _line_paragraph_xml(_line([_span("2023年提高5.5个百分点。", font="FZBSK--GBK1-0")]))
     assert '<w:autoSpaceDE w:val="0"/>' in xml
     assert '<w:autoSpaceDN w:val="0"/>' in xml
+
+
+@pytest.mark.skipif(
+    not Path(r"C:\Windows\Fonts\simkai.ttf").exists(),
+    reason="需要本机 KaiTi 字体文件才能度量凯体西文宽度",
+)
+def test_cjk_font_ascii_width_compensates_footnote_tracking():
+    """凯体/宋体 run 内的ASCII括号和数字按真实字体宽度补字距，避免脚注行宽 +11%。"""
+    from convert_tool.infrastructure.converters.pdf_fixed_layout import _line_compensation
+
+    line = {
+        "bbox": (290.2, 1038.5, 354.3, 1048.1),
+        "spans": [
+            {
+                "text": "[23]见注释[11]。",
+                "font": "FZKTJW--GB1-0",
+                "size": 8.82,
+                "flags": 0,
+                "color": 0,
+                "bbox": (290.2, 1038.5, 354.3, 1048.1),
+            }
+        ],
+    }
+    tracking, _scale = _line_compensation(line)
+    assert tracking <= -8
+    assert tracking >= -36

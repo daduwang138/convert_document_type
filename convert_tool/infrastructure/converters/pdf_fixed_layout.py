@@ -485,7 +485,12 @@ def _line_compensation(line, *, exclude_gaps: bool = False) -> tuple[int, int]:
                     wide_chars += 0
                     continue
         for seg_text, seg_font in _span_segments(span):
-            measure = _measure_font(seg_font, bold, cjk_metrics=not has_cjk)
+            # 中文行里的凯体/宋体 run 会直接承载 ASCII 括号、数字（如脚注
+            # `[23]见注释[11]。`），其西文宽度来自真实 CJK 字体文件，比 Helvetica
+            # 表宽约 20%；若拿 Helvetica 估自然宽，字距补偿会少补约 7pt。
+            measure = _measure_font(
+                seg_font, bold, cjk_metrics=_is_cjk_font(seg_font) or not has_cjk
+            )
             cjk = _is_cjk_font(seg_font)
             wide = _wide_char_count(seg_text, cjk)
             latin = "".join(char for char in seg_text if not _is_wide_char(char, cjk))
