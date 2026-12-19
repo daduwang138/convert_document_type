@@ -1063,8 +1063,8 @@ def test_line_compensation_keeps_cjk_code_line_full_width():
     tracking, scale = _line_compensation(line)
     assert scale == 0
     # 中文行里的纯 ASCII span 采用源 bbox 宽度 50pt，自然宽度 74pt，源行宽 88pt；
-    # 每字符 1.75pt 的正字距超过旧 0.20em 阈值，但中文代码行会被 PDF 两端对齐撑宽。
-    assert tracking == 35
+    # 14pt 总差额摊到 7 个字符间隙 = 2pt/间隙，共 40tw。
+    assert tracking == 40
 
 
 def test_line_compensation_uses_fullwidth_quote_span_bbox():
@@ -1100,9 +1100,9 @@ def test_line_compensation_uses_fullwidth_quote_span_bbox():
         ],
     }
     tracking, _scale = _line_compensation(line)
-    # 自然宽度 2+1+2+1=6 个 12pt 全角字 =72pt，源行宽 78pt；若把引号按
-    # Arial 4pt 算会放大正字距，这里应精确按 72pt 计算。
-    assert tracking == round((78.0 - 72.0) / 6 * 20)
+    # 自然宽度 2+1+2+1=6 个 12pt 全角字 =72pt，源行宽 78pt；6pt 总差额
+    # 摊到 5 个字符间隙 = 1.2pt/间隙，共 24tw。
+    assert tracking == round((78.0 - 72.0) / 5 * 20)
 
 
 def test_line_compensation_skips_short_ascii_label_with_wide_bbox():
@@ -1391,3 +1391,15 @@ def test_ensure_source_gap_tab_stops_inserts_once_and_preserves_existing():
     existing.append(original_tabs)
     _ensure_source_gap_tab_stops(existing, [981])
     assert [t.get(qn("w:pos")) for t in existing.find(qn("w:tabs")).findall(qn("w:tab"))] == ["690"]
+
+
+def test_segment_xml_allows_short_two_cjk_label_tracking():
+    from convert_tool.infrastructure.converters.pdf_fixed_layout import _segment_xml
+
+    label = {"text": "亿吨", "size": 6.107, "flags": 4}
+    xml = _segment_xml(label, "亿吨", "SimSun", tracking=56)
+    assert 'w:spacing w:val="56"' in xml
+
+    long_label = {"text": "亿吨级", "size": 6.107, "flags": 4}
+    clamped = _segment_xml(long_label, "亿吨级", "SimSun", tracking=100)
+    assert 'w:spacing w:val="24"' in clamped

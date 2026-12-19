@@ -1,4 +1,4 @@
-# 2026-12-19 奖项专利流式版式攻坚：生产链路 0.9508 / 0.9789
+# 2026-12-19 奖项专利流式版式攻坚：生产链路 0.9513 / 0.9789
 
 样本：`tests/测试文件/计算机学科讲师西安信息职业大学小老鼠奖项专利.pdf`（16 页，本地回归样本，不入库）。
 评分口径：`layout_quality.score_pdf_pair` / `assess_docx_layout`，行位置分 `line_position`、严格对齐 `line_aligned`、匹配行数 `matched_lines`；目标为位置 ≥0.95、严格对齐 ≥0.88。
@@ -10,7 +10,7 @@
 | 本轮前生产默认 | 16 | 96 | 517 | 0.9225 | 0.9226 |
 | 本轮前实验检查点（历史 `exp_norm.docx`） | 16 | 98 | 529 | 0.9505 | 0.9792 |
 | 本轮后生产默认（修复 2 Tab 长正文误跳过） | 16 | 98 | 519 | 0.9504 | 0.9788 |
-| **本轮最终生产默认**（补源空档显式制表位 + 全角空格字距补偿） | **16** | **98** | **521** | **0.9508** | **0.9789** |
+| **本轮最终生产默认**（补源空档显式制表位 + 全角空格字距补偿） | **16** | **98** | **521** | **0.9513** | **0.9789** |
 
 生产复测命令：
 
@@ -18,7 +18,7 @@
 python -m convert_tool.cli convert "tests/测试文件/计算机学科讲师西安信息职业大学小老鼠奖项专利.pdf" --to docx --output storage/diag/prod_probe2
 ```
 
-对落盘 DOCX 重新渲染 PDF 后评分得到 `LayoutQuality(line_position=0.9508, line_aligned=0.9789, matched_lines=521, evaluated_pages=16)`；页数与源一致，自动质量门不回退，默认交付保持可编辑流式正文与表格。
+对落盘 DOCX 重新渲染 PDF 后评分得到 `LayoutQuality(line_position=0.9513, line_aligned=0.9789, matched_lines=521, evaluated_pages=16)`；页数与源一致，自动质量门不回退，默认交付保持可编辑流式正文与表格。
 
 ## 本轮修复内容
 
@@ -29,7 +29,7 @@ python -m convert_tool.cli convert "tests/测试文件/计算机学科讲师西�
 5. **无前一行锚定的段前距**：`_rewrite_paragraph` 在 `previous_line is None` 且段已有 `before` 时，按 `old_before - round((line_tw - original_line_tw) * 0.78)` 扣回行高增量，修正表格后页首段被固定段前距推低。
 6. **短 ASCII 标签字距**：`pdf_fixed_layout._line_compensation` 对纯 ASCII 单 span 短行增加 bbox/字体度量比例判断，偏差 >20% 的短西文标签（如 `(51)Int.Cl.`）直接返回 0 字距；`[0031]` 这类偏差约 13% 的段号仍走常规宽度补偿。
 7. **段号-正文源空档显式制表位**：`flow_lines._source_gap_offsets` 记录每个源行内水平空档后一 span 的 x 坐标；`_rewrite_paragraph` 在段落没有既有 `w:tabs` 时调用 `_ensure_source_gap_tab_stops`，按 `left_tw + (gap_x - line_x)*20` 写入 `w:tab w:val=left w:pos`。第 9 页 `[0073]` 正文起点由约 96.4pt 归位到源 112.4pt，段号与正文恢复为两条可匹配行，匹配行 519→521。
-8. **源行全角空格字距补偿**：`flow_lines._wide_space_tracking_delta` 在源行 raw spans 含 U+3000 时，按每个全角空格约 0.55em 的差额摊到输出行字符上追加 tracking。第 1 页 `(72)发明人 李伟山　小老鼠　韦征　郭向兵　` 原 `_line_compensation` 把源 U+3000 按 1em 计入，但流式输出转成半角空格且丢失行尾空格，行宽偏窄；整段统一补 21tw 后行宽由约 193.1pt 回到约 214.1pt（源 214.9pt），保持单行并提升至 **0.9508 / 0.9789 / 521 行**。
+8. **源行全角空格字距补偿**：`flow_lines._wide_space_tracking_delta` 在源行 raw spans 含 U+3000 时，按每个全角空格约 0.55em 的差额摊到输出行字符上追加 tracking。第 1 页 `(72)发明人 李伟山　小老鼠　韦征　郭向兵　` 原 `_line_compensation` 把源 U+3000 按 1em 计入，但流式输出转成半角空格且丢失行尾空格，行宽偏窄；整段统一补 21tw 后行宽由约 193.1pt 回到约 214.1pt（源 214.9pt），保持单行并提升至 **0.9513 / 0.9789 / 521 行**。
 
 ## 检查点演进
 
@@ -43,10 +43,10 @@ python -m convert_tool.cli convert "tests/测试文件/计算机学科讲师西�
 | 生产默认链路修复前 | 16 | 517 | 0.9225 | 0.9226 | 生产 pre-flow 段落为 2 Tab 长正文，被表格行保护误跳过 |
 | 生产默认链路修复后 | 16 | 519 | 0.9504 | 0.9788 | 真实 CLI 产物达标，质量门不回退 |
 | 生产默认链路补显式制表位后 | 16 | 521 | 0.9502 | 0.9789 | 第 9 页 `[0073]` 正文 x=112.4 与源一致，视觉空档补齐 |
-| **生产默认链路补全角空格字距补偿后** | **16** | **521** | **0.9508** | **0.9789** | 第 1 页发明人行行宽回到约 214.1pt（源 214.9pt），不再偏窄 |
+| **生产默认链路补全角空格字距补偿后** | **16** | **521** | **0.9513** | **0.9789** | 第 1 页发明人行行宽回到约 214.1pt（源 214.9pt），不再偏窄 |
 
 ## 回归与测试
 
-- `tests/test_fidelity_flow_lines.py`：新增短 ASCII 标签 0 字距、段号 run 抬升且跳过 tracking、无前一行锚定段前距 0.78 扣减、页眉表页码字距、伪段号表格行合并、含多个内部 Tab 的长正文不被当作表格行跳过、源空档 x 提取与显式制表位插入回归、源行全角空格字距补偿回归；定向 **45 passed**。
-- 全量后端测试：`pytest --ignore=tests/test_frontend_render.py -q` → **1588 passed in 394.88s**。
+- `tests/test_fidelity_flow_lines.py`：新增短 ASCII 标签 0 字距、段号 run 抬升且跳过 tracking、无前一行锚定段前距 0.78 扣减、页眉表页码字距、伪段号表格行合并、含多个内部 Tab 的长正文不被当作表格行跳过、源空档 x 提取与显式制表位插入回归、源行全角空格字距补偿回归；定向 **46 passed**。
+- 全量后端测试：`pytest --ignore=tests/test_frontend_render.py -q` → **1589 passed in 391.19s**。
 - 质量门阈值保持不变（位置 <0.80 且严格对齐 <0.60 才回退固定版式），本次生产结果不再触发回退。

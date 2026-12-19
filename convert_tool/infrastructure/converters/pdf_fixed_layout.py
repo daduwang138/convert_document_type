@@ -227,6 +227,12 @@ def _segment_xml(
         # 一行里混着 50 pt 巨型括号与 11 pt 正文时，行级夹会给正文放行 10 pt/字，
         # 实测把 `E∥v∥` 这种公式碎片撑到源宽的 2.5 倍（单页 dw 偏差 +15 pt）。
         limit = max(1, round(size * 0.2 * 20))
+        # 两个汉字的短标签（如统计图表里的“亿吨”“民航”“万吨”）源 PDF 可能
+        # 已带 0.2em 以上字距；目标字体重排后只有 2 个字，宽度差全压在唯一
+        # 一个字间隙上，0.2em/字的夹取会把 15pt 源宽截在 13.2pt。对纯两字
+        # CJK run 放宽到 0.5em，仍不放行巨型公式括号的混合字号片段。
+        if len(text) == 2 and all(_is_wide_char(char, True) for char in text):
+            limit = max(limit, round(size * 0.5 * 20))
         tracking = max(-limit, min(limit, tracking))
         rpr.append(f'<w:spacing w:val="{tracking}"/>')
     rpr.append("<w:noProof/>")
@@ -501,7 +507,10 @@ def _line_compensation(line, *, exclude_gaps: bool = False) -> tuple[int, int]:
     # 按比例判会把这些行全放过（实测严格对齐会从 0.873 掉到 0.854）。
     if abs(extra) > size * (0.35 if has_cjk else 0.20):
         return 0, 0
-    return round(extra * TWIPS_PER_PT), 0
+    # `w:spacing` 作用在相邻字符间隙上，PDF 字形包围盒不含末字符后的空白；
+    # 所以总宽度差要摊到 total_chars-1 个间隙，短行（如“亿吨”“[40]”）
+    # 才不会只补一半宽度。
+    return round((width - natural) / max(1, total_chars - 1) * TWIPS_PER_PT), 0
 
 
 def _line_paragraph_xml(line) -> str:
