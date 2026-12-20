@@ -17,10 +17,10 @@ from convert_tool.domain.exceptions import (
 from convert_tool.interfaces.http.app import create_app
 from convert_tool.interfaces.http.container import Container
 from convert_tool.interfaces.http.routers import (
-    create_conversions,
     download_archive,
     download_result,
     query_tasks,
+    schedule_conversions,
 )
 from convert_tool.interfaces.http.schemas import ArchiveRequest
 
@@ -67,12 +67,12 @@ def test_app_factory_registers_routes(settings):
 
 def test_unknown_conversion_is_rejected(container):
     with pytest.raises(UnsupportedConversionError):
-        create_conversions(BackgroundTasks(), container, [upload("mystery.xyz", b"data")], "pdf")
+        schedule_conversions(BackgroundTasks(), container, [upload("mystery.xyz", b"data")], "pdf")
 
 
 def test_encrypted_pdf_requires_password(container):
     with pytest.raises(PdfPasswordRequiredError):
-        create_conversions(
+        schedule_conversions(
             BackgroundTasks(),
             container,
             [upload("locked.pdf", encrypted_pdf())],
@@ -82,7 +82,7 @@ def test_encrypted_pdf_requires_password(container):
 
 def test_encrypted_pdf_rejects_wrong_password(container):
     with pytest.raises(PdfPasswordInvalidError):
-        create_conversions(
+        schedule_conversions(
             BackgroundTasks(),
             container,
             [upload("locked.pdf", encrypted_pdf())],
@@ -92,7 +92,7 @@ def test_encrypted_pdf_rejects_wrong_password(container):
 
 
 def test_encrypted_pdf_converts_with_password(container):
-    response = create_conversions(
+    response = schedule_conversions(
         BackgroundTasks(),
         container,
         [upload("locked.pdf", encrypted_pdf())],
@@ -121,7 +121,7 @@ def test_batch_conversion_end_to_end(container):
     pytest.importorskip("docx")
     background = BackgroundTasks()
     try:
-        response = create_conversions(
+        response = schedule_conversions(
             background,
             container,
             [
@@ -153,3 +153,67 @@ def test_batch_conversion_end_to_end(container):
         assert archive_file.namelist() == ["note.docx", "memo.docx"]
     stream.close()
     assert filename.endswith(".zip")
+
+
+def test_operation_route_declares_expected_form_params():
+    """路由签名的参数名是操作参数的唯一来源；增删表单字段必须是有意为之。"""
+    from convert_tool.interfaces.http.routers import _OPERATION_PARAM_NAMES
+
+    assert len(_OPERATION_PARAM_NAMES) == 50
+    assert {"action", "mode", "pages", "password", "field_type"} <= _OPERATION_PARAM_NAMES
+    assert not _OPERATION_PARAM_NAMES & {"container", "files", "operation"}
+
+
+def test_operation_form_fields_reach_use_case_over_http(settings, monkeypatch):
+    """走真实 HTTP 层：已声明的表单字段被转发，未声明字段被丢弃，未传字段不出现。"""
+    from fastapi.testclient import TestClient
+
+    captured: dict[str, object] = {}
+    app = create_app(settings)
+
+    def capture(operation, documents, params):
+        captured["operation"] = operation
+        captured["params"] = dict(params)
+        raise DomainError("捕获后终止")
+
+    monkeypatch.setattr(app.state.container.run_operation, "execute", capture)
+    try:
+        with TestClient(app, raise_server_exceptions=False) as client:
+            response = client.post(
+                "/api/operations",
+                data={"operation": "manage_pages", "action": "merge", "not_a_field": "x"},
+                files={"files": ("a.pdf", b"%PDF-1.4\n%%EOF\n")},
+            )
+    finally:
+        app.state.container.close()
+
+    assert response.status_code == 400
+    assert captured["params"] == {"action": "merge"}
+
+
+def test_conversion_form_defaults_are_none_over_http(settings, monkeypatch):
+    """不传可选表单字段时，入口逻辑收到的是 None 而不是 FastAPI 的默认占位对象。"""
+    from fastapi.testclient import TestClient
+
+    captured: dict[str, object] = {}
+    app = create_app(settings)
+
+    def capture(sources, target, layout=None, image_options=None):
+        captured["layout"] = layout
+        captured["image_options"] = image_options
+        captured["password_source"] = sources[0].name
+        return ("t1",)
+
+    monkeypatch.setattr(app.state.container.create_batch, "execute", capture)
+    try:
+        with TestClient(app, raise_server_exceptions=False) as client:
+            response = client.post(
+                "/api/conversions",
+                data={"target_format": "docx"},
+                files={"files": ("a.txt", b"hello")},
+            )
+    finally:
+        app.state.container.close()
+
+    assert response.status_code == 200
+    assert captured == {"layout": None, "image_options": None, "password_source": "a.txt"}

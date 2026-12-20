@@ -29,7 +29,7 @@ from convert_tool.infrastructure.persistence.json_task_repository import (
 )
 from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
 from convert_tool.interfaces.http.container import Container
-from convert_tool.interfaces.http.routers import run_operation
+from convert_tool.interfaces.http.routers import apply_operation
 from tests.conftest import NOW, settings_for
 
 
@@ -249,7 +249,7 @@ def test_sync_result_is_released_after_response(tmp_path):
             )
             for path in (first, second)
         ]
-        response = run_operation(container, uploads, "manage_pages", action="merge")
+        response = apply_operation(container, uploads, "manage_pages", {"action": "merge"})
         result_path = Path(response.path)
         assert result_path.exists()
         assert response.background is not None

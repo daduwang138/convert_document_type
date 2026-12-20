@@ -204,6 +204,49 @@ def test_internal_signals_are_not_client_http_errors():
         assert json.loads(response.body)["error"]["code"] == "internal_error"
 
 
+class FailingRunner:
+    def run(self, task):
+        raise RuntimeError("boom")
+
+
+class ConflictOnceRepository(InMemoryTaskRepository):
+    """第一次 CAS 写入失败并推进存储版本，模拟收敛落库时的并发推进。"""
+
+    def __init__(self):
+        super().__init__()
+        self.conflicted = False
+
+    def update(self, task, expected_version=None):
+        if not self.conflicted:
+            self.conflicted = True
+            stored = self._items[task.id]
+            stored.version += 1
+            raise ConcurrentTaskUpdateError("模拟并发写入")
+        super().update(task, expected_version)
+
+
+def test_failure_convergence_retries_on_cas_conflict():
+    tasks = ConflictOnceRepository()
+    tasks.add(pending_task())
+
+    ExecuteConversionUseCase(tasks, FailingRunner(), lambda: NOW).execute("t1")
+
+    loaded = tasks.get("t1")
+    assert loaded.status is TaskStatus.FAILED
+    assert loaded.error_code == "RuntimeError"
+
+
+def test_failure_convergence_gives_up_without_raising():
+    tasks = ConflictRepository()
+    task = pending_task()
+    tasks.add(task)
+
+    ExecuteConversionUseCase(tasks, FailingRunner(), lambda: NOW).execute("t1")
+
+    # 每次写入都冲突：启动态也没能落库，任务保持 PENDING，但不得向外抛异常。
+    assert tasks.get("t1").status is TaskStatus.PENDING
+
+
 def test_api_dependencies_is_a_plain_dataclass_contract():
     fields = ApiDependencies.__dataclass_fields__
     # 字段类型在 `from __future__ import annotations` 下以字符串形式保存。

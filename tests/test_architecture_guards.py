@@ -14,9 +14,9 @@ from convert_tool.interfaces.http.app import THREAD_POOL_TOKENS, create_app
 from convert_tool.interfaces.http.container import Container
 from convert_tool.interfaces.http.routers import (
     MAX_ACTIVE_BATCHES,
-    create_conversions,
-    create_ocr_pipeline,
     resume_task,
+    schedule_conversions,
+    schedule_ocr_pipeline,
 )
 from tests.conftest import settings_for
 
@@ -44,7 +44,7 @@ def test_conversions_rejected_when_queue_full(tmp_path):
     container = _full_container(tmp_path)
     try:
         with pytest.raises(QueueFullError) as raised:
-            create_conversions(BackgroundTasks(), container, [], "txt")
+            schedule_conversions(BackgroundTasks(), container, [], "txt")
         assert raised.value.status_code == 429
         assert raised.value.code == "queue_full"
     finally:
@@ -55,7 +55,7 @@ def test_ocr_pipeline_rejected_when_queue_full(tmp_path):
     container = _full_container(tmp_path)
     try:
         with pytest.raises(QueueFullError):
-            create_ocr_pipeline(BackgroundTasks(), container, [], "pdf")
+            schedule_ocr_pipeline(BackgroundTasks(), container, [], "pdf")
     finally:
         container.close()
 
@@ -76,7 +76,7 @@ def test_below_cap_still_accepts_submissions(tmp_path):
             container.executor.deferred(lambda: None)
         # 未达上限：放行到后续校验（空文件列表 → 400），而不是 429。
         with pytest.raises(HTTPException) as raised:
-            create_conversions(BackgroundTasks(), container, [], "txt")
+            schedule_conversions(BackgroundTasks(), container, [], "txt")
         assert raised.value.status_code == 400
     finally:
         container.close()

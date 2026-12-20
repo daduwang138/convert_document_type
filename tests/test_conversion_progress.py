@@ -6,7 +6,10 @@ from datetime import UTC, datetime
 
 import pytest
 
-from convert_tool.application.use_cases.conversion import ExecuteConversionUseCase
+from convert_tool.application.use_cases.conversion import (
+    ExecuteConversionUseCase,
+    _ProgressState,
+)
 from convert_tool.domain.entities import ConversionTask
 from convert_tool.domain.value_objects import Document, FileFormat
 from convert_tool.infrastructure.persistence.sqlite_task_repository import SqliteTaskRepository
@@ -67,7 +70,7 @@ def test_progress_sink_maps_and_throttles(tmp_path):
 
     task.start(datetime.now(UTC))
     task.advance(20, datetime.now(UTC))
-    state = {"expected": task.version, "last": 0}
+    state = _ProgressState(expected=task.version)
     sink = use_case._progress_sink(task, state)
 
     sink(50)  # 变化 50 ≥ 2 → 写库，映射为 20 + 37 = 57
@@ -138,7 +141,7 @@ def test_progress_sink_propagates_cancellation(tmp_path):
     now = datetime.now(UTC)
     task.start(now)
     task.advance(20, now)
-    state = {"expected": task.version, "last": 0}
+    state = _ProgressState(expected=task.version)
     use_case = ExecuteConversionUseCase(repo, ProgressRunner([]), lambda: now)
     sink = use_case._progress_sink(task, state)
     CancelTaskUseCase(repo, lambda: now).execute(task.id)

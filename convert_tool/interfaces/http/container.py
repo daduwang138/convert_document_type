@@ -144,10 +144,7 @@ class Container:
             scanned_markdown_fallback=scanned_markdown_fallback,
             ocr_engine=ocr_engine,
         )
-        # 本机有 WPS / Office 时后台预热一个 PowerShell 宿主，
-        # 让第一次 Office→PDF 不必额外等解释器启动。
-        if OfficeComRunner().available:
-            prewarm_in_background()
+        # Office 预热会拉起子进程，属于运行期副作用，统一放在 start()。
         operations = build_operation_registry(storage)
         analyzer = PyMuPdfDocumentAnalyzer(
             storage,
@@ -263,6 +260,10 @@ class Container:
             self._instance_guard.release()
             raise
         self._janitor.start()
+        # 本机有 WPS / Office 时后台预热一个 PowerShell 宿主，
+        # 让第一次 Office→PDF 不必额外等解释器启动。
+        if OfficeComRunner().available:
+            prewarm_in_background()
         self._started = True
 
     def _migrate_legacy_tasks(self) -> None:

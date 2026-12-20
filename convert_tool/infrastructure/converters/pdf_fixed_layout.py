@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import hashlib
 import io
+import logging
 from collections.abc import Callable, Sequence
 from pathlib import Path
 from xml.sax.saxutils import escape
@@ -49,6 +50,7 @@ from .xml_text import xml_safe
 
 TWIPS_PER_PT = 20
 EMU_PER_PT = 12700
+logger = logging.getLogger(__name__)
 _BACKGROUND_DPI = 150.0
 # 竖排/斜排文字裁图用的分辨率，300 dpi 下 9 pt 小字放大仍清晰。
 _ROTATED_DPI = 300.0
@@ -801,6 +803,7 @@ def _normalized_png(blob: bytes) -> bytes | None:
             pixmap = pymupdf.Pixmap(pymupdf.csRGB, pixmap)
         return pixmap.tobytes("png")
     except Exception:
+        logger.debug("图片字节转 PNG 全部兜底失败，跳过该图", exc_info=True)
         return None
 
 

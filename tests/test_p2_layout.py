@@ -28,7 +28,7 @@ from convert_tool.infrastructure.ocr.engines import (
 from convert_tool.infrastructure.ocr.writer import PyMuPdfSearchableWriter
 from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
 from convert_tool.interfaces.http.container import Container
-from convert_tool.interfaces.http.routers import analyze_document
+from convert_tool.interfaces.http.routers import analyze_uploads
 from tests.conftest import settings_for
 
 TSV_HEADER = (
@@ -248,7 +248,7 @@ def test_analysis_endpoint_exposes_region_contract(tmp_path):
             filename="text.pdf",
             size=pdf.stat().st_size,
         )
-        response = analyze_document(container, [upload])
+        response = analyze_uploads(container, [upload])
         assert response.region_counts.get("text", 0) > 0
         assert response.formula_notes == ()
     finally:

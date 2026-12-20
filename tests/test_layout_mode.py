@@ -122,11 +122,11 @@ def test_api_rejects_unknown_layout(container):
     """非法模式值在入口就被挡住，而不是悄悄按默认跑。"""
     from fastapi import BackgroundTasks, HTTPException
 
-    from convert_tool.interfaces.http.routers import create_conversions
+    from convert_tool.interfaces.http.routers import schedule_conversions
     from tests.test_api import upload
 
     with pytest.raises(HTTPException) as error:
-        create_conversions(
+        schedule_conversions(
             BackgroundTasks(),
             container,
             [upload("note.txt", b"hello")],
@@ -142,10 +142,10 @@ def test_api_accepts_layout_and_persists_it(container):
     from starlette.responses import Response
 
     from convert_tool.domain.value_objects import LayoutMode
-    from convert_tool.interfaces.http.routers import create_conversions, query_tasks
+    from convert_tool.interfaces.http.routers import query_tasks, schedule_conversions
     from tests.test_api import upload
 
-    response = create_conversions(
+    response = schedule_conversions(
         BackgroundTasks(),
         container,
         [upload("note.txt", b"hello")],

@@ -4,7 +4,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import Enum
 
-from .exceptions import UnsupportedFormatError
+from .exceptions import StorageError, UnsupportedFormatError
 
 _ALIASES: Mapping[str, str] = {
     "jpeg": "jpg",
@@ -471,3 +471,9 @@ class OcrStatus:
 @dataclass(frozen=True)
 class BlobRef:
     token: str
+
+    def __post_init__(self) -> None:
+        # 存储实现会把 token 直接拼成文件名；即使当前只由服务端生成，
+        # 也在值对象处封死路径分隔符与 . / ..，避免将来被外部输入带穿。
+        if not self.token or self.token in {".", ".."} or "/" in self.token or "\\" in self.token:
+            raise StorageError(f"非法的存储句柄: {self.token!r}")

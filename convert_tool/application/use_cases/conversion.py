@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 from datetime import datetime
 
 from convert_tool.domain.entities import ConversionTask
@@ -35,6 +36,14 @@ CAS_MAX_RETRIES = 3
 
 Clock = Callable[[], datetime]
 IdGenerator = Callable[[], str]
+
+
+@dataclass
+class _ProgressState:
+    """转换期间进度上报的游标：expected 为 None 表示任务已被外部收敛，停止上报。"""
+
+    expected: int | None
+    last: int = 0
 
 
 class CreateConversionBatchUseCase:
@@ -125,9 +134,9 @@ class ExecuteConversionUseCase:
             # 转换期间上报真实进度：转换器给出 0–100 的完成度，这里映射到
             # 20–95 的任务进度区间，并按百分比变化节流写库（大文件页数多，
             # 每页一次写库会拖慢转换）。
-            progress_state: dict[str, int | None] = {"expected": expected, "last": 0}
-            result = self._run_with_progress(task, self._progress_sink(task, progress_state))
-            expected = progress_state["expected"] or expected
+            progress = _ProgressState(expected=expected)
+            result = self._run_with_progress(task, self._progress_sink(task, progress))
+            expected = progress.expected if progress.expected is not None else expected
             task.complete(result, self._clock())
             self._save(task, expected)
         except Exception as error:
@@ -155,7 +164,7 @@ class ExecuteConversionUseCase:
             return run(task, on_progress=on_progress)
         return run(task)
 
-    def _progress_sink(self, task: ConversionTask, state: dict) -> Callable[[int], None]:
+    def _progress_sink(self, task: ConversionTask, state: _ProgressState) -> Callable[[int], None]:
         """构造进度回调：把转换器的完成度写进任务（节流 + CAS 冲突重取）。
 
         转换器给出 0–100 的完成度，映射到任务进度 20–95（5% 为启动、100% 为完成）。
@@ -163,11 +172,10 @@ class ExecuteConversionUseCase:
         """
 
         def sink(percent: int) -> None:
-            last = state.get("last")
-            if last is not None and percent - int(last) < 2 and percent < 95:
+            if state.last and percent - state.last < 2 and percent < 95:
                 return  # 变化不足 2% 不写库
             task.advance(20 + int(percent * 0.75), self._clock())
-            expected = state.get("expected")
+            expected = state.expected
             if expected is None:
                 return
             try:
@@ -180,10 +188,10 @@ class ExecuteConversionUseCase:
                 logger.debug("进度上报失败 task_id=%s", task.id, exc_info=True)
                 return
             if saved is None:
-                state["expected"] = None  # 任务已被外部收敛，停止上报
+                state.expected = None  # 任务已被外部收敛，停止上报
                 return
-            state["expected"] = saved
-            state["last"] = percent
+            state.expected = saved
+            state.last = percent
 
         return sink
 
@@ -213,21 +221,40 @@ class ExecuteConversionUseCase:
         stored = self._tasks.get(task_id)
         return stored is not None and stored.cancel_requested
 
+    def _apply_to_stored(self, task_id: str, mutate: Callable[[ConversionTask], None]) -> bool:
+        """对存储中的最新任务态应用一次终态收敛，CAS 冲突时重取重试。
+
+        返回 False 表示任务不存在、已是终态或连续冲突后放弃；无论哪种情况
+        调用方都不得再用本地对象覆盖存储状态。
+        """
+        for _ in range(CAS_MAX_RETRIES):
+            stored = self._tasks.get(task_id)
+            if stored is None or stored.status in TaskStatus.terminal():
+                return False
+            expected = stored.version
+            mutate(stored)
+            try:
+                self._tasks.update(stored, expected_version=expected)
+                return True
+            except ConcurrentTaskUpdateError:
+                continue  # 后台任务推进了版本，重取最新态再收敛
+        logger.warning("任务 %s 连续并发冲突，终态未落库", task_id)
+        return False
+
     def _mark_cancelled(self, task_id: str) -> None:
-        stored = self._tasks.get(task_id)
-        if stored is None or stored.status in TaskStatus.terminal():
-            return
-        expected = stored.version
-        stored.interrupt("任务已取消", self._clock(), "用户取消，阶段中断", code="task_cancelled")
-        self._tasks.update(stored, expected_version=expected)
+        self._apply_to_stored(
+            task_id,
+            lambda stored: stored.interrupt(
+                "任务已取消", self._clock(), "用户取消，阶段中断", code="task_cancelled"
+            ),
+        )
 
     def _mark_failed(self, task_id: str, error: Exception) -> None:
         if isinstance(error, TaskCancelledError):
             self._mark_cancelled(task_id)
             return
-        stored = self._tasks.get(task_id)
-        if stored is None or stored.status in TaskStatus.terminal():
-            return
-        expected = stored.version
-        stored.fail_with(error, self._clock())
-        self._tasks.update(stored, expected_version=expected)
+        try:
+            self._apply_to_stored(task_id, lambda stored: stored.fail_with(error, self._clock()))
+        except Exception:
+            # 这里运行在异常处理路径上，再抛出只会掩盖原始错误。
+            logger.exception("标记任务失败时出错 task_id=%s", task_id)

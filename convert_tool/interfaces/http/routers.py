@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
+from inspect import signature
 from io import BytesIO
 from pathlib import Path
 from typing import BinaryIO
@@ -101,14 +102,11 @@ def _collect_sources(files: list[UploadFile], policy: UploadPolicy) -> list[Sour
     return sources
 
 
-def _form_password(value: str | None) -> str | None:
-    """直接调用路由时默认值是 Form 对象，只有真实字符串才算密码。"""
-    return value if isinstance(value, str) and value else None
-
-
-def _prepare_pdf_sources(sources: list[SourceContent], password: str | None) -> list[SourceContent]:
+def _prepare_pdf_sources(
+    sources: list[SourceContent], password: str | None = None
+) -> list[SourceContent]:
     """在上传边界解密加密 PDF，后续所有转换 / OCR 链路都拿到无密码副本。"""
-    secret = _form_password(password)
+    secret = password or None
     prepared: list[SourceContent] = []
     for source in sources:
         if Path(source.name).suffix.lower() != ".pdf":
@@ -169,22 +167,28 @@ def list_transformations(container: ReadDep):
     return list(container.list_transformations.execute())
 
 
+def analyze_uploads(
+    container: WorkDep, files: list[UploadFile], password: str | None = None
+) -> DocumentAnalysisSnapshot:
+    """文档解析的入口逻辑；路由只负责把表单字段转成这里的类型化参数。"""
+    sources = _prepare_pdf_sources(_collect_sources(files, container.upload_policy), password)
+    return container.executor.run(lambda: container.analyze_document.execute(sources))
+
+
 @router.post("/ocr/analyze", response_model=DocumentAnalysisSnapshot)
 def analyze_document(
     container: WorkDep,
     files: list[UploadFile] = File(...),
     password: str | None = Form(None),
 ):
-    sources = _prepare_pdf_sources(_collect_sources(files, container.upload_policy), password)
-    return container.executor.run(lambda: container.analyze_document.execute(sources))
+    return analyze_uploads(container, files, password)
 
 
-@router.post("/ocr")
-def run_ocr(
+def ocr_uploads(
     container: WorkDep,
-    files: list[UploadFile] = File(...),
-    target_format: str = Form("pdf"),
-    password: str | None = Form(None),
+    files: list[UploadFile],
+    target_format: str,
+    password: str | None = None,
 ):
     sources = _prepare_pdf_sources(_collect_sources(files, container.upload_policy), password)
     target = FileFormat(target_format)
@@ -197,14 +201,23 @@ def run_ocr(
     )
 
 
-@router.post("/ocr/pipeline", response_model=BatchResponse)
-def create_ocr_pipeline(
-    background_tasks: BackgroundTasks,
+@router.post("/ocr")
+def run_ocr(
     container: WorkDep,
     files: list[UploadFile] = File(...),
     target_format: str = Form("pdf"),
     password: str | None = Form(None),
 ):
+    return ocr_uploads(container, files, target_format, password)
+
+
+def schedule_ocr_pipeline(
+    background_tasks: BackgroundTasks,
+    container: WorkDep,
+    files: list[UploadFile],
+    target_format: str,
+    password: str | None = None,
+) -> BatchResponse:
     _ensure_queue_capacity(container.executor)
     sources = _prepare_pdf_sources(_collect_sources(files, container.upload_policy), password)
     target = FileFormat(target_format)
@@ -215,14 +228,24 @@ def create_ocr_pipeline(
     return BatchResponse(task_ids=[task_id])
 
 
-def _image_form_text(value: object) -> str | None:
-    """直接调用路由函数时未传的 Form 默认值不是字符串，这里统一归一化为 None。"""
-    if not isinstance(value, str) or value.strip() == "":
-        return None
-    return value.strip()
+@router.post("/ocr/pipeline", response_model=BatchResponse)
+def create_ocr_pipeline(
+    background_tasks: BackgroundTasks,
+    container: WorkDep,
+    files: list[UploadFile] = File(...),
+    target_format: str = Form("pdf"),
+    password: str | None = Form(None),
+):
+    return schedule_ocr_pipeline(background_tasks, container, files, target_format, password)
 
 
-def _image_form_int(name: str, value: object, default: int | None = None) -> int | None:
+def _image_form_text(value: str | None) -> str | None:
+    """空串与未传（None）统一视为未设置。"""
+    text = value.strip() if value else ""
+    return text or None
+
+
+def _image_form_int(name: str, value: str | None, default: int | None = None) -> int | None:
     text = _image_form_text(value)
     if text is None:
         return default
@@ -232,7 +255,12 @@ def _image_form_int(name: str, value: object, default: int | None = None) -> int
         raise HTTPException(status_code=400, detail=f"图片导出参数 {name} 必须是整数") from None
 
 
-def _image_form_float(name: str, value: object) -> float | None:
+def _image_form_int_or_default(name: str, value: str | None, default: int) -> int:
+    resolved = _image_form_int(name, value, default)
+    return default if resolved is None else resolved
+
+
+def _image_form_float(name: str, value: str | None) -> float | None:
     text = _image_form_text(value)
     if text is None:
         return None
@@ -242,7 +270,7 @@ def _image_form_float(name: str, value: object) -> float | None:
         raise HTTPException(status_code=400, detail=f"图片导出参数 {name} 必须是数字") from None
 
 
-def _image_form_bool(name: str, value: object, default: bool) -> bool:
+def _image_form_bool(name: str, value: str | None, default: bool) -> bool:
     text = _image_form_text(value)
     if text is None:
         return default
@@ -254,77 +282,65 @@ def _image_form_bool(name: str, value: object, default: bool) -> bool:
     raise HTTPException(status_code=400, detail=f"图片导出参数 {name} 必须是布尔值")
 
 
-def _parse_image_options(
-    image_preset: str | None,
-    quality: str | None,
-    target_size_kb: str | None,
-    width: str | None,
-    height: str | None,
-    dpi: str | None,
-    rotate: str | None,
-    flip: str | None,
-    background: str | None,
-    color_mode: str | None,
-    chroma_subsampling: str | None,
-    metadata: str | None,
-    bit_depth: str | None = None,
-    palette_colors: str | None = None,
-    dither: str | None = None,
-    tiff_compression: str | None = None,
-    frames: str | None = None,
-    ico_multi_size: str | None = None,
-    icc: str | None = None,
-) -> ImageExportOptions | None:
-    raw = [
-        image_preset,
-        quality,
-        target_size_kb,
-        width,
-        height,
-        dpi,
-        rotate,
-        flip,
-        background,
-        color_mode,
-        chroma_subsampling,
-        metadata,
-        bit_depth,
-        palette_colors,
-        dither,
-        tiff_compression,
-        frames,
-        ico_multi_size,
-        icc,
-    ]
-    if all(_image_form_text(value) is None for value in raw):
+def _parse_image_options(fields: Mapping[str, str | None]) -> ImageExportOptions | None:
+    """`fields` 的键与 `create_conversions` 路由的同名表单参数一一对应。"""
+    if all(_image_form_text(value) is None for value in fields.values()):
         return None
-    resolved_quality = _image_form_int("quality", quality, 90)
-    resolved_rotate = _image_form_int("rotate", rotate, 0)
-    resolved_palette = _image_form_int("palette_colors", palette_colors, 256)
+    text = _image_form_text
     try:
         return ImageExportOptions(
-            preset=_image_form_text(image_preset) or "custom",
-            quality=90 if resolved_quality is None else resolved_quality,
-            target_size_kb=_image_form_int("target_size_kb", target_size_kb),
-            width=_image_form_int("width", width),
-            height=_image_form_int("height", height),
-            dpi=_image_form_float("dpi", dpi),
-            rotate=0 if resolved_rotate is None else resolved_rotate,
-            flip=_image_form_text(flip) or "none",
-            background=_image_form_text(background) or "keep",
-            color_mode=_image_form_text(color_mode) or "auto",
-            chroma_subsampling=_image_form_text(chroma_subsampling) or "auto",
-            metadata=_image_form_text(metadata) or "strip",
-            bit_depth=_image_form_text(bit_depth) or "auto",
-            palette_colors=256 if resolved_palette is None else resolved_palette,
-            dither=_image_form_bool("dither", dither, True),
-            tiff_compression=_image_form_text(tiff_compression) or "lzw",
-            frames=_image_form_text(frames) or "all",
-            ico_multi_size=_image_form_bool("ico_multi_size", ico_multi_size, False),
-            icc=_image_form_text(icc) or "keep",
+            preset=text(fields.get("image_preset")) or "custom",
+            quality=_image_form_int_or_default("quality", fields.get("quality"), 90),
+            target_size_kb=_image_form_int("target_size_kb", fields.get("target_size_kb")),
+            width=_image_form_int("width", fields.get("width")),
+            height=_image_form_int("height", fields.get("height")),
+            dpi=_image_form_float("dpi", fields.get("dpi")),
+            rotate=_image_form_int_or_default("rotate", fields.get("rotate"), 0),
+            flip=text(fields.get("flip")) or "none",
+            background=text(fields.get("background")) or "keep",
+            color_mode=text(fields.get("color_mode")) or "auto",
+            chroma_subsampling=text(fields.get("chroma_subsampling")) or "auto",
+            metadata=text(fields.get("metadata")) or "strip",
+            bit_depth=text(fields.get("bit_depth")) or "auto",
+            palette_colors=_image_form_int_or_default(
+                "palette_colors", fields.get("palette_colors"), 256
+            ),
+            dither=_image_form_bool("dither", fields.get("dither"), True),
+            tiff_compression=text(fields.get("tiff_compression")) or "lzw",
+            frames=text(fields.get("frames")) or "all",
+            ico_multi_size=_image_form_bool("ico_multi_size", fields.get("ico_multi_size"), False),
+            icc=text(fields.get("icc")) or "keep",
         )
     except ValueError as error:
         raise HTTPException(status_code=400, detail=f"图片导出参数错误：{error}") from None
+
+
+def schedule_conversions(
+    background_tasks: BackgroundTasks,
+    container: WorkDep,
+    files: list[UploadFile],
+    target_format: str,
+    password: str | None = None,
+    layout: str | None = None,
+    **image_fields: str | None,
+) -> BatchResponse:
+    """格式转换的入口逻辑：校验并创建任务，把批次执行登记为后台任务。"""
+    _ensure_queue_capacity(container.executor)
+    sources = _prepare_pdf_sources(_collect_sources(files, container.upload_policy), password)
+    target = FileFormat(target_format)
+    try:
+        layout_mode = LayoutMode.parse(layout)
+    except ValueError:
+        raise HTTPException(
+            status_code=400,
+            detail="版面模式只能是 flow（可编辑）或 fixed（保留原版式）",
+        ) from None
+    image_options = _parse_image_options(image_fields)
+    task_ids = container.create_batch.execute(sources, target, layout_mode, image_options)
+    background_tasks.add_task(
+        container.executor.deferred(lambda: container.run_batch.execute_batch(task_ids))
+    )
+    return BatchResponse(task_ids=list(task_ids))
 
 
 @router.post("/conversions", response_model=BatchResponse)
@@ -355,42 +371,56 @@ def create_conversions(
     ico_multi_size: str | None = Form(None),
     icc: str | None = Form(None),
 ):
-    _ensure_queue_capacity(container.executor)
-    sources = _prepare_pdf_sources(_collect_sources(files, container.upload_policy), password)
-    target = FileFormat(target_format)
+    return schedule_conversions(
+        background_tasks,
+        container,
+        files,
+        target_format,
+        password,
+        layout,
+        image_preset=image_preset,
+        quality=quality,
+        target_size_kb=target_size_kb,
+        width=width,
+        height=height,
+        dpi=dpi,
+        rotate=rotate,
+        flip=flip,
+        background=background,
+        color_mode=color_mode,
+        chroma_subsampling=chroma_subsampling,
+        metadata=metadata,
+        bit_depth=bit_depth,
+        palette_colors=palette_colors,
+        dither=dither,
+        tiff_compression=tiff_compression,
+        frames=frames,
+        ico_multi_size=ico_multi_size,
+        icc=icc,
+    )
+
+
+def apply_operation(
+    container: WorkDep,
+    files: list[UploadFile],
+    operation: str,
+    params: Mapping[str, str] | None = None,
+):
+    """文档操作的入口逻辑；`params` 由路由从表单字段收集，只含实际传入的参数。"""
     try:
-        layout_mode = LayoutMode.parse(layout if isinstance(layout, str) else None)
-    except ValueError:
-        raise HTTPException(
-            status_code=400,
-            detail="版面模式只能是 flow（可编辑）或 fixed（保留原版式）",
-        ) from None
-    image_options = _parse_image_options(
-        image_preset,
-        quality,
-        target_size_kb,
-        width,
-        height,
-        dpi,
-        rotate,
-        flip,
-        background,
-        color_mode,
-        chroma_subsampling,
-        metadata,
-        bit_depth,
-        palette_colors,
-        dither,
-        tiff_compression,
-        frames,
-        ico_multi_size,
-        icc,
+        operation_type = OperationType(operation)
+    except ValueError as error:
+        raise UnsupportedOperationError(f"未知的文档操作: {operation}") from error
+    sources = _collect_sources(files, container.upload_policy)
+    ref, filename = container.executor.run(
+        lambda: container.run_operation.execute(operation_type, sources, dict(params or {}))
     )
-    task_ids = container.create_batch.execute(sources, target, layout_mode, image_options)
-    background_tasks.add_task(
-        container.executor.deferred(lambda: container.run_batch.execute_batch(task_ids))
+    return FileResponse(
+        container.path_for(ref),
+        filename=filename,
+        media_type="application/octet-stream",
+        background=BackgroundTask(container.release_result, ref),
     )
-    return BatchResponse(task_ids=list(task_ids))
 
 
 @router.post("/operations")
@@ -449,77 +479,15 @@ def run_operation(
     field_value: str | None = Form(None),
     field_type: str | None = Form(None),
 ):
-    try:
-        operation_type = OperationType(operation)
-    except ValueError as error:
-        raise UnsupportedOperationError(f"未知的文档操作: {operation}") from error
+    # 参数名直接取自本函数签名，新增 Form 参数即自动进入 params，无需再维护一份字典。
+    values = locals()
+    params = {name: value for name in _OPERATION_PARAM_NAMES if (value := values[name]) is not None}
+    return apply_operation(container, files, operation, params)
 
-    params = {
-        key: value
-        for key, value in {
-            "position": position,
-            "start": start,
-            "angle": angle,
-            "left": left,
-            "right": right,
-            "top": top,
-            "bottom": bottom,
-            "text": text,
-            "opacity": opacity,
-            "user_pw": user_pw,
-            "owner_pw": owner_pw,
-            "password": password,
-            "fields": fields,
-            "level": level,
-            "context_lines": context_lines,
-            "threshold": threshold,
-            "action": action,
-            "mode": mode,
-            "pages": pages,
-            "count": count,
-            "per_sheet": per_sheet,
-            "rows": rows,
-            "cols": cols,
-            "overlap_mm": overlap_mm,
-            "toc": toc,
-            "types": types,
-            "dpi": dpi,
-            "template": template,
-            "min_fields": min_fields,
-            "replacements": replacements,
-            "bookmark": bookmark,
-            "direction": direction,
-            "columns": columns,
-            "gap": gap,
-            "background": background,
-            "max_width": max_width,
-            "format": format,
-            "quality": quality,
-            "fit": fit,
-            "page": page,
-            "rect": rect,
-            "x": x,
-            "y": y,
-            "width": width,
-            "anchor": anchor,
-            "style": style,
-            "content": content,
-            "field_name": field_name,
-            "field_value": field_value,
-            "field_type": field_type,
-        }.items()
-        if value is not None
-    }
-    sources = _collect_sources(files, container.upload_policy)
-    ref, filename = container.executor.run(
-        lambda: container.run_operation.execute(operation_type, sources, params)
-    )
-    return FileResponse(
-        container.path_for(ref),
-        filename=filename,
-        media_type="application/octet-stream",
-        background=BackgroundTask(container.release_result, ref),
-    )
+
+# 除 container / files / operation 之外，路由签名的其余参数全是操作参数。
+_OPERATION_FIXED_ARGS = frozenset({"container", "files", "operation"})
+_OPERATION_PARAM_NAMES = frozenset(signature(run_operation).parameters) - _OPERATION_FIXED_ARGS
 
 
 @router.get("/tasks", response_model=list[TaskSnapshot])
@@ -529,7 +497,7 @@ def query_tasks(
     ids: str | None = Query(default=None),
     limit: int | None = Query(default=None, ge=1, le=1000),
 ):
-    task_ids = [item for item in ids.split(",") if item] if ids else None
+    task_ids = list(dict.fromkeys(item for item in ids.split(",") if item)) if ids else None
     if limit is not None:
         response.headers["X-Total-Count"] = str(container.query_tasks.count())
     return list(container.query_tasks.execute(task_ids, limit))

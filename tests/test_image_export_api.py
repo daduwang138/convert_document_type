@@ -14,9 +14,9 @@ from convert_tool.config.settings import Settings
 from convert_tool.domain.value_objects import FileFormat, ImageExportOptions
 from convert_tool.interfaces.http.container import Container
 from convert_tool.interfaces.http.routers import (
-    create_conversions,
     download_result,
     query_tasks,
+    schedule_conversions,
 )
 from tests.test_api import upload
 
@@ -92,7 +92,7 @@ def test_legacy_task_payload_without_image_options_is_compatible():
 
 def test_api_accepts_image_options_persists_and_converts(container):
     background = BackgroundTasks()
-    response = create_conversions(
+    response = schedule_conversions(
         background,
         container,
         [upload("photo.png", _png_bytes())],
@@ -156,7 +156,7 @@ def test_api_accepts_image_options_persists_and_converts(container):
 )
 def test_api_rejects_invalid_image_options(container, field, value):
     with pytest.raises(HTTPException) as error:
-        create_conversions(
+        schedule_conversions(
             BackgroundTasks(),
             container,
             [upload("photo.png", _png_bytes())],
@@ -169,7 +169,7 @@ def test_api_rejects_invalid_image_options(container, field, value):
 
 def test_api_p1_options_reach_converter_and_persist(container):
     background = BackgroundTasks()
-    response = create_conversions(
+    response = schedule_conversions(
         background,
         container,
         [upload("pixel.png", _png_bytes())],
@@ -201,7 +201,7 @@ def test_api_p1_options_reach_converter_and_persist(container):
 @pytest.mark.parametrize(("target", "expected"), [("avif", "AVIF"), ("heic", "HEIF")])
 def test_api_p2_avif_and_heic_output(container, target, expected):
     background = BackgroundTasks()
-    response = create_conversions(
+    response = schedule_conversions(
         background,
         container,
         [upload("photo.png", _png_bytes())],

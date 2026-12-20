@@ -228,12 +228,26 @@ def read_probe(dom: str) -> dict:
     return json.loads(html_lib.unescape(match.group(1)))
 
 
+def browser_can_render(browser: str, workdir: Path) -> bool:
+    """用静态探针页判断浏览器能否在当前环境真正渲染页面（沙箱里常见启动成功但无输出）。"""
+    canary = workdir / "canary.html"
+    canary.write_text(
+        '<html><body><pre id="probe">{"ok": true}</pre></body></html>',
+        encoding="utf-8",
+    )
+    return 'id="probe"' in dump_dom(browser, canary)
+
+
 @pytest.fixture(scope="module")
 def rendered(tmp_path_factory):
     browser = find_browser()
     if browser is None:
         pytest.skip("未找到 Chrome/Edge/Chromium，前端真实渲染测试跳过")
-    page = build_page(tmp_path_factory.mktemp("render"))
+    workdir = tmp_path_factory.mktemp("render")
+    if not browser_can_render(browser, workdir):
+        # 探针页都渲染不出来是环境问题，跳过；能渲染而真实页面失败仍然报错，不掩盖回归。
+        pytest.skip("浏览器已安装但在当前环境无法渲染页面（如受限沙箱），前端真实渲染测试跳过")
+    page = build_page(workdir)
     return read_probe(dump_dom(browser, page))
 
 

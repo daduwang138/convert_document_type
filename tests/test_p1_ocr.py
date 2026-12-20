@@ -30,7 +30,7 @@ from convert_tool.infrastructure.ocr.factory import build_ocr_engine
 from convert_tool.infrastructure.ocr.writer import PyMuPdfSearchableWriter
 from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
 from convert_tool.interfaces.http.container import Container
-from convert_tool.interfaces.http.routers import analyze_document
+from convert_tool.interfaces.http.routers import analyze_uploads
 from tests.conftest import settings_for
 from tests.fixtures.ocr_stub import disable_windows_ocr
 
@@ -221,7 +221,7 @@ def test_ocr_status_and_analysis_endpoints(tmp_path):
             filename="text.pdf",
             size=pdf.stat().st_size,
         )
-        result = analyze_document(container, [upload])
+        result = analyze_uploads(container, [upload])
         assert result.page_count == 1
         assert result.needs_ocr is False
         assert result.preview

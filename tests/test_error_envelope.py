@@ -25,7 +25,7 @@ from convert_tool.interfaces.http.app import (
     create_app,
 )
 from convert_tool.interfaces.http.container import Container
-from convert_tool.interfaces.http.routers import create_conversions
+from convert_tool.interfaces.http.routers import schedule_conversions
 from tests.conftest import ROOT, settings_for
 
 
@@ -159,7 +159,7 @@ def test_upload_limit_routes_through_http_envelope(tmp_path):
     try:
         upload = UploadFile(file=io.BytesIO(b"data"), filename="a.txt", size=4)
         with pytest.raises(UploadLimitError) as raised:
-            create_conversions(BackgroundTasks(), container, [upload], "docx")
+            schedule_conversions(BackgroundTasks(), container, [upload], "docx")
         response = _domain_error_handler()(Request(scope()), raised.value)
         assert response.status_code == 413
         assert payload_of(response)["error"]["code"] == "upload_too_large"

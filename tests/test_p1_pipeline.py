@@ -36,7 +36,7 @@ from convert_tool.infrastructure.persistence.json_task_repository import (
 )
 from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
 from convert_tool.interfaces.http.container import Container
-from convert_tool.interfaces.http.routers import create_ocr_pipeline
+from convert_tool.interfaces.http.routers import schedule_ocr_pipeline
 from tests.conftest import NOW, settings_for
 from tests.fixtures.ocr_stub import disable_windows_ocr
 
@@ -245,7 +245,7 @@ def test_pipeline_endpoint_registers_background_task(tmp_path):
     try:
         upload = UploadFile(file=io.BytesIO(b"%PDF-1.4"), filename="a.pdf", size=9)
         background = BackgroundTasks()
-        response = create_ocr_pipeline(background, container, [upload], "txt")
+        response = schedule_ocr_pipeline(background, container, [upload], "txt")
         for pending in background.tasks:
             pending.func(*pending.args, **pending.kwargs)
         assert response.task_ids == ["task-1"]

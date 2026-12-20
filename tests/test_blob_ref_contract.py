@@ -7,6 +7,7 @@ from pathlib import Path
 from convert_tool.application.use_cases.operations import RunDocumentOperationUseCase
 from convert_tool.application.use_cases.queries import LocateResultUseCase
 from convert_tool.domain.entities import ConversionTask
+from convert_tool.domain.exceptions import StorageError
 from convert_tool.domain.ports import (
     DocumentAnalyzer,
     OcrEngine,
@@ -68,6 +69,14 @@ def test_blob_ref_carries_only_opaque_token():
     ref = BlobRef("abc.pdf")
     assert ref.token == "abc.pdf"
     assert set(vars(ref)) == {"token"}
+
+
+def test_blob_ref_rejects_path_traversal_tokens():
+    import pytest
+
+    for token in ("", ".", "..", "../secret", "a/b", "a\\b"):
+        with pytest.raises(StorageError):
+            BlobRef(token)
 
 
 def make_pdf(path: Path, text: str) -> None:

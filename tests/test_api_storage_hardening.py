@@ -32,7 +32,7 @@ from convert_tool.infrastructure.external.libreoffice import LibreOfficeRunner
 from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
 from convert_tool.interfaces.http.app import create_app
 from convert_tool.interfaces.http.container import Container
-from convert_tool.interfaces.http.routers import _stream_chunks, create_conversions
+from convert_tool.interfaces.http.routers import _stream_chunks, schedule_conversions
 from tests.conftest import NOW, settings_for
 from tests.fixtures.in_memory_task_repository import (
     InMemoryTaskRepository,
@@ -58,7 +58,7 @@ def test_batch_total_size_is_limited(tmp_path):
     upload = UploadFile(file=io.BytesIO(b"data"), filename="a.txt", size=4)
 
     with pytest.raises(UploadLimitError) as raised:
-        create_conversions(BackgroundTasks(), container, [upload], "docx")
+        schedule_conversions(BackgroundTasks(), container, [upload], "docx")
 
     assert raised.value.status_code == 413
     assert "上传总量" in raised.value.message

@@ -11,10 +11,10 @@ from convert_tool.infrastructure.converters.pdf import _pymupdf
 from convert_tool.infrastructure.execution.gated_executor import GatedTaskExecutor
 from convert_tool.interfaces.http.container import Container
 from convert_tool.interfaces.http.routers import (
-    analyze_document,
-    create_conversions,
-    create_ocr_pipeline,
-    run_ocr,
+    analyze_uploads,
+    ocr_uploads,
+    schedule_conversions,
+    schedule_ocr_pipeline,
 )
 from tests.conftest import settings_for
 
@@ -121,7 +121,7 @@ def test_sync_ocr_route_is_gated(tmp_path, monkeypatch):
     monkeypatch.setattr(container.run_ocr, "execute", unavailable)
     try:
         with pytest.raises(OcrUnavailableError):
-            run_ocr(container, [upload_pdf(pdf)], "pdf")
+            ocr_uploads(container, [upload_pdf(pdf)], "pdf")
         assert gate.events == ["acquire", "release"]
     finally:
         container.close()
@@ -134,7 +134,7 @@ def test_analysis_route_is_gated(tmp_path):
     gate = RecordingGate()
     container.executor = GatedTaskExecutor(gate)
     try:
-        result = analyze_document(container, [upload_pdf(pdf)])
+        result = analyze_uploads(container, [upload_pdf(pdf)])
         assert result.page_count == 1
         assert gate.events == ["acquire", "release"]
     finally:
@@ -154,7 +154,7 @@ def test_background_routes_register_deferred_work(tmp_path, monkeypatch):
     monkeypatch.setattr(container.ocr_pipeline, "create", unavailable)
     try:
         batch_background = BackgroundTasks()
-        create_conversions(batch_background, container, [upload_pdf(pdf)], "txt")
+        schedule_conversions(batch_background, container, [upload_pdf(pdf)], "txt")
         assert len(batch_background.tasks) == 1
         assert container.executor.active == 1
         for pending in batch_background.tasks:
@@ -163,7 +163,7 @@ def test_background_routes_register_deferred_work(tmp_path, monkeypatch):
 
         ocr_background = BackgroundTasks()
         with pytest.raises(OcrUnavailableError):
-            create_ocr_pipeline(ocr_background, container, [upload_pdf(pdf)], "pdf")
+            schedule_ocr_pipeline(ocr_background, container, [upload_pdf(pdf)], "pdf")
         assert len(ocr_background.tasks) == 0
     finally:
         container.close()

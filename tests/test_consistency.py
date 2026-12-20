@@ -22,7 +22,7 @@ from convert_tool.domain.value_objects import ConversionKey, FileFormat, Quality
 from convert_tool.infrastructure.converters.factory import build_converter_registry
 from convert_tool.interfaces.http.app import create_app
 from convert_tool.interfaces.http.container import Container
-from convert_tool.interfaces.http.routers import _attachment, create_conversions
+from convert_tool.interfaces.http.routers import _attachment, schedule_conversions
 from tests.conftest import ROOT, settings_for
 
 
@@ -44,7 +44,7 @@ def request_scope() -> dict:
 def test_empty_upload_is_rejected(tmp_path):
     container = Container(settings_for(tmp_path))
     with pytest.raises(HTTPException) as raised:
-        create_conversions(BackgroundTasks(), container, [], "docx")
+        schedule_conversions(BackgroundTasks(), container, [], "docx")
     assert raised.value.status_code == 400
 
 
@@ -52,7 +52,7 @@ def test_single_file_size_limit(tmp_path):
     container = Container(settings_for(tmp_path, max_upload_mb=0))
     upload = UploadFile(file=io.BytesIO(b"data"), filename="a.txt", size=4)
     with pytest.raises(UploadLimitError) as raised:
-        create_conversions(BackgroundTasks(), container, [upload], "docx")
+        schedule_conversions(BackgroundTasks(), container, [upload], "docx")
     assert raised.value.status_code == 413
     assert "超过" in raised.value.message
 
