@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from collections.abc import Iterator, Mapping
+import logging
+from collections.abc import Callable, Iterator, Mapping
 from inspect import signature
 from io import BytesIO
 from pathlib import Path
@@ -10,7 +11,6 @@ from urllib.parse import quote
 from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse, Response, StreamingResponse
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
-from starlette.background import BackgroundTask
 
 from convert_tool.application.dto import (
     SourceContent,
@@ -27,6 +27,7 @@ from convert_tool.domain.exceptions import (
 )
 from convert_tool.domain.ports import TaskExecutor
 from convert_tool.domain.value_objects import (
+    BlobRef,
     FileFormat,
     ImageExportOptions,
     LayoutMode,
@@ -47,6 +48,8 @@ from .schemas import (
     DeleteResponse,
     HealthResponse,
 )
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -86,6 +89,37 @@ def _stream_chunks(stream: BinaryIO) -> Iterator[bytes]:
 
 def _attachment(filename: str) -> str:
     return f"attachment; filename*=UTF-8''{quote(filename)}"
+
+
+class _ReleasingFileResponse(FileResponse):
+    """同步接口（OCR / 文档操作）的一次性结果：响应结束或被客户端中断后都释放文件。
+
+    Starlette 的 `FileResponse` 只在响应完整发出后才执行 `background`；客户端中途
+    断开时不会执行，结果文件会一直留到 TTL 清理。这里改为在 `finally` 中释放。
+    """
+
+    def __init__(self, path: Path, *, release: Callable[[], None], **kwargs) -> None:
+        super().__init__(path, **kwargs)
+        self._release = release
+
+    async def __call__(self, scope, receive, send) -> None:
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            try:
+                self._release()
+            except OSError:
+                # 文件被占用等场景：交给 TTL 清理，不能用清理失败掩盖响应本身的错误。
+                logger.warning("释放一次性结果文件失败，交由 TTL 清理", exc_info=True)
+
+
+def _one_off_download(container: WorkDep, ref: BlobRef, filename: str) -> FileResponse:
+    return _ReleasingFileResponse(
+        container.path_for(ref),
+        release=lambda: container.release_result(ref),
+        filename=filename,
+        media_type="application/octet-stream",
+    )
 
 
 def _collect_sources(files: list[UploadFile], policy: UploadPolicy) -> list[SourceContent]:
@@ -193,12 +227,7 @@ def ocr_uploads(
     sources = _prepare_pdf_sources(_collect_sources(files, container.upload_policy), password)
     target = FileFormat(target_format)
     ref, filename = container.executor.run(lambda: container.run_ocr.execute(sources, target))
-    return FileResponse(
-        container.path_for(ref),
-        filename=filename,
-        media_type="application/octet-stream",
-        background=BackgroundTask(container.release_result, ref),
-    )
+    return _one_off_download(container, ref, filename)
 
 
 @router.post("/ocr")
@@ -415,12 +444,7 @@ def apply_operation(
     ref, filename = container.executor.run(
         lambda: container.run_operation.execute(operation_type, sources, dict(params or {}))
     )
-    return FileResponse(
-        container.path_for(ref),
-        filename=filename,
-        media_type="application/octet-stream",
-        background=BackgroundTask(container.release_result, ref),
-    )
+    return _one_off_download(container, ref, filename)
 
 
 @router.post("/operations")

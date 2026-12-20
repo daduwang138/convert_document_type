@@ -11,7 +11,12 @@ from convert_tool.domain.exceptions import (
     DomainError,
     TaskCancelledError,
 )
-from convert_tool.domain.value_objects import ConversionKey, Document, FileFormat
+from convert_tool.domain.value_objects import (
+    BlobRef,
+    ConversionKey,
+    Document,
+    FileFormat,
+)
 
 from ..persistence.local_storage import LocalFileStorage
 from .contracts import ConversionContext
@@ -56,6 +61,8 @@ class LocalConversionRunner:
             type(converter).__name__,
         )
         try:
+            # 只对带源文件检查包装的转换器做预检查：包装器会用 blob 的内部文件名报错，
+            # 这里先拦一次，改用用户上传时的文件名。未包装的自定义转换器不强制源文件存在。
             if isinstance(converter, SourceCheckedConverter) and not context.source_path.is_file():
                 raise ConversionError(f"源文件不存在或已被删除：{task.source.name}")
             actual_extension = converter.convert(context)
@@ -92,12 +99,10 @@ class LocalConversionRunner:
         self,
         task: ConversionTask,
         context: ConversionContext,
-        allocated,
+        allocated: BlobRef,
         extension: str,
     ) -> Document:
         """转换器报告了不同的实际格式：重命名 blob 并按新扩展名发布。"""
-        from convert_tool.domain.value_objects import BlobRef
-
         final_ref = BlobRef(f"{task.id}{extension}")
         final_path = self._storage.path_of_ref(final_ref)
         context.target_path.rename(final_path)

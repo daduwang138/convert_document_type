@@ -32,33 +32,36 @@ def always_available() -> ProbeResult:
     return (True, "")
 
 
-def cached_probe(probe: Prober, ttl_seconds: float = _DEFAULT_TTL) -> Prober:
-    """给探针加 TTL 缓存：命中锁内读取，未命中在锁外执行，慢探测不阻塞并发读者。"""
-    ttl = max(0.0, ttl_seconds)
-    lock = threading.Lock()
-    cached: ProbeResult | None = None
-    checked_at = 0.0
+class CachedProbe:
+    """带 TTL 缓存的探针：命中锁内读取，未命中在锁外执行，慢探测不阻塞并发读者。"""
 
-    def wrapped() -> ProbeResult:
-        nonlocal cached, checked_at
+    def __init__(self, probe: Prober, ttl_seconds: float = _DEFAULT_TTL) -> None:
+        self._probe = probe
+        self._ttl = max(0.0, ttl_seconds)
+        self._lock = threading.Lock()
+        self._cached: ProbeResult | None = None
+        self._checked_at = 0.0
+
+    def __call__(self) -> ProbeResult:
         now = time.monotonic()
-        with lock:
-            if cached is not None and now - checked_at < ttl:
-                return cached
-        result = probe()
-        with lock:
-            cached = result
-            checked_at = time.monotonic()
+        with self._lock:
+            if self._cached is not None and now - self._checked_at < self._ttl:
+                return self._cached
+        result = self._probe()
+        with self._lock:
+            self._cached = result
+            self._checked_at = time.monotonic()
         return result
 
-    def refresh() -> ProbeResult:
-        nonlocal cached
-        with lock:
-            cached = None
-        return wrapped()
+    def refresh(self) -> ProbeResult:
+        """丢弃缓存并立刻重新探测；注册表在运行期依赖变化时调用。"""
+        with self._lock:
+            self._cached = None
+        return self()
 
-    setattr(wrapped, "refresh", refresh)  # noqa: B010 - 探针契约中的可选刷新入口
-    return wrapped
+
+def cached_probe(probe: Prober, ttl_seconds: float = _DEFAULT_TTL) -> CachedProbe:
+    return CachedProbe(probe, ttl_seconds)
 
 
 def dependency_probe(
@@ -112,7 +115,7 @@ def libreoffice_probe(
                     "配置的 LIBREOFFICE_PATH 无效（文件不存在），请检查路径",
                 )
         else:
-            ready = LibreOfficeRunner._discover() is not None
+            ready = LibreOfficeRunner.discover() is not None
         reason = (
             ""
             if ready

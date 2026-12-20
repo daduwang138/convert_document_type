@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import copy
 import json
+import logging
 import os
 import threading
 from collections.abc import Sequence
@@ -12,6 +13,8 @@ from convert_tool.domain.exceptions import ConcurrentTaskUpdateError
 
 from .serialization import task_from_dict, task_to_dict
 
+logger = logging.getLogger(__name__)
+
 
 class JsonFileTaskRepository:
     def __init__(self, path: Path) -> None:
@@ -19,12 +22,24 @@ class JsonFileTaskRepository:
         self._path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.RLock()
         self._items: dict[str, ConversionTask] = {}
-        if self._path.exists():
+        if not self._path.exists():
+            return
+        try:
+            raw = self._path.read_text(encoding="utf-8")
+        except OSError as error:
+            # 读不到（占用 / 权限）不代表文件损坏：不动原文件，按空列表启动。
+            logger.warning("读取任务文件失败，按空任务列表启动：%s", error)
+            return
+        try:
+            self._items = {item["id"]: task_from_dict(item) for item in json.loads(raw)}
+        except (ValueError, KeyError, TypeError) as error:
+            # 文件确实损坏：原文件改名备份再从空列表启动，否则下一次写入会把它覆盖掉。
+            backup = self._path.with_name(f"{self._path.name}.corrupt")
             try:
-                payload = json.loads(self._path.read_text(encoding="utf-8"))
-                self._items = {item["id"]: task_from_dict(item) for item in payload}
-            except (OSError, ValueError, KeyError, TypeError):
-                self._items = {}
+                os.replace(self._path, backup)
+            except OSError:
+                logger.warning("备份损坏的任务文件失败：%s", backup)
+            logger.warning("任务文件损坏（%s），原文件已备份到 %s", error, backup)
 
     def _flush(self) -> None:
         payload = [task_to_dict(task) for task in self._items.values()]

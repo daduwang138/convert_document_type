@@ -45,14 +45,19 @@ def enforce_upload_limits(policy: UploadPolicy, sources: Sequence[SourceContent]
             )
 
 
+def resolve_upload_policy(policy: UploadPolicy | None) -> UploadPolicy:
+    """用例未注入策略时退回基线限额；默认值只在这里出现一次。"""
+    return policy or UploadPolicy()
+
+
 def store_uploads(
     storage: UploadStore,
     sources: Sequence[SourceContent],
-    policy: UploadPolicy = UploadPolicy(),
+    policy: UploadPolicy | None = None,
 ) -> list[Document]:
     # 基线限额兜底：任何入口直接调用用例都不会绕过限额；
     # HTTP 入口另以配置级策略在路由层先行校验。
-    enforce_upload_limits(policy, sources)
+    enforce_upload_limits(resolve_upload_policy(policy), sources)
     stored: list[Document] = []
     try:
         for item in sources:

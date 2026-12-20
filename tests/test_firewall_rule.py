@@ -6,7 +6,7 @@ import subprocess
 
 import pytest
 
-from convert_tool.infrastructure.converters import firewall
+from convert_tool.infrastructure import firewall
 
 
 class _Result:
@@ -18,6 +18,21 @@ def test_rule_detected_by_ascii_marker(monkeypatch):
     """规则判定只认 yes 标记：中文路径回显经过代码页转码后不可用于比对。"""
     monkeypatch.setattr(firewall.subprocess, "run", lambda *a, **k: _Result("yes\n"))
     assert firewall._rule_exists(firewall.Path(r"E:\某目录\文档转换服务.exe")) is True
+
+
+def test_single_quote_in_exe_path_is_escaped_for_powershell(monkeypatch):
+    captured: list[str] = []
+
+    def capture(command, **_kwargs):
+        captured.append(command[-1])
+        return _Result("no\n")
+
+    monkeypatch.setattr(firewall.subprocess, "run", capture)
+
+    assert firewall._rule_exists(firewall.Path(r"E:\Bob's apps\convert.exe")) is False
+
+    script = captured[0]
+    assert "'E:\\Bob''s apps\\convert.exe'" in script
 
 
 def test_rule_missing_when_only_path_echoed(monkeypatch):

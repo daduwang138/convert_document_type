@@ -283,10 +283,8 @@ class HostPool:
         host = self._acquire()
         try:
             line = host.request(payload, timeout)
-        except HostUnavailable:
-            host.kill()
-            raise
         except Exception:
+            # 含 HostUnavailable：出问题的宿主不再回池，交给下次按需拉起。
             host.kill()
             raise
         self._release(host)

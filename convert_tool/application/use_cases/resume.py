@@ -5,6 +5,7 @@ from collections.abc import Callable
 from datetime import datetime
 
 from convert_tool.application.dto import TaskSnapshot
+from convert_tool.domain.entities import CAS_MAX_RETRIES
 from convert_tool.domain.exceptions import (
     ConcurrentTaskUpdateError,
     DomainError,
@@ -31,7 +32,7 @@ class ResumeTaskUseCase:
         self._clock = clock
 
     def execute(self, task_id: str) -> TaskSnapshot:
-        for _ in range(3):
+        for _ in range(CAS_MAX_RETRIES):
             task = self._tasks.get(task_id)
             if task is None:
                 raise TaskNotFoundError(f"任务不存在: {task_id}")

@@ -15,6 +15,10 @@ from .value_objects import (
     TaskStatus,
 )
 
+# 任务以版本号做 CAS 写入；并发冲突不是业务失败，重取最新态后最多重试这么多次。
+# 转换、OCR 流水线、取消、续传、启动恢复各用例共用同一上限。
+CAS_MAX_RETRIES = 3
+
 
 @dataclass
 class ConversionTask:

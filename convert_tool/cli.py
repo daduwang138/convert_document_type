@@ -7,7 +7,10 @@
 from __future__ import annotations
 
 import argparse
+import json
+import shutil
 import sys
+import tempfile
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -158,8 +161,6 @@ def _cmd_ops(args: argparse.Namespace) -> int:
 
 
 def _load_template(path: Path) -> list[tuple[OperationType, dict[str, str]]]:
-    import json
-
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError as error:
@@ -185,9 +186,6 @@ def _load_template(path: Path) -> list[tuple[OperationType, dict[str, str]]]:
 
 
 def _cmd_batch(args: argparse.Namespace) -> int:
-    import shutil
-    import tempfile
-
     try:
         steps = _load_template(args.template)
     except ValueError as error:

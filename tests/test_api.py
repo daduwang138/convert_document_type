@@ -178,7 +178,7 @@ def test_operation_form_fields_reach_use_case_over_http(settings, monkeypatch):
 
     monkeypatch.setattr(app.state.container.run_operation, "execute", capture)
     try:
-        with TestClient(app, raise_server_exceptions=False) as client:
+        with TestClient(app, base_url="http://127.0.0.1", raise_server_exceptions=False) as client:
             response = client.post(
                 "/api/operations",
                 data={"operation": "manage_pages", "action": "merge", "not_a_field": "x"},
@@ -206,7 +206,7 @@ def test_conversion_form_defaults_are_none_over_http(settings, monkeypatch):
 
     monkeypatch.setattr(app.state.container.create_batch, "execute", capture)
     try:
-        with TestClient(app, raise_server_exceptions=False) as client:
+        with TestClient(app, base_url="http://127.0.0.1", raise_server_exceptions=False) as client:
             response = client.post(
                 "/api/conversions",
                 data={"target_format": "docx"},
@@ -217,3 +217,38 @@ def test_conversion_form_defaults_are_none_over_http(settings, monkeypatch):
 
     assert response.status_code == 200
     assert captured == {"layout": None, "image_options": None, "password_source": "a.txt"}
+
+
+def test_foreign_host_header_is_rejected_over_http(settings):
+    """DNS 重绑定：攻击者域名解析到本机时，Host 头不是回环地址，请求必须被拒。"""
+    from fastapi.testclient import TestClient
+
+    app = create_app(settings)
+    try:
+        with TestClient(app, base_url="http://127.0.0.1", raise_server_exceptions=False) as client:
+            response = client.get("/api/tasks", headers={"Host": "evil.example:8000"})
+    finally:
+        app.state.container.close()
+
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "http_400"
+
+
+def test_cross_origin_write_is_rejected_over_http(settings):
+    """跨站表单 POST 不需要预检；浏览器一定带 Origin，据此拒绝其它网页提交的任务。"""
+    from fastapi.testclient import TestClient
+
+    app = create_app(settings)
+    try:
+        with TestClient(app, base_url="http://127.0.0.1", raise_server_exceptions=False) as client:
+            response = client.post(
+                "/api/conversions",
+                data={"target_format": "docx"},
+                files={"files": ("a.txt", b"hello")},
+                headers={"Origin": "https://evil.example"},
+            )
+    finally:
+        app.state.container.close()
+
+    assert response.status_code == 403
+    assert response.json()["error"]["code"] == "http_403"

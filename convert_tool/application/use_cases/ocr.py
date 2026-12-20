@@ -68,7 +68,7 @@ class AnalyzeDocumentUseCase:
     def execute(self, sources: Sequence[SourceContent]) -> DocumentAnalysisSnapshot:
         if len(sources) != 1:
             raise InvalidOperationInputError("文档分析一次只处理一个文件")
-        documents = store_uploads(self._storage, sources, self._upload_policy or UploadPolicy())
+        documents = store_uploads(self._storage, sources, self._upload_policy)
         try:
             analysis = self._analyzer.analyze(documents[0])
             preview = tuple(
@@ -116,14 +116,16 @@ class RunOcrUseCase:
     def execute(self, sources: Sequence[SourceContent], target: FileFormat) -> tuple[BlobRef, str]:
         engine = bind_engine(self._engine)
         OcrRequestPolicy.validate(engine.status, sources, target)
-        documents = store_uploads(self._storage, sources, self._upload_policy or UploadPolicy())
+        documents = store_uploads(self._storage, sources, self._upload_policy)
         document = documents[0]
-        ref = self._storage.allocate_result(uuid4().hex, target)
+        ref: BlobRef | None = None
         try:
+            ref = self._storage.allocate_result(uuid4().hex, target)
             self._kernel.run(document, ref, target, engine=engine)
             self._storage.validate_result(ref)
         except Exception:
-            self._storage.release_result(ref)
+            if ref is not None:
+                self._storage.release_result(ref)
             raise
         finally:
             self._storage.discard(document)

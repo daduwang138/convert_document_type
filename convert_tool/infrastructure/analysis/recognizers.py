@@ -7,10 +7,13 @@ import json
 import logging
 import re
 import threading
+import time
+import urllib.error
 import urllib.request
 from collections.abc import Sequence
 from typing import Any
 
+from convert_tool.config.settings import resolves_to_private_address
 from convert_tool.domain.ports import FormulaRecognizer
 from convert_tool.infrastructure.resilience import CircuitBreaker
 
@@ -108,34 +111,61 @@ class WindowsOcrFormulaRecognizer:
         return to_latex(_normalise_ocr_formula(combined))
 
 
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """外部端点已通过 SSRF 校验；跟随重定向会把请求（连同 Authorization）带到未校验的地址。"""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise urllib.error.HTTPError(
+            req.full_url, code, f"unexpected redirect to {newurl}", headers, fp
+        )
+
+
 class HttpFormulaRecognizer:
     """外部公式识别模型后端（pix2tex / TrOCR / 自部署服务等）。
 
     契约：`POST {"text", "image_base64"}`，响应 `{"latex": str}`。
-    端点须经 `validate_external_endpoint` 校验，直连不走系统代理。
+    端点须经 `validate_external_endpoint` 校验，直连不走系统代理，也不跟随重定向；
+    除非显式允许私有地址，每次请求前还会解析域名复核（防 DNS 重绑定绕过启动校验）。
     """
 
     name = "http-model"
     # 显式配置的常驻服务优先于每次加载模型的子进程 worker。
     priority = 3
+    _DNS_TTL_SECONDS = 30.0
 
     def __init__(
         self,
         endpoint: str,
         api_key: str | None = None,
         timeout: float = 10.0,
+        allow_private: bool = False,
     ) -> None:
         self._endpoint = endpoint
         self._api_key = api_key
         self._timeout = timeout
+        self._allow_private = allow_private
         self._breaker = CircuitBreaker()
+        self._private_checked_at = 0.0
+        self._is_private = False
 
     @property
     def available(self) -> bool:
         return bool(self._endpoint) and not self._breaker.open
 
+    def _target_is_private(self) -> bool:
+        """解析结果短时缓存：同一页可能有多个公式区域，不必每次都查 DNS。"""
+        now = time.monotonic()
+        if now - self._private_checked_at > self._DNS_TTL_SECONDS:
+            self._is_private = resolves_to_private_address(self._endpoint)
+            self._private_checked_at = now
+        return self._is_private
+
     def recognize(self, text: str = "", image: bytes | None = None) -> str:
         if not (text or image):
+            return ""
+        if not self._allow_private and self._target_is_private():
+            logger.warning("formula_endpoint_rejected reason=resolves_to_private_address")
+            self._breaker.record_failure()
             return ""
         payload: dict = {"text": text or ""}
         if image is not None:
@@ -151,11 +181,12 @@ class HttpFormulaRecognizer:
             headers=headers,
             method="POST",
         )
-        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirectHandler())
         try:
             with opener.open(request, timeout=self._timeout) as response:
                 raw = response.read(MAX_FORMULA_RESPONSE_BYTES + 1)
         except (OSError, TimeoutError):
+            # 含被拒绝的重定向：HTTPError 是 OSError 的子类，按上游故障计入熔断。
             self._breaker.record_failure()
             return ""
         if len(raw) > MAX_FORMULA_RESPONSE_BYTES:

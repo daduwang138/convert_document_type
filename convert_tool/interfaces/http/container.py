@@ -85,8 +85,12 @@ def _new_id() -> str:
 
 class Container:
     def __init__(self, settings: Settings) -> None:
-        """纯装配：只构建对象图。锁、迁移、清理与后台线程等运行期副作用
-        集中在 `start()`，测试可构造"空转"容器做窄验证。"""
+        """构建对象图，不做任何改变任务状态的操作。
+
+        实例锁、存量迁移、过期清理、中断恢复、janitor 线程与 Office 预热都在 `start()`，
+        测试可构造"空转"容器做窄验证。注意存储与仓储的构造函数本身会建目录、打开
+        SQLite 并建表，因此 `__init__` 并非零 IO，只是不触碰任务状态。
+        """
         self.settings = settings
         self._started = False
         self._closed = False
@@ -154,6 +158,7 @@ class Container:
                 settings.formula_endpoint,
                 settings.formula_api_key,
                 settings.formula_timeout,
+                settings.formula_allow_private,
             ),
         )
         ocr_writer = PyMuPdfSearchableWriter(storage)
@@ -246,7 +251,7 @@ class Container:
     def start(self) -> None:
         """启动运行期副作用：实例锁、存量数据迁移、过期清理、中断恢复与后台清理线程。
 
-        与 `__init__` 的纯装配分离；重复调用安全。启动失败时释放已持有的锁。
+        与 `__init__` 的对象装配分离；重复调用安全。启动失败时释放已持有的锁。
         """
         if self._started:
             return

@@ -20,6 +20,7 @@ def build_formula_chain(
     endpoint: str | None = None,
     api_key: str | None = None,
     timeout: float = 10.0,
+    allow_private: bool = False,
 ) -> FormulaRecognitionChain:
     """按可用性装配公式识别链；配置了 endpoint 时加入外部模型后端。"""
     backends: list[FormulaRecognizer] = [
@@ -27,6 +28,6 @@ def build_formula_chain(
         WindowsOcrFormulaRecognizer(WindowsMediaOcrEngine(storage, render_zoom)),
     ]
     if endpoint:
-        backends.append(HttpFormulaRecognizer(endpoint, api_key, timeout))
+        backends.append(HttpFormulaRecognizer(endpoint, api_key, timeout, allow_private))
     backends.append(InProcessPix2TexRecognizer())
     return FormulaRecognitionChain(backends)

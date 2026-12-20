@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, ClassVar, Protocol
 
 from fastapi import Depends, Request
 
@@ -119,9 +119,15 @@ def _get_api(request: Request) -> ApiDependencies:
     return request.app.state.container.api
 
 
-def _view(view_type: type) -> Any:
+class _DependencyView(Protocol):
+    """可作为端点依赖视图的 dataclass：字段名即从组合根提取的依赖名。"""
+
+    __dataclass_fields__: ClassVar[dict[str, Any]]
+
+
+def _view[ViewT: _DependencyView](view_type: type[ViewT]) -> Any:
     """按 dataclass 字段生成依赖：字段集合由类型定义，而非手写字符串。"""
-    fields = tuple(view_type.__dataclass_fields__)  # type: ignore[attr-defined]
+    fields = tuple(view_type.__dataclass_fields__)
 
     def getter(request: Request) -> Any:
         api = _get_api(request)

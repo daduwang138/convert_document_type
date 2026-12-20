@@ -6,6 +6,7 @@ from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
+from convert_tool.domain.compat import accepts_keyword
 from convert_tool.domain.exceptions import (
     ConversionError,
     InvalidOperationInputError,
@@ -32,6 +33,7 @@ logger = logging.getLogger(__name__)
 
 StageStart = Callable[[str], None]
 StageComplete = Callable[[str, str], None]
+PageProgress = Callable[[int, int], None]
 
 
 def bind_engine(engine: OcrEngine) -> OcrEngine:
@@ -169,6 +171,7 @@ class OcrRecognitionKernel:
         engine: OcrEngine | None = None,
         on_start: StageStart | None = None,
         on_complete: StageComplete | None = None,
+        on_page: PageProgress | None = None,
     ) -> OcrOutcome:
         if on_start:
             on_start("detect")
@@ -180,7 +183,7 @@ class OcrRecognitionKernel:
 
         if on_start:
             on_start("recognize")
-        pages = (engine or self._engine).recognize(document)
+        pages = self._recognize(engine or self._engine, document, on_page)
         low_confidence = sum(
             1 for page in pages for line in page.boxes if line.confidence < self._min_confidence
         )
@@ -213,3 +216,16 @@ class OcrRecognitionKernel:
             low_confidence=low_confidence,
             review_note=review_note,
         )
+
+    @staticmethod
+    def _recognize(
+        engine: OcrEngine, document: Document, on_page: PageProgress | None
+    ) -> tuple[OcrPage, ...]:
+        """识别是整个流程最慢的阶段：引擎支持页级回调时逐页上报进度并探测取消。
+
+        `on_page` 抛出的取消异常原样穿出引擎，由调用方收敛任务；旧签名的引擎
+        （不接受 `on_page`）退化为普通调用，进度与取消只在阶段边界生效。
+        """
+        if on_page is not None and accepts_keyword(engine.recognize, "on_page"):
+            return engine.recognize(document, on_page=on_page)
+        return engine.recognize(document)

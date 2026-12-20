@@ -28,6 +28,11 @@ def _is_windows() -> bool:
     return os.name == "nt"
 
 
+def _ps_literal(value: object) -> str:
+    """PowerShell 单引号字面量：路径里的 `'` 必须写成 `''`，否则脚本在提权进程里直接语法错误。"""
+    return "'" + str(value).replace("'", "''") + "'"
+
+
 def _rule_exists(exe_path: Path) -> bool:
     """同名放行规则是否已存在并启用。
 
@@ -37,10 +42,10 @@ def _rule_exists(exe_path: Path) -> bool:
     """
     script = (
         "Get-NetFirewallRule -ErrorAction SilentlyContinue "
-        f"-DisplayName '{RULE_NAME}' | "
+        f"-DisplayName {_ps_literal(RULE_NAME)} | "
         "Where-Object { $_.Enabled -eq 'True' } | "
         "Get-NetFirewallApplicationFilter -ErrorAction SilentlyContinue | "
-        f"Where-Object {{ $_.Program -eq '{exe_path}' }} | "
+        f"Where-Object {{ $_.Program -eq {_ps_literal(exe_path)} }} | "
         "Select-Object -First 1 | ForEach-Object { 'yes' }"
     )
     try:
@@ -65,8 +70,8 @@ def _add_rule(exe_path: Path) -> bool:
     ParameterBindingException，规则从未真正添加，用户只看到「连不上」。
     """
     script = (
-        f"New-NetFirewallRule -DisplayName '{RULE_NAME}' -Direction Inbound "
-        f"-Action Allow -Program '{exe_path}' -Profile Any | Out-Null"
+        f"New-NetFirewallRule -DisplayName {_ps_literal(RULE_NAME)} -Direction Inbound "
+        f"-Action Allow -Program {_ps_literal(exe_path)} -Profile Any | Out-Null"
     )
     arguments = f'-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -Command "{script}"'
     try:

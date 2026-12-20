@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import io
 import os
 import time
@@ -29,7 +30,7 @@ from convert_tool.infrastructure.persistence.json_task_repository import (
 )
 from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
 from convert_tool.interfaces.http.container import Container
-from convert_tool.interfaces.http.routers import apply_operation
+from convert_tool.interfaces.http.routers import _ReleasingFileResponse, apply_operation
 from tests.conftest import NOW, settings_for
 
 
@@ -251,10 +252,26 @@ def test_sync_result_is_released_after_response(tmp_path):
         ]
         response = apply_operation(container, uploads, "manage_pages", {"action": "merge"})
         result_path = Path(response.path)
+        assert isinstance(response, _ReleasingFileResponse)
         assert result_path.exists()
-        assert response.background is not None
 
-        response.background.func(*response.background.args, **response.background.kwargs)
+        # 响应发送完毕（或被客户端中断）后释放；不再依赖 FileResponse.background。
+        asyncio.run(response(_HTTP_SCOPE, None, _AcceptingSend()))
+
         assert not result_path.exists()
     finally:
         container.close()
+
+
+_HTTP_SCOPE = {
+    "type": "http",
+    "method": "GET",
+    "path": "/api/tasks/x/result",
+    "headers": [(b"host", b"127.0.0.1")],
+    "asgi": {"spec_version": "2.4"},
+}
+
+
+class _AcceptingSend:
+    async def __call__(self, message) -> None:
+        return None

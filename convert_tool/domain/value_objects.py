@@ -278,7 +278,11 @@ class TaskStatus(str, Enum):
     @classmethod
     def terminal(cls) -> frozenset[TaskStatus]:
         """终态集合，所有状态守卫与清理判定统一由此处派生。"""
-        return frozenset({cls.COMPLETED, cls.FAILED, cls.EXPIRED})
+        return _TERMINAL_STATUSES
+
+
+# 终态集合在类定义之后绑定：状态守卫在每次轮询与清理循环里都会调用，避免反复重建。
+_TERMINAL_STATUSES = frozenset({TaskStatus.COMPLETED, TaskStatus.FAILED, TaskStatus.EXPIRED})
 
 
 class Quality(str, Enum):

@@ -245,7 +245,7 @@ def _ensure_firewall_rule() -> bool:
     if os.environ.get("CONVERT_FIREWALL", "1").strip().lower() in {"0", "false", "no", "off"}:
         logger.info("firewall_rule_skipped reason=CONVERT_FIREWALL")
         return True
-    from convert_tool.infrastructure.converters.firewall import ensure_firewall_rule
+    from convert_tool.infrastructure.firewall import ensure_firewall_rule
 
     try:
         allowed = ensure_firewall_rule(Path(sys.executable), wait_seconds=30.0)
@@ -255,7 +255,7 @@ def _ensure_firewall_rule() -> bool:
     if allowed:
         logger.info("firewall_rule_ready")
     else:
-        from convert_tool.infrastructure.converters.firewall import manual_hint
+        from convert_tool.infrastructure.firewall import manual_hint
 
         hint = manual_hint(Path(sys.executable))
         logger.warning("firewall_rule_pending reason=uac_declined_or_denied hint=%s", hint)

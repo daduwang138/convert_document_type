@@ -36,7 +36,8 @@ def main() -> None:
     pdf = _sample_pdf()
     results: dict = {}
 
-    with TestClient(app) as client:
+    # 服务只接受本机 Host 头，测试客户端不能用 TestClient 默认的 testserver。
+    with TestClient(app, base_url="http://127.0.0.1") as client:
         response = client.get("/api/health")
         results["health"] = {
             "status": response.status_code,

@@ -111,6 +111,8 @@ def test_http_backend_posts_expected_payload(monkeypatch):
             return Response()
 
     monkeypatch.setattr(module.urllib.request, "build_opener", lambda *a, **k: Opener())
+    # 单元测试不查真实 DNS：域名解析复核在下面的用例里单独覆盖。
+    monkeypatch.setattr(module, "resolves_to_private_address", lambda url: False)
     backend = HttpFormulaRecognizer(
         "https://formula.example.com/parse", api_key="secret", timeout=4.0
     )
@@ -149,10 +151,69 @@ def test_http_backend_degrades_on_bad_responses(monkeypatch):
 
     calls: list[int] = []
     monkeypatch.setattr(module.urllib.request, "build_opener", lambda *a, **k: Opener())
+    monkeypatch.setattr(module, "resolves_to_private_address", lambda url: False)
     backend = HttpFormulaRecognizer("https://formula.example.com/parse")
     for index in range(len(bodies)):
         calls.append(index)
         assert backend.recognize(text="x") == ""
+
+
+def test_http_backend_refuses_endpoint_resolving_to_private_address(monkeypatch):
+    import convert_tool.infrastructure.analysis.recognizers as module
+
+    opened = []
+    monkeypatch.setattr(
+        module.urllib.request, "build_opener", lambda *a, **k: SimpleNamespace(open=opened.append)
+    )
+    monkeypatch.setattr(module, "resolves_to_private_address", lambda url: True)
+
+    backend = module.HttpFormulaRecognizer("https://rebind.example.com/parse", api_key="secret")
+
+    # 启动校验只看字面量；域名解析到内网时不得把（带密钥的）请求发出去。
+    assert backend.recognize(text="x") == ""
+    assert opened == []
+
+
+def test_http_backend_does_not_follow_redirects():
+    import urllib.request
+
+    from convert_tool.infrastructure.analysis.recognizers import _NoRedirectHandler
+
+    request = urllib.request.Request("https://formula.example.com/parse", method="POST")
+    with pytest.raises(urllib.error.HTTPError) as raised:
+        _NoRedirectHandler().redirect_request(
+            request, None, 302, "Found", {}, "http://169.254.169.254/latest/meta-data"
+        )
+    assert raised.value.code == 302
+
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirectHandler())
+    handlers = [type(handler) for handler in opener.handlers]
+    assert _NoRedirectHandler in handlers
+    assert urllib.request.HTTPRedirectHandler not in handlers
+
+
+def test_private_address_detection_uses_every_dns_record(monkeypatch):
+    import socket
+
+    import convert_tool.config.settings as settings_module
+
+    def answers(*records):
+        return lambda host, port: [(None, None, None, "", (record, 0)) for record in records]
+
+    monkeypatch.setattr(settings_module.socket, "getaddrinfo", answers("93.184.216.34"))
+    public = settings_module.resolves_to_private_address("https://formula.example.com")
+    monkeypatch.setattr(settings_module.socket, "getaddrinfo", answers("93.184.216.34", "10.0.0.5"))
+    mixed = settings_module.resolves_to_private_address("https://formula.example.com")
+
+    def offline(host, port):
+        raise socket.gaierror("name or service not known")
+
+    monkeypatch.setattr(settings_module.socket, "getaddrinfo", offline)
+
+    assert public is False
+    assert mixed is True  # 任一记录落在内网即拒绝
+    # 解析失败交给请求本身的失败与熔断处理，不在这里判定为内网。
+    assert settings_module.resolves_to_private_address("https://formula.example.com") is False
 
 
 def test_settings_validates_formula_endpoint(monkeypatch):

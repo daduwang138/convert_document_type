@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import ipaddress
 import os
+import socket
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -12,6 +13,7 @@ _PROJECT_ROOT = Path(__file__).resolve().parents[2]
 _PRIVATE_HOSTS = frozenset({"localhost", "metadata", "metadata.google.internal", "metadata.goog"})
 
 MAX_CONCURRENT_BATCHES_CAP = 5
+TASK_STORES = ("sqlite", "json")
 
 
 def _env_int(name: str, default: str) -> int:
@@ -45,10 +47,25 @@ def _is_private_host(host: str) -> bool:
     if normalized in _PRIVATE_HOSTS:
         return True
     try:
-        address = ipaddress.ip_address(normalized)
+        # 去掉 IPv6 作用域后缀（fe80::1%eth0），否则 ip_address 解析失败。
+        address = ipaddress.ip_address(normalized.split("%", 1)[0])
     except ValueError:
         return False
     return address.is_private or address.is_loopback or address.is_link_local or address.is_reserved
+
+
+def resolves_to_private_address(url: str) -> bool:
+    """域名形式的外部端点在请求前解析复核。
+
+    启动时的 `validate_external_endpoint` 只看字面量；域名可以解析到内网，或在中途
+    改变解析结果（DNS 重绑定）。任一解析记录落在私有网段即视为不可用。
+    """
+    host = urlparse(url).hostname or ""
+    try:
+        infos = socket.getaddrinfo(host, None)
+    except OSError:
+        return False  # 解析失败时请求本身也会失败，交给调用方的熔断处理
+    return any(_is_private_host(str(info[4][0])) for info in infos)
 
 
 def validate_external_endpoint(
@@ -150,6 +167,21 @@ class Settings:
         )
         for name in ("render_zoom", "ocr_render_zoom"):
             value = getattr(self, name)
+            if value <= 0:
+                raise ValueError(f"{name} 必须大于 0，当前为 {value}")
+        # 存储后端拼错时不能静默回退：两种后端的写入特性不同，必须显式二选一。
+        object.__setattr__(self, "task_store", self.task_store.strip().lower())
+        if self.task_store not in TASK_STORES:
+            raise ValueError(
+                f"CONVERT_TASK_STORE 只能是 {' / '.join(TASK_STORES)}，收到 {self.task_store!r}"
+            )
+        for name in ("max_upload_mb", "max_batch_mb"):
+            # 0 表示拒绝任何上传（极严格但语义明确），负数没有意义。
+            if getattr(self, name) < 0:
+                raise ValueError(f"{name} 不能为负数，当前为 {getattr(self, name)}")
+        for name in ("result_ttl_hours", "task_retention_hours", "cleanup_interval_seconds"):
+            value = getattr(self, name)
+            # 保留期或清理间隔为 0 / 负数会让清理立刻清空全部数据。
             if value <= 0:
                 raise ValueError(f"{name} 必须大于 0，当前为 {value}")
 

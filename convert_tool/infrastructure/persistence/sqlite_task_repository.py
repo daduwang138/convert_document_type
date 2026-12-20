@@ -4,13 +4,22 @@ import json
 import sqlite3
 import threading
 import time
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
+from datetime import datetime
 from pathlib import Path
 
 from convert_tool.domain.entities import ConversionTask
-from convert_tool.domain.exceptions import ConcurrentTaskUpdateError
+from convert_tool.domain.exceptions import ConcurrentTaskUpdateError, StorageError
 
 from .serialization import task_from_dict, task_to_dict
+
+# IN 列表按此大小分片：SQLite 对单条语句的绑定变量数有上限，超长 id 列表会直接报错。
+_IN_CHUNK = 500
+
+
+def _in_chunks(values: Sequence[str]) -> Iterator[tuple[str, ...]]:
+    for start in range(0, len(values), _IN_CHUNK):
+        yield tuple(values[start : start + _IN_CHUNK])
 
 
 class SqliteTaskRepository:
@@ -24,31 +33,61 @@ class SqliteTaskRepository:
         path.parent.mkdir(parents=True, exist_ok=True)
         self._connection = sqlite3.connect(path, check_same_thread=False, timeout=10.0)
         self._connection.execute("PRAGMA journal_mode=WAL")
-        self._connection.execute("PRAGMA busy_timeout=5000")
+        # WAL 下 NORMAL 足够：进程崩溃不丢已提交事务，只有断电才可能丢最后几次提交；
+        # 任务进度写入频繁，默认 FULL 的逐次 fsync 没有必要。
+        self._connection.execute("PRAGMA synchronous=NORMAL")
+        self._connection.execute("PRAGMA busy_timeout=10000")  # 与 connect(timeout=10.0) 一致
         self._connection.execute(
             """
             CREATE TABLE IF NOT EXISTS tasks (
                 id TEXT PRIMARY KEY,
                 version INTEGER NOT NULL,
                 payload TEXT NOT NULL,
-                updated_at REAL NOT NULL
+                updated_at REAL NOT NULL,
+                created_at REAL NOT NULL DEFAULT 0
             )
             """
         )
+        self._backfill_created_at()
         self._connection.commit()
         self._lock = threading.RLock()
+
+    def _backfill_created_at(self) -> None:
+        """旧库补列：`list_recent` 按创建时间取页，存量行从 payload 回填该列。"""
+        columns = {row[1] for row in self._connection.execute("PRAGMA table_info(tasks)")}
+        if "created_at" in columns:
+            return
+        self._connection.execute("ALTER TABLE tasks ADD COLUMN created_at REAL NOT NULL DEFAULT 0")
+        for task_id, payload in self._connection.execute("SELECT id, payload FROM tasks"):
+            try:
+                stamp = datetime.fromisoformat(json.loads(payload)["created_at"]).timestamp()
+            except (KeyError, TypeError, ValueError):
+                stamp = 0.0
+            self._connection.execute(
+                "UPDATE tasks SET created_at = ? WHERE id = ?", (stamp, task_id)
+            )
 
     def _serialize(self, task: ConversionTask) -> str:
         return json.dumps(task_to_dict(task), ensure_ascii=False)
 
     def add(self, task: ConversionTask) -> None:
         with self._lock:
-            self._connection.execute(
-                "INSERT OR REPLACE INTO tasks(id, version, payload, updated_at) "
-                "VALUES (?, ?, ?, ?)",
-                (task.id, task.version, self._serialize(task), time.time()),
-            )
-            self._connection.commit()
+            # 不用 INSERT OR REPLACE：同一 id 重复写入属于内部错误，不能静默覆盖已有任务。
+            try:
+                self._connection.execute(
+                    "INSERT INTO tasks(id, version, payload, updated_at, created_at) "
+                    "VALUES (?, ?, ?, ?, ?)",
+                    (
+                        task.id,
+                        task.version,
+                        self._serialize(task),
+                        time.time(),
+                        task.created_at.timestamp(),
+                    ),
+                )
+                self._connection.commit()
+            except sqlite3.IntegrityError as error:
+                raise StorageError(f"任务 {task.id} 已存在，拒绝覆盖") from error
 
     def get(self, task_id: str) -> ConversionTask | None:
         with self._lock:
@@ -76,16 +115,19 @@ class SqliteTaskRepository:
                 raise ConcurrentTaskUpdateError(f"任务 {task.id} 已被其他操作更新，请重试")
 
     def purge(self, task_ids: Sequence[str]) -> int:
-        unique = set(task_ids)
+        unique = tuple(set(task_ids))
         if not unique:
             return 0
+        removed = 0
         with self._lock:
-            placeholders = ",".join("?" for _ in unique)
-            cursor = self._connection.execute(
-                f"DELETE FROM tasks WHERE id IN ({placeholders})", tuple(unique)
-            )
+            for chunk in _in_chunks(unique):
+                placeholders = ",".join("?" for _ in chunk)
+                cursor = self._connection.execute(
+                    f"DELETE FROM tasks WHERE id IN ({placeholders})", chunk
+                )
+                removed += cursor.rowcount
             self._connection.commit()
-            return cursor.rowcount
+        return removed
 
     def list_all(self) -> list[ConversionTask]:
         with self._lock:
@@ -98,19 +140,23 @@ class SqliteTaskRepository:
         wanted = tuple(dict.fromkeys(task_ids))
         if not wanted:
             return []
-        placeholders = ",".join("?" for _ in wanted)
         with self._lock:
-            rows = self._connection.execute(
-                f"SELECT payload FROM tasks WHERE id IN ({placeholders})", wanted
-            ).fetchall()
+            rows: list[tuple[str]] = []
+            for chunk in _in_chunks(wanted):
+                placeholders = ",".join("?" for _ in chunk)
+                rows.extend(
+                    self._connection.execute(
+                        f"SELECT payload FROM tasks WHERE id IN ({placeholders})", chunk
+                    ).fetchall()
+                )
         return [task_from_dict(json.loads(row[0])) for row in rows]
 
     def list_recent(self, limit: int) -> list[ConversionTask]:
-        # 只反序列化一页，避免首屏加载全部历史任务；updated_at 近似最近活动，
-        # 再按 created_at 精排以复用列表的排序契约。
+        # 只反序列化一页。「最近」指最近创建，与 JSON 仓储及列表的 created_at 倒序一致；
+        # created_at 已落为独立列，不必为排序解析全部 payload。
         with self._lock:
             rows = self._connection.execute(
-                "SELECT payload FROM tasks ORDER BY updated_at DESC LIMIT ?", (limit,)
+                "SELECT payload FROM tasks ORDER BY created_at DESC LIMIT ?", (limit,)
             ).fetchall()
         tasks = [task_from_dict(json.loads(row[0])) for row in rows]
         return sorted(tasks, key=lambda item: item.created_at, reverse=True)

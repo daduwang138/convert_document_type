@@ -245,7 +245,7 @@ OCR 结果带**显式坐标契约**：`OcrGeometry(render_zoom, space)` 声明 b
 
 启动器 `main.py` 在冻结版承担四件事，顺序敏感：① 用 UDP 对替换 `socket.socketpair`，绕开 Windows 上回环 accept 卡死事件循环；② 端口从 `CONVERT_PORT` 起顺延到 +9，PID 写入 `storage/server.pid`；③ **在 uvicorn 开始监听前**申请防火墙入站放行，否则浏览器会比规则先到；④ 等 `/api/health` 真返回 200（显式禁用 urllib 代理）后才打开浏览器，健康检查失败时用 TCP 端口探测复核。
 
-**Windows 防火墙放行**（`infrastructure/converters/firewall.py`）：未被放行的 exe，其本机回环 SYN 会被丢弃，表现为浏览器 `ERR_CONNECTION_TIMED_OUT` 而端口其实在 LISTENING。首次运行用 `ShellExecuteW(runas)` 触发一次 UAC 加规则 `Convert Tool Local Loopback`，提权跑在后台线程、启动线程在 30 秒窗口内轮询规则是否落地，因此 UAC 没人点也不会把服务卡在启动阶段。规则是否存在由 PowerShell 内部判定并只回 `yes`/`no`——中文路径经控制台代码页转码后在 Python 侧比对不可靠。
+**Windows 防火墙放行**（`infrastructure/firewall.py`）：未被放行的 exe，其本机回环 SYN 会被丢弃，表现为浏览器 `ERR_CONNECTION_TIMED_OUT` 而端口其实在 LISTENING。首次运行用 `ShellExecuteW(runas)` 触发一次 UAC 加规则 `Convert Tool Local Loopback`，提权跑在后台线程、启动线程在 30 秒窗口内轮询规则是否落地，因此 UAC 没人点也不会把服务卡在启动阶段。规则是否存在由 PowerShell 内部判定并只回 `yes`/`no`——中文路径经控制台代码页转码后在 Python 侧比对不可靠。
 
 ### 真实样本验证（`tools/eval_real_samples.py`）
 
@@ -781,7 +781,7 @@ python -m convert_tool.doctor --smoke
 | `CONVERT_LOG_FILE` | `1` | 设 `0` 只输出 stderr、不落文件 |
 | `CONVERT_LOG_KEEP` | `30` | 只保留最近 N 份启动日志，`0` 表示不清理 |
 
-`GET /api/metrics` 暴露 Prometheus 指标：`convert_requests_total`、`convert_request_duration_seconds`（按 method/path/status）、`convert_active_tasks`、`convert_task_transitions_total`。指标用独立 Registry，不污染全局状态；端点免鉴权但只应在可信网络暴露。
+`GET /api/metrics` 暴露 Prometheus 指标：`convert_requests_total`、`convert_request_duration_seconds`（按 method/path/status）、`convert_active_tasks`、`convert_task_transitions_total`。指标用独立 Registry，不污染全局状态；端点在未配置 token 时免鉴权，配置 token 后与其余 `/api` 端点一样需要 Bearer 令牌（Prometheus 可用 `authorization` 配置携带）。
 
 公式模型后端内置轻量熔断：连续 5 次故障后短路 30 秒，期间链自动回退到本地实现；成功一次即重置。熔断状态在进程内，重启清零。
 

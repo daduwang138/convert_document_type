@@ -4,15 +4,18 @@ from __future__ import annotations
 
 import io
 import uuid
+from pathlib import Path
 
 import pytest
 
 from convert_tool.application.dto import SourceContent
 from convert_tool.application.upload import UploadPolicy
 from convert_tool.application.use_cases.conversion import CreateConversionBatchUseCase
+from convert_tool.config.settings import Settings
 from convert_tool.domain.exceptions import UploadLimitError
 from convert_tool.domain.services import ConversionPolicy
 from convert_tool.domain.value_objects import Document, FileFormat
+from convert_tool.interfaces.http.app import body_limit_bytes, declared_body_too_large
 
 from .conftest import FakeCatalog, capability
 from .fixtures.in_memory_task_repository import InMemoryTaskRepository
@@ -61,3 +64,37 @@ def test_missing_policy_keeps_baseline_limit(clock, ids) -> None:
 
     with pytest.raises(UploadLimitError):
         use_case.execute(_sources(), FileFormat("pdf"))
+
+
+def _declared(method: str, path: str, content_length: str | None):
+    from types import SimpleNamespace
+
+    headers = {} if content_length is None else {"content-length": content_length}
+    return SimpleNamespace(method=method, url=SimpleNamespace(path=path), headers=headers)
+
+
+def test_oversized_declared_body_is_rejected_before_reading():
+    settings = Settings(Path("s"), Path("w"), max_batch_mb=1)
+    limit = body_limit_bytes(settings)
+    assert limit > 1024 * 1024  # 为 multipart 边界与字段头留出余量
+
+    assert (
+        declared_body_too_large(_declared("POST", "/api/conversions", str(limit)), settings)
+        is False
+    )
+    assert (
+        declared_body_too_large(_declared("POST", "/api/conversions", str(limit + 1)), settings)
+        is True
+    )
+
+
+def test_undeclared_or_unrelated_bodies_are_left_to_later_checks():
+    settings = Settings(Path("s"), Path("w"), max_batch_mb=1)
+
+    # 分块传输没有 Content-Length；非上传路径与 GET 不受限。
+    assert declared_body_too_large(_declared("POST", "/api/conversions", None), settings) is False
+    assert (
+        declared_body_too_large(_declared("POST", "/api/tasks/archive", "chunked"), settings)
+        is False
+    )
+    assert declared_body_too_large(_declared("GET", "/api/tasks", str(10**12)), settings) is False

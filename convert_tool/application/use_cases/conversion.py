@@ -5,7 +5,8 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
-from convert_tool.domain.entities import ConversionTask
+from convert_tool.domain.compat import accepts_keyword
+from convert_tool.domain.entities import CAS_MAX_RETRIES, ConversionTask
 from convert_tool.domain.exceptions import (
     ConcurrentTaskUpdateError,
     TaskCancelledError,
@@ -30,9 +31,6 @@ from ..dto import SourceContent
 from ..upload import UploadPolicy, store_uploads
 
 logger = logging.getLogger(__name__)
-
-# CAS 冲突重试上限：超过即放弃提交，交由调用方按失败处理。
-CAS_MAX_RETRIES = 3
 
 Clock = Callable[[], datetime]
 IdGenerator = Callable[[], str]
@@ -79,7 +77,7 @@ class CreateConversionBatchUseCase:
         for key in keys:
             self._policy.require(key)
 
-        documents = store_uploads(self._storage, sources, self._upload_policy or UploadPolicy())
+        documents = store_uploads(self._storage, sources, self._upload_policy)
         task_ids: list[str] = []
         for key, document in zip(keys, documents, strict=True):
             task = ConversionTask.create(
@@ -157,8 +155,6 @@ class ExecuteConversionUseCase:
 
         进度是展示信息，不应成为执行器实现的硬性要求（旧实现/自定义实现仍可用）。
         """
-        from convert_tool.domain.compat import accepts_keyword
-
         run = self._runner.run
         if accepts_keyword(run, "on_progress"):
             return run(task, on_progress=on_progress)

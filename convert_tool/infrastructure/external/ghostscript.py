@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -77,7 +76,6 @@ class GhostscriptRunner:
             capture_output=True,
             timeout=self._timeout,
             check=False,
-            env={**os.environ},
         )
         if completed.returncode != 0 or not target.is_file() or target.stat().st_size == 0:
             detail = completed.stderr.decode("utf-8", errors="replace")[-500:]

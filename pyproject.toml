@@ -4,9 +4,10 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "convert-tool"
-version = "1.4.0"
 description = "本地运行的文档格式转换工具"
 license = { text = "MIT" }
+# 版本号唯一来源是 convert_tool/__init__.py 的 __version__，改版本只改那一处。
+dynamic = ["version"]
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "fastapi>=0.115,<1",
@@ -87,6 +88,9 @@ exclude = ["tests/", "tools/", "dist/", "build/"]
 [[tool.mypy.overrides]]
 module = ["winrt.*"]
 follow_imports = "skip"
+
+[tool.setuptools.dynamic]
+version = { attr = "convert_tool.__version__" }
 
 [tool.setuptools.packages.find]
 include = ["convert_tool*"]

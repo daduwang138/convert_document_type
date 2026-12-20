@@ -137,7 +137,10 @@ def test_recovery_skips_conflicting_task_without_aborting():
 
 
 def test_runtime_probe_does_not_serialize_concurrent_readers():
+    calls: list[int] = []
+
     def factory():
+        calls.append(1)
         time.sleep(0.2)
         return StubEngine()
 
@@ -151,6 +154,9 @@ def test_runtime_probe_does_not_serialize_concurrent_readers():
         thread.join()
     elapsed = time.perf_counter() - started
 
+    # 耗时阈值在高负载下不够可靠：真正要保证的是 8 个并发读者共用一次探测
+    # （加上开头 snapshot 触发的那次，工厂总共只被调用 2 次）。
+    assert len(calls) == 2
     assert elapsed < 1.0
 
 

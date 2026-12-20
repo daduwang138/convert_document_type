@@ -182,7 +182,7 @@ def test_firewall_rule_is_ensured_for_frozen_build(monkeypatch, tmp_path):
     monkeypatch.setattr(main.os, "name", "nt")
     monkeypatch.setattr(main, "sys", main.sys)
 
-    from convert_tool.infrastructure.converters import firewall
+    from convert_tool.infrastructure import firewall
 
     monkeypatch.setattr(
         firewall,
@@ -200,7 +200,7 @@ def test_firewall_rule_not_required_for_source_run(monkeypatch):
     called: list[bool] = []
     monkeypatch.setattr(main.sys, "frozen", False, raising=False)
 
-    from convert_tool.infrastructure.converters import firewall
+    from convert_tool.infrastructure import firewall
 
     monkeypatch.setattr(
         firewall,

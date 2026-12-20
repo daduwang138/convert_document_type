@@ -26,7 +26,7 @@ class LibreOfficeRunner:
             else:
                 self.configured_invalid = True
         if self.executable is None:
-            self.executable = self._discover()
+            self.executable = self.discover()
 
     @property
     def available(self) -> bool:
@@ -42,12 +42,12 @@ class LibreOfficeRunner:
                 self.executable = None
                 self.configured_invalid = True
         else:
-            self.executable = self._discover()
+            self.executable = self.discover()
             self.configured_invalid = False
         return self.available
 
     @staticmethod
-    def _discover() -> str | None:
+    def discover() -> str | None:
         found = shutil.which("soffice") or shutil.which("libreoffice")
         if found:
             return found
@@ -64,7 +64,7 @@ class LibreOfficeRunner:
 
     def convert_to(self, source: Path, target_path: Path, target: FileFormat) -> None:
         if self.executable is None and self._configured_path is None:
-            self.executable = self._discover()
+            self.executable = self.discover()
         if not self.executable:
             raise ConversionError("未检测到 LibreOffice，无法执行 Office 文档转换")
 

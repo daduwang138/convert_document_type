@@ -79,19 +79,21 @@ class RunDocumentOperationUseCase:
         capability = self._catalog.require(operation)
         ensure_operation_accepts(capability, [item.name for item in sources])
 
-        documents = store_uploads(self._storage, sources, self._upload_policy or UploadPolicy())
-        ref = self._storage.allocate_result(uuid4().hex, capability.result_format)
+        documents = store_uploads(self._storage, sources, self._upload_policy)
         logger.debug(
             "operation_start operation=%s files=%d params=%s",
             operation.value,
             len(sources),
             ",".join(sorted((params or {}).keys())) or "-",
         )
+        ref: BlobRef | None = None
         try:
+            ref = self._storage.allocate_result(uuid4().hex, capability.result_format)
             self._runner.run(operation, documents, ref, params)
             self._storage.validate_result(ref)
         except Exception:
-            self._storage.release_result(ref)
+            if ref is not None:
+                self._storage.release_result(ref)
             raise
         finally:
             for document in documents:

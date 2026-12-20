@@ -12,9 +12,15 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from convert_tool import __version__
 from convert_tool.config.settings import Settings
 from convert_tool.domain.exceptions import DomainError
-from convert_tool.infrastructure.auth import authenticate, validate_binding
+from convert_tool.infrastructure.auth import (
+    authenticate,
+    validate_binding,
+    validate_host,
+    validate_origin,
+)
 from convert_tool.infrastructure.observability import (
     REQUEST_ID,
     configure_logging,
@@ -41,6 +47,27 @@ def _metric_path(request: Request) -> str:
 
 def _request_id_of(request: Request) -> str:
     return getattr(request.state, "request_id", None) or current_request_id()
+
+
+# multipart 的边界与字段头会占用少量体积：超过批量上限这么多倍仍放行，交给落盘后的限额校验。
+_BODY_SLACK_RATIO = 0.05
+_BODY_SLACK_BYTES = 16 * 1024 * 1024
+
+
+def body_limit_bytes(settings: Settings) -> int:
+    return int(settings.max_batch_mb * 1024 * 1024 * (1 + _BODY_SLACK_RATIO)) + _BODY_SLACK_BYTES
+
+
+def declared_body_too_large(request: Request, settings: Settings) -> bool:
+    """按客户端声明的 Content-Length 提前拒绝明显超限的上传。
+
+    上传限额原本只在请求体完整接收（并可能落盘）之后才校验；这里只拦明显超限的
+    请求。分块传输没有声明长度，仍交给落盘后的 `enforce_upload_limits`。
+    """
+    if request.method not in ("POST", "PUT") or not request.url.path.startswith("/api/"):
+        return False
+    declared = request.headers.get("content-length", "")
+    return declared.isdigit() and int(declared) > body_limit_bytes(settings)
 
 
 def _error_response(
@@ -178,8 +205,21 @@ def finish_request(request: Request, response, request_id: str, started: float) 
 async def observability_middleware(request: Request, call_next):
     token, request_id, started = begin_request(request)
     try:
-        authenticate(request, request.app.state.settings)
-        response = await call_next(request)
+        settings = request.app.state.settings
+        authenticate(request, settings)
+        validate_host(request, settings)
+        validate_origin(request, settings)
+        if declared_body_too_large(request, settings):
+            response = _error_response(
+                request,
+                status_code=413,
+                code="upload_too_large",
+                category="client",
+                detail=f"请求体超过 {settings.max_batch_mb} MB 上限；请分批上传，"
+                "或调大 CONVERT_MAX_BATCH_MB 后重启服务",
+            )
+        else:
+            response = await call_next(request)
     except StarletteHTTPException as error:
         # 认证等中间件内抛出的 HTTPException 必须保留原状态码/envelope，
         # 不能被通用 500 兜底吞掉（否则 401 变成 internal_error）。
@@ -234,7 +274,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(
         title="文档格式转换器",
-        version="0.1.0",
+        version=__version__,
         docs_url="/api/docs",
         openapi_url="/api/openapi.json",
         lifespan=lifespan,
