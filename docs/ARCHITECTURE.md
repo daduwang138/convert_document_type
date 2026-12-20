@@ -34,7 +34,7 @@ infrastructure   →  domain（实现端口）
 | `application/` | 20 个 UseCase、DTO、上传策略 | 19 文件 / 1666 行 |
 | `infrastructure/` | 转换器、24 项操作、OCR、存储、探测、可观测 | 95 文件 / 12678 行 |
 | `interfaces/http/` | 15 个端点、组合根、错误信封 | 6 文件 |
-| `config/` | `Settings.from_env()`（28 个环境变量 + SSRF 校验） | 2 文件 / 183 行 |
+| `config/` | `Settings.from_env()`（30 个环境变量 + SSRF 校验） | 2 文件 / 183 行 |
 
 以上规模为 2026-12-11 实测快照；新增模块后会变化，不要当作硬断言。
 

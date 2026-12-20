@@ -3,10 +3,12 @@ from __future__ import annotations
 import hmac
 import ipaddress
 import logging
-
-from fastapi import HTTPException, Request
+from typing import TYPE_CHECKING
 
 from convert_tool.config.settings import Settings
+
+if TYPE_CHECKING:
+    from fastapi import Request
 
 logger = logging.getLogger(__name__)
 
@@ -44,4 +46,6 @@ def authenticate(request: Request, settings: Settings) -> None:
     header = request.headers.get("Authorization", "")
     supplied = header[7:] if header.startswith("Bearer ") else ""
     if not supplied or not hmac.compare_digest(supplied, settings.api_token):
+        from fastapi import HTTPException
+
         raise HTTPException(status_code=401, detail="unauthorized")

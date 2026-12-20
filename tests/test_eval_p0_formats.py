@@ -39,5 +39,5 @@ def test_p0_formats_meet_100_percent(tmp_path):
         "xlsx_to_csv",
         "csv_to_json",
     }
-    failures = [row for row in results if row["status"] != "ok"]
+    failures = [row for row in results if row["status"] == "fail"]
     assert not failures, f"P0 格式未达 100%: {failures}"

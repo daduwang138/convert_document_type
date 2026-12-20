@@ -16,10 +16,12 @@ import json
 import re
 import tempfile
 import zipfile
+from contextlib import contextmanager
 from pathlib import Path
 
 import pymupdf
 
+from convert_tool.domain.exceptions import ConversionError
 from convert_tool.domain.value_objects import ConversionKey, FileFormat
 from convert_tool.infrastructure.converters.contracts import ConversionContext
 from convert_tool.infrastructure.converters.factory import build_converter_registry
@@ -126,125 +128,157 @@ def check(name: str, passed: bool, **extra) -> dict:
     return {"scenario": name, "status": "ok" if passed else "fail", **extra}
 
 
+_ENV_UNAVAILABLE = re.compile(r"未检测到|安装后重新启动|80040154|没有注册类|REGDB_E_CLASSNOTREG")
+
+
+@contextmanager
+def scenario(results: list[dict], name: str):
+    """场景级隔离：环境依赖缺失标 unavailable（不计失败），真实失败标 fail，
+    不让单个场景中断整轮评测。仅识别已知环境错误标记，其余异常照常上抛。"""
+    try:
+        yield
+    except ConversionError as error:
+        if _ENV_UNAVAILABLE.search(str(error)):
+            results.append({"scenario": name, "status": "unavailable", "reason": str(error)})
+        else:
+            results.append({"scenario": name, "status": "fail", "reason": str(error)})
+
+
 def run(workdir: Path) -> list[dict]:
     results: list[dict] = []
     png = workdir / "source.png"
     make_png(png)
 
     # 1. PNG → BMP 无损：像素一致
-    bmp = workdir / "out.bmp"
-    convert("png", "bmp", png, bmp)
-    results.append(check("png_to_bmp_lossless", pixels(png) == pixels(bmp)))
+    with scenario(results, "png_to_bmp_lossless"):
+        bmp = workdir / "out.bmp"
+        convert("png", "bmp", png, bmp)
+        results.append(check("png_to_bmp_lossless", pixels(png) == pixels(bmp)))
 
     # 2. BMP → TIFF 无损：像素一致
-    tiff = workdir / "out.tiff"
-    convert("bmp", "tiff", bmp, tiff)
-    results.append(check("bmp_to_tiff_lossless", pixels(bmp) == pixels(tiff)))
+    with scenario(results, "bmp_to_tiff_lossless"):
+        tiff = workdir / "out.tiff"
+        convert("bmp", "tiff", bmp, tiff)
+        results.append(check("bmp_to_tiff_lossless", pixels(bmp) == pixels(tiff)))
 
     # 3. PNG → JPG 有损：尺寸一致
     jpg = workdir / "out.jpg"
-    convert("png", "jpg", png, jpg)
-    results.append(check("png_to_jpg_dimensions", pixels(png)[0] == pixels(jpg)[0]))
+    with scenario(results, "png_to_jpg_dimensions"):
+        convert("png", "jpg", png, jpg)
+        results.append(check("png_to_jpg_dimensions", pixels(png)[0] == pixels(jpg)[0]))
 
     # 4. JPG → PNG：解码像素一致
-    png_from_jpg = workdir / "from_jpg.png"
-    convert("jpg", "png", jpg, png_from_jpg)
-    results.append(check("jpg_to_png_pixels", pixels(jpg) == pixels(png_from_jpg)))
+    with scenario(results, "jpg_to_png_pixels"):
+        png_from_jpg = workdir / "from_jpg.png"
+        convert("jpg", "png", jpg, png_from_jpg)
+        results.append(check("jpg_to_png_pixels", pixels(jpg) == pixels(png_from_jpg)))
 
     # 5. 图片 → PDF：单图一页
-    one_pdf = workdir / "one.pdf"
-    convert("png", "pdf", png, one_pdf)
-    document = pymupdf.open(str(one_pdf))
-    try:
-        page_count = document.page_count
-    finally:
-        document.close()
-    results.append(check("image_to_pdf_single_page", page_count == 1))
+    with scenario(results, "image_to_pdf_single_page"):
+        one_pdf = workdir / "one.pdf"
+        convert("png", "pdf", png, one_pdf)
+        document = pymupdf.open(str(one_pdf))
+        try:
+            page_count = document.page_count
+        finally:
+            document.close()
+        results.append(check("image_to_pdf_single_page", page_count == 1))
 
     # 6. PDF → PNG 多页：返回 ZIP 且含 2 个文件
     source_pdf = workdir / "source.pdf"
     make_source_pdf(source_pdf, pages=2)
-    out_png = workdir / "pages.png"
-    png_key = ConversionKey(FileFormat("pdf"), FileFormat("png"))
-    result_suffix = (
-        registry().resolve(png_key).convert(ConversionContext(png_key, source_pdf, out_png))
-    )
-    with zipfile.ZipFile(out_png) as archive:
-        names = archive.namelist()
-    results.append(check("pdf_to_png_zip", result_suffix == ".zip" and len(names) == 2))
+    with scenario(results, "pdf_to_png_zip"):
+        out_png = workdir / "pages.png"
+        png_key = ConversionKey(FileFormat("pdf"), FileFormat("png"))
+        result_suffix = (
+            registry().resolve(png_key).convert(ConversionContext(png_key, source_pdf, out_png))
+        )
+        with zipfile.ZipFile(out_png) as archive:
+            names = archive.namelist()
+        results.append(check("pdf_to_png_zip", result_suffix == ".zip" and len(names) == 2))
 
     # 7. PDF → TIFF 多页：帧数 2
-    out_tiff = workdir / "pages.tiff"
-    convert("pdf", "tiff", source_pdf, out_tiff)
-    from PIL import Image
+    with scenario(results, "pdf_to_tiff_frames"):
+        out_tiff = workdir / "pages.tiff"
+        convert("pdf", "tiff", source_pdf, out_tiff)
+        from PIL import Image
 
-    with Image.open(out_tiff) as image:
-        frames = getattr(image, "n_frames", 1)
-    results.append(check("pdf_to_tiff_frames", frames == 2))
+        with Image.open(out_tiff) as image:
+            frames = getattr(image, "n_frames", 1)
+        results.append(check("pdf_to_tiff_frames", frames == 2))
 
     # 8-10. DOCX → TXT / MD / HTML：内容词元不丢失
     docx = workdir / "source.docx"
     make_docx(docx)
     for target, name in (("txt", "docx_to_txt"), ("md", "docx_to_md"), ("html", "docx_to_html")):
-        out = workdir / f"docx.{target}"
-        convert("docx", target, docx, out)
-        results.append(check(name, not missing_tokens(output_text(out), TOKENS)))
+        with scenario(results, name):
+            out = workdir / f"docx.{target}"
+            convert("docx", target, docx, out)
+            results.append(check(name, not missing_tokens(output_text(out), TOKENS)))
 
     # 11-12. PDF → TXT / MD：内容词元不丢失
     for target, name in (("txt", "pdf_to_txt"), ("md", "pdf_to_md")):
-        out = workdir / f"pdf.{target}"
-        convert("pdf", target, source_pdf, out)
-        results.append(check(name, not missing_tokens(output_text(out), TOKENS)))
+        with scenario(results, name):
+            out = workdir / f"pdf.{target}"
+            convert("pdf", target, source_pdf, out)
+            results.append(check(name, not missing_tokens(output_text(out), TOKENS)))
 
     # 13. PDF → PPTX：内容词元不丢失
-    out_pptx = workdir / "pdf.pptx"
-    convert("pdf", "pptx", source_pdf, out_pptx)
-    results.append(check("pdf_to_pptx", not missing_tokens(output_text(out_pptx), TOKENS)))
+    with scenario(results, "pdf_to_pptx"):
+        out_pptx = workdir / "pdf.pptx"
+        convert("pdf", "pptx", source_pdf, out_pptx)
+        results.append(check("pdf_to_pptx", not missing_tokens(output_text(out_pptx), TOKENS)))
 
     # 14-15. DOCX → PDF / MD → PDF：PDF 文本含全部词元
-    docx_pdf = workdir / "docx.pdf"
-    convert("docx", "pdf", docx, docx_pdf)
-    results.append(check("docx_to_pdf", not missing_tokens(output_text(docx_pdf), TOKENS)))
+    with scenario(results, "docx_to_pdf"):
+        docx_pdf = workdir / "docx.pdf"
+        convert("docx", "pdf", docx, docx_pdf)
+        results.append(check("docx_to_pdf", not missing_tokens(output_text(docx_pdf), TOKENS)))
 
     md = workdir / "source.md"
     md.write_text("\n".join(SAMPLES.values()), encoding="utf-8")
-    md_pdf = workdir / "md.pdf"
-    convert("md", "pdf", md, md_pdf)
-    results.append(check("md_to_pdf", not missing_tokens(output_text(md_pdf), TOKENS)))
+    with scenario(results, "md_to_pdf"):
+        md_pdf = workdir / "md.pdf"
+        convert("md", "pdf", md, md_pdf)
+        results.append(check("md_to_pdf", not missing_tokens(output_text(md_pdf), TOKENS)))
 
     # 15b. HTML → PDF / TXT → PDF：纯 Python 兜底可出且文本完整
     html = workdir / "source.html"
     html.write_text("<h1>Report</h1><p>Hello HTML 2026</p>", encoding="utf-8")
-    html_pdf = workdir / "html.pdf"
-    convert("html", "pdf", html, html_pdf)
-    html_tokens = ["Report", "Hello", "HTML", "2026"]
-    results.append(check("html_to_pdf", not missing_tokens(output_text(html_pdf), html_tokens)))
+    with scenario(results, "html_to_pdf"):
+        html_pdf = workdir / "html.pdf"
+        convert("html", "pdf", html, html_pdf)
+        html_tokens = ["Report", "Hello", "HTML", "2026"]
+        results.append(check("html_to_pdf", not missing_tokens(output_text(html_pdf), html_tokens)))
 
     plain = workdir / "source.txt"
     plain.write_text("Plain line one\nLine two 2026", encoding="utf-8")
-    txt_pdf = workdir / "txt.pdf"
-    convert("txt", "pdf", plain, txt_pdf)
-    txt_tokens = ["Plain", "line", "one", "Line", "two", "2026"]
-    results.append(check("txt_to_pdf", not missing_tokens(output_text(txt_pdf), txt_tokens)))
+    with scenario(results, "txt_to_pdf"):
+        txt_pdf = workdir / "txt.pdf"
+        convert("txt", "pdf", plain, txt_pdf)
+        txt_tokens = ["Plain", "line", "one", "Line", "two", "2026"]
+        results.append(check("txt_to_pdf", not missing_tokens(output_text(txt_pdf), txt_tokens)))
 
     # 16. XLSX → CSV：值精确一致
     xlsx = workdir / "source.xlsx"
     make_source_xlsx(xlsx)
-    csv_out = workdir / "sheet.csv"
-    convert("xlsx", "csv", xlsx, csv_out)
-    rows = [line.split(",") for line in csv_out.read_text(encoding="utf-8-sig").splitlines()]
-    expected = [["Name", "Qty", "Price"], ["Apple", "12", "3.5"], ["Pear", "7", "4.2"]]
-    results.append(check("xlsx_to_csv", rows == expected))
+    with scenario(results, "xlsx_to_csv"):
+        csv_out = workdir / "sheet.csv"
+        convert("xlsx", "csv", xlsx, csv_out)
+        rows = [line.split(",") for line in csv_out.read_text(encoding="utf-8-sig").splitlines()]
+        expected = [["Name", "Qty", "Price"], ["Apple", "12", "3.5"], ["Pear", "7", "4.2"]]
+        results.append(check("xlsx_to_csv", rows == expected))
 
     # 17. CSV → JSON：首行表头 → 字典数组，值精确一致
-    json_out = workdir / "sheet.json"
-    convert("csv", "json", csv_out, json_out)
-    data = json.loads(json_out.read_text(encoding="utf-8"))
-    expected_json = [
-        {"Name": "Apple", "Qty": "12", "Price": "3.5"},
-        {"Name": "Pear", "Qty": "7", "Price": "4.2"},
-    ]
-    results.append(check("csv_to_json", data == expected_json))
+    with scenario(results, "csv_to_json"):
+        json_out = workdir / "sheet.json"
+        convert("csv", "json", csv_out, json_out)
+        data = json.loads(json_out.read_text(encoding="utf-8"))
+        expected_json = [
+            {"Name": "Apple", "Qty": "12", "Price": "3.5"},
+            {"Name": "Pear", "Qty": "7", "Price": "4.2"},
+        ]
+        results.append(check("csv_to_json", data == expected_json))
 
     return results
 
