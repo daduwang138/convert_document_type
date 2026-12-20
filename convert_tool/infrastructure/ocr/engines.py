@@ -93,6 +93,10 @@ def render_page(path: Path, index: int, zoom: float) -> bytes:
 
 _RAPIDOCR_SINGLETON = None
 _RAPIDOCR_LOCK = threading.Lock()
+# RapidOCR 实例在推理期会改写内部状态（如检测器按本页宽高比重建 preprocess_op），
+# 不是线程安全的：多线程共用同一个单例会互相覆盖，导致串页或异常。
+# 推理用独立锁串行化，只保护单次调用，不阻塞加载引擎的锁。
+_RAPIDOCR_INFER_LOCK = threading.Lock()
 
 
 def rapidocr_engine():
@@ -205,7 +209,8 @@ def _from_lines(
 
 def _rapidocr_lines(engine, array) -> tuple[OcrLine, ...]:
     """对单张 RGB 数组跑一次 RapidOCR，转成 OcrLine（带 bbox 与置信度）。"""
-    result, _ = engine(array)
+    with _RAPIDOCR_INFER_LOCK:
+        result, _ = engine(array)
     lines: list[OcrLine] = []
     for item in result or ():
         box, text, score = item[0], str(item[1]), float(item[2])

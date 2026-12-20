@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import tempfile
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
@@ -53,6 +54,7 @@ def enhance_scan(sources: Sequence[Path], target: Path, opts: OptimizeParams) ->
     """扫描件增强：灰度 → 自动对比度 → 二值化，输出更清晰的 PDF。
 
     threshold=二值化阈值(0 表示不二值化，仅增强对比度)，由 OptimizeParams 保证范围。
+    逐页增强写入临时单页 PDF 再合并，内存峰值只与单页图像相关。
     """
     from PIL import Image, ImageOps
 
@@ -62,23 +64,31 @@ def enhance_scan(sources: Sequence[Path], target: Path, opts: OptimizeParams) ->
     try:
         if document.page_count == 0:
             raise InvalidOperationInputError("PDF 中没有可增强的页面")
-        images: list[Image.Image] = []
-        for index in range(document.page_count):
-            pixmap = document[index].get_pixmap(matrix=pymupdf.Matrix(2, 2), alpha=False)
-            with Image.open(io.BytesIO(pixmap.tobytes("png"))) as raw:
-                gray = ImageOps.autocontrast(raw.convert("L"), cutoff=1)
-                if threshold:
-                    gray = gray.point(lambda value: 255 if value > threshold else 0, mode="L")
-                images.append(gray.convert("RGB"))
+        matrix = pymupdf.Matrix(2, 2)
+        with tempfile.TemporaryDirectory(prefix="enhance-") as folder:
+            parts: list[Path] = []
+            for index in range(document.page_count):
+                pixmap = document[index].get_pixmap(matrix=matrix, alpha=False)
+                with Image.open(io.BytesIO(pixmap.tobytes("png"))) as raw:
+                    gray = ImageOps.autocontrast(raw.convert("L"), cutoff=1)
+                    if threshold:
+                        gray = gray.point(lambda value: 255 if value > threshold else 0, mode="L")
+                    part = Path(folder) / f"page_{index:05d}.pdf"
+                    gray.convert("RGB").save(part, format="PDF", resolution=200.0)
+                    parts.append(part)
+            merged = pymupdf.open()
+            try:
+                for part in parts:
+                    single = pymupdf.open(str(part))
+                    try:
+                        merged.insert_pdf(single)
+                    finally:
+                        single.close()
+                merged.save(str(target), garbage=3, deflate=True)
+            finally:
+                merged.close()
     finally:
         document.close()
-    images[0].save(
-        target,
-        format="PDF",
-        resolution=200.0,
-        save_all=True,
-        append_images=images[1:],
-    )
 
 
 def pdf_to_pdfa(

@@ -12,6 +12,7 @@ from pathlib import Path
 from convert_tool.domain.exceptions import ConversionError
 
 from .contracts import MAX_IMAGE_FRAMES, ConversionContext
+from .input_guard import check_archive_limits
 
 _IMAGE_SUFFIXES = {
     ".jpg",
@@ -45,6 +46,7 @@ class CbzToPdfConverter:
         except zipfile.BadZipFile as error:
             raise ConversionError("不是有效的 CBZ（zip 容器损坏）") from error
         with archive:
+            check_archive_limits(archive, context.source_path, "CBZ")
             names = _image_names(archive)
             if not names:
                 raise ConversionError("CBZ 中没有可用的图片页")

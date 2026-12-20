@@ -17,30 +17,27 @@ _pymupdf = load_pymupdf
 def compare_quality(sources: Sequence[Path], target: Path, opts: CompareParams) -> None:
     """对比原文件与转换结果的质量：页面完整性、文本召回率、逐页渲染相似度。
 
-    dpi=渲染倍率（默认 1.0，越大越准但越慢）。
+    dpi=渲染倍率（默认 1.0，越大越准但越慢）。按页渲染并即时比对，内存峰值只与
+    单页位图相关，不在内存中同时保留两整份文档的全部页面图像。
     """
-    import io
-
     from PIL import Image, ImageChops, ImageStat
 
     if len(sources) != 2:
         raise InvalidOperationInputError("质量对比需要恰好 2 个文件（原文、转换结果）")
     zoom = opts.dpi
     pymupdf = _pymupdf()
+    matrix = pymupdf.Matrix(zoom, zoom)
 
-    def load(path: Path) -> tuple[list[str], list[bytes]]:
+    def open_document(path: Path):
         document = pymupdf.open(str(path))
-        try:
-            if document.page_count == 0:
-                raise InvalidOperationInputError(f"{path.name} 没有可对比的页面")
-            matrix = pymupdf.Matrix(zoom, zoom)
-            texts = [page.get_text("text") for page in document]
-            pixmaps = [
-                page.get_pixmap(matrix=matrix, alpha=False).tobytes("png") for page in document
-            ]
-            return texts, pixmaps
-        finally:
+        if document.page_count == 0:
             document.close()
+            raise InvalidOperationInputError(f"{path.name} 没有可对比的页面")
+        return document
+
+    def page_image(document, index: int):
+        pixmap = document[index].get_pixmap(matrix=matrix, alpha=False)
+        return Image.frombytes("RGB", (pixmap.width, pixmap.height), pixmap.samples)
 
     def trigrams(text: str) -> set[str]:
         clean = "".join(text.split())
@@ -48,39 +45,52 @@ def compare_quality(sources: Sequence[Path], target: Path, opts: CompareParams) 
             return {clean} if clean else set()
         return {clean[index : index + 3] for index in range(len(clean) - 2)}
 
-    def render_similarity(left: bytes, right: bytes) -> float:
-        with Image.open(io.BytesIO(left)) as first, Image.open(io.BytesIO(right)) as second:
-            base = first.convert("L")
-            other = second.convert("L").resize(base.size)
-            mean = ImageStat.Stat(ImageChops.difference(base, other)).mean[0]
-            return max(0.0, 1.0 - mean / 255.0)
+    def render_similarity(first, second) -> float:
+        base = first.convert("L")
+        other = second.convert("L").resize(base.size)
+        mean = ImageStat.Stat(ImageChops.difference(base, other)).mean[0]
+        return max(0.0, 1.0 - mean / 255.0)
 
-    original_texts, original_pix = load(sources[0])
-    result_texts, result_pix = load(sources[1])
-    total = max(len(original_texts), len(result_texts))
+    original = open_document(sources[0])
+    try:
+        result = open_document(sources[1])
+        try:
+            original_texts = [page.get_text("text") for page in original]
+            result_texts = [page.get_text("text") for page in result]
+            total = max(len(original_texts), len(result_texts))
 
-    original_grams = trigrams("".join(original_texts))
-    result_grams = trigrams("".join(result_texts))
-    recall = len(original_grams & result_grams) / len(original_grams) if original_grams else 1.0
+            original_grams = trigrams("".join(original_texts))
+            result_grams = trigrams("".join(result_texts))
+            recall = (
+                len(original_grams & result_grams) / len(original_grams) if original_grams else 1.0
+            )
 
-    rows: list[str] = []
-    page_scores: list[float] = []
-    empty_pages: list[int] = []
-    for index in range(total):
-        left_text = original_texts[index] if index < len(original_texts) else ""
-        right_text = result_texts[index] if index < len(result_texts) else ""
-        page_original = trigrams(left_text)
-        page_recall = (
-            len(page_original & trigrams(right_text)) / len(page_original) if page_original else 1.0
-        )
-        if left_text.strip() and not right_text.strip():
-            empty_pages.append(index + 1)
-        if index < len(original_pix) and index < len(result_pix):
-            score = render_similarity(original_pix[index], result_pix[index])
-            page_scores.append(score)
-            rows.append(f"| {index + 1} | {page_recall:.1%} | {score:.1%} |")
-        else:
-            rows.append(f"| {index + 1} | {page_recall:.1%} | — |")
+            rows: list[str] = []
+            page_scores: list[float] = []
+            empty_pages: list[int] = []
+            for index in range(total):
+                left_text = original_texts[index] if index < len(original_texts) else ""
+                right_text = result_texts[index] if index < len(result_texts) else ""
+                page_original = trigrams(left_text)
+                page_recall = (
+                    len(page_original & trigrams(right_text)) / len(page_original)
+                    if page_original
+                    else 1.0
+                )
+                if left_text.strip() and not right_text.strip():
+                    empty_pages.append(index + 1)
+                if index < original.page_count and index < result.page_count:
+                    score = render_similarity(
+                        page_image(original, index), page_image(result, index)
+                    )
+                    page_scores.append(score)
+                    rows.append(f"| {index + 1} | {page_recall:.1%} | {score:.1%} |")
+                else:
+                    rows.append(f"| {index + 1} | {page_recall:.1%} | — |")
+        finally:
+            result.close()
+    finally:
+        original.close()
 
     average_render = sum(page_scores) / len(page_scores) if page_scores else 0.0
     missing_chars = sum(result_texts[i].count("\ufffd") for i in range(len(result_texts)))

@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -100,18 +102,81 @@ def test_pool_does_not_reuse_a_host_that_failed():
     assert pool.execute("{}", timeout=1) == '{"ok":true,"error":""}'
 
 
-def test_pool_respects_limit_while_idle():
-    def spawn() -> FakeHost:
-        return FakeHost(['{"ok":true,"error":""}'] * 4)
+def test_pool_limits_active_hosts_and_reuses_released_host():
+    entered = threading.Event()
+    release = threading.Event()
 
-    pool = HostPool(limit=2, spawn=spawn)
-    pool._release(spawn())
-    pool._release(spawn())
-    extra = spawn()
-    # 池满时归还的额外宿主应被关掉，而不是无限堆积
-    pool._release(extra)
-    assert extra.killed is True
+    class BlockingHost(FakeHost):
+        def request(self, payload: str, timeout: float) -> str:
+            self.requests.append(payload)
+            entered.set()
+            assert release.wait(timeout=2)
+            return '{"ok":true,"error":""}'
+
+    host = BlockingHost(['{"ok":true,"error":""}'] * 2)
+    spawn_calls: list[int] = []
+
+    def spawn() -> FakeHost:
+        spawn_calls.append(1)
+        return host
+
+    pool = HostPool(limit=1, spawn=spawn)
+    first = threading.Thread(target=pool.execute, args=("{}", 1))
+    first.start()
+    assert entered.wait(timeout=2)
+
+    second_done = threading.Event()
+
+    def run_second() -> None:
+        pool.execute("{}", 1)
+        second_done.set()
+
+    second = threading.Thread(target=run_second)
+    second.start()
+    time.sleep(0.05)
+    # 达到上限：不额外拉起宿主，第二个请求在等待归还
+    assert len(spawn_calls) == 1
+    assert not second_done.is_set()
+
+    release.set()
+    first.join(timeout=2)
+    second.join(timeout=2)
+    assert second_done.is_set()
+    assert len(spawn_calls) == 1  # 复用归还的宿主
+    assert len(host.requests) == 2
     pool.close()
+
+
+def test_pool_close_wakes_waiting_requests():
+    entered = threading.Event()
+    release = threading.Event()
+
+    class BlockingHost(FakeHost):
+        def request(self, payload: str, timeout: float) -> str:
+            entered.set()
+            assert release.wait(timeout=2)
+            return '{"ok":true,"error":""}'
+
+    pool = HostPool(limit=1, spawn=lambda: BlockingHost(['{"ok":true,"error":""}']))
+    first = threading.Thread(target=pool.execute, args=("{}", 1))
+    first.start()
+    assert entered.wait(timeout=2)
+    failures: list[BaseException] = []
+
+    def run_second() -> None:
+        try:
+            pool.execute("{}", 1)
+        except HostUnavailable as error:
+            failures.append(error)
+
+    second = threading.Thread(target=run_second)
+    second.start()
+    time.sleep(0.05)
+    pool.close()
+    second.join(timeout=2)
+    assert len(failures) == 1
+    release.set()
+    first.join(timeout=2)
 
 
 def test_host_limit_reads_env(monkeypatch):

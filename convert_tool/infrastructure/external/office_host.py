@@ -239,14 +239,19 @@ def _spawn() -> _HostProcess:
 
 
 class HostPool:
-    """按需拉起、空闲回收的宿主池；并发上限与转换并发一致，保证批量仍能并行。"""
+    """按需拉起、并发受控、空闲回收的宿主池。
+
+    ``limit`` 同时限制活跃宿主总数与并发请求：正在使用或空闲缓存的宿主合计不超过
+    limit；达到上限后新请求等待其它请求归还宿主，而不是继续拉起新进程。
+    """
 
     def __init__(self, limit: int | None = None, spawn=None, idle_seconds: float = IDLE_SECONDS):
         self._limit = max(1, limit if limit is not None else host_limit())
         self._spawn = spawn or _spawn
         self._idle_seconds = idle_seconds
         self._idle: list[tuple[_HostProcess, float]] = []
-        self._lock = threading.Lock()
+        self._active = 0
+        self._condition = threading.Condition()
         self._closed = False
 
     def _reap_idle_locked(self) -> None:
@@ -260,32 +265,45 @@ class HostPool:
         self._idle = kept
 
     def _acquire(self) -> _HostProcess:
-        with self._lock:
-            self._reap_idle_locked()
-            if self._idle:
-                return self._idle.pop()[0]
-        return self._spawn()
+        with self._condition:
+            while True:
+                if self._closed:
+                    raise HostUnavailable("宿主池已关闭")
+                self._reap_idle_locked()
+                if self._idle:
+                    self._active += 1
+                    return self._idle.pop()[0]
+                if self._active + len(self._idle) < self._limit:
+                    self._active += 1  # 预留槽位，锁外拉起进程
+                    break
+                self._condition.wait()
+        try:
+            return self._spawn()
+        except BaseException:
+            with self._condition:
+                self._active -= 1
+                self._condition.notify()
+            raise
 
     def _release(self, host: _HostProcess) -> None:
-        with self._lock:
-            if self._closed:
+        with self._condition:
+            self._active -= 1
+            if self._closed or not host.alive:
                 host.kill()
-                return
-            total = len(self._idle)
-            if host.alive and total < self._limit:
-                self._idle.append((host, time.monotonic()))
             else:
-                host.kill()
+                self._idle.append((host, time.monotonic()))
+            self._condition.notify()
 
     def execute(self, payload: str, timeout: float) -> str:
-        if self._closed:
-            raise HostUnavailable("宿主池已关闭")
         host = self._acquire()
         try:
             line = host.request(payload, timeout)
-        except Exception:
-            # 含 HostUnavailable：出问题的宿主不再回池，交给下次按需拉起。
-            host.kill()
+        except BaseException:
+            # 含 HostUnavailable：出问题的宿主不再回池，并归还并发槽位。
+            try:
+                host.kill()
+            finally:
+                self._release(host)
             raise
         self._release(host)
         return line
@@ -300,9 +318,10 @@ class HostPool:
         return True
 
     def close(self) -> None:
-        with self._lock:
+        with self._condition:
             self._closed = True
             hosts, self._idle = self._idle, []
+            self._condition.notify_all()
         for host, _ in hosts:
             host.kill()
 

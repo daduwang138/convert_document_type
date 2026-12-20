@@ -130,6 +130,27 @@ def test_enhance_scan_produces_valid_pdf(tmp_path):
     assert out.stat().st_size > 0
 
 
+def test_enhance_scan_keeps_all_pages(tmp_path):
+    import pymupdf
+
+    pdf = tmp_path / "scan-multi.pdf"
+    document = pymupdf.open()
+    for index in range(3):
+        page = document.new_page()
+        page.insert_text((72, 72), f"page {index + 1}", fontsize=14)
+    document.save(pdf)
+    document.close()
+    out = tmp_path / "enhanced-multi.pdf"
+
+    enhance_scan([pdf], out, OptimizeParams.from_mapping({"mode": "enhance"}))
+
+    opened = pymupdf.open(out)
+    try:
+        assert opened.page_count == 3
+    finally:
+        opened.close()
+
+
 def test_pdfa_without_ghostscript_reports_clear_error(tmp_path):
     from convert_tool.infrastructure.external.ghostscript import GhostscriptRunner
 

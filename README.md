@@ -174,6 +174,7 @@ convert-tool batch a.pdf b.pdf --template rules.json -o out
 | `CONVERT_PDF_FIXED_LAYOUT` | 关 | 设 `1` 默认保留原版式（前端选择优先） |
 | `CONVERT_RESULT_TTL_HOURS` / `CONVERT_TASK_RETENTION_HOURS` | `24` / `72` | 结果 / 任务保留时间 |
 | `CONVERT_OFFICE_COM` / `CONVERT_OFFICE_HOST` | `1` / `1` | 禁用 WPS/Office COM / 关闭常驻宿主 |
+| `CONVERT_OFFICE_HOSTS` | `2` | Office 并发宿主上限（1–8，含空闲缓存） |
 | `CONVERT_OCR_WORKERS` | `1` | OCR 逐页并行度 |
 
 ## 性能与质量

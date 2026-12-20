@@ -27,6 +27,8 @@ from docx.opc.constants import RELATIONSHIP_TYPE as RT
 from docx.oxml.ns import qn
 from lxml import etree
 
+from .input_guard import check_archive_limits
+
 _R_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
 _PKG_REL_NS = "http://schemas.openxmlformats.org/package/2006/relationships"
 _CT_NS = "http://schemas.openxmlformats.org/package/2006/content-types"
@@ -264,6 +266,7 @@ def merge_docx(parts: list[Path], target: Path) -> None:
 
 def _read_zip(path: Path) -> dict[str, bytes]:
     with zipfile.ZipFile(path) as archive:
+        check_archive_limits(archive, path, "Word 文档")
         return {name: archive.read(name) for name in archive.namelist()}
 
 

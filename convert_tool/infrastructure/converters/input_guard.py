@@ -9,6 +9,7 @@ python-docx / openpyxl 的 ``PackageNotFoundError`` / ``BadZipFile``）带着服
 from __future__ import annotations
 
 import functools
+import zipfile
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -114,6 +115,44 @@ _OOXML_KINDS = {
     "pptx": ("PowerPoint", "PowerPoint 演示文稿", ".pptx"),
 }
 
+# 压缩包解压上限：上传大小约束的是压缩包本身，高压缩比文件（zip bomb）能用很小
+# 体积膨胀出数 GB 内存/磁盘。条目数、解压总量、压缩比三道闸；总量取「绝对上限」
+# 与「归档体积 × 倍率（下限 16 MiB）」的较小值，避免误伤正常的图片/文档容器。
+MAX_ARCHIVE_ENTRIES = 20_000
+MAX_ARCHIVE_TOTAL_BYTES = 1024**3
+MAX_ARCHIVE_RATIO = 100
+ARCHIVE_RATIO_FLOOR_BYTES = 16 * 1024**2
+
+
+def check_archive_limits(archive: zipfile.ZipFile, path: Path, label: str) -> None:
+    """条目数或解压后总体积超限时拒绝（防 zip bomb）。只读中央目录，不解压。"""
+    infos = archive.infolist()
+    if len(infos) > MAX_ARCHIVE_ENTRIES:
+        raise ConversionError(
+            f"{label}「{path.name}」包含 {len(infos)} 个条目，超过上限 {MAX_ARCHIVE_ENTRIES}"
+        )
+    total = sum(info.file_size for info in infos)
+    try:
+        archive_size = path.stat().st_size
+    except OSError:
+        archive_size = 0
+    ratio_cap = max(archive_size * MAX_ARCHIVE_RATIO, ARCHIVE_RATIO_FLOOR_BYTES)
+    allowed = min(MAX_ARCHIVE_TOTAL_BYTES, ratio_cap)
+    if total > allowed:
+        raise ConversionError(
+            f"{label}「{path.name}」解压后约 {total // (1024 * 1024)} MB，"
+            f"超过允许上限 {allowed // (1024 * 1024)} MB（疑似压缩炸弹）"
+        )
+
+
+def check_archive_file_limits(path: Path, label: str) -> None:
+    """打开 zip 检查上限；损坏包不在这里报错，交给调用方的损坏翻译逻辑。"""
+    try:
+        with zipfile.ZipFile(path) as archive:
+            check_archive_limits(archive, path, label)
+    except (zipfile.BadZipFile, OSError):
+        return
+
 
 class SourceCheckedConverter:
     """注册表统一包装：进入任何转换器前先确认源文件还在、OOXML 容器未损坏。
@@ -130,8 +169,6 @@ class SourceCheckedConverter:
             raise ConversionError(f"源文件不存在或已被删除：{path.name}")
         kinds = _OOXML_KINDS.get(context.key.source.value)
         if kinds is not None:
-            import zipfile
-
             kind, label, extension = kinds
             try:
                 size = path.stat().st_size
@@ -139,10 +176,14 @@ class SourceCheckedConverter:
                 size = 0
             if size == 0:
                 raise ConversionError(f"{kind} 文件为空：{path.name}")
-            if not zipfile.is_zipfile(path):
+            try:
+                archive = zipfile.ZipFile(path)
+            except (zipfile.BadZipFile, OSError):
                 raise ConversionError(
                     f"无法读取 {label}「{path.name}」：文件已损坏或不是有效的 {extension}"
-                )
+                ) from None
+            with archive:
+                check_archive_limits(archive, path, kind)
         return self._inner.convert(context)
 
 
@@ -167,13 +208,12 @@ def container_error(
 
 def load_docx_document(path: Path) -> Any:
     """打开 docx；缺失/空/损坏/非 zip 容器统一转成中文 ConversionError。"""
-    import zipfile
-
     from docx import Document
     from docx.opc.exceptions import PackageNotFoundError
 
     if not path.is_file():
         raise ConversionError(f"Word 文件不存在：{path.name}")
+    check_archive_file_limits(path, "Word 文档")
     try:
         return Document(str(path))
     except (
@@ -189,13 +229,12 @@ def load_docx_document(path: Path) -> Any:
 
 def load_spreadsheet(path: Path, **kwargs: Any) -> Any:
     """打开 xlsx；缺失/空/损坏/非 zip 容器统一转成中文 ConversionError。"""
-    import zipfile
-
     from openpyxl import load_workbook
     from openpyxl.utils.exceptions import InvalidFileException
 
     if not path.is_file():
         raise ConversionError(f"Excel 文件不存在：{path.name}")
+    check_archive_file_limits(path, "Excel 表格")
     try:
         return load_workbook(path, **kwargs)
     except (

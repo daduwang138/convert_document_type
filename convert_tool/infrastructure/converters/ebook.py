@@ -15,6 +15,7 @@ from xml.etree import ElementTree
 from convert_tool.domain.exceptions import ConversionError
 
 from .contracts import ConversionContext
+from .input_guard import check_archive_limits
 
 _CONTAINER = "META-INF/container.xml"
 _DRM = "META-INF/encryption.xml"
@@ -66,6 +67,7 @@ def read_chapters(context: ConversionContext) -> list[str]:
     except zipfile.BadZipFile as error:
         raise ConversionError("不是有效的 EPUB（zip 容器损坏）") from error
     with archive:
+        check_archive_limits(archive, context.source_path, "EPUB")
         names = set(archive.namelist())
         if _DRM in names:
             raise ConversionError("该 EPUB 含 DRM 加密（META-INF/encryption.xml），不支持转换")
