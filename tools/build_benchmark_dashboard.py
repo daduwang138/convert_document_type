@@ -224,12 +224,36 @@ def record_history(
 
 
 def _perf_rows() -> list[str]:
-    rows = ["## 性能", ""]
+    latest = _load("perf_20261219_summary.json").get("metrics", {})
+    rows = [
+        "## 性能（最新口径）",
+        "",
+        "| 项目 | 实测 | 说明 |",
+        "|---|---|---|",
+        f"| 100 页文本层基准（6 并发） | **{latest.get('text_100_pages', {}).get('seconds', 0):.2f} s** | "
+        "含页数守护，目标 ≤30 s |",
+        f"| 100 页教材切片（默认自动） | **{latest.get('textbook_100_pages_probe', {}).get('seconds', 0):.2f} s** / "
+        f"约 {latest.get('textbook_100_pages_probe', {}).get('rss_mb', 0)} MB / "
+        f"{latest.get('textbook_100_pages_probe', {}).get('output_mb', 0):.1f} MB | "
+        "flow 191 页触发回退固定 100 页 |",
+        f"| 54 页图册/矢量密集 | **{latest.get('dense_figure_54_pages', {}).get('seconds_min', 0):.2f}–"
+        f"{latest.get('dense_figure_54_pages', {}).get('seconds_max', 0):.2f} s** | "
+        "直走固定版式 + PDF 文本提取复用 |",
+        f"| 911 页整份（页数守护保守档） | **{latest.get('full_911_pages', {}).get('seconds', 0):.2f} s** / "
+        f"约 {latest.get('full_911_pages', {}).get('rss_mb', 0)} MB / "
+        f"{latest.get('full_911_pages', {}).get('docx_mb', 0):.1f} MB | "
+        "worker=1，flow 1642 页回退固定 911 页 |",
+        "",
+        "数据源：`docs/baselines/perf_20261219_summary.json`（汇总自 "
+        "`20261217_fixed_layout_fastpath.md`、`20261218_dense_figure_direct_fixed.md`、"
+        "`20261219_large_pdf_memory_probe.md`）",
+        "",
+        "### 历史快照（2026-12-17，perf_20261217_page_guard.json）",
+        "",
+    ]
     guard = _load("perf_20261217_page_guard.json")
     rows.extend(
         [
-            "### 页数守护后（`perf_20261217_page_guard.json`）",
-            "",
             "| 样本 | 页数 | 并发 | 耗时 (s) | 推 100 页 (s) | 达标 |",
             "|---|---:|---:|---:|---:|---|",
         ]
@@ -243,7 +267,7 @@ def _perf_rows() -> list[str]:
     rows.extend(
         [
             "",
-            "### 固定版式快速路径（`perf_20261217_fixed_layout_fastpath.json`）",
+            "### 固定版式快速路径（2026-12-17 历史快照，`perf_20261217_fixed_layout_fastpath.json`）",
             "",
             "| 样本 | 页数 | 耗时 (s) | 推 100 页 (s) |",
             "|---|---:|---:|---:|",
@@ -258,13 +282,68 @@ def _perf_rows() -> list[str]:
     rows.extend(
         [
             "",
-            "### 长文档（`911pages.json`）",
+            "### 长文档（2026-12-13 历史快照，`911pages.json`）",
             "",
             f"- 911 页固定版式：**{big.get('minutes', 0):.2f} 分钟**，产物 **{big.get('docx_mb', 0):.1f} MB**，"
             f"字符召回 **{big.get('char_recall', 0):.4f}**。",
             "",
             "数据源：`docs/baselines/perf_20261217_page_guard.json`、"
             "`perf_20261217_fixed_layout_fastpath.json`、`911pages.json`",
+            "",
+        ]
+    )
+    return rows
+
+
+def _public_extension_rows() -> list[str]:
+    fidelity = _load("public_corpus_111_baseline.json")
+    samples = list(fidelity.get("samples", {}).values())
+    ok = [item for item in samples if item.get("status") == "ok"]
+    text_ok = [item for item in ok if item.get("kind") == "text"]
+    skipped_or_error = len(samples) - len(ok)
+    char_recall = (
+        sum(float(item.get("char_recall", 0)) for item in text_ok) / len(text_ok)
+        if text_ok
+        else 0.0
+    )
+    ngram_recall = (
+        sum(float(item.get("ordered_ngram_recall", 0)) for item in text_ok) / len(text_ok)
+        if text_ok
+        else 0.0
+    )
+    pages = sum(int(item.get("pages", 0) or 0) for item in ok)
+    omml = sum(int(item.get("omml_math", 0) or 0) for item in ok)
+    rows = [
+        "## 公开语料扩展基准（111 份，2026-12-20）",
+        "",
+        f"- 保真：**{len(ok)}/{len(samples)} 成功**（104 份文本层 + 3 份扫描件，{pages} 页）；"
+        f"文本层字符召回 **{char_recall:.4f}**、顺序 3-gram **{ngram_recall:.4f}**、OMML **{omml}**；"
+        f"{skipped_or_error} 份超时或乱码文本层拒转，详见 `docs/baselines/public_corpus_111_baseline.md`。",
+        "",
+        "| 模式 | 成功/总数 | 行位置分 | 严格对齐率 | 阅读顺序 τ | 页匹配率 | 块召回 |",
+        "|---|---:|---:|---:|---:|---:|---:|",
+    ]
+    for label, name in (
+        ("可编辑流式 flow", "public_corpus_111_layout_flow.json"),
+        ("定位式固定版式 fixed", "public_corpus_111_layout_fixed.json"),
+    ):
+        payload = _load(name)
+        summary = payload.get("summary", {})
+        samples = payload.get("samples", [])
+        ok_count = sum(1 for item in samples if item.get("status") == "ok")
+        rows.append(
+            f"| {label} | {ok_count}/{len(samples)} | "
+            f"{summary.get('mean_line_position', 0):.4f} | "
+            f"{summary.get('mean_line_aligned', 0):.4f} | "
+            f"{summary.get('mean_reading_order_tau', 0):.4f} | "
+            f"{summary.get('mean_page_match_rate', 0):.4f} | "
+            f"{summary.get('mean_block_recall', 0):.4f} |"
+        )
+    rows.extend(
+        [
+            "",
+            "数据源：`docs/baselines/public_corpus_111_baseline.json`、"
+            "`public_corpus_111_layout_flow.json`、`public_corpus_111_layout_fixed.json`",
             "",
         ]
     )
@@ -300,6 +379,7 @@ def build_markdown(history_path: Path = HISTORY) -> str:
     lines.extend(_table_rows())
     lines.extend(_history_rows(history_path))
     lines.extend(_perf_rows())
+    lines.extend(_public_extension_rows())
     return "\n".join(lines).rstrip() + "\n"
 
 

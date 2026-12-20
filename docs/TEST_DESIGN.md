@@ -16,6 +16,7 @@ MFQ（邰晓梅提出的结构化测试分析方法）分三阶段：**KYM**（K
 - 校验 `docs/BENCHMARK.md` 与 `docs/baselines/*.json` 同步；
 - 校验 13 项核心指标不低于收敛台账阈值：流式/固定版式行位置分 ≥0.95、严格对齐 ≥0.88、页匹配 ≥0.95；公式全量保守可编辑率 ≥0.88、可评估 ≥0.95，数学公式保守 ≥0.90、可评估 ≥0.95；表格 CER ≤1%、F1 ≥0.95、结构一致率 ≥0.88。
 - 本地用 `py -3.12 -m tools.fetch_public_corpus --workers 6` 下载 111 份公开样本到 `tests/公开样本/` 后，可追加 `--require-samples` 核对文件存在、下载状态与 sha256；PDF 本体不入库，CI 默认只校验清单与基线快照。
+- 111 份扩展保真与双模式版式基线结果见 `docs/baselines/public_corpus_111_baseline.json/.md`、`public_corpus_111_layout_flow.json/.md`、`public_corpus_111_layout_fixed.json/.md`，并汇总进 `docs/BENCHMARK.md`（`test_benchmark_dashboard.py` 锁定 111 扩展指标与看板同步）。
 
 ## 1. KYM — 理解测试对象
 
@@ -95,7 +96,7 @@ MFQ（邰晓梅提出的结构化测试分析方法）分三阶段：**KYM**（K
 | QC-03 | 可靠性 | 异常路径文件回收；启动恢复；续传；过期收敛；关闭排空 | `test_qc_cleanup_*`、`test_qc_close_*` |
 | QC-04 | 性能边界 | 归档数量/字节上限；TIFF 页数上限；图片帧数上限；探测不阻塞并发读者 | `test_qc_limits_*` |
 | QC-05 | 可观测性 | 请求计数器与耗时直方图；request_id 贯穿日志与错误响应；错误分类不泄露内部上下文 | `test_qc_metrics_*` |
-| QC-06 | 交付文档一致性 | 能力计数、API 表、环境变量、打包可选依赖、内置使用说明与已下线功能必须和代码/构建脚本一致 | `test_docs_consistency.py` |
+| QC-06 | 交付文档一致性 | 能力计数、API 表、环境变量、打包可选依赖、内置使用说明、基准看板与已下线功能必须和代码/构建脚本一致 | `test_docs_consistency.py`、`test_benchmark_gate.py`、`test_benchmark_dashboard.py` |
 
 ## 5. 测试数据设计
 

@@ -27,6 +27,14 @@ def test_dashboard_headline_metrics() -> None:
     assert "85.41%" in markdown
     assert "| clean-200 | 0.49% | 0.9667 | 88.89%（8/9）" in markdown
     assert "911 页固定版式" in markdown
+    assert "| 911 页整份（页数守护保守档） | **403.21 s** / 约 2927 MB / 156.9 MB |" in markdown
+    assert "| 100 页文本层基准（6 并发） | **25.32 s** |" in markdown
+    assert "## 公开语料扩展基准（111 份，2026-12-20）" in markdown
+    assert "| 可编辑流式 flow | 105/111 | 0.9752 | 0.9685 | 0.9858 | 1.0000 | 0.8648 |" in markdown
+    assert (
+        "| 定位式固定版式 fixed | 106/111 | 0.9756 | 0.9712 | 0.9875 | 1.0000 | 0.9256 |"
+        in markdown
+    )
 
 
 def test_dashboard_check_reports_stale(tmp_path) -> None:

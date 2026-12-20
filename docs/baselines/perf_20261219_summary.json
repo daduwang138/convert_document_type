@@ -1,0 +1,35 @@
+{
+  "generated_at": "2026-12-20",
+  "sources": [
+    "docs/baselines/20261217_fixed_layout_fastpath.md",
+    "docs/baselines/20261218_dense_figure_direct_fixed.md",
+    "docs/baselines/20261219_large_pdf_memory_probe.md"
+  ],
+  "metrics": {
+    "text_100_pages": {
+      "seconds": 25.32,
+      "workers": 6,
+      "note": "100 页文本层基准，含页数守护；此前 23.79 s"
+    },
+    "textbook_100_pages_probe": {
+      "seconds": 26.19,
+      "rss_mb": 965,
+      "output_mb": 21.6,
+      "pages": 100,
+      "note": "911 页教材前 100 页，默认自动链路，flow 191 页触发回退固定 100 页"
+    },
+    "dense_figure_54_pages": {
+      "seconds_min": 26.19,
+      "seconds_max": 27.81,
+      "pages": 54,
+      "note": "图册/矢量密集论文，直走固定版式 + PDF 文本提取复用"
+    },
+    "full_911_pages": {
+      "seconds": 403.21,
+      "rss_mb": 2927,
+      "docx_mb": 156.9,
+      "pages": 911,
+      "note": "页数守护保守档 worker=1；flow 膨胀到 1642 页后回退固定 911 页"
+    }
+  }
+}

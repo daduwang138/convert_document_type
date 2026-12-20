@@ -118,7 +118,7 @@
 
 ### 6.1 已覆盖（177 条转换能力，以 `GET /api/transformations` 实测为准）
 
-- **PDF 为源（12 条）**：PDF → DOCX / HTML（语义或保真）/ JPEG / JPG / JPEG 2000 / Markdown / PNG / PPTX / RTF / TIFF / TXT / XLSX / XML
+- **PDF 为源（12 条）**：PDF → DOCX / HTML（语义或保真）/ JPG（含 `.jpeg` 别名）/ JPEG 2000 / Markdown / PNG / PPTX / RTF / TIFF / TXT / XLSX / XML
 - **图片为源（106 条）**：9 种栅格格式（PNG / JPG / BMP / TIFF / WebP / GIF / ICO / AVIF / HEIC）两两互转 72 条；PSD 合并图 → 9 种栅格 + PDF 10 条；相机 RAW → 9 种栅格 + PDF 10 条（可选 rawpy）；图片 → PDF 8 条（JPG/PNG/WEBP/BMP/TIFF/GIF/HEIC/AVIF）；图片 → Excel 6 条（5 种表格截图 + HEIC）
 - **Office / OpenDocument 为源（29 条注册转换；DOCM/DOTX/XLSM/XLTX/PPTM/PPSX/POTX 作为同构扩展名复用这些链路）**：DOCX → HTML / MD / PDF / PNG / JPG / TXT；DOC / RTF → PDF；PPT / PPTX / XLS / XLSX → PNG / JPG；PPT / PPTX / XLS / XLSX / ODT → PDF；ODS → XLSX / CSV；ODP → PPTX；XLSX → CSV / TSV / JSON / HTML / XML（SpreadsheetML 或结构树）
 - **文本 / 标记 / 结构化（29 条）**：TXT / MD / HTML（10 条，含 MD → DOCX/HTML/TXT/PDF/JSON(AST)/LaTeX）；EML / EPUB → TXT / MD / HTML（6 条）；CSV / TSV / JSON 互转及 → XLSX（7 条）；JSON ↔ YAML、YAML → CSV/XLSX（4 条）；XML → JSON/YAML（2 条）

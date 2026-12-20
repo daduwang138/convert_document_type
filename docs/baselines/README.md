@@ -108,12 +108,12 @@ py -3.12 -m tools.eval_fidelity_baseline --output docs/baselines/fidelity_baseli
 py -3.12 -m tools.fetch_public_corpus --workers 6   # 下载当前 111 份清单到 tests/公开样本
 py -3.12 -m tools.benchmark_gate --check --require-samples
 py -3.12 -m tools.eval_fidelity_baseline --dir "tests/公开样本" `
-    --output docs/baselines/public_corpus_baseline.json `
-    --markdown docs/baselines/public_corpus_baseline.md
+    --output docs/baselines/public_corpus_111_baseline.json `
+    --markdown docs/baselines/public_corpus_111_baseline.md
 ```
 
 清单 `tools/public_corpus.json`（脚本与清单一并入库，PDF 本体不入库）：国家数据局报告、信通院白皮书、国家信息中心报告、国家统计局公报/报告、卫生行业标准与病历/处方模板、官方证件样证共 17 份 + 20 个 arXiv 开放获取分类 94 份，合计 **111 份**；arXiv 条目固定到具体论文 URL 并去除跨分类重复。
-只收公开发布、允许下载与文本挖掘的内容；不收真实发票、个人材料、需登录或付费的库。上面的 10 份基线是历史小批量结果，111 份清单已下载并可独立复核，后续作为扩展基准分批跑全量指标。
+只收公开发布、允许下载与文本挖掘的内容；不收真实发票、个人材料、需登录或付费的库。上面的 10 份基线是历史小批量结果；111 份清单已下载并完成保真与双模式版式全量扩展评测（见下）。
 
 **111 份扩展保真基线（2026-12-20 实跑）**：`docs/baselines/public_corpus_111_baseline.json/.md`，单份超时 300 秒、4 路并行转换：
 
@@ -978,11 +978,13 @@ CER 0.36%→**0.26%**、F1 0.9710→0.9689、结构 88.89%→**100%（9/9）**�
 `docs/baselines/20261219_table_roman_row_recovery.md`。
 
 
-## 17. PDF→Word 性能：100 页 15.8 s（指标 7 达标口径与边界，2026-12-15）
+## 17. PDF→Word 性能：100 页 15.8 s（历史口径，2026-12-15）
+
+> **最新口径**：100 页文本层含页数守护 **25.32 s**（图册/矢量密集 54 页 **26.19–27.81 s**）；911 页整份页数守护保守档 **403.21 s / 约 2.9 GB / 156.9 MB**，最新汇总见 `docs/BENCHMARK.md`、`docs/baselines/perf_20261219_summary.json`。以下保留 2026-12-15~16 的演进记录。
 
 > **2026-12-16 复测（加了文字兜底 pass 之后）**：100 页 15.83 s、911 页整份 133.5 s、
 > 图册型 65.5 s。下表的三档数字是**兜底 pass 之前**的测量，保留作演进参照；
-> 兜底 pass 的收益与代价见 §19，指标 7 仍以 15.8 s 判定达标（目标 ≤30 s）。
+> 兜底 pass 的收益与代价见 §19，历史口径下指标 7 按 15.8 s 判定达标（目标 ≤30 s），当前口径按 25.32 s 达标。
 
 指标 7 的要求是「100 页文本层 PDF→Word ≤ 30 s」。此前文档里只有一个
 「911 页 830 s 折算约 90 s」的外推值，既没有复现命令，也没算上分块并行的收益。
