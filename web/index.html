@@ -4,94 +4,126 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232f5bff'/%3E%3Cpath d='M10 9h8l4 4v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V11a2 2 0 0 1 2-2Z' fill='white'/%3E%3C/svg%3E" />
   <title>文档格式转换器</title>
-  <link rel="stylesheet" href="/static/style.css?v=49" />
+  <link rel="stylesheet" href="/static/style.css?v=51" />
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
-        <span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 16V4m0 0L3 8m4-4l4 4"/><path d="M17 8v12m0 0l4-4m-4 4l-4-4"/></svg></span>
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16V4m0 0L3 8m4-4l4 4"/><path d="M17 8v12m0 0l4-4m-4 4l-4-4"/></svg>
+        </span>
         <div class="brand-text">
           <h1>文档格式转换器</h1>
-          <p>PDF · Word · Excel · PPT · 图片 · Markdown</p>
+          <p>本地离线 · PDF / Office / 图片 / 结构化数据</p>
         </div>
       </div>
-      <nav class="tabs" role="tablist">
+
+      <nav class="tabs" role="tablist" aria-label="工作区">
         <div class="tabs-inner">
-          <button class="tab-btn active" data-tab="convert" role="tab">
+          <button class="tab-btn active" data-tab="convert" role="tab" aria-selected="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 16V4m0 0L3 8m4-4l4 4"/><path d="M17 8v12m0 0l4-4m-4 4l-4-4"/></svg>
             <span>格式转换</span><span id="tab-task-count" class="tab-badge" hidden></span>
           </button>
-          <button class="tab-btn" data-tab="ops" role="tab">
+          <button class="tab-btn" data-tab="ops" role="tab" aria-selected="false">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3"/><path d="M1 14h6M9 8h6M17 16h6"/></svg>
             <span>文档操作</span>
           </button>
-          <button class="tab-btn" data-tab="caps" role="tab">
+          <button class="tab-btn" data-tab="caps" role="tab" aria-selected="false">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-            <span>能力说明</span>
+            <span>能力中心</span>
           </button>
         </div>
       </nav>
+
       <span class="privacy-badge"><i class="dot"></i>本地运行 · 文件不出本机</span>
     </div>
   </header>
 
   <main class="layout">
-    <!-- 格式转换 -->
+    <!-- ===== 视图：格式转换 ===== -->
     <section class="tab-panel active" data-tab="convert">
-      <div class="convert-grid">
-        <div class="card">
+      <div class="workspace-grid">
+        <div class="card upload-card">
           <div class="card-head">
-            <div>
-              <h2 class="card-title"><span class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5l5 5"/><path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg></span>上传文件</h2>
-              <p class="card-desc">支持批量拖入；常用格式 PDF、DOCX、XLSX、PPTX、TXT、MD、CSV、图片</p>
+            <div class="step-heading">
+              <span class="step-index">01</span>
+              <div>
+                <h2 class="card-title">添加文件</h2>
+                <p class="card-desc">批量拖入或点选，自动筛选当前文件共同支持的目标格式</p>
+              </div>
             </div>
           </div>
-          <div id="dropzone" class="dropzone">
-            <div class="dropzone-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5l5 5"/><path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg></div>
-            <strong>拖拽文件到这里，或点击选择</strong>
-            <p>可一次拖入多个文件</p>
+
+          <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-label="选择或拖拽文件">
+            <div class="dropzone-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7 9m5-5l5 5"/><path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+            </div>
+            <div class="dropzone-copy">
+              <strong>拖拽文件到这里，或点击选择</strong>
+              <p>支持多文件 · 常用格式 PDF、Office、图片、Markdown、表格数据</p>
+            </div>
+            <span class="dropzone-action">选择文件</span>
             <input id="file-input" type="file" multiple hidden />
+          </div>
+
+          <div class="file-summary-row">
+            <span id="file-summary" class="file-summary">尚未添加文件</span>
+            <button id="clear-files" class="text-btn" type="button" hidden>清空已选</button>
           </div>
           <ul id="file-list" class="file-list"></ul>
         </div>
 
-        <div class="card">
+        <div class="card config-card">
           <div class="card-head">
-            <div>
-              <h2 class="card-title"><span class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12h8m0 0l-3-3m3 3l-3 3"/></svg></span>选择目标格式</h2>
-              <p class="card-desc">仅列出当前文件支持的转换目标</p>
+            <div class="step-heading">
+              <span class="step-index">02</span>
+              <div>
+                <h2 class="card-title">选择输出格式</h2>
+                <p class="card-desc">只展示当前文件组合可以转换的目标，点击卡片即可切换</p>
+              </div>
             </div>
           </div>
-          <div class="control-row">
-            <div class="select-wrap">
-              <select id="target-select" class="select" disabled>
-                <option value="">请先添加文件</option>
-              </select>
+
+          <div id="target-gallery" class="target-gallery" role="radiogroup" aria-label="目标格式"></div>
+          <select id="target-select" class="sr-only" tabindex="-1" aria-hidden="true" disabled>
+            <option value="">请先添加文件</option>
+          </select>
+
+          <div id="target-info" class="target-info" hidden>
+            <div class="ti-flow">
+              <div class="ti-node"><span class="ti-node-label">源格式</span><strong id="ti-source"></strong></div>
+              <span class="ti-arrow" aria-hidden="true">→</span>
+              <div class="ti-node target"><span class="ti-node-label">输出为</span><strong id="ti-target"></strong></div>
             </div>
-            <button id="convert-btn" class="btn btn-primary" disabled>一键转换</button>
+            <div class="ti-meta"><span id="ti-quality"></span><span id="ti-state"></span></div>
+            <div id="ti-desc" class="ti-desc"></div>
+            <div id="ti-hint" class="ti-hint" hidden></div>
           </div>
+
           <div id="layout-field" class="param-field layout-field" hidden>
-            <span class="field-label">PDF 转 Word 的落版方式</span>
+            <span class="field-label">PDF 转 Word · 落版方式</span>
             <div class="layout-options" role="radiogroup" aria-label="落版方式">
               <label class="layout-option">
                 <input type="radio" name="layout-mode" value="flow" checked />
                 <span class="layout-body">
                   <strong>可编辑</strong>
-                  <small>文字是普通段落，方便修改；自动保证页数与源 PDF 一致，无法流式还原时保留原格式</small>
+                  <small>普通段落，方便修改；自动保证页数与源 PDF 一致，无法流式还原时保留原格式</small>
                 </span>
               </label>
               <label class="layout-option">
                 <input type="radio" name="layout-mode" value="fixed" />
                 <span class="layout-body">
                   <strong>保留原版式</strong>
-                  <small>按原 PDF 坐标落版，页数与源文件一致；正文是文本框，重排不便（页数仍不一致时自动整页原图兜底）</small>
+                  <small>按原 PDF 坐标落版，页数一致；正文为文本框，重排不便，失败时整页原图兜底</small>
                 </span>
               </label>
             </div>
             <span class="field-note">批量提交时对本次所有 PDF 生效</span>
           </div>
+
           <div id="image-export-field" class="param-field image-export-field" hidden>
             <details class="image-export-box">
               <summary>
@@ -99,8 +131,8 @@
                 <span id="image-preset-badge" class="export-badge">自定义</span>
                 <span class="export-summary-note">质量 / 体积 / 尺寸 / 透明 / 色彩 / 元数据</span>
               </summary>
-              <div class="image-export-grid">
-                <label>
+              <div class="export-body">
+                <label class="export-preset-field">
                   <span>场景预设</span>
                   <select id="img-preset">
                     <option value="custom">自定义</option>
@@ -112,152 +144,156 @@
                     <option value="screenshot">截图/线条图</option>
                   </select>
                 </label>
-                <label>
-                  <span>质量（1–100）</span>
-                  <input id="img-quality" type="number" min="1" max="100" value="90" />
-                </label>
-                <label>
-                  <span>目标体积（KB）</span>
-                  <input id="img-target-kb" type="number" min="1" placeholder="留空不限制" />
-                </label>
-                <label>
-                  <span>最大宽度（px）</span>
-                  <input id="img-width" type="number" min="1" max="20000" placeholder="留空保持" />
-                </label>
-                <label>
-                  <span>最大高度（px）</span>
-                  <input id="img-height" type="number" min="1" max="20000" placeholder="留空保持" />
-                </label>
-                <label>
-                  <span>DPI</span>
-                  <input id="img-dpi" type="number" min="1" max="2400" placeholder="保留原值" />
-                </label>
-                <label>
-                  <span>旋转</span>
-                  <select id="img-rotate">
-                    <option value="0">不旋转</option>
-                    <option value="90">顺时针 90°</option>
-                    <option value="180">180°</option>
-                    <option value="270">顺时针 270°</option>
-                  </select>
-                </label>
-                <label>
-                  <span>翻转</span>
-                  <select id="img-flip">
-                    <option value="none">不翻转</option>
-                    <option value="horizontal">水平翻转</option>
-                    <option value="vertical">垂直翻转</option>
-                  </select>
-                </label>
-                <label>
-                  <span>透明背景</span>
-                  <select id="img-background">
-                    <option value="keep">保留透明（不支持则白底）</option>
-                    <option value="white">白色</option>
-                    <option value="black">黑色</option>
-                    <option value="custom">自定义颜色</option>
-                  </select>
-                </label>
-                <label id="img-bg-custom-wrap" hidden>
-                  <span>自定义底色</span>
-                  <input id="img-bg-custom" type="color" value="#ffffff" />
-                </label>
-                <label>
-                  <span>颜色模式</span>
-                  <select id="img-color-mode">
-                    <option value="auto">自动</option>
-                    <option value="rgb">RGB（无透明）</option>
-                    <option value="rgba">RGBA（带透明）</option>
-                    <option value="gray">灰度</option>
-                    <option value="indexed">索引色（调色板）</option>
-                    <option value="bilevel">黑白二值（1-bit）</option>
-                  </select>
-                </label>
-                <label>
-                  <span>色度采样（JPG）</span>
-                  <select id="img-subsampling">
-                    <option value="auto">自动</option>
-                    <option value="444">4:4:4 最清晰</option>
-                    <option value="422">4:2:2 均衡</option>
-                    <option value="420">4:2:0 体积小</option>
-                  </select>
-                </label>
-                <label>
-                  <span>元数据</span>
-                  <select id="img-metadata">
-                    <option value="strip">清除全部（含 GPS）</option>
-                    <option value="safe">保留，去掉 GPS</option>
-                    <option value="keep">保留全部</option>
-                  </select>
-                </label>
-                <label>
-                  <span>位深（PNG/TIFF）</span>
-                  <select id="img-bit-depth">
-                    <option value="auto">自动</option>
-                    <option value="8">8-bit</option>
-                    <option value="16">16-bit</option>
-                  </select>
-                </label>
-                <label>
-                  <span>调色板颜色数（2–256）</span>
-                  <input id="img-palette-colors" type="number" min="2" max="256" value="256" />
-                </label>
-                <label>
-                  <span>抖动（索引/二值）</span>
-                  <select id="img-dither">
-                    <option value="true">开启（Floyd-Steinberg）</option>
-                    <option value="false">关闭</option>
-                  </select>
-                </label>
-                <label>
-                  <span>TIFF 压缩</span>
-                  <select id="img-tiff-compression">
-                    <option value="lzw">LZW 无损</option>
-                    <option value="zip">ZIP / Deflate 无损</option>
-                    <option value="g4">CCITT Group 4（二值）</option>
-                    <option value="none">不压缩</option>
-                  </select>
-                </label>
-                <label>
-                  <span>多帧 / 动图</span>
-                  <select id="img-frames">
-                    <option value="all">保留全部（多页/动图）</option>
-                    <option value="first">仅首帧</option>
-                  </select>
-                </label>
-                <label>
-                  <span>ICO 多尺寸</span>
-                  <select id="img-ico-multi-size">
-                    <option value="false">单尺寸</option>
-                    <option value="true">16/32/48/64/128/256</option>
-                  </select>
-                </label>
-                <label>
-                  <span>ICC 色彩管理</span>
-                  <select id="img-icc">
-                    <option value="keep">保留源配置</option>
-                    <option value="strip">移除 ICC</option>
-                    <option value="srgb">转换到 sRGB</option>
-                    <option value="display_p3">转换到 Display P3</option>
-                    <option value="adobe_rgb">转换到 Adobe RGB</option>
-                  </select>
-                </label>
+
+                <div class="image-export-grid">
+                  <section class="export-section">
+                    <h3>画质与尺寸</h3>
+                    <div class="export-fields">
+                      <label><span>质量（1–100）</span><input id="img-quality" type="number" min="1" max="100" value="90" /></label>
+                      <label><span>目标体积（KB）</span><input id="img-target-kb" type="number" min="1" placeholder="留空不限制" /></label>
+                      <label><span>最大宽度（px）</span><input id="img-width" type="number" min="1" max="20000" placeholder="留空保持" /></label>
+                      <label><span>最大高度（px）</span><input id="img-height" type="number" min="1" max="20000" placeholder="留空保持" /></label>
+                      <label><span>DPI</span><input id="img-dpi" type="number" min="1" max="2400" placeholder="保留原值" /></label>
+                    </div>
+                  </section>
+
+                  <section class="export-section">
+                    <h3>色彩与透明</h3>
+                    <div class="export-fields">
+                      <label>
+                        <span>透明背景</span>
+                        <select id="img-background">
+                          <option value="keep">保留透明（不支持则白底）</option>
+                          <option value="white">白色</option>
+                          <option value="black">黑色</option>
+                          <option value="custom">自定义颜色</option>
+                        </select>
+                      </label>
+                      <label id="img-bg-custom-wrap" hidden>
+                        <span>自定义底色</span>
+                        <input id="img-bg-custom" type="color" value="#ffffff" />
+                      </label>
+                      <label>
+                        <span>颜色模式</span>
+                        <select id="img-color-mode">
+                          <option value="auto">自动</option>
+                          <option value="rgb">RGB（无透明）</option>
+                          <option value="rgba">RGBA（带透明）</option>
+                          <option value="gray">灰度</option>
+                          <option value="indexed">索引色（调色板）</option>
+                          <option value="bilevel">黑白二值（1-bit）</option>
+                        </select>
+                      </label>
+                      <label>
+                        <span>色度采样（JPG）</span>
+                        <select id="img-subsampling">
+                          <option value="auto">自动</option>
+                          <option value="444">4:4:4 最清晰</option>
+                          <option value="422">4:2:2 均衡</option>
+                          <option value="420">4:2:0 体积小</option>
+                        </select>
+                      </label>
+                      <label>
+                        <span>ICC 色彩管理</span>
+                        <select id="img-icc">
+                          <option value="keep">保留源配置</option>
+                          <option value="strip">移除 ICC</option>
+                          <option value="srgb">转换到 sRGB</option>
+                          <option value="display_p3">转换到 Display P3</option>
+                          <option value="adobe_rgb">转换到 Adobe RGB</option>
+                        </select>
+                      </label>
+                      <label>
+                        <span>元数据</span>
+                        <select id="img-metadata">
+                          <option value="strip">清除全部（含 GPS）</option>
+                          <option value="safe">保留，去掉 GPS</option>
+                          <option value="keep">保留全部</option>
+                        </select>
+                      </label>
+                    </div>
+                  </section>
+
+                  <section class="export-section">
+                    <h3>高级编码</h3>
+                    <div class="export-fields">
+                      <label>
+                        <span>旋转</span>
+                        <select id="img-rotate">
+                          <option value="0">不旋转</option>
+                          <option value="90">顺时针 90°</option>
+                          <option value="180">180°</option>
+                          <option value="270">顺时针 270°</option>
+                        </select>
+                      </label>
+                      <label>
+                        <span>翻转</span>
+                        <select id="img-flip">
+                          <option value="none">不翻转</option>
+                          <option value="horizontal">水平翻转</option>
+                          <option value="vertical">垂直翻转</option>
+                        </select>
+                      </label>
+                      <label>
+                        <span>位深（PNG/TIFF）</span>
+                        <select id="img-bit-depth">
+                          <option value="auto">自动</option>
+                          <option value="8">8-bit</option>
+                          <option value="16">16-bit</option>
+                        </select>
+                      </label>
+                      <label><span>调色板颜色数（2–256）</span><input id="img-palette-colors" type="number" min="2" max="256" value="256" /></label>
+                      <label>
+                        <span>抖动（索引/二值）</span>
+                        <select id="img-dither">
+                          <option value="true">开启（Floyd-Steinberg）</option>
+                          <option value="false">关闭</option>
+                        </select>
+                      </label>
+                      <label>
+                        <span>TIFF 压缩</span>
+                        <select id="img-tiff-compression">
+                          <option value="lzw">LZW 无损</option>
+                          <option value="zip">ZIP / Deflate 无损</option>
+                          <option value="g4">CCITT Group 4（二值）</option>
+                          <option value="none">不压缩</option>
+                        </select>
+                      </label>
+                      <label>
+                        <span>多帧 / 动图</span>
+                        <select id="img-frames">
+                          <option value="all">保留全部（多页/动图）</option>
+                          <option value="first">仅首帧</option>
+                        </select>
+                      </label>
+                      <label>
+                        <span>ICO 多尺寸</span>
+                        <select id="img-ico-multi-size">
+                          <option value="false">单尺寸</option>
+                          <option value="true">16/32/48/64/128/256</option>
+                        </select>
+                      </label>
+                    </div>
+                  </section>
+                </div>
+                <span class="field-note">仅对图片 → 图片生效；批量提交时对本次所有图片生效，默认不覆盖原文件。</span>
               </div>
-              <span class="field-note">仅对图片 → 图片生效；批量提交时对本次所有图片生效，默认不覆盖原文件。</span>
             </details>
           </div>
-          <label class="param-field password-field" for="pdf-password">
+
+          <label id="pdf-password-field" class="param-field password-field" for="pdf-password" hidden>
             <span class="field-label">PDF 打开密码（可选）</span>
             <input id="pdf-password" type="password" autocomplete="off" placeholder="仅加密 PDF 需要" />
             <span class="field-note">加密文件会在本地解密后再转换</span>
           </label>
-          <div id="target-info" class="target-info" hidden>
-            <div class="ti-flow"><span id="ti-source"></span><span class="ti-arrow">→</span><span id="ti-target"></span></div>
-            <div class="ti-meta"><span id="ti-quality"></span><span id="ti-state"></span></div>
-            <div id="ti-desc" class="ti-desc"></div>
-            <div id="ti-hint" class="ti-hint" hidden></div>
+
+          <div class="convert-actions">
+            <p id="hint" class="hint">添加文件并选择目标格式后即可开始</p>
+            <button id="convert-btn" class="btn btn-primary btn-lg" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m0 0l-6-6m6 6l-6 6"/></svg>
+              <span id="convert-btn-label">开始转换</span>
+            </button>
           </div>
-          <p id="hint" class="hint">尚未添加文件</p>
         </div>
       </div>
 
@@ -275,12 +311,12 @@
 
         <div class="task-toolbar">
           <div id="task-filter" class="task-filter">
-            <button class="filter-btn active" data-filter="all">全部</button>
-            <button class="filter-btn" data-filter="active">进行中</button>
-            <button class="filter-btn" data-filter="completed">已完成</button>
-            <button class="filter-btn" data-filter="failed">失败/过期</button>
+            <button class="filter-btn active" data-filter="all">全部 <span class="filter-count">0</span></button>
+            <button class="filter-btn" data-filter="active">进行中 <span class="filter-count">0</span></button>
+            <button class="filter-btn" data-filter="completed">已完成 <span class="filter-count">0</span></button>
+            <button class="filter-btn" data-filter="failed">失败/过期 <span class="filter-count">0</span></button>
           </div>
-          <label class="select-all"><input type="checkbox" id="select-all" /> 全选当前页</label>
+          <label class="select-all"><input type="checkbox" id="select-all" /> 全选当前列表</label>
         </div>
 
         <div id="batch-bar" class="batch-bar" hidden>
@@ -306,63 +342,117 @@
       </div>
     </section>
 
-    <!-- 文档操作 -->
+    <!-- ===== 视图：文档操作 ===== -->
     <section class="tab-panel" data-tab="ops">
-      <div class="card">
-        <div class="card-head">
-          <div>
-            <h2 class="card-title"><span class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3"/><path d="M1 14h6M9 8h6M17 16h6"/></svg></span>文档操作</h2>
-            <p class="card-desc">PDF 与 Word / PPT / 图片同处一栏：合并（可混排，出 PDF 或每页一张图）、拆分、压缩、页码、水印、加解密、脱敏、表单、比较、多图合成等，执行后直接下载结果。</p>
+      <div class="ops-layout">
+        <aside class="card ops-panel">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title"><span class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3"/><path d="M1 14h6M9 8h6M17 16h6"/></svg></span>文档操作</h2>
+              <p class="card-desc">24 项本地工具，按类别筛选或直接搜索</p>
+            </div>
           </div>
-        </div>
-        <div class="control-row">
-          <div class="select-wrap select-wrap-wide">
-            <select id="operation-select" class="select">
-              <option value="">正在加载操作…</option>
-            </select>
+          <div class="ops-search-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+            <input id="op-search" type="search" placeholder="搜索操作，如 合并、页码、压缩" />
           </div>
-          <button id="operation-pick" class="btn btn-ghost" type="button">选择文件</button>
-          <button id="operation-run" class="btn btn-primary" type="button" disabled>执行</button>
-          <input id="operation-files" type="file" multiple hidden />
+          <div id="op-categories" class="op-categories" role="tablist" aria-label="操作类别"></div>
+          <select id="operation-select" class="sr-only" tabindex="-1" aria-hidden="true">
+            <option value="">正在加载操作…</option>
+          </select>
+          <div id="op-list" class="op-list"></div>
+        </aside>
+
+        <div class="card op-stage">
+          <div class="op-stage-head">
+            <div class="op-badges">
+              <span id="op-category-badge" class="op-pill" hidden></span>
+              <span id="op-availability" class="op-pill ok" hidden></span>
+              <span id="op-requirement" class="op-pill" hidden></span>
+              <span id="op-result" class="op-pill" hidden></span>
+            </div>
+            <h2 id="op-title" class="op-title">选择一个文档操作</h2>
+            <p id="op-desc" class="op-desc">从左侧列表选择操作，添加文件并填写必要参数后即可执行，结果会直接下载。</p>
+          </div>
+
+          <div id="operation-dropzone" class="op-file-box">
+            <div class="op-file-copy">
+              <span class="op-file-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7 9m5-5l5 5"/><path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+              </span>
+              <div>
+                <strong>添加要处理的文件</strong>
+                <p id="operation-files-label" class="hint">尚未选择文件，支持拖拽到此处</p>
+              </div>
+            </div>
+            <button id="operation-pick" class="btn btn-ghost" type="button">选择文件</button>
+            <input id="operation-files" type="file" multiple hidden />
+          </div>
+          <div id="operation-file-list" class="op-file-list"></div>
+
+          <div id="operation-params" class="operation-params" hidden></div>
+
+          <div class="op-stage-foot">
+            <p id="operation-hint" class="hint"></p>
+            <button id="operation-run" class="btn btn-primary btn-lg" type="button" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m0 0l-6-6m6 6l-6 6"/></svg>
+              <span>执行并下载</span>
+            </button>
+          </div>
+          <p id="ocr-status" class="hint ocr-status">正在检测 OCR 引擎…</p>
         </div>
-        <p id="operation-files-label" class="hint">尚未选择文件</p>
-        <div id="operation-params" class="operation-params" hidden></div>
-        <p id="operation-hint" class="hint"></p>
-        <p id="ocr-status" class="hint">正在检测 OCR 引擎…</p>
       </div>
     </section>
 
-    <!-- 能力说明 -->
+    <!-- ===== 视图：能力中心 ===== -->
     <section class="tab-panel" data-tab="caps">
-      <div class="card">
+      <div class="card cap-card">
         <div class="card-head">
           <div>
-            <h2 class="card-title"><span class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span>能力说明</h2>
-            <p class="card-desc">可编辑 → 展示精度高；展示 → 可编辑需人工核对。鼠标悬停可看详情与不可用原因。</p>
+            <h2 class="card-title"><span class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span>能力中心</h2>
+            <p class="card-desc">全部格式转换、文档操作与 OCR 能力；标签颜色代表保真度，虚线表示当前缺少依赖。</p>
           </div>
         </div>
+
         <div class="cap-summary" id="cap-summary"></div>
+
         <div class="cap-toolbar">
           <div class="cap-search-wrap">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-            <input id="cap-search" class="cap-search" type="search" placeholder="搜索格式或能力，如 pdf、ocr、加水印" />
+            <input id="cap-search" class="cap-search" type="search" placeholder="搜索格式、能力或操作名，如 pdf、ocr、加水印" />
           </div>
           <label class="cap-toggle"><input id="cap-only-available" type="checkbox" /> 只看可用</label>
+        </div>
+
+        <div class="cap-subbar">
+          <div id="cap-kind-filter" class="cap-kind-filter" role="tablist" aria-label="能力类型">
+            <button class="cap-kind-btn active" type="button" data-cap-kind="all">全部</button>
+            <button class="cap-kind-btn" type="button" data-cap-kind="conversion">格式转换</button>
+            <button class="cap-kind-btn" type="button" data-cap-kind="operation">文档操作</button>
+            <button class="cap-kind-btn" type="button" data-cap-kind="ocr">OCR</button>
+          </div>
           <div class="cap-legend">
             <span><i class="cap-dot lossless"></i>无损</span>
             <span><i class="cap-dot high"></i>高保真</span>
             <span><i class="cap-dot best_effort"></i>尽力还原</span>
-            <span class="cap-legend-off">带「需依赖」= 暂不可用</span>
+            <span class="cap-legend-off">虚线 = 需依赖</span>
           </div>
+          <span id="cap-result-count" class="cap-result-count"></span>
         </div>
+
         <div id="matrix-body" class="cap-groups"></div>
       </div>
     </section>
   </main>
 
+  <footer class="site-footer">
+    <span>文档格式转换器 · 本地离线运行</span>
+    <span>MIT License · © 2026 小老鼠</span>
+  </footer>
+
   <div id="toast" class="toast" role="status"></div>
   <script src="/static/operation-fields.js?v=9"></script>
-  <script src="/static/core.js?v=7"></script>
-  <script src="/static/app.js?v=49"></script>
+  <script src="/static/core.js?v=8"></script>
+  <script src="/static/app.js?v=51"></script>
 </body>
 </html>

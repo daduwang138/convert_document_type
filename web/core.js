@@ -100,7 +100,49 @@
   const IMAGE_EXPORT_SOURCES = new Set(['png', 'jpg', 'bmp', 'tiff', 'webp', 'gif', 'ico', 'heic', 'avif', 'psd', 'raw']);
   const IMAGE_EXPORT_TARGETS = new Set(['png', 'jpg', 'bmp', 'tiff', 'webp', 'gif', 'ico', 'heic', 'avif']);
   const SOURCE_ORDER = ['图片', 'HEIC', 'RAW', 'PDF', 'DOCX', 'DOC', 'ODT', 'ODS', 'ODP', 'RTF', 'MD', 'TXT', 'HTML', 'XML', 'XLSX', 'XLS', 'CSV', 'TSV', 'JSON', 'YAML', 'PPT', 'PPTX'];
-  const TARGET_ORDER = ['PDF', 'DOCX', 'DOC', 'XLSX', 'XLS', 'PPTX', 'PPT', 'PNG', 'JPG', 'BMP', 'TIFF', 'WEBP', 'GIF', 'ICO', 'AVIF', 'HEIC', 'TXT', 'MD', 'HTML', 'XML', 'CSV', 'TSV', 'JSON', 'YAML'];
+  const TARGET_ORDER = ['PDF', 'DOCX', 'PPTX', 'RTF', 'MD', 'HTML', 'TXT', 'LATEX', 'XLSX', 'CSV', 'TSV', 'JSON', 'YAML', 'XML', 'PNG', 'JPG', 'WEBP', 'TIFF', 'BMP', 'GIF', 'ICO', 'AVIF', 'HEIC', 'JP2'];
+
+  /** 目标格式分组与中文名：转换页的目标选择面板与能力中心共用。 */
+  const TARGET_GROUPS = [
+    { id: 'doc', label: '文档' },
+    { id: 'text', label: '文本与发布' },
+    { id: 'data', label: '表格与数据' },
+    { id: 'image', label: '图片' },
+  ];
+  const TARGET_META = {
+    pdf: { group: 'doc', label: 'PDF 文档' },
+    docx: { group: 'doc', label: 'Word 文档' },
+    pptx: { group: 'doc', label: 'PowerPoint 演示' },
+    rtf: { group: 'doc', label: 'RTF 富文本' },
+    md: { group: 'text', label: 'Markdown' },
+    html: { group: 'text', label: 'HTML 网页' },
+    txt: { group: 'text', label: '纯文本' },
+    latex: { group: 'text', label: 'LaTeX' },
+    xlsx: { group: 'data', label: 'Excel 工作簿' },
+    csv: { group: 'data', label: 'CSV 表格' },
+    tsv: { group: 'data', label: 'TSV 表格' },
+    json: { group: 'data', label: 'JSON' },
+    yaml: { group: 'data', label: 'YAML' },
+    xml: { group: 'data', label: 'XML' },
+    png: { group: 'image', label: 'PNG 图像' },
+    jpg: { group: 'image', label: 'JPG 图像' },
+    webp: { group: 'image', label: 'WebP 图像' },
+    tiff: { group: 'image', label: 'TIFF 图像' },
+    bmp: { group: 'image', label: 'BMP 位图' },
+    gif: { group: 'image', label: 'GIF 动图' },
+    ico: { group: 'image', label: 'ICO 图标' },
+    avif: { group: 'image', label: 'AVIF 图像' },
+    heic: { group: 'image', label: 'HEIC 图像' },
+    jp2: { group: 'image', label: 'JPEG 2000' },
+  };
+  const OP_CATEGORY_ORDER = ['页面与版面', '图片处理', '压缩与归档', '安全与表单', '内容编辑', '比较与分析', '数据抽取', '其他'];
+
+  function targetMeta(target) {
+    return TARGET_META[String(target || '').toLowerCase()] || {
+      group: 'other',
+      label: String(target || '').toUpperCase() || '其他',
+    };
+  }
 
   function capFamily(source) {
     return IMAGE_FORMATS.has(source) ? '图片' : (source || '其他').toUpperCase();
@@ -188,6 +230,10 @@
     MAX_POLL_DELAY,
     IMAGE_EXPORT_SOURCES,
     IMAGE_EXPORT_TARGETS,
+    TARGET_GROUPS,
+    TARGET_META,
+    OP_CATEGORY_ORDER,
+    targetMeta,
     formatOf,
     isTerminal,
     pollDelay,

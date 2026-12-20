@@ -200,7 +200,7 @@ ConverterRegistry(registrations, probers)   OperationRegistry(...)
    ▼                                         ▼
 GET /api/transformations  ← 合并 conversion + operation + ocr
    ▼
-前端 splitCapabilityView() → 目标下拉 / 操作列表 / 能力说明页
+前端 splitCapabilityView() → 目标格式卡片 / 分类操作列表 / 能力中心
 ```
 
 这是「缺依赖仍能启动」的实现基础：第三方库全部函数内延迟导入，探测失败只把该能力标为不可用。运行期装好依赖无需重启（TTL 5 秒后自动生效）。
@@ -403,7 +403,7 @@ GET /api/transformations  ← 合并 conversion + operation + ocr
 | 新增文档操作 | `params.py` 加参数值对象 → 写 handler → `operations/factory.py` 注册能力/处理器/探针 → 路由加 `Form` 参数 → `web/operation-fields.js` 加字段 |
 | 新增 OCR 后端 | 实现 `OcrEngine`，在组合根插到回退链上 |
 
-前端与接口层通常无需改动——能力会自动出现在 `/api/transformations` 与能力说明页。
+前端与接口层通常无需改动——能力会自动出现在 `/api/transformations` 与能力中心。
 
 ### 10.2 必读约束
 

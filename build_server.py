@@ -69,7 +69,7 @@ INSTRUCTIONS = """文档格式转换器 使用说明（绿色免安装版）
 
 四、能做什么
   共 202 项能力（177 项格式转换 + 24 项文档操作 + 1 项 OCR），
-  不需要联网、不上传文件。页面顶部三个页签：格式转换 / 文档操作 / 能力说明。
+  不需要联网、不上传文件。页面顶部三个页签：格式转换 / 文档操作 / 能力中心。
   图片互转支持 JPG/PNG/BMP/TIFF/WebP/GIF/ICO/AVIF/HEIC 九种格式，PSD 可导出合并图；
   相机 RAW（CR2/CR3/NEF/ARW/DNG 等）可解码为 9 种栅格图或 PDF（本包是否支持取决于打包时是否安装可选 rawpy，未包含时对应能力标不可用）；
   表格与结构化数据支持 CSV/TSV/JSON/YAML/XML/XLSX 互通（XML 可转 JSON/YAML），DOCM/DOTX/XLSM/XLTX/PPTM/PPSX/POTX 可按对应 Office 文档读取并另存为标准格式（不执行宏）；

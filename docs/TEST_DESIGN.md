@@ -153,7 +153,7 @@ MFQ（邰晓梅提出的结构化测试分析方法）分三阶段：**KYM**（K
 | FI-08 | 已覆盖 | `tests/test_deletion.py::test_delete_rejects_running_task_without_side_effects`、`test_delete_batch_deduplicates_ids`、`test_deletion.py::test_delete_routes_delegate_to_use_case` |
 | 前端-目标格式过滤 | 已覆盖 | `tests/test_frontend_render.py`：真实渲染后读取目标下拉选项与说明区字段 |
 | 前端-任务列表 | 已覆盖 | `tests/test_frontend_render.py`：真实 DOM 上每页 5 条分页、批量选中只勾终态任务、批量条计数 |
-| 前端-能力说明 | 已覆盖 | `tests/test_frontend_render.py`：分组与芯片渲染、不可用项虚线样式、多列网格、搜索过滤与空状态 |
+| 前端-能力中心 | 已覆盖 | `tests/test_frontend_render.py`：分组与芯片渲染、不可用项虚线样式、多列网格、搜索过滤与空状态 |
 | 前端-轮询退避 | 已覆盖 | `tests/test_frontend_render.py`：退避序列 `[800, 1600, 3200, 6400, 8000, 8000]` 与 8 次上限 |
 
 ## 7. 用例命名规范

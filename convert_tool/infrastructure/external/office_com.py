@@ -181,7 +181,7 @@ def _progid_is_wps(progid: str) -> bool:
 def com_disabled() -> bool:
     """`CONVERT_OFFICE_COM=0` 时整体禁用 COM 兜底。
 
-    用途有二：① 在没有 Office 的机器上复现/验证降级表现（能力说明应标不可用而不是静默失败）；
+    用途有二：① 在没有 Office 的机器上复现/验证降级表现（能力中心应标不可用而不是静默失败）；
     ② WPS 弹窗卡死一类现场问题的逃生开关。
     """
     return os.getenv("CONVERT_OFFICE_COM", "1").strip().lower() in {"0", "false", "no", "off"}
@@ -238,7 +238,7 @@ class OfficeComRunner:
         return bool(progid and _progid_is_wps(progid))
 
     def describe(self) -> str:
-        """给 doctor / 能力说明用的一行描述。"""
+        """给 doctor / 能力中心用的一行描述。"""
         if not self._progids:
             return (
                 "未检测到 Microsoft Office / WPS（CONVERT_OFFICE_COM=0，已按配置禁用）"

@@ -9,7 +9,7 @@
 ## 0. 三句话结论
 
 1. **能力表已经不弱，证据与交付已补强但纯流式长尾仍在**：202 项能力、177 条转换、1632 项后端测试全绿，已建立 111 份公开扩展基准与提交门禁；复杂 PDF→Word 的纯流式版面仍有长尾，按 `CONVERGENCE_LEDGER.md` 冻结。
-2. **Office 能力采用系统套件策略，不内置运行时**：干净 Windows 不捆绑 LibreOffice/Office；程序自动探测 WPS / Microsoft Office / LibreOffice，缺失时在能力说明和错误提示中明确告知安装后重启。Word→PDF 保留内置排版兜底，Excel/PPT 高保真链路不伪造结果。
+2. **Office 能力采用系统套件策略，不内置运行时**：干净 Windows 不捆绑 LibreOffice/Office；程序自动探测 WPS / Microsoft Office / LibreOffice，缺失时在能力中心和错误提示中明确告知安装后重启。Word→PDF 保留内置排版兜底，Excel/PPT 高保真链路不伪造结果。
 3. **能拿第一的战场是"中文 + 离线 + 桌面零门槛"，不是格式数量**：CloudConvert 221 种格式、Stirling PDF 60+ 工具，正面拼广度是死路；拼中文公文/发票/OFD/信创 + 可验证保真，才是别人不做的空档。
 
 > **2026-12-20 收敛决策**：核心页数、版式、字符召回、独立公式和表格 CER 指标已达到当前目标；剩余复杂长尾按“保守保留原版式/原图、评测口径、可选架构实验、产品化 backlog、明确不做”分类冻结，详见 [`CONVERGENCE_LEDGER.md`](./CONVERGENCE_LEDGER.md)。无新增可复现真实缺陷或回归证据时，不再为单个样本追加启发式规则。

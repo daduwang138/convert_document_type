@@ -13,7 +13,7 @@
 | 格式转换 | **177** | 33 种源格式 → 24 种目标格式 |
 | 文档操作 | **24** | 复合操作（一个入口多模式） |
 | OCR 与版面分析 | 1 | 三引擎回退，含质量报告 |
-| **能力矩阵合计** | **202** | 前端「能力说明」页的唯一数据源（`GET /api/transformations`） |
+| **能力矩阵合计** | **202** | 前端「能力中心」页的唯一数据源（`GET /api/transformations`） |
 
 **还原度分布**（转换类 177 条）：
 
@@ -260,7 +260,7 @@ AVIF 使用 Pillow 内置 libavif；HEIC 编码依赖 pillow-heif 的 x265 编�
 ## 8. 附录：数据采集方式
 
 ```powershell
-# 能力矩阵（前端「能力说明」页的唯一数据源）
+# 能力矩阵（前端「能力中心」页的唯一数据源）
 py -3.12 -c "from convert_tool.interfaces.http.container import Container; ..."
 
 # 转换能力与质量标签
