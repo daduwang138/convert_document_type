@@ -9,6 +9,8 @@
 
 from __future__ import annotations
 
+import io
+
 from convert_tool.domain.exceptions import ConversionError
 from convert_tool.domain.ports import OcrEngine
 from convert_tool.infrastructure.ocr.text_normalize import normalize_decimal_reads
@@ -25,6 +27,199 @@ from .contracts import ConversionContext
 # 病历表单 p9 实测 200 dpi 的 cell CER 12.05%，144 dpi 崩到 77.11%。只影响扫描件表格
 # 这条链路，普通扫描件仍按 Settings.ocr_render_zoom 走。
 TABLE_RENDER_ZOOM = 200.0 / 72.0
+_MARGIN_CM = 1.2
+
+
+def _twips(emu: int) -> int:
+    """python-docx 的 EMU → OOXML twip（1 twip = 635 EMU）。"""
+    return max(1, int(emu / 635))
+
+
+def _set_cell_width(cell, width_emu: int) -> None:
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+
+    tc_pr = cell._tc.get_or_add_tcPr()
+    node = tc_pr.find(qn("w:tcW"))
+    if node is None:
+        node = OxmlElement("w:tcW")
+        tc_pr.append(node)
+    node.set(qn("w:w"), str(_twips(width_emu)))
+    node.set(qn("w:type"), "dxa")
+
+
+def _set_table_width(table, width_emu: int) -> None:
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+
+    tbl_pr = table._tbl.tblPr
+    node = tbl_pr.find(qn("w:tblW"))
+    if node is None:
+        node = OxmlElement("w:tblW")
+        tbl_pr.append(node)
+    node.set(qn("w:w"), str(_twips(width_emu)))
+    node.set(qn("w:type"), "dxa")
+
+
+def _set_cell_margins(
+    table, top: int = 30, bottom: int = 30, left: int = 50, right: int = 50
+) -> None:
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+
+    tbl_pr = table._tbl.tblPr
+    margins = tbl_pr.find(qn("w:tblCellMar"))
+    if margins is None:
+        margins = OxmlElement("w:tblCellMar")
+        tbl_pr.append(margins)
+    for side, value in (("top", top), ("bottom", bottom), ("left", left), ("right", right)):
+        node = OxmlElement(f"w:{side}")
+        node.set(qn("w:w"), str(value))
+        node.set(qn("w:type"), "dxa")
+        margins.append(node)
+
+
+def _configure_section(
+    section, width_cm: float, height_cm: float, margin_cm: float = _MARGIN_CM
+) -> None:
+    from docx.enum.section import WD_ORIENT
+    from docx.shared import Cm
+
+    section.orientation = WD_ORIENT.LANDSCAPE if width_cm > height_cm else WD_ORIENT.PORTRAIT
+    section.page_width = Cm(width_cm)
+    section.page_height = Cm(height_cm)
+    for attr in ("top_margin", "bottom_margin", "left_margin", "right_margin"):
+        setattr(section, attr, Cm(margin_cm))
+
+
+def _page_size_cm(page) -> tuple[float, float]:
+    rect = page.rect
+    width, height = rect.width, rect.height
+    if getattr(page, "rotation", 0) in (90, 270):
+        width, height = height, width
+    return width * 2.54 / 72.0, height * 2.54 / 72.0
+
+
+def _table_bounds(image_bytes: bytes, matrix: list[list[str]]):
+    """返回 (left, top, right, bottom) 像素边界与 PIL 图，用于区分表外标题/页脚。"""
+    try:
+        from PIL import Image
+
+        from convert_tool.infrastructure.tables import ruling_grid
+
+        opened = Image.open(io.BytesIO(image_bytes))
+        opened.load()
+        image = opened.convert("RGB")
+    except Exception:  # noqa: BLE001 - 坏图就不做表外切分
+        return None, None
+    thresholds = [
+        ruling_grid.INK_THRESHOLD,
+        ruling_grid.FAINT_INK_THRESHOLD,
+        ruling_grid._adaptive_faint_threshold(image),
+    ]
+    fallback = None
+    for threshold in dict.fromkeys(thresholds):
+        grid = ruling_grid.detect_grid(image, threshold)
+        if grid is None:
+            continue
+        if grid.rows == len(matrix) and grid.columns == len(matrix[0]):
+            return (grid.left, grid.top, grid.right, grid.bottom), image
+        if fallback is None:
+            fallback = grid
+    if fallback is not None:
+        return (fallback.left, fallback.top, fallback.right, fallback.bottom), image
+    return None, image
+
+
+def _add_outside_cells(
+    document,
+    cells: list[CellText],
+    bounds: tuple[float, float, float, float] | None,
+    page_width: float,
+    *,
+    above: bool,
+) -> None:
+    """表外文本（校名/标题/填表日期等）按原相对位置写成段落，避免整行表丢掉页眉标题。"""
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+    from docx.shared import Pt
+
+    if not cells:
+        return
+    selected: list[CellText] = []
+    if bounds is not None:
+        _, top, _, bottom = bounds
+        for cell in cells:
+            center_y = (cell.bbox[1] + cell.bbox[3]) / 2
+            if (above and center_y < top) or (not above and center_y > bottom):
+                selected.append(cell)
+    if not selected:
+        return
+    selected.sort(key=lambda item: (item.bbox[1], item.bbox[0]))
+    for index, cell in enumerate(selected):
+        paragraph = document.add_paragraph()
+        paragraph.paragraph_format.space_before = Pt(1 if index else 2)
+        paragraph.paragraph_format.space_after = Pt(1)
+        paragraph.paragraph_format.line_spacing = 1.0
+        left, top, right, bottom = cell.bbox
+        center_x = (left + right) / 2
+        if abs(center_x - page_width / 2) <= page_width * 0.12:
+            paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        elif center_x > page_width * 0.72:
+            paragraph.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+        else:
+            paragraph.alignment = WD_ALIGN_PARAGRAPH.LEFT
+        run = paragraph.add_run(cell.text.strip())
+        run.bold = above and index == 0
+        run.font.size = Pt(12 if above and index == 0 else 9.5)
+
+
+def _table_font_size(rows: int) -> float:
+    if rows > 46:
+        return 7.5
+    if rows > 36:
+        return 8.0
+    return 9.0
+
+
+def _write_table(
+    document, matrix: list[list[str]], merges: tuple[tuple[int, int, int, int], ...], content_width
+) -> None:
+    """把矩阵写成真正可编辑的 Word 表格：固定页宽、合并区真合并、小字号适配单页。"""
+    from docx.enum.table import WD_ALIGN_VERTICAL, WD_TABLE_ALIGNMENT
+    from docx.shared import Pt
+
+    rows, columns = len(matrix), len(matrix[0])
+    table = document.add_table(rows=rows, cols=columns)
+    table.style = "Table Grid"
+    table.alignment = WD_TABLE_ALIGNMENT.CENTER
+    table.autofit = False
+    _set_table_width(table, content_width)
+    column_width = int(content_width / columns)
+    for row in table.rows:
+        for cell in row.cells:
+            _set_cell_width(cell, column_width)
+    _set_cell_margins(table)
+    for r0, c0, r1, c1 in sorted(
+        merges,
+        key=lambda item: -((item[2] - item[0] + 1) * (item[3] - item[1] + 1)),
+    ):
+        if r1 < rows and c1 < columns and (r1 > r0 or c1 > c0):
+            table.cell(r0, c0).merge(table.cell(r1, c1))
+    font_size = _table_font_size(rows)
+    for row_index, row in enumerate(matrix):
+        for column_index, value in enumerate(row):
+            text = value.strip()
+            if not text:
+                continue
+            cell = table.cell(row_index, column_index)
+            cell.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
+            cell.text = text
+            for paragraph in cell.paragraphs:
+                paragraph.paragraph_format.space_before = Pt(0)
+                paragraph.paragraph_format.space_after = Pt(0)
+                paragraph.paragraph_format.line_spacing = 1.0
+                for run in paragraph.runs:
+                    run.font.size = Pt(font_size)
 
 
 def has_box_recognition(engine: OcrEngine) -> bool:
@@ -74,6 +269,7 @@ class OcrTableDocxFallback:
 
     def convert(self, context: ConversionContext) -> None:
         from docx import Document as DocxDocument
+        from docx.shared import Cm, Pt
 
         images = render_document_images(context, self._zoom)
         context.abort_if_requested()
@@ -82,8 +278,13 @@ class OcrTableDocxFallback:
         # 时相邻两张表会并成一张），后者救认字（位图裁格只剩糊像素）。
         pages = open_document(context.source_path)
         renderers = []
+        page_sizes: list[tuple[float, float]] = []
         if pages is not None:
             for index in range(pages.page_count):
+                try:
+                    page_sizes.append(_page_size_cm(pages[index]))
+                except Exception:  # noqa: BLE001 - 拿不到页面尺寸就按 A4
+                    page_sizes.append((21.0, 29.7))
                 try:
                     renderers.append(make_renderers(pages[index], self._zoom))
                 except Exception:  # noqa: BLE001 - 单页渲染失败就退回不带重渲
@@ -92,10 +293,31 @@ class OcrTableDocxFallback:
             renderers = []
 
         document = DocxDocument()
+        normal = document.styles["Normal"]
+        normal.font.size = Pt(9)
+        normal.paragraph_format.space_before = Pt(0)
+        normal.paragraph_format.space_after = Pt(0)
+        normal.paragraph_format.line_spacing = 1.0
         recognize_boxes = getattr(self._engine, "recognize_image_boxes")  # noqa: B009 - 可选方法不在协议中
         try:
             for index, image in enumerate(images):
                 try:
+                    page_width_cm, page_height_cm = (
+                        page_sizes[index] if index < len(page_sizes) else (21.0, 29.7)
+                    )
+                    if index == 0:
+                        section = document.sections[0]
+                    else:
+                        # 每页源 PDF 作为独立节：页面尺寸与方向跟着源页走，且强制从新页开始。
+                        section = document.add_section()
+                        if document.paragraphs:
+                            marker = document.paragraphs[-1].paragraph_format
+                            marker.space_before = Pt(0)
+                            marker.space_after = Pt(0)
+                            marker.line_spacing = Pt(1)
+                    _configure_section(section, page_width_cm, page_height_cm)
+                    content_width = Cm(max(page_width_cm - 2 * _MARGIN_CM, 5.0))
+
                     rerender, page_image = renderers[index] if renderers else (None, None)
                     boxes = recognize_boxes(image)
                     cells = [
@@ -107,18 +329,20 @@ class OcrTableDocxFallback:
                         image, cells, self._engine, rerender, page_image
                     )
                     if matrix:
-                        table = document.add_table(rows=len(matrix), cols=len(matrix[0]))
-                        for row_index, row in enumerate(matrix):
-                            for column_index, value in enumerate(row):
-                                table.cell(row_index, column_index).text = value
-                        # 结构模型给出的跨行/跨列在 Word 里要真合并，否则会出现大片空格子
-                        for r0, c0, r1, c1 in merges:
-                            if r1 < len(matrix) and c1 < len(matrix[0]) and (r1 > r0 or c1 > c0):
-                                table.cell(r0, c0).merge(table.cell(r1, c1))
+                        bounds, page_pil = _table_bounds(image, matrix)
+                        page_width_px = page_pil.width if page_pil is not None else 1
+                        _add_outside_cells(document, cells, bounds, page_width_px, above=True)
+                        _write_table(document, matrix, merges, content_width)
+                        _add_outside_cells(document, cells, bounds, page_width_px, above=False)
                         continue
                     # 单栏普通文本页不是表格：按文本框的垂直顺序写段落，避免整页丢失。
                     for cell in sorted(cells, key=lambda item: (item.bbox[1], item.bbox[0])):
-                        document.add_paragraph(cell.text.strip())
+                        paragraph = document.add_paragraph()
+                        paragraph.paragraph_format.space_before = Pt(1)
+                        paragraph.paragraph_format.space_after = Pt(1)
+                        paragraph.paragraph_format.line_spacing = 1.0
+                        run = paragraph.add_run(cell.text.strip())
+                        run.font.size = Pt(10.5)
                 finally:
                     # 表格分支会 continue，故用 finally 保证每页都上报进度。
                     context.progress((index + 1) * 100 / len(images) if images else 100)

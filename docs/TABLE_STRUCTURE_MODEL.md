@@ -62,6 +62,15 @@ build_table_with_image(image_bytes, cells)
 Word 输出（`OcrTableDocxFallback`）拿到 `merges` 后调 `cell.merge`，跨行跨列是真合并，
 不再是「一片空格子」。
 
+扫描件整页回退（`OcrTableDocxFallback`）针对真实 A3 双页框线表单补齐了排版契约：
+按源 PDF 每页尺寸/方向分节（每页一节），页边距 1.2 cm、Normal 9 pt 零段距，表格固定页宽并
+按行数缩字号（>36 行 8 pt、>46 行 7.5 pt），合并区先合并再写非空文本；表格外校名/标题/
+填表日期按原相对位置写成居中/右对齐段落。框线恢复侧：浅灰近白底扫描件按纸张底色自适应
+阈值（220–242，上限 242 防止 244 把抗锯齿表头串成假行线），`MAX_CELLS=480` 容纳 31×8
+成绩表，`_group_parallel` 只合并重叠/紧邻线段避免跨真实缺口，`_matrix_and_merges_from_grid`
+返回删空行/空列后的矩形合并区；`_blank_reader` 对原图无墨迹空白格直接返回空串，避免长表
+尾部空格逐格 OCR 拖慢转换。
+
 ## 4. 打包与开关
 
 * `server.spec` 已把权重写进 `datas`（`convert_tool/infrastructure/tables/models`），

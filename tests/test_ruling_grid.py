@@ -8,8 +8,11 @@ from PIL import Image, ImageDraw
 
 from convert_tool.infrastructure.tables.image_table import CellText, build_matrix_with_image
 from convert_tool.infrastructure.tables.ruling_grid import (
+    _adaptive_faint_threshold,
+    _blank_reader,
     detect_grid,
     estimate_skew,
+    matrix_and_merges_from_image_bytes,
     matrix_from_grid,
     matrix_from_image_bytes,
     rotate_cells,
@@ -64,6 +67,38 @@ def test_faint_low_contrast_lines_are_recovered():
     matrix = matrix_from_image_bytes(image, _cells())
     assert len(matrix) >= 2
     assert matrix[0] == ["基本要素", "主要方面", "重点内容"]
+
+
+def test_near_white_faint_lines_are_recovered_and_threshold_is_capped():
+    """灰度 235 框线在 220 阈值漏检；自适应阈值能找回，但不能越过假线风险上限 242。"""
+    assert _adaptive_faint_threshold(Image.new("RGB", (WIDTH, HEIGHT), "white")) == 242
+    image = _grid_image(line_fill=(235, 235, 235))
+    assert detect_grid(Image.open(io.BytesIO(image))) is None
+    matrix = matrix_from_image_bytes(image, _cells())
+    assert matrix[0] == ["基本要素", "主要方面", "重点内容"]
+    assert "进行身份认证" in matrix[1][2]
+
+
+def test_blank_reader_skips_cells_without_ink():
+    """空白格不做 OCR：长表格尾部大片空格的逐格补认只浪费时间。"""
+    from convert_tool.domain.value_objects import OcrLine
+
+    calls: list[bytes] = []
+
+    class CountingOcr:
+        def recognize_image_boxes(self, data: bytes):
+            calls.append(data)
+            return (OcrLine(text="7", bbox=(0, 0, 10, 10)),)
+
+    reader = _blank_reader(CountingOcr(), None, Image.new("RGB", (100, 100), "white"))
+    assert reader((10, 10, 80, 60)) == ""
+    assert calls == []
+
+    marked = Image.new("RGB", (100, 100), "white")
+    ImageDraw.Draw(marked).rectangle((30, 25, 40, 40), fill="black")
+    reader = _blank_reader(CountingOcr(), None, marked)
+    assert reader((10, 10, 80, 60)) == "7"
+    assert len(calls) == 1
 
 
 def test_matrix_from_grid_merges_multiline_cell():
@@ -140,6 +175,62 @@ def test_row_bounds_keep_short_merge_lines():
     assert grid.columns == 4
     assert grid.rows == 4
     assert min(item[2] - item[1] for item in grid.h_lines if item[0] > 60) < 400
+
+
+def test_matrix_and_merges_keep_vertical_merged_column():
+    """整列跨行合并的单元格应返回矩形合并区，供 Word 真合并。"""
+    image = _merged_header_image()
+    cells = [
+        CellText("项目", (60, 60, 160, 110)),
+        CellText("A", (200, 60, 300, 110)),
+        CellText("B", (340, 60, 440, 110)),
+        CellText("C", (480, 60, 540, 110)),
+        CellText("1", (200, 150, 300, 200)),
+        CellText("2", (340, 150, 440, 200)),
+        CellText("3", (480, 150, 540, 200)),
+        CellText("4", (200, 240, 300, 290)),
+        CellText("5", (340, 240, 440, 290)),
+        CellText("6", (480, 240, 540, 290)),
+        CellText("7", (200, 320, 300, 350)),
+        CellText("8", (340, 320, 440, 350)),
+        CellText("9", (480, 320, 540, 350)),
+    ]
+    matrix, merges = matrix_and_merges_from_image_bytes(image, cells)
+    assert len(matrix) == 4
+    assert (0, 0, 3, 0) in merges
+
+
+def test_matrix_and_merges_keep_horizontal_merged_cell():
+    """行内缺竖线是真正的跨列合并，不能硬切成两格重复或拆碎文字。"""
+    image = Image.new("RGB", (WIDTH, HEIGHT), "white")
+    drawer = ImageDraw.Draw(image)
+    lefts = [40, 200, 360, 520]
+    tops = [40, 140, 240, 320]
+    for left_index, left in enumerate(lefts):
+        if left_index == 2:
+            # 第 2 列竖线在第二行断开 → 第二行后两列合并为一个单元格。
+            drawer.line((left, tops[0], left, tops[1]), fill="black", width=2)
+            drawer.line((left, tops[2], left, tops[3]), fill="black", width=2)
+        else:
+            drawer.line((left, tops[0], left, tops[-1]), fill="black", width=2)
+    for top in tops:
+        drawer.line((lefts[0], top, lefts[-1], top), fill="black", width=2)
+    buffer = io.BytesIO()
+    image.save(buffer, format="PNG")
+    cells = [
+        CellText("列一", (60, 60, 160, 110)),
+        CellText("列二", (220, 60, 320, 110)),
+        CellText("列三", (380, 60, 480, 110)),
+        CellText("甲", (60, 170, 160, 215)),
+        CellText("跨列说明", (210, 170, 500, 215)),
+        CellText("乙", (60, 260, 160, 300)),
+        CellText("丙", (220, 260, 320, 300)),
+        CellText("丁", (380, 260, 480, 300)),
+    ]
+    matrix, merges = matrix_and_merges_from_image_bytes(buffer.getvalue(), cells)
+    assert (1, 1, 1, 2) in merges
+    assert matrix[1][1] == "跨列说明"
+    assert matrix[1][2] == ""
 
 
 def test_matrix_rejects_grid_with_too_many_empty_rows():

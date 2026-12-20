@@ -391,11 +391,13 @@ def build_table_with_image(
        可信数据空间 p38 从「0 格」变 cell CER 2.45%、全国数据资源 p18 从 0 格变 11.63%。
        TableFormer（TEDS 93.6，177 MB）默认关闭——见 :mod:`tableformer` 里的实测记录。
     """
-    from .ruling_grid import matrix_from_image_bytes
+    from .ruling_grid import matrix_and_merges_from_image_bytes
 
-    matrix = matrix_from_image_bytes(image_bytes, cells, ocr, rerender, page_image)
+    matrix, grid_merges = matrix_and_merges_from_image_bytes(
+        image_bytes, cells, ocr, rerender, page_image
+    )
     if matrix:
-        return _complete_roman_rows(matrix, cells, ())
+        return _complete_roman_rows(matrix, cells, grid_merges)
     matrix = build_matrix(cells)
     if matrix and not _sparse(matrix):
         return _complete_roman_rows(matrix, cells, ())
