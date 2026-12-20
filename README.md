@@ -37,7 +37,7 @@
 |---|---|
 | 图片与像素格式 | JPG / PNG / BMP / TIFF / WebP / GIF / ICO / AVIF / HEIC **九种栅格格式两两互转（72 个方向）**；PSD 合并图、相机 RAW（CR2/CR3/NEF/ARW/DNG 等，可选 `.[raw]`）可导出 9 种栅格图与 PDF。支持质量/体积压缩、DPI 与宽高、透明底、色彩模式、TIFF 压缩、多页与动图、ICO 多尺寸、ICC 转换、旋转翻转、元数据清理。 |
 | 图片与其他 | 图片 → PDF、表格截图 → Excel、多图合成（网格 / 纵向 / 横向长图）。 |
-| PDF 输出 | PDF → 图片（PNG / JPG / JPEG 2000 / TIFF）、文本、Markdown、HTML（语义 / 保真）、XML、RTF、Word、PPT、Excel。 |
+| PDF 输出 | PDF → 图片（PNG / JPG / JPEG 2000 / TIFF）、文本、Markdown、HTML（语义 / 保真）、XML、RTF、Word、PPT、Excel（扫描件表格自动 OCR 重建）。 |
 | Office | Word / Excel / PPT → PNG / JPG；Office / 文本 → PDF；Word → 文本 / Markdown / HTML；Excel → CSV / TSV / JSON / HTML / XML。自动按 **WPS / Microsoft Office COM → LibreOffice → 内置 Word 兜底** 选路。 |
 | 表格与结构化数据 | CSV / TSV / JSON / YAML / XML / Excel 互通；支持多工作表、类型与合并单元格保留。 |
 | Office 与开放格式 | DOCM / DOTX / XLSM / XLTX / PPTM / PPSX / POTX 按 OOXML 读取并输出去宏格式；ODS → XLSX / CSV；ODP → PPTX。 |

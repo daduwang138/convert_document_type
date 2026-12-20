@@ -37,7 +37,7 @@
 | PDF → XML | 高保真 | `PdfToXmlConverter`：`<pdf><page><heading/paragraph/list/table>` 带 pt 坐标，与 PDF → HTML 共用 `page_semantic_blocks` 块判定 | 结构可被 XSLT/脚本直接消费 |
 | PDF → RTF | 尽力还原 | 优先 `pdf→docx` 后由 Word 另存 RTF（版式保真）；无套件时内置 RTF 1.9 写出器，仅保留文本并在头部标注 `degraded=text-only` | 有套件时版式随 Word；兜底路径文本完整 |
 | PDF → 纯文本 | 高保真 | 逐页 `get_text` | 字符级召回 1.0000 |
-| PDF → Excel | 高保真 | 线框/无框表格提取，跨页合并、多表分 sheet | 跨页表样本召回 0.9998 |
+| PDF → Excel | 高保真 | 线框/无框表格提取，扫描件无文本层页自动 OCR 重建表格，跨页合并、多表分 sheet；修复浅灰竖线交叉断口与合并区补空重复，成绩分布等横向合并区数值按行/列顺序还原 | 跨页表样本召回 0.9998；A3 扫描试卷分析样本双页解析为 2 张表（12×10 / 31×8） |
 | PDF → PNG | 高保真 | 多页自动打包 ZIP | 页面级确定 |
 | PDF → JPG | 高保真 | 质量 90 + 4:4:4 无色度抽样（避免彩边），多页 ZIP | 页面级确定 |
 | PDF → JPEG 2000 | **无损** | `jp2_lossless=True` 默认无损，多页 ZIP | 页面级确定 |

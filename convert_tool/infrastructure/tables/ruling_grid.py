@@ -40,14 +40,21 @@ FAINT_INK_THRESHOLD = 220
 # 一条线的最短长度占图宽/图高的比例。
 MIN_H_RUN_RATIO = 0.20
 MIN_V_RUN_RATIO = 0.08
+# 原始竖段扫描下限：竖线跨行合并区只有半页高（约 100–180px），再被横线交点
+# 小白点切成两段，若直接按 MIN_V_RUN_RATIO 过滤会在分组前就丢掉整条列线。
+# 先按 2% 页高收短段，交给 _group_parallel 桥接 ≤6px 断口，再由 detect_grid
+# 的 tall 门槛（0.04 页高）筛真实列线。
+MIN_V_SEGMENT_RATIO = 0.02
 # 线宽上限（像素）：更粗的黑块是图片/底纹，不是线。
 MAX_LINE_THICKNESS = 6
 # 网格规模上限，超过就认为找错了。31 行 × 8 列的成绩表是 248 格，仍属正常表单。
 MAX_CELLS = 480
 # 网格尺寸门槛：列太少多半是正文双栏/页面边框，列太多是把多张表（或竖排表头）
-# 并成了一张——这两种都回退投影聚类更稳。实测有效样本是 3 列 × 9 行。
+# 并成了一张。合并区错位的复杂表会把各行竖线位置并成更多逻辑列：实测 A3 试卷
+# 分析表每行最多 6–7 列，但交错合并后并集是 14 列（上下信息栏 / 成绩分布 7 列 /
+# 签章栏 3 列），按 12 列上限会整张丢弃并退回错误投影，故放宽到 16。
 MIN_COLUMNS = 3
-MAX_COLUMNS = 12
+MAX_COLUMNS = 16
 MIN_ROWS = 3
 # 倾斜纠正的下限：小于这个角度不值得旋转（也不该在这里兜底）。
 MIN_SKEW = 0.2
@@ -153,7 +160,10 @@ def _group_parallel(spans: list[tuple[float, int, int]]) -> list[tuple[float, in
         anchor = band[0][0]
         pieces: list[tuple[int, int]] = []
         for start, end in sorted((start, end) for _, start, end in band):
-            if pieces and start <= pieces[-1][1] + 2:
+            # 线宽范围内允许 ≤18px 断口（3×线宽）：4px 的横竖线交点白点经
+            # 1-bit 按字节「全黑才算黑」取整后，两端各被裁掉最多 7px，实测放大到
+            # 16px；真实合并单元格缺口是一整行高（≥行高，A3 表约 90px），不会被误连。
+            if pieces and start <= pieces[-1][1] + MAX_LINE_THICKNESS * 3:
                 pieces[-1] = (pieces[-1][0], max(pieces[-1][1], end))
                 continue
             pieces.append((start, end))
@@ -186,7 +196,7 @@ def _scan_lines(
             transposed.width,
             transposed.height,
             transposed_stride,
-            max(2, int(height * MIN_V_RUN_RATIO / 8)),
+            max(2, int(height * MIN_V_SEGMENT_RATIO / 8)),
         )
     )
     return horizontal, vertical, width, height
@@ -835,11 +845,16 @@ def _cell_groups(grid: TableGrid) -> list[int]:
 
 
 def _fill_blanks(
-    grid: TableGrid, roots: list[int], matrix: list[list[str]], reader
+    grid: TableGrid,
+    roots: list[int],
+    matrix: list[list[str]],
+    reader,
+    anchors: dict[int, tuple[int, int]] | None = None,
 ) -> set[tuple[int, int]]:
     """对矩阵里的空格按格重认一次（只填、不覆盖），最多 ``MAX_BLANK_FILL`` 格。
 
-    只有并查集里的「根」格才重认：合并区里其余格位的文字本应落在根上。
+    只有并查集里的「根」格才重认：合并区里其余格位的文字本应落在根所对应的
+    锚点格上（``anchors[root]`` 不一定是根下标本身，如根取右下格而文本落在左上格）。
     返回被填过的格坐标，便于后续做「跨行块截断」。
     """
     filled: set[tuple[int, int]] = set()
@@ -850,13 +865,23 @@ def _fill_blanks(
     except Exception:  # noqa: BLE001 - 拿不到格框就跳过补空
         return filled
     columns = grid.columns
+    first_positions: dict[int, tuple[int, int]] = {}
+    if anchors is not None:
+        for index, root in enumerate(roots):
+            if root not in first_positions:
+                first_positions[root] = divmod(index, columns)
     count = 0
     for index, root in enumerate(roots):
         if count >= MAX_BLANK_FILL:
             return filled
-        if root != index:
-            continue
         row, column = divmod(index, columns)
+        if anchors is not None:
+            # 有字的合并区只认 OCR 落字锚点；完全空的格子（含合并区）只认
+            # 该根的首个格位，既避免覆盖格重复识别，也不漏掉 OCR 漏认的空格。
+            if anchors.get(root, first_positions[root]) != (row, column):
+                continue
+        elif root != index:
+            continue
         if matrix[row][column]:
             continue
         bbox = boxes.get(root)
@@ -889,6 +914,33 @@ def _trim_duplicate_tails(matrix: list[list[str]], filled: set[tuple[int, int]])
         text = above.strip()
         if len(text) > len(below) and text.endswith(below):
             matrix[row - 1][column] = text[: len(text) - len(below)].strip()
+
+
+def _order_cell_items(items: list[CellText]) -> list[CellText]:
+    """同一合并区内的多个文本块：先按行聚类，行内再按 x 从左到右。
+
+    横向合并区里各列数字的 y 有 1–4px 基线抖动，直接按 (y, x) 排序会把
+    「0 5 20 11 1」排成「20 5 11 0 1」。按行高的一半聚类后同行内按 x 排序。
+    """
+    if len(items) <= 1:
+        return items
+    heights = sorted(max(item.bbox[3] - item.bbox[1], 1.0) for item in items)
+    tolerance = max(4.0, heights[len(heights) // 2] * 0.5)
+    ordered = sorted(items, key=lambda item: ((item.bbox[1] + item.bbox[3]) / 2, item.bbox[0]))
+    lines: list[list] = []
+    for item in ordered:
+        center = (item.bbox[1] + item.bbox[3]) / 2
+        if lines and abs(center - lines[-1][0]) <= tolerance:
+            lines[-1][1].append(item)
+            lines[-1][0] = sum((row.bbox[1] + row.bbox[3]) / 2 for row in lines[-1][1]) / len(
+                lines[-1][1]
+            )
+        else:
+            lines.append([center, [item]])
+    result: list[CellText] = []
+    for _, row_items in lines:
+        result.extend(sorted(row_items, key=lambda item: item.bbox[0]))
+    return result
 
 
 def _matrix_and_merges_from_grid(
@@ -924,13 +976,13 @@ def _matrix_and_merges_from_grid(
 
     matrix = [["" for _ in range(columns)] for _ in range(grid.rows)]
     for root_key, cell_items in slots.items():
-        cell_items.sort(key=lambda item: (item.bbox[1], item.bbox[0]))
+        cell_items = _order_cell_items(cell_items)
         text = " ".join(normalize_text(item.text) for item in cell_items).strip()
         anchor_row, anchor_column = anchors[root_key]
         matrix[anchor_row][anchor_column] = text
 
     if blank_reader is not None:
-        filled = _fill_blanks(grid, roots, matrix, blank_reader)
+        filled = _fill_blanks(grid, roots, matrix, blank_reader, anchors)
         if filled:
             _trim_duplicate_tails(matrix, filled)
     _fill_roman_blanks(grid, roots, matrix, roman_reader)

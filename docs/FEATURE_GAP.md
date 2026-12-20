@@ -16,7 +16,7 @@
 |---|---|
 | PDF 转 Word | `PdfToDocxConverter`（文本层 pdf2docx；扫描件 OCR 回退可编辑 DOCX） |
 | PDF 转 PowerPoint | `PdfToPptxConverter`（文本层按坐标还原；扫描件 OCR 回退可编辑 PPTX） |
-| PDF 转 Excel | `PdfToXlsxConverter`（表格提取，跨页合并、多表分 sheet） |
+| PDF 转 Excel | `PdfToXlsxConverter`（表格提取，扫描件无文本层页自动 OCR 重建，跨页合并、多表分 sheet） |
 | PDF 转 JPG | `PdfToImageConverter`（JPG quality 90、4:4:4 无抽样；多页自动打包 ZIP，文件名带 `_jpg` 后缀） |
 | PDF 转 PNG | `PdfToImageConverter`（单页直出，多页 ZIP） |
 | PDF 转 JPEG 2000 | `PdfToImageConverter`（`jp2_lossless=True` 默认无损，多页 ZIP 带 `_jp2` 后缀） |

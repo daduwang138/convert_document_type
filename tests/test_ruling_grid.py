@@ -8,8 +8,13 @@ from PIL import Image, ImageDraw
 
 from convert_tool.infrastructure.tables.image_table import CellText, build_matrix_with_image
 from convert_tool.infrastructure.tables.ruling_grid import (
+    TableGrid,
     _adaptive_faint_threshold,
     _blank_reader,
+    _fill_blanks,
+    _group_parallel,
+    _guarded_grid,
+    _order_cell_items,
     detect_grid,
     estimate_skew,
     matrix_and_merges_from_image_bytes,
@@ -242,3 +247,64 @@ def test_matrix_rejects_grid_with_too_many_empty_rows():
         CellText("和第三行", (60, 300, 200, 340)),
     ]
     assert matrix_from_grid(grid, sparse) == []
+
+
+def test_group_parallel_bridges_crossing_gap_but_keeps_real_merge_gap():
+    """A3 扫描试卷成绩表：竖线在横线交点断 4px，经字节取整成 16px，仍要接回。
+
+    真实跨行合并区缺一整行高（数十 px），不能被当成断口误桥上。
+    """
+    bridged = _group_parallel([(938.0, 200, 420), (938.0, 436, 700)])
+    assert bridged == [(938.0, 200, 700)]
+    split = _group_parallel([(938.0, 200, 420), (938.0, 480, 700)])
+    assert split == [(938.0, 200, 420), (938.0, 480, 700)]
+
+
+def test_order_cell_items_sorts_jittered_numbers_by_x_within_row():
+    """同一合并区里数字的 y 有 1–4px 抖动，不能按 (y, x) 打乱 0/5/20/11/1 顺序。"""
+    items = [
+        CellText("20", (900, 101, 950, 120)),
+        CellText("5", (400, 99, 440, 118)),
+        CellText("11", (1200, 102, 1260, 121)),
+        CellText("0", (100, 96, 140, 115)),
+        CellText("1", (1600, 98, 1630, 117)),
+    ]
+    assert [item.text for item in _order_cell_items(items)] == ["0", "5", "20", "11", "1"]
+
+
+def test_fill_blanks_does_not_write_into_covered_merged_cell(monkeypatch):
+    """合并区根下标在右下格时，补空只能写锚点格（左上），不能在覆盖格再认一遍。"""
+    from convert_tool.infrastructure.tables import ruling_grid
+
+    grid = TableGrid(
+        xs=[0.0, 100.0, 200.0], ys=[0.0, 100.0], left=0.0, right=200.0, top=0.0, bottom=100.0
+    )
+    monkeypatch.setattr(ruling_grid, "_merged_boxes", lambda _grid: {1: (0.0, 0.0, 200.0, 100.0)})
+    calls: list[tuple[float, float, float, float]] = []
+
+    def reader(bbox):
+        calls.append(bbox)
+        return "重复"
+
+    matrix = [["0", ""]]
+    filled = _fill_blanks(grid, [1, 1], matrix, reader, anchors={1: (0, 0)})
+    assert filled == set()
+    assert calls == []
+    assert matrix == [["0", ""]]
+
+
+def test_guarded_grid_accepts_14_columns_union_from_staggered_merges():
+    """A3 试卷分析表：上下信息栏/7 列成绩块/签章栏交错，并集 14 列不能被 12 列上限丢掉。"""
+    xs = [float(index * 100) for index in range(15)]
+    grid = _guarded_grid(
+        xs,
+        [0.0, 100.0, 200.0],
+        [],
+        [],
+        2000,
+        400,
+        0.0,
+        1400.0,
+    )
+    assert grid is not None
+    assert grid.columns == 14

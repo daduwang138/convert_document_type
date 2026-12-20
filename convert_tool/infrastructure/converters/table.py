@@ -206,17 +206,80 @@ def _merge_cross_page_tables(
     ]
 
 
+def _page_has_text(page) -> bool:
+    try:
+        return any(char.isalnum() or "\u4e00" <= char <= "\u9fff" for char in page.get_text("text"))
+    except _DETECTION_ERRORS:
+        return False
+
+
+def _ocr_page_tables(page, page_index: int, context: ConversionContext, engine) -> list[TableData]:
+    """无文本层页做 OCR 表格重建（框线网格/投影/结构模型与 Word 链路共用）。
+
+    扫描件 PDF 既没有文本也没有矢量线框，PyMuPDF 的 find_tables 必然为空；
+    按 200 dpi 渲染后交给 OCR 与 :func:`build_table_with_image`，把矩阵与合并区
+    原样写成工作表。带文本层的 PDF 不走这里，保持原有 PyMuPDF 表格提取结果。
+    """
+    from convert_tool.infrastructure.ocr.engines import render_page
+    from convert_tool.infrastructure.ocr.text_normalize import normalize_decimal_reads
+    from convert_tool.infrastructure.tables.image_table import CellText, build_table_with_image
+    from convert_tool.infrastructure.tables.pdf_rerender import make_renderers
+
+    from .scanned_table import TABLE_RENDER_ZOOM, has_box_recognition
+
+    if not has_box_recognition(engine):
+        return []
+    image = render_page(context.source_path, page_index, TABLE_RENDER_ZOOM)
+    rerender = None
+    page_image = None
+    try:
+        rerender, page_image = make_renderers(page, TABLE_RENDER_ZOOM)
+    except Exception:  # noqa: BLE001 - 单页重渲失败就退回整页位图
+        pass
+    boxes = getattr(engine, "recognize_image_boxes")(image)  # noqa: B009 - 可选方法不在协议中
+    cells = [
+        CellText(normalize_decimal_reads(box.text), box.bbox)
+        for box in boxes
+        if box.bbox is not None and box.text.strip()
+    ]
+    matrix, merges = build_table_with_image(image, cells, engine, rerender, page_image)
+    if not matrix:
+        return []
+    return [TableData(values=matrix, merges=tuple(merges))]
+
+
 class PdfToXlsxConverter:
+    def __init__(self, ocr_engine=None) -> None:
+        self._ocr_engine = ocr_engine
+
     @guard_pdf
     def convert(self, context: ConversionContext) -> None:
         from openpyxl import Workbook
 
         document = _pymupdf().open(context.source_path)
         tables: list[tuple[int, TableData]] = []
+        engine = self._ocr_engine
         try:
             for page_index in range(document.page_count):
                 context.abort_if_requested()
-                for table in _detect_tables(document[page_index]):
+                page = document[page_index]
+                native = _detect_tables(page)
+                if native:
+                    for table in native:
+                        tables.append((page_index, table))
+                    continue
+                if _page_has_text(page):
+                    continue
+                if engine is None:
+                    try:
+                        from ..ocr.factory import build_runtime_ocr_engine
+
+                        engine = build_runtime_ocr_engine()
+                    except Exception:  # noqa: BLE001 - OCR 运行环境缺失时保留原始提示
+                        engine = None
+                if engine is None:
+                    continue
+                for table in _ocr_page_tables(page, page_index, context, engine):
                     tables.append((page_index, table))
         finally:
             document.close()
