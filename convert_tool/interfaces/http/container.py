@@ -275,11 +275,17 @@ class Container:
         if self._sqlite_tasks is None:
             return
         legacy = self.settings.storage_dir / "tasks.json"
-        if legacy.is_file() and not self._sqlite_tasks.list_all():
-            items = JsonFileTaskRepository(legacy).list_all()
-            for item in items:
-                self._sqlite_tasks.add(item)
-            logger.info("已从 tasks.json 迁移 %d 个任务到 SQLite", len(items))
+        if not legacy.is_file():
+            return
+        migrated = 0
+        for item in JsonFileTaskRepository(legacy).list_all():
+            # 逐条判重：迁移中断后重启能续迁剩余任务，已存在的任务不触发重复写入错误。
+            if self._sqlite_tasks.get(item.id) is not None:
+                continue
+            self._sqlite_tasks.add(item)
+            migrated += 1
+        if migrated:
+            logger.info("已从 tasks.json 迁移 %d 个任务到 SQLite", migrated)
 
     def _protected_blob_ids(self) -> set[str]:
         protected: set[str] = set()

@@ -16,6 +16,9 @@ from convert_tool.infrastructure.persistence import json_task_repository as repo
 from convert_tool.infrastructure.persistence.json_task_repository import (
     JsonFileTaskRepository,
 )
+from convert_tool.infrastructure.persistence.sqlite_task_repository import (
+    SqliteTaskRepository,
+)
 from convert_tool.interfaces.http.container import Container
 from tests.conftest import NOW, settings_for
 
@@ -110,6 +113,25 @@ def test_container_recovers_interrupted_tasks_on_startup(tmp_path):
         snapshot = container.query_tasks.execute(["t1"])[0]
         assert snapshot.status == "failed"
         assert "重启" in (snapshot.error or "")
+    finally:
+        container.close()
+
+
+def test_container_migrates_legacy_tasks_idempotently_after_partial_failure(tmp_path):
+    settings = settings_for(tmp_path)
+    legacy = JsonFileTaskRepository(settings.storage_dir / "tasks.json")
+    legacy.add(task("t1"))
+    legacy.add(task("t2"))
+    # 模拟上次迁移中途中断：SQLite 里已有部分任务。
+    sqlite = SqliteTaskRepository(settings.storage_dir / "tasks.sqlite3")
+    sqlite.add(task("t2"))
+    sqlite.close()
+
+    container = Container(settings)
+    container.start()
+    try:
+        snapshots = container.query_tasks.execute(None)
+        assert sorted(item.id for item in snapshots) == ["t1", "t2"]
     finally:
         container.close()
 

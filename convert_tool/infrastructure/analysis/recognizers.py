@@ -7,7 +7,6 @@ import json
 import logging
 import re
 import threading
-import time
 import urllib.error
 import urllib.request
 from collections.abc import Sequence
@@ -125,13 +124,14 @@ class HttpFormulaRecognizer:
 
     契约：`POST {"text", "image_base64"}`，响应 `{"latex": str}`。
     端点须经 `validate_external_endpoint` 校验，直连不走系统代理，也不跟随重定向；
-    除非显式允许私有地址，每次请求前还会解析域名复核（防 DNS 重绑定绕过启动校验）。
+    除非显式允许私有地址，每次请求前都会重新解析域名复核（不缓存结果，解析失败
+    按不可用处理）。校验与真正连接之间仍有极短的 DNS 重绑定窗口：urllib 连接时
+    会再次解析，本类不固定已校验 IP。
     """
 
     name = "http-model"
     # 显式配置的常驻服务优先于每次加载模型的子进程 worker。
     priority = 3
-    _DNS_TTL_SECONDS = 30.0
 
     def __init__(
         self,
@@ -145,20 +145,14 @@ class HttpFormulaRecognizer:
         self._timeout = timeout
         self._allow_private = allow_private
         self._breaker = CircuitBreaker()
-        self._private_checked_at = 0.0
-        self._is_private = False
 
     @property
     def available(self) -> bool:
         return bool(self._endpoint) and not self._breaker.open
 
     def _target_is_private(self) -> bool:
-        """解析结果短时缓存：同一页可能有多个公式区域，不必每次都查 DNS。"""
-        now = time.monotonic()
-        if now - self._private_checked_at > self._DNS_TTL_SECONDS:
-            self._is_private = resolves_to_private_address(self._endpoint)
-            self._private_checked_at = now
-        return self._is_private
+        # 不缓存解析结果：每次请求前复核，避免重绑定后在缓存窗口内绕过。
+        return resolves_to_private_address(self._endpoint, unresolvable_as_private=True)
 
     def recognize(self, text: str = "", image: bytes | None = None) -> str:
         if not (text or image):

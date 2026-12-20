@@ -112,7 +112,7 @@ def test_http_backend_posts_expected_payload(monkeypatch):
 
     monkeypatch.setattr(module.urllib.request, "build_opener", lambda *a, **k: Opener())
     # 单元测试不查真实 DNS：域名解析复核在下面的用例里单独覆盖。
-    monkeypatch.setattr(module, "resolves_to_private_address", lambda url: False)
+    monkeypatch.setattr(module, "resolves_to_private_address", lambda url, **kwargs: False)
     backend = HttpFormulaRecognizer(
         "https://formula.example.com/parse", api_key="secret", timeout=4.0
     )
@@ -151,7 +151,7 @@ def test_http_backend_degrades_on_bad_responses(monkeypatch):
 
     calls: list[int] = []
     monkeypatch.setattr(module.urllib.request, "build_opener", lambda *a, **k: Opener())
-    monkeypatch.setattr(module, "resolves_to_private_address", lambda url: False)
+    monkeypatch.setattr(module, "resolves_to_private_address", lambda url, **kwargs: False)
     backend = HttpFormulaRecognizer("https://formula.example.com/parse")
     for index in range(len(bodies)):
         calls.append(index)
@@ -165,7 +165,7 @@ def test_http_backend_refuses_endpoint_resolving_to_private_address(monkeypatch)
     monkeypatch.setattr(
         module.urllib.request, "build_opener", lambda *a, **k: SimpleNamespace(open=opened.append)
     )
-    monkeypatch.setattr(module, "resolves_to_private_address", lambda url: True)
+    monkeypatch.setattr(module, "resolves_to_private_address", lambda url, **kwargs: True)
 
     backend = module.HttpFormulaRecognizer("https://rebind.example.com/parse", api_key="secret")
 
@@ -212,8 +212,14 @@ def test_private_address_detection_uses_every_dns_record(monkeypatch):
 
     assert public is False
     assert mixed is True  # 任一记录落在内网即拒绝
-    # 解析失败交给请求本身的失败与熔断处理，不在这里判定为内网。
+    # 默认解析失败交给请求本身的失败与熔断处理；请求侧启用 fail-closed。
     assert settings_module.resolves_to_private_address("https://formula.example.com") is False
+    assert (
+        settings_module.resolves_to_private_address(
+            "https://formula.example.com", unresolvable_as_private=True
+        )
+        is True
+    )
 
 
 def test_settings_validates_formula_endpoint(monkeypatch):

@@ -58,7 +58,9 @@ class SqliteTaskRepository:
         if "created_at" in columns:
             return
         self._connection.execute("ALTER TABLE tasks ADD COLUMN created_at REAL NOT NULL DEFAULT 0")
-        for task_id, payload in self._connection.execute("SELECT id, payload FROM tasks"):
+        # 先取全量再更新：不依赖 SQLite 在遍历游标时修改同一张表的迭代稳定性。
+        rows = self._connection.execute("SELECT id, payload FROM tasks").fetchall()
+        for task_id, payload in rows:
             try:
                 stamp = datetime.fromisoformat(json.loads(payload)["created_at"]).timestamp()
             except (KeyError, TypeError, ValueError):

@@ -102,7 +102,13 @@ class OcrPipelineUseCase:
                 current.advance_stage("recognize", percent, now())
                 current.advance(25 + percent * 45 // 100, now())
 
-            self._commit(task_id, action)
+            try:
+                self._commit(task_id, action)
+            except TaskCancelledError:
+                # 取消是控制流，必须抛回识别器停止后续页，不能被进度容错吞掉。
+                raise
+            except Exception:  # 进度写库失败不影响识别本身（与转换链路一致）
+                logger.debug("OCR 进度上报失败 task_id=%s", task_id, exc_info=True)
 
         try:
             self._commit(task_id, lambda current: current.start(now()))

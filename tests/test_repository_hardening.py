@@ -46,6 +46,17 @@ def test_sqlite_add_rejects_duplicate_id(tmp_path):
         repository.close()
 
 
+def test_json_add_rejects_duplicate_id(tmp_path):
+    repository = JsonFileTaskRepository(tmp_path / "tasks.json")
+    original = task("t1")
+    original.start(NOW)
+    repository.add(original)
+    with pytest.raises(StorageError, match="t1"):
+        repository.add(task("t1"))
+    # 已有任务保持原样，与 SQLite 仓储行为一致。
+    assert repository.get("t1").status.value == "running"
+
+
 def test_corrupt_json_file_is_backed_up_not_silently_overwritten(tmp_path):
     path = tmp_path / "tasks.json"
     path.write_text("{not valid json", encoding="utf-8")

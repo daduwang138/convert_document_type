@@ -9,7 +9,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from convert_tool.domain.entities import ConversionTask
-from convert_tool.domain.exceptions import ConcurrentTaskUpdateError
+from convert_tool.domain.exceptions import ConcurrentTaskUpdateError, StorageError
 
 from .serialization import task_from_dict, task_to_dict
 
@@ -55,6 +55,9 @@ class JsonFileTaskRepository:
 
     def add(self, task: ConversionTask) -> None:
         with self._lock:
+            # 与 SQLite 仓储一致：同一 id 不得静默覆盖已有任务。
+            if task.id in self._items:
+                raise StorageError(f"任务 {task.id} 已存在，拒绝覆盖")
             self._items[task.id] = copy.deepcopy(task)
             self._flush()
 

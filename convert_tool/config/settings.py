@@ -54,17 +54,19 @@ def _is_private_host(host: str) -> bool:
     return address.is_private or address.is_loopback or address.is_link_local or address.is_reserved
 
 
-def resolves_to_private_address(url: str) -> bool:
+def resolves_to_private_address(url: str, *, unresolvable_as_private: bool = False) -> bool:
     """域名形式的外部端点在请求前解析复核。
 
     启动时的 `validate_external_endpoint` 只看字面量；域名可以解析到内网，或在中途
     改变解析结果（DNS 重绑定）。任一解析记录落在私有网段即视为不可用。
+    `unresolvable_as_private=True` 时解析失败也按不可用处理（fail-closed）。
     """
     host = urlparse(url).hostname or ""
     try:
         infos = socket.getaddrinfo(host, None)
     except OSError:
-        return False  # 解析失败时请求本身也会失败，交给调用方的熔断处理
+        # 默认放过：解析失败通常意味着请求本身也会失败，交给调用方的熔断处理。
+        return unresolvable_as_private
     return any(_is_private_host(str(info[4][0])) for info in infos)
 
 

@@ -25,12 +25,14 @@ def _request(
     method: str = "GET",
     hostname: str = "127.0.0.1",
     origin: str | None = None,
+    scheme: str = "http",
+    port: int | None = 8000,
 ) -> SimpleNamespace:
     headers = {"Authorization": header} if header else {}
     if origin is not None:
         headers["origin"] = origin
     return SimpleNamespace(
-        url=SimpleNamespace(path=path, hostname=hostname),
+        url=SimpleNamespace(path=path, hostname=hostname, scheme=scheme, port=port),
         headers=headers,
         method=method,
     )
@@ -100,10 +102,29 @@ def test_host_header_is_not_restricted_for_lan_binding():
 
 
 @pytest.mark.parametrize(
-    "origin", ["http://localhost:8000", "http://127.0.0.1:8000", "http://[::1]:8000"]
+    ("origin", "hostname"),
+    [
+        ("http://localhost:8000", "localhost"),
+        ("http://127.0.0.1:8000", "127.0.0.1"),
+        ("http://[::1]:8000", "::1"),
+    ],
 )
-def test_same_origin_writes_are_accepted(origin):
-    validate_origin(_request(method="POST", origin=origin), _settings())
+def test_same_origin_writes_are_accepted(origin, hostname):
+    validate_origin(_request(method="POST", origin=origin, hostname=hostname), _settings())
+
+
+@pytest.mark.parametrize(
+    ("origin", "hostname"),
+    [
+        ("http://localhost:3000", "localhost"),  # 其它本机端口上的页面
+        ("http://localhost:8000", "127.0.0.1"),  # 回环但不同主机名
+        ("https://localhost:8000", "localhost"),  # 协议不同
+    ],
+)
+def test_other_loopback_origins_are_rejected(origin, hostname):
+    with pytest.raises(HTTPException) as raised:
+        validate_origin(_request(method="POST", origin=origin, hostname=hostname), _settings())
+    assert raised.value.status_code == 403
 
 
 def test_writes_without_origin_header_are_accepted():

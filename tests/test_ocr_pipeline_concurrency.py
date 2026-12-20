@@ -109,6 +109,35 @@ def result_path(storage: LocalFileStorage):
     return storage.path_of_ref(storage.allocate_result("task-1", FileFormat("pdf")))
 
 
+class ConflictDuringProgressRepository(InMemoryTaskRepository):
+    """第 5–7 次写入连续冲突：恰好耗尽第一页进度上报的全部 CAS 重试。"""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._updates = 0
+
+    def update(self, task, expected_version=None):
+        self._updates += 1
+        if 5 <= self._updates <= 7:
+            raise ConcurrentTaskUpdateError("模拟持续并发写入")
+        super().update(task, expected_version)
+
+
+def test_progress_commit_exhaustion_does_not_fail_task(tmp_path):
+    tasks = ConflictDuringProgressRepository()
+    pages = tuple(OcrPage(index, (f"第 {index} 页",)) for index in range(3))
+    pipeline, storage, _, writer = build(tmp_path, tasks, StubEngine(pages=pages))
+    task_id = pipeline.create([pdf_source()], FileFormat("pdf"))
+
+    pipeline.execute(task_id)
+
+    loaded = tasks.get(task_id)
+    assert loaded.status is TaskStatus.COMPLETED
+    assert loaded.error_code is None
+    assert writer.calls == 1
+    assert storage.exists(loaded.result)
+
+
 def test_stage_commit_conflict_is_retried_not_failed(tmp_path):
     tasks = ConflictOnceRepository(conflict_at=1)
     pipeline, storage, _, writer = build(tmp_path, tasks, StubEngine())
