@@ -256,7 +256,7 @@ py -3.12 -m tools.fetch_public_corpus --workers 6   # 下载 111 份公开基准
 
 - Linux / macOS 将 `py -3.12` 换成 `python3.12`。
 - 仓库自带 `.githooks/pre-commit`，克隆后执行一次 `git config core.hooksPath .githooks` 即可在提交时自动运行 lint / 格式 / 类型检查与公开基准门禁（看板同步 + 核心指标阈值 + 公开语料清单完整性）；本地补完样本后可追加 `--require-samples` 核对文件与 sha256。
-- 公开语料清单在 `tools/public_corpus.json`（当前 111 份：政府报告/公报/白皮书/医疗与证件样证 17 份 + arXiv 开放获取论文 94 份），PDF 本体下载到 `tests/公开样本/` 且已 gitignore，不入库；`.github/workflows/ci.yml` 同样在每次提交运行基准门禁与完整测试。
+- 公开语料清单在 `tools/public_corpus.json`（当前 111 份：政府报告/公报/白皮书/医疗与证件样证 17 份 + arXiv 开放获取论文 94 份），PDF 本体下载到 `tests/公开样本/` 且已 gitignore，不入库；`.github/workflows/ci.yml` 同样在每次提交运行基准门禁与完整测试。111 份扩展保真与双模式版式实跑结果见 `docs/baselines/public_corpus_111_baseline.*`、`public_corpus_111_layout_flow.*`、`public_corpus_111_layout_fixed.*`。
 - 测试覆盖格式转换、文档操作、OCR、保真门禁、API 端到端与前端能力契约；受限沙箱下 ASGI / 真实 TCP 用例自动跳过，常规机器正常执行。
 - 前端真实渲染测试 `tests/test_frontend_render.py` 需要 Chrome / Edge / Chromium，找不到时自动跳过；可用 `CONVERT_TEST_BROWSER` 指定浏览器路径。
 

@@ -52,8 +52,9 @@
 
 ## 5. 产品化长尾（不阻塞精度主线收敛）
 
-- **公开基准语料 36→100+ 已完成**：`tools/public_corpus.json` 扩到 **111 份**（政府报告/公报/白皮书/医疗与证件样证 17 份 + 20 个 arXiv 分类 94 份），PDF 下载到 `tests/公开样本/`（已 gitignore 不入库）；可用 `py -3.12 -m tools.fetch_public_corpus --workers 6` 重建，清单中的 arXiv 论文已固定到具体论文 URL。原 36 份/31 份可评估的版式双基线口径保持冻结，后续大规模 111 份结果作为独立扩展基准分批补跑。
+- **公开基准语料 36→100+ 已完成**：`tools/public_corpus.json` 扩到 **111 份**（政府报告/公报/白皮书/医疗与证件样证 17 份 + 20 个 arXiv 分类 94 份），PDF 下载到 `tests/公开样本/`（已 gitignore 不入库）；可用 `py -3.12 -m tools.fetch_public_corpus --workers 6` 重建，清单中的 arXiv 论文已固定到具体论文 URL。原 36 份/31 份可评估的版式双基线口径保持冻结，111 份已完成保真与双模式版式扩展基准。
 - **111 份扩展保真基线已实跑（2026-12-20）**：`docs/baselines/public_corpus_111_baseline.json/.md`。111 份中 107 份成功（104 文本层 + 3 扫描件）、3393 页；104 份文本层字符召回均值 1.0000、顺序 3-gram 均值 0.9957（最低 0.9781）、OMML 58445；`arxiv_cs_dc_06` / `arxiv_math_st_06` 单份 300 秒超时（前者 600 秒仍超时），2 份 WS/T 500 医疗标准因乱码文本层按扫描件拒转。字符召回 1.0 属于页数守护后固定版式/原格式落版收益，不替代 36 份主基线的纯流式/固定版式版面指标。
+- **111 份扩展版式基线已实跑（2026-12-20）**：`docs/baselines/public_corpus_111_layout_flow.json/.md`、`public_corpus_111_layout_fixed.json/.md`（前 40 页、单份超时 600 秒）。flow：105 份成功、5 份扫描件/乱码文本跳过、1 份 `arxiv_cs_dc_06` 超时；行位置 **0.9752**、严格对齐 **0.9685**、τ **0.9858**、页匹配 **1.0000**，块召回 0.8648。fixed：106 份成功、5 份跳过、0 失败；行位置 **0.9756**、严格对齐 **0.9712**、τ **0.9875**、页匹配 **1.0000**，块召回 0.9256；flow 超时样本在 fixed 下 11.8 秒完成（行位置 0.9799）。最低行位置样本 `arxiv_math_ap_05` 为 flow 0.9191 / fixed 0.9214，仍高于 0.90 分档线。
 - **提交自动完整基准门禁已接入**：新增 `tools/benchmark_gate.py`，`--check` 校验公开语料清单完整性、`docs/BENCHMARK.md` 同步与版式/公式/表格核心指标阈值；本地下载完样本后可加 `--require-samples` 核对文件存在与 sha256。门禁已接入 `.githooks/pre-commit` 和 `.github/workflows/ci.yml`（CI 仍保留完整 `pytest` 与打包端到端门禁）。
 - **其余产品化长尾**：暗色主题、多语言、PDF/UA、PDF/X、veraPDF、自动更新、OFD、公文 GB/T 9704、本地 Ollama 等，按发布排期推进；它们不属于“PDF→Word 核心精度未达标”。
 
