@@ -42,7 +42,7 @@ def test_frontend_waits_for_service_before_loading():
     # 直接双击 HTML 会走 file://，必须给出明确提示。
     assert "location.protocol === 'file:'" in app
     # 静态资源版本号必须随脚本更新递增。
-    assert "app.js?v=51" in html
+    assert "app.js?v=52" in html
     assert "core.js?v=8" in html
 
 

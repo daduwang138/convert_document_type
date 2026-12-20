@@ -476,6 +476,7 @@ function selectTarget(target) {
   if (!target) return;
   state.target = target;
   if (targetSelect) targetSelect.value = target;
+  if (convertBtnLabel) convertBtnLabel.textContent = `开始转换为 ${target.toUpperCase()}`;
   paintTargetGallery();
   renderTargetInfo();
   setHint('');

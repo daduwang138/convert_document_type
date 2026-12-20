@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232f5bff'/%3E%3Cpath d='M10 9h8l4 4v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V11a2 2 0 0 1 2-2Z' fill='white'/%3E%3C/svg%3E" />
   <title>文档格式转换器</title>
-  <link rel="stylesheet" href="/static/style.css?v=51" />
+  <link rel="stylesheet" href="/static/style.css?v=54" />
 </head>
 <body>
   <header class="topbar">
@@ -87,6 +87,7 @@
             </div>
           </div>
 
+          <div class="config-body">
           <div id="target-gallery" class="target-gallery" role="radiogroup" aria-label="目标格式"></div>
           <select id="target-select" class="sr-only" tabindex="-1" aria-hidden="true" disabled>
             <option value="">请先添加文件</option>
@@ -286,6 +287,7 @@
             <input id="pdf-password" type="password" autocomplete="off" placeholder="仅加密 PDF 需要" />
             <span class="field-note">加密文件会在本地解密后再转换</span>
           </label>
+          </div>
 
           <div class="convert-actions">
             <p id="hint" class="hint">添加文件并选择目标格式后即可开始</p>
@@ -453,6 +455,6 @@
   <div id="toast" class="toast" role="status"></div>
   <script src="/static/operation-fields.js?v=9"></script>
   <script src="/static/core.js?v=8"></script>
-  <script src="/static/app.js?v=51"></script>
+  <script src="/static/app.js?v=52"></script>
 </body>
 </html>
