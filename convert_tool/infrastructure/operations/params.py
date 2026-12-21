@@ -1,7 +1,4 @@
-"""操作参数解析助手：字符串参数袋的统一取值、整数钳位与页码表达式解析。
-
-各操作处理模块共用；后续参数类型化（值对象）时以此为迁移起点。
-"""
+"""操作参数解析助手与类型化参数值对象（from_mapping 在边界一次性解析校验）。"""
 
 from __future__ import annotations
 
@@ -60,7 +57,7 @@ def validate_page_expression(expression: str) -> None:
         raise InvalidOperationInputError("pages 未选中任何页面")
 
 
-def _parse_page_selection(expression: str, total: int) -> list[int]:
+def parse_page_selection(expression: str, total: int) -> list[int]:
     """解析 1-based 页码表达式（如 1-3,5 / 2- / -3），返回 0-based 有序去重列表。"""
     validate_page_expression(expression)
     if total <= 0:
@@ -86,6 +83,10 @@ def _parse_page_selection(expression: str, total: int) -> list[int]:
         if index not in deduped:
             deduped.append(index)
     return deduped
+
+
+# 兼容既有调用方与测试的旧私有名。
+_parse_page_selection = parse_page_selection
 
 
 @dataclass(frozen=True)
@@ -170,21 +171,7 @@ class EditTextParams:
         raw = params.get("replacements") or ""
         if not raw.strip():
             raise InvalidOperationInputError("文本替换需要 replacements 参数（JSON 数组）")
-        try:
-            parsed = json.loads(raw)
-        except ValueError as error:
-            raise InvalidOperationInputError(f"replacements 不是合法 JSON: {error}") from error
-        if not isinstance(parsed, list) or not parsed:
-            raise InvalidOperationInputError("replacements 必须是非空 JSON 数组")
-        pairs: list[tuple[str, str]] = []
-        for item in parsed:
-            if not isinstance(item, dict):
-                raise InvalidOperationInputError("replacements 的每项必须是 {old, new} 对象")
-            old = str(item.get("old", ""))
-            if not old:
-                raise InvalidOperationInputError("replacements 的每项 old 不能为空")
-            pairs.append((old, str(item.get("new", ""))))
-        return cls(replacements=tuple(pairs))
+        return cls(replacements=_parse_replacements(raw))
 
 
 @dataclass(frozen=True)

@@ -364,7 +364,7 @@ def merge_presentations(
     import subprocess
     import uuid
 
-    from convert_tool.infrastructure.external.office_com import _PROGIDS, _progid_registered
+    from convert_tool.infrastructure.external.office_com import registered_progid
 
     if len(sources) < 1:
         raise InvalidOperationInputError("PPT 真合并至少需要 1 个文件")
@@ -373,7 +373,7 @@ def merge_presentations(
             raise InvalidOperationInputError(
                 f"{source.name} 不是 PPT：PPT 真合并只收 .pptx / .ppt；混合来源请用「混合合并」"
             )
-    progid = next((item for item in _PROGIDS["ppt"] if _progid_registered(item)), None)
+    progid = registered_progid("ppt")
     if progid is None:
         raise ConversionError(PPT_REAL_MERGE_UNAVAILABLE + " 也可改用「混合合并」输出 PDF。")
     script = _ppt_script(sources, target, progid)

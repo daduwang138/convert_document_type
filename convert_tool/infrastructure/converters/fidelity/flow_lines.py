@@ -99,7 +99,7 @@ def restore_flow_lines(docx_path: Path | DocumentObject, source_pdf: Path) -> in
     from docx.oxml.ns import qn
 
     from ..docx_session import commit_docx, load_docx
-    from ..pdf_fixed_layout import _line_compensation
+    from ..pdf_fixed_layout import line_compensation
 
     pages = _source_pages(Path(source_pdf))
     all_lines: list[dict] = []
@@ -281,7 +281,7 @@ def restore_flow_lines(docx_path: Path | DocumentObject, source_pdf: Path) -> in
             begin = char_positions[position]
             finish = char_positions[position + length - 1] + 1
             line_ranges.append((begin, finish))
-            tracking, _ = _line_compensation(line["raw"], exclude_gaps=True)
+            tracking, _ = line_compensation(line["raw"], exclude_gaps=True)
             tracking += _wide_space_tracking_delta(line, finish - begin)
             tracking_values.append(int(tracking))
             position += length

@@ -370,7 +370,7 @@ def _wide_char_count(text: str, cjk_font: bool) -> int:
     return sum(1 for char in text if _is_wide_char(char, cjk_font))
 
 
-def _line_compensation(line, *, exclude_gaps: bool = False) -> tuple[int, int]:
+def line_compensation(line, *, exclude_gaps: bool = False) -> tuple[int, int]:
     """返回（字间距 twips，字符缩放百分比）。当前只用字间距，缩放恒为 0。
 
     试过「中文行改用字符缩放 `w:w`」：视觉上更对（中文的行宽偏差来自 PDF 水平缩放
@@ -554,10 +554,14 @@ def _line_compensation(line, *, exclude_gaps: bool = False) -> tuple[int, int]:
     return round((width - natural) / max(1, total_chars - 1) * TWIPS_PER_PT), 0
 
 
+# 兼容既有调用方与测试的旧私有名。
+_line_compensation = line_compensation
+
+
 def _line_paragraph_xml(line) -> str:
     """框内唯一一段：行距 exact = 行框高，缩进归零（位置由外框决定）。"""
     height = _line_box_height(line)
-    tracking, scale = _line_compensation(line)
+    tracking, scale = line_compensation(line)
     # 不再用 distribute：它和字距补偿是同一件事的两个做法，同时开会互相覆盖——
     # distribute 强制撑满框宽，把按度量算出来的字距抹掉，图内小字还会被拉散。
     baseline = _line_baseline(line)

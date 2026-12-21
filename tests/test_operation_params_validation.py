@@ -13,7 +13,7 @@ from convert_tool.cli import main
 from convert_tool.domain.exceptions import InvalidOperationInputError
 from convert_tool.domain.value_objects import OperationType
 from convert_tool.infrastructure.operations.params import (
-    _parse_page_selection,
+    parse_page_selection,
     validate_operation_params,
 )
 from convert_tool.interfaces.http.container import Container
@@ -91,14 +91,14 @@ def test_invalid_params_rejected_with_business_error(operation, params):
 
 def test_page_selection_wraps_syntax_error_as_business_error():
     with pytest.raises(InvalidOperationInputError, match="页码表达式"):
-        _parse_page_selection("abc", 3)
+        parse_page_selection("abc", 3)
     with pytest.raises(InvalidOperationInputError, match="页码表达式"):
-        _parse_page_selection("1-a", 3)
+        parse_page_selection("1-a", 3)
     with pytest.raises(InvalidOperationInputError):
-        _parse_page_selection(",", 3)
-    assert _parse_page_selection("1-3,2", 5) == [0, 1, 2]
-    assert _parse_page_selection("-2", 5) == [0, 1]
-    assert _parse_page_selection("2-", 4) == [1, 2, 3]
+        parse_page_selection(",", 3)
+    assert parse_page_selection("1-3,2", 5) == [0, 1, 2]
+    assert parse_page_selection("-2", 5) == [0, 1]
+    assert parse_page_selection("2-", 4) == [1, 2, 3]
 
 
 def _pdf_bytes() -> bytes:

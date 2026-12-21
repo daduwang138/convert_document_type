@@ -18,7 +18,7 @@ from .params import (
     RotateParams,
     WatermarkParams,
     _param,
-    _parse_page_selection,
+    parse_page_selection,
 )
 
 _pymupdf = load_pymupdf
@@ -140,7 +140,7 @@ def edit_pages(sources: Sequence[Path], target: Path, opts: PageEditParams) -> N
     try:
         total = document.page_count
         if opts.action == "insert_blank":
-            selected = _parse_page_selection(opts.pages, total)
+            selected = parse_page_selection(opts.pages, total)
             # 从后往前插，避免前面的插页把后面的位置偏移。
             for index in sorted(selected, reverse=True):
                 for _ in range(opts.count):
@@ -180,7 +180,7 @@ def edit_pages(sources: Sequence[Path], target: Path, opts: PageEditParams) -> N
                     raise InvalidOperationInputError(f"书签页码 {page} 超出范围 1-{total}")
             document.set_toc([[level, title, page] for level, title, page in opts.toc])
         else:
-            selected = _parse_page_selection(opts.pages, total)
+            selected = parse_page_selection(opts.pages, total)
             if opts.action == "delete":
                 removed = set(selected)
                 keep = [index for index in range(total) if index not in removed]
@@ -295,7 +295,7 @@ def _build_deskewed(document, pages_expression: str):
     pymupdf = _pymupdf()
     total = document.page_count
     selected = (
-        set(_parse_page_selection(pages_expression, total))
+        set(parse_page_selection(pages_expression, total))
         if pages_expression.strip()
         else set(range(total))
     )

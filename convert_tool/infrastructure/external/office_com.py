@@ -157,6 +157,11 @@ def _progid_registered(progid: str) -> bool:
         return False
 
 
+def registered_progid(family: str) -> str | None:
+    """返回该家族第一个已注册的 ProgID（供混合合并等外部调用方复用探测逻辑）。"""
+    return next((item for item in _PROGIDS.get(family, ()) if _progid_registered(item)), None)
+
+
 def _progid_is_wps(progid: str) -> bool:
     """判断 ProgID 背后的 COM 服务器是不是 WPS。
 

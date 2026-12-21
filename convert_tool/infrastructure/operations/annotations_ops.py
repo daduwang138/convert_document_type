@@ -8,7 +8,7 @@ from pathlib import Path
 
 from convert_tool.domain.exceptions import InvalidOperationInputError
 
-from .params import _parse_page_selection
+from .params import parse_page_selection
 
 
 def export_annotations(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:
@@ -20,7 +20,7 @@ def export_annotations(sources: Sequence[Path], target: Path, params: Mapping[st
     try:
         expression = (params.get("pages") or "").strip()
         indexes = (
-            _parse_page_selection(expression, document.page_count)
+            parse_page_selection(expression, document.page_count)
             if expression
             else list(range(document.page_count))
         )
