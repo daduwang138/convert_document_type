@@ -168,7 +168,7 @@ convert-tool batch a.pdf b.pdf --template rules.json -o out
 | `CONVERT_API_TOKEN` | — | 非回环绑定必填 |
 | `CONVERT_STORAGE_DIR` / `CONVERT_WEB_DIR` | 项目内 | 存储 / 前端外置目录 |
 | `CONVERT_MAX_CONCURRENT_BATCHES` | 自动 | 并发上限 1–5 |
-| `CONVERT_MAX_UPLOAD_MB` / `CONVERT_MAX_BATCH_MB` | `100` / `500` | 单文件 / 单批上传限额 |
+| `CONVERT_MAX_UPLOAD_MB` / `CONVERT_MAX_BATCH_MB` | `200` / `500` | 单文件 / 单批上传限额 |
 | `CONVERT_MAX_PDF_PAGES` / `CONVERT_MAX_DOCX_PAGES` | `200` / `1500` | PDF→图片/PPT、转 Word 页数上限 |
 | `CONVERT_CHUNK_WORKERS` / `CONVERT_CHUNK_PAGES` | 自动 | PDF→Word 分块并行度（上限 6）/ 单块页数 |
 | `CONVERT_PDF_FIXED_LAYOUT` | 关 | 设 `1` 默认保留原版式（前端选择优先） |

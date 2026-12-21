@@ -74,7 +74,7 @@ def test_within_limits_passes():
 def test_store_uploads_rejects_before_touching_storage():
     store = RecordingStore()
     with pytest.raises(UploadLimitError):
-        store_uploads(store, [_source("big.pdf", 200 * MB)])
+        store_uploads(store, [_source("big.pdf", 201 * MB)])
     assert store.stored == []
 
 

@@ -173,7 +173,7 @@ class Container:
         )
 
         # 配置级上传限额：路由层与用例落盘层共用同一个策略，
-        # 避免用例里的兜底默认值（100 MB）把调大的配置又压回去。
+        # 避免用例里的兜底默认值（200 MB）把调大的配置又压回去。
         self.upload_policy = UploadPolicy(settings.max_upload_mb, settings.max_batch_mb)
         self.create_batch = CreateConversionBatchUseCase(
             policy=policy,

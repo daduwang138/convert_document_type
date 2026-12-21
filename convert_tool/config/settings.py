@@ -118,7 +118,7 @@ class Settings:
     web_dir: Path
     host: str = "127.0.0.1"
     port: int = 8000
-    max_upload_mb: int = 100
+    max_upload_mb: int = 200
     max_batch_mb: int = 500
     result_ttl_hours: float = 24.0
     task_retention_hours: float = 72.0
@@ -199,7 +199,7 @@ class Settings:
             web_dir=Path(os.getenv("CONVERT_WEB_DIR", _PROJECT_ROOT / "web")).resolve(),
             host=os.getenv("CONVERT_HOST", "127.0.0.1"),
             port=_env_int("CONVERT_PORT", "8000"),
-            max_upload_mb=_env_int("CONVERT_MAX_UPLOAD_MB", "100"),
+            max_upload_mb=_env_int("CONVERT_MAX_UPLOAD_MB", "200"),
             max_batch_mb=_env_int("CONVERT_MAX_BATCH_MB", "500"),
             result_ttl_hours=_env_float("CONVERT_RESULT_TTL_HOURS", "24"),
             task_retention_hours=_env_float("CONVERT_TASK_RETENTION_HOURS", "72"),

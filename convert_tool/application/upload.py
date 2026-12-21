@@ -12,7 +12,7 @@ from .dto import SourceContent
 
 @dataclass(frozen=True)
 class UploadPolicy:
-    max_upload_mb: int = 100
+    max_upload_mb: int = 200
     max_batch_mb: int = 500
 
     @property

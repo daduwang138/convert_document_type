@@ -1,4 +1,4 @@
-"""上传限额透传：配置调大后不应被用例里的兜底默认值（100 MB）压回。"""
+"""上传限额透传：配置调大后不应被用例里的兜底默认值（200 MB）压回。"""
 
 from __future__ import annotations
 
@@ -20,11 +20,11 @@ from convert_tool.interfaces.http.app import body_limit_bytes, declared_body_too
 from .conftest import FakeCatalog, capability
 from .fixtures.in_memory_task_repository import InMemoryTaskRepository
 
-BIG = 150 * 1024 * 1024  # 150 MB：超过默认 100 MB 上限，但低于配置的 300 MB
+BIG = 250 * 1024 * 1024  # 250 MB：超过默认 200 MB 上限，但低于配置的 300 MB
 
 
 class BigFileStorage:
-    """声明式大文件存储：按源文件声明的大小登记，不真的读 150 MB 内容。"""
+    """声明式大文件存储：按源文件声明的大小登记，不真的读 250 MB 内容。"""
 
     def __init__(self) -> None:
         self.discarded: list[str] = []

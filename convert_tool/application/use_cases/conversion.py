@@ -60,7 +60,7 @@ class CreateConversionBatchUseCase:
         self._clock = clock
         self._id_generator = id_generator
         # 配置级上传限额：HTTP 入口把 settings 的限额透传进来，
-        # 否则 store_uploads 的兜底默认值（100 MB）会把调大后的限额又压回去。
+        # 否则 store_uploads 的兜底默认值（200 MB）会把调大后的限额又压回去。
         self._upload_policy = upload_policy
 
     def execute(

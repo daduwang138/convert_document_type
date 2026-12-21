@@ -107,7 +107,7 @@ web/                           原生 HTML/CSS/JS，无构建
 FastAPI middleware（request_id / 认证 / 指标 / 错误 envelope）
   │
   ├─ 同步 def 路由 → Starlette 线程池（CPU 密集任务同步执行）
-  │    ├─ 上传校验：MagicNumberValidator + 100MB 单文件 / 500MB 批次上限
+  │    ├─ 上传校验：MagicNumberValidator + 200MB 单文件 / 500MB 批次上限
   │    ├─ LocalFileStorage：blob 落 storage/blobs/<uuid>.<ext>
   │    ├─ TaskRepository（json 或 sqlite，CAS version 防旧快照覆写）
   │    └─ BackgroundTasks + GatedTaskExecutor（SemaphoreGate，上限 1–5）
@@ -424,6 +424,6 @@ GET /api/transformations  ← 合并 conversion + operation + ocr
 
 打包版额外约束：`storage/` 与 `web/` 固定在 exe 同级（可用 `CONVERT_STORAGE_DIR` / `CONVERT_WEB_DIR` 覆盖），日志随之落在 `storage/logs/`，显式设置 `CONVERT_LOG_DIR` 时以该配置优先。
 
-PyInstaller 侧两条硬约束：① `rapidocr_onnxruntime` 的 `config.yaml` 与 `models/*.onnx` 是包内数据，静态分析收不到，`server.spec` 用 `collect_all` 显式收集，漏了会在扫描件 OCR 时报 `No such file ... config.yaml`；② `pillow-heif` 同理（原生库，`collect_all`）。上传限额（`CONVERT_MAX_UPLOAD_MB` / `CONVERT_MAX_BATCH_MB`）由 `Container` 统一实例化，同时交给路由层与用例落盘层（`store_uploads`），避免用例内兜底默认值 100 MB 把调大的配置压回去。
+PyInstaller 侧两条硬约束：① `rapidocr_onnxruntime` 的 `config.yaml` 与 `models/*.onnx` 是包内数据，静态分析收不到，`server.spec` 用 `collect_all` 显式收集，漏了会在扫描件 OCR 时报 `No such file ... config.yaml`；② `pillow-heif` 同理（原生库，`collect_all`）。上传限额（`CONVERT_MAX_UPLOAD_MB` / `CONVERT_MAX_BATCH_MB`）由 `Container` 统一实例化，同时交给路由层与用例落盘层（`store_uploads`），避免用例内兜底默认值 200 MB 把调大的配置压回去。
 
 
