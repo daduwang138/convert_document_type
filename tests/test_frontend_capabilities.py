@@ -67,7 +67,7 @@ def test_theme_toggle_and_dark_variables_are_wired():
 
     assert 'id="theme-toggle"' in html
     assert 'name="color-scheme" content="light dark"' in html
-    assert "style.css?v=55" in html
+    assert "style.css?v=56" in html
     assert "localStorage.getItem('convert_theme')" in html
     assert ':root[data-theme="dark"]' in style
     assert "function initTheme()" in app
