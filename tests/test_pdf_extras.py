@@ -169,3 +169,29 @@ def test_new_operations_registered():
     operations = {item.operation for item in registry.capabilities()}
     # 比较/评分、扫描增强、PDF/A 都已并入对应的复合操作
     assert {OperationType.PDF_COMPARE, OperationType.PDF_OPTIMIZE} <= operations
+
+
+def test_pdf_to_markdown_places_images_in_reading_order(tmp_path):
+    pytest.importorskip("PIL")
+    import pymupdf
+    from PIL import Image
+
+    image_path = tmp_path / "pic.png"
+    Image.new("RGB", (40, 30), (0, 180, 0)).save(image_path)
+    pdf = tmp_path / "ordered.pdf"
+    document = pymupdf.open()
+    page = document.new_page(width=595, height=842)
+    page.insert_text((72, 72), "First paragraph", fontsize=11)
+    page.insert_image(pymupdf.Rect(72, 100, 192, 190), filename=str(image_path))
+    page.insert_text((72, 240), "Second paragraph", fontsize=11)
+    document.save(pdf)
+    document.close()
+    out = tmp_path / "ordered.md"
+
+    build_converter_registry().resolve(MD_KEY).convert(ConversionContext(MD_KEY, pdf, out))
+
+    markdown = out.read_text(encoding="utf-8")
+    assert "First paragraph" in markdown and "Second paragraph" in markdown
+    assert "![PDF 图像](data:image/png;base64," in markdown
+    assert markdown.index("First paragraph") < markdown.index("![PDF 图像]")
+    assert markdown.index("![PDF 图像]") < markdown.index("Second paragraph")

@@ -438,7 +438,7 @@ def _register_pdf_converters(env: _RegistryEnv) -> None:
         "md",
         PdfToMarkdownConverter(scanned_markdown_fallback),
         Quality.BEST_EFFORT,
-        "PDF → Markdown（保留标题/列表/表格；扫描件自动 OCR）",
+        "PDF → Markdown（保留标题/列表/表格与内嵌图片；扫描件自动 OCR）",
         prober=pymupdf,
     )
     register(

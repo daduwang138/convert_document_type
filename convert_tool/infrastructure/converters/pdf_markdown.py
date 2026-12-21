@@ -9,6 +9,7 @@ from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
 from .contracts import ConversionContext, ScannedPdfFallback
 from .input_guard import guard_pdf
+from .pdf_images import page_image_elements
 from .reading_order import order_blocks
 from .text_layer import has_usable_text_layer
 
@@ -91,10 +92,18 @@ def _page_to_markdown(page, body: float) -> str:
     parts: list[str] = []
     tables = page.find_tables()
     table_rects = [table.bbox for table in tables.tables]
+    table_elements: list[dict] = []
     for table in tables.tables:
         markdown = _table_to_markdown(table.extract())
         if markdown:
-            parts.append(markdown)
+            table_elements.append(
+                {
+                    "bbox": table.bbox,
+                    "spans": [],
+                    "spanning": True,
+                    "table_markdown": markdown,
+                }
+            )
 
     blocks = [
         block
@@ -102,7 +111,7 @@ def _page_to_markdown(page, body: float) -> str:
         if block.get("type") == 0 and not _overlaps(block["bbox"], table_rects)
     ]
     # 同一行可能把左右栏合成一个 block，因此降到 line 级做阅读顺序排序。
-    elements = [
+    line_elements = [
         {
             "bbox": line["bbox"],
             "spans": line["spans"],
@@ -112,8 +121,15 @@ def _page_to_markdown(page, body: float) -> str:
         for block in blocks
         for line in block["lines"]
     ]
+    elements = line_elements + table_elements + page_image_elements(page)
     for element in order_blocks(elements):
-        text = "".join(span["text"] for span in element["spans"])
+        if element.get("table_markdown") is not None:
+            parts.append(element["table_markdown"])
+            continue
+        if element.get("image"):
+            parts.append(f"![PDF 图像]({element['image']['src']})")
+            continue
+        text = "".join(span["text"] for span in element.get("spans", []))
         if not text.strip():
             continue
         span_size = max((span["size"] for span in element["spans"]), default=body)
