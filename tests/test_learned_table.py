@@ -190,11 +190,11 @@ def test_structure_returns_none_when_disabled(monkeypatch: pytest.MonkeyPatch) -
 
 def test_structure_returns_none_when_model_missing(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("CONVERT_TABLE_MODEL_PATH", "不存在的模型.onnx")
-    monkeypatch.setattr(learned_table, "_SESSION", None)
-    monkeypatch.setattr(learned_table, "_SESSION_FAILED", False)
+    learned_table.reset_model()
     image = _table_image()
     cells = _cells([["甲", "乙", "丙"], ["1", "2", "3"], ["4", "5", "6"]])
     assert structure_from_image_bytes(image, cells) is None
+    learned_table.reset_model()
 
 
 def _table_image() -> bytes:
@@ -217,8 +217,7 @@ def _table_image() -> bytes:
 def test_structure_end_to_end_offline(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("CONVERT_TABLE_MODEL", "auto")
     monkeypatch.delenv("CONVERT_TABLE_MODEL_PATH", raising=False)
-    monkeypatch.setattr(learned_table, "_SESSION", None)
-    monkeypatch.setattr(learned_table, "_SESSION_FAILED", False)
+    learned_table.reset_model()
     image = _table_image()
     cells = _cells([["甲", "乙", "丙"], ["1", "2", "3"], ["4", "5", "6"]], x=12.0, y=12.0)
     structure = structure_from_image_bytes(image, cells)

@@ -10,7 +10,6 @@
 
 from __future__ import annotations
 
-import atexit
 import json
 import os
 import queue
@@ -20,6 +19,7 @@ import time
 from pathlib import Path
 
 from convert_tool.config.settings import auto_concurrency
+from convert_tool.infrastructure.resources import process_resources
 
 DEFAULT_IDLE_HOSTS = 2
 MAX_HOSTS = 8
@@ -350,26 +350,14 @@ class HostPool:
             host.kill()
 
 
-_POOL_LOCK = threading.Lock()
-_POOL: HostPool | None = None
-
-
 def shared_pool() -> HostPool:
-    global _POOL
-    with _POOL_LOCK:
-        if _POOL is None:
-            _POOL = HostPool()
-            atexit.register(_POOL.close)
-        return _POOL
+    """进程级共享宿主池；归属与关闭由 `infrastructure.resources.ProcessResources` 统一管理。"""
+    return process_resources().office_pool()
 
 
 def reset_pool(pool: HostPool | None = None) -> None:
-    """测试或切换配置时替换/清空共享池。"""
-    global _POOL
-    with _POOL_LOCK:
-        if _POOL is not None:
-            _POOL.close()
-        _POOL = pool
+    """测试或切换配置时替换/清空共享池（旧的池会被关闭）。"""
+    process_resources().set_office_pool(pool)
 
 
 def prewarm_in_background() -> None:

@@ -15,23 +15,26 @@ import tempfile
 from collections.abc import Callable
 from pathlib import Path
 
+from convert_tool.infrastructure.resources import process_resources
+
 logger = logging.getLogger(__name__)
 
-_OFFICE = None
+_OFFICE_SLOT = "converters.page_guard_office"
 
 PageCounter = Callable[[Path], int | None]
 
 
-def _office_engine():
+def _load_office_engine():
     """惰性构建 Office 渲染引擎，避免转换器导入时探测 COM/进程。"""
-    global _OFFICE
-    if _OFFICE is None:
-        from ..external.libreoffice import LibreOfficeRunner
-        from ..external.office_com import OfficeComRunner
-        from ..external.office_engine import OfficeEngine
+    from ..external.libreoffice import LibreOfficeRunner
+    from ..external.office_com import OfficeComRunner
+    from ..external.office_engine import OfficeEngine
 
-        _OFFICE = OfficeEngine(LibreOfficeRunner(None), OfficeComRunner())
-    return _OFFICE
+    return OfficeEngine(LibreOfficeRunner(None), OfficeComRunner())
+
+
+def _office_engine():
+    return process_resources().required(_OFFICE_SLOT, _load_office_engine)
 
 
 def _rendered_docx_page_count_single(docx_path: Path) -> int | None:

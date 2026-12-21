@@ -25,13 +25,14 @@ from __future__ import annotations
 import io
 import logging
 import os
-import threading
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
 import numpy as np
+
+from convert_tool.infrastructure.resources import process_resources
 
 from .learned_table import CROP_PADDING, MIN_COVERAGE, TableStructure, table_band
 
@@ -65,10 +66,7 @@ START, END = 2, 3
 CELL_START = {4, 5, 10, 11, 12}  # ecel/fcel/ched/rhed/srow
 NL, LCEL, UCEL, XCEL = 9, 6, 7, 8
 
-_LOCK = threading.Lock()
-_SESSIONS: dict[str, Any] | None = None
-_SESSIONS_FAILED = False
-_DISABLED_LOGGED = False
+_SESSIONS_SLOT = "tables.tableformer"
 
 
 @dataclass(frozen=True)
@@ -113,40 +111,39 @@ def available() -> bool:
     return is_enabled() and model_dir() is not None
 
 
-def _sessions() -> dict[str, Any] | None:
-    """懒加载 encoder/decoder 两张图；失败只记一次日志。"""
-    global _SESSIONS, _SESSIONS_FAILED, _DISABLED_LOGGED
-    if _SESSIONS is not None or _SESSIONS_FAILED:
-        return _SESSIONS
-    with _LOCK:
-        if _SESSIONS is not None or _SESSIONS_FAILED:
-            return _SESSIONS
-        directory = model_dir()
-        if directory is None:
-            _SESSIONS_FAILED = True
-            if not _DISABLED_LOGGED:
-                logger.info("未找到 TableFormer 权重，表格结构继续走 SLANet+")
-                _DISABLED_LOGGED = True
-            return None
-        try:
-            import onnxruntime
+def _load_sessions() -> dict[str, Any] | None:
+    """加载 encoder/decoder 两张图；返回 None 表示不可用（资源槽会记住，不再重复尝试）。"""
+    directory = model_dir()
+    if directory is None:
+        logger.info("未找到 TableFormer 权重，表格结构继续走 SLANet+")
+        return None
+    try:
+        import onnxruntime
 
-            options = onnxruntime.SessionOptions()
-            options.log_severity_level = 4
-            options.graph_optimization_level = onnxruntime.GraphOptimizationLevel.ORT_ENABLE_ALL
-            options.enable_cpu_mem_arena = False
-            _SESSIONS = {
-                name: onnxruntime.InferenceSession(
-                    str(directory / f"{name}.onnx"),
-                    sess_options=options,
-                    providers=["CPUExecutionProvider"],
-                )
-                for name in ("encoder", "decoder")
-            }
-        except Exception:  # noqa: BLE001 - 加载失败一律降级
-            logger.warning("TableFormer 权重加载失败，退回 SLANet+", exc_info=True)
-            _SESSIONS_FAILED = True
-        return _SESSIONS
+        options = onnxruntime.SessionOptions()
+        options.log_severity_level = 4
+        options.graph_optimization_level = onnxruntime.GraphOptimizationLevel.ORT_ENABLE_ALL
+        options.enable_cpu_mem_arena = False
+        return {
+            name: onnxruntime.InferenceSession(
+                str(directory / f"{name}.onnx"),
+                sess_options=options,
+                providers=["CPUExecutionProvider"],
+            )
+            for name in ("encoder", "decoder")
+        }
+    except Exception:  # noqa: BLE001 - 加载失败一律降级
+        logger.warning("TableFormer 权重加载失败，退回 SLANet+", exc_info=True)
+        return None
+
+
+def _sessions() -> dict[str, Any] | None:
+    return process_resources().lazy(_SESSIONS_SLOT, _load_sessions).get()
+
+
+def reset_model() -> None:
+    """丢弃已加载的会话，下次调用重新加载（测试或切换权重目录用）。"""
+    process_resources().lazy(_SESSIONS_SLOT, _load_sessions).reset()
 
 
 @lru_cache(maxsize=8)

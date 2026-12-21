@@ -15,10 +15,28 @@ from typing import Any
 from convert_tool.config.settings import resolves_to_private_address
 from convert_tool.domain.ports import FormulaRecognizer
 from convert_tool.infrastructure.resilience import CircuitBreaker
+from convert_tool.infrastructure.resources import process_resources
 
 from .formula import to_latex
 
 logger = logging.getLogger(__name__)
+
+_PIX2TEX_SLOT = "analysis.pix2tex"
+# pix2tex 模型实例推理期共享内部预处理状态，多线程同时调用会互相干扰：推理串行化；
+# 与加载槽解耦，避免持锁加载模型。
+_PIX2TEX_INFER_LOCK = threading.RLock()
+
+
+def _load_pix2tex() -> Any:
+    from pix2tex.cli import LatexOCR
+
+    return LatexOCR()
+
+
+def reset_pix2tex_model() -> None:
+    """释放已加载的 pix2tex 模型，下次识别重新加载（测试用）。"""
+    process_resources().lazy(_PIX2TEX_SLOT, _load_pix2tex).reset()
+
 
 MAX_FORMULA_IMAGE_BYTES = 8 * 1024 * 1024
 MAX_FORMULA_RESPONSE_BYTES = 256 * 1024
@@ -202,14 +220,13 @@ class HttpFormulaRecognizer:
 class InProcessPix2TexRecognizer:
     """进程内 pix2tex 后端：项目统一 Python 3.12 后可直接 import。
 
-    模型实例延迟加载并在进程内复用，避免每次识别都启动子进程并重新加载权重；
-    `pix2tex` 未安装时 `available=False`，由识别链回退到其他后端。
+    模型实例延迟加载并在进程内复用（共享槽归 `infrastructure.resources` 管理），避免每次
+    识别都启动子进程并重新加载权重；`pix2tex` 未安装时 `available=False`，由识别链
+    回退到其他后端。
     """
 
     name = "pix2tex"
     priority = 4
-    _model = None
-    _lock = threading.RLock()
 
     @property
     def available(self) -> bool:
@@ -219,11 +236,7 @@ class InProcessPix2TexRecognizer:
             return False
 
     def _model_instance(self) -> Any:
-        if type(self)._model is None:
-            from pix2tex.cli import LatexOCR
-
-            type(self)._model = LatexOCR()
-        return type(self)._model
+        return process_resources().required(_PIX2TEX_SLOT, _load_pix2tex)
 
     def recognize(self, text: str = "", image: bytes | None = None) -> str:
         if image is None or not self.available:
@@ -234,7 +247,7 @@ class InProcessPix2TexRecognizer:
             from PIL import Image
 
             bitmap = Image.open(io.BytesIO(image))
-            with type(self)._lock:
+            with _PIX2TEX_INFER_LOCK:
                 latex = str(self._model_instance()(bitmap))
         except Exception as error:
             logger.warning(

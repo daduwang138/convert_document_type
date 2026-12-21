@@ -44,10 +44,22 @@ def test_ocr_workers_default_is_serial(monkeypatch):
 def test_rapidocr_engine_is_reused_across_tasks(monkeypatch):
     """OCR 引擎必须进程级复用，否则每个任务都要重新加载一次模型。"""
     from convert_tool.infrastructure.ocr import engines
+    from convert_tool.infrastructure.resources import reset_process_resources
 
-    monkeypatch.setattr(engines, "_RAPIDOCR_SINGLETON", object())
-    first = engines.rapidocr_engine()
-    assert engines.rapidocr_engine() is first
+    calls: list[int] = []
+
+    def loader():
+        calls.append(1)
+        return object()
+
+    reset_process_resources()
+    monkeypatch.setattr(engines, "_load_rapidocr", loader)
+    try:
+        first = engines.rapidocr_engine()
+        assert engines.rapidocr_engine() is first
+        assert calls == [1]
+    finally:
+        reset_process_resources()
 
 
 def test_explicit_tesseract_path_is_used(tmp_path, monkeypatch):

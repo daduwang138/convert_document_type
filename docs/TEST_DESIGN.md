@@ -140,6 +140,7 @@ MFQ（邰晓梅提出的结构化测试分析方法）分三阶段：**KYM**（K
 | FI-批量模板 | 已覆盖 | `tests/test_cli.py::test_batch_*`：规则套用到多文件、含逗号参数值、部分失败继续、多输入操作禁止 |
 | MD-操作注册完整性 | 已覆盖 | `tests/test_p0_operations.py::test_operation_capabilities_are_listed`（数量与集合断言） |
 | MD-操作任务 | 已覆盖 | `tests/test_operation_tasks.py`：提交即返回任务、结果名取 `capability.result_name`、取消/失败收敛与结果回收、续传要求全部输入、删除回收全部输入、`operation` 字段持久化、`POST /api/operations` HTTP 端到端 |
+| MD-进程资源 | 已覆盖 | `tests/test_process_resources.py`：懒加载缓存 / 并发单飞 / 不可用记忆 / 异常不记忆、槽按名复用、宿主池懒创建与替换关闭、`close()` 释放池与会话、进程单例与重置、`office_host.shared_pool()` 归属 |
 | FI-03 | 已覆盖 | `tests/test_mfq_fi.py::test_fi03_recovery_does_not_revive_terminal_tasks`、`test_fi03_recovery_clears_stale_cancel_marker` |
 | FI-04 | 已覆盖 | `tests/test_mfq_fi.py::test_fi04_protected_blobs_cover_nonterminal_tasks`、`test_fi04_purge_skips_tasks_updated_after_snapshot` |
 | FI-05 | 已覆盖 | `tests/test_endpoint_deps.py::test_runtime_engine_reflects_factory_output` |

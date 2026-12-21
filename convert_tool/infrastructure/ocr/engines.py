@@ -7,6 +7,7 @@ import threading
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
+from typing import Any
 
 from convert_tool.domain.exceptions import ConversionError
 from convert_tool.domain.value_objects import (
@@ -18,6 +19,7 @@ from convert_tool.domain.value_objects import (
     OcrStatus,
 )
 from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
+from convert_tool.infrastructure.resources import process_resources
 
 # 引擎内部兜底倍率：配置的唯一权威来源是 Settings.ocr_render_zoom，
 # 仅在调用方未显式指定时（如离线脚本）使用。
@@ -91,27 +93,32 @@ def render_page(path: Path, index: int, zoom: float) -> bytes:
         opened.close()
 
 
-_RAPIDOCR_SINGLETON = None
-_RAPIDOCR_LOCK = threading.Lock()
+_RAPIDOCR_SLOT = "ocr.rapidocr"
 # RapidOCR 实例在推理期会改写内部状态（如检测器按本页宽高比重建 preprocess_op），
 # 不是线程安全的：多线程共用同一个单例会互相覆盖，导致串页或异常。
-# 推理用独立锁串行化，只保护单次调用，不阻塞加载引擎的锁。
+# 推理用独立锁串行化，只保护单次调用，不阻塞加载引擎。
 _RAPIDOCR_INFER_LOCK = threading.Lock()
 
 
-def rapidocr_engine():
+def _load_rapidocr() -> Any:
     """进程级复用 RapidOCR 实例：模型只加载一次，跨任务保持会话热度。
 
     构造本身约 0.2 秒，但首次推理要额外约 1 秒建 onnxruntime 会话；
     每次转换都新建，等于把这段开销重复付给每个任务。
     """
-    global _RAPIDOCR_SINGLETON
-    with _RAPIDOCR_LOCK:
-        if _RAPIDOCR_SINGLETON is None:
-            from rapidocr_onnxruntime import RapidOCR
+    from rapidocr_onnxruntime import RapidOCR
 
-            _RAPIDOCR_SINGLETON = RapidOCR()
-        return _RAPIDOCR_SINGLETON
+    return RapidOCR()
+
+
+def rapidocr_engine() -> Any:
+    """取进程级共享的 RapidOCR 实例（懒加载槽归属见 `infrastructure.resources`）。"""
+    return process_resources().required(_RAPIDOCR_SLOT, _load_rapidocr)
+
+
+def reset_rapidocr_engine() -> None:
+    """释放已加载的 RapidOCR 实例，下次调用重新加载（测试用）。"""
+    process_resources().lazy(_RAPIDOCR_SLOT, _load_rapidocr).reset()
 
 
 def default_ocr_workers() -> int:

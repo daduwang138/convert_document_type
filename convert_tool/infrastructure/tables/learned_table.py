@@ -22,12 +22,13 @@ import io
 import logging
 import os
 import re
-import threading
 from dataclasses import dataclass
 from pathlib import Path
 from statistics import median
 
 import numpy as np
+
+from convert_tool.infrastructure.resources import process_resources
 
 logger = logging.getLogger(__name__)
 
@@ -60,10 +61,7 @@ MIN_SCORE = 0.55
 # 这种「整页散文被当成一张大表」的情况必须拒掉。
 MIN_COVERAGE = 0.45
 
-_LOCK = threading.Lock()
-_SESSION: object | None = None
-_SESSION_FAILED = False
-_DISABLED_LOGGED = False
+_SESSION_SLOT = "tables.learned_table"
 
 
 @dataclass(frozen=True)
@@ -99,34 +97,33 @@ def model_path() -> Path | None:
     return candidate if candidate.is_file() else None
 
 
-def _session() -> object | None:
-    """懒加载 ONNX 会话；加载失败只记一次日志，之后直接走规则法。"""
-    global _SESSION, _SESSION_FAILED, _DISABLED_LOGGED
-    if _SESSION is not None or _SESSION_FAILED:
-        return _SESSION
-    with _LOCK:
-        if _SESSION is not None or _SESSION_FAILED:
-            return _SESSION
-        path = model_path()
-        if path is None:
-            _SESSION_FAILED = True
-            if not _DISABLED_LOGGED:
-                logger.info("未找到表格结构模型 %s，无框线表格继续走规则法", MODEL_FILENAME)
-                _DISABLED_LOGGED = True
-            return None
-        try:
-            import onnxruntime
+def _load_session() -> object | None:
+    """加载表格结构 ONNX 会话；返回 None 表示不可用（资源槽会记住，不再重复尝试）。"""
+    path = model_path()
+    if path is None:
+        logger.info("未找到表格结构模型 %s，无框线表格继续走规则法", MODEL_FILENAME)
+        return None
+    try:
+        import onnxruntime
 
-            options = onnxruntime.SessionOptions()
-            options.log_severity_level = 4
-            options.graph_optimization_level = onnxruntime.GraphOptimizationLevel.ORT_ENABLE_ALL
-            _SESSION = onnxruntime.InferenceSession(
-                str(path), sess_options=options, providers=["CPUExecutionProvider"]
-            )
-        except Exception:  # noqa: BLE001 - 任何加载失败都应降级，而不是打断整次转换
-            logger.warning("表格结构模型加载失败，回退规则法", exc_info=True)
-            _SESSION_FAILED = True
-        return _SESSION
+        options = onnxruntime.SessionOptions()
+        options.log_severity_level = 4
+        options.graph_optimization_level = onnxruntime.GraphOptimizationLevel.ORT_ENABLE_ALL
+        return onnxruntime.InferenceSession(
+            str(path), sess_options=options, providers=["CPUExecutionProvider"]
+        )
+    except Exception:  # noqa: BLE001 - 任何加载失败都应降级，而不是打断整次转换
+        logger.warning("表格结构模型加载失败，回退规则法", exc_info=True)
+        return None
+
+
+def _session() -> object | None:
+    return process_resources().lazy(_SESSION_SLOT, _load_session).get()
+
+
+def reset_model() -> None:
+    """丢弃已加载的会话，下次调用重新加载（测试或切换模型路径用）。"""
+    process_resources().lazy(_SESSION_SLOT, _load_session).reset()
 
 
 def _center_y(cell) -> float:

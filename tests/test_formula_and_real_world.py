@@ -18,6 +18,7 @@ from convert_tool.infrastructure.analysis.recognizers import (
     WindowsOcrFormulaRecognizer,
     _looks_like_image_formula,
     _normalise_ocr_formula,
+    reset_pix2tex_model,
 )
 from convert_tool.infrastructure.converters.contracts import ConversionContext
 from convert_tool.infrastructure.converters.pdf import PdfToTextConverter
@@ -405,15 +406,18 @@ def test_in_process_backend_loads_model_once(monkeypatch):
     fake = types.ModuleType("pix2tex.cli")
     fake.LatexOCR = Stub
     monkeypatch.setitem(sys.modules, "pix2tex.cli", fake)
-    InProcessPix2TexRecognizer._model = None
-    backend = InProcessPix2TexRecognizer()
-    image = _formula_png()
+    reset_pix2tex_model()
+    try:
+        backend = InProcessPix2TexRecognizer()
+        image = _formula_png()
 
-    assert backend.recognize(image=image) == r"\alpha^2"
-    first = type(backend)._model
-    assert backend.recognize(image=image) == r"\alpha^2"
-    assert type(backend)._model is first
-    assert len(calls) == 2
+        assert backend.recognize(image=image) == r"\alpha^2"
+        first = backend._model_instance()
+        assert backend.recognize(image=image) == r"\alpha^2"
+        assert backend._model_instance() is first
+        assert len(calls) == 2
+    finally:
+        reset_pix2tex_model()
 
 
 def test_container_wires_in_process_backend():

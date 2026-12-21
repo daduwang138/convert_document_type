@@ -26,6 +26,8 @@ infrastructure   →  domain（实现端口）
 
 依赖规则：`domain` 不 import 任何外层；外层通过 Protocol 端口访问内层；组合根在启动时装配具体实现。
 
+进程级共享资源（RapidOCR、SLANet+ / TableFormer ONNX 会话、pix2tex 公式模型、Office 常驻宿主池、页数校验用 Office 引擎）统一归 `infrastructure/resources.py` 的 `ProcessResources` 持有：`LazyResource` 槽懒加载（成功缓存、不可用记一次后记住、异常不记忆）、`office_pool()` 托管宿主池、`close()` 关闭宿主池并释放会话，进程退出由 `atexit` 关闭；测试用 `reset_process_resources()` 或各模块的 `reset_pool()` / `reset_model()` / `reset_rapidocr_engine()` / `reset_pix2tex_model()` 隔离。
+
 实测（2026-11-29）：`application/` 对 `infrastructure/` **零 import**，`domain/` 对其他层 **零 import**——19 个 Protocol 是这条边界的全部支撑。端口按「依赖方向」而非「实现数量」保留：删掉任何单实现端口，都会让 `application` 直接依赖 `infrastructure`。
 
 | 层 | 职责 | 规模 |
@@ -59,6 +61,7 @@ convert_tool/
 │
 ├── infrastructure/            第三方库一律函数内延迟导入
 │   ├── probers.py             运行时探测（5s TTL）+ all_of 组合子
+│   ├── resources.py           进程级共享资源归属（Office 宿主池、RapidOCR / 表格模型懒加载槽）
 │   ├── validation.py          MagicNumberValidator（文件头校验）
 │   ├── image_support.py       统一图片读取入口（HEIC 注册）
 │   ├── converters/            格式转换器 + factory.py 注册表 + engine.py 执行器

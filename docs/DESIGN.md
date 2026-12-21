@@ -10,6 +10,8 @@
 
 所有耗时操作（格式转换、文档操作、同步/流水线 OCR、文档分析）都经统一的 `TaskExecutor` 受并发闸约束；关闭前会等待已提交的后台任务完成，**只有全部结束才释放实例锁**：若超时仍有任务在跑，保留锁并记录错误日志以避免并发写；若只剩未启动的后台任务，则安全撤销后释放。上传与结果 blob 由常驻清理循环按 TTL 回收，进行中任务引用的文件不会被清理；同步下载的一次性结果（`POST /api/ocr`）在响应发出后立即回收。结果 blob 过期时，对应任务会同步收敛为失败态（错误码 `result_expired`），不会停留在「已完成」却指向已删文件。
 
+进程级共享资源（RapidOCR 实例、SLANet+ / TableFormer ONNX 会话、pix2tex 公式模型、Office 常驻宿主池、页数校验用 Office 引擎）归 `infrastructure/resources.py` 的 `ProcessResources` 统一持有：懒加载槽线程安全，模型缺失或加载失败记一次日志后记住不可用、不再重复尝试，宿主池首次使用时创建；`close()` 关闭宿主池并释放会话，进程退出由 `atexit` 兜底，测试用 `reset_process_resources()` 或各模块的 `reset_pool()` / `reset_model()` / `reset_rapidocr_engine()` / `reset_pix2tex_model()` 重新加载，不再各自维护模块级全局变量与锁。
+
 ## OCR 与文档分析（P1）
 
 `POST /api/ocr/analyze` 对上传的 PDF 做**零依赖**分析：逐页文本层检测、按阅读顺序排序的版面块提取，返回 `page_count`、`text_pages`、`scanned_pages`、`needs_ocr` 与文本预览。该能力基于已安装的 PyMuPDF，始终可用。
@@ -737,7 +739,7 @@ pip install pix2tex matplotlib
 
 **不装也能用 / 如何卸载**：`pix2tex` 是可选 extra，不装时 `InProcessPix2TexRecognizer.available=False`，公式链自动回退到启发式 + Windows OCR（图片公式仍产出带「需人工校对」标记的 LaTeX 候选，只是精度低于模型）。低内存机器可不装，或直接 `pip uninstall pix2tex`；`matplotlib` 只用于评测脚本，卸载模型后可一并卸载。若要保留模型能力但不在本机加载，设置 `CONVERT_FORMULA_ENDPOINT` 指向外部服务即可。
 
-**进程内识别链**：`InProcessPix2TexRecognizer` 延迟加载并复用一个 `LatexOCR` 实例（类级缓存 + 可重入锁），直接在本进程完成 PNG → LaTeX，不再需要子进程、跨版本解释器或固定前缀协议。组合根按优先级装配：外部 HTTP 模型（3，可选）→ 进程内 pix2tex（4，装了即用）→ 文本层启发式（10）→ Windows OCR（20）。`pix2tex` 未安装时该后端 `available=False`，链自动回退，其余能力不受影响。
+**进程内识别链**：`InProcessPix2TexRecognizer` 延迟加载并复用一个 `LatexOCR` 实例（归 `ProcessResources` 的进程级懒加载槽，推理用可重入锁串行化），直接在本进程完成 PNG → LaTeX，不再需要子进程、跨版本解释器或固定前缀协议。组合根按优先级装配：外部 HTTP 模型（3，可选）→ 进程内 pix2tex（4，装了即用）→ 文本层启发式（10）→ Windows OCR（20）。`pix2tex` 未安装时该后端 `available=False`，链自动回退，其余能力不受影响。
 
 **识别质量评测**：`tools/eval_pix2tex.py` 用 `matplotlib` mathtext 把 8 条公式按 LaTeX 语义真正排版（上标 / 分式 / 根号 / 求和 / 积分是结构化排版，不是纯文本 `^`），再送进进程内模型。本机基线（严格归一）：平均归一化相似度 **0.770**、精确匹配 1/8、≥0.8 共 4/8；`a^2+b^2=c^2` 完全命中，`\sum_{i=1}^n i=\frac{n(n+1)}{2}` 仅把 `i` 读成 `j`，而 `E=mc^2\pm2` 与含 `\frac+\sqrt` 的复合式误差较大。**语义等价口径的划分与真错误边界见「P2 审计」小节**——严格相似度会冤枉排版等价的候选（如 `E=m C^{2}`），不能单独作为可用性判据。
 

@@ -259,7 +259,6 @@ def test_runner_falls_back_to_one_shot_when_host_unavailable(tmp_path, monkeypat
     monkeypatch.delenv("CONVERT_OFFICE_HOST", raising=False)
     host = FakeHost([])  # 任何请求都抛 HostUnavailable
     office_host.reset_pool(HostPool(limit=1, spawn=lambda: host))
-    monkeypatch.setattr(office_host, "_POOL", office_host._POOL)
 
     runner = _FakeRunner()
     source = tmp_path / "a.docx"
