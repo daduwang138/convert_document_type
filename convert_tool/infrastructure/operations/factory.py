@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from dataclasses import replace
+from dataclasses import dataclass, replace
 
 from convert_tool.domain.value_objects import FileFormat, OperationCapability, OperationType
 
@@ -28,7 +28,7 @@ from .pages import (
     rotate_pdf,
     split_pdf,
 )
-from .registry import OperationRegistry
+from .registry import OperationHandler, OperationRegistry
 from .security import content_cleanup, edit_pdf_text, fill_pdf_form, pdf_password
 
 logger = logging.getLogger(__name__)
@@ -64,33 +64,69 @@ _OPERATION_CATEGORIES: dict[OperationType, str] = {
 }
 
 
-def build_operation_registry(storage=None) -> OperationRegistry:
+@dataclass(frozen=True)
+class _ProbeStatus:
+    pymupdf: Prober
+    pymupdf_ready: bool
+    pdf_reason: str
+    pil: Prober
+    pil_ready: bool
+    image_reason: str
+    openpyxl: Prober
+    xlsx_ready: bool
+    xlsx_reason: str
+    docx: Prober
+    docx_ready: bool
+    docx_reason: str
+    pptx: Prober
+    pptx_ready: bool
+    pptx_reason: str
+
+
+def _load_probes() -> _ProbeStatus:
     pymupdf = dependency_probe(
         (("pymupdf",), ("fitz",)),
         missing_dependency_reason("PyMuPDF", "PyMuPDF"),
     )
     pil = dependency_probe((("PIL",),), missing_dependency_reason("Pillow", "Pillow"))
-    openpyxl_probe = dependency_probe(
-        (("openpyxl",),), missing_dependency_reason("openpyxl", "openpyxl")
-    )
+    openpyxl = dependency_probe((("openpyxl",),), missing_dependency_reason("openpyxl", "openpyxl"))
+    docx = dependency_probe((("docx",),), missing_dependency_reason("python-docx", "python-docx"))
+    pptx = dependency_probe((("pptx",),), missing_dependency_reason("python-pptx", "python-pptx"))
     pymupdf_ready, pdf_reason = pymupdf()
     pil_ready, image_reason = pil()
-    xlsx_ready, xlsx_reason = openpyxl_probe()
-    docx_probe = dependency_probe(
-        (("docx",),), missing_dependency_reason("python-docx", "python-docx")
+    xlsx_ready, xlsx_reason = openpyxl()
+    docx_ready, docx_reason = docx()
+    pptx_ready, pptx_reason = pptx()
+    return _ProbeStatus(
+        pymupdf=pymupdf,
+        pymupdf_ready=pymupdf_ready,
+        pdf_reason=pdf_reason,
+        pil=pil,
+        pil_ready=pil_ready,
+        image_reason=image_reason,
+        openpyxl=openpyxl,
+        xlsx_ready=xlsx_ready,
+        xlsx_reason=xlsx_reason,
+        docx=docx,
+        docx_ready=docx_ready,
+        docx_reason=docx_reason,
+        pptx=pptx,
+        pptx_ready=pptx_ready,
+        pptx_reason=pptx_reason,
     )
-    pptx_probe = dependency_probe(
-        (("pptx",),), missing_dependency_reason("python-pptx", "python-pptx")
-    )
-    docx_ready, docx_reason = docx_probe()
-    pptx_ready, pptx_reason = pptx_probe()
-    ghostscript = GhostscriptRunner()
+
+
+def _build_capabilities(status: _ProbeStatus) -> list[OperationCapability]:
+    pymupdf_ready, pdf_reason = status.pymupdf_ready, status.pdf_reason
+    pil_ready, image_reason = status.pil_ready, status.image_reason
+    xlsx_ready, xlsx_reason = status.xlsx_ready, status.xlsx_reason
+    docx_ready, docx_reason = status.docx_ready, status.docx_reason
+    pptx_ready, pptx_reason = status.pptx_ready, status.pptx_reason
     pdf = FileFormat("pdf")
     archive = FileFormat("zip")
     markdown = FileFormat("md")
     json_format = FileFormat("json")
     spreadsheet = FileFormat("xlsx")
-
     capabilities = [
         OperationCapability(
             OperationType.MANAGE_PAGES,
@@ -357,7 +393,11 @@ def build_operation_registry(storage=None) -> OperationRegistry:
             ("pdf",),
         ),
     ]
-    handlers = {
+    return capabilities
+
+
+def _build_handlers(ghostscript: GhostscriptRunner) -> dict[OperationType, OperationHandler]:
+    handlers: dict[OperationType, OperationHandler] = {
         OperationType.MANAGE_PAGES: manage_pages,
         OperationType.SPLIT_PDF: split_pdf,
         OperationType.ROTATE_PDF: rotate_pdf,
@@ -385,6 +425,15 @@ def build_operation_registry(storage=None) -> OperationRegistry:
         OperationType.INVOICE_LEDGER: invoice_ledger,
         OperationType.CLASSIFY_ARCHIVE: classify_archive,
     }
+    return handlers
+
+
+def _build_probers(status: _ProbeStatus) -> dict[OperationType, Prober]:
+    pymupdf = status.pymupdf
+    pil = status.pil
+    openpyxl_probe = status.openpyxl
+    docx_probe = status.docx
+    pptx_probe = status.pptx
     probers: dict[OperationType, Prober] = {
         OperationType.MANAGE_PAGES: pymupdf,
         OperationType.SPLIT_PDF: pymupdf,
@@ -411,6 +460,15 @@ def build_operation_registry(storage=None) -> OperationRegistry:
         OperationType.INVOICE_LEDGER: openpyxl_probe,
         OperationType.CLASSIFY_ARCHIVE: pymupdf,
     }
+    return probers
+
+
+def build_operation_registry(storage=None) -> OperationRegistry:
+    status = _load_probes()
+    ghostscript = GhostscriptRunner()
+    capabilities = _build_capabilities(status)
+    handlers = _build_handlers(ghostscript)
+    probers = _build_probers(status)
     categorised = [
         replace(item, category=_OPERATION_CATEGORIES.get(item.operation, "其他"))
         for item in capabilities
