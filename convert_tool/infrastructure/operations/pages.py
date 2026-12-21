@@ -59,6 +59,10 @@ def merge_pdfs(
                 # 书签的目标页要按已合并页数偏移；部分旧 PDF 的 toc 项可能是 4 元组（含 dest 字典），
                 # 保留第 4 项以免丢失命名目标。
                 for entry in source.get_toc():
+                    if not isinstance(entry, (list, tuple)) or len(entry) < 3:
+                        continue
+                    if not isinstance(entry[2], int):
+                        continue
                     shifted = list(entry)
                     shifted[2] += offset
                     toc.append(shifted)
