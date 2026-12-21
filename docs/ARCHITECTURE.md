@@ -73,7 +73,10 @@ convert_tool/
 │   │   ├── markdown_ast.py    Markdown→JSON(AST) / LaTeX
 │   │   ├── spreadsheet_html.py Excel→HTML（合并单元格/样式/多 sheet）
 │   │   ├── markdown_pdf.py    md→pdf（PyMuPDF Story）
-│   │   └── docx_pdf.py        docx→pdf（LibreOffice / WPS / Office 优先 + 内置兜底）
+│   │   ├── docx_pdf.py        docx→pdf（LibreOffice / WPS / Office 优先 + 内置兜底）
+│   │   └── fidelity/          PDF→Word 保真链（16 pass）：docx_layout_fidelity.py 门面 +
+│   │                          docx_{formula_text,formula_fixed,formula_ocr,tables,figures,titles}.py；
+│   │                          flow_lines.py 门面 + flow_{source,match,paragraph,body,tables}.py
 │   ├── operations/            24 项文档操作
 │   │   ├── factory.py         注册表构建
 │   │   ├── registry.py        OperationRegistry（run / run_paths）
