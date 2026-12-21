@@ -156,3 +156,63 @@ def test_odp_rejects_corrupt_package(tmp_path) -> None:
 
     with pytest.raises(ConversionError, match="不是合法的 ZIP 包"):
         OdpToPptxConverter().convert(ConversionContext(key, source, target))
+
+
+def test_odp_to_pptx_keeps_page_size_and_embedded_images(tmp_path) -> None:
+    from io import BytesIO
+
+    from PIL import Image
+    from pptx.enum.shapes import MSO_SHAPE_TYPE
+    from pptx.util import Inches
+
+    xml = """<?xml version="1.0" encoding="UTF-8"?>
+<office:document-content
+ xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+ xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0"
+ xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0"
+ xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0"
+ xmlns:xlink="http://www.w3.org/1999/xlink"
+ xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0"
+ xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0">
+ <office:automatic-styles>
+  <style:page-layout style:name="PM1">
+   <style:page-layout-properties fo:page-width="28cm" fo:page-height="21cm"/>
+  </style:page-layout>
+ </office:automatic-styles>
+ <office:body><office:presentation>
+  <draw:page draw:name="第一页">
+   <draw:frame svg:x="2cm" svg:y="3cm" svg:width="8cm" svg:height="4cm">
+    <draw:image xlink:href="Pictures/pic.png"/>
+   </draw:frame>
+   <draw:frame svg:x="12cm" svg:y="3cm" svg:width="14cm" svg:height="1.5cm">
+    <draw:text-box><text:p>图片说明</text:p></draw:text-box>
+   </draw:frame>
+  </draw:page>
+ </office:presentation></office:body>
+</office:document-content>
+"""
+    image_buffer = BytesIO()
+    Image.new("RGB", (120, 60), (0, 180, 0)).save(image_buffer, format="PNG")
+    source = tmp_path / "slides.odp"
+    with zipfile.ZipFile(source, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("mimetype", "application/vnd.oasis.opendocument.presentation")
+        archive.writestr("content.xml", xml)
+        archive.writestr("Pictures/pic.png", image_buffer.getvalue())
+    target = tmp_path / "slides.pptx"
+    key = ConversionKey(FileFormat("odp"), FileFormat("pptx"))
+
+    OdpToPptxConverter().convert(ConversionContext(key, source, target))
+
+    presentation = Presentation(target)
+    assert presentation.slide_width == pytest.approx(int(Inches(28 / 2.54)))
+    assert presentation.slide_height == pytest.approx(int(Inches(21 / 2.54)))
+    shapes = list(presentation.slides[0].shapes)
+    pictures = [shape for shape in shapes if shape.shape_type == MSO_SHAPE_TYPE.PICTURE]
+    assert len(pictures) == 1
+    picture = pictures[0]
+    cm = 1 / 2.54
+    assert picture.left == pytest.approx(int(Inches(2 * cm)), abs=2)
+    assert picture.top == pytest.approx(int(Inches(3 * cm)), abs=2)
+    assert picture.width == pytest.approx(int(Inches(8 * cm)), abs=2)
+    assert picture.height == pytest.approx(int(Inches(4 * cm)), abs=2)
+    assert any(shape.has_text_frame and shape.text_frame.text == "图片说明" for shape in shapes)

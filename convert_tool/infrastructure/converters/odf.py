@@ -11,15 +11,19 @@ ODS / ODP 与 ODT 一样是 ZIP + `content.xml`。这里只解析内容层：
 from __future__ import annotations
 
 import csv
+import logging
 import re
 import xml.etree.ElementTree as ET
 import zipfile
 from dataclasses import dataclass, field
+from io import BytesIO
 from pathlib import Path
 
 from convert_tool.domain.exceptions import ConversionError
 
 from .contracts import ConversionContext
+
+logger = logging.getLogger(__name__)
 
 _OFFICE = "{urn:oasis:names:tc:opendocument:xmlns:office:1.0}"
 _TEXT = "{urn:oasis:names:tc:opendocument:xmlns:text:1.0}"
@@ -28,6 +32,8 @@ _DRAW = "{urn:oasis:names:tc:opendocument:xmlns:drawing:1.0}"
 _PRESENTATION = "{urn:oasis:names:tc:opendocument:xmlns:presentation:1.0}"
 _SVG = "{urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0}"
 _STYLE = "{urn:oasis:names:tc:opendocument:xmlns:style:1.0}"
+_FO = "{urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0}"
+_XLINK_HREF = "{http://www.w3.org/1999/xlink}href"
 
 _MAX_REPEAT = 256
 _MAX_COLUMNS = 128
@@ -296,6 +302,16 @@ def _frame_paragraphs(frame: ET.Element) -> list[str]:
     return paragraphs
 
 
+def _frame_image_href(frame: ET.Element) -> str:
+    image = next(frame.iter(f"{_DRAW}image"), None)
+    if image is None:
+        return ""
+    href = image.get(_XLINK_HREF, "").strip()
+    if not href or href.startswith(("http:", "https:", "data:")):
+        return ""
+    return href
+
+
 def _page_frames(page: ET.Element) -> list[ET.Element]:
     frames: list[ET.Element] = []
 
@@ -304,7 +320,7 @@ def _page_frames(page: ET.Element) -> list[ET.Element]:
             if child.tag == f"{_PRESENTATION}notes":
                 continue
             if child.tag in {f"{_DRAW}frame", f"{_DRAW}custom-shape", f"{_DRAW}rect"}:
-                if _frame_paragraphs(child):
+                if _frame_paragraphs(child) or _frame_image_href(child):
                     frames.append(child)
                 continue
             visit(child)
@@ -313,19 +329,18 @@ def _page_frames(page: ET.Element) -> list[ET.Element]:
     return frames
 
 
-def _page_background_path(page: ET.Element, archive: zipfile.ZipFile) -> bytes | None:
-    for image in page.iter(f"{_DRAW}image"):
-        href = image.get("{http://www.w3.org/1999/xlink}href", "")
-        if href and not href.startswith(("http:", "https:", "data:")):
-            try:
-                return archive.read(href)
-            except KeyError:
-                continue
+def _page_size_inches(root: ET.Element) -> tuple[float, float] | None:
+    """读取 ODP 页面尺寸（自动样式中 page-layout-properties 的 fo:page-width/height）。"""
+    for layout in root.iter(f"{_STYLE}page-layout-properties"):
+        width = _length_inches(layout.get(f"{_FO}page-width"))
+        height = _length_inches(layout.get(f"{_FO}page-height"))
+        if width and height and width > 0 and height > 0:
+            return width, height
     return None
 
 
 class OdpToPptxConverter:
-    """ODP → PPTX：按页输出可编辑文本框（保留近似位置与段落文字）。"""
+    """ODP → PPTX：按源页尺寸输出可编辑文本框与内嵌图片（保留近似位置）。"""
 
     def convert(self, context: ConversionContext) -> None:
         from pptx import Presentation
@@ -339,35 +354,61 @@ class OdpToPptxConverter:
         if not pages:
             raise ConversionError("ODP 文件没有可转换的幻灯片")
         presentation = Presentation()
+        page_size = _page_size_inches(root)
+        if page_size is not None:
+            presentation.slide_width = Inches(page_size[0])
+            presentation.slide_height = Inches(page_size[1])
         layout = (
             presentation.slide_layouts[6]
             if len(presentation.slide_layouts) > 6
             else presentation.slide_layouts[-1]
         )
-        for page in pages:
-            context.abort_if_requested()
-            slide = presentation.slides.add_slide(layout)
-            frames = _page_frames(page)
-            for frame in frames:
-                paragraphs = _frame_paragraphs(frame)
-                if not paragraphs:
-                    continue
-                left = _length_inches(frame.get(f"{_SVG}x")) or 0.6
-                top = _length_inches(frame.get(f"{_SVG}y"))
-                width = _length_inches(frame.get(f"{_SVG}width")) or 9.0
-                height = _length_inches(frame.get(f"{_SVG}height")) or max(
-                    0.6, 0.45 * len(paragraphs)
-                )
-                if top is None:
-                    top = 0.5 + 0.5 * len(slide.shapes)
-                text_box = slide.shapes.add_textbox(
-                    Inches(left), Inches(top), Inches(max(width, 0.5)), Inches(max(height, 0.4))
-                )
-                text_frame = text_box.text_frame
-                text_frame.word_wrap = True
-                for index, paragraph_text in enumerate(paragraphs):
-                    paragraph = (
-                        text_frame.paragraphs[0] if index == 0 else text_frame.add_paragraph()
+        with zipfile.ZipFile(context.source_path) as archive:
+            for page in pages:
+                context.abort_if_requested()
+                slide = presentation.slides.add_slide(layout)
+                for frame in _page_frames(page):
+                    left = _length_inches(frame.get(f"{_SVG}x")) or 0.6
+                    top = _length_inches(frame.get(f"{_SVG}y"))
+                    width = _length_inches(frame.get(f"{_SVG}width")) or 9.0
+                    height = _length_inches(frame.get(f"{_SVG}height"))
+                    if top is None:
+                        top = 0.5 + 0.5 * len(slide.shapes)
+                    href = _frame_image_href(frame)
+                    if href:
+                        try:
+                            blob = archive.read(href)
+                        except KeyError:
+                            logger.debug("ODP 图片缺失: %s", href)
+                            blob = None
+                        if blob:
+                            try:
+                                slide.shapes.add_picture(
+                                    BytesIO(blob),
+                                    Inches(left),
+                                    Inches(top),
+                                    width=Inches(max(width, 0.1)),
+                                    height=(
+                                        Inches(max(height, 0.1)) if height is not None else None
+                                    ),
+                                )
+                            except Exception:
+                                logger.debug("ODP 图片嵌入失败: %s", href, exc_info=True)
+                    paragraphs = _frame_paragraphs(frame)
+                    if not paragraphs:
+                        continue
+                    text_height = height if height is not None else max(0.6, 0.45 * len(paragraphs))
+                    text_box = slide.shapes.add_textbox(
+                        Inches(left),
+                        Inches(top),
+                        Inches(max(width, 0.5)),
+                        Inches(max(text_height, 0.4)),
                     )
-                    paragraph.text = paragraph_text
+                    text_frame = text_box.text_frame
+                    text_frame.word_wrap = True
+                    for index, paragraph_text in enumerate(paragraphs):
+                        paragraph = (
+                            text_frame.paragraphs[0] if index == 0 else text_frame.add_paragraph()
+                        )
+                        paragraph.text = paragraph_text
         presentation.save(str(context.target_path))

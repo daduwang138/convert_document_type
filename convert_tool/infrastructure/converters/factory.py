@@ -633,7 +633,7 @@ def _register_data_text_converters(env: _RegistryEnv) -> None:
         "pptx",
         OdpToPptxConverter(),
         Quality.BEST_EFFORT,
-        "OpenDocument 演示 → PPT（按页转可编辑文本框，保留段落文字；样式/动画/媒体尽力保留）",
+        "OpenDocument 演示 → PPT（按源页尺寸输出可编辑文本框与内嵌图片，保留段落文字与表格行；动画不做）",
         prober=pptx,
     )
     register(
