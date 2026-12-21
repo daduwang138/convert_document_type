@@ -37,11 +37,37 @@ def _office_engine():
     return process_resources().required(_OFFICE_SLOT, _load_office_engine)
 
 
+def _render_docx_to_pdf(docx_path: Path, folder: Path) -> Path | None:
+    """把 DOCX 交给本机 Office/WPS/LibreOffice 渲染成 PDF；引擎不可用返回 None。
+
+    渲染失败向上抛出，由各调用方决定是回退整份统计还是放弃质量评估。
+    页数核验与版面质量门可以共用同一份产物，避免同一份 DOCX 连续渲染两次。
+    """
+    from convert_tool.domain.value_objects import FileFormat
+
+    office = _office_engine()
+    if not office.supports(FileFormat("docx")):
+        return None
+    rendered = Path(folder) / "rendered.pdf"
+    office.convert_to(docx_path, rendered, FileFormat("pdf"))
+    return rendered
+
+
+def _pdf_page_count(path: Path) -> int:
+    from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
+
+    pymupdf = load_pymupdf()
+    document = pymupdf.open(str(path))
+    try:
+        return int(document.page_count)
+    finally:
+        document.close()
+
+
 def _rendered_docx_page_count_single(docx_path: Path) -> int | None:
     """整份 DOCX 交给本机 Office/WPS/LibreOffice 统计页数；不可用返回 None。"""
     try:
         from convert_tool.domain.value_objects import FileFormat
-        from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
         office = _office_engine()
         # 快速路径：直接读 Word/WPS 排版页数（ComputeStatistics），避免整份 DOCX→PDF。
@@ -53,17 +79,11 @@ def _rendered_docx_page_count_single(docx_path: Path) -> int | None:
                 pages = None
             if pages is not None:
                 return pages
-        if not office.supports(FileFormat("docx")):
-            return None
         with tempfile.TemporaryDirectory(prefix="docx-page-count-") as folder:
-            rendered = Path(folder) / "rendered.pdf"
-            office.convert_to(docx_path, rendered, FileFormat("pdf"))
-            pymupdf = load_pymupdf()
-            document = pymupdf.open(str(rendered))
-            try:
-                return int(document.page_count)
-            finally:
-                document.close()
+            rendered = _render_docx_to_pdf(docx_path, Path(folder))
+            if rendered is None:
+                return None
+            return _pdf_page_count(rendered)
     except Exception as error:  # noqa: BLE001 - 核验失败不应阻断主转换
         logger.warning("无法渲染核验 Word 页数：%s", error)
         return None
@@ -199,11 +219,16 @@ def _fallback_low_quality_flow(
     target_docx: Path,
     source_pages: int,
     counter: PageCounter,
+    *,
+    rendered_pdf: Path | None = None,
 ) -> str | None:
     """页数一致但行级版面严重错位时，保守回退固定版式。"""
     from .layout_quality import assess_docx_layout
 
-    quality = assess_docx_layout(source_pdf, target_docx)
+    if rendered_pdf is None:
+        quality = assess_docx_layout(source_pdf, target_docx)
+    else:
+        quality = assess_docx_layout(source_pdf, target_docx, rendered_pdf=rendered_pdf)
     if quality is None or not quality.low_quality:
         if quality is not None:
             logger.info(
@@ -246,16 +271,58 @@ def enforce_page_count(
 
     返回值：`matched`（原本一致）、`fixed`（已回退固定版式）、`raster`
     （已回退整页原图）、`unverified`（无渲染引擎无法核验）、`kept`（兜底失败）。
+
+    开启质量门且使用默认核验器（未注入 `counter`）时，先渲染一次 DOCX→PDF：
+    页数从这份 PDF 读，页数一致时版面评分继续用同一份 PDF，不再二次渲染。
     """
     probe = counter if counter is not None else rendered_docx_page_count
-    rendered = probe(target_docx)
+    if quality_gate and not fixed_already and counter is None:
+        with tempfile.TemporaryDirectory(prefix="docx-quality-render-") as folder:
+            try:
+                shared = _render_docx_to_pdf(target_docx, Path(folder))
+            except Exception as error:  # noqa: BLE001 - 渲染失败按无法核验处理
+                logger.warning("无法渲染核验 Word 页数：%s", error)
+                shared = None
+            if shared is not None:
+                return _judge_page_count(
+                    source_pdf,
+                    target_docx,
+                    source_pages,
+                    _pdf_page_count(shared),
+                    probe,
+                    quality_gate=True,
+                    fixed_already=False,
+                    rendered_pdf=shared,
+                )
+    return _judge_page_count(
+        source_pdf,
+        target_docx,
+        source_pages,
+        probe(target_docx),
+        probe,
+        quality_gate=quality_gate,
+        fixed_already=fixed_already,
+    )
+
+
+def _judge_page_count(
+    source_pdf: Path,
+    target_docx: Path,
+    source_pages: int,
+    rendered: int | None,
+    probe: PageCounter,
+    *,
+    quality_gate: bool,
+    fixed_already: bool,
+    rendered_pdf: Path | None = None,
+) -> str:
     if rendered is None:
         logger.info("未检测到可用的 Office/WPS/LibreOffice，跳过 Word 页数核验")
         return "unverified"
     if rendered == source_pages:
         if quality_gate and not fixed_already:
             fallback_status = _fallback_low_quality_flow(
-                source_pdf, target_docx, source_pages, probe
+                source_pdf, target_docx, source_pages, probe, rendered_pdf=rendered_pdf
             )
             if fallback_status is not None:
                 return fallback_status

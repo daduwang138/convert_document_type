@@ -117,3 +117,133 @@ def test_enforce_without_gate_skips_quality_render(tmp_path: Path, monkeypatch) 
     status = page_guard.enforce_page_count(source, target, 16, counter=lambda _path: 16)
 
     assert status == "matched"
+
+
+def _write_pdf(path: Path, pages: int) -> None:
+    document = pymupdf.open()
+    for _ in range(pages):
+        document.new_page()
+    document.save(str(path))
+    document.close()
+
+
+def test_quality_gate_uses_single_render_for_count_and_score(tmp_path: Path, monkeypatch) -> None:
+    """默认核验器下，页数核验与版面评分共用同一次 Office 渲染，不再渲染两次。"""
+    source = tmp_path / "source.pdf"
+    target = tmp_path / "target.docx"
+    _write_pdf(source, 1)
+    target.write_bytes(b"docx")
+
+    renders: list[Path] = []
+
+    def fake_render(docx_path: Path, folder: Path) -> Path:
+        renders.append(docx_path)
+        rendered = folder / "rendered.pdf"
+        _write_pdf(rendered, 1)
+        return rendered
+
+    scored: list[Path] = []
+
+    def fake_score(source_pdf: Path, rendered_pdf: Path):
+        assert source_pdf == source
+        assert rendered_pdf.is_file(), "评分时共用的渲染 PDF 应仍然存在"
+        scored.append(rendered_pdf)
+        return layout_quality.LayoutQuality(0.95, 0.90, 500, 1)
+
+    def fail_legacy_probe(_path: Path) -> int:
+        raise AssertionError("共用渲染路径不应再调用旧的计页器")
+
+    monkeypatch.setattr(page_guard, "_render_docx_to_pdf", fake_render)
+    monkeypatch.setattr(layout_quality, "score_pdf_pair", fake_score)
+    monkeypatch.setattr(page_guard, "rendered_docx_page_count", fail_legacy_probe)
+
+    status = page_guard.enforce_page_count(source, target, 1, quality_gate=True)
+
+    assert status == "matched"
+    assert renders == [target]
+    assert len(scored) == 1
+    assert scored[0].name == "rendered.pdf"
+
+
+def test_quality_gate_shared_render_page_mismatch_falls_back_once(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """共用渲染发现页数不一致时直接回退固定版式，不再二次渲染评分。"""
+    source = tmp_path / "source.pdf"
+    target = tmp_path / "target.docx"
+    _write_pdf(source, 1)
+    target.write_bytes(b"docx")
+
+    renders: list[Path] = []
+
+    def fake_render(docx_path: Path, folder: Path) -> Path:
+        renders.append(docx_path)
+        rendered = folder / "rendered.pdf"
+        _write_pdf(rendered, 2)
+        return rendered
+
+    def fail_score(*_args, **_kwargs):
+        raise AssertionError("页数不一致时不应进入版面评分")
+
+    monkeypatch.setattr(page_guard, "_render_docx_to_pdf", fake_render)
+    monkeypatch.setattr(layout_quality, "score_pdf_pair", fail_score)
+    monkeypatch.setattr(page_guard, "_fallback_fixed", lambda *_args, **_kwargs: True)
+
+    status = page_guard.enforce_page_count(source, target, 1, quality_gate=True)
+
+    assert status == "fixed"
+    assert len(renders) == 1
+
+
+def test_quality_gate_shared_render_low_score_falls_back(tmp_path: Path, monkeypatch) -> None:
+    """共用渲染评分过低时按原语义回退固定版式，且渲染只有一次。"""
+    source = tmp_path / "source.pdf"
+    target = tmp_path / "target.docx"
+    _write_pdf(source, 1)
+    target.write_bytes(b"docx")
+
+    renders: list[Path] = []
+
+    def fake_render(docx_path: Path, folder: Path) -> Path:
+        renders.append(docx_path)
+        rendered = folder / "rendered.pdf"
+        _write_pdf(rendered, 1)
+        return rendered
+
+    monkeypatch.setattr(page_guard, "_render_docx_to_pdf", fake_render)
+    monkeypatch.setattr(
+        layout_quality,
+        "score_pdf_pair",
+        lambda _source, _rendered: layout_quality.LayoutQuality(0.65, 0.23, 120, 1),
+    )
+    fallbacks: list[bool] = []
+    monkeypatch.setattr(
+        page_guard, "_fallback_fixed", lambda *_args, **_kwargs: fallbacks.append(True) or True
+    )
+
+    status = page_guard.enforce_page_count(source, target, 1, quality_gate=True)
+
+    assert status == "fixed"
+    assert fallbacks == [True]
+    assert len(renders) == 1
+
+
+def test_quality_gate_without_office_engine_reports_unverified(tmp_path: Path, monkeypatch) -> None:
+    """无渲染引擎时按未核验返回，不误触发质量评分或回退。"""
+    source = tmp_path / "source.pdf"
+    target = tmp_path / "target.docx"
+    source.write_bytes(b"%PDF-1.4")
+    target.write_bytes(b"docx")
+
+    monkeypatch.setattr(page_guard, "_render_docx_to_pdf", lambda _docx, _folder: None)
+    # 真实环境里渲染引擎不可用时，旧的计页器同样返回 None。
+    monkeypatch.setattr(page_guard, "rendered_docx_page_count", lambda _path: None)
+
+    def fail_score(*_args, **_kwargs):
+        raise AssertionError("无渲染产物时不应评分")
+
+    monkeypatch.setattr(layout_quality, "score_pdf_pair", fail_score)
+
+    status = page_guard.enforce_page_count(source, target, 1, quality_gate=True)
+
+    assert status == "unverified"

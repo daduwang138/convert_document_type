@@ -276,19 +276,24 @@ def score_pdf_pair(
         target_document.close()
 
 
-def assess_docx_layout(source_pdf: Path, docx_path: Path) -> LayoutQuality | None:
-    """用本机 Office/WPS 回导 DOCX 并评分；任何环境/渲染异常都不阻断主流程。"""
+def assess_docx_layout(
+    source_pdf: Path, docx_path: Path, *, rendered_pdf: Path | None = None
+) -> LayoutQuality | None:
+    """用本机 Office/WPS 回导 DOCX 并评分；任何环境/渲染异常都不阻断主流程。
+
+    `rendered_pdf` 为调用方已经渲染好的 DOCX 回导 PDF 时直接复用同一份产物，
+    页数核验与版面评分共用一次 Office 渲染；未提供时才自行渲染。
+    """
     try:
-        from convert_tool.domain.value_objects import FileFormat
-
-        from .page_guard import _office_engine
-
-        if not _office_engine().supports(FileFormat("docx")):
-            return None
-        with tempfile.TemporaryDirectory(prefix="docx-layout-quality-") as folder:
-            rendered_pdf = Path(folder) / "rendered.pdf"
-            _office_engine().convert_to(docx_path, rendered_pdf, FileFormat("pdf"))
+        if rendered_pdf is not None:
             return score_pdf_pair(source_pdf, rendered_pdf)
+        from .page_guard import _render_docx_to_pdf
+
+        with tempfile.TemporaryDirectory(prefix="docx-layout-quality-") as folder:
+            rendered = _render_docx_to_pdf(docx_path, Path(folder))
+            if rendered is None:
+                return None
+            return score_pdf_pair(source_pdf, rendered)
     except Exception as error:  # noqa: BLE001 - 质量门是保守增强，不能影响转换产物
         logger.info("流式版面质量评估跳过：%s", error)
         return None
