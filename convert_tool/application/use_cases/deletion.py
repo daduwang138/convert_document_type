@@ -30,6 +30,8 @@ class DeleteTasksUseCase:
             if task.result is not None:
                 documents.append(task.result)
             documents.extend(task.artifacts)
+            # 多文件操作的全部输入（source 是其中第一个，重复回收是幂等的）。
+            documents.extend(task.inputs)
 
         removed = self._tasks.purge(unique_ids)
         for document in documents:

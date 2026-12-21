@@ -171,12 +171,12 @@ def test_operation_form_fields_reach_use_case_over_http(settings, monkeypatch):
     captured: dict[str, object] = {}
     app = create_app(settings)
 
-    def capture(operation, documents, params):
+    def capture(operation, sources, params):
         captured["operation"] = operation
         captured["params"] = dict(params)
         raise DomainError("捕获后终止")
 
-    monkeypatch.setattr(app.state.container.run_operation, "execute", capture)
+    monkeypatch.setattr(app.state.container.run_operation_task, "create", capture)
     try:
         with TestClient(app, base_url="http://127.0.0.1", raise_server_exceptions=False) as client:
             response = client.post(

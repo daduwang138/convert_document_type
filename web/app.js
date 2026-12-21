@@ -750,6 +750,13 @@ async function startConversion() {
    5. 任务列表与轮询
    ========================================================================== */
 
+/* 文档操作任务的展示名：能力表里查操作中文名，查不到时由共享内核退回操作标识。 */
+function withOperationLabel(task) {
+  if (!task || !task.operation || task.operation_label) return task;
+  const item = state.operations.find((entry) => entry.operation === task.operation);
+  return item ? { ...task, operation_label: item.label } : task;
+}
+
 function filteredTasks() {
   // 最新任务排最前：新提交的任务只有乐观条目，靠 created_at 与历史任务统一排序。
   return coreFilteredTasks(state.tasks, state.taskFilter, { sortByCreated: true });
@@ -931,7 +938,7 @@ async function resumeTask(id) {
     const response = await apiFetch(`/api/tasks/${id}/resume`, { method: 'POST' });
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(errorMessage(payload, '续传失败'));
-    state.tasks.set(id, payload);
+    state.tasks.set(id, withOperationLabel(payload));
     renderTasks();
     state.pollFailures = 0;
     clearPolling();
@@ -1027,7 +1034,7 @@ async function poll() {
         error_code: 'task_purged',
       });
     });
-    tasks.forEach((task) => state.tasks.set(task.id, task));
+    tasks.forEach((task) => state.tasks.set(task.id, withOperationLabel(task)));
     renderTasks();
 
     const all = [...state.tasks.values()];
@@ -1372,26 +1379,47 @@ async function runOperation() {
   const operation = operationSelect.value;
   if (!operation || !state.operationFiles.length) return;
 
+  const snapshot = [...state.operationFiles];
+  const item = state.operations.find((entry) => entry.operation === operation);
   const form = new FormData();
-  state.operationFiles.forEach((file) => form.append('files', file));
+  snapshot.forEach((file) => form.append('files', file));
   form.append('operation', operation);
   operationParams.querySelectorAll('input, select').forEach((input) => {
     form.append(input.dataset.key, input.value);
   });
   const buttonLabel = operationRun.querySelector('span');
-  const previousLabel = buttonLabel ? buttonLabel.textContent : '执行并下载';
+  const previousLabel = buttonLabel ? buttonLabel.textContent : '开始处理';
   operationRun.disabled = true;
-  if (buttonLabel) buttonLabel.textContent = '正在处理…';
+  if (buttonLabel) buttonLabel.textContent = '正在提交…';
 
   try {
     const response = await apiFetch('/api/operations', { method: 'POST', body: form });
+    const payload = await response.json().catch(() => ({}));
     if (!response.ok) {
-      const payload = await response.json().catch(() => ({}));
-      throw new Error(errorMessage(payload, `执行失败 (${response.status})`));
+      throw new Error(errorMessage(payload, '提交失败'));
     }
-    const item = state.operations.find((entry) => entry.operation === operation);
-    downloadBlob(await response.blob(), item ? item.result_name : 'result.bin');
-    toast('操作完成，已开始下载');
+    // 操作走后台任务：先乐观插入任务行，再由轮询接管进度、取消与下载。
+    const taskIds = payload.task_ids || [];
+    taskIds.forEach((id, index) => {
+      const file = snapshot[0];
+      state.tasks.set(id, {
+        id,
+        source_name: file ? file.name : '未命名文件',
+        source_format: file ? formatOf(file.name) : '',
+        target_format: item ? String(item.result_format || '').toLowerCase() : '',
+        operation,
+        operation_label: item ? item.label : '',
+        status: 'pending',
+        progress: 0,
+        created_at: coreNowIso(index),
+      });
+    });
+    state.taskTotal += taskIds.length;
+    setHint(`已提交 ${taskIds.length} 个任务，可在下方任务列表查看进度并下载结果`);
+    renderTasks();
+    state.pollFailures = 0;
+    clearPolling();
+    poll();
     if (buttonLabel) buttonLabel.textContent = previousLabel;
     updateOperationHint();
   } catch (error) {
@@ -1595,7 +1623,7 @@ async function restoreTasks() {
     }
     const tasks = await response.json();
     state.taskTotal = Number(response.headers.get('X-Total-Count')) || tasks.length;
-    tasks.forEach((task) => state.tasks.set(task.id, task));
+    tasks.forEach((task) => state.tasks.set(task.id, withOperationLabel(task)));
     renderTasks();
     if (tasks.some((task) => !isTerminal(task))) poll();
   } catch (error) {
@@ -1617,6 +1645,16 @@ async function loadCapabilities() {
     state.capabilitiesLoaded = true;
     state.capabilitiesError = null;
     renderCapabilityViews();
+    // 能力表可能晚于首屏任务到达：补上已有操作任务的中文名后重排任务列表。
+    let relabeled = false;
+    state.tasks.forEach((task, id) => {
+      const next = withOperationLabel(task);
+      if (next !== task) {
+        state.tasks.set(id, next);
+        relabeled = true;
+      }
+    });
+    if (relabeled) renderTasks();
   } catch (error) {
     state.transformations = [];
     state.capabilities = [];

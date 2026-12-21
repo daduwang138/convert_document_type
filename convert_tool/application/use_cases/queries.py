@@ -44,7 +44,7 @@ class QueryTasksUseCase:
         return (
             self._storage is not None
             and task.status is TaskStatus.FAILED
-            and self._storage.exists(task.source)
+            and all(self._storage.exists(document) for document in task.input_documents())
         )
 
     def execute(

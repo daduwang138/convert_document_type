@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 
 from .exceptions import DomainError, InvalidTaskStateError
@@ -10,6 +10,7 @@ from .value_objects import (
     FileFormat,
     ImageExportOptions,
     LayoutMode,
+    OperationType,
     StageProgress,
     StageStatus,
     TaskStatus,
@@ -41,6 +42,11 @@ class ConversionTask:
     layout: LayoutMode | None = None
     # 图片导出/像素格式参数（仅图片 → 图片有效）；None 表示沿用转换器默认
     image_options: ImageExportOptions | None = None
+    # 文档操作任务：操作类型与原始参数；None 表示普通格式转换任务
+    operation: OperationType | None = None
+    operation_params: dict[str, str] = field(default_factory=dict)
+    # 多文件操作的完整输入（含 task.source，即 inputs[0]）；空表示仅 task.source
+    inputs: tuple[Document, ...] = ()
 
     @classmethod
     def create(
@@ -51,6 +57,9 @@ class ConversionTask:
         now: datetime,
         layout: LayoutMode | None = None,
         image_options: ImageExportOptions | None = None,
+        operation: OperationType | None = None,
+        operation_params: dict[str, str] | None = None,
+        inputs: Sequence[Document] = (),
     ) -> ConversionTask:
         return cls(
             id=task_id,
@@ -60,7 +69,14 @@ class ConversionTask:
             updated_at=now,
             layout=layout,
             image_options=image_options,
+            operation=operation,
+            operation_params=dict(operation_params or {}),
+            inputs=tuple(inputs),
         )
+
+    def input_documents(self) -> tuple[Document, ...]:
+        """任务全部输入文档：多文件操作取 inputs，其余任务只有 source。"""
+        return self.inputs or (self.source,)
 
     def start(self, now: datetime) -> None:
         self._ensure(TaskStatus.PENDING, "启动")

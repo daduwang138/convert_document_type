@@ -13,6 +13,7 @@ from convert_tool.domain.value_objects import (
     FileFormat,
     ImageExportOptions,
     LayoutMode,
+    OperationType,
     StageProgress,
     StageStatus,
     TaskStatus,
@@ -76,6 +77,9 @@ def task_to_dict(task: ConversionTask) -> dict:
         "cancel_requested": task.cancel_requested,
         "layout": task.layout.value if task.layout else None,
         "image_options": task.image_options.to_dict() if task.image_options else None,
+        "operation": task.operation.value if task.operation else None,
+        "operation_params": dict(task.operation_params),
+        "inputs": [document_to_dict(item) for item in task.inputs],
     }
 
 
@@ -98,4 +102,7 @@ def task_from_dict(data: dict) -> ConversionTask:
         version=data.get("version", 0),
         layout=LayoutMode.parse(data.get("layout")),
         image_options=ImageExportOptions.from_dict(data.get("image_options")),
+        operation=OperationType(data["operation"]) if data.get("operation") else None,
+        operation_params=dict(data.get("operation_params") or {}),
+        inputs=tuple(document_from_dict(item) for item in data.get("inputs", [])),
     )

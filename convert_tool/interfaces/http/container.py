@@ -25,7 +25,7 @@ from convert_tool.application.use_cases.ocr import (
 from convert_tool.application.use_cases.ocr_pipeline import OcrPipelineUseCase
 from convert_tool.application.use_cases.operations import (
     ListOperationsUseCase,
-    RunDocumentOperationUseCase,
+    OperationTaskUseCase,
 )
 from convert_tool.application.use_cases.queries import (
     BuildResultArchiveUseCase,
@@ -219,8 +219,14 @@ class Container:
             self.list_operations,
             self.ocr_status,
         )
-        self.run_operation = RunDocumentOperationUseCase(
-            operations, operations, storage, upload_policy=self.upload_policy
+        self.run_operation_task = OperationTaskUseCase(
+            operations,
+            operations,
+            storage,
+            tasks,
+            _utc_now,
+            _new_id,
+            upload_policy=self.upload_policy,
         )
         self.query_tasks = QueryTasksUseCase(tasks, storage)
         self.cancel_task = CancelTaskUseCase(tasks, _utc_now)
@@ -240,7 +246,7 @@ class Container:
             analyze_document=self.analyze_document,
             run_ocr=self.run_ocr,
             ocr_pipeline=self.ocr_pipeline,
-            run_operation=self.run_operation,
+            run_operation_task=self.run_operation_task,
             query_tasks=self.query_tasks,
             cancel_task=self.cancel_task,
             resume_task=self.resume_task,
@@ -299,6 +305,8 @@ class Container:
             protected.add(task.source.file_id)
             if task.result is not None:
                 protected.add(task.result.file_id)
+            for document in task.inputs:
+                protected.add(document.file_id)
             for artifact in task.artifacts:
                 protected.add(artifact.file_id)
         return protected

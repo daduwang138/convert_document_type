@@ -6,8 +6,6 @@ import os
 import time
 from pathlib import Path
 
-from fastapi import UploadFile
-
 from convert_tool.application.dto import SourceContent
 from convert_tool.application.use_cases.ocr_pipeline import OcrPipelineUseCase
 from convert_tool.application.use_cases.recovery import RecoverInterruptedTasksUseCase
@@ -30,7 +28,7 @@ from convert_tool.infrastructure.persistence.json_task_repository import (
 )
 from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
 from convert_tool.interfaces.http.container import Container
-from convert_tool.interfaces.http.routers import _ReleasingFileResponse, apply_operation
+from convert_tool.interfaces.http.routers import _one_off_download, _ReleasingFileResponse
 from tests.conftest import NOW, settings_for
 
 
@@ -237,20 +235,12 @@ def test_protected_blob_ids_cover_pending_tasks(tmp_path):
 
 
 def test_sync_result_is_released_after_response(tmp_path):
-    first, second = tmp_path / "a.pdf", tmp_path / "b.pdf"
-    make_pdf(first, "first")
-    make_pdf(second, "second")
+    """同步一次性接口（OCR）的结果在响应发送完毕或客户端中断后立即释放。"""
     container = Container(settings_for(tmp_path))
     try:
-        uploads = [
-            UploadFile(
-                file=io.BytesIO(path.read_bytes()),
-                filename=path.name,
-                size=path.stat().st_size,
-            )
-            for path in (first, second)
-        ]
-        response = apply_operation(container, uploads, "manage_pages", {"action": "merge"})
+        ref = container._storage.allocate_result("one-off", FileFormat("pdf"))
+        container.path_for(ref).write_bytes(b"%PDF-1.4\n")
+        response = _one_off_download(container, ref, "merged.pdf")
         result_path = Path(response.path)
         assert isinstance(response, _ReleasingFileResponse)
         assert result_path.exists()

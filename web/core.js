@@ -16,7 +16,7 @@
 
   const STATUS_TEXT = {
     pending: '等待中',
-    running: '转换中',
+    running: '处理中',
     completed: '已完成',
     failed: '失败',
     expired: '结果已过期',
@@ -197,11 +197,15 @@
     }
     if (task.cancel_requested) notes.push('已请求取消');
     if (task.error) notes.push(`${task.error_code ? `[${task.error_code}] ` : ''}${task.error}`);
+    // 文档操作任务没有源/目标格式对，直接显示操作名；格式转换任务仍显示格式与时间。
+    const detail = task.operation
+      ? `文档操作 · ${task.operation_label || task.operation}${time.short ? ` · ${time.short}` : ''}`
+      : `${(task.source_format || '?').toUpperCase()} → ${(task.target_format || '?').toUpperCase()}${time.short ? ` · ${time.short}` : ''}`;
     return {
       id: task.id,
       number: number == null ? null : String(number),
       name: task.source_name || task.id,
-      detail: `${(task.source_format || '?').toUpperCase()} → ${(task.target_format || '?').toUpperCase()}${time.short ? ` · ${time.short}` : ''}`,
+      detail,
       timeFull: time.full,
       status: task.status,
       statusText: STATUS_TEXT[task.status] || task.status,

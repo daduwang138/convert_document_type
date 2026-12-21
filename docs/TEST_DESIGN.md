@@ -80,12 +80,12 @@ MFQ（邰晓梅提出的结构化测试分析方法）分三阶段：**KYM**（K
 |---|---|---|---|
 | FI-01 | 上传 → 转换 → 下载结果 | 结果发布失败残留空 blob | runner 产出空文件时，目标 blob 被清理，任务转 FAILED |
 | FI-02 | 上传 → 归档 → 下载 | 归档期间结果被 TTL 清理 / 重复文件名 | 归档基于任务快照筛选 COMPLETED；同名结果加序号；流式响应关闭后释放临时流 |
-| FI-03 | 取消 × 恢复 × 续传 | 恢复把用户已取消任务复活；续传后源文件过期 | 启动恢复只处理 PENDING/RUNNING；续传校验源文件存在；终态不被覆盖 |
-| FI-04 | 执行 × TTL 清理 × 并发闸门 | 清理删掉正在执行任务的 blob；满载时清理阻塞 | 受保护 blob 集合覆盖所有非终态任务的 source/result/artifacts；清理按版本复核后再删 |
+| FI-03 | 取消 × 恢复 × 续传 | 恢复把用户已取消任务复活；续传后源文件过期 | 启动恢复只处理 PENDING/RUNNING；续传校验输入文件存在（多文件操作要求全部输入仍在）；终态不被覆盖 |
+| FI-04 | 执行 × TTL 清理 × 并发闸门 | 清理删掉正在执行任务的 blob；满载时清理阻塞 | 受保护 blob 集合覆盖所有非终态任务的 source/result/artifacts/inputs；清理按版本复核后再删 |
 | FI-05 | 能力探测 × 执行 | 运行中依赖状态翻转导致校验与执行落到不同引擎 | 一次业务操作绑定同一引擎快照；refresh 后新操作才看到新状态 |
 | FI-06 | 单实例锁 × 关闭失败 | 后台任务未 drain 完时释放锁导致并发写 | close 返回 False 时保留锁；第二次实例启动被拒 |
 | FI-07 | 鉴权 × 路由 | 静态资源/首页被误保护导致前端死锁；API 未保护 | `/api/health`、`/api/metrics` 公开；其余 API 需 Bearer；非回环绑定强制 token |
-| FI-08 | 删除 × 运行中任务 × 批量 | 删除运行中任务导致执行器写回幽灵记录；批删部分成功留下不一致 | 非终态任务整批拒绝删除（提示先取消），校验先于任何副作用；批删去重；删除同时回收 source/result/artifacts |
+| FI-08 | 删除 × 运行中任务 × 批量 | 删除运行中任务导致执行器写回幽灵记录；批删部分成功留下不一致 | 非终态任务整批拒绝删除（提示先取消），校验先于任何副作用；批删去重；删除同时回收 source/result/artifacts/inputs |
 
 ## 4. QC — 质量属性测试分析与设计
 
@@ -139,6 +139,7 @@ MFQ（邰晓梅提出的结构化测试分析方法）分三阶段：**KYM**（K
 | QC-CLI | 已覆盖 | `tests/test_cli.py`：info/convert/ops/batch 四命令、退出码语义、模板校验、单文件失败隔离、损坏文件兜底 |
 | FI-批量模板 | 已覆盖 | `tests/test_cli.py::test_batch_*`：规则套用到多文件、含逗号参数值、部分失败继续、多输入操作禁止 |
 | MD-操作注册完整性 | 已覆盖 | `tests/test_p0_operations.py::test_operation_capabilities_are_listed`（数量与集合断言） |
+| MD-操作任务 | 已覆盖 | `tests/test_operation_tasks.py`：提交即返回任务、结果名取 `capability.result_name`、取消/失败收敛与结果回收、续传要求全部输入、删除回收全部输入、`operation` 字段持久化、`POST /api/operations` HTTP 端到端 |
 | FI-03 | 已覆盖 | `tests/test_mfq_fi.py::test_fi03_recovery_does_not_revive_terminal_tasks`、`test_fi03_recovery_clears_stale_cancel_marker` |
 | FI-04 | 已覆盖 | `tests/test_mfq_fi.py::test_fi04_protected_blobs_cover_nonterminal_tasks`、`test_fi04_purge_skips_tasks_updated_after_snapshot` |
 | FI-05 | 已覆盖 | `tests/test_endpoint_deps.py::test_runtime_engine_reflects_factory_output` |

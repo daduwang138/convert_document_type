@@ -23,7 +23,8 @@ logger = logging.getLogger(__name__)
 class ResumeTaskUseCase:
     """断点续传：失败任务在原始上传仍有效时重新入队。
 
-    只重置状态，不重跑；实际执行由路由通过后台任务交给 `ExecuteConversionUseCase.execute_batch`。
+    只重置状态，不重跑；实际执行由路由通过后台任务交给 `ExecuteConversionUseCase.execute_batch`
+    （文档操作任务按 `TaskSnapshot.operation` 交给 `OperationTaskUseCase.execute`）。
     """
 
     def __init__(self, tasks: TaskRepository, storage: UploadStore, clock: Clock) -> None:
@@ -40,7 +41,7 @@ class ResumeTaskUseCase:
                 raise InvalidTaskStateError(
                     f"任务 {task_id} 当前状态为 {task.status.value}，无法续传"
                 )
-            if not self._storage.exists(task.source):
+            if not all(self._storage.exists(document) for document in task.input_documents()):
                 raise DomainError("原始上传文件已过期，无法续传，请重新提交")
             stale = ([task.result] if task.result is not None else []) + list(task.artifacts)
             expected = task.version

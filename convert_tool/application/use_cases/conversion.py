@@ -29,6 +29,7 @@ from convert_tool.domain.value_objects import (
 
 from ..dto import SourceContent
 from ..upload import UploadPolicy, store_uploads
+from .task_commits import converge
 
 logger = logging.getLogger(__name__)
 
@@ -218,24 +219,8 @@ class ExecuteConversionUseCase:
         return stored is not None and stored.cancel_requested
 
     def _apply_to_stored(self, task_id: str, mutate: Callable[[ConversionTask], None]) -> bool:
-        """对存储中的最新任务态应用一次终态收敛，CAS 冲突时重取重试。
-
-        返回 False 表示任务不存在、已是终态或连续冲突后放弃；无论哪种情况
-        调用方都不得再用本地对象覆盖存储状态。
-        """
-        for _ in range(CAS_MAX_RETRIES):
-            stored = self._tasks.get(task_id)
-            if stored is None or stored.status in TaskStatus.terminal():
-                return False
-            expected = stored.version
-            mutate(stored)
-            try:
-                self._tasks.update(stored, expected_version=expected)
-                return True
-            except ConcurrentTaskUpdateError:
-                continue  # 后台任务推进了版本，重取最新态再收敛
-        logger.warning("任务 %s 连续并发冲突，终态未落库", task_id)
-        return False
+        """对存储中的最新任务态应用一次终态收敛；CAS 语义见 `task_commits.converge`。"""
+        return converge(self._tasks, task_id, mutate)
 
     def _mark_cancelled(self, task_id: str) -> None:
         self._apply_to_stored(

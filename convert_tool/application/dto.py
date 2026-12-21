@@ -73,6 +73,8 @@ class TaskSnapshot:
     artifact_names: tuple[str, ...] = ()
     error_code: str | None = None
     resumable: bool = False
+    # 文档操作任务的类型（如 manage_pages / pdf_compare）；格式转换任务为 None。
+    operation: str | None = None
 
     @classmethod
     def from_task(cls, task: ConversionTask) -> TaskSnapshot:
@@ -101,6 +103,7 @@ class TaskSnapshot:
             cancel_requested=task.cancel_requested,
             artifact_names=tuple(artifact.name for artifact in task.artifacts),
             error_code=task.error_code,
+            operation=task.operation.value if task.operation else None,
         )
 
 

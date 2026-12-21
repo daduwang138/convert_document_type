@@ -28,7 +28,7 @@ from convert_tool.application.use_cases.ocr import (
 from convert_tool.application.use_cases.ocr_pipeline import OcrPipelineUseCase
 from convert_tool.application.use_cases.operations import (
     ListOperationsUseCase,
-    RunDocumentOperationUseCase,
+    OperationTaskUseCase,
 )
 from convert_tool.application.use_cases.queries import (
     BuildResultArchiveUseCase,
@@ -59,7 +59,7 @@ class ApiDependencies:
     analyze_document: AnalyzeDocumentUseCase
     run_ocr: RunOcrUseCase
     ocr_pipeline: OcrPipelineUseCase
-    run_operation: RunDocumentOperationUseCase
+    run_operation_task: OperationTaskUseCase
     query_tasks: QueryTasksUseCase
     cancel_task: CancelTaskUseCase
     resume_task: ResumeTaskUseCase
@@ -90,7 +90,7 @@ class WorkView:
     create_batch: CreateConversionBatchUseCase
     run_batch: ExecuteConversionUseCase
     ocr_pipeline: OcrPipelineUseCase
-    run_operation: RunDocumentOperationUseCase
+    run_operation_task: OperationTaskUseCase
     analyze_document: AnalyzeDocumentUseCase
     run_ocr: RunOcrUseCase
     path_for: Callable[[BlobRef], Path]
@@ -105,6 +105,7 @@ class TaskControlView:
     resume_task: ResumeTaskUseCase
     delete_tasks: DeleteTasksUseCase
     run_batch: ExecuteConversionUseCase
+    run_operation_task: OperationTaskUseCase
     executor: TaskExecutor
 
 

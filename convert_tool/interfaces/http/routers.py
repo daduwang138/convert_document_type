@@ -97,7 +97,7 @@ def _attachment(filename: str) -> str:
 
 
 class _ReleasingFileResponse(FileResponse):
-    """同步接口（OCR / 文档操作）的一次性结果：响应结束或被客户端中断后都释放文件。
+    """同步接口（OCR）的一次性结果：响应结束或被客户端中断后都释放文件。
 
     Starlette 的 `FileResponse` 只在响应完整发出后才执行 `background`；客户端中途
     断开时不会执行，结果文件会一直留到 TTL 清理。这里改为在 `finally` 中释放。
@@ -399,33 +399,39 @@ def create_conversions(
     )
 
 
-def apply_operation(
+def submit_operation(
     container: WorkDep,
     files: list[UploadFile],
     operation: str,
     params: Mapping[str, str] | None = None,
-):
-    """文档操作的入口逻辑；`params` 由路由从表单字段收集，只含实际传入的参数。"""
+) -> str:
+    """文档操作的入口逻辑：创建任务并立即返回 task_id，执行由后台任务推进。
+
+    `params` 由路由从表单字段收集，只含实际传入的参数。
+    """
     try:
         operation_type = OperationType(operation)
     except ValueError as error:
         raise UnsupportedOperationError(f"未知的文档操作: {operation}") from error
     sources = _collect_sources(files, container.upload_policy)
-    ref, filename = container.executor.run(
-        lambda: container.run_operation.execute(operation_type, sources, dict(params or {}))
-    )
-    return _one_off_download(container, ref, filename)
+    return container.run_operation_task.create(operation_type, sources, dict(params or {}))
 
 
-@router.post("/operations")
+@router.post("/operations", response_model=BatchResponse)
 def run_operation(
+    background_tasks: BackgroundTasks,
     container: WorkDep,
     files: list[UploadFile] = File(...),
     operation: str = Form(...),
     *,
     form: Annotated[OperationForm, Form()],
 ):
-    return apply_operation(container, files, operation, provided(form))
+    _ensure_queue_capacity(container.executor)
+    task_id = submit_operation(container, files, operation, provided(form))
+    background_tasks.add_task(
+        container.executor.deferred(lambda: container.run_operation_task.execute(task_id))
+    )
+    return BatchResponse(task_ids=[task_id])
 
 
 # 除 container / files / operation 之外，操作参数名统一由 form_params.OPERATION_PARAMS 声明。
@@ -464,9 +470,14 @@ def cancel_task(task_id: str, container: TaskControlDep):
 def resume_task(task_id: str, background: BackgroundTasks, container: TaskControlDep):
     _ensure_queue_capacity(container.executor)
     snapshot = container.resume_task.execute(task_id)
-    background.add_task(
-        container.executor.deferred(lambda: container.run_batch.execute_batch((task_id,)))
-    )
+    if snapshot.operation:
+        background.add_task(
+            container.executor.deferred(lambda: container.run_operation_task.execute(task_id))
+        )
+    else:
+        background.add_task(
+            container.executor.deferred(lambda: container.run_batch.execute_batch((task_id,)))
+        )
     return snapshot
 
 

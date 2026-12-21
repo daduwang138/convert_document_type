@@ -30,7 +30,7 @@ from convert_tool.infrastructure.persistence.json_task_repository import (
 )
 from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
 from convert_tool.interfaces.http.container import Container
-from convert_tool.interfaces.http.routers import apply_operation
+from convert_tool.interfaces.http.routers import submit_operation
 from tests.conftest import NOW, settings_for
 
 
@@ -181,7 +181,7 @@ def test_operation_rejects_unknown_type(tmp_path):
     container = Container(settings_for(tmp_path))
     upload = UploadFile(file=io.BytesIO(b"x"), filename="a.pdf", size=1)
     with pytest.raises(UnsupportedOperationError):
-        apply_operation(container, [upload], "no_such_operation")
+        submit_operation(container, [upload], "no_such_operation")
 
 
 def test_operation_capabilities_are_listed(tmp_path):

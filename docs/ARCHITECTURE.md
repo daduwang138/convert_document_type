@@ -54,7 +54,8 @@ convert_tool/
 │   ├── upload.py              UploadPolicy（限额校验）
 │   └── use_cases/             用例：conversion / operations / ocr /
 │                              queries / deletion / expiration /
-│                              cancellation / resume / recovery / transformations
+│                              cancellation / resume / recovery / transformations /
+│                              task_commits（任务 CAS 公共原语）
 │
 ├── infrastructure/            第三方库一律函数内延迟导入
 │   ├── probers.py             运行时探测（5s TTL）+ all_of 组合子
@@ -170,21 +171,30 @@ converter.convert(context)                          具体转换器，只关心�
 ```text
 POST /api/operations (files, operation, ...Form 参数)
    ▼
-routers.run_operation → RunDocumentOperationUseCase
-   │ ensure_operation_accepts(capability, names)    准入校验（CLI 复用同一函数）
+routers.run_operation
+   │ submit_operation → OperationTaskUseCase.create
+   │   ensure_operation_accepts(capability, names)    准入校验（CLI 复用同一函数）
+   │   store_uploads → ConversionTask.create(operation, operation_params, inputs)
+   │   return BatchResponse(task_ids=[task_id])       与格式转换一致的提交语义
+   │ background_tasks → executor.deferred(OperationTaskUseCase.execute)
    ▼
-OperationRegistry.run(...)
-   │ capability = require(operation)                探针叠加可用性
-   │ handler = _handlers[operation]
-   ▼
-handler(sources, target, params)                    例如 pages.rotate_pdf
-   │ opts = RotateParams.from_mapping(params)       边界一次性解析 + 钳位 + 校验
-   │   angle = _int_param(params, "angle", 90, 1, 359)
+OperationTaskUseCase.execute
+   │ require(operation) → allocate_result → CAS start
+   │ OperationRegistry.run(operation, input_documents, ref, params)
+   │   capability = require(operation)                探针叠加可用性
+   │   handler = _handlers[operation]
+   │   opts = RotateParams.from_mapping(params)       边界一次性解析 + 钳位 + 校验
    │   if angle % 90: raise InvalidOperationInputError
    │ 内部只读 opts.angle，不再碰字符串参数袋
    ▼
-写出结果 → publish_result → 返回文件流
+validate_result → publish_result（结果名改为 capability.result_name）
+   │ CAS complete_stage("execute") + complete(result) → COMPLETED
+   │ 失败/取消：释放未被采纳的结果，CAS 收敛为 FAILED（取消错误码 task_cancelled）
+   ▼
+前端每 800ms 轮询 GET /api/tasks；/api/tasks/{id}/resume 按 snapshot.operation 分派执行器
 ```
+
+文档操作与格式转换共用同一任务模型：任务记录 `operation` / `operation_params` / `inputs`（多文件操作的完整输入），可取消、可续传、进任务历史；`RunDocumentOperationUseCase` 保留为同步执行入口（CLI 与测试复用），HTTP 路由只走后台任务。
 
 ### 3.3 能力探测与注册
 
@@ -345,7 +355,7 @@ GET /api/transformations  ← 合并 conversion + operation + ocr
 | POST | `/api/ocr/pipeline` | OCR 流水线，返回 `task_ids` |
 | POST | `/api/ocr/analyze` | 版面分析 |
 | POST | `/api/ocr` | 扫描件 → 可搜索 PDF 或 TXT（同步） |
-| POST | `/api/operations` | 页面级操作 |
+| POST | `/api/operations` | 文档操作：提交后台任务，返回 `task_ids` |
 | GET | `/api/tasks` | 批量任务查询 |
 | GET | `/api/tasks/{task_id}/result` | 结果下载 |
 | POST | `/api/tasks/{task_id}/cancel` | 协作式取消 |
@@ -357,7 +367,7 @@ GET /api/transformations  ← 合并 conversion + operation + ocr
 ## 6. 状态与并发
 
 - 任务仓储：`sqlite` 默认（`storage/tasks.sqlite3`），`CONVERT_TASK_STORE=json` 切回 JSON（首次自动迁移）。两者均用 `RLock` + `version` CAS。
-- 执行器：`infrastructure/execution/gated_executor.py`，`DeferredWork` 状态机 + `SemaphoreGate`，`drain()` 供优雅关闭；所有提交路径（转换 / OCR 流水线 / 续传）统一经 `executor.deferred`。
+- 执行器：`infrastructure/execution/gated_executor.py`，`DeferredWork` 状态机 + `SemaphoreGate`，`drain()` 供优雅关闭；所有提交路径（转换 / 文档操作 / OCR 流水线 / 续传）统一经 `executor.deferred`。
 - 单实例：`infrastructure/concurrency.py` 文件锁（`msvcrt` / `fcntl`），避免多进程同时写同一 `storage/`。
 - 清理：`infrastructure/persistence/janitor.py` 守护线程按 TTL 清 blob 与过期任务元数据。
 

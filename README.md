@@ -117,7 +117,7 @@ python3.12 main.py
 
 ### Web 界面
 
-顶部三个页签：**格式转换**（拖拽多文件、按文档/文本/表格/图片分组的输出格式卡片、PDF→Word 落版方式与打开密码、分段折叠的图片导出参数）、**文档操作**（24 项工具按 7 类筛选并支持搜索）、**能力中心**（202 项能力按类型筛选、搜索、可用状态、保真标签与不可用原因）。支持 `?tab=convert|caps|ops` 直达。
+顶部三个页签：**格式转换**（拖拽多文件、按文档/文本/表格/图片分组的输出格式卡片、PDF→Word 落版方式与打开密码、分段折叠的图片导出参数）、**文档操作**（24 项工具按 7 类筛选并支持搜索，提交后与格式转换共用任务列表与进度）、**能力中心**（202 项能力按类型筛选、搜索、可用状态、保真标签与不可用原因）。支持 `?tab=convert|caps|ops` 直达。
 
 ### 命令行
 
@@ -151,7 +151,7 @@ convert-tool batch a.pdf b.pdf --template rules.json -o out
 | POST | `/api/tasks/archive` | 打包下载（≤50 个 / 200 MB） |
 | DELETE | `/api/tasks/{task_id}` | 删除单个任务 |
 | DELETE | `/api/tasks` | 批量删除（`?ids=a,b`） |
-| POST | `/api/operations` | 文档操作 |
+| POST | `/api/operations` | 文档操作：提交后台任务，返回 `task_ids` |
 | POST | `/api/ocr/analyze` | 文本层与版面分析 |
 | POST | `/api/ocr` | 扫描件转可搜索 PDF / TXT |
 | POST | `/api/ocr/pipeline` | 阶段化 OCR 流水线 |

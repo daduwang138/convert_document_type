@@ -4,9 +4,8 @@ import logging
 from collections.abc import Callable, Sequence
 from datetime import datetime
 
-from convert_tool.domain.entities import CAS_MAX_RETRIES, ConversionTask
+from convert_tool.domain.entities import ConversionTask
 from convert_tool.domain.exceptions import (
-    ConcurrentTaskUpdateError,
     DomainError,
     TaskCancelledError,
     TaskNotFoundError,
@@ -23,6 +22,7 @@ from convert_tool.domain.value_objects import BlobRef, FileFormat, TaskStatus
 from ..dto import SourceContent
 from ..upload import UploadPolicy, store_uploads
 from .ocr_kernel import OcrRecognitionKernel, OcrRequestPolicy, bind_engine
+from .task_commits import commit, converge
 
 logger = logging.getLogger(__name__)
 
@@ -152,25 +152,8 @@ class OcrPipelineUseCase:
             self._storage.discard(document)
 
     def _commit(self, task_id: str, action: Callable[[ConversionTask], None]) -> None:
-        """对存储中的最新任务态应用一次阶段变更；CAS 冲突时重取重试，取消优先。
-
-        与转换链路（`ExecuteConversionUseCase._save`）遵循同一约定：冲突不是业务失败。
-        任务已被取消或被外部收敛到终态时抛 `TaskCancelledError`，调用方应立即停止后续阶段。
-        """
-        for _ in range(CAS_MAX_RETRIES):
-            current = self._tasks.get(task_id)
-            if current is None:
-                raise TaskNotFoundError(f"任务不存在: {task_id}")
-            if current.cancel_requested or current.status in TaskStatus.terminal():
-                raise TaskCancelledError(task_id)
-            expected = current.version
-            action(current)
-            try:
-                self._tasks.update(current, expected_version=expected)
-                return
-            except ConcurrentTaskUpdateError:
-                continue  # 取消或其它操作推进了版本：重取最新态，按取消优先重新判定
-        raise ConcurrentTaskUpdateError(f"任务 {task_id} 连续并发冲突，放弃提交")
+        """对存储中的最新任务态应用一次阶段变更；CAS 冲突重试、取消优先（见 task_commits）。"""
+        commit(self._tasks, task_id, action)
 
     def _converge(
         self,
@@ -178,28 +161,9 @@ class OcrPipelineUseCase:
         ref: BlobRef,
         mutate: Callable[[ConversionTask], None],
     ) -> None:
-        """把任务收敛到终态并回收未被采纳的结果；反复冲突时只记录日志，不向外抛。
-
-        这里运行在异常处理路径上：再抛异常只会打断后台任务，让任务停在 RUNNING。
-        """
-        published = False
-        for _ in range(CAS_MAX_RETRIES):
-            stored = self._tasks.get(task_id)
-            if stored is None:
-                break
-            if stored.status is TaskStatus.COMPLETED:
-                published = True  # 结果已被采纳为任务结果，不能回收
-                break
-            if stored.status in TaskStatus.terminal():
-                break
-            expected = stored.version
-            mutate(stored)
-            try:
-                self._tasks.update(stored, expected_version=expected)
-                break
-            except ConcurrentTaskUpdateError:
-                continue  # 其它操作推进了版本：重取最新态再收敛
-        else:
-            logger.warning("任务 %s 连续并发冲突，终态未落库", task_id)
-        if not published:
+        """把任务收敛到终态并回收未被采纳的结果；反复冲突时只记录日志，不向外抛。"""
+        converge(self._tasks, task_id, mutate)
+        stored = self._tasks.get(task_id)
+        # 结果已被采纳为任务结果（COMPLETED）时不能回收；其余情况一律回收。
+        if stored is None or stored.status is not TaskStatus.COMPLETED:
             self._storage.release_result(ref)
