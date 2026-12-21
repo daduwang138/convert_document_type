@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import io
+import threading
+import time
 import zipfile
 
 import pytest
@@ -106,6 +108,81 @@ def test_run_batch_is_idempotent(clock):
     batch.execute_batch(["task-1", "task-1"])
 
     assert runner.calls == ["task-1"]
+
+
+def _pending_tasks(clock, count: int):
+    tasks = InMemoryTaskRepository()
+    ids = []
+    for index in range(count):
+        task = ConversionTask.create(
+            f"task-{index}",
+            Document("src", "a.txt", FileFormat("txt"), 5),
+            FileFormat("docx"),
+            clock(),
+        )
+        tasks.add(task)
+        ids.append(task.id)
+    return tasks, ids
+
+
+def test_batch_does_not_hold_a_slot_for_itself(clock):
+    """批次不独占槽位：闸门只有 1 个槽位时，批内多个任务各自申请、依次完成。
+
+    若批次登记时整段持有闸门，批内任务将永远等不到那唯一的槽位（死锁）。
+    """
+    from convert_tool.infrastructure.concurrency import SemaphoreGate
+    from convert_tool.infrastructure.execution.gated_executor import GatedTaskExecutor
+
+    tasks, ids = _pending_tasks(clock, 3)
+    runner = FakeRunner()
+    executor = GatedTaskExecutor(SemaphoreGate(1))
+    batch = ExecuteConversionUseCase(
+        tasks, runner, clock, run_task=executor.run, batch_workers=len(ids)
+    )
+
+    finished: list[bool] = []
+    worker = threading.Thread(
+        target=lambda: (batch.execute_batch(ids), finished.append(True)), daemon=True
+    )
+    worker.start()
+    worker.join(timeout=15)
+
+    assert finished, "批次占着唯一槽位，批内任务无法申请闸门"
+    assert sorted(runner.calls) == sorted(ids)
+    assert all(tasks.get(task_id).status is TaskStatus.COMPLETED for task_id in ids)
+
+
+def test_batch_parallelism_is_bounded_by_gate(clock):
+    """批内并发再高，同时在跑的任务数也不超过闸门上限。"""
+    from convert_tool.infrastructure.concurrency import SemaphoreGate
+    from convert_tool.infrastructure.execution.gated_executor import GatedTaskExecutor
+
+    class SlowRunner:
+        def __init__(self) -> None:
+            self.calls: list[str] = []
+            self._lock = threading.Lock()
+            self.active = 0
+            self.peak = 0
+
+        def run(self, task) -> Document:
+            with self._lock:
+                self.active += 1
+                self.peak = max(self.peak, self.active)
+                self.calls.append(task.id)
+            time.sleep(0.05)
+            with self._lock:
+                self.active -= 1
+            return Document(task.id, f"result.{task.target_format}", task.target_format, 12)
+
+    tasks, ids = _pending_tasks(clock, 6)
+    runner = SlowRunner()
+    executor = GatedTaskExecutor(SemaphoreGate(2))
+    batch = ExecuteConversionUseCase(tasks, runner, clock, run_task=executor.run, batch_workers=6)
+
+    batch.execute_batch(ids)
+
+    assert sorted(runner.calls) == sorted(ids)
+    assert runner.peak == 2
 
 
 def test_execute_unknown_task_raises(clock):

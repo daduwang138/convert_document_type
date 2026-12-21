@@ -70,6 +70,21 @@ def test_deferred_counts_before_execution():
     assert gate.events == ["acquire", "release"]
 
 
+def test_ungated_deferred_leaves_gate_to_inner_tasks():
+    """批类型登记不占闸门：槽位留给批内每个任务自己申请。"""
+    gate = RecordingGate()
+    executor = GatedTaskExecutor(gate)
+    seen: list[str] = []
+
+    wrapper = executor.deferred(lambda: seen.append("batch"), gated=False)
+
+    assert executor.active == 1
+    wrapper()
+    assert seen == ["batch"]
+    assert gate.events == []
+    assert executor.active == 0
+
+
 def test_drain_reports_outstanding_work():
     gate = RecordingGate()
     executor = GatedTaskExecutor(gate)
@@ -159,7 +174,9 @@ def test_background_routes_register_deferred_work(tmp_path, monkeypatch):
         assert container.executor.active == 1
         for pending in batch_background.tasks:
             pending.func(*pending.args, **pending.kwargs)
-        assert gate.events == ["acquire", "release"]
+        # 批次本身不占闸门：槽位由批内每个任务经 run_task 各自申请。
+        assert gate.events == []
+        assert container.executor.active == 0
 
         ocr_background = BackgroundTasks()
         with pytest.raises(OcrUnavailableError):

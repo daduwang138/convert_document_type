@@ -191,7 +191,13 @@ class Container:
             id_generator=_new_id,
             upload_policy=self.upload_policy,
         )
-        single = ExecuteConversionUseCase(tasks=tasks, runner=runner, clock=_utc_now)
+        single = ExecuteConversionUseCase(
+            tasks=tasks,
+            runner=runner,
+            clock=_utc_now,
+            run_task=self.executor.run,
+            batch_workers=cast(int, settings.batch_task_workers),
+        )
         self.run_batch = single
         self.list_capabilities = ListCapabilitiesUseCase(registry)
         self.list_operations = ListOperationsUseCase(operations)

@@ -144,11 +144,14 @@ routers.create_conversions
    │ 3. FileFormat(target_format)                   规范化（heif→heic 等别名）
    │ 4. create_batch.execute(sources, target)       建 PENDING 任务
    │ 5. background_tasks.add_task(
-   │        executor.deferred(→ run_batch.execute_batch(ids)))
+   │        executor.deferred(→ run_batch.execute_batch(ids), gated=False))
    ▼
-GatedTaskExecutor.deferred                          SemaphoreGate 限并发
+GatedTaskExecutor.deferred                          批次登记不占槽位，排队计数仍含该批
    ▼
-RunBatchUseCase.execute_batch(ids) → ExecuteConversionUseCase.execute(task_id)
+RunBatchUseCase.execute_batch(ids)                  批内线程池并行（CONVERT_BATCH_TASK_WORKERS）
+   │ 每个任务 executor.run(...) → SemaphoreGate    闸门按任务计数，上限 1–5
+   ▼
+ExecuteConversionUseCase.execute(task_id)
    │ tasks.get(task_id)                             TaskRepository 端口
    │ pending → running（CAS 更新，version 递增）
    │ runner.run(task)                               ConversionRunner 端口

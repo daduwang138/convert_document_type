@@ -371,8 +371,11 @@ def schedule_conversions(
         ) from None
     image_options = _parse_image_options(image_fields)
     task_ids = container.create_batch.execute(sources, target, layout_mode, image_options)
+    # 批次本身不占闸门：批内每个任务在 ExecuteConversionUseCase 里各自申请槽位。
     background_tasks.add_task(
-        container.executor.deferred(lambda: container.run_batch.execute_batch(task_ids))
+        container.executor.deferred(
+            lambda: container.run_batch.execute_batch(task_ids), gated=False
+        )
     )
     return BatchResponse(task_ids=list(task_ids))
 
@@ -476,7 +479,9 @@ def resume_task(task_id: str, background: BackgroundTasks, container: TaskContro
         )
     else:
         background.add_task(
-            container.executor.deferred(lambda: container.run_batch.execute_batch((task_id,)))
+            container.executor.deferred(
+                lambda: container.run_batch.execute_batch((task_id,)), gated=False
+            )
         )
     return snapshot
 

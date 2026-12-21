@@ -145,6 +145,9 @@ class Settings:
     # None 表示未显式指定，由 __post_init__ 按 CPU 核数推导；避免默认值在
     # 模块导入时被固化（直接实例化与 from_env 走同一条解析路径）。
     max_concurrent_batches: int | None = None
+    # 单个批次内的任务并行度；None 表示默认 2。闸门按任务计数，批内并发与其它批次
+    # 共用 max_concurrent_batches 个槽位，因此实际并行度不会超过闸门上限。
+    batch_task_workers: int | None = None
     cleanup_interval_seconds: float = 3600.0
     ocr_min_confidence: float = 0.6
     ocr_render_zoom: float = 2.0
@@ -165,10 +168,13 @@ class Settings:
     def __post_init__(self) -> None:
         requested = self.max_concurrent_batches
         resolved = auto_concurrency() if requested is None else requested
+        batches = max(1, min(MAX_CONCURRENT_BATCHES_CAP, resolved))
+        object.__setattr__(self, "max_concurrent_batches", batches)
+        requested_workers = self.batch_task_workers
         object.__setattr__(
             self,
-            "max_concurrent_batches",
-            max(1, min(MAX_CONCURRENT_BATCHES_CAP, resolved)),
+            "batch_task_workers",
+            max(1, min(batches, 2 if requested_workers is None else requested_workers)),
         )
         for name in ("render_zoom", "ocr_render_zoom"):
             value = getattr(self, name)
@@ -206,6 +212,7 @@ class Settings:
     @classmethod
     def from_env(cls) -> Settings:
         concurrency_raw = os.getenv("CONVERT_MAX_CONCURRENT_BATCHES")
+        workers_raw = os.getenv("CONVERT_BATCH_TASK_WORKERS")
         return cls(
             storage_dir=Path(os.getenv("CONVERT_STORAGE_DIR", _PROJECT_ROOT / "storage")).resolve(),
             web_dir=Path(os.getenv("CONVERT_WEB_DIR", _PROJECT_ROOT / "web")).resolve(),
@@ -234,6 +241,9 @@ class Settings:
                 else None
             ),
             cleanup_interval_seconds=_env_float("CONVERT_CLEANUP_INTERVAL_SECONDS", "3600"),
+            batch_task_workers=(
+                _env_int("CONVERT_BATCH_TASK_WORKERS", workers_raw) if workers_raw else None
+            ),
             ocr_min_confidence=_env_float("CONVERT_OCR_MIN_CONFIDENCE", "0.6"),
             ocr_render_zoom=_env_float("CONVERT_OCR_RENDER_ZOOM", "2.0"),
             ocr_languages=os.getenv("CONVERT_OCR_LANGUAGES", ""),

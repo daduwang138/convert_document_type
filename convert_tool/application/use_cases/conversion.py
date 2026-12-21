@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -100,10 +101,16 @@ class ExecuteConversionUseCase:
         tasks: TaskRepository,
         runner: ConversionRunner,
         clock: Clock,
+        *,
+        run_task: Callable[[Callable[[], None]], None] | None = None,
+        batch_workers: int = 1,
     ) -> None:
         self._tasks = tasks
         self._runner = runner
         self._clock = clock
+        # 执行单个任务的方式；由容器注入闸门执行器，未注入时直接执行。
+        self._run_task = run_task
+        self._batch_workers = max(1, batch_workers)
 
     def execute(self, task_id: str) -> None:
         task = self._tasks.get(task_id)
@@ -142,12 +149,30 @@ class ExecuteConversionUseCase:
             self._mark_failed(task_id, error)
 
     def execute_batch(self, task_ids: Sequence[str]) -> None:
-        """顺序执行一批任务；单个任务失败只记录日志，不中断其余任务。"""
-        for task_id in task_ids:
-            try:
+        """执行一批任务；单个任务失败只记录日志，不中断其余任务。
+
+        并行度大于 1 时用线程池同时推进多个任务，每个任务各自经 ``run_task``
+        申请闸门：闸门按任务计数，而不是整批独占一个槽位串行跑完。
+        """
+        if not task_ids:
+            return
+        workers = max(1, min(self._batch_workers, len(task_ids)))
+        if workers == 1:
+            for task_id in task_ids:
+                self._execute_one(task_id)
+            return
+        with ThreadPoolExecutor(max_workers=workers, thread_name_prefix="convert-batch") as pool:
+            # list() 强制等待全部任务结束，并让等待期间的单任务异常照常被记录。
+            list(pool.map(self._execute_one, task_ids))
+
+    def _execute_one(self, task_id: str) -> None:
+        try:
+            if self._run_task is not None:
+                self._run_task(lambda: self.execute(task_id))
+            else:
                 self.execute(task_id)
-            except Exception:
-                logger.exception("批处理任务执行异常: %s", task_id)
+        except Exception:
+            logger.exception("批处理任务执行异常: %s", task_id)
 
     def _run_with_progress(
         self, task: ConversionTask, on_progress: Callable[[int], None]

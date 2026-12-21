@@ -165,7 +165,9 @@ def test_resume_route_requeues_and_schedules_execution(tmp_path):
     tasks.add(failed_task(stored))
     batch = RecordingBatch()
     deferred = []
-    executor = SimpleNamespace(active=0, deferred=lambda work: deferred.append(work) or work)
+    executor = SimpleNamespace(
+        active=0, deferred=lambda work, **options: deferred.append(work) or work
+    )
     view = SimpleNamespace(
         resume_task=ResumeTaskUseCase(tasks, storage, lambda: NOW),
         run_batch=batch,

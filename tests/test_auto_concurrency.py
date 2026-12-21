@@ -40,3 +40,19 @@ def test_env_override_is_capped(monkeypatch, tmp_path):
 def test_default_uses_auto(monkeypatch, tmp_path):
     monkeypatch.delenv("CONVERT_MAX_CONCURRENT_BATCHES", raising=False)
     assert Settings.from_env().max_concurrent_batches == auto_concurrency()
+
+
+def test_batch_task_workers_default_two_and_capped_by_gate(monkeypatch):
+    """批内并行度默认 2、可调，但不会超过闸门上限；非法值按最低 1 处理。"""
+    monkeypatch.delenv("CONVERT_BATCH_TASK_WORKERS", raising=False)
+    monkeypatch.setenv("CONVERT_MAX_CONCURRENT_BATCHES", "1")
+    assert Settings.from_env().batch_task_workers == 1
+
+    monkeypatch.setenv("CONVERT_MAX_CONCURRENT_BATCHES", "5")
+    assert Settings.from_env().batch_task_workers == 2
+
+    monkeypatch.setenv("CONVERT_BATCH_TASK_WORKERS", "4")
+    assert Settings.from_env().batch_task_workers == 4
+
+    monkeypatch.setenv("CONVERT_BATCH_TASK_WORKERS", "0")
+    assert Settings.from_env().batch_task_workers == 1

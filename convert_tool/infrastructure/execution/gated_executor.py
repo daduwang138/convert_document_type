@@ -11,9 +11,12 @@ T = TypeVar("T")
 
 
 class DeferredWork:
-    def __init__(self, executor: GatedTaskExecutor, work: Callable[[], None]) -> None:
+    def __init__(
+        self, executor: GatedTaskExecutor, work: Callable[[], None], *, gated: bool = True
+    ) -> None:
         self._executor = executor
         self._work = work
+        self._gated = gated
         self._lock = threading.Lock()
         self.state = "pending"
 
@@ -74,8 +77,15 @@ class GatedTaskExecutor:
                 self._running -= 1
                 self._notify_if_idle()
 
-    def deferred(self, work: Callable[[], None]) -> DeferredWork:
-        task = DeferredWork(self, work)
+    def deferred(self, work: Callable[[], None], *, gated: bool = True) -> DeferredWork:
+        """登记一个排队单元。
+
+        ``gated=True``（默认）：执行期间整段持有闸门，适合单任务单元。
+        ``gated=False``：单元本身不占闸门，由 ``work`` 内部的每个任务通过
+        ``run()`` 各自申请槽位；适合「一批多任务」，这样批内空闲槽位可以
+        被同批或其它批的任务使用，而不是整批独占一个槽位串行执行。
+        """
+        task = DeferredWork(self, work, gated=gated)
         with self._condition:
             self._pending.add(task)
         return task
@@ -86,8 +96,9 @@ class GatedTaskExecutor:
             self._running += 1
         acquired = False
         try:
-            self._gate.acquire()
-            acquired = True
+            if task._gated:
+                self._gate.acquire()
+                acquired = True
             work()
         finally:
             if acquired:

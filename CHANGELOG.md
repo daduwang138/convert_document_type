@@ -11,6 +11,7 @@
 
 ### Changed
 
+- **批量转换闸门按任务计数（2026-12-21）**：此前一次上传的整批任务只占 1 个并发槽位、批内串行，其余槽位空转。现在批次登记（`executor.deferred(..., gated=False)`）不再独占槽位，`execute_batch` 用线程池并行推进批内任务（`CONVERT_BATCH_TASK_WORKERS`，默认 2，不超过 `CONVERT_MAX_CONCURRENT_BATCHES`），每个任务各自申请闸门，批内空闲槽位可被同批或其它批次使用。队列容量、取消、续传与 `drain()` 关闭语义不变；新增 5 项测试（批次不占槽位、并行度受闸门约束、批内并行度默认与上限）；同步 README、`打包.md`、`docs/DESIGN.md`、`docs/ARCHITECTURE.md`。
 - **小幅代码清理（2026-12-21）**：`classify.py` / `ledger.py` 重复的 PDF 文本读取合并为 `operations/pdf_text.py::read_pdf_text`；收紧若干等价简化写法（`max` 归一、直接返回、`startswith` 元组、布尔条件合并、`__all__` 排序），无行为变化；ruff / format / mypy 全绿，定向 139 passed，全量 **1762 passed, 2 skipped in 556.82s**。
 - **静态检查门禁补齐（2026-12-21）**：pre-commit 与 CI 的 mypy 覆盖 `main.py` / `build_server.py`，CI 的 compile / ruff / format 补齐 `build_server.py`；前端语法检查由仅 `web/app.js` 改为遍历 `web/*.js`（pre-commit 与 CI 同步），新增 `test_all_web_scripts_pass_node_syntax_check` 兜底；同步 `docs/TEST_DESIGN.md`；全量 **1762 passed, 2 skipped in 547.23s**。
 - **JSON 任务仓储标注弃用（2026-12-21）**：`JsonFileTaskRepository` 模块/类文档标明已弃用，仅兼容 `CONVERT_TASK_STORE=json` 与 `tasks.json` 自动迁移保留；以 `json` 启动时输出弃用告警并提示切回默认 sqlite 后首次启动自动迁移（逐条判重、可续迁）；README、`docs/ARCHITECTURE.md`、`docs/DESIGN.md`、`todolist.md` 同步兼容期与移除说明；`tests/test_architecture_guards.py` 新增用例 1 项，定向 31 passed，ruff / format / mypy 通过，全量 **1761 passed, 2 skipped in 547.20s**。
