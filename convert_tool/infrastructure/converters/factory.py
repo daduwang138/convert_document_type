@@ -454,7 +454,7 @@ def _register_pdf_converters(env: _RegistryEnv) -> None:
         "html",
         PdfToHtmlConverter(pdf_html_mode),
         Quality.HIGH,
-        "PDF → HTML（语义模式：段落/标题/列表/真表格，可选中可检索；"
+        "PDF → HTML（语义模式：段落/标题/列表/真表格/内嵌图片，可选中可检索；"
         "CONVERT_PDF_HTML_MODE=fixed 切绝对定位保真模式）",
         prober=pymupdf,
     )
@@ -463,7 +463,7 @@ def _register_pdf_converters(env: _RegistryEnv) -> None:
         "xml",
         PdfToXmlConverter(),
         Quality.HIGH,
-        "PDF → 结构 XML（页面/标题/段落/列表/表格 + pt 坐标，与 PDF → HTML 同一套块判定）",
+        "PDF → 结构 XML（页面/标题/段落/列表/表格/内嵌图片 + pt 坐标，与 PDF → HTML 同一套块判定）",
         prober=pymupdf,
     )
     register(

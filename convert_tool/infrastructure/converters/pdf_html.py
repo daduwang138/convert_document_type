@@ -21,6 +21,7 @@ from convert_tool.domain.exceptions import ConversionError
 from .contracts import ConversionContext
 from .input_guard import guard_pdf
 from .pdf_font_map import map_font
+from .pdf_images import page_image_elements
 
 logger = logging.getLogger(__name__)
 
@@ -29,6 +30,7 @@ html,body{margin:0;padding:0;background:#f3f4f6}
 .page{position:relative;margin:12px auto;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.18);
 overflow:hidden}
 .page span{position:absolute;white-space:pre;transform-origin:0 0}
+.page img{position:absolute}
 """
 
 
@@ -96,6 +98,8 @@ ul,ol{margin:.6em 0 .6em 1.6em;padding:0}
 li{margin:.25em 0}
 a{color:#0969da}
 .meta{color:#6b7280;font-size:12px}
+figure.pdf-image{margin:1em 0;text-align:center}
+figure.pdf-image img{max-width:100%;height:auto}
 """
 
 
@@ -124,10 +128,10 @@ def _group_rows(elements: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """
     rows: list[dict[str, Any]] = []
     for element in elements:
-        if element.get("table"):
+        if element.get("table") or element.get("image"):
             rows.append(element)
             continue
-        if not rows or rows[-1].get("table"):
+        if not rows or rows[-1].get("table") or rows[-1].get("image"):
             rows.append(_as_row(element))
             continue
         current = rows[-1]
@@ -146,7 +150,7 @@ def _group_rows(elements: list[dict[str, Any]]) -> list[dict[str, Any]]:
         else:
             rows.append(_as_row(element))
     for row in rows:
-        if row.get("table"):
+        if row.get("table") or row.get("image"):
             continue
         row["text"] = "".join(text for _, text in sorted(row["parts"], key=lambda pair: pair[0]))
     return rows
@@ -250,11 +254,25 @@ def page_semantic_blocks(page: Any, body: float) -> list[dict[str, Any]]:
         list_box = None
         list_last_box = None
 
-    for row in _group_rows(order_blocks(lines + table_elements)):
+    image_elements = page_image_elements(page)
+    for row in _group_rows(order_blocks(lines + table_elements + image_elements)):
         if row.get("table_rows"):
             flush_paragraph()
             flush_list()
             result.append({"kind": "table", "rows": row["table_rows"], "bbox": row["bbox"]})
+            continue
+        if row.get("image"):
+            flush_paragraph()
+            flush_list()
+            result.append(
+                {
+                    "kind": "image",
+                    "src": row["image"]["src"],
+                    "bbox": row["bbox"],
+                    "width": row["image"].get("width", 0),
+                    "height": row["image"].get("height", 0),
+                }
+            )
             continue
         text = row["text"]
         if not text.strip():
@@ -351,6 +369,11 @@ def _page_semantic_html(page: Any, body: float) -> str:
             html = _table_from_rows(block["rows"])
             if html:
                 out.append(html)
+        elif block["kind"] == "image":
+            out.append(
+                f'<figure class="pdf-image"><img src="{escape(block["src"], quote=True)}" '
+                'alt="PDF 图像"></figure>'
+            )
     return "\n".join(out)
 
 
@@ -442,6 +465,13 @@ def _fixed_html(path: Path, context: ConversionContext) -> str:
             parts: list[str] = [
                 f'<div class="page" style="width:{width:.2f}pt;height:{height:.2f}pt">'
             ]
+            for element in page_image_elements(page):
+                x0, y0, x1, y1 = element["bbox"]
+                parts.append(
+                    f'<img class="pdf-image-fixed" src="{escape(element["image"]["src"], quote=True)}" '
+                    f'alt="" style="left:{x0:.2f}pt;top:{y0:.2f}pt;'
+                    f'width:{max(1.0, x1 - x0):.2f}pt;height:{max(1.0, y1 - y0):.2f}pt">'
+                )
             for block in page.get_text("dict").get("blocks", []):
                 if block.get("type") != 0:
                     continue

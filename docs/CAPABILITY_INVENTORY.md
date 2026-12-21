@@ -33,8 +33,8 @@
 |---|---|---|---|
 | PDF → Word | **尽力还原** | `PdfToDocxConverter`（pdf2docx + 自研后处理，流式/固定双模式 + 页数守护） | 字符级召回 0.9995（52 份文本层）；36 主基线 flow 行位置 **0.9800** / 严格对齐 **0.9794**、fixed **0.9806 / 0.9813**；111 扩展 flow **0.9752 / 0.9685**、fixed **0.9756 / 0.9712**，页匹配均 1.0000；复杂长尾按台账保留原版式 |
 | PDF → Markdown | 尽力还原 | `PdfToMarkdownConverter`（标题/列表/表格 + 栏级阅读顺序） | 字符级召回 0.9992 |
-| PDF → HTML | 高保真 | `PdfToHtmlConverter`：默认语义模式（按几何把同栏同字号相邻行并成段落，表格是真 `<table>`）；`CONVERT_PDF_HTML_MODE=fixed` 切绝对定位保真模式（带字体/字号/颜色/`@page` 页尺寸） | 段落级可读、可选中可检索 |
-| PDF → XML | 高保真 | `PdfToXmlConverter`：`<pdf><page><heading/paragraph/list/table>` 带 pt 坐标，与 PDF → HTML 共用 `page_semantic_blocks` 块判定 | 结构可被 XSLT/脚本直接消费 |
+| PDF → HTML | 高保真 | `PdfToHtmlConverter`：默认语义模式（按几何把同栏同字号相邻行并成段落，表格是真 `<table>`，内嵌图片输出 `<figure class="pdf-image"><img src="data:...">`）；`CONVERT_PDF_HTML_MODE=fixed` 切绝对定位保真模式（带字体/字号/颜色/`@page` 页尺寸，图片按原坐标绝对定位）；内嵌图片引用底图 + SMask 合成，data URI 自包含 | 段落级可读、可选中可检索、图片不丢失 |
+| PDF → XML | 高保真 | `PdfToXmlConverter`：`<pdf><page><heading/paragraph/list/table/image>` 带 pt 坐标，与 PDF → HTML 共用 `page_semantic_blocks` 块判定；图片节点含原始像素宽高与 data URI | 结构可被 XSLT/脚本直接消费 |
 | PDF → RTF | 尽力还原 | 优先 `pdf→docx` 后由 Word 另存 RTF（版式保真）；无套件时内置 RTF 1.9 写出器，仅保留文本并在头部标注 `degraded=text-only` | 有套件时版式随 Word；兜底路径文本完整 |
 | PDF → 纯文本 | 高保真 | 逐页 `get_text` | 字符级召回 1.0000 |
 | PDF → Excel | 高保真 | 线框/无框表格提取，扫描件无文本层页自动 OCR 重建表格，跨页合并、多表分 sheet；修复浅灰竖线交叉断口与合并区补空重复，成绩分布等横向合并区数值按行/列顺序还原 | 跨页表样本召回 0.9998；A3 扫描试卷分析样本双页解析为 2 张表（12×10 / 31×8） |

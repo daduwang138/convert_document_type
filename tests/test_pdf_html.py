@@ -181,3 +181,85 @@ def test_spreadsheet_html_keeps_merges_and_sheets(tmp_path):
     assert 'colspan="2"' in html
     assert "合计 &amp; &lt;备注&gt;" in html  # 转义，不注入标签
     assert "<td" in html and "张三" in html
+
+
+def _image_pdf(path, tmp_path, *, rgba: bool = False):
+    import pymupdf
+    from PIL import Image
+
+    image_path = tmp_path / ("alpha.png" if rgba else "pic.png")
+    color = (0, 180, 0, 128) if rgba else (0, 180, 0)
+    Image.new("RGBA" if rgba else "RGB", (40, 30), color).save(image_path)
+    document = pymupdf.open()
+    page = document.new_page(width=595, height=842)
+    page.insert_text((60, 80), "图片页标题", fontsize=18, fontname="china-s")
+    page.insert_text((60, 120), "正文说明文字", fontsize=10, fontname="china-s")
+    page.insert_image(pymupdf.Rect(60, 150, 180, 240), filename=str(image_path))
+    document.save(path)
+    document.close()
+    return path
+
+
+def test_semantic_and_fixed_html_include_embedded_images(tmp_path):
+    pdf = _image_pdf(tmp_path / "img.pdf", tmp_path)
+    semantic = tmp_path / "semantic.html"
+    fixed = tmp_path / "fixed.html"
+
+    PdfToHtmlConverter("semantic").convert(_context(pdf, semantic, "pdf", "html"))
+    PdfToHtmlConverter("fixed").convert(_context(pdf, fixed, "pdf", "html"))
+
+    semantic_html = semantic.read_text(encoding="utf-8")
+    assert '<figure class="pdf-image"><img src="data:image/png;base64,' in semantic_html
+    assert "图片页标题" in semantic_html and "正文说明文字" in semantic_html
+    fixed_html = fixed.read_text(encoding="utf-8")
+    assert 'class="pdf-image-fixed" src="data:image/png;base64,' in fixed_html
+    assert "left:60.00pt;top:150.00pt;width:120.00pt;height:90.00pt" in fixed_html
+
+
+def test_pdf_to_xml_includes_image_element_without_affecting_text_blocks(tmp_path):
+    import base64
+    import io
+    import xml.etree.ElementTree as ET
+
+    from PIL import Image
+
+    from convert_tool.infrastructure.converters.pdf_xml import PdfToXmlConverter
+
+    pdf = _image_pdf(tmp_path / "img.pdf", tmp_path)
+    out = tmp_path / "out.xml"
+    PdfToXmlConverter().convert(_context(pdf, out, "pdf", "xml"))
+
+    root = ET.fromstring(out.read_text(encoding="utf-8"))
+    images = root.findall(".//image")
+    assert len(images) == 1
+    assert images[0].get("x") == "60.00" and images[0].get("w") == "120.00"
+    assert images[0].get("width") == "40" and images[0].get("height") == "30"
+    prefix = "data:image/png;base64,"
+    assert images[0].get("src", "").startswith(prefix)
+    decoded = base64.b64decode(images[0].get("src", "")[len(prefix) :])
+    assert Image.open(io.BytesIO(decoded)).size == (40, 30)
+
+
+def test_page_image_elements_composites_smask_into_rgba_png(tmp_path):
+    import base64
+    import io
+
+    import pymupdf
+    from PIL import Image
+
+    from convert_tool.infrastructure.converters.pdf_images import page_image_elements
+
+    pdf = _image_pdf(tmp_path / "alpha.pdf", tmp_path, rgba=True)
+    document = pymupdf.open(pdf)
+    try:
+        elements = page_image_elements(document[0])
+    finally:
+        document.close()
+    assert len(elements) == 1
+    uri = elements[0]["image"]["src"]
+    assert uri.startswith("data:image/png;base64,")
+    decoded = base64.b64decode(uri.split(",", 1)[1])
+    image = Image.open(io.BytesIO(decoded))
+    assert image.mode == "RGBA"
+    assert image.size == (40, 30)
+    assert image.getpixel((10, 10))[3] == 128

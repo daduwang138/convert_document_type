@@ -6,6 +6,7 @@
 
 ### Added
 
+- **PDF → HTML / XML 保留内嵌图片（2026-12-21）**：新增 `converters/pdf_images.py::page_image_elements`，按页面绘制顺序提取内嵌图片并编码为自包含 data URI（无蒙版 JPEG/PNG 复用原始位流，带 SMask 时用 `Pixmap(pix, mask)` 合成 RGBA PNG，跳过软蒙版自身与极小装饰图，同一 xref 只编码一次）；语义 HTML 输出 `<figure class="pdf-image"><img>`，固定 HTML 按原始 bbox 绝对定位保留，结构 XML 输出 `<image x y w h width height src>`，与文本/表格共用同一阅读顺序块模型且不改变「无文本层」报错口径。新增 3 项回归（双模式 HTML、XML 图片节点与尺寸、SMask 合成 RGBA）。
 - **Markdown 图片与 PDF 排版增强（2026-12-21）**：Markdown 解析新增 `![alt](src)` 与链接图 `[![alt](src)](target)`（JSON 输出保留 `href`/`target`，HTML 渲染 `<img>`/`<a><img></a>`，LaTeX 输出 `\includegraphics`，DOCX 嵌入本地图片并按 96 dpi 限制在 6 英寸版心内、远程/缺失/非图片降级为 alt 文本，仅允许相对/本地路径、`http(s)` 与 `data:image`）；表格单元格支持行内 Markdown 样式。`Markdown/HTML/TXT → PDF` 内置 Story 排版补全表格边框/底纹/全宽与对齐、数学块样式，并通过 Story `archive` 解析源文件同目录的本地相对图片（不联网）；TXT→PDF 改为按空行分段、段内保留换行；外链通过 `write_with_links` 保留可点击。新增 6 项回归测试。
 - **PDF → PPT 保真增强（2026-12-21）**：`PdfToPptxConverter` 不再固定 16:9 与 11pt 纯文本——幻灯片尺寸跟随源 PDF 首页（后续页等比居中适配），文本按行输出为可编辑文本框并保留字号、颜色、映射后的系统字体族与粗体/斜体，位置与源页坐标一致；含图片或矢量图形的页面在擦除原文字后以 144 dpi JPEG 背景图保留（纯文字页不生成背景、避免整页截图与文字重影），扫描件继续走 OCR 可编辑回退。新增 3 项回归（页面尺寸/字体颜色位置、无字背景像素校验、混排页面等比适配）。
 - **Markdown → Word 结构增强（2026-12-21）**：`TextToDocxConverter` 的 `.md` 链路改用统一 `markdown_ast` 解析：支持真实 Word 表格（`Table Grid`、表头加粗/底纹/跨页 `tblHeader`、列对齐、单元格行内样式）、围栏代码块（Consolas + 底纹）、引用（Quote 样式）、分隔线、`http/https/mailto` 超链接（非安全协议降级为文本）、行内 `$...$` 与块级 `$$...$$` OMML 公式；围栏代码块内的公式样文本不再被误转，多行 `$$` 公式块已由 Markdown 解析器支持（同时惠及 JSON/HTML/LaTeX 输出）；`.txt` 保持逐行字面量与公式检测不变。新增 5 项回归测试。

@@ -9,6 +9,7 @@
     <paragraph x="67.2" y="146.2" w="219.8" h="10">人口数  指…</paragraph>
     <list x=…><item>…</item></list>
     <table x=…><row><cell>姓名</cell><cell>成绩</cell></row></table>
+    <image x=… y=… w=… h=… width="…" height="…" src="data:image/png;base64,…"/>
   </page>
 </pdf>
 ```
@@ -66,6 +67,7 @@ def pdf_to_structure_xml(path: Path, context: ConversionContext) -> str:
             },
         )
         block_total = 0
+        text_block_total = 0
         total = document.page_count
         for index, page in enumerate(document):
             context.abort_if_requested()
@@ -81,6 +83,8 @@ def pdf_to_structure_xml(path: Path, context: ConversionContext) -> str:
             for block in page_semantic_blocks(page, body):
                 block_total += 1
                 kind = block["kind"]
+                if kind != "image":
+                    text_block_total += 1
                 if kind == "heading":
                     element = ET.SubElement(
                         page_element,
@@ -107,12 +111,23 @@ def pdf_to_structure_xml(path: Path, context: ConversionContext) -> str:
                         row_element = ET.SubElement(element, "row")
                         for cell in row:
                             ET.SubElement(row_element, "cell").text = cell
+                elif kind == "image":
+                    element = ET.SubElement(
+                        page_element,
+                        "image",
+                        {
+                            "width": str(block.get("width", 0)),
+                            "height": str(block.get("height", 0)),
+                            "src": str(block.get("src", "")),
+                        },
+                    )
+                    _bbox_attrs(element, block.get("bbox"))
             context.progress((index + 1) * 100 / total if total else 100)
         root.set("blocks", str(block_total))
     finally:
         document.close()
 
-    if root.get("blocks") == "0":
+    if text_block_total == 0:
         raise ConversionError(
             "该 PDF 没有文本层（疑似扫描件）；请先做 OCR，或改用「PDF → 图片」导出"
         )
