@@ -86,3 +86,49 @@ def test_cbz_to_pdf_page_count(tmp_path):
         assert document.page_count == 2
     finally:
         document.close()
+
+
+def test_epub_embeds_images_links_and_strips_active_content(tmp_path):
+    from io import BytesIO
+
+    from PIL import Image
+
+    image_buffer = BytesIO()
+    Image.new("RGB", (40, 30), (0, 180, 0)).save(image_buffer, format="PNG")
+    source = tmp_path / "rich.epub"
+    with zipfile.ZipFile(source, "w") as archive:
+        archive.writestr(
+            "META-INF/container.xml",
+            '<container><rootfiles><rootfile full-path="OEBPS/content.opf"/></rootfiles></container>',
+        )
+        archive.writestr(
+            "OEBPS/content.opf",
+            '<package><manifest><item id="c1" href="c1.xhtml"/></manifest>'
+            '<spine><itemref idref="c1"/></spine></package>',
+        )
+        archive.writestr(
+            "OEBPS/c1.xhtml",
+            "<html><body><h1>Rich Chapter</h1>"
+            '<p>见 <a href="https://example.com/x">链接</a> 与 '
+            '<a href="javascript:alert(1)">坏链接</a></p>'
+            '<p><img src="images/pic.png" alt="示意图"/></p>'
+            "<script>alert(1)</script></body></html>",
+        )
+        archive.writestr("OEBPS/images/pic.png", image_buffer.getvalue())
+
+    html_out = tmp_path / "rich.html"
+    _run("epub", "html", source, html_out)
+    html = html_out.read_text(encoding="utf-8")
+    assert 'src="data:image/png;base64,' in html
+    assert 'href="https://example.com/x"' in html
+    assert "javascript:" not in html
+    assert "<script" not in html and "alert(1)" not in html
+
+    md_out = tmp_path / "rich.md"
+    _run("epub", "md", source, md_out)
+    markdown = md_out.read_text(encoding="utf-8")
+    assert "# Rich Chapter" in markdown
+    assert "[链接](https://example.com/x)" in markdown
+    assert "![示意图](data:image/png;base64," in markdown
+    assert "javascript:" not in markdown
+    assert "坏链接" in markdown

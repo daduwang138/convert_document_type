@@ -1,15 +1,18 @@
 """电子书（.epub）→ 文本 / Markdown / HTML：zipfile + ElementTree，零依赖。
 
 EPUB 是「zip 容器 + OPF 清单 + XHTML 章节」。这里按 spine 顺序读取章节正文，
-不还原排版与图片；带 DRM 的 EPUB 直接拒绝（法律风险）。
+本地内嵌图片以 data URI 嵌入 HTML/Markdown 输出；带 DRM 的 EPUB 直接拒绝（法律风险）。
 """
 
 from __future__ import annotations
 
+import base64
+import mimetypes
 import posixpath
 import re
 import zipfile
 from html.parser import HTMLParser
+from urllib.parse import unquote
 from xml.etree import ElementTree
 
 from convert_tool.domain.exceptions import ConversionError
@@ -20,6 +23,12 @@ from .input_guard import check_archive_limits
 _CONTAINER = "META-INF/container.xml"
 _DRM = "META-INF/encryption.xml"
 _BODY = re.compile(r"<body[^>]*>(.*)</body>", re.IGNORECASE | re.DOTALL)
+_IMG_SRC = re.compile(r'(<img\b[^>]*?\bsrc\s*=\s*)(["\'])(.*?)\2', re.IGNORECASE | re.DOTALL)
+_SCRIPT_BLOCK = re.compile(r"(?is)<script\b[^>]*>.*?</script\s*>")
+_EVENT_HANDLER = re.compile(r"""(?is)\s+on[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)""")
+_UNSAFE_URI_ATTR = re.compile(
+    r"""(?is)\b(href|src)\s*=\s*(["'])\s*(?:javascript|vbscript):[^"']*\2"""
+)
 
 
 def _local(tag: str) -> str:
@@ -61,7 +70,7 @@ def _spine_documents(archive: zipfile.ZipFile) -> list[str]:
     return documents
 
 
-def read_chapters(context: ConversionContext) -> list[str]:
+def _read_documents(context: ConversionContext) -> list[tuple[str, str]]:
     try:
         archive = zipfile.ZipFile(context.source_path)
     except zipfile.BadZipFile as error:
@@ -71,14 +80,57 @@ def read_chapters(context: ConversionContext) -> list[str]:
         names = set(archive.namelist())
         if _DRM in names:
             raise ConversionError("该 EPUB 含 DRM 加密（META-INF/encryption.xml），不支持转换")
-        chapters: list[str] = []
+        documents: list[tuple[str, str]] = []
         for document in _spine_documents(archive):
             if document not in names:
                 continue
-            chapters.append(archive.read(document).decode("utf-8", errors="replace"))
-    if not chapters:
+            documents.append((document, archive.read(document).decode("utf-8", errors="replace")))
+    if not documents:
         raise ConversionError("EPUB 中没有可读的章节内容")
-    return chapters
+    return documents
+
+
+def read_chapters(context: ConversionContext) -> list[str]:
+    return [content for _, content in _read_documents(context)]
+
+
+def _embed_images(content: str, chapter_path: str, archive: zipfile.ZipFile) -> str:
+    """把章节里指向包内图片的相对路径换成 data URI，保证单文件 HTML/Markdown 自包含。"""
+    base = posixpath.dirname(chapter_path)
+
+    def replace(match):
+        prefix, quote, src = match.groups()
+        stripped = src.strip()
+        if not stripped or stripped.startswith(("data:", "http://", "https://", "//")):
+            return match.group(0)
+        relative = unquote(stripped.split("#", 1)[0].split("?", 1)[0])
+        if not relative:
+            return match.group(0)
+        resolved = posixpath.normpath(posixpath.join(base, relative))
+        try:
+            blob = archive.read(resolved)
+        except (KeyError, OSError):
+            return match.group(0)
+        mime = mimetypes.guess_type(resolved)[0] or "image/png"
+        if not mime.startswith("image/"):
+            return match.group(0)
+        encoded = base64.b64encode(blob).decode("ascii")
+        return f"{prefix}{quote}data:{mime};base64,{encoded}{quote}"
+
+    return _IMG_SRC.sub(replace, content)
+
+
+def _embedded_chapters(context: ConversionContext) -> list[str]:
+    documents = _read_documents(context)
+    with zipfile.ZipFile(context.source_path) as archive:
+        return [_embed_images(content, path, archive) for path, content in documents]
+
+
+def _sanitize_active_content(html: str) -> str:
+    """EPUB 章节是不可信输入：HTML 合并输出里去掉脚本、事件处理属性与 javascript: 链接。"""
+    cleaned = _SCRIPT_BLOCK.sub("", html)
+    cleaned = _EVENT_HANDLER.sub("", cleaned)
+    return _UNSAFE_URI_ATTR.sub("", cleaned)
 
 
 def _body_of(xhtml: str) -> str:
@@ -87,16 +139,19 @@ def _body_of(xhtml: str) -> str:
 
 
 class _MarkdownParser(HTMLParser):
-    """XHTML → 极简 Markdown：标题/段落/列表/行内强调。"""
+    """XHTML → 极简 Markdown：标题/段落/列表/行内强调/链接/图片。"""
 
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self.parts: list[str] = []
         self._skip = 0
+        self._links: list[str | None] = []
 
     def handle_starttag(self, tag, attrs):
         if tag in ("script", "style"):
             self._skip += 1
+        elif self._skip:
+            return
         elif re.fullmatch(r"h[1-6]", tag):
             self.parts.append("\n\n" + "#" * int(tag[1]) + " ")
         elif tag == "p":
@@ -109,6 +164,25 @@ class _MarkdownParser(HTMLParser):
             self.parts.append("**")
         elif tag in ("em", "i"):
             self.parts.append("*")
+        elif tag == "a":
+            href = dict(attrs).get("href") or ""
+            href = href.strip()
+            if href.startswith(("http://", "https://", "mailto:")):
+                self._links.append(href)
+                self.parts.append("[")
+            else:
+                self._links.append(None)
+        elif tag == "img":
+            attributes = dict(attrs)
+            src = (attributes.get("src") or "").strip()
+            alt = (attributes.get("alt") or "图片").replace("]", "\\]")
+            if src.startswith(("data:image/", "http://", "https://")):
+                self.parts.append(f"![{alt}]({src})")
+
+    def handle_startendtag(self, tag, attrs):
+        self.handle_starttag(tag, attrs)
+        if tag not in ("img", "br", "hr", "meta", "link", "input"):
+            self.handle_endtag(tag)
 
     def handle_endtag(self, tag):
         if tag in ("script", "style") and self._skip:
@@ -117,6 +191,10 @@ class _MarkdownParser(HTMLParser):
             self.parts.append("**")
         elif tag in ("em", "i"):
             self.parts.append("*")
+        elif tag == "a" and self._links:
+            href = self._links.pop()
+            if href is not None:
+                self.parts.append(f"]({href})")
 
     def handle_data(self, data):
         if not self._skip:
@@ -148,7 +226,7 @@ class EpubToTextConverter:
 
 class EpubToMarkdownConverter:
     def convert(self, context: ConversionContext) -> None:
-        chapters = read_chapters(context)
+        chapters = _embedded_chapters(context)
         context.abort_if_requested()
         text = "\n\n".join(_to_markdown(chapter) for chapter in chapters).strip()
         if not text:
@@ -158,8 +236,8 @@ class EpubToMarkdownConverter:
 
 class EpubToHtmlConverter:
     def convert(self, context: ConversionContext) -> None:
-        chapters = read_chapters(context)
+        chapters = _embedded_chapters(context)
         context.abort_if_requested()
-        body = "<hr>".join(_body_of(chapter) for chapter in chapters)
+        body = "<hr>".join(_sanitize_active_content(_body_of(chapter)) for chapter in chapters)
         html = f'<!doctype html><html><head><meta charset="utf-8"></head><body>{body}</body></html>'
         context.target_path.write_text(html, encoding="utf-8")

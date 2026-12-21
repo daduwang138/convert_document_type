@@ -866,7 +866,7 @@ def _register_data_text_converters(env: _RegistryEnv) -> None:
         "md",
         EpubToMarkdownConverter(),
         Quality.HIGH,
-        "EPUB → Markdown（保留标题与列表）",
+        "EPUB → Markdown（保留标题/列表/强调/链接与内嵌图片）",
         prober=stdlib,
     )
     register(
@@ -874,7 +874,7 @@ def _register_data_text_converters(env: _RegistryEnv) -> None:
         "html",
         EpubToHtmlConverter(),
         Quality.HIGH,
-        "EPUB → HTML（合并章节正文）",
+        "EPUB → HTML（合并章节正文，内嵌图片 data URI，去除脚本/事件属性/危险链接）",
         prober=stdlib,
     )
     register(

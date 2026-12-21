@@ -6,6 +6,7 @@
 
 ### Added
 
+- **EPUB → Markdown / HTML 保留本地图片、链接并净化 HTML（2026-12-21）**：章节中指向包内图片的相对 `src` 解析为 data URI，MD 输出 `![alt](data:...)` 并保留 `http/https/mailto` 链接（非安全协议降级文本）；HTML 合并输出前去除 `<script>` 块、`on*` 事件属性与 `javascript:`/`vbscript:` 链接，避免不可信 EPUB 在浏览器中执行活动内容。新增 `handle_startendtag` 正确处理自闭合 `<img .../>`。新增 1 项回归（图片嵌入、链接保留、脚本/危险协议去除）。
 - **DOCX → Markdown / HTML 保留超链接与内嵌图片（2026-12-21）**：此前行内渲染只遍历 `paragraph.runs`，会丢掉 `w:hyperlink` 中的链接文字与图片。现新增基于 `w:p` XML 的统一行内遍历（支持嵌套 `w:ins`/`w:sdt`/`w:smartTag`、`w:tab`/`w:br`、粗斜体、External Relationship 超链接与 DrawingML `a:blip`/VML `v:imagedata` 图片），超链接仅对 `http/https/mailto` 协议输出为 Markdown 链接或 HTML `<a>`（`javascript:` 等降级为纯文本），图片按原位置输出 data URI（优先 `wp:docPr` 的 `descr/name` 作为 alt）。新增 1 项回归（链接文字、图片 alt/data URI、危险协议降级）。
 - **ODP → PPTX 保留页面尺寸与内嵌图片（2026-12-21）**：`OdpToPptxConverter` 读取自动样式 `page-layout-properties` 的 `fo:page-width/height` 设置幻灯片尺寸（缺失时沿用默认）；遍历 `draw:frame` 时对 `draw:image` 按源坐标与宽高嵌入图片（包内缺失或非法图片记 debug 日志跳过），同一 frame 的文本照常输出，备注页仍排除。新增 1 项回归（16:9 页面尺寸、图片位置/宽高与说明文字）。
 - **PDF → Markdown 保留图片并按阅读顺序编排（2026-12-21）**：`PdfToMarkdownConverter` 复用 `pdf_images.page_image_elements` 提取页面内嵌图片为 data URI，并将文本行、表格与图片统一交给 `order_blocks` 排序，表格不再固定堆在正文之前、图片落在原始版面位置；新增 1 项回归（文本-图片-文本顺序与 data URI 输出）。

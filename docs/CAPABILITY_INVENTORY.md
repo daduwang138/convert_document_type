@@ -86,7 +86,7 @@ AVIF 使用 Pillow 内置 libavif；HEIC 编码依赖 pillow-heif 的 x265 编�
 | MD | → JSON | 高保真 | AST 结构树：标题/段落/列表/代码/表格/公式，带源码行号，便于回溯与入库 |
 | MD | → LaTeX | 高保真 | `.tex` 源文件：标题→`\section`、表格→`tabular+booktabs`、代码→`verbatim`、公式原样透传；中文自动用 `ctexart` |
 | EML | → TXT / MD / HTML | 高保真 | 主题/收发件/正文 |
-| EPUB | → TXT / MD / HTML | 高保真 | 按 spine 顺序，无 DRM |
+| EPUB | → TXT / MD / HTML | 高保真 | 按 spine 顺序，无 DRM；MD 保留标题/列表/强调/链接与包内图片（data URI）；HTML 合并章节并嵌入本地图片，去除 `<script>`、事件处理属性与 `javascript:`/`vbscript:` 链接 |
 | CBZ | → PDF | 高保真 | 按文件名顺序合成 |
 
 ---
