@@ -489,7 +489,7 @@ def _register_pdf_converters(env: _RegistryEnv) -> None:
         "pptx",
         PdfToPptxConverter(scanned_pptx_fallback, max_pages=max_pptx_pages),
         Quality.BEST_EFFORT,
-        "PDF → PPT（每页文本还原为可编辑文本框）",
+        "PDF → PPT（按源页尺寸逐行可编辑文本框，保留字号/颜色/字体；图片与矢量作为无字背景保留）",
         prober=pptx,
     )
 
