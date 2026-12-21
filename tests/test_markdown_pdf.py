@@ -80,3 +80,54 @@ def test_markdown_to_pdf_is_registered():
 
     assert capability is not None
     assert capability.available is True
+
+
+def test_markdown_to_pdf_renders_table_cells_and_borders(tmp_path):
+    source = tmp_path / "table.md"
+    source.write_text(
+        "| 名称 | 数量 | 金额 |\n|:---|---:|---:|\n| **苹果** | 3 | 12.50 |\n| 香蕉 | 5 | 8.00 |\n",
+        encoding="utf-8",
+    )
+    target = tmp_path / "table.pdf"
+
+    MarkdownToPdfConverter().convert(_ctx(source, target))
+
+    document = pymupdf.open(target)
+    try:
+        page = document[0]
+        text = page.get_text()
+        assert "名称" in text and "苹果" in text and "**" not in text
+        assert "名\n称" not in text
+        assert page.get_drawings()
+        tables = page.find_tables().tables
+        assert tables
+        assert tables[0].extract()[:2] == [["名称", "数量", "金额"], ["苹果", "3", "12.50"]]
+    finally:
+        document.close()
+
+
+def test_markdown_to_pdf_renders_local_image_and_links(tmp_path):
+    pytest.importorskip("PIL")
+    from PIL import Image
+
+    Image.new("RGB", (120, 60), (0, 200, 0)).save(tmp_path / "pic.png")
+    source = tmp_path / "image.md"
+    source.write_text(
+        "前文 [官网](https://example.com)\n\n"
+        "![示意图](pic.png)\n\n"
+        "[![链接图](pic.png)](https://example.com/linked)\n",
+        encoding="utf-8",
+    )
+    target = tmp_path / "image.pdf"
+
+    MarkdownToPdfConverter().convert(_ctx(source, target))
+
+    document = pymupdf.open(target)
+    try:
+        page = document[0]
+        assert len(page.get_images(full=True)) >= 1
+        assert "前文" in page.get_text() and "官网" in page.get_text()
+        uris = {link.get("uri") for link in page.get_links()}
+        assert {"https://example.com", "https://example.com/linked"} <= uris
+    finally:
+        document.close()

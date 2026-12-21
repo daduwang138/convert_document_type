@@ -1,12 +1,14 @@
-"""Markdown → PDF：复用零依赖 Markdown→HTML 子集，用 PyMuPDF Story 排版。
+"""Markdown / HTML / 纯文本 → PDF：PyMuPDF Story 内置排版兜底。
 
-排版能力上限与 `md → html` 一致（标题、列表、引用、代码块、行内样式），
-表格尚未解析——所以能力标签是「尽力还原」而非像素级还原。
+Markdown 复用统一 `markdown_ast` 解析与 HTML 渲染（标题、列表、引用、代码块、
+表格、行内样式、公式块），HTML 输入可解析相对路径本地图片。能力标签为
+「尽力还原」：不如 LibreOffice / Office 版式精确，但离线可用、保留文本层与链接。
 """
 
 from __future__ import annotations
 
 import re
+from pathlib import Path
 
 from .contracts import ConversionContext
 
@@ -42,15 +44,25 @@ pre { margin: 8pt 0; padding: 8pt; background-color: #f4f4f4; white-space: pre-w
 code { font-family: china-ss; }
 hr { border: none; border-top: 0.5pt solid #ccc; margin: 12pt 0; }
 a { color: #0645ad; }
+table { border-collapse: collapse; width: 100%; margin: 8pt 0; }
+th, td { border: 0.5pt solid #999; padding: 3pt 6pt; vertical-align: top; }
+th { background-color: #f2f2f2; font-weight: bold; }
+.math { text-align: center; margin: 8pt 0; font-family: Cambria Math; }
+img { margin: 6pt 0; }
 """
 
 
-def _render_html(context: ConversionContext, html: str) -> None:
+def _render_html(context: ConversionContext, html: str, *, base_dir: Path | None = None) -> None:
     """用 PyMuPDF Story 把 HTML 子集排版成 PDF。"""
     import pymupdf
 
     context.abort_if_requested()
-    story = pymupdf.Story(html=_sanitize_html(html), user_css=_CSS)
+    archive = str(base_dir) if base_dir is not None and base_dir.is_dir() else None
+    story = (
+        pymupdf.Story(html=_sanitize_html(html), user_css=_CSS, archive=archive)
+        if archive
+        else pymupdf.Story(html=_sanitize_html(html), user_css=_CSS)
+    )
     mediabox = pymupdf.Rect(0, 0, PAGE_WIDTH, PAGE_HEIGHT)
     content = pymupdf.Rect(MARGIN, MARGIN, PAGE_WIDTH - MARGIN, PAGE_HEIGHT - MARGIN)
 
@@ -71,7 +83,7 @@ class MarkdownToPdfConverter:
         from .markup import markdown_to_html
 
         source = context.source_path.read_text(encoding="utf-8", errors="replace")
-        _render_html(context, markdown_to_html(source))
+        _render_html(context, markdown_to_html(source), base_dir=context.source_path.parent)
 
 
 class HtmlToPdfConverter:
@@ -89,7 +101,7 @@ class HtmlToPdfConverter:
             )
             return
         source = context.source_path.read_text(encoding="utf-8", errors="replace")
-        _render_html(context, source)
+        _render_html(context, source, base_dir=context.source_path.parent)
 
 
 class TextToPdfConverter:
@@ -109,5 +121,15 @@ class TextToPdfConverter:
         from html import escape
 
         source = context.source_path.read_text(encoding="utf-8", errors="replace")
-        paragraphs = "".join(f"<p>{escape(line)}</p>" for line in source.splitlines())
-        _render_html(context, f"<!doctype html><html><body>{paragraphs}</body></html>")
+        paragraphs: list[list[str]] = []
+        current: list[str] = []
+        for line in source.splitlines():
+            if line.strip():
+                current.append(escape(line))
+            elif current:
+                paragraphs.append(current)
+                current = []
+        if current:
+            paragraphs.append(current)
+        body = "".join("<p>" + "<br>".join(lines) + "</p>" for lines in paragraphs)
+        _render_html(context, f"<!doctype html><html><body>{body}</body></html>")

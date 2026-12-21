@@ -17,6 +17,7 @@ import json
 import re
 from dataclasses import dataclass, field
 from html import escape
+from urllib.parse import urlsplit
 
 from convert_tool.domain.exceptions import ConversionError
 
@@ -30,6 +31,8 @@ _FENCE = re.compile(r"^\s*```(.*)$")
 _TABLE_SEP = re.compile(r"^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$")
 _MATH_BLOCK = re.compile(r"^\s*\$\$\s*(.*?)\s*\$\$\s*$")
 _LINK = re.compile(r"\[([^\]]*)\]\(([^)\s]+)\)")
+_IMAGE = re.compile(r"!\[([^\]]*)\]\(([^)\s]+)\)")
+_LINKED_IMAGE = re.compile(r"\[!\[([^\]]*)\]\(([^)\s]+)\)\]\(([^)\s]+)\)")
 _CODE_SPAN = re.compile(r"`([^`]+)`")
 _STRONG = re.compile(r"\*\*(.+?)\*\*|__(.+?)__")
 _EM = re.compile(r"(?<![*\w])\*([^*]+)\*(?!\*)|(?<![_\w])_([^_]+)_(?!_)")
@@ -39,14 +42,17 @@ _CJK = re.compile(r"[\u3400-\u9fff\uf900-\ufaff]")
 
 @dataclass
 class Inline:
-    kind: str  # text / strong / em / code / link / math
+    kind: str  # text / strong / em / code / link / image / math
     text: str
     href: str = ""
+    target: str = ""
 
     def as_dict(self) -> dict[str, object]:
         payload: dict[str, object] = {"type": self.kind, "text": self.text}
         if self.href:
             payload["href"] = self.href
+        if self.target:
+            payload["target"] = self.target
         return payload
 
 
@@ -107,6 +113,8 @@ def parse_inline(text: str) -> list[Inline]:
         ("strong", _STRONG),
         ("math", _MATH_INLINE),
         ("em", _EM),
+        ("linked_image", _LINKED_IMAGE),
+        ("image", _IMAGE),
         ("link", _LINK),
     )
     while index < len(text):
@@ -124,6 +132,10 @@ def parse_inline(text: str) -> list[Inline]:
         flush()
         if kind == "link":
             out.append(Inline("link", match.group(1), match.group(2)))
+        elif kind == "linked_image":
+            out.append(Inline("image", match.group(1), match.group(2), match.group(3)))
+        elif kind == "image":
+            out.append(Inline("image", match.group(1), match.group(2)))
         elif kind == "strong":
             out.append(Inline("strong", match.group(1) or match.group(2) or ""))
         elif kind == "em":
@@ -178,7 +190,7 @@ def _append_continuation(inlines: list[Inline], continuation: str) -> list[Inlin
         merged = Inline("text", f"{inlines[-1].text} {extra[0].text}")
         return [*inlines[:-1], merged, *extra[1:]]
     first = extra[0]
-    extra[0] = Inline(first.kind, f" {first.text}", first.href)
+    extra[0] = Inline(first.kind, f" {first.text}", first.href, first.target)
     return [*inlines, *extra]
 
 
@@ -374,6 +386,14 @@ def _inline_latex(spans: list[Inline]) -> str:
                 )
             else:
                 out.append(escape_latex(span.text))
+        elif span.kind == "image":
+            if _safe_image_source(span.href):
+                graphic = r"\includegraphics[width=\linewidth]{" + escape_latex(span.href) + "}"
+                if span.target.startswith(("http://", "https://", "mailto:")):
+                    graphic = r"\href{" + escape_latex(span.target) + "}{" + graphic + "}"
+                out.append(graphic)
+            else:
+                out.append(escape_latex(span.text))
         elif span.kind == "math":
             out.append("$" + span.text + "$")
         else:
@@ -481,6 +501,23 @@ a{color:#0969da}
 """
 
 
+def _safe_image_source(source: str) -> bool:
+    """只允许相对/本地路径、http(s) 与 data:image，拒绝 javascript:/file: 等。"""
+    candidate = source.strip()
+    if not candidate:
+        return False
+    lowered = candidate.lower()
+    if lowered.startswith("data:"):
+        return lowered.startswith("data:image/")
+    parsed = urlsplit(candidate)
+    if not parsed.scheme:
+        return True
+    if parsed.scheme in ("http", "https"):
+        return True
+    # Windows 盘符路径（C:\...）urlsplit 会误判为 scheme，单字母视为本地路径。
+    return len(parsed.scheme) == 1
+
+
 def _inline_html(spans: list[Inline]) -> str:
     out: list[str] = []
     for span in spans:
@@ -494,6 +531,14 @@ def _inline_html(spans: list[Inline]) -> str:
         elif span.kind == "link":
             if span.href.startswith(("http://", "https://", "mailto:")):
                 out.append(f'<a href="{escape(span.href)}">{text}</a>')
+            else:
+                out.append(text)
+        elif span.kind == "image":
+            if _safe_image_source(span.href):
+                image_tag = f'<img src="{escape(span.href, quote=True)}" alt="{text}">'
+                if span.target.startswith(("http://", "https://", "mailto:")):
+                    image_tag = f'<a href="{escape(span.target, quote=True)}">{image_tag}</a>'
+                out.append(image_tag)
             else:
                 out.append(text)
         elif span.kind == "math":
@@ -540,13 +585,13 @@ def render_html(blocks: list[Block], title: str = "") -> str:
             out.append(f'<div class="math">{escape(block.text)}</div>')
         elif block.kind == "table":
             head = "".join(
-                f'<th style="text-align:{align}">{escape(cell)}</th>'
+                f'<th style="text-align:{align}">{_inline_html(parse_inline(cell))}</th>'
                 for cell, align in zip(block.header, block.aligns, strict=False)
             )
             rows = "\n".join(
                 "<tr>"
                 + "".join(
-                    f'<td style="text-align:{align}">{escape(cell)}</td>'
+                    f'<td style="text-align:{align}">{_inline_html(parse_inline(cell))}</td>'
                     for cell, align in zip(row, block.aligns, strict=False)
                 )
                 + "</tr>"

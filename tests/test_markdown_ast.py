@@ -170,3 +170,19 @@ def test_parse_multiline_display_math_block():
     assert [block.kind for block in blocks] == ["math", "math"]
     assert blocks[0].text == "\\sum_{i=1}^{n} x_i"
     assert blocks[1].text == "y = 1"
+
+
+def test_inline_images_links_and_unsafe_sources():
+    spans = parse_inline("前![图](a.png)中[![链](b.png)](https://x.example)")
+    assert [span.kind for span in spans] == ["text", "image", "text", "image"]
+    assert (spans[1].text, spans[1].href) == ("图", "a.png")
+    assert (spans[3].text, spans[3].href, spans[3].target) == ("链", "b.png", "https://x.example")
+
+    from convert_tool.infrastructure.converters.markup import markdown_to_html
+
+    html = markdown_to_html(
+        "![图](a.png)\n\n![坏](javascript:alert)\n\n[![链](b.png)](https://x.example)\n"
+    )
+    assert '<img src="a.png" alt="图">' in html
+    assert '<a href="https://x.example"><img src="b.png" alt="链"></a>' in html
+    assert "javascript:" not in html

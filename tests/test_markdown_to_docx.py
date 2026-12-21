@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import zipfile
 
+import pytest
+
 from convert_tool.domain.value_objects import ConversionKey, FileFormat
 from convert_tool.infrastructure.converters.contracts import ConversionContext
 from convert_tool.infrastructure.converters.text import TextToDocxConverter
@@ -147,3 +149,20 @@ def test_markdown_formula_inside_code_fence_stays_literal(tmp_path):
     paragraph = next(p for p in document.paragraphs if "E = mc^2" in p.text)
     assert "oMath" not in paragraph._p.xml
     assert paragraph.runs[0].font.name == "Consolas"
+
+
+def test_markdown_embeds_local_image_and_degrades_remote(tmp_path):
+    pytest.importorskip("PIL")
+    from PIL import Image
+
+    Image.new("RGB", (120, 60), (0, 200, 0)).save(tmp_path / "pic.png")
+    document = _convert(
+        tmp_path,
+        "image.md",
+        "![本地图](pic.png)\n\n![远程图](https://example.com/a.png)\n\n![坏路径](missing.png)\n",
+        "md",
+    )
+    assert len(document.inline_shapes) == 1
+    texts = [paragraph.text for paragraph in document.paragraphs]
+    assert any("远程图" in text for text in texts)
+    assert any("坏路径" in text for text in texts)

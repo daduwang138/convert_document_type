@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pymupdf
+import pytest
 
 from convert_tool.domain.value_objects import ConversionKey, FileFormat
 from convert_tool.infrastructure.converters.contracts import ConversionContext
@@ -101,3 +102,49 @@ def test_html_to_text_skips_display_none_and_hidden_blocks():
     assert "结尾" in text
     assert "隐藏的重复附件列表" not in text
     assert "隐藏属性内容" not in text
+
+
+def test_html_to_pdf_embeds_local_relative_images(tmp_path):
+    pytest.importorskip("PIL")
+    from PIL import Image
+
+    Image.new("RGB", (120, 60), (0, 200, 0)).save(tmp_path / "pic.png")
+    source = tmp_path / "page.html"
+    source.write_text(
+        "<html><body><p>图片前</p><img src='pic.png' width='240' height='120'>"
+        "<p>图片后</p></body></html>",
+        encoding="utf-8",
+    )
+    target = tmp_path / "out.pdf"
+
+    HtmlToPdfConverter(_NoRunner()).convert(
+        ConversionContext(ConversionKey(FileFormat("html"), FileFormat("pdf")), source, target)
+    )
+
+    document = pymupdf.open(str(target))
+    try:
+        assert len(document[0].get_images(full=True)) == 1
+        text = document[0].get_text()
+        assert "图片前" in text and "图片后" in text
+    finally:
+        document.close()
+
+
+def test_text_to_pdf_groups_lines_into_paragraphs(tmp_path):
+    source = tmp_path / "note.txt"
+    source.write_text("第一行\n第二行\n\n第三段\n", encoding="utf-8")
+    target = tmp_path / "out.pdf"
+
+    TextToPdfConverter(_NoRunner()).convert(
+        ConversionContext(ConversionKey(FileFormat("txt"), FileFormat("pdf")), source, target)
+    )
+
+    document = pymupdf.open(str(target))
+    try:
+        blocks = [block for block in document[0].get_text("blocks") if block[4].strip()]
+        assert [block[4].strip() for block in blocks] == ["第一行", "第二行", "第三段"]
+        within_paragraph_gap = blocks[1][1] - blocks[0][1]
+        between_paragraph_gap = blocks[2][1] - blocks[1][1]
+        assert within_paragraph_gap < between_paragraph_gap
+    finally:
+        document.close()

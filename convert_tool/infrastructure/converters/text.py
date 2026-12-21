@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import logging
+from pathlib import Path
 from typing import Any
 
 from ..analysis.formula import looks_like_formula, to_latex
@@ -7,6 +9,8 @@ from .contracts import ConversionContext
 from .input_guard import load_docx_document
 from .markdown_ast import Block, Inline, parse_inline, parse_markdown
 from .omml import add_formula_paragraph, latex_to_omml_inline
+
+logger = logging.getLogger(__name__)
 
 
 def xml_compatible(text: str) -> str:
@@ -85,10 +89,42 @@ def _append_inline_math(paragraph: Any, latex: str) -> None:
     paragraph._p.append(latex_to_omml_inline(latex))
 
 
-def _add_inline(paragraph: Any, spans: list[Inline]) -> None:
-    """把行内 Markdown 样式写成 Word run（加粗/斜体/代码/链接/行内公式）。"""
+def _add_image(paragraph: Any, part: Inline, base_dir: Path | None) -> None:
+    """嵌入本地相对图片（限制在版心宽度内）；远程/缺失/非图片降级为 alt 文本。"""
+    alt = xml_compatible(part.text)
+    href = part.href.strip()
+    if base_dir is None or href.startswith(("http://", "https://", "data:")):
+        if alt:
+            paragraph.add_run(alt)
+        return
+    from urllib.parse import unquote
+
+    candidate = Path(unquote(href))
+    if not candidate.is_absolute():
+        candidate = base_dir / candidate
+    if not candidate.is_file():
+        if alt:
+            paragraph.add_run(alt)
+        return
+    try:
+        from docx.shared import Inches
+        from PIL import Image
+
+        with Image.open(candidate) as image:
+            width_px, _ = image.size
+        width_inches = min(max(width_px / 96.0, 0.5), 6.0)
+        run = paragraph.add_run()
+        run.add_picture(str(candidate), width=Inches(width_inches))
+    except Exception:
+        logger.debug("Markdown 图片嵌入失败，降级为 alt 文本: %s", candidate, exc_info=True)
+        if alt:
+            paragraph.add_run(alt)
+
+
+def _add_inline(paragraph: Any, spans: list[Inline], base_dir: Path | None = None) -> None:
+    """把行内 Markdown 样式写成 Word run（加粗/斜体/代码/链接/图片/行内公式）。"""
     for part in spans:
-        if not part.text and part.kind != "math":
+        if not part.text and part.kind not in ("math", "image"):
             continue
         text = xml_compatible(part.text)
         if part.kind == "strong":
@@ -100,6 +136,8 @@ def _add_inline(paragraph: Any, spans: list[Inline]) -> None:
             run.font.name = "Consolas"
         elif part.kind == "link":
             _add_hyperlink(paragraph, text, part.href)
+        elif part.kind == "image":
+            _add_image(paragraph, part, base_dir)
         elif part.kind == "math":
             _append_inline_math(paragraph, part.text)
         else:
@@ -169,15 +207,15 @@ def _add_rule(document: Any) -> None:
     _add_bottom_border(paragraph)
 
 
-def _add_quote(document: Any, block: Block) -> None:
+def _add_quote(document: Any, block: Block, base_dir: Path | None = None) -> None:
     try:
         paragraph = document.add_paragraph(style="Quote")
     except KeyError:
         paragraph = document.add_paragraph()
-    _add_inline(paragraph, parse_inline(block.text))
+    _add_inline(paragraph, parse_inline(block.text), base_dir)
 
 
-def _add_table(document: Any, block: Block) -> None:
+def _add_table(document: Any, block: Block, base_dir: Path | None = None) -> None:
     from docx.oxml import OxmlElement
     from docx.oxml.ns import qn
 
@@ -189,7 +227,7 @@ def _add_table(document: Any, block: Block) -> None:
     def fill(cell: Any, value: str, align: str, *, bold: bool) -> None:
         paragraph = cell.paragraphs[0]
         paragraph.alignment = _paragraph_alignment(align)
-        _add_inline(paragraph, parse_inline(value))
+        _add_inline(paragraph, parse_inline(value), base_dir)
         if bold:
             for run in paragraph.runs:
                 run.bold = True
@@ -210,26 +248,30 @@ def _add_table(document: Any, block: Block) -> None:
             fill(table.rows[row_index].cells[column_index], value, aligns[column_index], bold=False)
 
 
-def _render_block(document: Any, block: Block) -> None:
+def _render_block(document: Any, block: Block, base_dir: Path | None = None) -> None:
     if block.kind == "heading":
         paragraph = document.add_heading(level=min(max(block.level, 1), 6))
-        _add_inline(paragraph, block.inlines[0] if block.inlines else [Inline("text", block.text)])
+        _add_inline(
+            paragraph, block.inlines[0] if block.inlines else [Inline("text", block.text)], base_dir
+        )
     elif block.kind == "paragraph":
         paragraph = document.add_paragraph()
-        _add_inline(paragraph, block.inlines[0] if block.inlines else [Inline("text", block.text)])
+        _add_inline(
+            paragraph, block.inlines[0] if block.inlines else [Inline("text", block.text)], base_dir
+        )
     elif block.kind == "list":
         style = "List Number" if block.ordered else "List Bullet"
         for item in block.inlines:
             paragraph = document.add_paragraph(style=style)
-            _add_inline(paragraph, item)
+            _add_inline(paragraph, item, base_dir)
     elif block.kind == "code":
         _add_code_block(document, block)
     elif block.kind == "quote":
-        _add_quote(document, block)
+        _add_quote(document, block, base_dir)
     elif block.kind == "rule":
         _add_rule(document)
     elif block.kind == "table":
-        _add_table(document, block)
+        _add_table(document, block, base_dir)
     elif block.kind == "math":
         add_formula_paragraph(document, block.text)
 
@@ -279,5 +321,5 @@ class TextToDocxConverter:
                     continue
                 for block in parse_markdown("\n".join(segment)):
                     context.abort_if_requested()
-                    _render_block(document, block)
+                    _render_block(document, block, context.source_path.parent)
         document.save(str(context.target_path))

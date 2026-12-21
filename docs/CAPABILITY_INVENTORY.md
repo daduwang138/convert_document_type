@@ -77,8 +77,8 @@ AVIF 使用 Pillow 内置 libavif；HEIC 编码依赖 pillow-heif 的 x265 编�
 | ODS | → XLSX / CSV | 高保真 | 解析 content.xml：保留多工作表、数值/布尔/日期类型与合并单元格；CSV 单表格式导出第一张工作表 |
 | ODP | → PPTX | 尽力还原 | 解析 content.xml 按页转可编辑文本框，保留段落文字与表格行，保留近似坐标；样式/动画/内嵌媒体不做完整还原 |
 | TXT / MD | → Word | 高保真 | Markdown 复用统一 AST：标题、列表、表格（表头加粗并跨页重复）、代码块、引用、分隔线、外部链接与行内/块级 OMML 公式；`.txt` 保持逐行字面量 |
-| MD | → HTML | 高保真 | |
-| MD / HTML / TXT | → PDF | 尽力还原 | 无 LibreOffice 时用内置 Story 排版；**MD 表格尚未解析** |
+| MD | → HTML | 高保真 | 标题/列表/引用/代码块/表格（单元格行内样式）/图片（含链接图）/公式；`javascript:` 等非安全链接与图片降级为文本 |
+| MD / HTML / TXT | → PDF | 尽力还原 | 无 LibreOffice 时用 PyMuPDF Story 内置排版：MD 支持带边框与对齐的表格、代码块、引用、分隔线、数学块与本地图片；HTML 支持相对路径本地图片；TXT 按空行分段并保留换行；本地资源通过 Story archive 解析且不联网 |
 | CSV / TSV / JSON / YAML / XML | → Excel / CSV / TSV / JSON / YAML | 高保真 | CSV 逗号分隔、TSV 制表符分隔；CSV/TSV → JSON 时首行为表头；JSON/YAML 支持对象数组、二维数组与键值对象表格化，YAML 使用 safe_load 拒绝任意对象标签；通用 XML → JSON/YAML 保留属性、命名空间与重复子元素 |
 | XLSX | → CSV / TSV / JSON / PDF | 高保真 | CSV/TSV 为单表格式，只导出活动工作表；JSON 多表输出 `{表名: 二维数组}` |
 | XLSX | → HTML | 高保真 | 合并单元格 rowspan/colspan、列宽行高、字体/填充/边框、数字格式与百分比；多 sheet 带导航 |

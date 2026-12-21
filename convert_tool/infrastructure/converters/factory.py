@@ -547,7 +547,7 @@ def _register_office_converters(env: _RegistryEnv) -> None:
         "pdf",
         HtmlToPdfConverter(libreoffice),
         Quality.BEST_EFFORT,
-        "HTML → PDF（有 LibreOffice 时高保真，否则内置 Story 排版）",
+        "HTML → PDF（有 LibreOffice 时高保真，否则内置 Story 排版，支持本地相对图片与链接）",
         prober=pymupdf,
     )
     register(
@@ -555,7 +555,7 @@ def _register_office_converters(env: _RegistryEnv) -> None:
         "pdf",
         TextToPdfConverter(libreoffice),
         Quality.BEST_EFFORT,
-        "纯文本 → PDF（有 LibreOffice 时高保真，否则内置 Story 排版）",
+        "纯文本 → PDF（有 LibreOffice 时高保真，否则内置 Story 排版，按空行分段）",
         prober=pymupdf,
     )
     register(
@@ -786,7 +786,7 @@ def _register_data_text_converters(env: _RegistryEnv) -> None:
         "pdf",
         MarkdownToPdfConverter(),
         Quality.BEST_EFFORT,
-        "Markdown → PDF（内置排版，保留文本层；表格尚未解析）",
+        "Markdown → PDF（内置排版，保留文本层与链接；支持表格/代码块/引用/数学块/本地图片）",
         prober=pymupdf,
     )
     register(
