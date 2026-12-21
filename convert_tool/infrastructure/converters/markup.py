@@ -1,110 +1,19 @@
 from __future__ import annotations
 
 import re
-from html import escape
 from html.parser import HTMLParser
 from typing import Any
-from urllib.parse import urlparse
 
 from convert_tool.domain.exceptions import ConversionError
 
 from .contracts import ConversionContext
 
-_HEADING = re.compile(r"^(#{1,6})\s+(.*)$")
-_BULLET = re.compile(r"^\s*[-*+]\s+(.*)$")
-_ORDERED = re.compile(r"^\s*\d+[.)]\s+(.*)$")
-_RULE = re.compile(r"^\s*(?:-{3,}|\*{3,}|_{3,})\s*$")
-_SAFE_LINK_SCHEMES = frozenset({"http", "https", "mailto"})
-
-
-def _render_link(match: Any) -> str:
-    label, target = match.group(1), match.group(2).strip()
-    scheme = urlparse(target).scheme.lower()
-    if scheme and scheme not in _SAFE_LINK_SCHEMES:
-        return label
-    return f'<a href="{target}">{label}</a>'
-
-
-def _inline(text: str) -> str:
-    rendered = escape(text)
-    rendered = re.sub(r"`([^`]+)`", r"<code>\1</code>", rendered)
-    rendered = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", rendered)
-    rendered = re.sub(r"(?<!\*)\*([^*]+)\*(?!\*)", r"<em>\1</em>", rendered)
-    return re.sub(r"\[([^\]]+)\]\(([^)]+)\)", _render_link, rendered)
-
 
 def markdown_to_html(source: str) -> str:
-    """零依赖的常用 Markdown 子集渲染：标题、列表、代码块、引用、水平线与行内样式。"""
-    out: list[str] = []
-    paragraph: list[str] = []
-    list_tag: str | None = None
-    code: list[str] | None = None
+    """Markdown → 语义 HTML：与 JSON/LaTeX 共用同一份 markdown_ast 解析结果。"""
+    from .markdown_ast import parse_markdown, render_html
 
-    def flush_paragraph() -> None:
-        if paragraph:
-            out.append(f"<p>{_inline(' '.join(paragraph))}</p>")
-            paragraph.clear()
-
-    def close_list() -> None:
-        nonlocal list_tag
-        if list_tag:
-            out.append(f"</{list_tag}>")
-            list_tag = None
-
-    for line in source.splitlines():
-        if line.strip().startswith("```"):
-            if code is None:
-                flush_paragraph()
-                close_list()
-                code = []
-            else:
-                out.append(f"<pre><code>{escape(chr(10).join(code))}</code></pre>")
-                code = None
-            continue
-        if code is not None:
-            code.append(line)
-            continue
-        if not line.strip():
-            flush_paragraph()
-            close_list()
-            continue
-        if _RULE.match(line):
-            flush_paragraph()
-            close_list()
-            out.append("<hr>")
-            continue
-        heading = _HEADING.match(line)
-        if heading:
-            flush_paragraph()
-            close_list()
-            level = len(heading.group(1))
-            out.append(f"<h{level}>{_inline(heading.group(2))}</h{level}>")
-            continue
-        item = _BULLET.match(line) or _ORDERED.match(line)
-        if item:
-            flush_paragraph()
-            wanted = "ol" if _ORDERED.match(line) else "ul"
-            if list_tag != wanted:
-                close_list()
-                out.append(f"<{wanted}>")
-                list_tag = wanted
-            out.append(f"<li>{_inline(item.group(1))}</li>")
-            continue
-        close_list()
-        if line.startswith("> "):
-            flush_paragraph()
-            out.append(f"<blockquote>{_inline(line[2:])}</blockquote>")
-            continue
-        paragraph.append(line.strip())
-    flush_paragraph()
-    close_list()
-    if code is not None:
-        out.append(f"<pre><code>{escape(chr(10).join(code))}</code></pre>")
-    return (
-        '<!doctype html>\n<html><head><meta charset="utf-8"></head><body>\n'
-        + "\n".join(out)
-        + "\n</body></html>\n"
-    )
+    return render_html(parse_markdown(source))
 
 
 _VOID_TAGS = frozenset(

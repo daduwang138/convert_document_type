@@ -142,7 +142,7 @@ def test_markdown_to_html_renders_common_blocks():
     assert "<strong>bold</strong>" in html
     assert "<code>code</code>" in html
     assert '<a href="https://example.com">link</a>' in html
-    assert "<pre><code>print(1)</code></pre>" in html
+    assert '<pre><code class="language-py">print(1)</code></pre>' in html
     assert "<hr>" in html
 
 
