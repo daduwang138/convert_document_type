@@ -62,12 +62,71 @@ def declared_body_too_large(request: Request, settings: Settings) -> bool:
     """按客户端声明的 Content-Length 提前拒绝明显超限的上传。
 
     上传限额原本只在请求体完整接收（并可能落盘）之后才校验；这里只拦明显超限的
-    请求。分块传输没有声明长度，仍交给落盘后的 `enforce_upload_limits`。
+    请求。分块传输没有声明长度，由内层 UploadBodyLimitMiddleware 边收边计数拦截。
     """
     if request.method not in ("POST", "PUT") or not request.url.path.startswith("/api/"):
         return False
     declared = request.headers.get("content-length", "")
     return declared.isdigit() and int(declared) > body_limit_bytes(settings)
+
+
+class _BodyTooLargeError(Exception):
+    """内部信号：请求体字节数超过上传上限，由 UploadBodyLimitMiddleware 转成 413。"""
+
+
+def _body_too_large_response(scope: dict[str, Any], max_batch_mb: int) -> JSONResponse:
+    return _error_response(
+        Request(scope),
+        status_code=413,
+        code="upload_too_large",
+        category="client",
+        detail=f"请求体超过 {max_batch_mb} MB 上限；请分批上传，"
+        "或调大 CONVERT_MAX_BATCH_MB 后重启服务",
+    )
+
+
+class UploadBodyLimitMiddleware:
+    """ASGI 层限制 /api/ 请求体字节数：分块上传在解析 multipart 前即被中止。"""
+
+    def __init__(self, app: Any, limit_bytes: int, max_batch_mb: int) -> None:
+        self.app = app
+        self._limit_bytes = limit_bytes
+        self._max_batch_mb = max_batch_mb
+
+    async def __call__(self, scope, receive, send) -> None:
+        if (
+            scope["type"] != "http"
+            or scope.get("method") not in ("POST", "PUT", "PATCH")
+            or not scope.get("path", "").startswith("/api/")
+        ):
+            await self.app(scope, receive, send)
+            return
+
+        received = 0
+        response_started = False
+
+        async def limited_receive():
+            nonlocal received
+            message = await receive()
+            if message["type"] == "http.request":
+                received += len(message.get("body", b""))
+                if received > self._limit_bytes:
+                    raise _BodyTooLargeError()
+            return message
+
+        async def tracking_send(message):
+            nonlocal response_started
+            if message["type"] == "http.response.start":
+                response_started = True
+            await send(message)
+
+        try:
+            await self.app(scope, limited_receive, tracking_send)
+        except _BodyTooLargeError:
+            if response_started:
+                raise
+            response = _body_too_large_response(scope, self._max_batch_mb)
+            await response(scope, receive, send)
 
 
 def _error_response(
@@ -282,6 +341,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.container = container
     app.state.settings = resolved
     app.include_router(router, prefix="/api")
+    # 先加在内层：鉴权/Origin 校验由外层 observability_middleware 先做，再进入请求体计数。
+    app.add_middleware(
+        UploadBodyLimitMiddleware,
+        limit_bytes=body_limit_bytes(resolved),
+        max_batch_mb=resolved.max_batch_mb,
+    )
     app.middleware("http")(observability_middleware)
 
     # Starlette 沿 type(exc).__mro__ 查找处理器，注册基类即可覆盖全部子类。
