@@ -170,6 +170,24 @@ def find_browser() -> str | None:
     return None
 
 
+def test_all_web_scripts_pass_node_syntax_check():
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("未找到 node，跳过前端脚本语法检查")
+    scripts = sorted((ROOT / "web").glob("*.js"))
+    assert len(scripts) >= 8, "web/*.js 脚本清单异常"
+    for script in scripts:
+        completed = subprocess.run(
+            [node, "--check", str(script)],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            check=False,
+        )
+        assert completed.returncode == 0, f"{script.name} 语法错误：{completed.stderr.strip()}"
+
+
 def build_page(tmp_path: Path) -> Path:
     """用生产 index.html 的真实 DOM，内联真实脚本与 CSS，喂真实能力数据。"""
     index = (ROOT / "web" / "index.html").read_text(encoding="utf-8")

@@ -10,6 +10,8 @@ MFQ（邰晓梅提出的结构化测试分析方法）分三阶段：**KYM**（K
 
 ## 0.1 公开基准与提交门禁
 
+静态与类型门禁：`.githooks/pre-commit` 与 `ci.yml` 对 `convert_tool/`、`tests/`、`tools/`、`main.py`、`build_server.py` 跑 ruff / format，mypy 覆盖 `convert_tool` 与 `main.py` / `build_server.py`，并对 `web/*.js` 全部脚本执行 `node --check`（同步由 `tests/test_frontend_render.py` 的语法用例兜底）。
+
 `tools/benchmark_gate.py --check` 在每次提交（`.githooks/pre-commit`）和 CI 中自动运行：
 
 - 校验 `tools/public_corpus.json` 至少 100 份公开样本、字段/类别完整、文件名唯一、静态 URL 去重；
