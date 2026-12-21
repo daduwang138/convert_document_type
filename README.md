@@ -201,7 +201,7 @@ convert-tool batch a.pdf b.pdf --template rules.json -o out
 
 ```bash
 py -3.12 -m pip install -e .[dev]
-py -3.12 -m pytest                                     # 全量（当前 1868 passed / 2 skipped）
+py -3.12 -m pytest                                     # 全量（当前 1891 passed / 2 skipped）
 py -3.12 -m ruff check convert_tool tests tools main.py build_server.py
 py -3.12 -m mypy convert_tool main.py build_server.py
 py -3.12 -m tools.benchmark_gate --check --require-samples
