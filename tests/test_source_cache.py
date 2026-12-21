@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import copy
 from pathlib import Path
 
 import pymupdf
+import pytest
 
 from convert_tool.infrastructure.converters.source_cache import (
     DEFAULT_BUDGET_BYTES,
@@ -90,3 +92,52 @@ def test_estimate_bytes_counts_shared_children_once():
     """共享子对象只计一次，避免高估预算占用。"""
     shared = {"text": "x" * 1000}
     assert estimate_bytes([shared, shared]) < estimate_bytes([shared, {"text": "y" * 1000}]) * 2
+
+
+def test_fidelity_chain_never_mutates_cached_pages(tmp_path, monkeypatch):
+    """保真链各 pass 共用缓存里的同一份 dict，任何 pass 原地改写都会污染后续 pass 的源 PDF 视图。
+
+    守卫方式：页面首次进入缓存时留一份深拷贝快照，缓存关闭时逐页比对；
+    有差异即失败并指出页码。这里走真实的 PDF→DOCX 转换链路，而不是手写几个 pass。
+    """
+    pytest.importorskip("pdf2docx")
+    from convert_tool.domain.value_objects import ConversionKey, FileFormat, LayoutMode
+    from convert_tool.infrastructure.converters.contracts import ConversionContext
+    from convert_tool.infrastructure.converters.pdf import PdfToDocxConverter
+
+    pdf = _pdf(tmp_path, pages=2)
+    snapshots: dict[int, dict[int, dict]] = {}
+    original_page_dict = SourceTextCache.page_dict
+    original_close = SourceTextCache.close
+
+    def guarding_page_dict(self, index):
+        fresh = index not in self._dicts
+        value = original_page_dict(self, index)
+        if fresh and self._dicts.get(index) is value:
+            snapshots.setdefault(id(self), {})[index] = copy.deepcopy(value)
+        return value
+
+    def checked_close(self):
+        try:
+            for index, before in snapshots.get(id(self), {}).items():
+                assert self._dicts[index] == before, (
+                    f"第 {index + 1} 页的缓存解析结果在转换期间被原地改写；"
+                    "pass 若需修改请先深拷贝，不能改缓存对象"
+                )
+        finally:
+            original_close(self)
+
+    monkeypatch.setattr(SourceTextCache, "page_dict", guarding_page_dict)
+    monkeypatch.setattr(SourceTextCache, "close", checked_close)
+
+    context = ConversionContext(
+        key=ConversionKey(FileFormat("pdf"), FileFormat("docx")),
+        source_path=pdf,
+        target_path=tmp_path / "out.docx",
+        layout=LayoutMode.FLOW,
+    )
+    # 页数核验交给桩，避免测试依赖本机 Office。
+    PdfToDocxConverter(docx_page_counter=lambda _path: None).convert(context)
+
+    assert snapshots, "缓存守卫没有捕获到任何页面，测试未真正覆盖保真链"
+    assert (tmp_path / "out.docx").is_file()
