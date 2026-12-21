@@ -175,40 +175,37 @@ class ImageExportOptions:
                 raise ValueError(f"{label}必须在 1–20000 像素之间")
         if self.dpi is not None and not 1 <= self.dpi <= 2400:
             raise ValueError("DPI 必须在 1–2400 之间")
-        if self.rotate not in self.ROTATIONS:
-            raise ValueError("旋转角度只能是 0 / 90 / 180 / 270")
-        if self.flip not in self.FLIPS:
-            raise ValueError("翻转方式只能是 none / horizontal / vertical")
+        self._require_choice("旋转角度", self.rotate, self.ROTATIONS)
+        self._require_choice("翻转方式", self.flip, self.FLIPS)
         if self.background not in ("keep", "white", "black") and not self._is_hex_color(
             self.background
         ):
             raise ValueError("背景色只能是 keep / white / black 或 #rrggbb")
-        if self.color_mode not in self.COLOR_MODES:
-            raise ValueError("颜色模式只能是 auto / rgb / rgba / gray / indexed / bilevel")
-        if self.chroma_subsampling not in self.CHROMA:
-            raise ValueError("色度采样只能是 auto / 444 / 422 / 420")
-        if self.metadata not in self.METADATA:
-            raise ValueError("元数据策略只能是 strip / safe / keep")
-        if self.bit_depth not in self.BIT_DEPTHS:
-            raise ValueError("位深只能是 auto / 8 / 16")
+        self._require_choice("颜色模式", self.color_mode, self.COLOR_MODES)
+        self._require_choice("色度采样", self.chroma_subsampling, self.CHROMA)
+        self._require_choice("元数据策略", self.metadata, self.METADATA)
+        self._require_choice("位深", self.bit_depth, self.BIT_DEPTHS)
         if self.bit_depth == "16" and self.color_mode in ("bilevel", "indexed"):
             raise ValueError("二值/索引色不支持 16 位输出")
         if not 2 <= self.palette_colors <= 256:
             raise ValueError("调色板颜色数必须在 2–256 之间")
         if not isinstance(self.dither, bool):
             raise ValueError("抖动选项必须是布尔值")
-        if self.tiff_compression not in self.TIFF_COMPRESSIONS:
-            raise ValueError("TIFF 压缩只能是 none / lzw / zip / g4")
-        if self.frames not in self.FRAMES:
-            raise ValueError("多帧策略只能是 all / first")
+        self._require_choice("TIFF 压缩", self.tiff_compression, self.TIFF_COMPRESSIONS)
+        self._require_choice("多帧策略", self.frames, self.FRAMES)
         if not isinstance(self.ico_multi_size, bool):
             raise ValueError("ICO 多尺寸选项必须是布尔值")
-        if self.icc not in self.ICC_MODES:
-            raise ValueError("ICC 策略只能是 keep / strip / srgb / display_p3 / adobe_rgb")
+        self._require_choice("ICC 策略", self.icc, self.ICC_MODES)
         if self.preset not in self.PRESETS and not (
             self.preset.isidentifier() and len(self.preset) <= 32
         ):
             raise ValueError("未知的图片导出预设")
+
+    @staticmethod
+    def _require_choice(label: str, value: object, allowed: tuple) -> None:
+        if value not in allowed:
+            options = " / ".join(str(item) for item in allowed)
+            raise ValueError(f"{label}只能是 {options}")
 
     @staticmethod
     def _is_hex_color(value: str) -> bool:
