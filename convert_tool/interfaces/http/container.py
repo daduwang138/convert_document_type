@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import cast
@@ -37,6 +38,7 @@ from convert_tool.application.use_cases.recovery import RecoverInterruptedTasksU
 from convert_tool.application.use_cases.resume import ResumeTaskUseCase
 from convert_tool.application.use_cases.transformations import ListTransformationsUseCase
 from convert_tool.config.settings import Settings
+from convert_tool.domain.ports import OcrEngine
 from convert_tool.domain.services import ConversionPolicy
 from convert_tool.domain.value_objects import BlobRef, Document
 from convert_tool.infrastructure.analysis.factory import build_formula_chain
@@ -48,6 +50,7 @@ from convert_tool.infrastructure.converters.factory import (
     ConverterOptions,
     build_converter_registry,
 )
+from convert_tool.infrastructure.converters.registry import ConverterRegistry
 from convert_tool.infrastructure.converters.scanned_pdf import (
     OcrEditableDocxFallback,
     OcrEditablePptxFallback,
@@ -64,6 +67,7 @@ from convert_tool.infrastructure.ocr.factory import build_runtime_ocr_engine
 from convert_tool.infrastructure.ocr.writer import PyMuPdfSearchableWriter
 from convert_tool.infrastructure.operations.factory import build_operation_registry
 from convert_tool.infrastructure.operations.params import validate_operation_params
+from convert_tool.infrastructure.operations.registry import OperationRegistry
 from convert_tool.infrastructure.persistence.janitor import StorageJanitor
 from convert_tool.infrastructure.persistence.json_task_repository import (
     JsonFileTaskRepository,
@@ -87,7 +91,28 @@ def _new_id() -> str:
     return uuid4().hex
 
 
+@dataclass(frozen=True)
+class _EngineGraph:
+    """运行期引擎图：转换/操作注册表、OCR、分析器与写出器。"""
+
+    ocr_engine: OcrEngine
+    registry: ConverterRegistry
+    operations: OperationRegistry
+    analyzer: PyMuPdfDocumentAnalyzer
+    ocr_writer: PyMuPdfSearchableWriter
+    runner: LocalConversionRunner
+    policy: ConversionPolicy
+    archive_writer: ZipArchiveWriter
+
+
 class Container:
+    _storage: LocalFileStorage
+    _tasks: JsonFileTaskRepository | SqliteTaskRepository
+    _sqlite_tasks: SqliteTaskRepository | None
+    cleanup: PurgeExpiredResultsUseCase
+    executor: GatedTaskExecutor
+    upload_policy: UploadPolicy
+
     def __init__(self, settings: Settings) -> None:
         """构建对象图，不做任何改变任务状态的操作。
 
@@ -98,30 +123,47 @@ class Container:
         self.settings = settings
         self._started = False
         self._closed = False
-        self._sqlite_tasks: SqliteTaskRepository | None = None
         self._instance_guard = SingleInstanceGuard(settings.storage_dir / "instance.lock")
+        self._init_persistence(settings)
+        engines = self._build_engines(settings)
+        self._init_use_cases(settings, engines)
+
+    def _init_persistence(self, settings: Settings) -> None:
         storage = LocalFileStorage(settings.storage_dir, validator=MagicNumberValidator())
         self._storage = storage
-        tasks: JsonFileTaskRepository | SqliteTaskRepository
+        self._sqlite_tasks = None
         if settings.task_store == "sqlite":
-            tasks = SqliteTaskRepository(settings.storage_dir / "tasks.sqlite3")
-            self._sqlite_tasks = tasks
+            sqlite_tasks = SqliteTaskRepository(settings.storage_dir / "tasks.sqlite3")
+            self._sqlite_tasks = sqlite_tasks
+            self._tasks = sqlite_tasks
         else:
             logger.warning(
                 "任务存储 json 模式已弃用（CONVERT_TASK_STORE=json），仅为兼容旧配置保留，"
                 "后续版本将移除；请切回默认 sqlite，启动时会自动迁移 tasks.json 到 SQLite"
             )
-            tasks = JsonFileTaskRepository(settings.storage_dir / "tasks.json")
-        self._tasks = tasks
-        ttl_seconds = settings.result_ttl_hours * 3600
+            self._tasks = JsonFileTaskRepository(settings.storage_dir / "tasks.json")
         cleanup = PurgeExpiredResultsUseCase(
             storage,
             storage,
-            tasks,
+            self._tasks,
             _utc_now,
             settings.task_retention_hours * 3600,
         )
         self.cleanup = cleanup
+        # __post_init__ 已保证该字段被解析为 int，Optional 仅为表达"未显式指定"。
+        self.executor = GatedTaskExecutor(SemaphoreGate(cast(int, settings.max_concurrent_batches)))
+        self._janitor = StorageJanitor(
+            cleanup,
+            settings.result_ttl_hours * 3600,
+            settings.cleanup_interval_seconds,
+            self._protected_blob_ids,
+        )
+        # 配置级上传限额：路由层与用例落盘层共用同一个策略，
+        # 避免用例里的兜底默认值（200 MB）把调大的配置又压回去。
+        self.upload_policy = UploadPolicy(settings.max_upload_mb, settings.max_batch_mb)
+
+    def _build_engines(self, settings: Settings) -> _EngineGraph:
+        storage, tasks = self._storage, self._tasks
         ocr_engine = build_runtime_ocr_engine(
             settings.ocr_language_list,
             storage,
@@ -170,56 +212,54 @@ class Container:
                 settings.formula_allow_private,
             ),
         )
-        ocr_writer = PyMuPdfSearchableWriter(storage)
-        runner = LocalConversionRunner(storage, registry, CancellationProbe(tasks))
-        policy = ConversionPolicy(registry)
-        # __post_init__ 已保证该字段被解析为 int，Optional 仅为表达"未显式指定"。
-        gate = SemaphoreGate(cast(int, settings.max_concurrent_batches))
-        archive_writer = ZipArchiveWriter(storage, storage.path_of)
-        self.executor = GatedTaskExecutor(gate)
-        self._janitor = StorageJanitor(
-            cleanup, ttl_seconds, settings.cleanup_interval_seconds, self._protected_blob_ids
+        return _EngineGraph(
+            ocr_engine=ocr_engine,
+            registry=registry,
+            operations=operations,
+            analyzer=analyzer,
+            ocr_writer=PyMuPdfSearchableWriter(storage),
+            runner=LocalConversionRunner(storage, registry, CancellationProbe(tasks)),
+            policy=ConversionPolicy(registry),
+            archive_writer=ZipArchiveWriter(storage, storage.path_of),
         )
 
-        # 配置级上传限额：路由层与用例落盘层共用同一个策略，
-        # 避免用例里的兜底默认值（200 MB）把调大的配置又压回去。
-        self.upload_policy = UploadPolicy(settings.max_upload_mb, settings.max_batch_mb)
+    def _init_use_cases(self, settings: Settings, engines: _EngineGraph) -> None:
+        storage, tasks = self._storage, self._tasks
         self.create_batch = CreateConversionBatchUseCase(
-            policy=policy,
+            policy=engines.policy,
             storage=storage,
             tasks=tasks,
             clock=_utc_now,
             id_generator=_new_id,
             upload_policy=self.upload_policy,
         )
-        single = ExecuteConversionUseCase(
+        self.run_batch = ExecuteConversionUseCase(
             tasks=tasks,
-            runner=runner,
+            runner=engines.runner,
             clock=_utc_now,
             run_task=self.executor.run,
             batch_workers=cast(int, settings.batch_task_workers),
         )
-        self.run_batch = single
-        self.list_capabilities = ListCapabilitiesUseCase(registry)
-        self.list_operations = ListOperationsUseCase(operations)
-        self.ocr_status = ListOcrStatusUseCase(ocr_engine)
+        self.list_capabilities = ListCapabilitiesUseCase(engines.registry)
+        self.list_operations = ListOperationsUseCase(engines.operations)
+        self.ocr_status = ListOcrStatusUseCase(engines.ocr_engine)
         self.analyze_document = AnalyzeDocumentUseCase(
-            storage, analyzer, upload_policy=self.upload_policy
+            storage, engines.analyzer, upload_policy=self.upload_policy
         )
         self.run_ocr = RunOcrUseCase(
             storage,
-            ocr_engine,
-            ocr_writer,
-            analyzer,
+            engines.ocr_engine,
+            engines.ocr_writer,
+            engines.analyzer,
             settings.ocr_min_confidence,
             upload_policy=self.upload_policy,
         )
         self.ocr_pipeline = OcrPipelineUseCase(
             storage,
             tasks,
-            analyzer,
-            ocr_engine,
-            ocr_writer,
+            engines.analyzer,
+            engines.ocr_engine,
+            engines.ocr_writer,
             _utc_now,
             _new_id,
             settings.ocr_min_confidence,
@@ -231,8 +271,8 @@ class Container:
             self.ocr_status,
         )
         self.run_operation_task = OperationTaskUseCase(
-            operations,
-            operations,
+            engines.operations,
+            engines.operations,
             storage,
             tasks,
             _utc_now,
@@ -245,7 +285,7 @@ class Container:
         self.resume_task = ResumeTaskUseCase(tasks, storage, _utc_now)
         self.delete_tasks = DeleteTasksUseCase(tasks, storage)
         self.locate_result = LocateResultUseCase(tasks, storage)
-        self.build_archive = BuildResultArchiveUseCase(tasks, archive_writer)
+        self.build_archive = BuildResultArchiveUseCase(tasks, engines.archive_writer)
         self.api = ApiDependencies(
             upload_policy=self.upload_policy,
             executor=self.executor,
