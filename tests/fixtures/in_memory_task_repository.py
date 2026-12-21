@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import copy
 import threading
+from collections.abc import Sequence
 
 from convert_tool.domain.entities import ConversionTask
 from convert_tool.domain.exceptions import ConcurrentTaskUpdateError
@@ -31,6 +32,22 @@ class InMemoryTaskRepository:
                 if current is None or current.version != expected_version:
                     raise ConcurrentTaskUpdateError(f"任务 {task.id} 已被其他操作更新，请重试")
             self._items[task.id] = copy.deepcopy(task)
+
+    def purge_terminal_versions(self, versions: Sequence[tuple[str, int]]) -> bool:
+        if not versions:
+            return True
+        with self._lock:
+            for task_id, version in versions:
+                task = self._items.get(task_id)
+                if (
+                    task is None
+                    or task.version != version
+                    or task.status not in TaskStatus.terminal()
+                ):
+                    return False
+            for task_id, _ in versions:
+                self._items.pop(task_id, None)
+            return True
 
     def purge(self, task_ids) -> int:
         with self._lock:

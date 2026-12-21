@@ -84,6 +84,28 @@ class JsonFileTaskRepository:
             self._items[task.id] = copy.deepcopy(task)
             self._flush()
 
+    def purge_terminal_versions(self, versions: Sequence[tuple[str, int]]) -> bool:
+        if not versions:
+            return True
+        with self._lock:
+            for task_id, version in versions:
+                task = self._items.get(task_id)
+                if (
+                    task is None
+                    or task.version != version
+                    or task.status not in TaskStatus.terminal()
+                ):
+                    return False
+            snapshot = {task_id: self._items[task_id] for task_id, _ in versions}
+            for task_id, _ in versions:
+                self._items.pop(task_id, None)
+            try:
+                self._flush()
+            except Exception:
+                self._items.update(snapshot)
+                raise
+            return True
+
     def purge(self, task_ids) -> int:
         with self._lock:
             removed = 0

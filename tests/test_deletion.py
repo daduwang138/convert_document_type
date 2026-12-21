@@ -110,3 +110,73 @@ def test_delete_routes_delegate_to_use_case(tmp_path):
         assert container._tasks.get("t2") is None
     finally:
         container.close()
+
+
+@pytest.mark.parametrize("backend", ["memory", "json", "sqlite"])
+def test_purge_terminal_versions_requires_matching_version(tmp_path, backend):
+    from convert_tool.infrastructure.persistence.json_task_repository import (
+        JsonFileTaskRepository,
+    )
+    from convert_tool.infrastructure.persistence.sqlite_task_repository import (
+        SqliteTaskRepository,
+    )
+
+    if backend == "memory":
+        repo = InMemoryTaskRepository()
+        close = lambda: None  # noqa: E731
+    elif backend == "json":
+        repo = JsonFileTaskRepository(tmp_path / "tasks.json")
+        close = lambda: None  # noqa: E731
+    else:
+        sqlite_repo = SqliteTaskRepository(tmp_path / "tasks.sqlite3")
+        repo = sqlite_repo
+        close = sqlite_repo.close
+
+    try:
+        done = completed("done")
+        active = completed("active")
+        repo.add(done)
+        repo.add(active)
+
+        stale_version = active.version + 100
+        assert (
+            repo.purge_terminal_versions([("done", done.version), ("active", stale_version)])
+            is False
+        )
+        assert repo.get("done") is not None  # 整批回滚
+        assert repo.get("active") is not None
+
+        assert repo.purge_terminal_versions([("done", done.version)]) is True
+        assert repo.get("done") is None
+        assert repo.get("active") is not None
+    finally:
+        close()
+
+
+def test_delete_rejects_when_task_changes_during_delete():
+    class RacingRepository(InMemoryTaskRepository):
+        def purge_terminal_versions(self, versions):
+            task = self.get("t1")
+            expected = task.version
+            task.requeue(NOW)
+            self.update(task, expected_version=expected)
+            return super().purge_terminal_versions(versions)
+
+    def failed(task_id: str):
+        from convert_tool.domain.entities import ConversionTask
+
+        task = ConversionTask.create(task_id, source(task_id), FileFormat("pdf"), NOW)
+        task.start(NOW)
+        task.fail("模拟失败", NOW)
+        return task
+
+    tasks = RacingRepository()
+    tasks.add(failed("t1"))
+    storage = TrackingStorage()
+
+    with pytest.raises(InvalidTaskStateError, match="发生变化"):
+        DeleteTasksUseCase(tasks, storage).execute(("t1",))
+
+    assert tasks.get("t1") is not None
+    assert tasks.get("t1").status.value == "pending"
+    assert storage.discarded == []

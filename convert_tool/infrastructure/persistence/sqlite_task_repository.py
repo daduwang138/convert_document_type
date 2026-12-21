@@ -117,6 +117,28 @@ class SqliteTaskRepository:
             if cursor.rowcount != 1:
                 raise ConcurrentTaskUpdateError(f"任务 {task.id} 已被其他操作更新，请重试")
 
+    def purge_terminal_versions(self, versions: Sequence[tuple[str, int]]) -> bool:
+        if not versions:
+            return True
+        terminal = self._terminal_values()
+        placeholders = ",".join("?" for _ in terminal)
+        with self._lock:
+            try:
+                for task_id, version in versions:
+                    cursor = self._connection.execute(
+                        "DELETE FROM tasks WHERE id = ? AND version = ? "
+                        f"AND COALESCE(json_extract(payload, '$.status'), '') IN ({placeholders})",
+                        (task_id, version, *terminal),
+                    )
+                    if cursor.rowcount != 1:
+                        self._connection.rollback()
+                        return False
+                self._connection.commit()
+                return True
+            except Exception:
+                self._connection.rollback()
+                raise
+
     def purge(self, task_ids: Sequence[str]) -> int:
         unique = tuple(set(task_ids))
         if not unique:
