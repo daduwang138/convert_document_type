@@ -293,7 +293,7 @@ OCR 结果带**显式坐标契约**：`OcrGeometry(render_zoom, space)` 声明 b
 | 911 页 / 111MB 文本层 | 2s | 68s | **403s / 峰值约 2.9 GB / 156.9 MB**（2026-12-19 页数守护保守档；历史无守护 110s、输出 180MB，flow 1642 页后回退固定 911 页） |
 | 229 页 / 245MB 扫描 | — | — | OCR 单页 4.1s，全量约 16 分钟 |
 
-`max_pdf_pages` 只作用于图片/PPT，不限制 docx/md/txt。大文件转 DOCX 极慢但可完成（API 走后台任务 + 轮询）。扫描件（含手写、手机拍照）OCR 均成功，手写/拍照识别率需人工复核。
+PDF→图片/PPT/Word 的页数上限分别是 `max_image_pages` / `max_pptx_pages` / `max_docx_pages`；`max_pdf_pages` 当前不参与任何限流（装配层已不消费），PDF→txt/md/html/xml/rtf 没有页数上限。大文件转 DOCX 极慢但可完成（API 走后台任务 + 轮询）。扫描件（含手写、手机拍照）OCR 均成功，手写/拍照识别率需人工复核。
 
 ### OCR 质量门禁（置信度复核）
 

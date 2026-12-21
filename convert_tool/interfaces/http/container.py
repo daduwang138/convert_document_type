@@ -44,7 +44,10 @@ from convert_tool.infrastructure.analysis.pdf_analysis import PyMuPdfDocumentAna
 from convert_tool.infrastructure.archiving import ZipArchiveWriter
 from convert_tool.infrastructure.concurrency import SemaphoreGate, SingleInstanceGuard
 from convert_tool.infrastructure.converters.engine import LocalConversionRunner
-from convert_tool.infrastructure.converters.factory import build_converter_registry
+from convert_tool.infrastructure.converters.factory import (
+    ConverterOptions,
+    build_converter_registry,
+)
 from convert_tool.infrastructure.converters.scanned_pdf import (
     OcrEditableDocxFallback,
     OcrEditablePptxFallback,
@@ -132,16 +135,17 @@ class Container:
         scanned_markdown_fallback = OcrTextFallback(ocr_engine, storage, markdown=True)
         registry = build_converter_registry(
             settings.libreoffice_path,
-            render_zoom=settings.render_zoom,
-            max_pdf_pages=settings.max_pdf_pages,
-            max_image_pages=settings.max_image_pages,
-            jpeg_quality=settings.image_jpeg_quality,
-            jp2_lossless=settings.image_jp2_lossless,
-            pdf_html_mode=settings.pdf_html_mode,
-            spreadsheet_xml_mode=settings.spreadsheet_xml_mode,
-            max_pptx_pages=settings.max_pptx_pages,
-            max_docx_pages=settings.max_docx_pages,
-            max_scanned_docx_pages=settings.max_scanned_docx_pages,
+            options=ConverterOptions(
+                render_zoom=settings.render_zoom,
+                max_image_pages=settings.max_image_pages,
+                jpeg_quality=settings.image_jpeg_quality,
+                jp2_lossless=settings.image_jp2_lossless,
+                pdf_html_mode=settings.pdf_html_mode,
+                spreadsheet_xml_mode=settings.spreadsheet_xml_mode,
+                max_pptx_pages=settings.max_pptx_pages,
+                max_docx_pages=settings.max_docx_pages,
+                max_scanned_docx_pages=settings.max_scanned_docx_pages,
+            ),
             scanned_fallback=scanned_fallback,
             scanned_pptx_fallback=scanned_pptx_fallback,
             scanned_text_fallback=scanned_text_fallback,

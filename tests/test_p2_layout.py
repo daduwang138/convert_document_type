@@ -261,7 +261,9 @@ def test_double_column_pdf_avoids_fake_tables(tmp_path):
 
     from convert_tool.domain.value_objects import ConversionKey, FileFormat
     from convert_tool.infrastructure.converters.contracts import ConversionContext
-    from convert_tool.infrastructure.converters.factory import build_converter_registry
+    from convert_tool.infrastructure.converters.factory import (
+        build_converter_registry,
+    )
 
     source = tmp_path / "double.pdf"
     document = pymupdf.open()
@@ -299,7 +301,10 @@ def test_docx_conversion_guards_huge_documents(tmp_path):
     from convert_tool.domain.exceptions import ConversionError
     from convert_tool.domain.value_objects import ConversionKey, FileFormat
     from convert_tool.infrastructure.converters.contracts import ConversionContext
-    from convert_tool.infrastructure.converters.factory import build_converter_registry
+    from convert_tool.infrastructure.converters.factory import (
+        ConverterOptions,
+        build_converter_registry,
+    )
 
     source = tmp_path / "big.pdf"
     document = pymupdf.open()
@@ -310,7 +315,7 @@ def test_docx_conversion_guards_huge_documents(tmp_path):
     document.close()
 
     key = ConversionKey(FileFormat("pdf"), FileFormat("docx"))
-    registry = build_converter_registry(max_docx_pages=2)
+    registry = build_converter_registry(options=ConverterOptions(max_docx_pages=2))
     with pytest.raises(ConversionError) as error:
         registry.resolve(key).convert(ConversionContext(key, source, tmp_path / "out.docx"))
 
@@ -328,7 +333,10 @@ def test_scanned_docx_guard_uses_ocr_rate(tmp_path):
     from convert_tool.domain.exceptions import ConversionError
     from convert_tool.domain.value_objects import ConversionKey, FileFormat
     from convert_tool.infrastructure.converters.contracts import ConversionContext
-    from convert_tool.infrastructure.converters.factory import build_converter_registry
+    from convert_tool.infrastructure.converters.factory import (
+        ConverterOptions,
+        build_converter_registry,
+    )
 
     source = tmp_path / "scan.pdf"
     document = pymupdf.open()
@@ -337,7 +345,7 @@ def test_scanned_docx_guard_uses_ocr_rate(tmp_path):
     document.close()
 
     key = ConversionKey(FileFormat("pdf"), FileFormat("docx"))
-    registry = build_converter_registry(max_scanned_docx_pages=0)
+    registry = build_converter_registry(options=ConverterOptions(max_scanned_docx_pages=0))
     with pytest.raises(ConversionError) as error:
         registry.resolve(key).convert(ConversionContext(key, source, tmp_path / "out.docx"))
 

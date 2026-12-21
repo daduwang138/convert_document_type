@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from dataclasses import dataclass
 
 from convert_tool.domain.value_objects import ConversionKey, FileFormat, Quality
 
@@ -79,25 +80,46 @@ _OFFICE_PDF_HINT_EITHER = (
 )
 
 
+@dataclass(frozen=True)
+class ConverterOptions:
+    """注册表装配的可调项。
+
+    集中成对象而不是散成关键字参数：新增一个配置项只需改这里与组合根，
+    不必同时改函数签名和所有调用点。
+    """
+
+    render_zoom: float = 1.6
+    max_image_pages: int = 2000
+    jpeg_quality: int = 90
+    jp2_lossless: bool = True
+    pdf_html_mode: str = "semantic"
+    spreadsheet_xml_mode: str = "spreadsheetml"
+    max_pptx_pages: int = 2000
+    max_docx_pages: int = 1500
+    max_scanned_docx_pages: int = 500
+
+
 def build_converter_registry(
     libreoffice_path: str | None = None,
     *,
-    render_zoom: float = 1.6,
-    max_pdf_pages: int = 200,
-    max_image_pages: int = 2000,
-    jpeg_quality: int = 90,
-    jp2_lossless: bool = True,
-    pdf_html_mode: str = "semantic",
-    spreadsheet_xml_mode: str = "spreadsheetml",
-    max_pptx_pages: int = 2000,
-    max_docx_pages: int = 1500,
-    max_scanned_docx_pages: int = 500,
+    options: ConverterOptions | None = None,
     scanned_fallback: ScannedPdfFallback | None = None,
     scanned_pptx_fallback: ScannedPdfFallback | None = None,
     scanned_text_fallback: ScannedPdfFallback | None = None,
     scanned_markdown_fallback: ScannedPdfFallback | None = None,
     ocr_engine=None,
 ) -> ConverterRegistry:
+    opts = options or ConverterOptions()
+    render_zoom = opts.render_zoom
+    max_image_pages = opts.max_image_pages
+    jpeg_quality = opts.jpeg_quality
+    jp2_lossless = opts.jp2_lossless
+    pdf_html_mode = opts.pdf_html_mode
+    spreadsheet_xml_mode = opts.spreadsheet_xml_mode
+    max_pptx_pages = opts.max_pptx_pages
+    max_docx_pages = opts.max_docx_pages
+    max_scanned_docx_pages = opts.max_scanned_docx_pages
+
     libreoffice = LibreOfficeRunner(libreoffice_path)
     office_engine = OfficeEngine(libreoffice, OfficeComRunner())
     if ocr_engine is None:

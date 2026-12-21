@@ -72,7 +72,7 @@ py -3.12 tools/audit_scale.py --pdf "tests/测试文件/AI系统：原理与架�
 
 - `CONVERT_MAX_IMAGE_PAGES`（默认 2000）：PDF → PNG / TIFF
 - `CONVERT_MAX_PPTX_PAGES`（默认 2000）：PDF → PPT
-- `CONVERT_MAX_PDF_PAGES`（默认 200）：仍只约束其它以整份 PDF 为输入的出口
+- `CONVERT_MAX_PDF_PAGES`（默认 200）：**当前不生效**——装配层已不再消费它，PDF→txt/md/html/xml/rtf 没有页数上限；保留仅为兼容既有部署
 
 导图同时补了逐页进度上报，之前 900 页渲染是完全没有反馈的。
 
