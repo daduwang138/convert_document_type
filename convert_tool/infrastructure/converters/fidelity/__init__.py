@@ -26,6 +26,6 @@ __all__ = [
     "FidelityResult",
     "PageIR",
     "PageKind",
-    "profile_document",
     "choose_engine",
+    "profile_document",
 ]

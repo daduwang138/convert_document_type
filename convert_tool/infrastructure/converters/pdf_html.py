@@ -269,7 +269,7 @@ def page_semantic_blocks(page: Any, body: float) -> list[dict[str, Any]]:
             (
                 prefix
                 for prefix in _BULLET_PREFIXES
-                if stripped.startswith(prefix + " ") or stripped.startswith(prefix + "\u3000")
+                if stripped.startswith((prefix + " ", prefix + "\u3000"))
             ),
             None,
         )

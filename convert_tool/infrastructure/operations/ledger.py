@@ -6,11 +6,9 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from convert_tool.domain.exceptions import InvalidOperationInputError
-from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
 from .extraction import INVOICE, extract
-
-_pymupdf = load_pymupdf
+from .pdf_text import read_pdf_text
 
 # 这几列写成数值，便于在 Excel 里直接求和。
 _AMOUNT_FIELDS = {"total_amount", "tax_amount", "amount"}
@@ -33,15 +31,6 @@ def _to_amount(raw: str) -> float | str:
         return _safe_text(raw)
 
 
-def _read_text(path: Path) -> str:
-    pymupdf = _pymupdf()
-    document = pymupdf.open(str(path))
-    try:
-        return "\n".join(page.get_text("text") for page in document)
-    finally:
-        document.close()
-
-
 def build_ledger(sources: Sequence[Path], target: Path) -> None:
     from openpyxl import Workbook
     from openpyxl.styles import Font
@@ -51,7 +40,7 @@ def build_ledger(sources: Sequence[Path], target: Path) -> None:
     skipped: list[tuple[str, str]] = []
     for path in sources:
         try:
-            text = _read_text(path)
+            text = read_pdf_text(path)
         except Exception as error:  # 第三方库对损坏文件抛的异常类型不可枚举
             skipped.append((path.name, f"无法读取：{type(error).__name__}"))
             continue

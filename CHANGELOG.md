@@ -11,6 +11,7 @@
 
 ### Changed
 
+- **小幅代码清理（2026-12-21）**：`classify.py` / `ledger.py` 重复的 PDF 文本读取合并为 `operations/pdf_text.py::read_pdf_text`；收紧若干等价简化写法（`max` 归一、直接返回、`startswith` 元组、布尔条件合并、`__all__` 排序），无行为变化；ruff / format / mypy 全绿，定向 139 passed，全量 **1762 passed, 2 skipped in 556.82s**。
 - **静态检查门禁补齐（2026-12-21）**：pre-commit 与 CI 的 mypy 覆盖 `main.py` / `build_server.py`，CI 的 compile / ruff / format 补齐 `build_server.py`；前端语法检查由仅 `web/app.js` 改为遍历 `web/*.js`（pre-commit 与 CI 同步），新增 `test_all_web_scripts_pass_node_syntax_check` 兜底；同步 `docs/TEST_DESIGN.md`；全量 **1762 passed, 2 skipped in 547.23s**。
 - **JSON 任务仓储标注弃用（2026-12-21）**：`JsonFileTaskRepository` 模块/类文档标明已弃用，仅兼容 `CONVERT_TASK_STORE=json` 与 `tasks.json` 自动迁移保留；以 `json` 启动时输出弃用告警并提示切回默认 sqlite 后首次启动自动迁移（逐条判重、可续迁）；README、`docs/ARCHITECTURE.md`、`docs/DESIGN.md`、`todolist.md` 同步兼容期与移除说明；`tests/test_architecture_guards.py` 新增用例 1 项，定向 31 passed，ruff / format / mypy 通过，全量 **1761 passed, 2 skipped in 547.20s**。
 - **`web/app.js` 按视图模块化（2026-12-21）**：1846 行的单文件拆为经典脚本 `app-core.js`（共享内核解构、请求与启动、状态/DOM 引用、通用工具）、`app-convert.js`（格式转换工作区）、`app-tasks.js`（任务列表与轮询）、`app-operations.js`（文档操作工作区）、`app-capabilities.js`（能力中心），`app.js` 只保留页签、全局事件绑定与初始化；脚本共享全局词法环境，由 `index.html` 按依赖顺序加载。静态资源版本升至 `app.js?v=54`、新模块 `?v=1`。`tests/conftest.py` 新增 `web_app_source()` 按 `index.html` 顺序拼接全部 `app*.js` 供前端契约测试使用，`test_frontend_render.py` 改为按页面脚本清单依次内联；定向前端/契约/文档一致性/架构守卫测试 **131 passed, 2 skipped**（真实无头浏览器渲染通过），ruff / format 全绿；全量 **1760 passed, 2 skipped in 587.65s**；同步 `docs/ARCHITECTURE.md` 与 `todolist.md`。

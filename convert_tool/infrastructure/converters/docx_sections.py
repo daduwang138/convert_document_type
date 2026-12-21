@@ -136,8 +136,7 @@ def split_docx_sections(
         groups = _collect_groups(body, root, min_sections)
         if groups is None:
             return None
-        if sections_per_part < 1:
-            sections_per_part = 1
+        sections_per_part = max(sections_per_part, 1)
 
         rels_root = etree.fromstring(rels_blob)
         relmap = {rel.get("Id"): rel for rel in rels_root}

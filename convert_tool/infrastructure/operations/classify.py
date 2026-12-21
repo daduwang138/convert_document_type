@@ -7,29 +7,17 @@ import zipfile
 from collections.abc import Sequence
 from pathlib import Path
 
-from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
-
 from .extraction import TEMPLATES, extract
-
-_pymupdf = load_pymupdf
+from .pdf_text import read_pdf_text
 
 UNCLASSIFIED = "未分类"
 MANIFEST_NAME = "_分类清单.json"
 
 
-def _read_text(path: Path) -> str:
-    pymupdf = _pymupdf()
-    document = pymupdf.open(str(path))
-    try:
-        return "\n".join(page.get_text("text") for page in document)
-    finally:
-        document.close()
-
-
 def classify(path: Path, min_fields: int) -> tuple[str, int, str]:
     """返回 (类别, 命中字段数, 说明)；无法读取或无文本层时类别为"未分类"。"""
     try:
-        text = _read_text(path)
+        text = read_pdf_text(path)
     except Exception as error:  # 第三方库对损坏文件抛的异常类型不可枚举
         return UNCLASSIFIED, 0, f"无法读取：{type(error).__name__}"
     if not text.strip():

@@ -321,11 +321,9 @@ def _should_use_16bit(image, target: str, options: ImageExportOptions) -> bool:
         return False
     if target == "tiff" and options.tiff_compression == "g4":
         return False
-    if options.bit_depth == "16":
-        return True
-    if options.bit_depth == "auto" and image.mode in _SIXTEEN_MODES:
-        return True
-    return False
+    return options.bit_depth == "16" or (
+        options.bit_depth == "auto" and image.mode in _SIXTEEN_MODES
+    )
 
 
 def _as_i16_from_l(image):

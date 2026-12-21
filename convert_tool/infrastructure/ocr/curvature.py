@@ -205,8 +205,7 @@ def estimate_curvature(array: np.ndarray) -> np.ndarray | None:
         return None
     # 把去线性后的弯曲量插值到每个竖条中心，返回工作分辨率位移向量。
     full_centers = np.array(centers, dtype=np.float32)
-    full_residual = np.interp(full_centers, x_values, residual).astype(np.float32)
-    return full_residual
+    return np.interp(full_centers, x_values, residual).astype(np.float32)
 
 
 def correct_curvature(image: bytes) -> tuple[bytes, bool]:

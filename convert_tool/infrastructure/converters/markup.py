@@ -30,8 +30,7 @@ def _inline(text: str) -> str:
     rendered = re.sub(r"`([^`]+)`", r"<code>\1</code>", rendered)
     rendered = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", rendered)
     rendered = re.sub(r"(?<!\*)\*([^*]+)\*(?!\*)", r"<em>\1</em>", rendered)
-    rendered = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", _render_link, rendered)
-    return rendered
+    return re.sub(r"\[([^\]]+)\]\(([^)]+)\)", _render_link, rendered)
 
 
 def markdown_to_html(source: str) -> str:

@@ -363,9 +363,7 @@ def _is_wide_char(char: str, cjk_font: bool) -> bool:
         return True
     if cjk_font and 0x2000 <= code <= 0x206F:  # 中文语境下的通用标点（“”—…）
         return True
-    if cjk_font and 0x00B7 == code:  # 中文间隔号
-        return True
-    return False
+    return cjk_font and code == 0x00B7  # 中文间隔号
 
 
 def _wide_char_count(text: str, cjk_font: bool) -> int:
