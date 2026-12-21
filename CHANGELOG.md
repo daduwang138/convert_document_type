@@ -6,6 +6,7 @@
 
 ### Added
 
+- **开源治理文档（2026-12-21）**：新增 `CONTRIBUTING.md`（开发/静态检查/分层与扩展约定、提交信息规范）与 `docs/RELEASE_NOTES.md`（下个版本发布亮点、外部对照结果、已知边界），README 文档区同步链接；`docs/INDUSTRY_LEADER_GAP.md` 更新配套状态。
 - **外部竞品对照基准 + CommonMark/GFM 与 PDF 阅读顺序增强（2026-12-21）**：新增 `tools/competitive_benchmark.py`，在本机真实运行三类外部参考实现并生成 `docs/COMPETITIVE_BENCHMARK.md` 与 `docs/baselines/competitive_benchmark.json`——Markdown→HTML 对照 `markdown-it-py 4.3.0`（16/16 项特性持平，额外支持行内公式与原始 HTML 转义，约 52 KB 文档 22 ms vs 98 ms）；PDF→TXT 对照 Xpdf `pdftotext 4.06`（三组样本字符顺序均 3/3，行边界保持 3/3 vs 1/3）；中文扫描页 OCR 对照 Microsoft Windows OCR（平均行 CER 0.09% vs 2.21%，行匹配率 100% vs 93.33%，Windows OCR 延迟更低）。为对齐对照并修复真实差距：Markdown 解析补齐 Setext 标题、嵌套/混合列表与有序起始页、删除线、链接/图片 `title`、硬换行（DOCX/PDF/HTML/LaTeX/JSON 同步）；`PdfToTextConverter` 改用块级 `order_blocks` 空间阅读顺序（保留块内换行，双栏乱序内容流不再把标题排到末尾）；新增 `SourceTextCache.page_blocks` 缓存与 4 项回归测试。
 - **ODT → PDF 内置排版保留内嵌图片（2026-12-21）**：`odt_to_docx` 在读取 `content.xml` 时保持 ZIP 打开，遍历段落/标题/列表项中的 `draw:frame → draw:image`，读取 `xlink:href` 指向的包内图片并按 96 dpi 限制在 6 英寸版心内嵌入 DOCX（缺失/非法图片记 debug 日志跳过），随后由已支持图片的 `DocxToPdfConverter` 内置渲染落到 PDF。新增 1 项回归（ODT→DOCX 内嵌图片数量、ODT→PDF 兜底含图片与前后正文）。
 - **EPUB → Markdown / HTML 保留本地图片、链接并净化 HTML（2026-12-21）**：章节中指向包内图片的相对 `src` 解析为 data URI，MD 输出 `![alt](data:...)` 并保留 `http/https/mailto` 链接（非安全协议降级文本）；HTML 合并输出前去除 `<script>` 块、`on*` 事件属性与 `javascript:`/`vbscript:` 链接，避免不可信 EPUB 在浏览器中执行活动内容。新增 `handle_startendtag` 正确处理自闭合 `<img .../>`。新增 1 项回归（图片嵌入、链接保留、脚本/危险协议去除）。
