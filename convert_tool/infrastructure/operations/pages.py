@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import zipfile
 from collections.abc import Mapping, Sequence
+from contextlib import contextmanager
 from pathlib import Path
 
 from convert_tool.domain.exceptions import InvalidOperationInputError
@@ -22,6 +23,25 @@ from .params import (
 )
 
 _pymupdf = load_pymupdf
+
+
+@contextmanager
+def _opened_pdf(path: Path):
+    document = _pymupdf().open(str(path))
+    try:
+        yield document
+    finally:
+        document.close()
+
+
+def _save_pdf(document, target: Path) -> None:
+    document.save(str(target), garbage=4, deflate=True)
+
+
+def _first_pdf_source(sources: Sequence[Path]) -> Path:
+    if not sources:
+        raise InvalidOperationInputError("至少需要 1 个 PDF 文件")
+    return sources[0]
 
 
 def merge_pdfs(
@@ -55,8 +75,7 @@ def split_pdf(
     sources: Sequence[Path], target: Path, params: Mapping[str, str] | None = None
 ) -> None:
     pymupdf = _pymupdf()
-    document = pymupdf.open(str(sources[0]))
-    try:
+    with _opened_pdf(_first_pdf_source(sources)) as document:
         with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
             for index in range(document.page_count):
                 single = pymupdf.open()
@@ -68,8 +87,6 @@ def split_pdf(
                     )
                 finally:
                     single.close()
-    finally:
-        document.close()
 
 
 def images_to_pdf(
@@ -88,37 +105,28 @@ def images_to_pdf(
 def add_page_numbers(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:
     """每页底部插入页码。position=bottom|top, start=起始页码。"""
     opts = PageNumberParams.from_mapping(params)
-    pymupdf = _pymupdf()
-    document = pymupdf.open(str(sources[0]))
-    try:
+    with _opened_pdf(_first_pdf_source(sources)) as document:
         for index, page in enumerate(document):
             rect = page.rect
             y = rect.height - 24 if opts.position == "bottom" else 20
             page.insert_text((rect.width / 2 - 10, y), str(opts.start + index), fontsize=11)
-        document.save(str(target), garbage=4, deflate=True)
-    finally:
-        document.close()
+        _save_pdf(document, target)
 
 
 def rotate_pdf(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:
     """旋转全部页面。angle=90|180|270。"""
     opts = RotateParams.from_mapping(params)
-    pymupdf = _pymupdf()
-    document = pymupdf.open(str(sources[0]))
-    try:
+    with _opened_pdf(_first_pdf_source(sources)) as document:
         for page in document:
             page.set_rotation((page.rotation + opts.angle) % 360)
-        document.save(str(target), garbage=4, deflate=True)
-    finally:
-        document.close()
+        _save_pdf(document, target)
 
 
 def crop_pdf(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:
     """按比例裁剪每页四周。left/right/top/bottom=裁掉百分比(0-40)。"""
     opts = CropParams.from_mapping(params)
     pymupdf = _pymupdf()
-    document = pymupdf.open(str(sources[0]))
-    try:
+    with _opened_pdf(_first_pdf_source(sources)) as document:
         for page in document:
             rect = page.rect
             clip = pymupdf.Rect(
@@ -128,9 +136,7 @@ def crop_pdf(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -
                 rect.y1 - rect.height * opts.bottom / 100,
             )
             page.set_cropbox(clip)
-        document.save(str(target), garbage=4, deflate=True)
-    finally:
-        document.close()
+        _save_pdf(document, target)
 
 
 def edit_pages(sources: Sequence[Path], target: Path, opts: PageEditParams) -> None:
