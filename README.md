@@ -134,27 +134,30 @@ convert-tool batch a.pdf b.pdf --template rules.json -o out
 
 - 默认绑定 `127.0.0.1` 免认证；绑定非回环地址时**必须**设置 `CONVERT_API_TOKEN`，否则启动失败。`/api/health` 始终免鉴权；`/api/metrics` 仅在未配置 token 时免鉴权。
 - 回环绑定下只接受本机 `Host` 头（阻断 DNS 重绑定读取本机数据）；未配置 token 时，其它网页发起的写请求（按 `Origin` 判定）返回 403，只放行与本服务同 scheme/host/port 的来源。若在本机反向代理后访问，上游请求的 `Host` 需改写为回环地址并配置 `CONVERT_API_TOKEN`。
-- 任务默认存于 `storage/tasks.sqlite3`（`CONVERT_TASK_STORE=json` 已弃用，仅为兼容旧配置保留；切回默认 `sqlite` 启动时会自动把 `tasks.json` 迁移到 SQLite），上传与结果按 TTL 清理，重启不丢任务。
+- 上传限额按实际接收字节数强制（`Content-Length` 预检 + ASGI 层分块计数），超过单文件 / 单批上限在解析前返回 413；文档操作参数在提交时同步校验，非法参数返回 400 且不落盘文件。前端传入的 `X-Request-ID` 仅复用 `[A-Za-z0-9._-]{1,64}` 合法值，否则重新生成。
+- 文档操作 / 转换失败任务保留原始 blob 至 TTL 以支持续传（删除与续传通过条件删除互斥，避免误删）；OCR 流水线失败或取消后同样可续传，成功后回收源文件。
+- CSV / TSV 与 Excel 导出对以 `=`、`+`、`-`、`@`、制表符或回车开头的文本自动加 `'` 前缀防公式注入（数值单元格保持原样）。
+- 任务默认存于 `storage/tasks.sqlite3`（`CONVERT_TASK_STORE=json` 已弃用，仅为兼容旧配置保留；切回默认 `sqlite` 启动时会自动把 `tasks.json` 迁移到 SQLite），上传与结果按 TTL 清理，重启不丢任务。`/api/health` 只读取仓储级状态计数，不加载任务明细。
 
 ## HTTP API
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| GET | `/api/health` | 健康检查与任务计数 |
+| GET | `/api/health` | 健康检查与任务计数（仓储级状态统计） |
 | GET | `/api/metrics` | Prometheus 指标 |
 | GET | `/api/transformations` | 统一能力表（Web / CLI 唯一数据源） |
 | POST | `/api/conversions` | 多文件转换；可传 `target_format`、`password`、`layout=flow\|fixed`，默认自动做页数与版面回退 |
 | GET | `/api/tasks` | 批量查询进度（`?ids=a,b`、`limit`、`X-Total-Count`） |
 | GET | `/api/tasks/{task_id}/result` | 下载结果 |
 | POST | `/api/tasks/{task_id}/cancel` | 协作式取消 |
-| POST | `/api/tasks/{task_id}/resume` | 断点续传 |
+| POST | `/api/tasks/{task_id}/resume` | 断点续传（转换 / 文档操作 / OCR 流水线） |
 | POST | `/api/tasks/archive` | 打包下载（≤50 个 / 200 MB） |
 | DELETE | `/api/tasks/{task_id}` | 删除单个任务 |
 | DELETE | `/api/tasks` | 批量删除（`?ids=a,b`） |
-| POST | `/api/operations` | 文档操作：提交后台任务，返回 `task_ids` |
+| POST | `/api/operations` | 文档操作：提交时校验参数（非法返回 400 且不落盘），返回 `task_ids` |
 | POST | `/api/ocr/analyze` | 文本层与版面分析 |
 | POST | `/api/ocr` | 扫描件转可搜索 PDF / TXT |
-| POST | `/api/ocr/pipeline` | 阶段化 OCR 流水线 |
+| POST | `/api/ocr/pipeline` | 阶段化 OCR 流水线（失败 / 取消后可续传） |
 
 交互式文档：`/api/docs`。`layout` 与回退规则详见 [docs/DESIGN.md](docs/DESIGN.md)。
 
@@ -198,9 +201,9 @@ convert-tool batch a.pdf b.pdf --template rules.json -o out
 
 ```bash
 py -3.12 -m pip install -e .[dev]
-py -3.12 -m pytest
+py -3.12 -m pytest                                     # 全量（当前 1868 passed / 2 skipped）
 py -3.12 -m ruff check convert_tool tests tools main.py build_server.py
-py -3.12 -m mypy convert_tool
+py -3.12 -m mypy convert_tool main.py build_server.py
 py -3.12 -m tools.benchmark_gate --check --require-samples
 py -3.12 -m tools.fetch_public_corpus --workers 6   # 111 份公开样本，下载到 tests/公开样本（不入库）
 ```
@@ -214,7 +217,7 @@ py -3.12 -m tools.fetch_public_corpus --workers 6   # 111 份公开样本，下�
 ```
 convert_tool/
 ├── domain/          # 领域模型、值对象、枚举与端口
-├── application/     # 用例编排：转换、任务、操作
+├── application/     # 用例编排：转换、文档操作、OCR/流水线、任务生命周期
 ├── infrastructure/  # 转换器、OCR、公式、保真修复、存储
 └── interfaces/      # HTTP 路由、CLI、依赖注入容器
 web/                 # 单页前端（HTML/CSS/JS）

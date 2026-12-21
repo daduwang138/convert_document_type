@@ -6,9 +6,9 @@
 
 ## 可靠性
 
-服务按**单进程单实例**运行：启动时对 `storage/instance.lock` 加进程级文件锁，重复启动会打印明确提示并以非零码退出，避免多个进程并发写同一份任务状态。任务状态写入采用「临时文件 + 原子替换」（json 模式）或 SQL CAS（sqlite 模式），写一半失败不会损坏已有数据。服务重启时会把残留的 `PENDING` / `RUNNING` 任务及其阶段、当前阶段与取消标记一并收敛为失败态，避免任务永久停在「处理中」。需要多实例时，为每个实例配置独立的 `CONVERT_STORAGE_DIR`。
+服务按**单进程单实例**运行：启动时对 `storage/instance.lock` 加进程级文件锁，重复启动会打印明确提示并以非零码退出，避免多个进程并发写同一份任务状态。任务状态写入采用「临时文件 + 原子替换」（json 模式）或 SQL CAS（sqlite 模式），写一半失败不会损坏已有数据；删除任务使用带 `id + version + 终态` 条件的原子删除（`purge_terminal_versions`），与续传的 CAS 重置互斥，避免删除期间任务被续传后误删输入 blob。服务重启时会把残留的 `PENDING` / `RUNNING` 任务及其阶段、当前阶段与取消标记一并收敛为失败态，避免任务永久停在「处理中」。需要多实例时，为每个实例配置独立的 `CONVERT_STORAGE_DIR`。
 
-所有耗时操作（格式转换、文档操作、同步/流水线 OCR、文档分析）都经统一的 `TaskExecutor` 受并发闸约束；关闭前会等待已提交的后台任务完成，**只有全部结束才释放实例锁**：若超时仍有任务在跑，保留锁并记录错误日志以避免并发写；若只剩未启动的后台任务，则安全撤销后释放。上传与结果 blob 由常驻清理循环按 TTL 回收，进行中任务引用的文件不会被清理；同步下载的一次性结果（`POST /api/ocr`）在响应发出后立即回收。结果 blob 过期时，对应任务会同步收敛为失败态（错误码 `result_expired`），不会停留在「已完成」却指向已删文件。
+所有耗时操作（格式转换、文档操作、同步/流水线 OCR、文档分析）都经统一的 `TaskExecutor` 受并发闸约束；同步 OCR/分析端点通过 `asyncio.to_thread` 脱离 anyio 请求线程，避免等待闸门时占满轮询线程池。关闭前会等待已提交的后台任务完成，**只有全部结束才释放实例锁**：若超时仍有任务在跑，保留锁并记录错误日志以避免并发写；批内并行改用守护线程，因此关闭超时后不会阻塞解释器退出（残留任务下次启动按中断恢复）；若只剩未启动的后台任务，则安全撤销后释放。上传与结果 blob 由常驻清理循环按 TTL 回收，进行中任务引用的文件不会被清理；同步下载的一次性结果（`POST /api/ocr`）在响应发出后立即回收。结果 blob 过期时，对应任务会同步收敛为失败态（错误码 `result_expired`），不会停留在「已完成」却指向已删文件。上传请求体在 ASGI 层按实际接收字节边收边计数（`UploadBodyLimitMiddleware`），分块上传超过 `CONVERT_MAX_BATCH_MB` 容差也会在解析 multipart 前返回 413。
 
 进程级共享资源（RapidOCR 实例、SLANet+ / TableFormer ONNX 会话、pix2tex 公式模型、Office 常驻宿主池、页数校验用 Office 引擎）归 `infrastructure/resources.py` 的 `ProcessResources` 统一持有：懒加载槽线程安全，模型缺失或加载失败记一次日志后记住不可用、不再重复尝试，宿主池首次使用时创建；`close()` 关闭宿主池并释放会话，进程退出由 `atexit` 兜底，测试用 `reset_process_resources()` 或各模块的 `reset_pool()` / `reset_model()` / `reset_rapidocr_engine()` / `reset_pix2tex_model()` 重新加载，不再各自维护模块级全局变量与锁。
 
@@ -22,9 +22,9 @@ OCR 页面渲染统一走 `iter_render_pages` 生成器（文档只开一次、�
 
 OCR 运行时按 `RapidOCR → Tesseract → Windows OCR → 明确降级` 顺序探测：Tesseract 通过 PATH 自动发现并读取 `--list-langs`（同时解析 stdout/stderr）探测已安装语言包，默认选用 `chi_sim` / `eng`；请求语言未安装时回退到已安装语言并在 OCR 状态原因中明确提示；任一引擎就绪即自动启用，无需改代码。
 
-`POST /api/ocr/pipeline` 是阶段化任务模型的第一个垂直切片：创建任务后按「文本层检测 → 页面渲染与文字识别 → 结果写出」三阶段推进，阶段状态、聚合进度、产物与任务状态随任务存储持久化，可通过 `/api/tasks` 与前端任务卡片查看。可搜索 PDF 使用 PyMuPDF 内置简体中文字体写入隐藏文本层，中英文均可检索。
+`POST /api/ocr/pipeline` 是阶段化任务模型的第一个垂直切片：创建任务后按「文本层检测 → 页面渲染与文字识别 → 结果写出」三阶段推进，阶段状态、聚合进度、产物与任务状态随任务存储持久化，可通过 `/api/tasks` 与前端任务卡片查看。任务以 `TaskKind.OCR_PIPELINE` 标识，失败/取消时保留源 blob 供续传，成功后才回收源文件。可搜索 PDF 使用 PyMuPDF 内置简体中文字体写入隐藏文本层，中英文均可检索。
 
-`POST /api/operations` 使用同一任务模型：提交即返回 `task_ids`，任务记录 `operation` / `operation_params` / `inputs`（多文件操作的完整输入），由 `OperationTaskUseCase` 在后台按并发闸执行，结果名取能力的 `result_name`；进度、取消、续传与下载复用 `/api/tasks`，不再占住请求线程直到处理结束。`RunDocumentOperationUseCase` 保留为同步执行入口，供 CLI 与测试复用。
+`POST /api/operations` 使用同一任务模型：提交时先经 `validate_operation_params` 在落盘前校验静态参数（非法返回 400 且不保存 blob；CLI/批量模板对应退出码 2），通过后立即返回 `task_ids`；任务记录 `operation` / `operation_params` / `inputs`（多文件操作的完整输入），由 `OperationTaskUseCase` 在后台按并发闸执行，结果名取能力的 `result_name`；进度、取消、续传与下载复用 `/api/tasks`，不再占住请求线程直到处理结束。`RunDocumentOperationUseCase` 保留为同步执行入口，供 CLI 与测试复用。
 
 同步端点 `/api/ocr` 与流水线共用 `OcrRequestPolicy`（引擎可用性、单文件、PDF 输入、输出格式四项校验）和 `OcrRecognitionKernel`（检测 → 识别 → 写出的编排与低置信度统计）；差别只在于流水线额外把阶段事件写入任务状态，因此两条路径对空页数拒绝、置信度阈值与写出行为完全一致。
 
@@ -61,7 +61,7 @@ OCR 流水线支持 `CONVERT_OCR_MIN_CONFIDENCE` 与 `CONVERT_OCR_LANGUAGES`。�
 
 `POST /api/tasks/{task_id}/cancel` 是**协作式取消**：只标记 `cancel_requested`，不抢占正在执行的转换。批次转换与 OCR 流水线在每次状态提交前重取任务并检查该标记；`CancellationProbe` 还把取消标记下推到 `ConversionContext`，PDF 转文本、PDF 转图片、表格提取与扫描件 OCR 的**页级循环**每页检查一次；`context.progress` 在回调前后各检查一次取消，进度写库遇到并发取消会把 `TaskCancelledError` 原样抛回转换器（不再被进度异常兜底吞掉），RapidOCR 并发路径取消时撤销排队中的页；PDF 分块并行的 `ProcessPoolExecutor` 在取消时撤销排队切片并终止运行中的子进程，不再等待全部切片完成。命中后收敛为失败态（`error_code=task_cancelled`）、把所有未完成阶段标为失败并回收结果句柄；对终态任务请求取消是幂等空操作。LibreOffice 等外部子进程调用无法中途打断，只能在任务边界生效。前端任务卡片对进行中任务显示「取消」按钮。进度轮询采用 800ms 正常间隔、失败时指数退避（上限 8 秒）、连续 8 次失败后调用 `stopPolling()` 停止并恢复「一键转换」按钮；每次只查询未终态任务 id，用轮询代次丢弃中止后的过期响应，并用 `AbortController` 在页面隐藏或离开时中止请求、重新可见时恢复。
 
-`POST /api/tasks/{task_id}/resume` 提供**断点续传**：服务重启中断、取消或执行失败的任务，只要原始上传 blob 仍在（TTL 内），就会经 `ConversionTask.requeue()` 重置为 `PENDING`（清错误、结果、产物与阶段状态并递增 `version`），再由后台任务交回 `RunBatchUseCase`（文档操作任务按 `snapshot.operation` 交回 `OperationTaskUseCase`）重新执行；输入已过期（多文件操作要求全部输入仍在）则返回明确提示要求重新提交。`GET /api/tasks` 的 `resumable` 字段按 `status=FAILED` 且输入 blob 存在精确计算，前端只对可续传任务显示「继续」按钮，不会给出点了必然失败的入口。续传成功后会立即 `discard` 旧结果与中间产物 blob，避免反复续传堆积孤儿文件。
+`POST /api/tasks/{task_id}/resume` 提供**断点续传**：服务重启中断、取消或执行失败的任务，只要原始上传 blob 仍在（TTL 内），就会经 `ConversionTask.requeue()` 重置为 `PENDING`（清错误、结果、产物与阶段状态并递增 `version`），再由后台任务按 `TaskSnapshot.kind`（`TaskKind`: conversion / operation / ocr_pipeline）分派回 `RunBatchUseCase`、`OperationTaskUseCase` 或 `OcrPipelineUseCase` 重新执行；输入已过期（多文件操作要求全部输入仍在）则返回明确提示要求重新提交。`GET /api/tasks` 的 `resumable` 字段按 `status=FAILED` 且输入 blob 存在精确计算，前端只对可续传任务显示「继续」按钮，不会给出点了必然失败的入口。续传成功后会立即 `discard` 旧结果与中间产物 blob，避免反复续传堆积孤儿文件。
 
 `GET /api/transformations` 是**唯一能力数据源**，把格式转换、文档操作与 OCR 合并为一张能力表（`kind` 区分 `conversion` / `operation` / `ocr`）。前端只请求这一个接口，`splitCapabilityView()` 从中派生目标格式卡片、分类操作列表与 OCR 状态，能力中心按类别分组显示全部三类；加载失败时各区域同步降级。应用层通过 `ArchiveWriter` 以及 `UploadStore` / `ResultStore` / `BlobCleaner` 窄端口使用存储能力，不再直接操作文件系统。
 
@@ -98,15 +98,15 @@ OCR 结果带**显式坐标契约**：`OcrGeometry(render_zoom, space)` 声明 b
 
 所有能力（格式转换、文档操作、OCR）的可用性都改为**运行时探测**：探测原语统一放在 `infrastructure/probers.py`，`DependencyProber` / `LibreOfficeProber` 带 5 秒缓存，`ConverterRegistry`、`OperationRegistry` 与 `RuntimeOcrEngine` 在每次查询或执行时按当前环境刷新。运行期装好依赖、安装 LibreOffice / Tesseract 或修正 `LIBREOFFICE_PATH` 后无需重启即可生效。`LibreOfficeProber` 与 `LibreOfficeConverter` 共用同一个 `LibreOfficeRunner` 实例，避免探测与执行各自缓存路径；`OperationRegistry.run()` 执行前重检可用性；`RuntimeOcrEngine` 提供 `snapshot()` 让校验与识别在一次业务操作内固定同一引擎，探测过程在锁外**单飞**执行，TTL 到期不会串行阻塞并发请求；内部信号（`ConcurrentTaskUpdateError` / `TaskCancelledError`）不注册为客户端 HTTP 错误，逃逸时由 500 兜底处理。`build_ocr_engine()` 仍保留一次性探测语义，供测试与本地脚本使用。
 
-接口层按**端点精确注入**依赖：`ApiDependencies` 只是组合根的装配契约，`endpoint(ViewType)` 按 typed dataclass 的字段为每个路由生成窄视图（`/api/health` 只拿 `query_tasks`，最宽的端点 5 个字段），`create_app` 启动时通过 `validate_endpoints` 校验全部视图字段**与装配类型**，拼错或装错依赖会立即失败而非等到首次请求。字段名与组合根一致，因此同步直调仍可传入完整组合根。上传限额由 `UploadPolicy` 提供，路由不再读取组合根的 `settings`。
+接口层按**端点精确注入**依赖：`ApiDependencies` 只是组合根的装配契约，路由通过 `dependencies.py` 的 `ReadDep` / `WorkDep` / `TaskControlDep` / `ArchiveDep` 窄视图按需拿依赖（`/api/health` 只拿 `query_tasks`，最宽的端点不超过 5 个字段）；视图字段由 `_view()` 从 dataclass 字段生成，缺字段构造时报 `TypeError`，mypy 静态兜底（不再做运行期反射校验）。字段名与组合根一致，因此同步直调仍可传入完整组合根。上传限额由 `UploadPolicy` 提供，路由不再读取组合根的 `settings`。
 
-任务状态治理：终态由 `TaskStatus.terminal()` 统一定义（`completed` / `failed` / `expired`），所有收敛都通过公开方法 `ConversionTask.fail()` / `expire_result()` / `interrupt()`（内部共用私有原语 `_converge()`），终态下的阶段/产物/取消写入会抛 `InvalidTaskStateError`。`expired` 专指「转换曾成功、结果文件已过期」，保留 `progress=100` 表示转换完成、**不刷新 `updated_at`**（避免 72h 保留窗口被续期），前端显示「结果已过期」并把被清理的记录标为 `task_purged`。聚合根每次变更递增 `version`，`TaskRepository.update(task, expected_version=...)` 用 CAS 拒绝旧快照覆写。CAS 冲突**不算业务失败**：执行用例重取最新态，取消优先，否则合并版本后重放终态结果；清理与启动恢复用例对单条冲突跳过并保证 `purge` 必达，不会中断整轮或让服务启动失败。清理循环除淘汰过期 blob 外，还会按 `CONVERT_TASK_RETENTION_HOURS` 删除超过保留窗口的终态任务元数据，避免任务元数据无界增长。
+任务状态治理：终态由 `TaskStatus.terminal()` 统一定义（`completed` / `failed` / `expired`），所有收敛都通过公开方法 `ConversionTask.fail()` / `expire_result()` / `interrupt()`（内部共用私有原语 `_converge()`），终态下的阶段/产物/取消写入会抛 `InvalidTaskStateError`。`expired` 专指「转换曾成功、结果文件已过期」，保留 `progress=100` 表示转换完成、**不刷新 `updated_at`**（避免 72h 保留窗口被续期），前端显示「结果已过期」并把被清理的记录标为 `task_purged`。聚合根每次变更递增 `version`，`TaskRepository.update(task, expected_version=...)` 用 CAS 拒绝旧快照覆写。CAS 冲突**不算业务失败**：执行用例重取最新态，取消优先，否则合并版本后重放终态结果；清理与启动恢复用例对单条冲突跳过并保证 `purge` 必达，不会中断整轮或让服务启动失败。健康检查与定时清理改走仓储轻量查询（`status_counts` / `list_active` / `terminal_versions_before` / `completed_since`），SQLite 通过 JSON 字段直接过滤/聚合，不反序列化全量任务 payload。清理循环除淘汰过期 blob 外，还会按 `CONVERT_TASK_RETENTION_HOURS` 删除超过保留窗口的终态任务元数据，避免任务元数据无界增长。
 
 ## 错误模型与可观测性
 
-所有失败路径（领域异常、上传限额与 404 等 `HTTPException`、参数校验 422、未捕获异常、启动期实例冲突）共用同一个错误 envelope：响应体含 `detail` 与 `error.code` / `category` / `message` / `request_id`（校验失败另带 `context.fields`），响应头统一 `X-Request-ID`。`DomainError` 子类由 `create_app` 自动发现注册，新增异常类型无需改映射表；服务端故障与内部上下文只写日志、不回显。前端错误提示附带稳定错误码，任务卡片的 `error_code` 随任务存储持久化。
+所有失败路径（领域异常、上传限额与 404 等 `HTTPException`、参数校验 422、未捕获异常、启动期实例冲突）共用同一个错误 envelope：响应体含 `detail` 与 `error.code` / `category` / `message` / `request_id`（校验失败另带 `context.fields`），响应头统一 `X-Request-ID`。`create_app` 注册 `DomainError` 基类处理器，Starlette 沿 MRO 覆盖全部子类，新增异常类型无需改映射表；服务端故障与内部上下文只写日志、不回显。前端错误提示附带稳定错误码，任务卡片的 `error_code` 随任务存储持久化。
 
-每次请求生成或透传 `X-Request-ID`（请求头传入时复用），写入 contextvars 并出现在响应头与结构化日志中。`create_app()` 即启用 JSON 日志（所有入口一致，handler 动态绑定当前 stderr，同时写一份启动日志文件），日志字段走 `extra` 而非拼接进 message。未捕获异常由请求中间件直接生成统一 500 envelope 并记录 `request_completed`（方法 / 路径 / 状态 / 耗时）与异常堆栈，不再向上抛出导致完成日志缺失；`add_exception_handler(Exception, ...)` 保留为中间件自身崩溃时的最后防线，两者共用 `unexpected_error_response()` 生成同一 envelope。打包下载在端点内生成完整响应，异常可在推流前被 envelope 化；后端单次限制 50 个结果 / 总计 200 MB，前端对超过 50 个的已完成结果自动分批下载并给出提示。`GET /api/health` 返回任务总数与 `pending` / `running` 计数，可用于存活探测。
+每次请求生成或透传 `X-Request-ID`（仅当请求头满足 `[A-Za-z0-9._-]{1,64}` 时复用，否则重新生成以防日志/响应头注入），写入 contextvars 并出现在响应头与结构化日志中。`create_app()` 即启用 JSON 日志（所有入口一致，handler 动态绑定当前 stderr，同时写一份启动日志文件），日志字段走 `extra` 而非拼接进 message。未捕获异常由请求中间件直接生成统一 500 envelope 并记录 `request_completed`（方法 / 路径 / 状态 / 耗时）与异常堆栈，不再向上抛出导致完成日志缺失；`add_exception_handler(Exception, ...)` 保留为中间件自身崩溃时的最后防线，两者共用 `unexpected_error_response()` 生成同一 envelope。打包下载在端点内生成完整响应，异常可在推流前被 envelope 化；后端单次限制 50 个结果 / 总计 200 MB，前端对超过 50 个的已完成结果自动分批下载并给出提示。`GET /api/health` 返回任务总数与 `pending` / `running` 计数（仓储级 `status_counts` 聚合，不加载任务明细、不做磁盘探测），可用于存活探测。
 
 测试侧覆盖多线程并发写仓储、跨进程单实例锁与重启阶段收敛。`tests/test_asgi_e2e.py` 由测试进程启动 `tests/fixtures/asgi_e2e_child.py` 孙进程，在其中用真实 `TestClient` 驱动完整 ASGI 栈，覆盖健康检查、能力表、版面分析、转换任务、结果下载与错误 envelope；请求中间件另保留同步的 `begin_request` / `finish_request` / `unexpected_error_response` 契约测试。本机沙箱对 Python 3.12 孙进程禁用事件循环（`uvicorn` 无法启动、孙进程超时），该端到端用例在此环境自动 `skip`，常规机器正常执行。
 
@@ -115,7 +115,7 @@ OCR 结果带**显式坐标契约**：`OcrGeometry(render_zoom, space)` 声明 b
 `CONVERT_FORMULA_ENDPOINT` 在读取环境变量时经 `urlparse` 校验，必须是带主机名的 `http/https` URL，默认拒绝回环、私有、链路本地与云元数据地址（`file://` 等协议直接拒绝）；连接本机模型服务（如 pix2tex 常驻服务）需显式设置 `CONVERT_FORMULA_ALLOW_PRIVATE=1`。这是当前唯一会把文档内容或 Bearer Token 发往外部的路径，故采用 fail-fast。
 ## P4 数据格式互通
 
-新增 6 条零依赖转换能力，全部纳入统一的运行时探测契约（纯标准库能力使用 `AlwaysAvailableProber`）：`JSON → Excel/CSV`、`CSV → JSON`（首行为表头）、`Markdown → HTML/纯文本`、`HTML → 纯文本`。JSON 转换器支持对象数组、二维数组、标量数组与键值对象四种形状，写 Excel 时做公式注入防护；Markdown 渲染支持标题、有序/无序列表、代码块、引用、水平线、粗体/斜体、行内代码与链接；链接按协议白名单（`http/https/mailto` 与相对路径）渲染，`javascript:` / `data:` / `file:` 等降级为纯文本以防存储型 XSS；HTML 提取会过滤 `script` / `style` 并保留块级换行。所有新转换器都在逐行循环中检查协作式取消。
+新增 6 条零依赖转换能力，全部纳入统一的运行时探测契约（纯标准库能力使用 `AlwaysAvailableProber`）：`JSON → Excel/CSV`、`CSV → JSON`（首行为表头）、`Markdown → HTML/纯文本`、`HTML → 纯文本`。JSON 转换器支持对象数组、二维数组、标量数组与键值对象四种形状，写 Excel 与 CSV/TSV 时统一通过 `infrastructure/csv_safety.py` 做公式注入防护（文本单元格中和、数值保持原样，发票台账复用同一实现）；Markdown 各目标（HTML/JSON/LaTeX）共用 `markdown_ast.parse_markdown` 单一解析源，HTML 渲染支持标题、有序/无序列表、代码块、引用、水平线、粗体/斜体、行内代码、链接与表格；链接按协议白名单（`http/https/mailto` 与相对路径）渲染，`javascript:` / `data:` / `file:` 等降级为纯文本以防存储型 XSS；HTML 提取会过滤 `script` / `style` 并保留块级换行。所有新转换器都在逐行循环中检查协作式取消。
 
 ## 评测基线与合成样本
 

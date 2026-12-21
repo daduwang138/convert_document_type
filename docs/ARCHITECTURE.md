@@ -1,6 +1,6 @@
 # 文档格式转换器 · 当前架构与实现方案
 
-> 状态：现行架构（2026-11-29 定稿，2026-12-20 核对）。文中数字以代码实测为准，勿直接引用本文的计数作为断言。
+> 状态：现行架构（2026-11-29 定稿，2026-12-21 核对）。文中数字以代码实测为准，勿直接引用本文的计数作为断言。
 > 运行环境：Windows / Python 3.12.10 / FastAPI / 单进程 uvicorn
 > 事实来源：`convert_tool/` 代码、能力矩阵实测、`README.md`、`docs/archive/CAPABILITY_AUDIT_2026-11-14.md`
 
@@ -28,17 +28,17 @@ infrastructure   →  domain（实现端口）
 
 进程级共享资源（RapidOCR、SLANet+ / TableFormer ONNX 会话、pix2tex 公式模型、Office 常驻宿主池、页数校验用 Office 引擎）统一归 `infrastructure/resources.py` 的 `ProcessResources` 持有：`LazyResource` 槽懒加载（成功缓存、不可用记一次后记住、异常不记忆）、`office_pool()` 托管宿主池、`close()` 关闭宿主池并释放会话，进程退出由 `atexit` 关闭；测试用 `reset_process_resources()` 或各模块的 `reset_pool()` / `reset_model()` / `reset_rapidocr_engine()` / `reset_pix2tex_model()` 隔离。
 
-实测（2026-11-29）：`application/` 对 `infrastructure/` **零 import**，`domain/` 对其他层 **零 import**——19 个 Protocol 是这条边界的全部支撑。端口按「依赖方向」而非「实现数量」保留：删掉任何单实现端口，都会让 `application` 直接依赖 `infrastructure`。
+实测（2026-12-21）：`application/` 对 `infrastructure/` **零 import**，`domain/` 对其他层 **零 import**——19 个 Protocol 是这条边界的全部支撑。端口按「依赖方向」而非「实现数量」保留：删掉任何单实现端口，都会让 `application` 直接依赖 `infrastructure`。
 
 | 层 | 职责 | 规模 |
 |---|---|---|
-| `domain/` | `ConversionTask` 聚合根（状态机）、值对象、19 个 Protocol、异常 | 7 文件 / 807 行 |
-| `application/` | 20 个 UseCase、DTO、上传策略 | 19 文件 / 1666 行 |
-| `infrastructure/` | 转换器、24 项操作、OCR、存储、探测、可观测 | 95 文件 / 12678 行 |
-| `interfaces/http/` | 15 个端点、组合根、错误信封 | 6 文件 |
-| `config/` | `Settings.from_env()`（30 个环境变量 + SSRF 校验） | 2 文件 / 183 行 |
+| `domain/` | `ConversionTask` 聚合根（状态机）、值对象、19 个 Protocol、异常 | 7 文件 / 1088 行 |
+| `application/` | 用例编排（转换 / 文档操作 / OCR / 流水线 / 任务生命周期）、DTO、上传策略 | 18 文件 / 1910 行 |
+| `infrastructure/` | 转换器、24 项操作、OCR、存储、探测、可观测 | 155 文件 / 35891 行 |
+| `interfaces/http/` | 15 个端点、组合根、错误信封 | 8 文件 / 1640 行 |
+| `config/` | `Settings.from_env()`（环境变量 + SSRF 校验 + 并发推导） | 2 文件 / 258 行 |
 
-以上规模为 2026-12-11 实测快照；新增模块后会变化，不要当作硬断言。
+以上规模为 2026-12-21 实测快照；新增模块后会变化，不要当作硬断言。
 
 ### 2.1 目录结构
 
@@ -47,7 +47,7 @@ convert_tool/
 ├── domain/                    纯标准库，不 import 任何框架
 │   ├── entities.py            ConversionTask 状态机
 │   ├── value_objects.py       FileFormat / ConversionKey / OperationType / Quality
-│   ├── ports.py               18 个 Protocol（依赖边界）
+│   ├── ports.py               19 个 Protocol（依赖边界）
 │   ├── exceptions.py          DomainError 子类（自动注册错误码）
 │   └── services.py            ConversionPolicy
 │
@@ -119,12 +119,13 @@ web/                           原生 HTML/CSS/JS，无构建
 浏览器 JS
   │ apiFetch（自动带 Bearer token）
   ▼
-FastAPI middleware（request_id / 认证 / 指标 / 错误 envelope）
+FastAPI middleware（request_id 校验 / 认证 / Origin / 指标 / 错误 envelope）
   │
-  ├─ 同步 def 路由 → Starlette 线程池（CPU 密集任务同步执行）
-  │    ├─ 上传校验：MagicNumberValidator + 200MB 单文件 / 500MB 批次上限
+  ├─ UploadBodyLimitMiddleware（ASGI 实际接收字节计数，含分块上传，超限 413）
+  ├─ 同步 def 路由 → Starlette 线程池（CPU 密集任务同步执行；OCR/分析同步路由经 asyncio.to_thread）
+  │    ├─ 上传校验：Content-Length 预检 + MagicNumberValidator + 单文件/批次上限
   │    ├─ LocalFileStorage：blob 落 storage/blobs/<uuid>.<ext>
-  │    ├─ TaskRepository（json 或 sqlite，CAS version 防旧快照覆写）
+  │    ├─ TaskRepository（默认 sqlite，CAS version 防旧快照覆写）
   │    └─ BackgroundTasks + GatedTaskExecutor（SemaphoreGate，上限 1–5）
   │          └─ RunBatchUseCase → ConverterRegistry / OperationRegistry
   │                                 └─ 页级取消探针 + OCR + 公式链 + result 发布
@@ -140,7 +141,7 @@ POST /api/conversions (files, target_format)
    ▼
 routers.create_conversions
    │ 1. _ensure_queue_capacity(executor)            队列满则 429
-   │ 2. _collect_sources(files, upload_policy)      落盘 + 文件头校验 + 限额
+   │ 2. _collect_sources(files, upload_policy)      收集大小 + 上传限额校验（文件头校验在落盘时）
    │ 3. FileFormat(target_format)                   规范化（heif→heic 等别名）
    │ 4. create_batch.execute(sources, target)       建 PENDING 任务
    │ 5. background_tasks.add_task(
@@ -148,7 +149,7 @@ routers.create_conversions
    ▼
 GatedTaskExecutor.deferred                          批次登记不占槽位，排队计数仍含该批
    ▼
-RunBatchUseCase.execute_batch(ids)                  批内线程池并行（CONVERT_BATCH_TASK_WORKERS）
+RunBatchUseCase.execute_batch(ids)                  批内守护线程并行（CONVERT_BATCH_TASK_WORKERS）
    │ 每个任务 executor.run(...) → SemaphoreGate    闸门按任务计数，上限 1–5
    ▼
 ExecuteConversionUseCase.execute(task_id)
@@ -190,7 +191,8 @@ POST /api/operations (files, operation, ...Form 参数)
 routers.run_operation
    │ submit_operation → OperationTaskUseCase.create
    │   ensure_operation_accepts(capability, names)    准入校验（CLI 复用同一函数）
-   │   store_uploads → ConversionTask.create(operation, operation_params, inputs)
+   │   validate_operation_params(operation, params)   提交边界参数校验（非法 400，不落盘）
+   │   store_uploads → ConversionTask.create(operation, operation_params, inputs, kind=OPERATION)
    │   return BatchResponse(task_ids=[task_id])       与格式转换一致的提交语义
    │ background_tasks → executor.deferred(OperationTaskUseCase.execute)
    ▼
@@ -207,10 +209,10 @@ validate_result → publish_result（结果名改为 capability.result_name）
    │ CAS complete_stage("execute") + complete(result) → COMPLETED
    │ 失败/取消：释放未被采纳的结果，CAS 收敛为 FAILED（取消错误码 task_cancelled）
    ▼
-前端每 800ms 轮询 GET /api/tasks；/api/tasks/{id}/resume 按 snapshot.operation 分派执行器
+前端每 800ms 轮询 GET /api/tasks；/api/tasks/{id}/resume 按 snapshot.kind 分派执行器（conversion / operation / ocr_pipeline）
 ```
 
-文档操作与格式转换共用同一任务模型：任务记录 `operation` / `operation_params` / `inputs`（多文件操作的完整输入），可取消、可续传、进任务历史；`RunDocumentOperationUseCase` 保留为同步执行入口（CLI 与测试复用），HTTP 路由只走后台任务。
+文档操作与格式转换共用同一任务模型：任务以 `TaskKind` 区分转换 / 文档操作 / OCR 流水线，并记录 `operation` / `operation_params` / `inputs`（多文件操作的完整输入），可取消、可续传、进任务历史；参数值对象由 `validate_operation_params` 在提交/CLI 边界一次性校验。`RunDocumentOperationUseCase` 保留为同步执行入口（CLI 与测试复用），HTTP 路由只走后台任务。
 
 ### 3.3 能力探测与注册
 
@@ -364,43 +366,44 @@ GET /api/transformations  ← 合并 conversion + operation + ocr
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| GET | `/api/health` | 健康检查与任务计数 |
+| GET | `/api/health` | 健康检查与任务计数（仓储级状态统计） |
 | GET | `/api/metrics` | Prometheus 指标（未配置 token 时免鉴权） |
 | GET | `/api/transformations` | 唯一能力数据源（conversion/operation/ocr） |
 | POST | `/api/conversions` | 多文件上传 + `target_format`，返回 `task_ids` |
-| POST | `/api/ocr/pipeline` | OCR 流水线，返回 `task_ids` |
+| POST | `/api/ocr/pipeline` | OCR 流水线，返回 `task_ids`（失败 / 取消后可续传） |
 | POST | `/api/ocr/analyze` | 版面分析 |
 | POST | `/api/ocr` | 扫描件 → 可搜索 PDF 或 TXT（同步） |
-| POST | `/api/operations` | 文档操作：提交后台任务，返回 `task_ids` |
+| POST | `/api/operations` | 文档操作：提交时校验参数，非法 400；成功返回 `task_ids` |
 | GET | `/api/tasks` | 批量任务查询 |
 | GET | `/api/tasks/{task_id}/result` | 结果下载 |
 | POST | `/api/tasks/{task_id}/cancel` | 协作式取消 |
-| POST | `/api/tasks/{task_id}/resume` | 断点续传 |
+| POST | `/api/tasks/{task_id}/resume` | 断点续传（转换 / 文档操作 / OCR 流水线） |
 | POST | `/api/tasks/archive` | 打包下载（≤50 个 / 200MB） |
 | DELETE | `/api/tasks/{task_id}` | 删除任务并回收文件 |
 | DELETE | `/api/tasks` | 批量删除（`?ids=a,b`） |
 
 ## 6. 状态与并发
 
-- 任务仓储：`sqlite` 默认（`storage/tasks.sqlite3`）；`CONVERT_TASK_STORE=json` 已弃用，仅为兼容旧配置保留（启动时打印弃用告警，后续版本移除），切回 `sqlite` 后首次启动自动迁移 `tasks.json`（逐条判重、可续迁）。两者均用 `RLock` + `version` CAS，新代码统一使用 `SqliteTaskRepository`。
-- 执行器：`infrastructure/execution/gated_executor.py`，`DeferredWork` 状态机 + `SemaphoreGate`，`drain()` 供优雅关闭；所有提交路径（转换 / 文档操作 / OCR 流水线 / 续传）统一经 `executor.deferred`。
+- 任务仓储：`sqlite` 默认（`storage/tasks.sqlite3`）；`CONVERT_TASK_STORE=json` 已弃用，仅为兼容旧配置保留（启动时打印弃用告警，后续版本移除），切回 `sqlite` 后首次启动自动迁移 `tasks.json`（逐条判重、可续迁）。两者均用 `RLock` + `version` CAS，新代码统一使用 `SqliteTaskRepository`；`status_counts` / `list_active` / `terminal_versions_before` / `completed_since` 供健康检查与清理轻量查询，`purge_terminal_versions` 提供 id+version+终态条件删除。
+- 执行器：`infrastructure/execution/gated_executor.py`，`DeferredWork` 状态机 + `SemaphoreGate`，`drain()` 供优雅关闭；所有提交路径（转换 / 文档操作 / OCR 流水线 / 续传）统一经 `executor.deferred`。批内并行使用守护线程（`ExecuteConversionUseCase._execute_parallel`），关闭超时后不阻塞解释器退出；同步 OCR/分析路由经 `asyncio.to_thread` 脱离 anyio 线程池，并对队列不满时返回 429。
 - 单实例：`infrastructure/concurrency.py` 文件锁（`msvcrt` / `fcntl`），避免多进程同时写同一 `storage/`。
 - 清理：`infrastructure/persistence/janitor.py` 守护线程按 TTL 清 blob 与过期任务元数据。
 
 ## 7. 可观测性与稳定性
 
-- 结构化 JSON 日志（`infrastructure/observability.py`）+ `X-Request-ID`；每次启动在 `storage/logs/` 新建 `app-<时间>-<pid>.log`（`CONVERT_LOG_LEVEL=DEBUG` 打开调试日志，`CONVERT_LOG_FILE=0` 只走 stderr，`CONVERT_LOG_KEEP` 控制保留份数）。
+- 结构化 JSON 日志（`infrastructure/observability.py`）+ `X-Request-ID`（客户端传入仅接受 `[A-Za-z0-9._-]{1,64}`，否则重新生成）；每次启动在 `storage/logs/` 新建 `app-<时间>-<pid>.log`（`CONVERT_LOG_LEVEL=DEBUG` 打开调试日志，`CONVERT_LOG_FILE=0` 只走 stderr，`CONVERT_LOG_KEEP` 控制保留份数）。
 - Prometheus 指标（`observability_metrics.py`）：请求数 / 耗时直方图 / 活跃任务 / 状态迁移；label 使用路由模板避免无界基数。
 - 外部 HTTP 公式模型后端内置轻量熔断（`infrastructure/resilience.py`）：连续 5 次失败短路 30 秒，失败时回退本地。
 - 认证：默认回环无需 token；非回环绑定强制 `CONVERT_API_TOKEN`，401 保持原 envelope（不被 500 吞）。前端 token 通过 `?token=` 初始化到 sessionStorage，所有 API 请求与结果下载均走 `apiFetch`。
+- 上传限额：ASGI `UploadBodyLimitMiddleware` 按实际接收字节计数（含 chunked），超限在解析 multipart 前返回 413；CSV/Excel 导出经 `csv_safety` 中和公式触发文本。
 
 ## 8. 测试策略
 
 - 单元 / 契约：领域状态机、用例编排、适配器、错误 envelope。
 - 三层接口验证：同步直调路由 → 孙进程 ASGI `TestClient` 全栈 → 孙进程 `uvicorn` + `httpx` 真实 TCP。
 - 移植矩阵：用孙进程模拟 1/2/4/8/16/64 核、自定义存储路径与绑定地址，剔除宿主 `CONVERT_*` 变量。
-- 静态检查：`ruff check` + `ruff format --check` + `mypy`（162 源文件），三项均通过。
-- 当前基线：**1632 passed**（2026-12-20 核对；排除需无头浏览器的 `tests/test_frontend_render.py` 后全量后端测试约 410 s；以 `py -3.12 -m pytest --ignore=tests/test_frontend_render.py` 实测为准，数字会随用例增减变化）。
+- 静态检查：`ruff check` + `ruff format --check` + `mypy`（195 源文件），三项均通过。
+- 当前基线：**1868 passed, 2 skipped**（2026-12-21 全量 `py -3.12 -m pytest -q` 实测，约 7 分 20 秒；数字会随用例增减变化）。
 - 性能基线：`py -3.12 -m tools.bench_perf`（页数守护后 100 页 PDF→Word 本轮复测 25.32 s、此前 23.79 s；61/61/68 页公开样本折算 23.62/18.08/14.56 s；图册/矢量密集 `arxiv_cs_lg_02` 54 页本轮 **26.19–27.81 s**（密集长文档直走固定版式 + 固定版式/公式还原复用一次 PDF 文本提取；同机优化前 63.73 s→单次核验 57.22 s→本轮达标）；固定版式落版图片/SHA1/字体映射提速后历史 arxiv 端到端 42.93–44.05 s，详见 `docs/baselines/perf_20261217_page_guard.md`、`docs/baselines/perf_20261217_fixed_layout_fastpath.md`）。
 
 ## 9. 已知边界
