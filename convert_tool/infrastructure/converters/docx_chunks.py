@@ -21,11 +21,14 @@ import os
 import posixpath
 import zipfile
 from pathlib import Path
+from typing import Any
 
 from docx import Document
 from docx.opc.constants import RELATIONSHIP_TYPE as RT
 from docx.oxml.ns import qn
 from lxml import etree
+
+from convert_tool.domain.exceptions import ConversionError
 
 from .input_guard import check_archive_limits
 
@@ -264,7 +267,7 @@ def _rewrite_rids(element, mapping: dict[str, str]) -> None:
 def merge_docx(parts: list[Path], target: Path) -> None:
     """把多个 DOCX 依次合并到第一个，最后另存为 target。"""
     if not parts:
-        raise ValueError("没有可合并的 DOCX 分块")
+        raise ConversionError("没有可合并的 DOCX 分块")
     if len(parts) == 1:
         target.write_bytes(parts[0].read_bytes())
         return
@@ -288,7 +291,7 @@ def _body_of(document_xml: bytes):
     root = etree.fromstring(document_xml)
     body = root.find(qn("w:body"))
     if body is None:
-        raise ValueError("document.xml 缺少 w:body")
+        raise ConversionError("document.xml 缺少 w:body")
     return root, body
 
 
@@ -298,6 +301,131 @@ def _page_break_element():
         '<w:r><w:br w:type="page"/></w:r></w:p>'
     )
     return etree.fromstring(xml)
+
+
+class _OpcMergeState:
+    """OPC 合并过程的关系/部件命名状态，封装去重与 content-type 补齐。"""
+
+    def __init__(self, base_entries: dict[str, bytes], rels_root, ct_root) -> None:
+        self.base_entries = base_entries
+        self.rels_root = rels_root
+        self.ct_root = ct_root
+        self.known_names = set(base_entries)
+        self.used_rids = {rel.get("Id") for rel in rels_root}
+        self.by_hash = {
+            hashlib.sha1(blob).hexdigest(): name
+            for name, blob in base_entries.items()
+            if name.startswith("word/media/")
+        }
+        self._rid_counter = 0
+
+    def new_rid(self) -> str:
+        while True:
+            self._rid_counter += 1
+            candidate = f"rIdMerge{self._rid_counter}"
+            if candidate not in self.used_rids:
+                self.used_rids.add(candidate)
+                return candidate
+
+    def unique_name(self, name: str) -> str:
+        if name not in self.known_names:
+            self.known_names.add(name)
+            return name
+        stem, _, ext = name.rpartition(".")
+        index = 1
+        while True:
+            candidate = f"{stem}_m{index}.{ext}"
+            if candidate not in self.known_names:
+                self.known_names.add(candidate)
+                return candidate
+            index += 1
+
+    def ensure_content_type(self, chunk_entries: dict[str, bytes], partname: str) -> None:
+        ext = partname.rsplit(".", 1)[-1].lower()
+        if any(
+            d.get("Extension", "").lower() == ext
+            for d in self.ct_root.findall(f"{{{_CT_NS}}}Default")
+        ):
+            return
+        content_type = None
+        chunk_ct = chunk_entries.get(_CONTENT_TYPES)
+        if chunk_ct:
+            for default in etree.fromstring(chunk_ct).findall(f"{{{_CT_NS}}}Default"):
+                if default.get("Extension", "").lower() == ext:
+                    content_type = default.get("ContentType")
+                    break
+        if content_type is None:
+            return
+        default = etree.SubElement(self.ct_root, f"{{{_CT_NS}}}Default")
+        default.set("Extension", ext)
+        default.set("ContentType", content_type)
+
+    def attach_relation(self, chunk_entries: dict[str, bytes], rel) -> str | None:
+        """复制一条关系：外部链接直接改写，内部部件按内容哈希去重后入包。"""
+        rid = self.new_rid()
+        rel_type = rel.get("Type")
+        if rel.get("TargetMode") == "External":
+            node_rel = etree.SubElement(self.rels_root, f"{{{_PKG_REL_NS}}}Relationship")
+            node_rel.set("Id", rid)
+            node_rel.set("Type", rel_type)
+            node_rel.set("Target", rel.get("Target"))
+            node_rel.set("TargetMode", "External")
+            return rid
+        source_part = posixpath.normpath(posixpath.join("word", rel.get("Target")))
+        if source_part not in chunk_entries:
+            return None
+        blob = chunk_entries[source_part]
+        digest = hashlib.sha1(blob).hexdigest()
+        new_part = self.by_hash.get(digest)
+        if new_part is None:
+            new_part = self.unique_name(source_part)
+            self.base_entries[new_part] = blob
+            self.by_hash[digest] = new_part
+            self.ensure_content_type(chunk_entries, new_part)
+        node_rel = etree.SubElement(self.rels_root, f"{{{_PKG_REL_NS}}}Relationship")
+        node_rel.set("Id", rid)
+        node_rel.set("Type", rel_type)
+        node_rel.set("Target", posixpath.relpath(new_part, "word"))
+        return rid
+
+
+def _clone_chunk_body(chunk_entries: dict[str, bytes]) -> tuple[list, Any] | None:
+    """复制分块 body 内容；含编号列表时返回 None 交给 python-docx 慢路径。"""
+    if _DOC_PART not in chunk_entries or _DOC_RELS not in chunk_entries:
+        return None
+    _, chunk_body = _body_of(chunk_entries[_DOC_PART])
+    cloned = []
+    for element in chunk_body.iterchildren():
+        if element.tag == qn("w:sectPr"):
+            continue
+        if element.findall(".//" + qn("w:numPr")):
+            return None  # 编号列表交给慢路径，避免 numbering.xml id 冲突
+        cloned.append(copy.deepcopy(element))
+    return cloned, etree.fromstring(chunk_entries[_DOC_RELS])
+
+
+def _remap_chunk_rids(
+    state: _OpcMergeState,
+    chunk_entries: dict[str, bytes],
+    chunk_rels: dict,
+    cloned: list,
+) -> None:
+    mapping: dict[str, str] = {}
+    for element in cloned:
+        for node in element.iter():
+            for attr, value in list(node.attrib.items()):
+                if not attr.startswith(f"{{{_R_NS}}}"):
+                    continue
+                if attr.split("}", 1)[1] not in _RID_ATTRS or value in mapping:
+                    continue
+                rel = chunk_rels.get(value)
+                if rel is None:
+                    continue
+                rid = state.attach_relation(chunk_entries, rel)
+                if rid is not None:
+                    mapping[value] = rid
+    for element in cloned:
+        _rewrite_rids(element, mapping)
 
 
 def _merge_zip(parts: list[Path], target: Path) -> bool:
@@ -312,118 +440,22 @@ def _merge_zip(parts: list[Path], target: Path) -> bool:
     if section is not None:
         body.remove(section)
 
-    rels_root = etree.fromstring(base_entries[_DOC_RELS])
-    used_rids = {rel.get("Id") for rel in rels_root}
-    rid_counter = 0
-
-    def new_rid() -> str:
-        nonlocal rid_counter
-        while True:
-            rid_counter += 1
-            candidate = f"rIdMerge{rid_counter}"
-            if candidate not in used_rids:
-                used_rids.add(candidate)
-                return candidate
-
-    ct_root = etree.fromstring(base_entries[_CONTENT_TYPES])
-    known_names = set(base_entries)
-    # 相同图片只入包一次（分块之间常有重复的 logo/水印），按内容哈希去重
-    by_hash = {
-        hashlib.sha1(blob).hexdigest(): name
-        for name, blob in base_entries.items()
-        if name.startswith("word/media/")
-    }
-
-    def unique_name(name: str) -> str:
-        if name not in known_names:
-            known_names.add(name)
-            return name
-        stem, _, ext = name.rpartition(".")
-        index = 1
-        while True:
-            candidate = f"{stem}_m{index}.{ext}"
-            if candidate not in known_names:
-                known_names.add(candidate)
-                return candidate
-            index += 1
-
-    def ensure_content_type(chunk_entries: dict[str, bytes], partname: str) -> None:
-        ext = partname.rsplit(".", 1)[-1].lower()
-        if any(
-            d.get("Extension", "").lower() == ext for d in ct_root.findall(f"{{{_CT_NS}}}Default")
-        ):
-            return
-        content_type = None
-        chunk_ct = chunk_entries.get(_CONTENT_TYPES)
-        if chunk_ct:
-            for default in etree.fromstring(chunk_ct).findall(f"{{{_CT_NS}}}Default"):
-                if default.get("Extension", "").lower() == ext:
-                    content_type = default.get("ContentType")
-                    break
-        if content_type is None:
-            return
-        default = etree.SubElement(ct_root, f"{{{_CT_NS}}}Default")
-        default.set("Extension", ext)
-        default.set("ContentType", content_type)
+    state = _OpcMergeState(
+        base_entries,
+        etree.fromstring(base_entries[_DOC_RELS]),
+        etree.fromstring(base_entries[_CONTENT_TYPES]),
+    )
 
     for part in parts[1:]:
         chunk_entries = _read_zip(part)
-        if _DOC_PART not in chunk_entries or _DOC_RELS not in chunk_entries:
+        prepared = _clone_chunk_body(chunk_entries)
+        if prepared is None:
             return False
-        chunk_rels = {rel.get("Id"): rel for rel in etree.fromstring(chunk_entries[_DOC_RELS])}
-        _, chunk_body = _body_of(chunk_entries[_DOC_PART])
-
-        cloned = []
-        for element in chunk_body.iterchildren():
-            if element.tag == qn("w:sectPr"):
-                continue
-            if element.findall(".//" + qn("w:numPr")):
-                return False  # 编号列表交给慢路径，避免 numbering.xml id 冲突
-            cloned.append(copy.deepcopy(element))
-
-        mapping: dict[str, str] = {}
-        for element in cloned:
-            for node in element.iter():
-                for attr, value in list(node.attrib.items()):
-                    if not attr.startswith(f"{{{_R_NS}}}"):
-                        continue
-                    if attr.split("}", 1)[1] not in _RID_ATTRS or value in mapping:
-                        continue
-                    rel = chunk_rels.get(value)
-                    if rel is None:
-                        continue
-                    rid = new_rid()
-                    rel_type = rel.get("Type")
-                    if rel.get("TargetMode") == "External":
-                        node_rel = etree.SubElement(rels_root, f"{{{_PKG_REL_NS}}}Relationship")
-                        node_rel.set("Id", rid)
-                        node_rel.set("Type", rel_type)
-                        node_rel.set("Target", rel.get("Target"))
-                        node_rel.set("TargetMode", "External")
-                    else:
-                        source_part = posixpath.normpath(posixpath.join("word", rel.get("Target")))
-                        if source_part not in chunk_entries:
-                            continue
-                        blob = chunk_entries[source_part]
-                        digest = hashlib.sha1(blob).hexdigest()
-                        new_part = by_hash.get(digest)
-                        if new_part is None:
-                            new_part = unique_name(source_part)
-                            base_entries[new_part] = blob
-                            by_hash[digest] = new_part
-                            ensure_content_type(chunk_entries, new_part)
-                        node_rel = etree.SubElement(rels_root, f"{{{_PKG_REL_NS}}}Relationship")
-                        node_rel.set("Id", rid)
-                        node_rel.set("Type", rel_type)
-                        node_rel.set(
-                            "Target",
-                            posixpath.relpath(new_part, "word"),
-                        )
-                    mapping[value] = rid
-
+        cloned, chunk_rels_root = prepared
+        chunk_rels = {rel.get("Id"): rel for rel in chunk_rels_root}
+        _remap_chunk_rids(state, chunk_entries, chunk_rels, cloned)
         body.append(_page_break_element())
         for element in cloned:
-            _rewrite_rids(element, mapping)
             body.append(element)
 
     if section is not None:
@@ -433,10 +465,10 @@ def _merge_zip(parts: list[Path], target: Path) -> bool:
         root, xml_declaration=True, encoding="UTF-8", standalone=True
     )
     base_entries[_DOC_RELS] = etree.tostring(
-        rels_root, xml_declaration=True, encoding="UTF-8", standalone=True
+        state.rels_root, xml_declaration=True, encoding="UTF-8", standalone=True
     )
     base_entries[_CONTENT_TYPES] = etree.tostring(
-        ct_root, xml_declaration=True, encoding="UTF-8", standalone=True
+        state.ct_root, xml_declaration=True, encoding="UTF-8", standalone=True
     )
 
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
