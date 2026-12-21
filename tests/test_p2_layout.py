@@ -350,3 +350,35 @@ def test_scanned_docx_guard_uses_ocr_rate(tmp_path):
         registry.resolve(key).convert(ConversionContext(key, source, tmp_path / "out.docx"))
 
     assert "OCR" in str(error.value)
+
+
+def test_detect_regions_does_not_reparse_when_page_info_provided():
+    from convert_tool.infrastructure.analysis.pdf_analysis import _page_text_info
+
+    class NoReparsePage(_FakePage):
+        def get_text(self, mode, sort=False):
+            raise AssertionError("已提供 blocks 与 span_sizes，不应再次解析页面文本")
+
+    header = (10.0, 8.0, 200.0, 20.0, "第 1 页", 0, 0)
+    regions = _detect_regions(NoReparsePage(tables=None), 0, blocks=[header], span_sizes=[])
+
+    assert regions and regions[0].kind is RegionKind.HEADER_FOOTER
+
+    class DictPage:
+        def get_text(self, mode, sort=False):
+            assert mode == "dict"
+            return {
+                "blocks": [
+                    {
+                        "type": 0,
+                        "bbox": (10.0, 20.0, 100.0, 40.0),
+                        "lines": [
+                            {"spans": [{"text": "标题", "size": 18.0, "bbox": (10, 20, 100, 40)}]}
+                        ],
+                    }
+                ]
+            }
+
+    blocks, spans = _page_text_info(DictPage())
+    assert blocks[0][4] == "标题"
+    assert spans == [((10.0, 20.0, 100.0, 40.0), 18.0)]

@@ -72,6 +72,18 @@ def _image_bboxes(page: Any) -> tuple[tuple[float, float, float, float], ...]:
         return ()
 
 
+def _span_sizes_from_dict(
+    data: dict[str, Any],
+) -> list[tuple[tuple[float, float, float, float], float]] | None:
+    spans: list[tuple[tuple[float, float, float, float], float]] = []
+    for block in data.get("blocks", []):
+        for line in block.get("lines", []):
+            for span in line.get("spans", []):
+                if str(span.get("text", "")).strip():
+                    spans.append((tuple(span["bbox"]), float(span["size"])))
+    return spans or None
+
+
 def _span_sizes(page: Any) -> list[tuple[tuple[float, float, float, float], float]] | None:
     """页面所有文本 span 的（bbox, 字号）；无法取得时返回 None，调用方回退位置判定。"""
     try:
@@ -80,13 +92,32 @@ def _span_sizes(page: Any) -> list[tuple[tuple[float, float, float, float], floa
         return None
     if not isinstance(data, dict):
         return None
-    spans: list[tuple[tuple[float, float, float, float], float]] = []
-    for block in data.get("blocks", []):
-        for line in block.get("lines", []):
-            for span in line.get("spans", []):
-                if str(span.get("text", "")).strip():
-                    spans.append((tuple(span["bbox"]), float(span["size"])))
-    return spans or None
+    return _span_sizes_from_dict(data)
+
+
+def _page_text_info(
+    page: Any,
+) -> tuple[list[tuple], list[tuple[tuple[float, float, float, float], float]] | None]:
+    """一次 `get_text("dict")` 同时产出 blocks 元组与 span 字号，避免每页解析两次文本。"""
+    try:
+        data = page.get_text("dict", sort=True)
+    except (TypeError, AttributeError, RuntimeError, ValueError):
+        return page.get_text("blocks", sort=True), None
+    if not isinstance(data, dict):
+        return page.get_text("blocks", sort=True), None
+    blocks: list[tuple] = []
+    for block_no, block in enumerate(data.get("blocks", [])):
+        bbox = block.get("bbox", (0.0, 0.0, 0.0, 0.0))
+        if block.get("type") == 1:
+            blocks.append((*bbox, b"", block_no, 1))
+            continue
+        text = "\n".join(
+            "".join(str(span.get("text", "")) for span in line.get("spans", []))
+            for line in block.get("lines", [])
+        )
+        blocks.append((*bbox, text, block_no, 0))
+    blocks.sort(key=lambda item: (float(item[1]), float(item[0])))
+    return blocks, _span_sizes_from_dict(data)
 
 
 def _intersects(
@@ -99,7 +130,7 @@ def _intersects(
 
 def _looks_like_title(
     bbox: tuple[float, float, float, float],
-    spans: list[tuple[tuple[float, float, float, float], float]] | None,
+    spans: Sequence[tuple[tuple[float, float, float, float], float]] | None,
     body_size: float | None,
 ) -> bool:
     """页顶/页底带内的大字号文本是文档标题，不应被当成页眉页脚丢弃。"""
@@ -120,15 +151,16 @@ def _detect_regions(
     *,
     blocks: Sequence[Any] | None = None,
     image_bboxes: tuple[tuple[float, float, float, float], ...] | None = None,
+    span_sizes: Sequence[tuple[tuple[float, float, float, float], float]] | None = None,
 ) -> list[LayoutRegion]:
-    """布局识别。`blocks` / `image_bboxes` 可由调用方传入已解析结果，避免重复解析同一页。"""
+    """布局识别。`blocks` / `span_sizes` / `image_bboxes` 可由调用方传入已解析结果，避免重复解析同一页。"""
     chain = formulas or FormulaRecognitionChain()
     budget = budget if budget is not None else {"image_formulas": _MAX_IMAGE_FORMULA_REGIONS}
     rect = page.rect
     regions: list[LayoutRegion] = []
     page_blocks = blocks if blocks is not None else page.get_text("blocks", sort=True)
-    span_sizes = _span_sizes(page)
-    body_size = median(size for _, size in span_sizes) if span_sizes else None
+    sizes = span_sizes if span_sizes is not None else _span_sizes(page)
+    body_size = median(size for _, size in sizes) if sizes else None
     for block in page_blocks:
         x0, y0, x1, y1 = block[:4]
         bbox = (x0, y0, x1, y1)
@@ -141,7 +173,7 @@ def _detect_regions(
             continue
         text = content.strip()
         in_band = y1 < rect.height * 0.08 or y0 > rect.height * 0.92
-        if in_band and not _looks_like_title(bbox, span_sizes, body_size):
+        if in_band and not _looks_like_title(bbox, sizes, body_size):
             regions.append(LayoutRegion(RegionKind.HEADER_FOOTER, page_index, bbox))
         else:
             regions.append(LayoutRegion(RegionKind.TEXT, page_index, bbox))
@@ -225,7 +257,7 @@ class PyMuPdfDocumentAnalyzer:
             budget = {"image_formulas": _MAX_IMAGE_FORMULA_REGIONS}
             for index in range(opened.page_count):
                 page = opened[index]
-                page_blocks = page.get_text("blocks", sort=True)
+                page_blocks, span_sizes = _page_text_info(page)
                 page_images = _image_bboxes(page)
                 if any(isinstance(block[4], str) and block[4].strip() for block in page_blocks):
                     text_pages += 1
@@ -265,6 +297,7 @@ class PyMuPdfDocumentAnalyzer:
                         budget,
                         blocks=page_blocks,
                         image_bboxes=page_images,
+                        span_sizes=span_sizes,
                     )
                 )
             page_count = opened.page_count
