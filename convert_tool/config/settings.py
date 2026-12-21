@@ -157,6 +157,7 @@ class Settings:
     formula_timeout: float = 10.0
     formula_allow_private: bool = False
     libreoffice_path: str | None = None
+    # 默认 sqlite；json 已弃用，仅为兼容旧配置保留。
     task_store: str = "sqlite"
     api_token: str | None = None
     open_browser: bool = True

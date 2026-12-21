@@ -379,7 +379,7 @@ GET /api/transformations  ← 合并 conversion + operation + ocr
 
 ## 6. 状态与并发
 
-- 任务仓储：`sqlite` 默认（`storage/tasks.sqlite3`），`CONVERT_TASK_STORE=json` 切回 JSON（首次自动迁移）。两者均用 `RLock` + `version` CAS。
+- 任务仓储：`sqlite` 默认（`storage/tasks.sqlite3`）；`CONVERT_TASK_STORE=json` 已弃用，仅为兼容旧配置保留（启动时打印弃用告警，后续版本移除），切回 `sqlite` 后首次启动自动迁移 `tasks.json`（逐条判重、可续迁）。两者均用 `RLock` + `version` CAS，新代码统一使用 `SqliteTaskRepository`。
 - 执行器：`infrastructure/execution/gated_executor.py`，`DeferredWork` 状态机 + `SemaphoreGate`，`drain()` 供优雅关闭；所有提交路径（转换 / 文档操作 / OCR 流水线 / 续传）统一经 `executor.deferred`。
 - 单实例：`infrastructure/concurrency.py` 文件锁（`msvcrt` / `fcntl`），避免多进程同时写同一 `storage/`。
 - 清理：`infrastructure/persistence/janitor.py` 守护线程按 TTL 清 blob 与过期任务元数据。

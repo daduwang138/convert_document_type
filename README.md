@@ -134,7 +134,7 @@ convert-tool batch a.pdf b.pdf --template rules.json -o out
 
 - 默认绑定 `127.0.0.1` 免认证；绑定非回环地址时**必须**设置 `CONVERT_API_TOKEN`，否则启动失败。`/api/health` 始终免鉴权；`/api/metrics` 仅在未配置 token 时免鉴权。
 - 回环绑定下只接受本机 `Host` 头（阻断 DNS 重绑定读取本机数据）；未配置 token 时，其它网页发起的写请求（按 `Origin` 判定）返回 403，只放行与本服务同 scheme/host/port 的来源。若在本机反向代理后访问，上游请求的 `Host` 需改写为回环地址并配置 `CONVERT_API_TOKEN`。
-- 任务默认存于 `storage/tasks.sqlite3`（`CONVERT_TASK_STORE=json` 可切回），上传与结果按 TTL 清理，重启不丢任务。
+- 任务默认存于 `storage/tasks.sqlite3`（`CONVERT_TASK_STORE=json` 已弃用，仅为兼容旧配置保留；切回默认 `sqlite` 启动时会自动把 `tasks.json` 迁移到 SQLite），上传与结果按 TTL 清理，重启不丢任务。
 
 ## HTTP API
 

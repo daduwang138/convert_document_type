@@ -1,3 +1,9 @@
+"""已弃用的 JSON 文件任务仓储。
+
+仅为兼容旧配置（CONVERT_TASK_STORE=json）与首次启动迁移 tasks.json 保留；
+新部署使用 SqliteTaskRepository，后续版本将移除本模块。
+"""
+
 from __future__ import annotations
 
 import copy
@@ -17,6 +23,8 @@ logger = logging.getLogger(__name__)
 
 
 class JsonFileTaskRepository:
+    """已弃用：兼容期与 tasks.json 迁移专用，不要在新代码中直接使用。"""
+
     def __init__(self, path: Path) -> None:
         self._path = path
         self._path.parent.mkdir(parents=True, exist_ok=True)

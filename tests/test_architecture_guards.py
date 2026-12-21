@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 
 import anyio.to_thread
 import pytest
@@ -10,6 +11,7 @@ from fastapi import BackgroundTasks, HTTPException
 
 from convert_tool.config.settings import Settings
 from convert_tool.domain.exceptions import QueueFullError
+from convert_tool.infrastructure.persistence.json_task_repository import JsonFileTaskRepository
 from convert_tool.interfaces.http.app import THREAD_POOL_TOKENS, create_app
 from convert_tool.interfaces.http.container import Container
 from convert_tool.interfaces.http.routers import (
@@ -90,3 +92,14 @@ def test_default_task_store_is_sqlite(tmp_path):
         assert container._sqlite_tasks is not None
     finally:
         container.close()
+
+
+def test_json_task_store_is_deprecated_but_still_supported(tmp_path, caplog):
+    settings = settings_for(tmp_path, task_store="json")
+    with caplog.at_level(logging.WARNING, logger="convert_tool.interfaces.http.container"):
+        container = Container(settings)
+        try:
+            assert isinstance(container._tasks, JsonFileTaskRepository)
+        finally:
+            container.close()
+    assert "任务存储 json 模式已弃用" in caplog.text

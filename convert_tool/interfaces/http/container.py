@@ -106,6 +106,10 @@ class Container:
             tasks = SqliteTaskRepository(settings.storage_dir / "tasks.sqlite3")
             self._sqlite_tasks = tasks
         else:
+            logger.warning(
+                "任务存储 json 模式已弃用（CONVERT_TASK_STORE=json），仅为兼容旧配置保留，"
+                "后续版本将移除；请切回默认 sqlite，启动时会自动迁移 tasks.json 到 SQLite"
+            )
             tasks = JsonFileTaskRepository(settings.storage_dir / "tasks.json")
         self._tasks = tasks
         ttl_seconds = settings.result_ttl_hours * 3600

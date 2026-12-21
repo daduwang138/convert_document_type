@@ -16,7 +16,7 @@
 - 版式基线（36/31 份可评估）：flow 行位置 **0.9800** / 严格对齐 **0.9794**；fixed **0.9806 / 0.9813**；页匹配 **1.0000**。
 - 111 份扩展基线：flow 105/111 **0.9752 / 0.9685**；fixed 106/111 **0.9756 / 0.9712**；页匹配 **1.0000**。
 - 公式与表格：公式保守可编辑 **0.8812** / 可评估 **0.9687**；数学公式 **0.9057 / 0.9858**；表格单元格 CER **0.0049**、F1 **0.9667**、结构一致 **0.8889**。
-- 质量：全量 **1760 passed / 2 skipped**，ruff / format / mypy 全绿，pre-commit 基准门禁 13 项通过。
+- 质量：全量 **1761 passed / 2 skipped**，ruff / format / mypy 全绿，pre-commit 基准门禁 13 项通过。
 - 发布：v1.0.0，Windows 绿色免安装 zip（无安装版、暂不签名）。
 
 ## 框架清理（2026-12-21）
@@ -27,7 +27,7 @@
 - [x] `storage/` 诊断产物清理（1,353.9 MB → 0.6 MB，保留 `blobs/`、`logs/`、`tasks.json`、`tasks.sqlite3*`）。
 - [x] `todolist.md` 历史归档瘦身（1,453 行 → 本页）。
 - [x] `web/app.js` 按视图模块化（拆为 `app-core.js` / `app-convert.js` / `app-tasks.js` / `app-operations.js` / `app-capabilities.js` + 入口 `app.js`，静态版本 `app.js?v=54`、新模块 `?v=1`，前端契约测试按 `index.html` 顺序读取全部页面脚本）。
-- [ ] JSON 任务仓储标注弃用（默认 sqlite；保留兼容期与迁移说明）。
+- [x] JSON 任务仓储标注弃用（模块/类文档、`CONVERT_TASK_STORE=json` 启动告警、README 与设计文档迁移说明；兼容期保留，默认仍为 sqlite）。
 
 ## ⏸ 遗留：待材料 / 待决策后启动
 
