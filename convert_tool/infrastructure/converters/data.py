@@ -4,6 +4,7 @@ import csv
 import json
 import re
 import xml.etree.ElementTree as ET
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -118,6 +119,14 @@ def _scalar(value: Any) -> str:
     return str(value)
 
 
+def append_xlsx_row(sheet, row: Sequence[object]) -> None:
+    """写入一行并中和公式：CSV/JSON/YAML 数据不得被 Excel 当公式执行。"""
+    sheet.append([xml_compatible(_scalar(value)) for value in row])
+    for cell in sheet[sheet.max_row]:
+        if cell.data_type == "f" and isinstance(cell.value, str):
+            cell.data_type = "s"
+
+
 def _write_rows_to_xlsx(rows: list[list[Any]], context: ConversionContext) -> None:
     from openpyxl import Workbook
 
@@ -125,11 +134,24 @@ def _write_rows_to_xlsx(rows: list[list[Any]], context: ConversionContext) -> No
     sheet = workbook.active
     for row in rows:
         context.abort_if_requested()
-        sheet.append([xml_compatible(_scalar(value)) for value in row])
-        for cell in sheet[sheet.max_row]:
-            if cell.data_type == "f" and isinstance(cell.value, str):
-                cell.data_type = "s"
+        append_xlsx_row(sheet, row)
     workbook.save(context.target_path)
+
+
+def _write_json(path: Path, payload: Any) -> None:
+    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def _write_yaml(path: Path, payload: Any) -> None:
+    path.write_text(
+        yaml.safe_dump(
+            payload,
+            allow_unicode=True,
+            sort_keys=False,
+            default_flow_style=False,
+        ),
+        encoding="utf-8",
+    )
 
 
 class JsonToXlsxConverter:
@@ -167,22 +189,12 @@ class CsvToJsonConverter:
 
 class JsonToYamlConverter:
     def convert(self, context: ConversionContext) -> None:
-        payload = _load_json(context.source_path)
-        text = yaml.safe_dump(
-            payload,
-            allow_unicode=True,
-            sort_keys=False,
-            default_flow_style=False,
-        )
-        context.target_path.write_text(text, encoding="utf-8")
+        _write_yaml(context.target_path, _load_json(context.source_path))
 
 
 class YamlToJsonConverter:
     def convert(self, context: ConversionContext) -> None:
-        payload = _load_yaml(context.source_path)
-        context.target_path.write_text(
-            json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
-        )
+        _write_json(context.target_path, _load_yaml(context.source_path))
 
 
 class YamlToCsvConverter:
@@ -203,21 +215,9 @@ class YamlToXlsxConverter:
 
 class XmlToJsonConverter:
     def convert(self, context: ConversionContext) -> None:
-        payload = _load_xml(context.source_path)
-        context.target_path.write_text(
-            json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
-        )
+        _write_json(context.target_path, _load_xml(context.source_path))
 
 
 class XmlToYamlConverter:
     def convert(self, context: ConversionContext) -> None:
-        payload = _load_xml(context.source_path)
-        context.target_path.write_text(
-            yaml.safe_dump(
-                payload,
-                allow_unicode=True,
-                sort_keys=False,
-                default_flow_style=False,
-            ),
-            encoding="utf-8",
-        )
+        _write_yaml(context.target_path, _load_xml(context.source_path))

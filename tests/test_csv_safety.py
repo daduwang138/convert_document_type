@@ -62,3 +62,12 @@ def test_spreadsheet_to_csv_neutralizes_formula_strings(tmp_path):
 
     rows = list(csv.reader(target.read_text(encoding="utf-8-sig").splitlines()))
     assert rows[0] == ["'=1+1", "'@SUM(A1)", "-5", "text"]
+
+
+def test_spreadsheet_xml_rejects_unknown_mode():
+    import pytest
+
+    from convert_tool.infrastructure.converters.spreadsheet_xml import SpreadsheetToXmlConverter
+
+    with pytest.raises(ValueError, match="模式"):
+        SpreadsheetToXmlConverter("bogus")

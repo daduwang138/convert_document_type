@@ -8,14 +8,16 @@ from typing import Any
 from convert_tool.infrastructure.csv_safety import csv_cell
 
 from .contracts import ConversionContext
+from .data import append_xlsx_row
 from .input_guard import load_spreadsheet
-from .text import xml_compatible
 
 
-def _read_rows(path: Path) -> list[list[Any]]:
+def _iter_rows(path: Path):
+    """流式读取活动工作表：只保留当前行，避免大表一次物化进内存。"""
     workbook = load_spreadsheet(path, read_only=True, data_only=True)
     try:
-        return [list(row) for row in workbook.active.iter_rows(values_only=True)]
+        for row in workbook.active.iter_rows(values_only=True):
+            yield [csv_cell(value) for value in row]
     finally:
         workbook.close()
 
@@ -39,8 +41,9 @@ class SpreadsheetToCsvConverter:
         delimiter = "\t" if context.key.target.value == "tsv" else ","
         with context.target_path.open("w", newline="", encoding="utf-8-sig") as stream:
             writer = csv.writer(stream, delimiter=delimiter)
-            for row in _read_rows(context.source_path):
-                writer.writerow([csv_cell(value) for value in row])
+            for row in _iter_rows(context.source_path):
+                context.abort_if_requested()
+                writer.writerow(row)
 
 
 class SpreadsheetToJsonConverter:
@@ -60,15 +63,10 @@ class CsvToXlsxConverter:
         from openpyxl import Workbook
 
         delimiter = "\t" if context.key.source.value == "tsv" else ","
-        with context.source_path.open("r", newline="", encoding="utf-8-sig") as stream:
-            rows = list(csv.reader(stream, delimiter=delimiter))
-
         workbook = Workbook()
         sheet = workbook.active
-        for row in rows:
-            context.abort_if_requested()
-            sheet.append([xml_compatible(cell) for cell in row])
-            for cell in sheet[sheet.max_row]:
-                if cell.data_type == "f" and isinstance(cell.value, str):
-                    cell.data_type = "s"
+        with context.source_path.open("r", newline="", encoding="utf-8-sig") as stream:
+            for row in csv.reader(stream, delimiter=delimiter):
+                context.abort_if_requested()
+                append_xlsx_row(sheet, row)
         workbook.save(context.target_path)

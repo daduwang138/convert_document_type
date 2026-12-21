@@ -152,7 +152,10 @@ def structure_xml(path: Path) -> str:
 
 class SpreadsheetToXmlConverter:
     def __init__(self, mode: str = "spreadsheetml") -> None:
-        self._mode = "structure" if str(mode).strip().lower() == "structure" else "spreadsheetml"
+        normalized = str(mode).strip().lower()
+        if normalized not in ("spreadsheetml", "structure"):
+            raise ValueError(f"Excel → XML 模式只能是 spreadsheetml / structure，收到 {mode!r}")
+        self._mode = normalized
 
     def convert(self, context: ConversionContext) -> None:
         context.abort_if_requested()
