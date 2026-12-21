@@ -12,6 +12,7 @@
 - **可靠性与安全**：上传请求体 ASGI 分块计数限额（超限 413）、操作参数提交前静态校验（400 不落盘）、
   任务条件删除与续传 CAS 互斥、OCR 流水线失败可续传、`X-Request-ID` 格式校验、
   CSV/TSV/Excel 公式注入防护、EPUB→HTML 去脚本/事件属性/危险链接。
+- **Markdown / DOCX 细节**：`Markdown → HTML` 补齐 GFM 任务列表（☑/☐，DOCX/LaTeX 同步）与 19 项对照集；内置 `DOCX → PDF` 支持显式分页符（仅正文 run，忽略文本框内分页符与 `pageBreakBefore=0`）。
 - **核心转换保真增强**：
   - Markdown → Word / HTML / PDF / JSON / LaTeX：统一 AST；补齐 Setext 标题、嵌套与混合列表、
     删除线、表格与单元格行内样式、链接/图片 `title`、硬换行、行内与块级 OMML、本地图片 data URI。
@@ -29,10 +30,10 @@
 
 | 维度 | 对照对象 | 结果 |
 |---|---|---|
-| Markdown → HTML（16 项 CommonMark/GFM 特性） | `markdown-it-py 4.3.0` | 16/16 持平；额外支持行内公式与原始 HTML 转义；约 52 KB 文档 22 ms vs 98 ms |
+| Markdown → HTML（19 项 CommonMark/GFM/扩展与安全特性） | `markdown-it-py 4.3.0` | **19/19 vs 16/19**（基础 16 项持平；任务列表、行内公式、原始 HTML 防 XSS 转义领先）；约 52 KB 文档 22 ms vs 32 ms |
 | PDF → 纯文本（3 组样本） | Xpdf `pdftotext 4.06` | 字符顺序 3/3 一致；行边界保持 3/3 vs 1/3 |
 | 中文扫描页 OCR（9 组劣化条件） | Microsoft Windows OCR（zh-Hans-CN） | 平均行 CER 0.09% vs 2.21%；行匹配率 100% vs 93.33%（Windows OCR 延迟更低） |
-| Word → PDF 内置兜底（4 份证件/公告/图文表） | 本机 WPS / Office COM | 平均文本召回 99.76%（最低 99.44%）；平均 211 ms vs 2557 ms |
+| Word → PDF 内置兜底（4 份证件/公告/图文表） | 本机 WPS / Office COM | 平均文本召回 99.76%（最低 99.44%）；平均 139 ms vs 2433 ms；公告/图文表页数一致，证件式样版式简化 |
 
 公开语料基线：111 份公开 PDF 保真与双模式版式实测、36 份主基线 flow 行位置 **0.9800** / 严格对齐
 **0.9794**、fixed **0.9806 / 0.9813**、页匹配 **1.0000**；扫描表格单元格 CER ≤0.5%、F1 0.9667；

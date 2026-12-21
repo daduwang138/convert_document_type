@@ -243,3 +243,14 @@ def test_latex_renders_strike_break_and_nested_lists(tmp_path):
     assert r"\begin{itemize}" in text and r"\end{itemize}" in text
     assert r"\sout{old}" in text
     assert r"\newline{}" in text
+
+
+def test_gfm_task_lists_and_raw_html_escaping():
+    from convert_tool.infrastructure.converters.markup import markdown_to_html
+
+    blocks = parse_markdown("- [x] done\n- [ ] todo\n")
+    assert blocks[0].list_tasks == ["checked", "unchecked"]
+    html = markdown_to_html("- [x] done\n- [ ] todo\n\n<script>alert(1)</script>\n")
+    assert "☑" in html and "☐" in html and "done" in html and "todo" in html
+    assert "<script" not in html.lower()
+    assert "&lt;script&gt;" in html

@@ -271,10 +271,13 @@ def _render_block(document: Any, block: Block, base_dir: Path | None = None) -> 
                 block.list_ordered[index] if index < len(block.list_ordered) else block.ordered
             )
             depth = block.list_depths[index] if index < len(block.list_depths) else 0
+            task = block.list_tasks[index] if index < len(block.list_tasks) else ""
             style = "List Number" if ordered else "List Bullet"
             paragraph = document.add_paragraph(style=style)
             if depth > 0:
                 paragraph.paragraph_format.left_indent = Pt(18 * (depth + 1))
+            if task:
+                paragraph.add_run("☑ " if task == "checked" else "☐ ")
             _add_inline(paragraph, item, base_dir)
     elif block.kind == "code":
         _add_code_block(document, block)

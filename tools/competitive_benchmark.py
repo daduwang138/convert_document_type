@@ -27,6 +27,7 @@ import tempfile
 import time
 from collections import Counter
 from collections.abc import Callable
+from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
@@ -34,6 +35,25 @@ ROOT = Path(__file__).resolve().parents[1]
 REPORT_MD = ROOT / "docs" / "COMPETITIVE_BENCHMARK.md"
 REPORT_JSON = ROOT / "docs" / "baselines" / "competitive_benchmark.json"
 SAMPLE_DIR = ROOT / "tests" / "测试文件"
+
+
+class _ActiveContentParser(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.active = False
+
+    def handle_starttag(self, tag, attrs) -> None:
+        if tag in ("script", "iframe", "object", "embed"):
+            self.active = True
+        if any(name.lower().startswith("on") for name, _ in attrs):
+            self.active = True
+
+
+def _has_active_content(html: str) -> bool:
+    parser = _ActiveContentParser()
+    parser.feed(html)
+    parser.close()
+    return parser.active
 
 
 def _compact(html: str) -> str:
@@ -140,6 +160,21 @@ def _markdown_cases() -> list[tuple[str, str, Callable[[str], bool]]]:
             "危险链接不生成 href",
             "[x](javascript:alert)\n",
             lambda h: not re.search(r'href\s*=\s*["\']?\s*javascript:', h, re.I),
+        ),
+        (
+            "任务列表（GFM 扩展）",
+            "- [x] done\n- [ ] todo\n",
+            lambda h: "☑" in h and "☐" in h and "done" in h and "todo" in h,
+        ),
+        (
+            "行内公式（扩展）",
+            "$x^2$\n",
+            lambda h: 'class="math-inline"' in h and "x^2" in h,
+        ),
+        (
+            "原始 HTML 活动内容转义（安全）",
+            "<script>alert(1)</script>\n\n<img src=x onerror=alert(1)>\n",
+            lambda h: not _has_active_content(h),
         ),
     ]
 
@@ -546,7 +581,7 @@ def build_report(result: dict[str, Any]) -> str:
         "",
         "## 1. Markdown → HTML",
         "",
-        f"统一输入集 {markdown['total_cases']} 项 CommonMark / GFM 结构特性：",
+        f"统一输入集 {markdown['total_cases']} 项 CommonMark / GFM / 扩展与安全特性：",
         "",
         "| 特性 | convert_tool | 外部实现 |",
         "|---|---|---|",

@@ -12,7 +12,8 @@ def test_markdown_benchmark_matches_external_reference_when_installed():
     assert result["ours_score"] == result["total_cases"]
     if result["competitor_score"] is None:
         pytest.skip("未安装 markdown-it-py，跳过外部对照断言")
-    assert result["competitor_score"] == result["total_cases"]
+    # CommonMark/GFM 基础集应与参考实现持平；扩展与安全项不要求对手具备。
+    assert result["competitor_score"] >= result["total_cases"] - 4
 
 
 def test_pdf_text_benchmark_keeps_reading_order_and_lines():

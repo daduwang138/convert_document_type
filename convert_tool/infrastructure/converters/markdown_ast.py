@@ -78,6 +78,7 @@ class Block:
     inlines: list[list[Inline]] = field(default_factory=list)
     list_depths: list[int] = field(default_factory=list)
     list_ordered: list[bool] = field(default_factory=list)
+    list_tasks: list[str] = field(default_factory=list)
 
     def as_dict(self) -> dict[str, object]:
         payload: dict[str, object] = {"type": self.kind, "line": self.line}
@@ -97,6 +98,8 @@ class Block:
                 payload["depths"] = list(self.list_depths)
             if self.list_ordered and any(item != self.ordered for item in self.list_ordered):
                 payload["item_ordered"] = list(self.list_ordered)
+            if self.list_tasks and any(self.list_tasks):
+                payload["tasks"] = list(self.list_tasks)
         elif self.kind == "code":
             payload["lang"] = self.lang
             payload["text"] = self.text
@@ -320,6 +323,7 @@ def parse_markdown(source: str) -> list[Block]:
             items: list[list[Inline]] = []
             depths: list[int] = []
             kinds: list[bool] = []
+            tasks: list[str] = []
             indent_stack: list[int] = []
             while index < total:
                 current = lines[index]
@@ -351,9 +355,15 @@ def parse_markdown(source: str) -> list[Block]:
                 else:
                     assert ordered_item is not None
                     item_text = ordered_item.group(3)
+                task = ""
+                task_match = re.match(r"^\[([ xX])\]\s+(.*)$", item_text)
+                if task_match:
+                    task = "checked" if task_match.group(1).lower() == "x" else "unchecked"
+                    item_text = task_match.group(2)
                 items.append(parse_inline(item_text))
                 depths.append(depth)
                 kinds.append(ordered_item is not None)
+                tasks.append(task)
                 index += 1
             blocks.append(
                 Block(
@@ -364,6 +374,7 @@ def parse_markdown(source: str) -> list[Block]:
                     inlines=items,
                     list_depths=depths,
                     list_ordered=kinds,
+                    list_tasks=tasks,
                 )
             )
             continue
@@ -497,9 +508,10 @@ def _latex_list_lines(block: Block) -> list[str]:
     count = len(block.inlines)
     depths = block.list_depths if len(block.list_depths) == count else [0] * count
     kinds = block.list_ordered if len(block.list_ordered) == count else [block.ordered] * count
+    tasks = block.list_tasks if len(block.list_tasks) == count else [""] * count
     lines: list[str] = []
     stack: list[str] = []
-    for item, depth, ordered in zip(block.inlines, depths, kinds, strict=True):
+    for item, depth, ordered, task in zip(block.inlines, depths, kinds, tasks, strict=True):
         tag = "enumerate" if ordered else "itemize"
         while len(stack) > depth + 1:
             lines.append(rf"\end{{{stack.pop()}}}")
@@ -508,7 +520,8 @@ def _latex_list_lines(block: Block) -> list[str]:
         if len(stack) < depth + 1:
             lines.append(rf"\begin{{{tag}}}")
             stack.append(tag)
-        lines.append(r"\item " + _inline_latex(item))
+        marker = {"checked": "[x] ", "unchecked": "[ ] "}.get(task, "")
+        lines.append(r"\item " + marker + _inline_latex(item))
     while stack:
         lines.append(rf"\end{{{stack.pop()}}}")
     return lines
@@ -648,9 +661,10 @@ def _list_html(block: Block) -> str:
     count = len(block.inlines)
     depths = block.list_depths if len(block.list_depths) == count else [0] * count
     kinds = block.list_ordered if len(block.list_ordered) == count else [block.ordered] * count
+    tasks = block.list_tasks if len(block.list_tasks) == count else [""] * count
     out: list[str] = []
     stack: list[dict[str, object]] = []
-    for item, depth, ordered in zip(block.inlines, depths, kinds, strict=True):
+    for item, depth, ordered, task in zip(block.inlines, depths, kinds, tasks, strict=True):
         tag = "ol" if ordered else "ul"
         while len(stack) > depth + 1:
             top = stack.pop()
@@ -670,7 +684,10 @@ def _list_html(block: Block) -> str:
             stack.append({"tag": tag, "li_open": False})
         elif stack[-1]["li_open"]:
             out.append("</li>")
-        out.append("<li>" + _inline_html(item))
+        prefix = (
+            f'<span class="task-box">{"☑" if task == "checked" else "☐"}</span> ' if task else ""
+        )
+        out.append("<li>" + prefix + _inline_html(item))
         stack[-1]["li_open"] = True
     while stack:
         top = stack.pop()

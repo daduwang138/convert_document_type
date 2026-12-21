@@ -118,10 +118,16 @@ class DocxToPdfConverter:
                 if isinstance(block, docx.table.Table):
                     _draw_table(block, state, ensure_space, write)
                 else:
+                    if _page_break_before(block) and state["y"] > MARGIN:
+                        flush()
+                        open_page()
                     _draw_paragraph(block, state, ensure_space, write, max_width)
                     for text in _textbox_lines(block._p):
                         _draw_plain_text(text, state, ensure_space, write, max_width)
                     _draw_paragraph_images(block, state, ensure_space, flush, max_width)
+                    if _has_page_break(block):
+                        flush()
+                        open_page()
                 flush()
             for line in footers:
                 _draw_plain_text(line, state, ensure_space, write, max_width, size=9.0)
@@ -131,6 +137,28 @@ class DocxToPdfConverter:
             pdf.save(str(context.target_path), garbage=4, deflate=True)
         finally:
             pdf.close()
+
+
+def _page_break_before(paragraph) -> bool:
+    properties = paragraph._p.find(f"{_W}pPr")
+    if properties is None:
+        return False
+    node = properties.find(f"{_W}pageBreakBefore")
+    if node is None:
+        return False
+    value = node.get(f"{_W}val")
+    return value is None or value.lower() not in ("0", "false", "off")
+
+
+def _has_page_break(paragraph) -> bool:
+    """仅检查段落直接 run 中的分页符，避免把文本框/图形内的分页符当成正文分页。"""
+    for container in paragraph._p:
+        if container.tag not in (f"{_W}r", f"{_W}hyperlink"):
+            continue
+        for br in container.iter(f"{_W}br"):
+            if br.get(f"{_W}type") == "page":
+                return True
+    return False
 
 
 def _line_height(size: float) -> float:

@@ -68,7 +68,7 @@ AVIF 使用 Pillow 内置 libavif；HEIC 编码依赖 pillow-heif 的 x265 编�
 | 源 | 能力 | 还原度 | 备注 |
 |---|---|---|---|
 | DOCX | → HTML / MD / TXT | 高保真 | 保留标题/列表/表格、粗斜体、外部超链接（仅 http/https/mailto 输出为链接，其他协议降级文本）与内嵌图片（自包含 data URI 按原位置输出） |
-| DOCX | → PDF | 尽力还原 | 有 LibreOffice 或 WPS / Office 时高保真，否则内置渲染（标题/段落对齐/粗体/表格与递归嵌套表格/列表项目符号与编号/内嵌图片等比缩放/DrawingML-VML 文本框/页眉页脚） |
+| DOCX | → PDF | 尽力还原 | 有 LibreOffice 或 WPS / Office 时高保真，否则内置渲染（标题/段落对齐/粗体/表格与递归嵌套表格/列表项目符号与编号/内嵌图片等比缩放/DrawingML-VML 文本框/页眉页脚/正文显式分页符） |
 | DOCX | → PNG / JPG | 尽力还原 | 两段式：先排版成 PDF（Word COM 优先）再逐页渲染；**分页由套件决定**，多页打包 ZIP |
 | DOCM/DOTX、XLSM/XLTX、PPTM/PPSX/POTX | 复用 DOCX/XLSX/PPTX 链路 | 随目标格式 | OOXML 宏、模板与放映包按同构容器读取；不执行宏，另存为无宏标准 `.docx/.xlsx/.pptx` 或用户选择的目标格式 |
 | PPT / PPTX / XLS / XLSX | → PNG / JPG | 高保真 | 同上两段式，必须依赖 WPS / Microsoft Office / LibreOffice；缺套件时明确报错不产错版图 |
@@ -77,7 +77,7 @@ AVIF 使用 Pillow 内置 libavif；HEIC 编码依赖 pillow-heif 的 x265 编�
 | ODS | → XLSX / CSV | 高保真 | 解析 content.xml：保留多工作表、数值/布尔/日期类型与合并单元格；CSV 单表格式导出第一张工作表 |
 | ODP | → PPTX | 尽力还原 | 解析 content.xml 按源页尺寸（`fo:page-width/height`）建幻灯片，输出可编辑文本框与 paragraph/表格行，内嵌图片按 frame 坐标与尺寸写入；动画与复杂母版样式不做还原 |
 | TXT / MD | → Word | 高保真 | Markdown 复用统一 AST：标题、列表、表格（表头加粗并跨页重复）、代码块、引用、分隔线、外部链接与行内/块级 OMML 公式；`.txt` 保持逐行字面量 |
-| MD | → HTML | 高保真 | CommonMark/GFM：ATX/Setext 标题、嵌套列表（ul/ol 混排与起始页）、删除线、表格（单元格行内样式）、代码块、引用、链接/图片（含 title 与链接图）、硬换行、分隔线、行内公式；`javascript:` 等非安全链接与图片降级为文本，原始 HTML 标签转义 |
+| MD | → HTML | 高保真 | CommonMark/GFM：ATX/Setext 标题、嵌套列表（ul/ol 混排与起始页）、GFM 任务列表（☑/☐）、删除线、表格（单元格行内样式）、代码块、引用、链接/图片（含 title 与链接图）、硬换行、分隔线、行内公式；`javascript:` 等非安全链接与图片降级为文本，原始 HTML 标签转义 |
 | MD / HTML / TXT | → PDF | 尽力还原 | 无 LibreOffice 时用 PyMuPDF Story 内置排版：MD 支持带边框与对齐的表格、代码块、引用、分隔线、数学块与本地图片；HTML 支持相对路径本地图片；TXT 按空行分段并保留换行；本地资源通过 Story archive 解析且不联网 |
 | CSV / TSV / JSON / YAML / XML | → Excel / CSV / TSV / JSON / YAML | 高保真 | CSV 逗号分隔、TSV 制表符分隔；CSV/TSV → JSON 时首行为表头；JSON/YAML 支持对象数组、二维数组与键值对象表格化，YAML 使用 safe_load 拒绝任意对象标签；通用 XML → JSON/YAML 保留属性、命名空间与重复子元素 |
 | XLSX | → CSV / TSV / JSON / PDF | 高保真 | CSV/TSV 为单表格式，只导出活动工作表；JSON 多表输出 `{表名: 二维数组}` |

@@ -227,3 +227,28 @@ def test_textbox_lines_deduplicates_alternate_content_fallback():
         "</w:txbxContent></mc:Fallback></mc:AlternateContent></w:r></w:p>"
     )
     assert _textbox_lines(parse_xml(xml)) == ["文本框内容"]
+
+
+def test_render_honors_explicit_page_breaks(tmp_path):
+    import docx
+    from docx.enum.text import WD_BREAK
+
+    document = docx.Document()
+    document.add_paragraph("第一页内容")
+    document.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
+    document.add_paragraph("第二页内容")
+    source = tmp_path / "pages.docx"
+    document.save(str(source))
+    target = tmp_path / "pages.pdf"
+
+    DocxToPdfConverter(_NoOffice()).convert(_context(source, target))
+
+    pdf = pymupdf.open(target)
+    try:
+        assert pdf.page_count >= 2
+        first = "".join(page.get_text() for page in pdf[:1])
+        rest = "".join(page.get_text() for page in pdf[1:])
+        assert "第一页内容" in first and "第二页内容" not in first
+        assert "第二页内容" in rest
+    finally:
+        pdf.close()
