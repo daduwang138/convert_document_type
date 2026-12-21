@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import logging
+from collections import Counter
 from collections.abc import Sequence
 from io import BytesIO
 
@@ -453,6 +454,24 @@ def _grid_span(cell_element) -> int:
         return 1
 
 
+def _table_font_size(table) -> float:
+    """取表格内最常用的字号（半磅值），缺省回退 TABLE_SIZE；限制在 7–14 pt。"""
+    sizes: Counter[float] = Counter()
+    for node in table._tbl.iter(f"{_W}sz"):
+        raw = node.get(f"{_W}val")
+        if not raw:
+            continue
+        try:
+            value = int(raw) / 2.0
+        except ValueError:
+            continue
+        if 6.0 <= value <= 20.0:
+            sizes[value] += 1
+    if not sizes:
+        return TABLE_SIZE
+    return max(7.0, min(14.0, sizes.most_common(1)[0][0]))
+
+
 def _draw_table(table, state, ensure_space, write) -> None:
     import pymupdf
 
@@ -476,11 +495,12 @@ def _draw_table(table, state, ensure_space, write) -> None:
         return
     max_width = PAGE_WIDTH - 2 * MARGIN
     column_width = max_width / columns
-    line_height = _line_height(TABLE_SIZE)
+    table_size = _table_font_size(table)
+    line_height = _line_height(table_size)
     state["y"] += 3  # 表格与上下段落之间留一点呼吸空间
 
     for specs in row_specs:
-        wrapped = [_wrap(text, font, TABLE_SIZE, column_width * span - 7) for text, span in specs]
+        wrapped = [_wrap(text, font, table_size, column_width * span - 7) for text, span in specs]
         row_height = max(len(lines) for lines in wrapped) * line_height + 6
         ensure_space(row_height)
         y = state["y"]
@@ -496,7 +516,7 @@ def _draw_table(table, state, ensure_space, write) -> None:
             for offset, line in enumerate(lines):
                 if not line:
                     continue
-                write(x + 3.5, y + TABLE_SIZE + offset * line_height, line, TABLE_SIZE, False)
+                write(x + 3.5, y + table_size + offset * line_height, line, table_size, False)
             column += span
         state["y"] = y + row_height
     state["y"] += 5

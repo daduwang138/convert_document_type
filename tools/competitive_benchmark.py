@@ -709,11 +709,20 @@ def build_report(result: dict[str, Any]) -> str:
         lines.extend(["本机未检测到可用的 WPS / Microsoft Office COM，跳过本节对照。", ""])
     lines.extend(
         [
-            "## 5. 口径与边界",
+            "## 5. 第三方公开基准参照（不同数据集，仅作口径背景）",
+            "",
+            "- PDF4.dev 2026 年 PDF→Word 对照测试（5 份真实文档、文本/版式/表格/公式/图片五维，满分 125）："
+            "Adobe Acrobat Online **107**、ABBYY FineReader **106**、pdf2docx **99**、LibreOffice **77**"
+            "（第三方单次测试，样本量小且未包含 WPS，仅用于说明商业标杆量级，与本报告本地指标不同口径）。",
+            "- 本项目 PDF→Word 在 111 份公开语料与 36 份主基线实测：字符召回 **0.9995**（正文 0.9996），"
+            "flow 行位置/严格对齐 **0.9800 / 0.9794**、fixed **0.9806 / 0.9813**、页匹配 **1.0000**，"
+            "公式可评估可编辑率 **96.87%**，扫描表格单元格 F1 **0.9667**、人工校对结构一致率 **100%**。",
+            "",
+            "## 6. 口径与边界",
             "",
             "- 以上对照覆盖本机可真实调用的四类外部实现（`markdown-it-py`、Xpdf `pdftotext`、"
-            "Microsoft Windows OCR、WPS / Office COM）；Acrobat / ABBYY 等未安装工具的公开资料口径不一，"
-            "不做未经同条件实测的对比。",
+            "Microsoft Windows OCR、WPS / Office COM）；Acrobat / ABBYY 未安装，"
+            "其公开资料仅作第三方背景参照，不做未经同条件实测的引用。",
             "- 其余核心能力（PDF→Word 版式、PDF→Excel 表格、图片互转等）的公开语料实测见 "
             "`docs/BENCHMARK.md` 与 `docs/baselines/README.md`；内部基准门禁见 "
             "`tools/benchmark_gate.py`。",
