@@ -186,3 +186,60 @@ def test_inline_images_links_and_unsafe_sources():
     assert '<img src="a.png" alt="图">' in html
     assert '<a href="https://x.example"><img src="b.png" alt="链"></a>' in html
     assert "javascript:" not in html
+
+
+def test_commonmark_constructs_setext_nested_strike_titles_and_breaks():
+    from convert_tool.infrastructure.converters.markup import markdown_to_html
+
+    source = (
+        "Setext Heading\n==============\n\n"
+        "Sub heading\n-----------\n\n"
+        "- outer\n  - inner\n  - inner2\n- outer2\n\n"
+        "1. first\n2. second\n\n"
+        "~~strike~~ and **bold**\n\n"
+        '[link](https://example.com "title")\n\n'
+        '![img](pic.png "caption")\n\n'
+        "line one  \nline two\n"
+    )
+    blocks = parse_markdown(source)
+    assert [(b.kind, getattr(b, "level", 0), getattr(b, "text", "")) for b in blocks[:2]] == [
+        ("heading", 1, "Setext Heading"),
+        ("heading", 2, "Sub heading"),
+    ]
+    nested = next(block for block in blocks if block.kind == "list")
+    assert nested.list_depths == [0, 1, 1, 0]
+    assert nested.list_ordered == [False, False, False, False]
+    strike_paragraph = next(
+        block for block in blocks if block.kind == "paragraph" and "strike" in block.text
+    )
+    assert any(span.kind == "strike" for span in strike_paragraph.inlines[0])
+    link_paragraph = next(
+        block for block in blocks if block.kind == "paragraph" and "link" in block.text
+    )
+    assert link_paragraph.inlines[0][0].title == "title"
+    image_paragraph = next(
+        block for block in blocks if block.kind == "paragraph" and "img" in block.text
+    )
+    assert image_paragraph.inlines[0][0].title == "caption"
+    break_paragraph = next(block for block in blocks if "line one" in block.text)
+    assert [span.kind for span in break_paragraph.inlines[0]] == ["text", "br", "text"]
+
+    html = markdown_to_html(source)
+    assert "<h1>Setext Heading</h1>" in html and "<h2>Sub heading</h2>" in html
+    assert "<ul><li>outer<ul><li>inner</li><li>inner2</li></ul></li><li>outer2</li></ul>" in html
+    assert "<s>strike</s>" in html
+    assert '<a href="https://example.com" title="title">link</a>' in html
+    assert '<img src="pic.png" alt="img" title="caption">' in html
+    assert "<p>line one<br>line two</p>" in html
+
+
+def test_latex_renders_strike_break_and_nested_lists(tmp_path):
+    source = tmp_path / "nested.md"
+    source.write_text("- outer\n  - inner\n- ~~old~~\n\nline one  \nline two\n", encoding="utf-8")
+    out = tmp_path / "nested.tex"
+    MarkdownToLatexConverter().convert(_context(source, out, "latex"))
+    text = out.read_text(encoding="utf-8")
+    assert r"\usepackage[normalem]{ulem}" in text
+    assert r"\begin{itemize}" in text and r"\end{itemize}" in text
+    assert r"\sout{old}" in text
+    assert r"\newline{}" in text

@@ -122,15 +122,19 @@ def _add_image(paragraph: Any, part: Inline, base_dir: Path | None) -> None:
 
 
 def _add_inline(paragraph: Any, spans: list[Inline], base_dir: Path | None = None) -> None:
-    """把行内 Markdown 样式写成 Word run（加粗/斜体/代码/链接/图片/行内公式）。"""
+    """把行内 Markdown 样式写成 Word run（加粗/斜体/删除线/代码/链接/图片/换行/行内公式）。"""
     for part in spans:
-        if not part.text and part.kind not in ("math", "image"):
+        if not part.text and part.kind not in ("math", "image", "br"):
             continue
         text = xml_compatible(part.text)
         if part.kind == "strong":
             paragraph.add_run(text).bold = True
         elif part.kind == "em":
             paragraph.add_run(text).italic = True
+        elif part.kind == "strike":
+            paragraph.add_run(text).font.strike = True
+        elif part.kind == "br":
+            paragraph.add_run().add_break()
         elif part.kind == "code":
             run = paragraph.add_run(text)
             run.font.name = "Consolas"
@@ -260,9 +264,17 @@ def _render_block(document: Any, block: Block, base_dir: Path | None = None) -> 
             paragraph, block.inlines[0] if block.inlines else [Inline("text", block.text)], base_dir
         )
     elif block.kind == "list":
-        style = "List Number" if block.ordered else "List Bullet"
-        for item in block.inlines:
+        from docx.shared import Pt
+
+        for index, item in enumerate(block.inlines):
+            ordered = (
+                block.list_ordered[index] if index < len(block.list_ordered) else block.ordered
+            )
+            depth = block.list_depths[index] if index < len(block.list_depths) else 0
+            style = "List Number" if ordered else "List Bullet"
             paragraph = document.add_paragraph(style=style)
+            if depth > 0:
+                paragraph.paragraph_format.left_indent = Pt(18 * (depth + 1))
             _add_inline(paragraph, item, base_dir)
     elif block.kind == "code":
         _add_code_block(document, block)

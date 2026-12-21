@@ -1,0 +1,297 @@
+{
+  "environment": {
+    "date": "2026-12-21",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.10",
+    "pymupdf": "1.28.2",
+    "markdown_it_py": "4.3.0"
+  },
+  "markdown": {
+    "competitor": "markdown-it-py 4.3.0",
+    "total_cases": 16,
+    "ours_score": 16,
+    "competitor_score": 16,
+    "cases": [
+      {
+        "case": "ATX 标题",
+        "ours": true,
+        "competitor": true
+      },
+      {
+        "case": "Setext 标题",
+        "ours": true,
+        "competitor": true
+      },
+      {
+        "case": "引用块",
+        "ours": true,
+        "competitor": true
+      },
+      {
+        "case": "无序列表",
+        "ours": true,
+        "competitor": true
+      },
+      {
+        "case": "有序列表起始页",
+        "ours": true,
+        "competitor": true
+      },
+      {
+        "case": "嵌套列表",
+        "ours": true,
+        "competitor": true
+      },
+      {
+        "case": "表格（列对齐）",
+        "ours": true,
+        "competitor": true
+      },
+      {
+        "case": "围栏代码块（语言与转义）",
+        "ours": true,
+        "competitor": true
+      },
+      {
+        "case": "行内强调/代码",
+        "ours": true,
+        "competitor": true
+      },
+      {
+        "case": "删除线",
+        "ours": true,
+        "competitor": true
+      },
+      {
+        "case": "链接与 title",
+        "ours": true,
+        "competitor": true
+      },
+      {
+        "case": "图片与 title",
+        "ours": true,
+        "competitor": true
+      },
+      {
+        "case": "分隔线",
+        "ours": true,
+        "competitor": true
+      },
+      {
+        "case": "硬换行",
+        "ours": true,
+        "competitor": true
+      },
+      {
+        "case": "HTML 转义",
+        "ours": true,
+        "competitor": true
+      },
+      {
+        "case": "危险链接不生成 href",
+        "ours": true,
+        "competitor": true
+      }
+    ],
+    "extras": {
+      "inline_math_span": true,
+      "raw_html_escaped": true
+    },
+    "large_doc_kb": 51.6,
+    "ours_ms": 21.96,
+    "competitor_ms": 98.33
+  },
+  "pdf_text": {
+    "competitor": "pdftotext version 4.06 [www.xpdfreader.com]",
+    "cases": [
+      {
+        "case": "单栏中英混排",
+        "expected_lines": [
+          "ANNUALREPORT2026",
+          "Revenueincreasedby12.5%yearoveryear.",
+          "年度报告：本年度收入同比增长12.5%。",
+          "第二段正文用于验证中文与英文混排的提取顺序。"
+        ],
+        "ours_lines": [
+          "ANNUALREPORT2026",
+          "Revenueincreasedby12.5%yearoveryear.",
+          "年度报告：本年度收入同比增长12.5%。",
+          "第二段正文用于验证中文与英文混排的提取顺序。"
+        ],
+        "ours_chars_match": true,
+        "ours_ms": 24.18,
+        "pdftotext_lines": [
+          "ANNUALREPORT2026",
+          "Revenueincreasedby12.5%yearoveryear.年度报告：本年度收入同比增长12.5%。第二段正文用于验证中文与英文混排的提取顺序。"
+        ],
+        "pdftotext_chars_match": true,
+        "pdftotext_ms": 27.05,
+        "ours_line_fidelity": true,
+        "pdftotext_line_fidelity": false
+      },
+      {
+        "case": "双栏乱序内容流",
+        "expected_lines": [
+          "TITLE",
+          "LEFT1",
+          "LEFT2",
+          "LEFT3",
+          "RIGHT1",
+          "RIGHT2",
+          "RIGHT3"
+        ],
+        "ours_lines": [
+          "TITLE",
+          "LEFT1",
+          "LEFT2",
+          "LEFT3",
+          "RIGHT1",
+          "RIGHT2",
+          "RIGHT3"
+        ],
+        "ours_chars_match": true,
+        "ours_ms": 1.89,
+        "pdftotext_lines": [
+          "TITLE",
+          "LEFT1LEFT2LEFT3",
+          "RIGHT1RIGHT2RIGHT3"
+        ],
+        "pdftotext_chars_match": true,
+        "pdftotext_ms": 25.0,
+        "ours_line_fidelity": true,
+        "pdftotext_line_fidelity": false
+      },
+      {
+        "case": "多页文档",
+        "expected_lines": [
+          "CHAPTER1",
+          "Page1bodylineone",
+          "CHAPTER2",
+          "Page2bodylineone"
+        ],
+        "ours_lines": [
+          "CHAPTER1",
+          "Page1bodylineone",
+          "CHAPTER2",
+          "Page2bodylineone"
+        ],
+        "ours_chars_match": true,
+        "ours_ms": 1.9,
+        "pdftotext_lines": [
+          "CHAPTER1",
+          "Page1bodylineone",
+          "CHAPTER2",
+          "Page2bodylineone"
+        ],
+        "pdftotext_chars_match": true,
+        "pdftotext_ms": 24.27,
+        "ours_line_fidelity": true,
+        "pdftotext_line_fidelity": true
+      }
+    ]
+  },
+  "ocr": {
+    "competitor": "Microsoft Windows OCR（zh-Hans-CN）",
+    "pages": [
+      {
+        "document": "云计算白皮书",
+        "condition": "clean-200",
+        "rapid_cer": 0.0,
+        "rapid_matched": 1.0,
+        "rapid_seconds": 4.13,
+        "windows_cer": 0.053191,
+        "windows_matched": 0.8,
+        "windows_seconds": 0.15
+      },
+      {
+        "document": "云计算白皮书",
+        "condition": "jpeg-50",
+        "rapid_cer": 0.0,
+        "rapid_matched": 1.0,
+        "rapid_seconds": 2.49,
+        "windows_cer": 0.053191,
+        "windows_matched": 0.8,
+        "windows_seconds": 0.14
+      },
+      {
+        "document": "云计算白皮书",
+        "condition": "rotate-0.7",
+        "rapid_cer": 0.0,
+        "rapid_matched": 1.0,
+        "rapid_seconds": 2.2,
+        "windows_cer": 0.053191,
+        "windows_matched": 0.8,
+        "windows_seconds": 0.13
+      },
+      {
+        "document": "可信数据空间发展报告",
+        "condition": "clean-200",
+        "rapid_cer": 0.004082,
+        "rapid_matched": 1.0,
+        "rapid_seconds": 4.89,
+        "windows_cer": 0.0,
+        "windows_matched": 1.0,
+        "windows_seconds": 0.15
+      },
+      {
+        "document": "可信数据空间发展报告",
+        "condition": "jpeg-50",
+        "rapid_cer": 0.0,
+        "rapid_matched": 1.0,
+        "rapid_seconds": 2.53,
+        "windows_cer": 0.020408,
+        "windows_matched": 1.0,
+        "windows_seconds": 0.15
+      },
+      {
+        "document": "可信数据空间发展报告",
+        "condition": "rotate-0.7",
+        "rapid_cer": 0.004082,
+        "rapid_matched": 1.0,
+        "rapid_seconds": 4.39,
+        "windows_cer": 0.0,
+        "windows_matched": 1.0,
+        "windows_seconds": 0.16
+      },
+      {
+        "document": "全国数据资源调查报告",
+        "condition": "clean-200",
+        "rapid_cer": 0.0,
+        "rapid_matched": 1.0,
+        "rapid_seconds": 2.52,
+        "windows_cer": 0.0,
+        "windows_matched": 1.0,
+        "windows_seconds": 0.09
+      },
+      {
+        "document": "全国数据资源调查报告",
+        "condition": "jpeg-50",
+        "rapid_cer": 0.0,
+        "rapid_matched": 1.0,
+        "rapid_seconds": 1.45,
+        "windows_cer": 0.009615,
+        "windows_matched": 1.0,
+        "windows_seconds": 0.08
+      },
+      {
+        "document": "全国数据资源调查报告",
+        "condition": "rotate-0.7",
+        "rapid_cer": 0.0,
+        "rapid_matched": 1.0,
+        "rapid_seconds": 1.8,
+        "windows_cer": 0.009615,
+        "windows_matched": 1.0,
+        "windows_seconds": 0.09
+      }
+    ],
+    "summary": {
+      "runs": 9,
+      "rapid_mean_cer": 0.000907,
+      "windows_mean_cer": 0.022135,
+      "rapid_mean_matched": 1.0,
+      "windows_mean_matched": 0.933333,
+      "rapid_mean_seconds": 2.933333,
+      "windows_mean_seconds": 0.126667
+    }
+  }
+}

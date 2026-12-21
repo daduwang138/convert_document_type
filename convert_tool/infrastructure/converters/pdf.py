@@ -219,6 +219,25 @@ class PdfToImageConverter:
             document.close()
 
 
+def _ordered_page_text(blocks: list) -> str:
+    """按空间阅读顺序重排文本块（多栏/乱序内容流），保持块内换行。"""
+    from .reading_order import order_blocks
+
+    elements: list[dict[str, object]] = []
+    for block in blocks:
+        if len(block) >= 7 and block[6] != 0:
+            continue
+        content = block[4] if len(block) > 4 else ""
+        if not isinstance(content, str) or not content.strip():
+            continue
+        bbox = (float(block[0]), float(block[1]), float(block[2]), float(block[3]))
+        elements.append({"bbox": bbox, "spans": [], "spanning": False, "block_text": content})
+    if len(elements) <= 1:
+        return "".join(str(element["block_text"]) for element in elements)
+    ordered = order_blocks(elements)
+    return "".join(str(element["block_text"]) for element in ordered)
+
+
 class PdfToTextConverter:
     def __init__(self, scanned_fallback: ScannedPdfFallback | None = None) -> None:
         self._scanned_fallback = scanned_fallback
@@ -235,7 +254,7 @@ class PdfToTextConverter:
             coverage = 0.0
             for index in range(total):
                 context.abort_if_requested()
-                pages.append(cache.page_text(index))
+                pages.append(_ordered_page_text(cache.page_blocks(index)))
                 coverage += page_image_coverage(document[index])
                 context.progress((index + 1) * 100 / total if total else 100)
             text = "".join(pages)

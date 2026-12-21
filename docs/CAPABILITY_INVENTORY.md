@@ -36,7 +36,7 @@
 | PDF → HTML | 高保真 | `PdfToHtmlConverter`：默认语义模式（按几何把同栏同字号相邻行并成段落，表格是真 `<table>`，内嵌图片输出 `<figure class="pdf-image"><img src="data:...">`）；`CONVERT_PDF_HTML_MODE=fixed` 切绝对定位保真模式（带字体/字号/颜色/`@page` 页尺寸，图片按原坐标绝对定位）；内嵌图片引用底图 + SMask 合成，data URI 自包含 | 段落级可读、可选中可检索、图片不丢失 |
 | PDF → XML | 高保真 | `PdfToXmlConverter`：`<pdf><page><heading/paragraph/list/table/image>` 带 pt 坐标，与 PDF → HTML 共用 `page_semantic_blocks` 块判定；图片节点含原始像素宽高与 data URI | 结构可被 XSLT/脚本直接消费 |
 | PDF → RTF | 尽力还原 | 优先 `pdf→docx` 后由 Word 另存 RTF（版式保真）；无套件时内置 RTF 1.9 写出器，仅保留文本并在头部标注 `degraded=text-only` | 有套件时版式随 Word；兜底路径文本完整 |
-| PDF → 纯文本 | 高保真 | 逐页 `get_text` | 字符级召回 1.0000 |
+| PDF → 纯文本 | 高保真 | 逐页块级提取后按空间阅读顺序重排（双栏/乱序内容流），保留块内换行；外部对照见 `docs/COMPETITIVE_BENCHMARK.md` | 字符级召回 1.0000 |
 | PDF → Excel | 高保真 | 线框/无框表格提取，扫描件无文本层页自动 OCR 重建表格，跨页合并、多表分 sheet；修复浅灰竖线交叉断口与合并区补空重复，成绩分布等横向合并区数值按行/列顺序还原 | 跨页表样本召回 0.9998；A3 扫描试卷分析样本双页解析为 2 张表（12×10 / 31×8） |
 | PDF → PNG | 高保真 | 多页自动打包 ZIP | 页面级确定 |
 | PDF → JPG | 高保真 | 质量 90 + 4:4:4 无色度抽样（避免彩边），多页 ZIP | 页面级确定 |
@@ -77,13 +77,13 @@ AVIF 使用 Pillow 内置 libavif；HEIC 编码依赖 pillow-heif 的 x265 编�
 | ODS | → XLSX / CSV | 高保真 | 解析 content.xml：保留多工作表、数值/布尔/日期类型与合并单元格；CSV 单表格式导出第一张工作表 |
 | ODP | → PPTX | 尽力还原 | 解析 content.xml 按源页尺寸（`fo:page-width/height`）建幻灯片，输出可编辑文本框与 paragraph/表格行，内嵌图片按 frame 坐标与尺寸写入；动画与复杂母版样式不做还原 |
 | TXT / MD | → Word | 高保真 | Markdown 复用统一 AST：标题、列表、表格（表头加粗并跨页重复）、代码块、引用、分隔线、外部链接与行内/块级 OMML 公式；`.txt` 保持逐行字面量 |
-| MD | → HTML | 高保真 | 标题/列表/引用/代码块/表格（单元格行内样式）/图片（含链接图）/公式；`javascript:` 等非安全链接与图片降级为文本 |
+| MD | → HTML | 高保真 | CommonMark/GFM：ATX/Setext 标题、嵌套列表（ul/ol 混排与起始页）、删除线、表格（单元格行内样式）、代码块、引用、链接/图片（含 title 与链接图）、硬换行、分隔线、行内公式；`javascript:` 等非安全链接与图片降级为文本，原始 HTML 标签转义 |
 | MD / HTML / TXT | → PDF | 尽力还原 | 无 LibreOffice 时用 PyMuPDF Story 内置排版：MD 支持带边框与对齐的表格、代码块、引用、分隔线、数学块与本地图片；HTML 支持相对路径本地图片；TXT 按空行分段并保留换行；本地资源通过 Story archive 解析且不联网 |
 | CSV / TSV / JSON / YAML / XML | → Excel / CSV / TSV / JSON / YAML | 高保真 | CSV 逗号分隔、TSV 制表符分隔；CSV/TSV → JSON 时首行为表头；JSON/YAML 支持对象数组、二维数组与键值对象表格化，YAML 使用 safe_load 拒绝任意对象标签；通用 XML → JSON/YAML 保留属性、命名空间与重复子元素 |
 | XLSX | → CSV / TSV / JSON / PDF | 高保真 | CSV/TSV 为单表格式，只导出活动工作表；JSON 多表输出 `{表名: 二维数组}` |
 | XLSX | → HTML | 高保真 | 合并单元格 rowspan/colspan、列宽行高、字体/填充/边框、数字格式与百分比；多 sheet 带导航 |
 | XLSX | → XML | 高保真 | 默认 SpreadsheetML 2003（`<?mso-application progid="Excel.Sheet"?>`，Excel / WPS 双击可开，实测 Excel 打开还原表名/合并区/数值）；`CONVERT_SPREADSHEET_XML_MODE=structure` 输出带 `ref`/`rowspan`/`colspan`/`type` 的结构树 |
-| MD | → JSON | 高保真 | AST 结构树：标题/段落/列表/代码/表格/公式，带源码行号，便于回溯与入库 |
+| MD | → JSON | 高保真 | AST 结构树：标题/段落/列表（嵌套深度与逐项有序标记）/代码/表格/公式/行内图片与链接 title，带源码行号，便于回溯与入库 |
 | MD | → LaTeX | 高保真 | `.tex` 源文件：标题→`\section`、表格→`tabular+booktabs`、代码→`verbatim`、公式原样透传；中文自动用 `ctexart` |
 | EML | → TXT / MD / HTML | 高保真 | 主题/收发件/正文 |
 | EPUB | → TXT / MD / HTML | 高保真 | 按 spine 顺序，无 DRM；MD 保留标题/列表/强调/链接与包内图片（data URI）；HTML 合并章节并嵌入本地图片，去除 `<script>`、事件处理属性与 `javascript:`/`vbscript:` 链接 |

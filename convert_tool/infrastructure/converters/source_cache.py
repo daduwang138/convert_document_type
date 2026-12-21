@@ -76,6 +76,7 @@ class SourceTextCache:
         self._dicts: dict[int, dict] = {}
         self._rawdicts: dict[int, dict] = {}
         self._texts: dict[int, str] = {}
+        self._blocks: dict[int, list] = {}
         self._full_text: str | None = None
         self._used = 0
 
@@ -98,6 +99,7 @@ class SourceTextCache:
         self._dicts.clear()
         self._rawdicts.clear()
         self._texts.clear()
+        self._blocks.clear()
         self._full_text = None
         self._used = 0
         if document is not None:
@@ -167,6 +169,16 @@ class SourceTextCache:
         value = self.document[index].get_text("text")
         if self._admit(value):
             self._texts[index] = value
+        return value
+
+    def page_blocks(self, index: int) -> list:
+        """第 ``index`` 页的 ``get_text("blocks")`` 结果（带 bbox 的文本块）。"""
+        cached = self._blocks.get(index)
+        if cached is not None:
+            return cached
+        value = self.document[index].get_text("blocks")
+        if self._admit(value):
+            self._blocks[index] = value
         return value
 
     def full_text(self) -> str:

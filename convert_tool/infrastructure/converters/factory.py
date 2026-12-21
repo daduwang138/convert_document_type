@@ -430,7 +430,7 @@ def _register_pdf_converters(env: _RegistryEnv) -> None:
         "txt",
         PdfToTextConverter(scanned_text_fallback),
         Quality.HIGH,
-        "PDF → 纯文本（扫描件自动 OCR）",
+        "PDF → 纯文本（按空间阅读顺序排列文本块，扫描件自动 OCR）",
         prober=pymupdf,
     )
     register(
@@ -794,7 +794,7 @@ def _register_data_text_converters(env: _RegistryEnv) -> None:
         "html",
         MarkdownToHtmlConverter(),
         Quality.HIGH,
-        "Markdown → HTML",
+        "Markdown → HTML（CommonMark/GFM：嵌套列表/表格/删除线/标题/链接图片 title/硬换行；行内公式与安全转义）",
         prober=stdlib,
     )
     register(

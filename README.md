@@ -197,6 +197,8 @@ convert-tool batch a.pdf b.pdf --template rules.json -o out
 
 完整性能、36 份主基线与 111 份公开语料扩展结果见 [docs/BENCHMARK.md](docs/BENCHMARK.md)（911 页的 1642 页 flow 后固定回退、页面级细节见 [docs/CONVERGENCE_LEDGER.md](docs/CONVERGENCE_LEDGER.md)）。
 
+外部对照实测（2026-12-21，`py -3.12 -m tools.competitive_benchmark --write`）见 [docs/COMPETITIVE_BENCHMARK.md](docs/COMPETITIVE_BENCHMARK.md)：Markdown→HTML 16/16 项 CommonMark/GFM 特性与 `markdown-it-py 4.3.0` 持平并额外支持行内公式与防 XSS 转义；PDF→TXT 三组样本字符顺序 3/3、行边界保持 3/3（Xpdf `pdftotext 4.06` 为 3/3 与 1/3）；中文扫描页平均行 CER 0.09% vs Microsoft Windows 内置 OCR 2.21%（行匹配率 100% vs 93.33%）。
+
 测试与质检命令：
 
 ```bash

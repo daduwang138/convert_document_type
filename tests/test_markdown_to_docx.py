@@ -166,3 +166,21 @@ def test_markdown_embeds_local_image_and_degrades_remote(tmp_path):
     texts = [paragraph.text for paragraph in document.paragraphs]
     assert any("远程图" in text for text in texts)
     assert any("坏路径" in text for text in texts)
+
+
+def test_markdown_strike_break_and_nested_lists_render_in_word(tmp_path):
+    document = _convert(
+        tmp_path,
+        "extras.md",
+        "~~旧内容~~ 新内容\n\n第一行  \n第二行\n\n- 外层\n  - 内层\n",
+        "md",
+    )
+    strike = next(p for p in document.paragraphs if "旧内容" in p.text)
+    assert any(run.text == "旧内容" and run.font.strike for run in strike.runs)
+    lines = next(p for p in document.paragraphs if "第一行" in p.text)
+    assert "第一行\n第二行" in lines.text
+    paragraphs = document.paragraphs
+    outer_index = next(i for i, p in enumerate(paragraphs) if p.text == "外层")
+    inner = paragraphs[outer_index + 1]
+    assert inner.text == "内层" and inner.style.name == "List Bullet"
+    assert inner.paragraph_format.left_indent is not None

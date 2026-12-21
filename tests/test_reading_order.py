@@ -152,3 +152,25 @@ def test_looks_multi_column_false_for_single_column():
     blocks = [{"bbox": (50, 60 + i * 20, 550, 80 + i * 20)} for i in range(6)]
 
     assert not looks_multi_column(blocks, 600)
+
+
+def test_pdf_to_text_orders_shuffled_two_columns(tmp_path):
+    import pymupdf
+
+    from convert_tool.infrastructure.converters.pdf import PdfToTextConverter
+
+    pdf = tmp_path / "shuffled.pdf"
+    document = pymupdf.open()
+    page = document.new_page(width=595, height=842)
+    for index in range(3):
+        page.insert_text((330, 100 + index * 18), f"RIGHT {index + 1}", fontsize=11)
+    for index in range(3):
+        page.insert_text((60, 100 + index * 18), f"LEFT {index + 1}", fontsize=11)
+    page.insert_text((60, 60), "TITLE", fontsize=18)
+    document.save(pdf)
+    document.close()
+    out = tmp_path / "out.txt"
+    key = ConversionKey(FileFormat("pdf"), FileFormat("txt"))
+    PdfToTextConverter().convert(ConversionContext(key, pdf, out))
+    lines = [line for line in out.read_text(encoding="utf-8").splitlines() if line.strip()]
+    assert lines == ["TITLE", "LEFT 1", "LEFT 2", "LEFT 3", "RIGHT 1", "RIGHT 2", "RIGHT 3"]

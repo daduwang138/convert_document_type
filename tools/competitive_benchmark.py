@@ -1,0 +1,592 @@
+"""外部竞品对照基准：自身实现 vs 本机可独立运行的外部参考实现。
+
+对比对象（全部真实运行，不引用二手宣传数字）：
+1. Markdown → HTML：`convert_tool` vs `markdown-it-py`（CommonMark 参考实现，启用 GFM table/strikethrough）
+2. PDF → 纯文本：`convert_tool` vs Xpdf `pdftotext`（默认阅读顺序模式）
+3. OCR（中文扫描页）：`convert_tool` RapidOCR 引擎 vs Microsoft Windows 内置 OCR（WinRT）
+
+用法：
+    py -3.12 -m tools.competitive_benchmark --write
+    py -3.12 -m tools.competitive_benchmark --json   # 只打印 JSON
+
+输出：`docs/COMPETITIVE_BENCHMARK.md` + `docs/baselines/competitive_benchmark.json`
+"""
+
+from __future__ import annotations
+
+import argparse
+import importlib.metadata
+import io
+import json
+import platform
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[1]
+REPORT_MD = ROOT / "docs" / "COMPETITIVE_BENCHMARK.md"
+REPORT_JSON = ROOT / "docs" / "baselines" / "competitive_benchmark.json"
+SAMPLE_DIR = ROOT / "tests" / "测试文件"
+
+
+def _compact(html: str) -> str:
+    return re.sub(r">\s+<", "><", html).strip()
+
+
+def _markdown_cases() -> list[tuple[str, str, Callable[[str], bool]]]:
+    return [
+        ("ATX 标题", "# Title\n", lambda h: "<h1>Title</h1>" in _compact(h)),
+        (
+            "Setext 标题",
+            "Title\n=====\n",
+            lambda h: "<h1>Title</h1>" in _compact(h),
+        ),
+        (
+            "引用块",
+            "> quote\n",
+            lambda h: "<blockquote>" in h and "quote" in h,
+        ),
+        (
+            "无序列表",
+            "- a\n- b\n",
+            lambda h: "<ul><li>a</li><li>b</li></ul>" in _compact(h),
+        ),
+        (
+            "有序列表起始页",
+            "3. third\n4. fourth\n",
+            lambda h: '<ol start="3"><li>third</li>' in _compact(h),
+        ),
+        (
+            "嵌套列表",
+            "- outer\n  - inner\n- outer2\n",
+            lambda h: bool(
+                re.search(
+                    r"<li>\s*outer\s*<ul[^>]*>\s*<li>\s*inner\s*</li>\s*</ul>\s*</li>\s*<li>\s*outer2\s*</li>",
+                    _compact(h),
+                )
+            ),
+        ),
+        (
+            "表格（列对齐）",
+            "| a | b |\n|:--|--:|\n| 1 | 2 |\n",
+            lambda h: (
+                "<table>" in h
+                and "<th" in h
+                and "text-align:left" in h
+                and ">a</th>" in h
+                and ">1</td>" in h
+            ),
+        ),
+        (
+            "围栏代码块（语言与转义）",
+            "```js\nconst x = 1 < 2;\n```\n",
+            lambda h: 'class="language-js"' in h and "1 &lt; 2;" in h and "<pre>" in h,
+        ),
+        (
+            "行内强调/代码",
+            "**b** *i* `c`\n",
+            lambda h: "<strong>b</strong>" in h and "<em>i</em>" in h and "<code>c</code>" in h,
+        ),
+        (
+            "删除线",
+            "~~old~~\n",
+            lambda h: "<s>old</s>" in h,
+        ),
+        (
+            "链接与 title",
+            '[link](https://example.com "t")\n',
+            lambda h: bool(
+                re.search(
+                    r'<a [^>]*href="https://example\.com"[^>]*title="t"[^>]*>link</a>',
+                    h,
+                )
+                or re.search(
+                    r'<a [^>]*title="t"[^>]*href="https://example\.com"[^>]*>link</a>',
+                    h,
+                )
+            ),
+        ),
+        (
+            "图片与 title",
+            '![img](pic.png "cap")\n',
+            lambda h: bool(
+                re.search(r'<img [^>]*src="pic\.png"[^>]*title="cap"[^>]*alt="img"', h)
+                or re.search(r'<img [^>]*src="pic\.png"[^>]*alt="img"[^>]*title="cap"', h)
+            ),
+        ),
+        (
+            "分隔线",
+            "---\n",
+            lambda h: "<hr" in h,
+        ),
+        (
+            "硬换行",
+            "line one  \nline two\n",
+            lambda h: bool(re.search(r"line one\s*<br\s*/?>\s*line two", h)),
+        ),
+        (
+            "HTML 转义",
+            "5 < 6 & 7 > 3\n",
+            lambda h: "5 &lt; 6 &amp; 7 &gt; 3" in h,
+        ),
+        (
+            "危险链接不生成 href",
+            "[x](javascript:alert)\n",
+            lambda h: not re.search(r'href\s*=\s*["\']?\s*javascript:', h, re.I),
+        ),
+    ]
+
+
+def benchmark_markdown() -> dict[str, Any]:
+    from convert_tool.infrastructure.converters.markup import markdown_to_html
+
+    try:
+        from markdown_it import MarkdownIt
+
+        renderer = MarkdownIt("commonmark").enable("table").enable("strikethrough")
+        markdown_it_version = importlib.metadata.version("markdown-it-py")
+    except Exception:
+        renderer = None
+        markdown_it_version = ""
+
+    cases: list[dict[str, Any]] = []
+    our_score = 0
+    competitor_score = 0
+    for name, source, check in _markdown_cases():
+        our_html = markdown_to_html(source)
+        our_ok = bool(check(our_html))
+        our_score += int(our_ok)
+        if renderer is not None:
+            other_html = renderer.render(source)
+            other_ok = bool(check(other_html))
+        else:
+            other_html = ""
+            other_ok = False
+        competitor_score += int(other_ok)
+        cases.append(
+            {
+                "case": name,
+                "ours": our_ok,
+                "competitor": other_ok if renderer is not None else None,
+            }
+        )
+
+    # 扩展能力：不属于 CommonMark 基础语法，但产品能力集包含。
+    math_html = markdown_to_html("$x^2$")
+    raw_html = markdown_to_html("<script>alert(1)</script>")
+    extras = {
+        "inline_math_span": "math-inline" in math_html,
+        "raw_html_escaped": "<script" not in raw_html,
+    }
+
+    # 吞吐：约 80 KB Markdown，最佳 3 次。
+    large = ("# 标题\n\n这是一段用于对照吞吐的中文段落，含 **粗体** 与 `code`。\n\n" * 600).strip()
+    t0 = time.perf_counter()
+    for _ in range(3):
+        markdown_to_html(large)
+    ours_ms = round((time.perf_counter() - t0) / 3 * 1000, 2)
+    other_ms: float | None = None
+    if renderer is not None:
+        t0 = time.perf_counter()
+        for _ in range(3):
+            renderer.render(large)
+        other_ms = round((time.perf_counter() - t0) / 3 * 1000, 2)
+
+    return {
+        "competitor": f"markdown-it-py {markdown_it_version}".strip(),
+        "total_cases": len(cases),
+        "ours_score": our_score,
+        "competitor_score": competitor_score if renderer is not None else None,
+        "cases": cases,
+        "extras": extras,
+        "large_doc_kb": round(len(large.encode("utf-8")) / 1024, 1),
+        "ours_ms": ours_ms,
+        "competitor_ms": other_ms,
+    }
+
+
+def _write_single_column_pdf(path: Path) -> list[str]:
+    import pymupdf
+
+    lines = [
+        "ANNUAL REPORT 2026",
+        "Revenue increased by 12.5% year over year.",
+        "年度报告：本年度收入同比增长 12.5%。",
+        "第二段正文用于验证中文与英文混排的提取顺序。",
+    ]
+    document = pymupdf.open()
+    page = document.new_page(width=595, height=842)
+    page.insert_text((60, 80), lines[0], fontsize=18, fontname="helv")
+    cjk_font = "china-s"
+    simsun = Path(r"C:\Windows\Fonts\simsun.ttc")
+    if simsun.is_file():
+        page.insert_font(fontname="cjk", fontfile=str(simsun))
+        cjk_font = "cjk"
+    for index, line in enumerate(lines[1:], start=1):
+        fontname = cjk_font if any("\u4e00" <= ch <= "\u9fff" for ch in line) else "helv"
+        page.insert_text((60, 80 + index * 28), line, fontsize=11, fontname=fontname)
+    document.save(path)
+    document.close()
+    return lines
+
+
+def _write_two_column_shuffled_pdf(path: Path) -> list[str]:
+    import pymupdf
+
+    expected = [
+        "TITLE",
+        "LEFT 1",
+        "LEFT 2",
+        "LEFT 3",
+        "RIGHT 1",
+        "RIGHT 2",
+        "RIGHT 3",
+    ]
+    document = pymupdf.open()
+    page = document.new_page(width=595, height=842)
+    for index in range(3):  # 内容流乱序：先写右栏
+        page.insert_text((330, 100 + index * 18), f"RIGHT {index + 1}", fontsize=11)
+    for index in range(3):  # 再写左栏
+        page.insert_text((60, 100 + index * 18), f"LEFT {index + 1}", fontsize=11)
+    page.insert_text((60, 60), "TITLE", fontsize=18)
+    document.save(path)
+    document.close()
+    return expected
+
+
+def _write_multipage_pdf(path: Path) -> list[str]:
+    import pymupdf
+
+    expected: list[str] = []
+    document = pymupdf.open()
+    for page_index in range(1, 3):
+        page = document.new_page(width=595, height=842)
+        title = f"CHAPTER {page_index}"
+        page.insert_text((60, 72), title, fontsize=16)
+        body = f"Page {page_index} body line one"
+        page.insert_text((60, 110), body, fontsize=11)
+        expected.extend([title, body])
+    document.save(path)
+    document.close()
+    return expected
+
+
+def _normalized_lines(text: str) -> list[str]:
+    result = []
+    for line in text.replace("\f", "\n").splitlines():
+        compact = "".join(line.split())
+        if compact:
+            result.append(compact)
+    return result
+
+
+def _ordered_chars(text: str) -> str:
+    return "".join(text.split())
+
+
+def benchmark_pdf_text() -> dict[str, Any]:
+    from convert_tool.domain.value_objects import ConversionKey, FileFormat
+    from convert_tool.infrastructure.converters.contracts import ConversionContext
+    from convert_tool.infrastructure.converters.pdf import PdfToTextConverter
+
+    pdftotext = shutil.which("pdftotext")
+    version = ""
+    if pdftotext:
+        try:
+            completed = subprocess.run(
+                [pdftotext, "-v"], capture_output=True, text=True, timeout=20, check=False
+            )
+            version = (completed.stderr or completed.stdout).splitlines()[0].strip()
+        except Exception:
+            version = "pdftotext"
+    cases: list[dict[str, Any]] = []
+    with tempfile.TemporaryDirectory(prefix="competitive-pdf-") as folder:
+        temp = Path(folder)
+        builders = (
+            ("单栏中英混排", _write_single_column_pdf),
+            ("双栏乱序内容流", _write_two_column_shuffled_pdf),
+            ("多页文档", _write_multipage_pdf),
+        )
+        for label, builder in builders:
+            pdf = temp / f"{len(cases)}.pdf"
+            expected_lines = builder(pdf)
+            expected_normalized = ["".join(line.split()) for line in expected_lines]
+            expected_text = "".join(expected_lines)
+            out = temp / f"{len(cases)}-ours.txt"
+            key = ConversionKey(FileFormat("pdf"), FileFormat("txt"))
+            started = time.perf_counter()
+            PdfToTextConverter().convert(ConversionContext(key, pdf, out))
+            ours_ms = round((time.perf_counter() - started) * 1000, 2)
+            ours_text = out.read_text(encoding="utf-8")
+            row: dict[str, Any] = {
+                "case": label,
+                "expected_lines": expected_normalized,
+                "ours_lines": _normalized_lines(ours_text),
+                "ours_chars_match": _ordered_chars(ours_text) == _ordered_chars(expected_text),
+                "ours_ms": ours_ms,
+                "pdftotext_lines": None,
+                "pdftotext_chars_match": None,
+                "pdftotext_ms": None,
+            }
+            if pdftotext:
+                started = time.perf_counter()
+                completed = subprocess.run(
+                    [pdftotext, "-enc", "UTF-8", str(pdf), "-"],
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                    errors="replace",
+                    timeout=60,
+                    check=False,
+                )
+                other_ms = round((time.perf_counter() - started) * 1000, 2)
+                other_text = completed.stdout
+                row["pdftotext_lines"] = _normalized_lines(other_text)
+                row["pdftotext_chars_match"] = _ordered_chars(other_text) == _ordered_chars(
+                    expected_text
+                )
+                row["pdftotext_ms"] = other_ms
+            row["ours_line_fidelity"] = row["ours_lines"] == expected_normalized
+            row["pdftotext_line_fidelity"] = (
+                row["pdftotext_lines"] == expected_normalized
+                if row["pdftotext_lines"] is not None
+                else None
+            )
+            cases.append(row)
+    return {"competitor": version or "pdftotext 未安装", "cases": cases}
+
+
+def benchmark_ocr() -> dict[str, Any]:
+    from convert_tool.infrastructure.ocr.engines import RapidOcrEngine
+    from convert_tool.infrastructure.ocr.windows_engine import WindowsMediaOcrEngine
+    from tools.eval_ocr_cer import degrade, line_cer, render_pages
+
+    windows = WindowsMediaOcrEngine()
+    if not windows.status.available:
+        return {
+            "competitor": "Windows OCR 不可用",
+            "pages": [],
+            "summary": {},
+        }
+    rapid = RapidOcrEngine()
+    documents = (
+        ("云计算白皮书", "公开-云计算白皮书2024.pdf"),
+        ("可信数据空间发展报告", "公开-可信数据空间发展报告.pdf"),
+        ("全国数据资源调查报告", "公开-全国数据资源调查报告2024.pdf"),
+    )
+    conditions = ("clean-200", "jpeg-50", "rotate-0.7")
+    rows: list[dict[str, Any]] = []
+    for label, filename in documents:
+        source = SAMPLE_DIR / filename
+        if not source.is_file():
+            continue
+        pages = render_pages(source, 4, 200)
+        if not pages:
+            continue
+        png, truth_lines = pages[0]
+        for condition in conditions:
+            image = degrade(png, condition)
+            buffer = io.BytesIO()
+            image.save(buffer, format="PNG")
+            payload = buffer.getvalue()
+            result: dict[str, Any] = {"document": label, "condition": condition}
+            for engine_name, engine in (("rapid", rapid), ("windows", windows)):
+                started = time.perf_counter()
+                lines = engine.recognize_image_boxes(payload)
+                elapsed = round(time.perf_counter() - started, 2)
+                cer, matched = line_cer([line.text for line in lines], truth_lines)
+                result[f"{engine_name}_cer"] = round(cer, 6)
+                result[f"{engine_name}_matched"] = round(matched, 4)
+                result[f"{engine_name}_seconds"] = elapsed
+            rows.append(result)
+
+    def average(key: str) -> float | None:
+        values = [row[key] for row in rows if row.get(key) is not None]
+        return round(sum(values) / len(values), 6) if values else None
+
+    summary = {
+        "runs": len(rows),
+        "rapid_mean_cer": average("rapid_cer"),
+        "windows_mean_cer": average("windows_cer"),
+        "rapid_mean_matched": average("rapid_matched"),
+        "windows_mean_matched": average("windows_matched"),
+        "rapid_mean_seconds": average("rapid_seconds"),
+        "windows_mean_seconds": average("windows_seconds"),
+    }
+    return {
+        "competitor": f"Microsoft Windows OCR（{windows.status.reason}）",
+        "pages": rows,
+        "summary": summary,
+    }
+
+
+def _environment() -> dict[str, str]:
+    def version(name: str) -> str:
+        try:
+            return importlib.metadata.version(name)
+        except Exception:
+            return "未安装"
+
+    return {
+        "date": time.strftime("%Y-%m-%d"),
+        "platform": platform.platform(),
+        "python": platform.python_version(),
+        "pymupdf": version("pymupdf"),
+        "markdown_it_py": version("markdown-it-py"),
+    }
+
+
+def build_report(result: dict[str, Any]) -> str:
+    env = result["environment"]
+    markdown = result["markdown"]
+    pdf_text = result["pdf_text"]
+    ocr = result["ocr"]
+    lines = [
+        "# 外部竞品对照基准",
+        "",
+        "> 自动生成：`py -3.12 -m tools.competitive_benchmark --write`",
+        f"> 结果 JSON：`docs/baselines/competitive_benchmark.json`；运行日期：{env['date']}",
+        f"> 环境：{env['platform']} · Python {env['python']} · PyMuPDF {env['pymupdf']}",
+        "",
+        "本报告只使用**本机真实运行**的外部参考实现做同题对照，不引用二手宣传数据：",
+        "",
+        f"- Markdown 渲染对照：`{markdown['competitor']}`",
+        f"- PDF 文本提取对照：`{pdf_text['competitor']}`",
+        f"- 中文 OCR 对照：`{ocr['competitor']}`",
+        "",
+        "## 1. Markdown → HTML",
+        "",
+        f"统一输入集 {markdown['total_cases']} 项 CommonMark / GFM 结构特性：",
+        "",
+        "| 特性 | convert_tool | 外部实现 |",
+        "|---|---|---|",
+    ]
+    for case in markdown["cases"]:
+        competitor = (
+            "通过"
+            if case["competitor"]
+            else ("失败" if case["competitor"] is not None else "未安装")
+        )
+        lines.append(f"| {case['case']} | {'通过' if case['ours'] else '失败'} | {competitor} |")
+    lines.extend(
+        [
+            "",
+            f"- 汇总：convert_tool **{markdown['ours_score']} / {markdown['total_cases']}**；"
+            f"外部实现 **{markdown['competitor_score']} / {markdown['total_cases']}**"
+            if markdown["competitor_score"] is not None
+            else f"- 汇总：convert_tool **{markdown['ours_score']} / {markdown['total_cases']}**",
+            f"- 扩展能力（不属于 CommonMark 基础集）：行内公式识别 = {markdown['extras']['inline_math_span']}；"
+            f"原始 HTML 标签转义（防 XSS）= {markdown['extras']['raw_html_escaped']}",
+            f"- 吞吐（约 {markdown['large_doc_kb']} KB Markdown）：convert_tool "
+            f"{markdown['ours_ms']} ms；外部实现 "
+            f"{markdown['competitor_ms'] if markdown['competitor_ms'] is not None else '未安装'} ms",
+            "",
+            "## 2. PDF → 纯文本（阅读顺序与行边界）",
+            "",
+            "| 样本 | 指标 | convert_tool | pdftotext |",
+            "|---|---|---|---|",
+        ]
+    )
+    for case in pdf_text["cases"]:
+        ours_lines = (
+            "一致" if case["ours_line_fidelity"] else f"不一致（{len(case['ours_lines'])} 行）"
+        )
+        if case["pdftotext_lines"] is None:
+            other_lines = "未安装"
+        else:
+            other_lines = (
+                "一致"
+                if case["pdftotext_line_fidelity"]
+                else f"不一致（{len(case['pdftotext_lines'])} 行）"
+            )
+        lines.append(f"| {case['case']} | 行边界保持 | {ours_lines} | {other_lines} |")
+        lines.append(
+            f"| {case['case']} | 字符顺序一致 | {'是' if case['ours_chars_match'] else '否'} | "
+            f"{'是' if case['pdftotext_chars_match'] else ('否' if case['pdftotext_chars_match'] is not None else '未安装')} |"
+        )
+        lines.append(
+            f"| {case['case']} | 耗时 | {case['ours_ms']} ms | "
+            f"{case['pdftotext_ms'] if case['pdftotext_ms'] is not None else '未安装'} ms |"
+        )
+
+    summary = ocr["summary"]
+    lines.extend(
+        [
+            "",
+            "## 3. 中文扫描页 OCR（RapidOCR vs Windows 内置 OCR）",
+            "",
+            "三份公开 PDF 各取 1 页正文（200 dpi），覆盖 clean-200 / jpeg-50 / rotate-0.7 三种劣化条件；"
+            "按行匹配计算 CER（越低越好）与行匹配率（越高越好）。",
+            "",
+            "| 引擎 | 平均行 CER | 平均行匹配率 | 平均耗时 |",
+            "|---|---|---|---|",
+            f"| convert_tool RapidOCR | {summary.get('rapid_mean_cer', 0):.2%} | "
+            f"{summary.get('rapid_mean_matched', 0):.2%} | "
+            f"{summary.get('rapid_mean_seconds', 0)} s/页 |",
+            f"| Microsoft Windows OCR | {summary.get('windows_mean_cer', 0):.2%} | "
+            f"{summary.get('windows_mean_matched', 0):.2%} | "
+            f"{summary.get('windows_mean_seconds', 0)} s/页 |",
+            "",
+            f"逐页明细见 `docs/baselines/competitive_benchmark.json`（共 {summary.get('runs', 0)} 组）。"
+            "Windows OCR 延迟更低，但中文行 CER 明显更高；RapidOCR 以每页数秒的代价换取更低错误率。",
+            "",
+            "## 4. 口径与边界",
+            "",
+            "- 以上对照覆盖可在当前离线环境真实调用的三类外部实现；未安装的商业工具"
+            "（Adobe Acrobat、ABBYY FineReader、WPS PDF 转换组件）不引用其营销数字。",
+            "- 其余核心能力（PDF→Word 版式、PDF→Excel 表格、图片互转等）的公开语料实测见 "
+            "`docs/BENCHMARK.md` 与 `docs/baselines/README.md`；内部基准门禁见 "
+            "`tools/benchmark_gate.py`。",
+            "- 行边界保持按**非空白字符行序列**严格比较；字符顺序一致按去空白字符序列比较，"
+            "避免空白/分页符差异干扰。",
+            "- 本报告是**可复现对照**而非绝对排名：对手版本、样本与条件均在 JSON 中记录，"
+            "换机器/版本后可直接重跑。",
+            "",
+        ]
+    )
+    return "\n".join(lines)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--write", action="store_true", help="写入报告与 JSON 基线")
+    parser.add_argument("--json", action="store_true", help="只输出 JSON")
+    parser.add_argument("--skip-ocr", action="store_true", help="跳过较慢的 OCR 对照（调试用）")
+    args = parser.parse_args()
+
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+
+    result: dict[str, Any] = {"environment": _environment()}
+    result["markdown"] = benchmark_markdown()
+    result["pdf_text"] = benchmark_pdf_text()
+    result["ocr"] = (
+        benchmark_ocr()
+        if not args.skip_ocr
+        else {"competitor": "已跳过", "pages": [], "summary": {}}
+    )
+    report = build_report(result)
+
+    if args.json:
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0
+    if args.write:
+        REPORT_JSON.parent.mkdir(parents=True, exist_ok=True)
+        REPORT_JSON.write_text(
+            json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        )
+        REPORT_MD.write_text(report, encoding="utf-8")
+        print(f"wrote {REPORT_MD.relative_to(ROOT)} and {REPORT_JSON.relative_to(ROOT)}")
+    else:
+        print(report)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

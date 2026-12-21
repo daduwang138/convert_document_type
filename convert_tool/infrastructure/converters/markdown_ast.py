@@ -27,14 +27,17 @@ _HEADING = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
 _BULLET = re.compile(r"^(\s*)[-*+]\s+(.*)$")
 _ORDERED = re.compile(r"^(\s*)(\d+)[.)]\s+(.*)$")
 _RULE = re.compile(r"^\s*(?:-{3,}|\*{3,}|_{3,})\s*$")
+_SETEXT = re.compile(r"^\s*(=+|-+)\s*$")
 _FENCE = re.compile(r"^\s*```(.*)$")
 _TABLE_SEP = re.compile(r"^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$")
 _MATH_BLOCK = re.compile(r"^\s*\$\$\s*(.*?)\s*\$\$\s*$")
-_LINK = re.compile(r"\[([^\]]*)\]\(([^)\s]+)\)")
-_IMAGE = re.compile(r"!\[([^\]]*)\]\(([^)\s]+)\)")
+_TITLE_PART = r"""(?:\s+(?:"([^"]*)"|'([^']*)'))?"""
+_LINK = re.compile(r"\[([^\]]*)\]\(\s*([^)\s]+)" + _TITLE_PART + r"\s*\)")
+_IMAGE = re.compile(r"!\[([^\]]*)\]\(\s*([^)\s]+)" + _TITLE_PART + r"\s*\)")
 _LINKED_IMAGE = re.compile(r"\[!\[([^\]]*)\]\(([^)\s]+)\)\]\(([^)\s]+)\)")
 _CODE_SPAN = re.compile(r"`([^`]+)`")
 _STRONG = re.compile(r"\*\*(.+?)\*\*|__(.+?)__")
+_STRIKE = re.compile(r"~~(.+?)~~")
 _EM = re.compile(r"(?<![*\w])\*([^*]+)\*(?!\*)|(?<![_\w])_([^_]+)_(?!_)")
 _MATH_INLINE = re.compile(r"(?<!\$)\$([^$]+)\$(?!\$)")
 _CJK = re.compile(r"[\u3400-\u9fff\uf900-\ufaff]")
@@ -42,10 +45,11 @@ _CJK = re.compile(r"[\u3400-\u9fff\uf900-\ufaff]")
 
 @dataclass
 class Inline:
-    kind: str  # text / strong / em / code / link / image / math
-    text: str
+    kind: str  # text / strong / em / strike / code / br / link / image / math
+    text: str = ""
     href: str = ""
     target: str = ""
+    title: str = ""
 
     def as_dict(self) -> dict[str, object]:
         payload: dict[str, object] = {"type": self.kind, "text": self.text}
@@ -53,6 +57,8 @@ class Inline:
             payload["href"] = self.href
         if self.target:
             payload["target"] = self.target
+        if self.title:
+            payload["title"] = self.title
         return payload
 
 
@@ -70,6 +76,8 @@ class Block:
     aligns: list[str] = field(default_factory=list)
     rows: list[list[str]] = field(default_factory=list)
     inlines: list[list[Inline]] = field(default_factory=list)
+    list_depths: list[int] = field(default_factory=list)
+    list_ordered: list[bool] = field(default_factory=list)
 
     def as_dict(self) -> dict[str, object]:
         payload: dict[str, object] = {"type": self.kind, "line": self.line}
@@ -85,6 +93,10 @@ class Block:
             if self.ordered:
                 payload["start"] = self.first
             payload["items"] = [[span.as_dict() for span in item] for item in self.inlines]
+            if self.list_depths and any(self.list_depths):
+                payload["depths"] = list(self.list_depths)
+            if self.list_ordered and any(item != self.ordered for item in self.list_ordered):
+                payload["item_ordered"] = list(self.list_ordered)
         elif self.kind == "code":
             payload["lang"] = self.lang
             payload["text"] = self.text
@@ -113,6 +125,7 @@ def parse_inline(text: str) -> list[Inline]:
         ("strong", _STRONG),
         ("math", _MATH_INLINE),
         ("em", _EM),
+        ("strike", _STRIKE),
         ("linked_image", _LINKED_IMAGE),
         ("image", _IMAGE),
         ("link", _LINK),
@@ -131,15 +144,19 @@ def parse_inline(text: str) -> list[Inline]:
             continue
         flush()
         if kind == "link":
-            out.append(Inline("link", match.group(1), match.group(2)))
+            title = (match.group(3) or match.group(4) or "") if match.lastindex else ""
+            out.append(Inline("link", match.group(1), match.group(2), title=title))
         elif kind == "linked_image":
             out.append(Inline("image", match.group(1), match.group(2), match.group(3)))
         elif kind == "image":
-            out.append(Inline("image", match.group(1), match.group(2)))
+            title = (match.group(3) or match.group(4) or "") if match.lastindex else ""
+            out.append(Inline("image", match.group(1), match.group(2), title=title))
         elif kind == "strong":
             out.append(Inline("strong", match.group(1) or match.group(2) or ""))
         elif kind == "em":
             out.append(Inline("em", match.group(1) or match.group(2) or ""))
+        elif kind == "strike":
+            out.append(Inline("strike", match.group(1)))
         else:
             out.append(Inline(kind, match.group(1)))
         index = match.end()
@@ -190,7 +207,7 @@ def _append_continuation(inlines: list[Inline], continuation: str) -> list[Inlin
         merged = Inline("text", f"{inlines[-1].text} {extra[0].text}")
         return [*inlines[:-1], merged, *extra[1:]]
     first = extra[0]
-    extra[0] = Inline(first.kind, f" {first.text}", first.href, first.target)
+    extra[0] = Inline(first.kind, f" {first.text}", first.href, first.target, first.title)
     return [*inlines, *extra]
 
 
@@ -298,27 +315,77 @@ def parse_markdown(source: str) -> list[Block]:
         ordered = _ORDERED.match(line)
         if bullet or ordered:
             start = index + 1
-            is_ordered = ordered is not None
+            first_ordered = ordered is not None
             begin = int(ordered.group(2)) if ordered else 1
             items: list[list[Inline]] = []
+            depths: list[int] = []
+            kinds: list[bool] = []
+            indent_stack: list[int] = []
             while index < total:
                 current = lines[index]
                 bullet_item = _BULLET.match(current)
                 ordered_item = _ORDERED.match(current)
-                if is_ordered and ordered_item:
-                    items.append(parse_inline(ordered_item.group(3)))
-                elif not is_ordered and bullet_item:
-                    items.append(parse_inline(bullet_item.group(2)))
-                elif current.strip() and current.startswith(("  ", "\t")) and items:
-                    # 续行：解析成 Inline 后追加，保留加粗/斜体/代码/链接格式。
-                    items[-1] = _append_continuation(items[-1], current.strip())
-                else:
+                if not bullet_item and not ordered_item:
+                    if current.strip() and current.startswith(("  ", "\t")) and items:
+                        # 续行：解析成 Inline 后追加，保留加粗/斜体/代码/链接格式。
+                        items[-1] = _append_continuation(items[-1], current.strip())
+                        index += 1
+                        continue
                     break
+                match = bullet_item or ordered_item
+                assert match is not None
+                raw_indent = match.group(1).replace("\t", "    ")
+                indent = len(raw_indent)
+                if not indent_stack:
+                    indent_stack.append(indent)
+                    depth = 0
+                elif indent > indent_stack[-1]:
+                    indent_stack.append(indent)
+                    depth = len(indent_stack) - 1
+                else:
+                    while len(indent_stack) > 1 and indent < indent_stack[-1]:
+                        indent_stack.pop()
+                    depth = len(indent_stack) - 1
+                if bullet_item is not None:
+                    item_text = bullet_item.group(2)
+                else:
+                    assert ordered_item is not None
+                    item_text = ordered_item.group(3)
+                items.append(parse_inline(item_text))
+                depths.append(depth)
+                kinds.append(ordered_item is not None)
                 index += 1
-            blocks.append(Block("list", start, ordered=is_ordered, first=begin, inlines=items))
+            blocks.append(
+                Block(
+                    "list",
+                    start,
+                    ordered=first_ordered,
+                    first=begin,
+                    inlines=items,
+                    list_depths=depths,
+                    list_ordered=kinds,
+                )
+            )
             continue
 
-        paragraph: list[str] = []
+        # Setext 标题：普通文本行后紧跟 === 或 ---。
+        if index + 1 < total:
+            setext = _SETEXT.match(lines[index + 1])
+            if setext:
+                level = 1 if setext.group(1).startswith("=") else 2
+                blocks.append(
+                    Block(
+                        "heading",
+                        index + 1,
+                        text=stripped,
+                        level=level,
+                        inlines=[parse_inline(stripped)],
+                    )
+                )
+                index += 2
+                continue
+
+        paragraph_lines: list[tuple[str, bool]] = []
         start = index + 1
         while index < total:
             current = lines[index]
@@ -333,10 +400,20 @@ def parse_markdown(source: str) -> list[Block]:
                 or current.strip().startswith(">")
             ):
                 break
-            paragraph.append(current.strip())
+            hard_break = current.endswith("  ") or current.rstrip().endswith("\\")
+            content = current.rstrip()
+            if content.endswith("\\"):
+                content = content[:-1]
+            paragraph_lines.append((content.strip(), hard_break))
             index += 1
-        text = " ".join(paragraph)
-        blocks.append(Block("paragraph", start, text=text, inlines=[parse_inline(text)]))
+        text = " ".join(content for content, _ in paragraph_lines)
+        inline_nodes: list[Inline] = []
+        for position, (content, _) in enumerate(paragraph_lines):
+            if position:
+                previous_hard = paragraph_lines[position - 1][1]
+                inline_nodes.append(Inline("br") if previous_hard else Inline("text", " "))
+            inline_nodes.extend(parse_inline(content))
+        blocks.append(Block("paragraph", start, text=text, inlines=[inline_nodes]))
 
     return blocks
 
@@ -379,6 +456,10 @@ def _inline_latex(spans: list[Inline]) -> str:
             out.append(r"\textbf{" + escape_latex(span.text) + "}")
         elif span.kind == "em":
             out.append(r"\emph{" + escape_latex(span.text) + "}")
+        elif span.kind == "strike":
+            out.append(r"\sout{" + escape_latex(span.text) + "}")
+        elif span.kind == "br":
+            out.append(r"\newline{}")
         elif span.kind == "link":
             if span.href.startswith(("http://", "https://", "mailto:")):
                 out.append(
@@ -412,6 +493,27 @@ def _table_latex(block: Block) -> list[str]:
     return out
 
 
+def _latex_list_lines(block: Block) -> list[str]:
+    count = len(block.inlines)
+    depths = block.list_depths if len(block.list_depths) == count else [0] * count
+    kinds = block.list_ordered if len(block.list_ordered) == count else [block.ordered] * count
+    lines: list[str] = []
+    stack: list[str] = []
+    for item, depth, ordered in zip(block.inlines, depths, kinds, strict=True):
+        tag = "enumerate" if ordered else "itemize"
+        while len(stack) > depth + 1:
+            lines.append(rf"\end{{{stack.pop()}}}")
+        if len(stack) == depth + 1 and stack[-1] != tag:
+            lines.append(rf"\end{{{stack.pop()}}}")
+        if len(stack) < depth + 1:
+            lines.append(rf"\begin{{{tag}}}")
+            stack.append(tag)
+        lines.append(r"\item " + _inline_latex(item))
+    while stack:
+        lines.append(rf"\end{{{stack.pop()}}}")
+    return lines
+
+
 def render_latex(blocks: list[Block], title: str = "") -> str:
     chinese = any(_CJK.search(block.text) for block in blocks if block.text)
     document_class = r"\documentclass[UTF8]{ctexart}" if chinese else r"\documentclass{article}"
@@ -419,6 +521,7 @@ def render_latex(blocks: list[Block], title: str = "") -> str:
         document_class,
         r"\usepackage{graphicx}",
         r"\usepackage{booktabs}",
+        r"\usepackage[normalem]{ulem}",
         r"\usepackage{hyperref}",
         r"\usepackage{amsmath}",
     ]
@@ -426,22 +529,11 @@ def render_latex(blocks: list[Block], title: str = "") -> str:
         lines.append(r"\title{" + escape_latex(title) + "}")
     lines.extend([r"\begin{document}", r"\maketitle" if title else ""])
 
-    in_list: str | None = None
     title_used = False
     for block in blocks:
         if block.kind == "list":
-            tag = "enumerate" if block.ordered else "itemize"
-            if in_list and in_list != tag:
-                lines.append(rf"\end{{{in_list}}}")
-            if in_list != tag:
-                lines.append(rf"\begin{{{tag}}}")
-                in_list = tag
-            for item in block.inlines:
-                lines.append(r"\item " + _inline_latex(item))
+            lines.extend(_latex_list_lines(block))
             continue
-        if in_list:
-            lines.append(rf"\end{{{in_list}}}")
-            in_list = None
 
         if block.kind == "heading":
             # 一级标题已经用 \title 输出过，不再重复成 \section
@@ -476,8 +568,6 @@ def render_latex(blocks: list[Block], title: str = "") -> str:
         elif block.kind == "table":
             lines.append("")
             lines.extend(_table_latex(block))
-    if in_list:
-        lines.append(rf"\end{{{in_list}}}")
     lines.extend([r"\end{document}", ""])
     return "\n".join(line for line in lines if line is not None)
 
@@ -526,16 +616,22 @@ def _inline_html(spans: list[Inline]) -> str:
             out.append(f"<strong>{text}</strong>")
         elif span.kind == "em":
             out.append(f"<em>{text}</em>")
+        elif span.kind == "strike":
+            out.append(f"<s>{text}</s>")
+        elif span.kind == "br":
+            out.append("<br>")
         elif span.kind == "code":
             out.append(f"<code>{text}</code>")
         elif span.kind == "link":
             if span.href.startswith(("http://", "https://", "mailto:")):
-                out.append(f'<a href="{escape(span.href)}">{text}</a>')
+                title = f' title="{escape(span.title, quote=True)}"' if span.title else ""
+                out.append(f'<a href="{escape(span.href, quote=True)}"{title}>{text}</a>')
             else:
                 out.append(text)
         elif span.kind == "image":
             if _safe_image_source(span.href):
-                image_tag = f'<img src="{escape(span.href, quote=True)}" alt="{text}">'
+                title = f' title="{escape(span.title, quote=True)}"' if span.title else ""
+                image_tag = f'<img src="{escape(span.href, quote=True)}" alt="{text}"{title}>'
                 if span.target.startswith(("http://", "https://", "mailto:")):
                     image_tag = f'<a href="{escape(span.target, quote=True)}">{image_tag}</a>'
                 out.append(image_tag)
@@ -548,25 +644,49 @@ def _inline_html(spans: list[Inline]) -> str:
     return "".join(out)
 
 
+def _list_html(block: Block) -> str:
+    count = len(block.inlines)
+    depths = block.list_depths if len(block.list_depths) == count else [0] * count
+    kinds = block.list_ordered if len(block.list_ordered) == count else [block.ordered] * count
+    out: list[str] = []
+    stack: list[dict[str, object]] = []
+    for item, depth, ordered in zip(block.inlines, depths, kinds, strict=True):
+        tag = "ol" if ordered else "ul"
+        while len(stack) > depth + 1:
+            top = stack.pop()
+            if top["li_open"]:
+                out.append("</li>")
+            out.append(f"</{top['tag']}>")
+        if len(stack) == depth + 1 and stack[-1]["tag"] != tag:
+            top = stack.pop()
+            if top["li_open"]:
+                out.append("</li>")
+            out.append(f"</{top['tag']}>")
+        if len(stack) < depth + 1:
+            start = ""
+            if tag == "ol" and not stack and block.ordered and block.first != 1:
+                start = f' start="{block.first}"'
+            out.append(f"<{tag}{start}>")
+            stack.append({"tag": tag, "li_open": False})
+        elif stack[-1]["li_open"]:
+            out.append("</li>")
+        out.append("<li>" + _inline_html(item))
+        stack[-1]["li_open"] = True
+    while stack:
+        top = stack.pop()
+        if top["li_open"]:
+            out.append("</li>")
+        out.append(f"</{top['tag']}>")
+    return "".join(out)
+
+
 def render_html(blocks: list[Block], title: str = "") -> str:
     """块级 AST → 语义 HTML5（表格是真 <table>，不是截图或绝对定位）。"""
     out: list[str] = []
-    list_tag: str | None = None
     for block in blocks:
         if block.kind == "list":
-            tag = "ol" if block.ordered else "ul"
-            if list_tag != tag:
-                if list_tag:
-                    out.append(f"</{list_tag}>")
-                start = f' start="{block.first}"' if block.ordered and block.first != 1 else ""
-                out.append(f"<{tag}{start}>")
-                list_tag = tag
-            for item in block.inlines:
-                out.append(f"<li>{_inline_html(item)}</li>")
+            out.append(_list_html(block))
             continue
-        if list_tag:
-            out.append(f"</{list_tag}>")
-            list_tag = None
 
         if block.kind == "heading":
             body = _inline_html(block.inlines[0]) if block.inlines else escape(block.text)
@@ -600,8 +720,6 @@ def render_html(blocks: list[Block], title: str = "") -> str:
             out.append(
                 f"<table>\n<thead><tr>{head}</tr></thead>\n<tbody>\n{rows}\n</tbody>\n</table>"
             )
-    if list_tag:
-        out.append(f"</{list_tag}>")
 
     head_title = f"<title>{escape(title)}</title>\n" if title else ""
     return (

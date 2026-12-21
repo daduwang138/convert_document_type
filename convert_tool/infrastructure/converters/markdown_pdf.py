@@ -44,6 +44,7 @@ pre { margin: 8pt 0; padding: 8pt; background-color: #f4f4f4; white-space: pre-w
 code { font-family: china-ss; }
 hr { border: none; border-top: 0.5pt solid #ccc; margin: 12pt 0; }
 a { color: #0645ad; }
+s { text-decoration: line-through; }
 table { border-collapse: collapse; width: 100%; margin: 8pt 0; }
 th, td { border: 0.5pt solid #999; padding: 3pt 6pt; vertical-align: top; }
 th { background-color: #f2f2f2; font-weight: bold; }
