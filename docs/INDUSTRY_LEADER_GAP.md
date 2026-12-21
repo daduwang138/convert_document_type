@@ -63,7 +63,7 @@
 | 加密 PDF 输入 | 已收口：上传识别 `needs_pass` → 前端要密码 → 解密副本再转 | 已有密码输入流（2026-12-15 复核） |
 | 开源治理 | LICENSE 已有、tag `v1.0.0`–`v1.0.3` 已打、`CHANGELOG.md` 已建立；`release.yml` 打 tag 产绿色 zip + SHA256 | 仍缺贡献指南与正式 Release note |
 | CI | `ci.yml` 跑 lint/类型/测试/smoke/基准门禁，并含 `packaged-e2e` 作业每次 push 构建 onedir 包后跑 `tools/e2e_packaged.py` 上传→转换→下载校验；`release.yml` 构建后同样执行该门禁再产 zip | 打包端到端与基准门禁已补齐；跨平台发布仍需单独验证 |
-| 前端 | 单页原生 JS，三个 Tab；**无暗色主题、无多语言** | 目标 §6.2 明文要求，未做 |
+| 前端 | 单页原生 JS，三个 Tab；**支持浅色/深色主题**（2026-12-21：CSS 颜色令牌化 + 顶栏切换按钮，首次跟随 `prefers-color-scheme`，手动选择持久化到 `localStorage`，head 内联脚本首屏前应用，未手动选择时跟随系统变化）；**无多语言** | 目标 §6.2 明文要求；主题已做，多语言未做 |
 
 复现命令（本机需先启用用户级 site-packages，否则会误报依赖缺失）：
 

@@ -42,7 +42,7 @@ def test_frontend_waits_for_service_before_loading():
     # 直接双击 HTML 会走 file://，必须给出明确提示。
     assert "location.protocol === 'file:'" in app
     # 静态资源版本号必须随脚本更新递增。
-    assert "app.js?v=54" in html
+    assert "app.js?v=55" in html
     assert "core.js?v=9" in html
     # app.js 已按视图拆分为多个经典脚本，必须按顺序在入口前全部加载。
     modules = (
@@ -56,8 +56,22 @@ def test_frontend_waits_for_service_before_loading():
     for module in modules:
         assert f"{module}?v=1" in html
         positions.append(html.index(module))
-    positions.append(html.index("app.js?v=54"))
+    positions.append(html.index("app.js?v=55"))
     assert positions == sorted(positions), "app-*.js 必须在 app.js 之前并按依赖顺序加载"
+
+
+def test_theme_toggle_and_dark_variables_are_wired():
+    html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+    style = (ROOT / "web" / "style.css").read_text(encoding="utf-8")
+    app = web_app_source()
+
+    assert 'id="theme-toggle"' in html
+    assert 'name="color-scheme" content="light dark"' in html
+    assert "style.css?v=55" in html
+    assert "localStorage.getItem('convert_theme')" in html
+    assert ':root[data-theme="dark"]' in style
+    assert "function initTheme()" in app
+    assert "localStorage.setItem('convert_theme'" in app
 
 
 def test_pdf_password_input_is_wired():

@@ -144,6 +144,35 @@ const interaction = {};
   interaction.pollDelays = [0, 1, 2, 3, 4, 10].map((n) => window.ConvertCore.pollDelay(n));
   interaction.maxPollFailures = window.ConvertCore.MAX_POLL_FAILURES;
 
+  // 主题切换：按钮切换 data-theme、按钮状态、持久化，并实时改变页面配色。
+  interaction.theme = (() => {
+    const toggle = document.getElementById('theme-toggle');
+    if (!toggle) return { missing: true };
+    const beforeDark = document.documentElement.dataset.theme === 'dark';
+    const beforeBg = getComputedStyle(document.body).backgroundColor;
+    toggle.click();
+    const afterDark = document.documentElement.dataset.theme === 'dark';
+    const afterBg = getComputedStyle(document.body).backgroundColor;
+    const ariaPressed = toggle.getAttribute('aria-pressed');
+    let stored = null;
+    try {
+      stored = localStorage.getItem('convert_theme');
+    } catch (error) {
+      stored = null;
+    }
+    toggle.click();
+    return {
+      beforeDark,
+      afterDark,
+      toggled: beforeDark !== afterDark,
+      beforeBg,
+      afterBg,
+      ariaPressed,
+      stored,
+      restored: document.documentElement.dataset.theme === (beforeDark ? 'dark' : 'light'),
+    };
+  })();
+
   probe.textContent = JSON.stringify({ caps, interaction });
   document.body.appendChild(probe);
 })();
@@ -385,3 +414,13 @@ def test_polling_backoff_sequence(rendered):
     interaction = rendered["interaction"]
     assert interaction["pollDelays"] == [800, 1600, 3200, 6400, 8000, 8000]
     assert interaction["maxPollFailures"] == 8
+
+
+def test_theme_toggle_switches_dark_and_persists(rendered):
+    theme = rendered["interaction"]["theme"]
+    assert not theme.get("missing")
+    assert theme["toggled"] is True
+    assert theme["beforeBg"] != theme["afterBg"]
+    assert theme["ariaPressed"] == str(theme["afterDark"]).lower()
+    assert theme["stored"] == ("dark" if theme["afterDark"] else "light")
+    assert theme["restored"] is True

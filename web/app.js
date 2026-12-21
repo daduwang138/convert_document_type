@@ -161,6 +161,67 @@ if (capKindFilter) {
   });
 }
 
+// 深浅色主题：head 内联脚本已在首屏前按本地偏好/系统偏好设置 data-theme，
+// 这里同步按钮状态、处理手动切换并监听系统配色变化（未手动选择时跟随）。
+function currentTheme() {
+  return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+}
+
+function applyTheme(theme, persist) {
+  const dark = theme === 'dark';
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  const toggle = document.getElementById('theme-toggle');
+  if (toggle) {
+    const label = dark ? '切换到浅色主题' : '切换到深色主题';
+    toggle.setAttribute('aria-pressed', String(dark));
+    toggle.setAttribute('aria-label', label);
+    toggle.title = label;
+  }
+  if (persist) {
+    try {
+      localStorage.setItem('convert_theme', dark ? 'dark' : 'light');
+    } catch (error) {
+      /* 隐私模式下 localStorage 可能不可用，忽略即可 */
+    }
+  }
+}
+
+function initTheme() {
+  const toggle = document.getElementById('theme-toggle');
+  if (!toggle) return;
+  let initial = document.documentElement.dataset.theme;
+  if (initial !== 'dark' && initial !== 'light') {
+    let saved = null;
+    try {
+      saved = localStorage.getItem('convert_theme');
+    } catch (error) {
+      saved = null;
+    }
+    if (saved === 'dark' || saved === 'light') initial = saved;
+    else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) initial = 'dark';
+    else initial = 'light';
+  }
+  applyTheme(initial, false);
+  toggle.addEventListener('click', () => {
+    applyTheme(currentTheme() === 'dark' ? 'light' : 'dark', true);
+  });
+  if (window.matchMedia) {
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = (event) => {
+      let saved = null;
+      try {
+        saved = localStorage.getItem('convert_theme');
+      } catch (error) {
+        saved = null;
+      }
+      if (!saved) applyTheme(event.matches ? 'dark' : 'light', false);
+    };
+    if (media.addEventListener) media.addEventListener('change', onChange);
+  }
+}
+
+initTheme();
+
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     clearPolling();
