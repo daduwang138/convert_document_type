@@ -11,9 +11,13 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
+from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict
+
+from convert_tool.domain.value_objects import ImageExportOptions
 
 
 class OperationForm(BaseModel):
@@ -107,3 +111,79 @@ IMAGE_OPTION_PARAMS: tuple[str, ...] = tuple(ImageOptionsForm.model_fields)
 def provided(form: BaseModel) -> dict[str, Any]:
     """只保留实际传入的字段；未传字段不进入参数袋（与既有 `is not None` 过滤一致）。"""
     return {name: value for name, value in form.model_dump().items() if value is not None}
+
+
+def _image_form_text(value: str | None) -> str | None:
+    """空串与未传（None）统一视为未设置。"""
+    text = value.strip() if value else ""
+    return text or None
+
+
+def _image_form_int(name: str, value: str | None, default: int | None = None) -> int | None:
+    text = _image_form_text(value)
+    if text is None:
+        return default
+    try:
+        return int(text)
+    except ValueError:
+        raise HTTPException(status_code=400, detail=f"图片导出参数 {name} 必须是整数") from None
+
+
+def _image_form_int_or_default(name: str, value: str | None, default: int) -> int:
+    resolved = _image_form_int(name, value, default)
+    return default if resolved is None else resolved
+
+
+def _image_form_float(name: str, value: str | None) -> float | None:
+    text = _image_form_text(value)
+    if text is None:
+        return None
+    try:
+        return float(text)
+    except ValueError:
+        raise HTTPException(status_code=400, detail=f"图片导出参数 {name} 必须是数字") from None
+
+
+def _image_form_bool(name: str, value: str | None, default: bool) -> bool:
+    text = _image_form_text(value)
+    if text is None:
+        return default
+    lowered = text.lower()
+    if lowered in ("true", "1", "yes", "on"):
+        return True
+    if lowered in ("false", "0", "no", "off"):
+        return False
+    raise HTTPException(status_code=400, detail=f"图片导出参数 {name} 必须是布尔值")
+
+
+def parse_image_options(fields: Mapping[str, str | None]) -> ImageExportOptions | None:
+    """`fields` 的键与 `create_conversions` 路由的同名表单参数一一对应。"""
+    if all(_image_form_text(value) is None for value in fields.values()):
+        return None
+    text = _image_form_text
+    try:
+        return ImageExportOptions(
+            preset=text(fields.get("image_preset")) or "custom",
+            quality=_image_form_int_or_default("quality", fields.get("quality"), 90),
+            target_size_kb=_image_form_int("target_size_kb", fields.get("target_size_kb")),
+            width=_image_form_int("width", fields.get("width")),
+            height=_image_form_int("height", fields.get("height")),
+            dpi=_image_form_float("dpi", fields.get("dpi")),
+            rotate=_image_form_int_or_default("rotate", fields.get("rotate"), 0),
+            flip=text(fields.get("flip")) or "none",
+            background=text(fields.get("background")) or "keep",
+            color_mode=text(fields.get("color_mode")) or "auto",
+            chroma_subsampling=text(fields.get("chroma_subsampling")) or "auto",
+            metadata=text(fields.get("metadata")) or "strip",
+            bit_depth=text(fields.get("bit_depth")) or "auto",
+            palette_colors=_image_form_int_or_default(
+                "palette_colors", fields.get("palette_colors"), 256
+            ),
+            dither=_image_form_bool("dither", fields.get("dither"), True),
+            tiff_compression=text(fields.get("tiff_compression")) or "lzw",
+            frames=text(fields.get("frames")) or "all",
+            ico_multi_size=_image_form_bool("ico_multi_size", fields.get("ico_multi_size"), False),
+            icc=text(fields.get("icc")) or "keep",
+        )
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=f"图片导出参数错误：{error}") from None
