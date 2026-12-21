@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import logging
+import mmap
 from collections.abc import Callable, Iterator, Mapping
+from contextlib import contextmanager
 from io import BytesIO
 from pathlib import Path
 from typing import Annotated, BinaryIO
@@ -142,6 +144,48 @@ def _collect_sources(files: list[UploadFile], policy: UploadPolicy) -> list[Sour
     return sources
 
 
+# 小于该阈值的 PDF 直接读入内存即可；大文件用 mmap 交给 PyMuPDF，避免整份拷贝。
+_PDF_INLINE_READ_BYTES = 8 * 1024 * 1024
+
+
+@contextmanager
+def _open_pdf_preview(source: SourceContent):
+    """打开 PDF 做加密/密码检查；大文件走 mmap，不把整份文件读进 Python 内存。"""
+    pymupdf = load_pymupdf()
+    stream = source.stream
+    mm = None
+    view = None
+    document = None
+    try:
+        stream.seek(0)
+        if source.size > _PDF_INLINE_READ_BYTES:
+            try:
+                fileno = stream.fileno()
+            except (AttributeError, OSError, ValueError):
+                fileno = None
+            if fileno is not None:
+                try:
+                    mm = mmap.mmap(fileno, 0, access=mmap.ACCESS_READ)
+                except (OSError, ValueError):
+                    mm = None
+        if mm is not None and mm.size() > 0:
+            view = memoryview(mm)
+            document = pymupdf.open(stream=view, filetype="pdf")
+        else:
+            document = pymupdf.open(stream=stream.read(), filetype="pdf")
+        yield document
+    finally:
+        try:
+            stream.seek(0)
+        finally:
+            if document is not None:
+                document.close()
+            if view is not None:
+                view.release()
+            if mm is not None:
+                mm.close()
+
+
 def _prepare_pdf_sources(
     sources: list[SourceContent], password: str | None = None
 ) -> list[SourceContent]:
@@ -153,30 +197,27 @@ def _prepare_pdf_sources(
             prepared.append(source)
             continue
 
-        raw = source.stream.read()
-        source.stream.seek(0)
-        pymupdf = load_pymupdf()
         try:
-            document = pymupdf.open(stream=raw, filetype="pdf")
+            with _open_pdf_preview(source) as document:
+                if not getattr(document, "needs_pass", False):
+                    prepared.append(source)
+                    continue
+                if not secret:
+                    raise PdfPasswordRequiredError(source.name)
+                if not document.authenticate(secret):
+                    raise PdfPasswordInvalidError(source.name)
+                pymupdf = load_pymupdf()
+                decrypted = document.tobytes(
+                    garbage=4,
+                    deflate=True,
+                    encryption=pymupdf.PDF_ENCRYPT_NONE,
+                )
+        except (PdfPasswordRequiredError, PdfPasswordInvalidError):
+            raise
         except Exception:
             # 密码预处理只负责解密；损坏或非法的 PDF 交给转换器报告真实错误。
             prepared.append(source)
             continue
-        try:
-            if not getattr(document, "needs_pass", False):
-                prepared.append(source)
-                continue
-            if not secret:
-                raise PdfPasswordRequiredError(source.name)
-            if not document.authenticate(secret):
-                raise PdfPasswordInvalidError(source.name)
-            decrypted = document.tobytes(
-                garbage=4,
-                deflate=True,
-                encryption=pymupdf.PDF_ENCRYPT_NONE,
-            )
-        finally:
-            document.close()
         prepared.append(
             SourceContent(
                 name=source.name,
@@ -189,22 +230,15 @@ def _prepare_pdf_sources(
 
 def _reject_encrypted_pdf_sources(sources: list[SourceContent]) -> None:
     """文档操作没有统一的密码输入口：加密 PDF 在入口直接拦截，避免在底层 pymupdf 调用处泛化失败。"""
-    pymupdf = None
     for source in sources:
         if Path(source.name).suffix.lower() != ".pdf":
             continue
-        raw = source.stream.read()
-        source.stream.seek(0)
-        pymupdf = pymupdf or load_pymupdf()
         try:
-            document = pymupdf.open(stream=raw, filetype="pdf")
+            with _open_pdf_preview(source) as document:
+                locked = bool(getattr(document, "needs_pass", False))
         except Exception:
             # 损坏或非法的 PDF 交给操作自身报告真实错误。
             continue
-        try:
-            locked = bool(getattr(document, "needs_pass", False))
-        finally:
-            document.close()
         if locked:
             raise EncryptedPdfOperationError(source.name)
 
