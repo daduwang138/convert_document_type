@@ -5,6 +5,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+from convert_tool.infrastructure.csv_safety import csv_cell
+
 from .contracts import ConversionContext
 from .input_guard import load_spreadsheet
 from .text import xml_compatible
@@ -38,7 +40,7 @@ class SpreadsheetToCsvConverter:
         with context.target_path.open("w", newline="", encoding="utf-8-sig") as stream:
             writer = csv.writer(stream, delimiter=delimiter)
             for row in _read_rows(context.source_path):
-                writer.writerow(["" if value is None else value for value in row])
+                writer.writerow([csv_cell(value) for value in row])
 
 
 class SpreadsheetToJsonConverter:

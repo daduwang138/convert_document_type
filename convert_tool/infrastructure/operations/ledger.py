@@ -6,19 +6,18 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from convert_tool.domain.exceptions import InvalidOperationInputError
+from convert_tool.infrastructure.csv_safety import neutralize_text
 
 from .extraction import INVOICE, extract
 from .pdf_text import read_pdf_text
 
 # 这几列写成数值，便于在 Excel 里直接求和。
 _AMOUNT_FIELDS = {"total_amount", "tax_amount", "amount"}
-_FORMULA_TRIGGERS = ("=", "+", "-", "@", "\t", "\r")
 
 
 def _safe_text(value: str) -> str:
     """防公式注入：以触发字符开头的文本前加单引号，避免被 Excel 当作公式执行。"""
-    text = str(value)
-    return f"'{text}" if text.startswith(_FORMULA_TRIGGERS) else text
+    return neutralize_text(value)
 
 
 def _to_amount(raw: str) -> float | str:

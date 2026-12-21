@@ -10,6 +10,7 @@ from typing import Any
 import yaml
 
 from convert_tool.domain.exceptions import ConversionError
+from convert_tool.infrastructure.csv_safety import structured_csv_cell
 
 from .contracts import ConversionContext
 from .text import xml_compatible
@@ -145,7 +146,7 @@ class JsonToCsvConverter:
             writer = csv.writer(stream, delimiter=delimiter)
             for row in rows:
                 context.abort_if_requested()
-                writer.writerow([_scalar(value) for value in row])
+                writer.writerow([structured_csv_cell(value) for value in row])
 
 
 class CsvToJsonConverter:
@@ -191,7 +192,7 @@ class YamlToCsvConverter:
             writer = csv.writer(stream)
             for row in rows:
                 context.abort_if_requested()
-                writer.writerow([_scalar(value) for value in row])
+                writer.writerow([structured_csv_cell(value) for value in row])
 
 
 class YamlToXlsxConverter:
