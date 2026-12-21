@@ -166,7 +166,7 @@ def test_side_by_side_images_share_caption_group(tmp_path):
     source = tmp_path / "side-by-side.pdf"
     target = tmp_path / "side-by-side.docx"
     _make_pdf(source, "side_by_side")
-    from convert_tool.infrastructure.converters.docx_layout_fidelity import _pdf_figure_contexts
+    from convert_tool.infrastructure.converters.fidelity.docx_figures import _pdf_figure_contexts
 
     contexts = _pdf_figure_contexts(source)
     assert contexts is not None
@@ -189,7 +189,7 @@ def test_two_captions_on_multi_image_page_stay_conservative(tmp_path):
     source = tmp_path / "two-captions.pdf"
     target = tmp_path / "two-captions.docx"
     _make_pdf(source, "two_captions")
-    from convert_tool.infrastructure.converters.docx_layout_fidelity import _pdf_figure_contexts
+    from convert_tool.infrastructure.converters.fidelity.docx_figures import _pdf_figure_contexts
 
     assert _pdf_figure_contexts(source) is None
     _convert_without_page_guard(source, target)

@@ -29,7 +29,7 @@ def _single_cell_row(text: str):
 
 def test_matrix_covers_row_rejects_partial_rebuild():
     """重建矩阵装不下原行文字时必须判为不覆盖，宁可保留原行也不能丢字。"""
-    from convert_tool.infrastructure.converters.docx_layout_fidelity import _matrix_covers_row
+    from convert_tool.infrastructure.converters.fidelity.docx_tables import _matrix_covers_row
 
     row = _single_cell_row(
         "小老鼠，硕士研究生学历，现任西安信息职业大学计算机与大模型学院专任教师。"

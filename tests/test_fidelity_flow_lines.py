@@ -122,7 +122,7 @@ def test_flow_lines_rewrites_existing_break_in_generic_path(tmp_path):
 
 
 def test_source_pages_treats_two_column_page_as_multi_column(tmp_path):
-    from convert_tool.infrastructure.converters.fidelity.flow_lines import _source_pages
+    from convert_tool.infrastructure.converters.fidelity.flow_source import _source_pages
 
     pdf = tmp_path / "two_col.pdf"
     document = pymupdf.open()
@@ -143,7 +143,7 @@ def test_source_pages_treats_two_column_page_as_multi_column(tmp_path):
 
 
 def test_source_pages_merges_adjacent_mixed_size_label_and_body(tmp_path):
-    from convert_tool.infrastructure.converters.fidelity.flow_lines import _source_pages
+    from convert_tool.infrastructure.converters.fidelity.flow_source import _source_pages
 
     pdf = tmp_path / "mixed_baseline.pdf"
     document = pymupdf.open()
@@ -171,7 +171,7 @@ def test_source_pages_merges_adjacent_mixed_size_label_and_body(tmp_path):
 
 def test_source_pages_accepts_english_single_column_with_centered_formulas(tmp_path):
     """英文单栏数学页：大量居中公式从右半页起笔，但正文跨中线，不能误判多栏。"""
-    from convert_tool.infrastructure.converters.fidelity.flow_lines import _source_pages
+    from convert_tool.infrastructure.converters.fidelity.flow_source import _source_pages
 
     pdf = tmp_path / "single_col_math.pdf"
     document = pymupdf.open()
@@ -232,7 +232,7 @@ def test_flow_lines_keeps_english_line_width_with_negative_indent(tmp_path):
 
 def test_source_pages_ignores_rotated_margin_watermark(tmp_path):
     """页边竖排水印不是正文流，不能进入源行序列顶开整页间距。"""
-    from convert_tool.infrastructure.converters.fidelity.flow_lines import _source_pages
+    from convert_tool.infrastructure.converters.fidelity.flow_source import _source_pages
 
     pdf = tmp_path / "rotated.pdf"
     document = pymupdf.open()
@@ -587,7 +587,7 @@ def test_flow_lines_removes_spurious_in_page_section_break(tmp_path):
 
 def test_dominant_baseline_prefers_main_text_over_fraction_fragment():
     """同一 PDF 行里的分式碎片基线偏移不能带偏整行基线。"""
-    from convert_tool.infrastructure.converters.fidelity.flow_lines import _dominant_baseline
+    from convert_tool.infrastructure.converters.fidelity.flow_source import _dominant_baseline
 
     spans = [
         {"text": "1", "origin": (0.0, 96.0), "size": 7.0},
@@ -598,7 +598,7 @@ def test_dominant_baseline_prefers_main_text_over_fraction_fragment():
 
 def test_match_source_lines_skips_only_short_orphans_in_order():
     """允许跳过 ≤3 字的孤立分式碎片，长行不能跳过且必须按顺序消费。"""
-    from convert_tool.infrastructure.converters.fidelity.flow_lines import _match_source_lines
+    from convert_tool.infrastructure.converters.fidelity.flow_match import _match_source_lines
 
     lines = [
         {"page": 0, "compact": "alphabeta"},
@@ -695,9 +695,7 @@ def test_relax_constrained_indent_detects_pure_omml_formula_paragraph():
     from docx.oxml import OxmlElement
     from lxml import etree
 
-    from convert_tool.infrastructure.converters.fidelity.flow_lines import (
-        _relax_constrained_indent,
-    )
+    from convert_tool.infrastructure.converters.fidelity.flow_body import _relax_constrained_indent
 
     document = Document()
     paragraph = document.add_paragraph()
@@ -721,7 +719,7 @@ def test_flow_lines_collapses_consecutive_empty_section_breaks(tmp_path):
     """连续两个空分节符（中间仅隔空段）应合并，避免凭空多出空白页。"""
     from lxml import etree
 
-    from convert_tool.infrastructure.converters.fidelity.flow_lines import (
+    from convert_tool.infrastructure.converters.fidelity.flow_body import (
         _drop_spurious_section_breaks,
     )
 
@@ -754,10 +752,8 @@ def test_toc_entry_skip_keeps_later_body_locked(tmp_path):
     from docx import Document
 
     from convert_tool.infrastructure.converters.docx_toc import normalize_toc
-    from convert_tool.infrastructure.converters.fidelity.flow_lines import (
-        _is_toc_entry,
-        restore_flow_lines,
-    )
+    from convert_tool.infrastructure.converters.fidelity.flow_lines import restore_flow_lines
+    from convert_tool.infrastructure.converters.fidelity.flow_paragraph import _is_toc_entry
 
     toc_line = "Figure 1 chart " + "." * 100 + " 1"
     body_one = "Body paragraph one spans past the page center for single column detection."
@@ -792,7 +788,7 @@ def test_toc_entry_skip_keeps_later_body_locked(tmp_path):
 
 
 def test_flow_lines_matching_does_not_jump_to_far_duplicate_line():
-    from convert_tool.infrastructure.converters.fidelity.flow_lines import _match_source_lines
+    from convert_tool.infrastructure.converters.fidelity.flow_match import _match_source_lines
 
     lines = [
         {"page": 0, "compact": "first body line", "by": 100.0, "size": 10.0},
@@ -851,7 +847,9 @@ def test_flow_lines_strips_page_numbers_into_word_footer(tmp_path):
 def test_omml_paragraph_layout_normalizes_before_and_line_spacing():
     from docx import Document
 
-    from convert_tool.infrastructure.converters.fidelity.flow_lines import _layout_omml_paragraph
+    from convert_tool.infrastructure.converters.fidelity.flow_paragraph import (
+        _layout_omml_paragraph,
+    )
 
     document = Document()
     paragraph = document.add_paragraph("x")
@@ -875,7 +873,7 @@ def test_omml_paragraph_layout_normalizes_before_and_line_spacing():
 
 def test_approx_match_omml_snapshots_only_matched_lines():
     """近似匹配结果必须冻结快照，不能把后续表格/页脚行一起带入行距计算。"""
-    from convert_tool.infrastructure.converters.fidelity.flow_lines import _approx_match_omml
+    from convert_tool.infrastructure.converters.fidelity.flow_match import _approx_match_omml
 
     lines = [
         {"page": 0, "compact": "E=mc^2±2/x_i=y_1±3", "by": 100.0, "size": 11.0},
@@ -891,7 +889,9 @@ def test_approx_match_omml_snapshots_only_matched_lines():
 
 def test_omml_single_line_clamps_oversized_placement_spacing():
     """pdf2docx 用超大固定行高定位公式时，单行 OMML 应回落正常行高。"""
-    from convert_tool.infrastructure.converters.fidelity.flow_lines import _layout_omml_paragraph
+    from convert_tool.infrastructure.converters.fidelity.flow_paragraph import (
+        _layout_omml_paragraph,
+    )
 
     document = Document()
     paragraph = document.add_paragraph("x")
@@ -968,9 +968,7 @@ def test_flow_lines_reanchors_after_skipped_structured_paragraph(tmp_path):
 
 
 def test_source_space_flags_distinguishes_real_and_synthetic_gaps():
-    from convert_tool.infrastructure.converters.fidelity.flow_lines import (
-        _source_space_flags,
-    )
+    from convert_tool.infrastructure.converters.fidelity.flow_source import _source_space_flags
 
     # 普通文本提取结果中的空格在没有字符坐标时仍按旧口径视为词空格。
     legacy = _source_space_flags({"text": "query Cell", "compact": "queryCell"})
@@ -982,9 +980,7 @@ def test_source_space_flags_distinguishes_real_and_synthetic_gaps():
 
 
 def test_filter_existing_spaces_removes_synthetic_identifier_spaces():
-    from convert_tool.infrastructure.converters.fidelity.flow_lines import (
-        _filter_existing_spaces,
-    )
+    from convert_tool.infrastructure.converters.fidelity.flow_source import _filter_existing_spaces
 
     flags = [False] * len("queryCellpower")
     text, cursor = _filter_existing_spaces("q u e r y C e l l p o w e r", flags, 0)
@@ -998,7 +994,7 @@ def test_filter_existing_spaces_removes_synthetic_identifier_spaces():
 
 
 def test_span_text_and_space_flags_uses_actual_space_chars():
-    from convert_tool.infrastructure.converters.fidelity.flow_lines import (
+    from convert_tool.infrastructure.converters.fidelity.flow_source import (
         _span_text_and_space_flags,
     )
 
@@ -1022,7 +1018,7 @@ def test_span_text_and_space_flags_uses_actual_space_chars():
 
 
 def test_span_text_drops_pymupdf_synthetic_spaces():
-    from convert_tool.infrastructure.converters.fidelity.flow_lines import (
+    from convert_tool.infrastructure.converters.fidelity.flow_source import (
         _span_text_and_space_flags,
     )
 
@@ -1156,7 +1152,7 @@ def test_line_compensation_skips_short_ascii_label_with_wide_bbox():
 def test_run_with_text_lifts_marker_and_skips_tracking():
     from docx.oxml import OxmlElement
 
-    from convert_tool.infrastructure.converters.fidelity.flow_lines import _run_with_text
+    from convert_tool.infrastructure.converters.fidelity.flow_paragraph import _run_with_text
 
     rpr = OxmlElement("w:rPr")
     sz = OxmlElement("w:sz")
@@ -1174,7 +1170,7 @@ def test_run_with_text_lifts_marker_and_skips_tracking():
 
 
 def test_rewrite_paragraph_reduces_before_when_line_height_grows():
-    from convert_tool.infrastructure.converters.fidelity.flow_lines import (
+    from convert_tool.infrastructure.converters.fidelity.flow_paragraph import (
         _paragraph_runs,
         _rewrite_paragraph,
     )
@@ -1251,7 +1247,7 @@ def test_rewrite_paragraph_reduces_before_when_line_height_grows():
 
 
 def test_normalize_header_page_numbers_tightens_spacing():
-    from convert_tool.infrastructure.converters.fidelity.flow_lines import (
+    from convert_tool.infrastructure.converters.fidelity.flow_tables import (
         _normalize_header_page_numbers,
     )
 
@@ -1267,7 +1263,7 @@ def test_normalize_header_page_numbers_tightens_spacing():
 
 
 def test_unwrap_spurious_label_table_restores_paragraph():
-    from convert_tool.infrastructure.converters.fidelity.flow_lines import (
+    from convert_tool.infrastructure.converters.fidelity.flow_tables import (
         _unwrap_spurious_label_tables,
     )
 
@@ -1324,7 +1320,7 @@ def test_flow_lines_rewrites_prose_paragraph_with_internal_tabs(tmp_path):
 
 
 def test_source_gap_offsets_records_following_span_x():
-    from convert_tool.infrastructure.converters.fidelity.flow_lines import _source_gap_offsets
+    from convert_tool.infrastructure.converters.fidelity.flow_source import _source_gap_offsets
 
     line = {
         "size": 12.0,
@@ -1341,7 +1337,7 @@ def test_source_gap_offsets_records_following_span_x():
 
 
 def test_wide_space_tracking_delta_compensates_ascii_space_conversion():
-    from convert_tool.infrastructure.converters.fidelity.flow_lines import (
+    from convert_tool.infrastructure.converters.fidelity.flow_paragraph import (
         _wide_space_tracking_delta,
     )
 
@@ -1370,7 +1366,7 @@ def test_wide_space_tracking_delta_compensates_ascii_space_conversion():
 def test_ensure_source_gap_tab_stops_inserts_once_and_preserves_existing():
     from docx.oxml import OxmlElement
 
-    from convert_tool.infrastructure.converters.fidelity.flow_lines import (
+    from convert_tool.infrastructure.converters.fidelity.flow_paragraph import (
         _ensure_source_gap_tab_stops,
     )
 

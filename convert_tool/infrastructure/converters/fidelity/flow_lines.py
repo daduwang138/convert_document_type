@@ -17,8 +17,7 @@ pdf2docx 生成的是「一个段落若干 run」，Word 重新排版时会按�
 真双栏/多栏页正文收在各自栏内、跨中线比例接近 0。
 
 实现按职责拆到同包 ``flow_source`` / ``flow_match`` / ``flow_paragraph`` /
-``flow_body`` / ``flow_tables``；本模块保留 ``restore_flow_lines`` 编排，
-并作为旧导入路径的门面显式 re-export 全部符号（含测试引用的私有函数）。
+``flow_body`` / ``flow_tables``；本模块只保留 ``restore_flow_lines`` 编排。
 """
 
 from __future__ import annotations
@@ -26,66 +25,43 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from .flow_body import _MATH_CHARS as _MATH_CHARS
-from .flow_body import _align_page_top as _align_page_top
-from .flow_body import _drop_adjacent_duplicate_paragraphs as _drop_adjacent_duplicate_paragraphs
-from .flow_body import _drop_spurious_section_breaks as _drop_spurious_section_breaks
-from .flow_body import _is_math_heavy_lines as _is_math_heavy_lines
-from .flow_body import _page_has_leading_objects as _page_has_leading_objects
-from .flow_body import _relax_constrained_indent as _relax_constrained_indent
-from .flow_body import _restore_wide_cjk_spaces as _restore_wide_cjk_spaces
-from .flow_body import _section_margins as _section_margins
-from .flow_body import _strip_rotated_margin_text as _strip_rotated_margin_text
-from .flow_match import _MAX_ORPHAN_SKIPS as _MAX_ORPHAN_SKIPS
-from .flow_match import _ORPHAN_MAX_CHARS as _ORPHAN_MAX_CHARS
-from .flow_match import _approx_match_omml as _approx_match_omml
-from .flow_match import _bigrams as _bigrams
-from .flow_match import _group_lines as _group_lines
-from .flow_match import _insert_source_spaces as _insert_source_spaces
-from .flow_match import _match_source_lines as _match_source_lines
-from .flow_match import _walk_source_match as _walk_source_match
-from .flow_paragraph import _M as _M
-from .flow_paragraph import _MARGIN_X as _MARGIN_X
-from .flow_paragraph import _SKIP_TAGS as _SKIP_TAGS
-from .flow_paragraph import _XML_SPACE as _XML_SPACE
-from .flow_paragraph import _adjust_paragraph_position as _adjust_paragraph_position
-from .flow_paragraph import _drawing_text_line as _drawing_text_line
-from .flow_paragraph import _ensure_source_gap_tab_stops as _ensure_source_gap_tab_stops
-from .flow_paragraph import _flush_text_buffer as _flush_text_buffer
-from .flow_paragraph import _has_structure_risk as _has_structure_risk
-from .flow_paragraph import _is_toc_entry as _is_toc_entry
-from .flow_paragraph import _layout_omml_paragraph as _layout_omml_paragraph
-from .flow_paragraph import _line_segments as _line_segments
-from .flow_paragraph import _paragraph_runs as _paragraph_runs
-from .flow_paragraph import _rewrite_paragraph as _rewrite_paragraph
-from .flow_paragraph import _run_with_text as _run_with_text
-from .flow_paragraph import _set_attr as _set_attr
-from .flow_paragraph import _tab_run as _tab_run
-from .flow_paragraph import _visible_text_with_math as _visible_text_with_math
-from .flow_paragraph import _wide_space_tracking_delta as _wide_space_tracking_delta
-from .flow_source import _LABEL_TAB_GROUP as _LABEL_TAB_GROUP
-from .flow_source import _PAGE_NUMBER as _PAGE_NUMBER
-from .flow_source import _add_footer_page_field as _add_footer_page_field
-from .flow_source import _ascii_code_char as _ascii_code_char
-from .flow_source import _compact as _compact
-from .flow_source import _dominant_baseline as _dominant_baseline
-from .flow_source import _drop_footer_page_numbers as _drop_footer_page_numbers
-from .flow_source import _filter_existing_spaces as _filter_existing_spaces
-from .flow_source import _footer_page_numbers as _footer_page_numbers
-from .flow_source import _has_cjk as _has_cjk
-from .flow_source import _is_repeated_label_tab_sequence as _is_repeated_label_tab_sequence
-from .flow_source import _source_gap_offsets as _source_gap_offsets
-from .flow_source import _source_gap_positions as _source_gap_positions
-from .flow_source import _source_pages as _source_pages
-from .flow_source import _source_space_flags as _source_space_flags
-from .flow_source import _span_text_and_space_flags as _span_text_and_space_flags
-from .flow_source import _top_band_keys as _top_band_keys
-from .flow_tables import _has_size_merged_tab_paragraph as _has_size_merged_tab_paragraph
-from .flow_tables import _leading_table_count as _leading_table_count
-from .flow_tables import _normalize_header_page_numbers as _normalize_header_page_numbers
-from .flow_tables import _shrink_cover_tables as _shrink_cover_tables
-from .flow_tables import _sync_equal_table_grids as _sync_equal_table_grids
-from .flow_tables import _unwrap_spurious_label_tables as _unwrap_spurious_label_tables
+from .flow_body import (
+    _align_page_top,
+    _drop_adjacent_duplicate_paragraphs,
+    _drop_spurious_section_breaks,
+    _page_has_leading_objects,
+    _relax_constrained_indent,
+    _restore_wide_cjk_spaces,
+    _section_margins,
+    _strip_rotated_margin_text,
+)
+from .flow_match import _approx_match_omml, _group_lines, _insert_source_spaces, _match_source_lines
+from .flow_paragraph import (
+    _M,
+    _adjust_paragraph_position,
+    _drawing_text_line,
+    _has_structure_risk,
+    _is_toc_entry,
+    _layout_omml_paragraph,
+    _paragraph_runs,
+    _rewrite_paragraph,
+    _visible_text_with_math,
+    _wide_space_tracking_delta,
+)
+from .flow_source import (
+    _compact,
+    _drop_footer_page_numbers,
+    _is_repeated_label_tab_sequence,
+    _source_pages,
+)
+from .flow_tables import (
+    _has_size_merged_tab_paragraph,
+    _leading_table_count,
+    _normalize_header_page_numbers,
+    _shrink_cover_tables,
+    _sync_equal_table_grids,
+    _unwrap_spurious_label_tables,
+)
 
 if TYPE_CHECKING:  # pragma: no cover - 仅类型检查
     from docx.document import Document as DocumentObject

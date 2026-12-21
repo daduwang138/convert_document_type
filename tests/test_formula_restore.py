@@ -156,7 +156,7 @@ def test_restore_formulas_fixed_layout_matches_source_pdf_formula_signature(
 def test_restore_formulas_fixed_layout_source_match_rejects_connector_words(
     tmp_path,
 ) -> None:
-    from convert_tool.infrastructure.converters.docx_layout_fidelity import (
+    from convert_tool.infrastructure.converters.fidelity.docx_formula_fixed import (
         _pdf_formula_line_keys,
     )
 
@@ -300,10 +300,10 @@ def test_pdf_formula_line_evidence_ignores_tiny_overlap_between_text_lines(
 
 
 def test_inline_math_spans_joins_leading_term_before_balanced_brace() -> None:
-    from convert_tool.infrastructure.converters.docx_layout_fidelity import (
+    from convert_tool.infrastructure.converters.fidelity.docx_formula_fixed import (
         _fixed_inline_fragment_ok,
-        _inline_math_spans,
     )
+    from convert_tool.infrastructure.converters.fidelity.docx_formula_text import _inline_math_spans
 
     line = (
         "bounds at scale min{1, (R/n + 1/(nδ2))1/2} under a fourth-moment nondegeneracy condition"
@@ -317,7 +317,7 @@ def test_pdf_formula_evidence_blocks_only_overlapping_span_on_long_line(
     tmp_path, monkeypatch
 ) -> None:
     from convert_tool.infrastructure import pymupdf_compat
-    from convert_tool.infrastructure.converters.docx_layout_fidelity import (
+    from convert_tool.infrastructure.converters.fidelity.docx_formula_fixed import (
         _pdf_formula_line_evidence,
     )
 
@@ -602,9 +602,7 @@ def test_restore_formulas_fixed_layout_reuses_cached_pdf_blocks(tmp_path) -> Non
 
 def test_inline_math_spans_recognizes_bars_parallel_and_projection_ratios() -> None:
     """绝对值/范数竖线、∥ 符号与 /( 连写分母应识别为行内公式，不吞正文。"""
-    from convert_tool.infrastructure.converters.docx_layout_fidelity import (
-        _inline_math_spans,
-    )
+    from convert_tool.infrastructure.converters.fidelity.docx_formula_text import _inline_math_spans
 
     line = "i |ui|mj ≤1 if ∥u∥= 1. H¨older’s"
     spans = [line[start:end] for start, end in _inline_math_spans(line)]
@@ -620,9 +618,7 @@ def test_inline_math_spans_recognizes_bars_parallel_and_projection_ratios() -> N
 
 
 def test_inline_math_spans_keeps_short_variables_but_rejects_prose_connectors() -> None:
-    from convert_tool.infrastructure.converters.docx_layout_fidelity import (
-        _inline_math_spans,
-    )
+    from convert_tool.infrastructure.converters.fidelity.docx_formula_text import _inline_math_spans
 
     line = "Also cn −1 = m + OP(t2), c′"
     fragments = [line[start:end] for start, end in _inline_math_spans(line)]
@@ -636,7 +632,7 @@ def test_inline_math_spans_keeps_short_variables_but_rejects_prose_connectors() 
 
 def test_inline_math_spans_mixed_identifier_parentheses_fixed_only() -> None:
     """固定版式放行 sRFr(UL) 这类带括号混合大小写标识符，流式叙述保持保守。"""
-    from convert_tool.infrastructure.converters.docx_layout_fidelity import (
+    from convert_tool.infrastructure.converters.fidelity.docx_formula_text import (
         _inline_math_spans,
         _is_inline_math_token,
     )
@@ -656,9 +652,7 @@ def test_inline_math_spans_mixed_identifier_parentheses_fixed_only() -> None:
 
 def test_inline_math_spans_merges_leading_comma_variable_list() -> None:
     """逗号分隔的前导变量链应并入后续数学锚点，避免漏转单独变量 h。"""
-    from convert_tool.infrastructure.converters.docx_layout_fidelity import (
-        _inline_math_spans,
-    )
+    from convert_tool.infrastructure.converters.fidelity.docx_formula_text import _inline_math_spans
 
     line = "independent copies of M1/2Y . Assume that, for some h, Q ≥1,"
     fragments = [

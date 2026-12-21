@@ -13,9 +13,11 @@ docx = pytest.importorskip("docx")
 from docx import Document  # noqa: E402
 
 from convert_tool.infrastructure.converters.docx_layout_fidelity import (  # noqa: E402
+    restore_formulas_ocr,
+)
+from convert_tool.infrastructure.converters.fidelity.docx_formula_ocr import (  # noqa: E402
     _normalize_recognized_latex,
     _ocr_latex_acceptable,
-    restore_formulas_ocr,
 )
 
 _FORMULA = "E = mc^2 ± 2 / x_i = y_1 ± 3"

@@ -225,12 +225,12 @@ def test_restore_degenerate_tables_replaces_single_cell_row(tmp_path):
     # 直接调用 _restore_table，绕过 PDF 读取。
     from docx import Document
 
-    import convert_tool.infrastructure.converters.docx_layout_fidelity as mod
+    from convert_tool.infrastructure.converters.fidelity.docx_tables import _restore_table
 
     document = Document(str(docx_path))
     table = document.tables[0]
     matrix = [["项目名称", "规格型号", "金额"], ["商品A", "型号X", "100"]]
-    moved = mod._restore_table(table, [matrix])
+    moved = _restore_table(table, [matrix])
     document.save(str(docx_path))
     assert moved == 1
 
@@ -244,9 +244,7 @@ def test_restore_degenerate_tables_skips_normal_table(tmp_path):
     """正常多列表格不应被修改。"""
     from docx import Document
 
-    from convert_tool.infrastructure.converters.docx_layout_fidelity import (
-        _restore_table,
-    )
+    from convert_tool.infrastructure.converters.fidelity.docx_tables import _restore_table
 
     path = tmp_path / "normal.docx"
     _make_table_docx(path, [["甲", "乙", "丙"], ["1", "2", "3"]])
@@ -264,9 +262,7 @@ def test_restore_degenerate_tables_no_cover_keeps_grid(tmp_path):
     """
     from docx import Document
 
-    from convert_tool.infrastructure.converters.docx_layout_fidelity import (
-        _restore_table,
-    )
+    from convert_tool.infrastructure.converters.fidelity.docx_tables import _restore_table
 
     path = tmp_path / "no-cover.docx"
     _make_degenerate_docx(
