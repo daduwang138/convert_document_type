@@ -242,7 +242,7 @@ GET /api/transformations  ← 合并 conversion + operation + ocr
 | pdf → txt | `PdfToTextConverter` | `converters/pdf.py` | PyMuPDF | ✓ |
 | pdf → md（标题/列表/表格） | `PdfToMarkdownConverter` | `converters/pdf_markdown.py` | PyMuPDF | ✓ |
 | pdf → xlsx（表格） | `PdfToXlsxConverter` | `converters/table.py` | PyMuPDF+openpyxl | ✓ |
-| pdf → docx（扫描件自动 OCR 回退） | `PdfToDocxConverter`（>30 页按页切片多进程并行 → `merge_docx` zip 级合并 → `FidelityChain` 一次加载/一次落盘） | `converters/pdf.py`、`converters/docx_chunks.py`、`converters/fidelity/chain.py`、`converters/docx_session.py` | pdf2docx | ✗（未装 extra） |
+| pdf → docx（扫描件自动 OCR 回退） | `PdfToDocxConverter`（`_collect_facts` → `fidelity/decision.py::decide` 纯函数定路线 → `_run_plan` 执行；>30 页按页切片多进程并行 → `merge_docx` zip 级合并 → `FidelityChain` 一次加载/一次落盘） | `converters/pdf.py`、`converters/docx_chunks.py`、`converters/fidelity/decision.py`、`converters/fidelity/chain.py`、`converters/docx_session.py` | pdf2docx | ✗（未装 extra） |
 | pdf → pptx（扫描件自动 OCR 回退） | `PdfToPptxConverter` | `converters/pdf_pptx.py` | python-pptx | ✓ |
 
 ### 4.2 Office / 文本 / 标记 → PDF

@@ -165,6 +165,7 @@ def test_flow_single_page_multicolumn_auto_fallback_to_fixed(tmp_path):
 
     from convert_tool.domain.value_objects import ConversionKey, FileFormat, LayoutMode
     from convert_tool.infrastructure.converters.contracts import ConversionContext
+    from convert_tool.infrastructure.converters.fidelity.decision import Route, decide
     from convert_tool.infrastructure.converters.pdf import PdfToDocxConverter
 
     pdf = tmp_path / "two-columns.pdf"
@@ -185,8 +186,8 @@ def test_flow_single_page_multicolumn_auto_fallback_to_fixed(tmp_path):
     fixed = ConversionContext(
         key=key, source_path=pdf, target_path=tmp_path / "b.docx", layout=LayoutMode.FIXED
     )
-    assert converter._single_page_multicolumn_fallback(flow) is True
-    assert converter._single_page_multicolumn_fallback(fixed) is False
+    assert decide(converter._collect_facts(flow, 1, False)).route is Route.FIXED_LAYOUT
+    assert decide(converter._collect_facts(fixed, 1, False)).route is Route.FIXED
 
 
 def test_single_page_multicolumn_fallback_skips_plain_single_column(tmp_path):
@@ -194,6 +195,7 @@ def test_single_page_multicolumn_fallback_skips_plain_single_column(tmp_path):
 
     from convert_tool.domain.value_objects import ConversionKey, FileFormat, LayoutMode
     from convert_tool.infrastructure.converters.contracts import ConversionContext
+    from convert_tool.infrastructure.converters.fidelity.decision import Route, decide
     from convert_tool.infrastructure.converters.pdf import PdfToDocxConverter
 
     pdf = tmp_path / "single-column.pdf"
@@ -208,4 +210,4 @@ def test_single_page_multicolumn_fallback_skips_plain_single_column(tmp_path):
     flow = ConversionContext(
         key=key, source_path=pdf, target_path=tmp_path / "a.docx", layout=LayoutMode.FLOW
     )
-    assert converter._single_page_multicolumn_fallback(flow) is False
+    assert decide(converter._collect_facts(flow, 1, False)).route is Route.PDF2DOCX

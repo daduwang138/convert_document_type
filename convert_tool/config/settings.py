@@ -14,6 +14,8 @@ _PRIVATE_HOSTS = frozenset({"localhost", "metadata", "metadata.google.internal",
 
 MAX_CONCURRENT_BATCHES_CAP = 5
 TASK_STORES = ("sqlite", "json")
+PDF_HTML_MODES = ("semantic", "fixed")
+SPREADSHEET_XML_MODES = ("spreadsheetml", "structure")
 
 
 def _env_int(name: str, default: str) -> int:
@@ -177,6 +179,15 @@ class Settings:
             raise ValueError(
                 f"CONVERT_TASK_STORE 只能是 {' / '.join(TASK_STORES)}，收到 {self.task_store!r}"
             )
+        # 落版模式拼错时不能静默按默认分支执行：用户以为切了模式，实际产物没变。
+        for name, allowed in (
+            ("pdf_html_mode", PDF_HTML_MODES),
+            ("spreadsheet_xml_mode", SPREADSHEET_XML_MODES),
+        ):
+            value = getattr(self, name).strip().lower()
+            if value not in allowed:
+                raise ValueError(f"{name} 只能是 {' / '.join(allowed)}，收到 {value!r}")
+            object.__setattr__(self, name, value)
         for name in ("max_upload_mb", "max_batch_mb"):
             # 0 表示拒绝任何上传（极严格但语义明确），负数没有意义。
             if getattr(self, name) < 0:

@@ -23,6 +23,20 @@ def test_task_store_is_normalised_before_validation():
 
 
 @pytest.mark.parametrize(
+    ("field", "valid"),
+    [
+        ("pdf_html_mode", "fixed"),
+        ("spreadsheet_xml_mode", "structure"),
+    ],
+)
+def test_layout_mode_typo_is_rejected_instead_of_silently_defaulting(field, valid):
+    # 拼错若静默按默认分支执行，用户会以为切了模式而产物没变。
+    assert getattr(Settings(Path("s"), Path("w"), **{field: f" {valid.upper()} "}), field) == valid
+    with pytest.raises(ValueError, match=field):
+        Settings(Path("s"), Path("w"), **{field: "semantik"})
+
+
+@pytest.mark.parametrize(
     "field",
     ["result_ttl_hours", "task_retention_hours", "cleanup_interval_seconds"],
 )

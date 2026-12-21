@@ -6,6 +6,7 @@ import zipfile
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from convert_tool.domain.exceptions import ConversionError, TaskCancelledError
 from convert_tool.domain.value_objects import LayoutMode
@@ -15,6 +16,11 @@ from .contracts import ConversionContext, ScannedPdfFallback
 from .input_guard import guard_pdf
 from .text_layer import has_usable_text_layer
 
+if TYPE_CHECKING:  # pragma: no cover - 仅类型检查，运行期仍按需延迟导入
+    from .fidelity.decision import DocxFacts, DocxPlan
+    from .fidelity.engine import EngineKind
+    from .fidelity.ir import DocumentIR
+
 logger = logging.getLogger(__name__)
 
 # 兼容既有测试与调用方的导入路径。
@@ -23,10 +29,11 @@ _pymupdf = load_pymupdf
 # 多页 TIFF 必须把全部页面位图同时驻留内存（PIL save_all 的约束），
 # 因此使用比通用单任务页数上限更保守的独立上限。
 _MAX_TIFF_PAGES = 50
-# 800 页以上教材/扫描合集在默认自动模式下直接保守落固定版式。
-# 911 页教材实测 flow 合并稿膨胀到 1642 页，先全量流式再回退会重复支付分块、
-# Office 计页和固定重建成本；显式选择 flow 的用户仍保留可编辑重排尝试。
-_EXTREME_LONG_FIXED_PAGES = 800
+
+# 计划执行结果：产物已定稿 / 继续走保真链（流式初稿）/ 继续走保真链（固定版式初稿）。
+_PLAN_DONE = "done"
+_PLAN_FLOW = "flow"
+_PLAN_FIXED = "fixed"
 
 PngPages = Iterator[bytes]
 
@@ -394,99 +401,21 @@ class PdfToDocxConverter:
             probe.close()
         scanned = not self._has_text_layer(context.source_path)
         source_pages = self._guard_page_count(context.source_path, scanned)
-        if scanned:
-            if self._scanned_fallback is None:
-                raise ConversionError(
-                    "该 PDF 是扫描件（无文本层），无法转为可编辑 Word；请先用 OCR 或改用图片导出"
-                )
-            self._scanned_fallback.convert(context)
-            if context.target_path.exists():
-                self._enforce_page_count(context, source_pages)
+        # 三段式：事实采集 → 纯函数决策 → 按计划执行。
+        from .fidelity import FidelityChain, FidelityContext, profile_document
+        from .fidelity.decision import decide
+
+        facts = self._collect_facts(context, source_pages, scanned)
+        # 扫描件不画像：画像只服务于引擎选择，扫描件直接走 OCR 回退。
+        ir = None if facts.scanned else profile_document(context.source_path)
+        plan = decide(facts, ir)
+        logger.info("PDF→DOCX 计划：%s（%s）", plan.route.value, plan.reason)
+
+        outcome, engine = self._run_plan(context, ir, plan, source_pages)
+        # 扫描件路线不画像（ir 为 None），且在 _run_plan 里就已定稿返回。
+        if outcome == _PLAN_DONE or ir is None:
             return
-        # 三段式：页面画像 → 引擎选择 → 统一保真链。
-        from .fidelity import (
-            FidelityChain,
-            FidelityContext,
-            choose_engine,
-            profile_document,
-        )
-
-        ir = profile_document(context.source_path)
-        choice = choose_engine(ir)
-        logger.info("PDF→DOCX 引擎选择：%s（%s）", choice.engine.value, choice.reason)
-
-        from .fidelity import EngineChoice, EngineKind
-
-        if self._use_fixed_layout(context):
-            # 「保留原始版式」是用户的**显式选择**，优先于引擎启发式：票据坐标重建虽然能给出
-            # 可编辑表格，但页数会随表格撑高漂移（1 页回执转出 2 页），与该模式的承诺冲突。
-            from .pdf_fixed_layout import build_fixed_layout
-
-            logger.info("PDF→DOCX 使用固定版式引擎（页数严格对齐）")
-            build_fixed_layout(
-                context.source_path,
-                context.target_path,
-                progress=context.progress,
-                should_abort=context.should_abort,
-            )
-            self._enforce_page_count(context, source_pages, fixed_already=True)
-            context.progress(99)
-            return
-        fixed_start = False
-        if choice.engine is EngineKind.COORDINATE:
-            from .pdf_form_layout import convert_form_document
-
-            try:
-                convert_form_document(context)
-            except Exception:  # 坐标重建失败不应阻断转换，回退到 pdf2docx
-                logger.warning("票据按坐标重建失败，回退 pdf2docx", exc_info=True)
-                choice = EngineChoice(
-                    engine=EngineKind.PDF2DOCX,
-                    reason=f"{choice.reason}；坐标重建失败",
-                )
-                self._convert_pdf2docx(context, ir)
-        else:
-            if self._dense_figure_fixed_fallback(context, ir, source_pages):
-                from .page_guard import _fallback_fixed, rendered_docx_page_count
-
-                logger.info("图册/矢量密集长文档流式重排易页数漂移，直接使用定位式可编辑文本落版")
-                if _fallback_fixed(
-                    context.source_path,
-                    context.target_path,
-                    source_pages,
-                    self._docx_page_counter or rendered_docx_page_count,
-                    reason="图册/矢量密集长文档直接采用定位式落版",
-                ):
-                    context.progress(99)
-                    return
-                logger.warning("图册/矢量密集长文档直接固定版式失败，回退流式引擎")
-            if self._extreme_long_document_fixed_fallback(context, source_pages):
-                from .page_guard import _fallback_fixed, rendered_docx_page_count
-
-                logger.info("超长文档流式重排页数漂移风险高，直接使用定位式可编辑文本落版")
-                if _fallback_fixed(
-                    context.source_path,
-                    context.target_path,
-                    source_pages,
-                    self._docx_page_counter or rendered_docx_page_count,
-                    reason="超长文档直接采用定位式落版",
-                ):
-                    context.progress(99)
-                    return
-                logger.warning("超长文档直接固定版式失败，回退流式引擎")
-            if self._single_page_multicolumn_fallback(context):
-                from .pdf_fixed_layout import build_fixed_layout
-
-                logger.info("单页多栏文档流式重排会丢失栏序，自动改用定位式可编辑文本落版")
-                build_fixed_layout(
-                    context.source_path,
-                    context.target_path,
-                    progress=context.progress,
-                    should_abort=context.should_abort,
-                )
-                fixed_start = True
-            else:
-                self._convert_pdf2docx(context, ir)
+        fixed_start = outcome == _PLAN_FIXED
 
         # 先保证页数一致：流式结果与源 PDF 页数不符时立即回退原格式，
         # 不进入后续昂贵的公式 OCR/版式 pass；固定版式结果在保真链后再核验一次。
@@ -517,7 +446,7 @@ class PdfToDocxConverter:
                 docx_path=context.target_path,
                 source_pdf=context.source_path,
                 ir=ir,
-                engine=choice.engine,
+                engine=engine,
             )
         )
         changed = {result.pass_name: result.changed for result in results if result.changed}
@@ -532,48 +461,112 @@ class PdfToDocxConverter:
             if status in {"fixed", "raster"}:
                 context.progress(99)
 
-    def _dense_figure_fixed_fallback(
-        self,
-        context: ConversionContext,
-        ir: object,
-        source_pages: int,
-    ) -> bool:
-        """图册/矢量密集长文档跳过流式试错，直接走页数稳定的固定版式。
+    def _collect_facts(
+        self, context: ConversionContext, source_pages: int, scanned: bool
+    ) -> DocxFacts:
+        """采集决策事实；只有单页才做密度与多栏探测，避免大文档无谓读全文。"""
+        from .fidelity.decision import DocxFacts as _DocxFacts
 
-        仅用于自动模式；用户显式选择流式（``LayoutMode.FLOW``）时仍尊重用户选择。
-        判据保守：≥20 页且文件 ≥20MB，并且抽样页中至少 1/4 的页面含图片。
-        这类文档流式段落重排几乎必然页数膨胀，先流式再回退会多花约 25 秒。
-        """
-        if context.layout is not None:
-            return False
-        if source_pages < 20:
-            return False
-        pages = list(getattr(ir, "pages", ()))
-        if not pages:
-            return False
-        image_pages = sum(1 for page in pages if getattr(page, "image_count", 0) > 0)
-        if image_pages < max(2, (len(pages) + 3) // 4):
-            return False
+        dense_single = False
+        multi_column = False
+        if source_pages == 1:
+            dense_single = self._is_dense_single_page(context.source_path)
+            multi_column = dense_single and self._is_multi_column(context.source_path)
         try:
             size_mb = context.source_path.stat().st_size / (1024 * 1024)
         except OSError:
-            return False
-        return size_mb >= 20.0
+            size_mb = 0.0
+        return _DocxFacts(
+            source_pages=source_pages,
+            scanned=scanned,
+            fixed_requested=self._use_fixed_layout(context),
+            auto_mode=context.layout is None,
+            file_size_mb=size_mb,
+            dense_single_page=dense_single,
+            multi_column=multi_column,
+        )
 
-    def _extreme_long_document_fixed_fallback(
+    def _run_plan(
         self,
         context: ConversionContext,
+        ir: DocumentIR | None,
+        plan: DocxPlan,
         source_pages: int,
-    ) -> bool:
-        """超长文档是否跳过流式试错，直接走页数稳定的固定版式。
+    ) -> tuple[str, EngineKind]:
+        """按计划执行一条路线；返回（_PLAN_* 结果, 实际引擎类型）。"""
+        from .fidelity import EngineKind
+        from .fidelity.decision import Route
 
-        仅默认自动模式启用；显式 ``flow`` 表示用户优先接受重排差异，显式 ``fixed``
-        已在更早分支处理。阈值取 800 页：当前真实样本为 911 页教材，公开常规语料
-        与历史性能样本多在 250 页以内，避免改变普通长篇报告/论文的可编辑流式路径。
-        """
-        if context.layout is not None:
-            return False
-        return source_pages >= _EXTREME_LONG_FIXED_PAGES
+        engine = EngineKind.COORDINATE if plan.route is Route.COORDINATE else EngineKind.PDF2DOCX
+
+        if plan.route is Route.SCANNED:
+            if self._scanned_fallback is None:
+                raise ConversionError(
+                    "该 PDF 是扫描件（无文本层），无法转为可编辑 Word；请先用 OCR 或改用图片导出"
+                )
+            self._scanned_fallback.convert(context)
+            if context.target_path.exists():
+                self._enforce_page_count(context, source_pages)
+            return _PLAN_DONE, engine
+
+        if plan.route is Route.FIXED:
+            # 「保留原始版式」是用户的**显式选择**，优先于引擎启发式：票据坐标重建虽然能给出
+            # 可编辑表格，但页数会随表格撑高漂移（1 页回执转出 2 页），与该模式的承诺冲突。
+            from .pdf_fixed_layout import build_fixed_layout
+
+            logger.info("PDF→DOCX 使用固定版式引擎（页数严格对齐）")
+            build_fixed_layout(
+                context.source_path,
+                context.target_path,
+                progress=context.progress,
+                should_abort=context.should_abort,
+            )
+            self._enforce_page_count(context, source_pages, fixed_already=True)
+            context.progress(99)
+            return _PLAN_DONE, engine
+
+        if plan.route is Route.COORDINATE:
+            from .pdf_form_layout import convert_form_document
+
+            try:
+                convert_form_document(context)
+            except Exception:  # 坐标重建失败不应阻断转换，回退到 pdf2docx
+                logger.warning("票据按坐标重建失败，回退 pdf2docx", exc_info=True)
+                engine = EngineKind.PDF2DOCX
+                self._convert_pdf2docx(context, ir)
+            return _PLAN_FLOW, engine
+
+        if plan.route is Route.FIXED_GUARD:
+            from .page_guard import _fallback_fixed, rendered_docx_page_count
+
+            logger.info("跳过流式试错，直接定位式落版：%s", plan.reason)
+            if _fallback_fixed(
+                context.source_path,
+                context.target_path,
+                source_pages,
+                self._docx_page_counter or rendered_docx_page_count,
+                reason=plan.reason,
+            ):
+                context.progress(99)
+                return _PLAN_DONE, engine
+            logger.warning("保守固定落版失败，回退流式引擎（%s）", plan.reason)
+            self._convert_pdf2docx(context, ir)
+            return _PLAN_FLOW, engine
+
+        if plan.route is Route.FIXED_LAYOUT:
+            from .pdf_fixed_layout import build_fixed_layout
+
+            logger.info("单页多栏文档流式重排会丢失栏序，自动改用定位式可编辑文本落版")
+            build_fixed_layout(
+                context.source_path,
+                context.target_path,
+                progress=context.progress,
+                should_abort=context.should_abort,
+            )
+            return _PLAN_FIXED, engine
+
+        self._convert_pdf2docx(context, ir)
+        return _PLAN_FLOW, engine
 
     def _enforce_page_count(
         self,
@@ -758,25 +751,6 @@ class PdfToDocxConverter:
                 logger.info("图片密集页已聚块栅格化：%s", source.name)
                 current = flattened
         return current
-
-    @staticmethod
-    def _single_page_multicolumn_fallback(context: ConversionContext) -> bool:
-        """单页多栏且流式无法保留栏位置时，回退定位式可编辑文本。
-
-        多栏页的 pdf2docx 流式输出会把左右栏按行混排，且流式行锁只处理单栏页；
-        单页统计公报/指标解释这类高密度多栏版式会从 1 页膨胀成 3–4 页并打乱栏序。
-        仅在“源文件恰好 1 页 + 检测到多栏”时回退；用户显式选 fixed 时已在更早
-        分支返回，多页论文仍走流式，坐标型票据在更早的引擎选择分支被截走。
-        """
-        from .docx_chunks import page_count
-
-        if context.layout is LayoutMode.FIXED:
-            return False
-        if page_count(context.source_path) != 1:
-            return False
-        if not PdfToDocxConverter._is_dense_single_page(context.source_path):
-            return False
-        return PdfToDocxConverter._is_multi_column(context.source_path)
 
     @staticmethod
     def _is_dense_single_page(path: Path) -> bool:

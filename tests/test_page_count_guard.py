@@ -266,10 +266,10 @@ def test_enforce_page_count_rechecks_after_omml_changes_pages(tmp_path, monkeypa
 
 def test_dense_figure_long_document_prefers_fixed_layout(tmp_path):
     """图册/矢量密集长文档自动模式直接走固定版式，显式流式仍尊重用户。"""
-    from types import SimpleNamespace
-
     from convert_tool.domain.value_objects import ConversionKey, FileFormat, LayoutMode
     from convert_tool.infrastructure.converters.contracts import ConversionContext
+    from convert_tool.infrastructure.converters.fidelity.decision import Route, decide
+    from convert_tool.infrastructure.converters.fidelity.ir import DocumentIR, PageIR, PageKind
     from convert_tool.infrastructure.converters.pdf import PdfToDocxConverter
 
     source = tmp_path / "dense.pdf"
@@ -277,38 +277,58 @@ def test_dense_figure_long_document_prefers_fixed_layout(tmp_path):
         stream.truncate(21 * 1024 * 1024)
     key = ConversionKey(FileFormat("pdf"), FileFormat("docx"))
     context = ConversionContext(key, source, tmp_path / "out.docx")
-    ir = SimpleNamespace(pages=[SimpleNamespace(image_count=1)] * 12)
+
+    def _ir(image_count: int) -> DocumentIR:
+        page = PageIR(
+            index=0,
+            width=595.0,
+            height=842.0,
+            kind=PageKind.BODY,
+            form_score=0.0,
+            line_count=40,
+            rule_count=0,
+            image_count=image_count,
+            table_area_ratio=0.0,
+            column_count=1,
+            reasons=(),
+        )
+        return DocumentIR(source=source, pages=tuple(page for _ in range(12)))
+
+    ir = _ir(1)
     converter = PdfToDocxConverter()
-    assert converter._dense_figure_fixed_fallback(context, ir, 54)
-    assert not converter._dense_figure_fixed_fallback(context, ir, 19)
-    small_ir = SimpleNamespace(pages=[SimpleNamespace(image_count=0)] * 12)
-    assert not converter._dense_figure_fixed_fallback(context, small_ir, 54)
+    auto = converter._collect_facts(context, 54, False)
+    assert decide(auto, ir).route is Route.FIXED_GUARD
+    assert decide(converter._collect_facts(context, 19, False), ir).route is Route.PDF2DOCX
+    assert decide(auto, _ir(0)).route is Route.PDF2DOCX
     flow_context = ConversionContext(key, source, tmp_path / "flow.docx", layout=LayoutMode.FLOW)
-    assert not converter._dense_figure_fixed_fallback(flow_context, ir, 54)
+    flow_facts = converter._collect_facts(flow_context, 54, False)
+    assert flow_facts.auto_mode is False
+    assert decide(flow_facts, ir).route is Route.PDF2DOCX
 
 
 def test_extreme_long_document_prefers_fixed_layout(tmp_path):
     """800 页以上默认直接固定落版；普通长文档和显式流式不拦截。"""
     from convert_tool.domain.value_objects import ConversionKey, FileFormat, LayoutMode
     from convert_tool.infrastructure.converters.contracts import ConversionContext
-    from convert_tool.infrastructure.converters.pdf import (
-        _EXTREME_LONG_FIXED_PAGES,
-        PdfToDocxConverter,
+    from convert_tool.infrastructure.converters.fidelity.decision import (
+        DEFAULT_THRESHOLDS,
+        Route,
+        decide,
     )
+    from convert_tool.infrastructure.converters.pdf import PdfToDocxConverter
 
     source = tmp_path / "long.pdf"
     source.write_bytes(b"%PDF-1.4")
     key = ConversionKey(FileFormat("pdf"), FileFormat("docx"))
     converter = PdfToDocxConverter()
+    limit = DEFAULT_THRESHOLDS.extreme_long_pages
 
     auto_context = ConversionContext(key, source, tmp_path / "auto.docx")
-    assert converter._extreme_long_document_fixed_fallback(auto_context, _EXTREME_LONG_FIXED_PAGES)
-    assert not converter._extreme_long_document_fixed_fallback(
-        auto_context, _EXTREME_LONG_FIXED_PAGES - 1
-    )
+    assert decide(converter._collect_facts(auto_context, limit, False)).route is Route.FIXED_GUARD
+    assert decide(converter._collect_facts(auto_context, limit - 1, False)).route is Route.PDF2DOCX
 
     flow_context = ConversionContext(key, source, tmp_path / "flow.docx", layout=LayoutMode.FLOW)
-    assert not converter._extreme_long_document_fixed_fallback(flow_context, 911)
+    assert decide(converter._collect_facts(flow_context, 911, False)).route is Route.PDF2DOCX
 
     fixed_context = ConversionContext(key, source, tmp_path / "fixed.docx", layout=LayoutMode.FIXED)
-    assert not converter._extreme_long_document_fixed_fallback(fixed_context, 911)
+    assert decide(converter._collect_facts(fixed_context, 911, False)).route is Route.FIXED
