@@ -251,11 +251,11 @@ def metrics():
 
 @router.get("/health", response_model=HealthResponse)
 def health(container: ReadDep):
-    snapshots = container.query_tasks.execute(None)
+    counts = container.query_tasks.status_counts()
     return HealthResponse(
-        tasks=len(snapshots),
-        pending=sum(1 for item in snapshots if item.status == "pending"),
-        running=sum(1 for item in snapshots if item.status == "running"),
+        tasks=sum(counts.values()),
+        pending=counts.get("pending", 0),
+        running=counts.get("running", 0),
     )
 
 

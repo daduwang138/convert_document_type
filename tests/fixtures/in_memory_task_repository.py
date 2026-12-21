@@ -5,6 +5,7 @@ import threading
 
 from convert_tool.domain.entities import ConversionTask
 from convert_tool.domain.exceptions import ConcurrentTaskUpdateError
+from convert_tool.domain.value_objects import TaskStatus
 
 
 class InMemoryTaskRepository:
@@ -59,3 +60,35 @@ class InMemoryTaskRepository:
     def count(self) -> int:
         with self._lock:
             return len(self._items)
+
+    def status_counts(self) -> dict[str, int]:
+        with self._lock:
+            counts: dict[str, int] = {}
+            for task in self._items.values():
+                key = task.status.value
+                counts[key] = counts.get(key, 0) + 1
+            return counts
+
+    def list_active(self) -> list[ConversionTask]:
+        with self._lock:
+            return [
+                copy.deepcopy(task)
+                for task in self._items.values()
+                if task.status not in TaskStatus.terminal()
+            ]
+
+    def terminal_versions_before(self, cutoff_ts: float) -> list[tuple[str, int]]:
+        with self._lock:
+            return [
+                (task.id, task.version)
+                for task in self._items.values()
+                if task.status in TaskStatus.terminal() and task.updated_at.timestamp() < cutoff_ts
+            ]
+
+    def completed_since(self, cutoff_ts: float) -> list[ConversionTask]:
+        with self._lock:
+            return [
+                copy.deepcopy(task)
+                for task in self._items.values()
+                if task.status is TaskStatus.COMPLETED and task.updated_at.timestamp() >= cutoff_ts
+            ]

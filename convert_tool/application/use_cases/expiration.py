@@ -32,27 +32,23 @@ class PurgeExpiredResultsUseCase:
         removed_blobs = self._cleaner.purge_stale(max_age_seconds, protected_ids)
         now = self._clock()
         cutoff_ts = (now - timedelta(seconds=self._retention_seconds)).timestamp()
-        stale: list[tuple[str, int]] = []
+        # 仓储层直接返回过期终态的 (id, version)，不反序列化全部历史任务。
+        stale = list(self._tasks.terminal_versions_before(cutoff_ts))
 
         try:
-            for task in self._tasks.list_all():
-                if task.status not in TaskStatus.terminal():
+            # 只需检查保留窗口内的已完成任务：其结果文件若已被删则收敛为 EXPIRED。
+            for task in self._tasks.completed_since(cutoff_ts):
+                if task.result is None or self._store.exists(task.result):
                     continue
-                if task.updated_at.timestamp() < cutoff_ts:
-                    stale.append((task.id, task.version))
-                    continue
-                if task.status is TaskStatus.COMPLETED and task.result is not None:
-                    if self._store.exists(task.result):
-                        continue
-                    expected = task.version
-                    if task.expire_result(now):
-                        try:
-                            self._tasks.update(task, expected_version=expected)
-                        except ConcurrentTaskUpdateError:
-                            logger.info(
-                                "任务 %s 在清理期间被并发更新，跳过本轮过期收敛",
-                                task.id,
-                            )
+                expected = task.version
+                if task.expire_result(now):
+                    try:
+                        self._tasks.update(task, expected_version=expected)
+                    except ConcurrentTaskUpdateError:
+                        logger.info(
+                            "任务 %s 在清理期间被并发更新，跳过本轮过期收敛",
+                            task.id,
+                        )
         finally:
             try:
                 # 删除前复核：任务可能在遍历到清理之间被「续传」等操作更新，

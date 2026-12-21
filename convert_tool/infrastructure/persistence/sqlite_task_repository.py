@@ -5,11 +5,12 @@ import sqlite3
 import threading
 import time
 from collections.abc import Iterator, Sequence
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 
 from convert_tool.domain.entities import ConversionTask
 from convert_tool.domain.exceptions import ConcurrentTaskUpdateError, StorageError
+from convert_tool.domain.value_objects import TaskStatus
 
 from .serialization import task_from_dict, task_to_dict
 
@@ -166,6 +167,51 @@ class SqliteTaskRepository:
     def count(self) -> int:
         with self._lock:
             return int(self._connection.execute("SELECT COUNT(*) FROM tasks").fetchone()[0])
+
+    @staticmethod
+    def _terminal_values() -> tuple[str, ...]:
+        return tuple(sorted(status.value for status in TaskStatus.terminal()))
+
+    def status_counts(self) -> dict[str, int]:
+        with self._lock:
+            rows = self._connection.execute(
+                "SELECT json_extract(payload, '$.status') AS status, COUNT(*) "
+                "FROM tasks GROUP BY status"
+            ).fetchall()
+        return {str(status): int(total) for status, total in rows if status is not None}
+
+    def list_active(self) -> list[ConversionTask]:
+        terminal = self._terminal_values()
+        placeholders = ",".join("?" for _ in terminal)
+        with self._lock:
+            rows = self._connection.execute(
+                f"SELECT payload FROM tasks WHERE COALESCE(json_extract(payload, '$.status'), '') "
+                f"NOT IN ({placeholders})",
+                terminal,
+            ).fetchall()
+        return [task_from_dict(json.loads(row[0])) for row in rows]
+
+    def terminal_versions_before(self, cutoff_ts: float) -> list[tuple[str, int]]:
+        terminal = self._terminal_values()
+        placeholders = ",".join("?" for _ in terminal)
+        cutoff = datetime.fromtimestamp(cutoff_ts, tz=UTC).isoformat()
+        with self._lock:
+            rows = self._connection.execute(
+                f"SELECT id, version FROM tasks WHERE COALESCE(json_extract(payload, '$.status'), '') "
+                f"IN ({placeholders}) AND julianday(json_extract(payload, '$.updated_at')) < julianday(?)",
+                (*terminal, cutoff),
+            ).fetchall()
+        return [(str(task_id), int(version)) for task_id, version in rows]
+
+    def completed_since(self, cutoff_ts: float) -> list[ConversionTask]:
+        cutoff = datetime.fromtimestamp(cutoff_ts, tz=UTC).isoformat()
+        with self._lock:
+            rows = self._connection.execute(
+                "SELECT payload FROM tasks WHERE json_extract(payload, '$.status') = ? "
+                "AND julianday(json_extract(payload, '$.updated_at')) >= julianday(?)",
+                (TaskStatus.COMPLETED.value, cutoff),
+            ).fetchall()
+        return [task_from_dict(json.loads(row[0])) for row in rows]
 
     def close(self) -> None:
         with self._lock:

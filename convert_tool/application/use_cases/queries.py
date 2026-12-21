@@ -70,6 +70,10 @@ class QueryTasksUseCase:
     def count(self) -> int:
         return self._tasks.count()
 
+    def status_counts(self) -> dict[str, int]:
+        """轻量状态统计：供健康检查使用，不构造任务快照、不探测磁盘。"""
+        return dict(self._tasks.status_counts())
+
 
 class LocateResultUseCase:
     def __init__(self, tasks: TaskRepository, storage: UploadStore) -> None:

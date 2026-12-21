@@ -38,7 +38,7 @@ from convert_tool.application.use_cases.resume import ResumeTaskUseCase
 from convert_tool.application.use_cases.transformations import ListTransformationsUseCase
 from convert_tool.config.settings import Settings
 from convert_tool.domain.services import ConversionPolicy
-from convert_tool.domain.value_objects import BlobRef, Document, TaskStatus
+from convert_tool.domain.value_objects import BlobRef, Document
 from convert_tool.infrastructure.analysis.factory import build_formula_chain
 from convert_tool.infrastructure.analysis.pdf_analysis import PyMuPdfDocumentAnalyzer
 from convert_tool.infrastructure.archiving import ZipArchiveWriter
@@ -311,9 +311,7 @@ class Container:
 
     def _protected_blob_ids(self) -> set[str]:
         protected: set[str] = set()
-        for task in self._tasks.list_all():
-            if task.status in TaskStatus.terminal():
-                continue
+        for task in self._tasks.list_active():
             protected.add(task.source.file_id)
             if task.result is not None:
                 protected.add(task.result.file_id)
