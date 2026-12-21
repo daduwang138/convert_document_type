@@ -518,7 +518,7 @@ def _register_office_converters(env: _RegistryEnv) -> None:
         "pdf",
         OdtToPdfConverter(office_engine),
         Quality.BEST_EFFORT,
-        "ODT → PDF（有 LibreOffice / Word 走它，否则内置排版）",
+        "ODT → PDF（有 LibreOffice / Word 走它，否则内置排版，保留标题/列表/表格/内嵌图片）",
         prober=docx_pdf,
         hint=_OFFICE_PDF_HINT_EITHER,
     )

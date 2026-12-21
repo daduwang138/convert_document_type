@@ -13,9 +13,11 @@
 
 from __future__ import annotations
 
+import logging
 import tempfile
 import xml.etree.ElementTree as ET
 import zipfile
+from io import BytesIO
 from pathlib import Path
 
 from convert_tool.domain.exceptions import ConversionError
@@ -24,9 +26,13 @@ from convert_tool.domain.value_objects import ConversionKey, FileFormat
 from .contracts import ConversionContext
 from .docx_pdf import DocxToPdfConverter
 
+logger = logging.getLogger(__name__)
+
 _OFFICE = "{urn:oasis:names:tc:opendocument:xmlns:office:1.0}"
 _TEXT = "{urn:oasis:names:tc:opendocument:xmlns:text:1.0}"
 _TABLE = "{urn:oasis:names:tc:opendocument:xmlns:table:1.0}"
+_DRAW = "{urn:oasis:names:tc:opendocument:xmlns:drawing:1.0}"
+_XLINK_HREF = "{http://www.w3.org/1999/xlink}href"
 
 _MAX_REPEAT = 64  # 行尾空单元格常用 number-columns-repeated="1024"，截断防爆内存
 _MAX_COLUMNS = 64
@@ -111,7 +117,40 @@ def _outline_level(element: ET.Element) -> int:
         return 1
 
 
-def _emit_list(element: ET.Element, document, depth: int, ordered: bool) -> None:
+def _append_images(paragraph, element: ET.Element, archive: zipfile.ZipFile | None) -> None:
+    """把段落内 draw:frame 引用的包内图片嵌入 DOCX（失败记日志跳过）。"""
+    if archive is None:
+        return
+    from docx.shared import Inches
+
+    for frame in element.iter(f"{_DRAW}frame"):
+        image = next(frame.iter(f"{_DRAW}image"), None)
+        if image is None:
+            continue
+        href = image.get(_XLINK_HREF, "").strip()
+        if not href or href.startswith(("http:", "https:", "data:")):
+            continue
+        try:
+            blob = archive.read(href)
+        except (KeyError, OSError):
+            logger.debug("ODT 图片缺失: %s", href)
+            continue
+        if not blob:
+            continue
+        try:
+            from PIL import Image
+
+            with Image.open(BytesIO(blob)) as picture:
+                width_px, _ = picture.size
+            width_inches = min(max(width_px / 96.0, 0.5), 6.0)
+            paragraph.add_run().add_picture(BytesIO(blob), width=Inches(width_inches))
+        except Exception:
+            logger.debug("ODT 图片嵌入失败: %s", href, exc_info=True)
+
+
+def _emit_list(
+    element: ET.Element, document, depth: int, ordered: bool, archive: zipfile.ZipFile | None
+) -> None:
     ordinal = 0
     for item in element.findall(f"{_TEXT}list-item"):
         ordinal += 1
@@ -121,9 +160,12 @@ def _emit_list(element: ET.Element, document, depth: int, ordered: bool) -> None
             if child.tag == f"{_TEXT}p":
                 text = _inline_text(child)
                 if text:
-                    document.add_paragraph(f"{indent}{prefix}{text}")
+                    paragraph = document.add_paragraph(f"{indent}{prefix}{text}")
+                    _append_images(paragraph, child, archive)
+                else:
+                    _append_images(document.add_paragraph(), child, archive)
             elif child.tag in {f"{_TEXT}list", f"{_TEXT}list-header"}:
-                _emit_list(child, document, depth + 1, ordered=False)
+                _emit_list(child, document, depth + 1, ordered=False, archive=archive)
 
 
 def _emit_table(element: ET.Element, document) -> None:
@@ -143,22 +185,30 @@ def _emit_table(element: ET.Element, document) -> None:
             table.cell(row_index, column_index).text = text
 
 
-def _emit(container: ET.Element, document) -> None:
+def _emit(container: ET.Element, document, archive: zipfile.ZipFile | None = None) -> None:
     for child in container:
         tag = child.tag
         if tag == f"{_TEXT}h":
             text = _inline_text(child)
             if text:
-                document.add_heading(text, level=_outline_level(child))
+                paragraph = document.add_heading(text, level=_outline_level(child))
+                _append_images(paragraph, child, archive)
         elif tag == f"{_TEXT}p":
-            document.add_paragraph(_inline_text(child))
+            paragraph = document.add_paragraph(_inline_text(child))
+            _append_images(paragraph, child, archive)
         elif tag == f"{_TEXT}list":
             style = child.get(f"{_TEXT}style-name", "")
-            _emit_list(child, document, 0, ordered=style.lower().startswith("number"))
+            _emit_list(
+                child,
+                document,
+                0,
+                ordered=style.lower().startswith("number"),
+                archive=archive,
+            )
         elif tag == f"{_TABLE}table":
             _emit_table(child, document)
         elif tag in {f"{_TEXT}section", f"{_TABLE}table-header-rows", f"{_TABLE}index-body"}:
-            _emit(child, document)
+            _emit(child, document, archive)
 
 
 def odt_to_docx(source: Path):
@@ -166,22 +216,24 @@ def odt_to_docx(source: Path):
     import docx
 
     try:
-        with zipfile.ZipFile(source) as archive:
-            payload = archive.read("content.xml")
-    except KeyError as error:
-        raise ConversionError("ODT 文件缺少 content.xml，可能已损坏") from error
+        archive = zipfile.ZipFile(source)
     except zipfile.BadZipFile as error:
         raise ConversionError("ODT 文件不是合法的 ZIP 包，可能已损坏") from error
-    try:
-        root = ET.fromstring(payload)  # noqa: S314 - 本地文件
-    except ET.ParseError as error:
-        raise ConversionError(f"ODT 的 content.xml 解析失败：{error}") from error
-    body = root.find(f"{_OFFICE}body/{_OFFICE}text")
-    if body is None:
-        raise ConversionError("ODT 文件没有正文（office:text）")
-    document = docx.Document()
-    _emit(body, document)
-    return document
+    with archive:
+        try:
+            payload = archive.read("content.xml")
+        except KeyError as error:
+            raise ConversionError("ODT 文件缺少 content.xml，可能已损坏") from error
+        try:
+            root = ET.fromstring(payload)  # noqa: S314 - 本地文件
+        except ET.ParseError as error:
+            raise ConversionError(f"ODT 的 content.xml 解析失败：{error}") from error
+        body = root.find(f"{_OFFICE}body/{_OFFICE}text")
+        if body is None:
+            raise ConversionError("ODT 文件没有正文（office:text）")
+        document = docx.Document()
+        _emit(body, document, archive)
+        return document
 
 
 class OdtToPdfConverter:

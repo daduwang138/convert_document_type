@@ -139,3 +139,43 @@ def test_odt_to_pdf_capability_available_without_office():
 
     assert capability is not None
     assert capability.available is True
+
+
+def test_odt_inline_images_survive_docx_and_pdf_fallback(tmp_path):
+    pytest.importorskip("docx")
+    from io import BytesIO
+
+    from PIL import Image
+
+    image_buffer = BytesIO()
+    Image.new("RGB", (40, 30), (0, 180, 0)).save(image_buffer, format="PNG")
+    content = """<?xml version="1.0" encoding="UTF-8"?>
+<office:document-content
+  xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+  xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"
+  xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0"
+  xmlns:xlink="http://www.w3.org/1999/xlink">
+  <office:body><office:text>
+    <text:p>图片前正文<draw:frame><draw:image xlink:href="Pictures/pic.png"/></draw:frame>图片后正文</text:p>
+  </office:text></office:body>
+</office:document-content>
+"""
+    source = tmp_path / "image.odt"
+    with zipfile.ZipFile(source, "w") as archive:
+        archive.writestr("mimetype", "application/vnd.oasis.opendocument.text")
+        archive.writestr("content.xml", content)
+        archive.writestr("Pictures/pic.png", image_buffer.getvalue())
+
+    document = odt_to_docx(source)
+    assert len(document.inline_shapes) == 1
+    assert "图片前正文" in document.paragraphs[0].text
+
+    target = tmp_path / "image.pdf"
+    OdtToPdfConverter(_Engine(_FakeCom(None, False))).convert(_ctx(source, target))
+    pdf = pymupdf.open(str(target))
+    try:
+        assert len(pdf[0].get_images(full=True)) == 1
+        text = "".join(page.get_text() for page in pdf).replace("\n", "")
+        assert "图片前正文" in text and "图片后正文" in text
+    finally:
+        pdf.close()

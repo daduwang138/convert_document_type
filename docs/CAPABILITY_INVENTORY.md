@@ -73,7 +73,7 @@ AVIF 使用 Pillow 内置 libavif；HEIC 编码依赖 pillow-heif 的 x265 编�
 | DOCM/DOTX、XLSM/XLTX、PPTM/PPSX/POTX | 复用 DOCX/XLSX/PPTX 链路 | 随目标格式 | OOXML 宏、模板与放映包按同构容器读取；不执行宏，另存为无宏标准 `.docx/.xlsx/.pptx` 或用户选择的目标格式 |
 | PPT / PPTX / XLS / XLSX | → PNG / JPG | 高保真 | 同上两段式，必须依赖 WPS / Microsoft Office / LibreOffice；缺套件时明确报错不产错版图 |
 | DOC / PPT / PPTX / XLS / XLSX / RTF | → PDF | 高保真 | 依赖 LibreOffice 或 WPS / Microsoft Office（COM 导出，版式与原文一致） |
-| ODT | → PDF | 尽力还原 | LibreOffice / 真 Microsoft Word COM 优先（WPS 打开 .odt 会挂起，已跳过），否则解析 content.xml 内置排版 |
+| ODT | → PDF | 尽力还原 | LibreOffice / 真 Microsoft Word COM 优先（WPS 打开 .odt 会挂起，已跳过），否则解析 content.xml 内置排版（标题/段落/列表/表格/包内 `draw:image` 图片） |
 | ODS | → XLSX / CSV | 高保真 | 解析 content.xml：保留多工作表、数值/布尔/日期类型与合并单元格；CSV 单表格式导出第一张工作表 |
 | ODP | → PPTX | 尽力还原 | 解析 content.xml 按源页尺寸（`fo:page-width/height`）建幻灯片，输出可编辑文本框与 paragraph/表格行，内嵌图片按 frame 坐标与尺寸写入；动画与复杂母版样式不做还原 |
 | TXT / MD | → Word | 高保真 | Markdown 复用统一 AST：标题、列表、表格（表头加粗并跨页重复）、代码块、引用、分隔线、外部链接与行内/块级 OMML 公式；`.txt` 保持逐行字面量 |
