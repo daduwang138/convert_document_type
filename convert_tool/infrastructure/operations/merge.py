@@ -27,6 +27,8 @@ from convert_tool.infrastructure.external.office_messages import (
 )
 from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
+from .params import CollageParams, MergeDocumentsParams, MergeImagesParams
+
 _pymupdf = load_pymupdf
 
 _OFFICE_SUITE = ("doc", "docx", "ppt", "pptx", "xls", "xlsx", "odt", "ods", "rtf")
@@ -86,15 +88,9 @@ def merge_documents(
     sources: Sequence[Path], target: Path, params: Mapping[str, str] | None = None
 ) -> None:
     """按传入顺序合并任意来源，输出一份 PDF（每个来源一个一级书签）。"""
-    options = dict(params or {})
-    keep_bookmarks = str(options.get("bookmark", "on")).strip().lower() not in (
-        "off",
-        "0",
-        "false",
-        "no",
-    )
+    opts = MergeDocumentsParams.from_mapping(params or {})
     with tempfile.TemporaryDirectory(prefix="convert-merge-") as raw:
-        _merge_to_pdf(sources, target, Path(raw), keep_bookmarks)
+        _merge_to_pdf(sources, target, Path(raw), opts.bookmark == "on")
 
 
 def merge_documents_images(
@@ -110,14 +106,10 @@ def merge_documents_images(
     - `dpi`：栅格化分辨率，默认 150，夹在 72–600
     - `quality`：JPG 质量，默认 88（仅 jpg 生效）
     """
-    options = dict(params or {})
-    image_format = str(options.get("format", "png")).strip().lower()
-    if image_format in ("jpeg", "jpg"):
-        image_format, ext = "jpg", "jpg"
-    else:
-        image_format, ext = "png", "png"
-    dpi = min(600, max(72, int(options.get("dpi", 150) or 150)))
-    quality = min(100, max(30, int(options.get("quality", 88) or 88)))
+    opts = MergeImagesParams.from_mapping(params or {})
+    image_format = ext = opts.format
+    dpi = opts.dpi
+    quality = opts.quality
     pymupdf = _pymupdf()
     with tempfile.TemporaryDirectory(prefix="convert-merge-img-") as raw:
         work = Path(raw)
@@ -187,11 +179,11 @@ def image_collage(
         raise InvalidOperationInputError("多图合成至少需要 2 张图片")
     register_heif_support()
 
-    options = dict(params or {})
-    gap = max(0, int(options.get("gap", 12) or 0))
-    direction = str(options.get("direction", "grid")).strip().lower()
-    background = _background_color(str(options.get("background", "#ffffff")))
-    max_width = max(200, int(options.get("max_width", 4000) or 4000))
+    opts = CollageParams.from_mapping(params or {})
+    gap = opts.gap
+    direction = opts.direction
+    background = _background_color(opts.background)
+    max_width = opts.max_width
 
     images = []
     try:
@@ -203,7 +195,7 @@ def image_collage(
 
                     frame = ImageOps.exif_transpose(frame)
                 images.append(frame.copy())
-        columns = _columns(len(images), options.get("columns"), direction)
+        columns = _columns(len(images), opts.columns, direction)
         rows = math.ceil(len(images) / columns)
 
         cell_width = max(image.width for image in images)
@@ -229,16 +221,13 @@ def image_collage(
             image.close()
 
 
-def _columns(count: int, requested: object, direction: str) -> int:
+def _columns(count: int, requested: int | None, direction: str) -> int:
     if direction == "vertical":
         return 1
     if direction == "horizontal":
         return count
-    if requested:
-        try:
-            return max(1, min(count, int(str(requested))))
-        except ValueError:
-            pass
+    if requested is not None:
+        return max(1, min(count, requested))
     return max(1, math.ceil(math.sqrt(count)))
 
 

@@ -10,10 +10,14 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 
 from convert_tool.domain.exceptions import InvalidOperationInputError
+from convert_tool.domain.value_objects import OperationType
 
 
 def _param(params: Mapping[str, str], name: str, default: str) -> str:
-    return (params.get(name) or default).strip()
+    value = params.get(name)
+    if value is None or value == "":
+        return default
+    return str(value).strip() or default
 
 
 def _int_param(params: Mapping[str, str], name: str, default: int, low: int, high: int) -> int:
@@ -27,10 +31,38 @@ def _int_param(params: Mapping[str, str], name: str, default: int, low: int, hig
     return value
 
 
-def _parse_page_selection(expression: str, total: int) -> list[int]:
-    """解析 1-based 页码表达式（如 1-3,5 / 2- / -3），返回 0-based 有序去重列表。"""
+def _page_number(token: str, expression: str) -> int:
+    try:
+        return int(token.strip())
+    except ValueError as error:
+        raise InvalidOperationInputError(f"页码表达式格式错误：{expression!r}") from error
+
+
+def validate_page_expression(expression: str) -> None:
+    """只校验页码表达式语法；具体页码范围在拿到文档页数后再检查。"""
     if not expression.strip():
         raise InvalidOperationInputError("需要 pages 参数，例如 1-3,5")
+    has_item = False
+    for chunk in expression.split(","):
+        item = chunk.strip()
+        if not item:
+            continue
+        has_item = True
+        if "-" in item:
+            left, _, right = item.partition("-")
+            if left.strip():
+                _page_number(left, expression)
+            if right.strip():
+                _page_number(right, expression)
+        else:
+            _page_number(item, expression)
+    if not has_item:
+        raise InvalidOperationInputError("pages 未选中任何页面")
+
+
+def _parse_page_selection(expression: str, total: int) -> list[int]:
+    """解析 1-based 页码表达式（如 1-3,5 / 2- / -3），返回 0-based 有序去重列表。"""
+    validate_page_expression(expression)
     if total <= 0:
         raise InvalidOperationInputError("PDF 中没有可编辑的页面")
     selected: list[int] = []
@@ -40,10 +72,10 @@ def _parse_page_selection(expression: str, total: int) -> list[int]:
             continue
         if "-" in item:
             left, _, right = item.partition("-")
-            start = int(left) if left.strip() else 1
-            end = int(right) if right.strip() else total
+            start = _page_number(left, expression) if left.strip() else 1
+            end = _page_number(right, expression) if right.strip() else total
         else:
-            start = end = int(item)
+            start = end = _page_number(item, expression)
         if start < 1 or end > total or start > end:
             raise InvalidOperationInputError(f"页码 {item} 超出范围 1-{total} 或起止颠倒")
         selected.extend(range(start - 1, end))
@@ -394,6 +426,20 @@ class WatermarkParams:
         return cls(text=text, opacity=_int_param(params, "opacity", 15, 1, 100))
 
 
+PAGE_EDIT_ACTIONS = (
+    "delete",
+    "extract",
+    "reorder",
+    "insert_blank",
+    "remove_blank",
+    "nup",
+    "poster",
+    "deskew",
+    "toc",
+)
+MANAGE_PAGES_ACTIONS = ("merge", *PAGE_EDIT_ACTIONS)
+
+
 @dataclass(frozen=True)
 class PageEditParams:
     """edit_pages 的类型化参数：action=delete|extract|reorder|insert_blank|remove_blank|nup|toc。
@@ -414,20 +460,8 @@ class PageEditParams:
     @classmethod
     def from_mapping(cls, params: Mapping[str, str]) -> PageEditParams:
         action = _param(params, "action", "")
-        if action not in (
-            "delete",
-            "extract",
-            "reorder",
-            "insert_blank",
-            "remove_blank",
-            "nup",
-            "poster",
-            "deskew",
-            "toc",
-        ):
-            raise InvalidOperationInputError(
-                "action 只能是 delete / extract / reorder / insert_blank / remove_blank / nup / poster / deskew / toc"
-            )
+        if action not in PAGE_EDIT_ACTIONS:
+            raise InvalidOperationInputError(f"action 只能是 {' / '.join(PAGE_EDIT_ACTIONS)}")
         return cls(
             action=action,
             pages=_param(params, "pages", ""),
@@ -499,3 +533,156 @@ class ClassifyParams:
     @classmethod
     def from_mapping(cls, params: Mapping[str, str]) -> ClassifyParams:
         return cls(min_fields=_int_param(params, "min_fields", 2, 1, 10))
+
+
+@dataclass(frozen=True)
+class MergeDocumentsParams:
+    """merge_documents 的类型化参数：bookmark=on|off。"""
+
+    bookmark: str = "on"
+
+    @classmethod
+    def from_mapping(cls, params: Mapping[str, str]) -> MergeDocumentsParams:
+        bookmark = _param(params, "bookmark", "on").lower()
+        if bookmark not in ("on", "off"):
+            raise InvalidOperationInputError("bookmark 只能是 on / off")
+        return cls(bookmark=bookmark)
+
+
+@dataclass(frozen=True)
+class MergeImagesParams:
+    """merge_documents_images 的类型化参数：format/dpi/quality。"""
+
+    format: str = "png"
+    dpi: int = 150
+    quality: int = 88
+
+    @classmethod
+    def from_mapping(cls, params: Mapping[str, str]) -> MergeImagesParams:
+        image_format = _param(params, "format", "png").lower()
+        if image_format == "jpeg":
+            image_format = "jpg"
+        if image_format not in ("png", "jpg"):
+            raise InvalidOperationInputError("format 只能是 png / jpg")
+        return cls(
+            format=image_format,
+            dpi=_int_param(params, "dpi", 150, 72, 600),
+            quality=_int_param(params, "quality", 88, 30, 100),
+        )
+
+
+@dataclass(frozen=True)
+class CollageParams:
+    """image_collage 的类型化参数：direction/columns/gap/background/max_width。"""
+
+    direction: str = "grid"
+    columns: int | None = None
+    gap: int = 12
+    background: str = "#ffffff"
+    max_width: int = 4000
+
+    @classmethod
+    def from_mapping(cls, params: Mapping[str, str]) -> CollageParams:
+        direction = _param(params, "direction", "grid").lower()
+        if direction not in ("grid", "vertical", "horizontal"):
+            raise InvalidOperationInputError("direction 只能是 grid / vertical / horizontal")
+        columns_raw = params.get("columns")
+        columns = _int_param(params, "columns", 0, 1, 20) if columns_raw not in (None, "") else None
+        gap = _int_param(params, "gap", 12, 0, 200)
+        background = _param(params, "background", "#ffffff").lower()
+        if background not in ("white", "black") and not (
+            background.startswith("#")
+            and len(background) in (4, 7)
+            and all(char in "0123456789abcdef" for char in background[1:])
+        ):
+            raise InvalidOperationInputError("background 只能是 white / black 或 #rgb / #rrggbb")
+        return cls(
+            direction=direction,
+            columns=columns,
+            gap=gap,
+            background=background,
+            max_width=_int_param(params, "max_width", 4000, 200, 20000),
+        )
+
+
+def validate_operation_params(
+    operation: OperationType, params: Mapping[str, str] | None = None
+) -> dict[str, str]:
+    """提交时校验操作参数静态合法性（不依赖输入文件）；非法立即抛业务错误。
+
+    需要文档页数/内容才能判断的条件（页码范围、密码是否正确等）仍留在执行期。
+    """
+    values = dict(params or {})
+    if operation in (
+        OperationType.SPLIT_PDF,
+        OperationType.IMAGES_TO_PDF,
+        OperationType.MERGE_WORD,
+        OperationType.MERGE_PRESENTATION,
+        OperationType.PDF_OUTLINE,
+        OperationType.INVOICE_LEDGER,
+    ):
+        return values
+    if operation is OperationType.MANAGE_PAGES:
+        action = _param(values, "action", "merge")
+        if action not in MANAGE_PAGES_ACTIONS:
+            raise InvalidOperationInputError(f"action 只能是 {' / '.join(MANAGE_PAGES_ACTIONS)}")
+        if action == "merge":
+            return values
+        page_opts = PageEditParams.from_mapping(values)
+        if action in ("delete", "extract", "reorder", "insert_blank") or (
+            action == "deskew" and page_opts.pages.strip()
+        ):
+            validate_page_expression(page_opts.pages)
+        return values
+    if operation is OperationType.ROTATE_PDF:
+        RotateParams.from_mapping(values)
+    elif operation is OperationType.CROP_PDF:
+        CropParams.from_mapping(values)
+    elif operation is OperationType.ADD_PAGE_NUMBERS:
+        PageNumberParams.from_mapping(values)
+    elif operation is OperationType.ADD_WATERMARK:
+        WatermarkParams.from_mapping(values)
+    elif operation is OperationType.MERGE_DOCUMENTS:
+        MergeDocumentsParams.from_mapping(values)
+    elif operation is OperationType.MERGE_DOCUMENTS_IMAGES:
+        MergeImagesParams.from_mapping(values)
+    elif operation is OperationType.IMAGE_COLLAGE:
+        CollageParams.from_mapping(values)
+    elif operation is OperationType.PDF_OPTIMIZE:
+        OptimizeParams.from_mapping(values)
+    elif operation is OperationType.PDF_PASSWORD:
+        password_opts = PasswordParams.from_mapping(values)
+        if password_opts.action == "encrypt" and not password_opts.user_pw:
+            raise InvalidOperationInputError("加密需要 user_pw 参数")
+        if password_opts.action == "decrypt" and not password_opts.password:
+            raise InvalidOperationInputError("解锁需要 password 参数")
+    elif operation is OperationType.CONTENT_CLEANUP:
+        CleanupParams.from_mapping(values)
+    elif operation is OperationType.FILL_PDF_FORM:
+        FormParams.from_mapping(values)
+    elif operation is OperationType.PDF_EDIT_TEXT:
+        EditTextParams.from_mapping(values)
+    elif operation is OperationType.PDF_EDIT_CONTENT:
+        content_opts = EditContentParams.from_mapping(values)
+        if content_opts.action in ("update_text", "delete_text") and not content_opts.replacements:
+            raise InvalidOperationInputError(
+                '改字/删字需要 replacements 参数（JSON 数组，形如 [{"old": "张三", "new": "李四"}]）'
+            )
+    elif operation is OperationType.PDF_COMPARE:
+        CompareParams.from_mapping(values)
+    elif operation is OperationType.PDF_ANNOTATIONS:
+        pages = (values.get("pages") or "").strip()
+        if pages:
+            validate_page_expression(pages)
+    elif operation is OperationType.EXTRACT_FIELDS:
+        from .extraction import parse_template
+
+        try:
+            parse_template(values.get("template") or "")
+        except ValueError as error:
+            raise InvalidOperationInputError(str(error)) from error
+    elif operation is OperationType.CLASSIFY_ARCHIVE:
+        ClassifyParams.from_mapping(values)
+    else:  # pragma: no cover - OperationType 穷举，新增类型时触发测试提醒
+        raise InvalidOperationInputError(f"尚未接入参数校验的操作: {operation.value}")
+    return values

@@ -137,6 +137,8 @@ class OperationTaskUseCase:
         clock: Clock,
         id_generator: IdGenerator,
         upload_policy: UploadPolicy | None = None,
+        param_validator: Callable[[OperationType, Mapping[str, str]], Mapping[str, str]]
+        | None = None,
     ) -> None:
         self._catalog = catalog
         self._runner = runner
@@ -145,6 +147,7 @@ class OperationTaskUseCase:
         self._clock = clock
         self._id_generator = id_generator
         self._upload_policy = upload_policy
+        self._param_validator = param_validator
 
     def create(
         self,
@@ -155,6 +158,9 @@ class OperationTaskUseCase:
         """校验并落盘上传，创建 PENDING 任务后立即返回 task_id。"""
         capability = self._catalog.require(operation)
         ensure_operation_accepts(capability, [item.name for item in sources])
+        checked = dict(params or {})
+        if self._param_validator is not None:
+            checked = dict(self._param_validator(operation, checked))
         documents = store_uploads(self._storage, sources, self._upload_policy)
         task = ConversionTask.create(
             task_id=self._id_generator(),
@@ -162,7 +168,7 @@ class OperationTaskUseCase:
             target_format=capability.result_format,
             now=self._clock(),
             operation=operation,
-            operation_params=dict(params or {}),
+            operation_params=checked,
             inputs=documents,
         )
         task.set_stages(self.STAGE_PLAN, self._clock())

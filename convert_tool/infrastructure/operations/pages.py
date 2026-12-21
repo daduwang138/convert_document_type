@@ -11,6 +11,7 @@ from convert_tool.infrastructure.converters.contracts import MAX_IMAGE_FRAMES
 from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
 from .params import (
+    MANAGE_PAGES_ACTIONS,
     CropParams,
     PageEditParams,
     PageNumberParams,
@@ -398,23 +399,11 @@ def add_watermark(sources: Sequence[Path], target: Path, params: Mapping[str, st
 def manage_pages(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:
     """页面管理。params: action=merge|delete|extract|reorder|insert_blank|remove_blank|nup|toc。"""
     action = _param(params, "action", "merge")
+    if action not in MANAGE_PAGES_ACTIONS:
+        raise InvalidOperationInputError(f"action 只能是 {' / '.join(MANAGE_PAGES_ACTIONS)}")
     if action == "merge":
         merge_pdfs(sources, target, params)
         return
-    if action not in (
-        "delete",
-        "extract",
-        "reorder",
-        "insert_blank",
-        "remove_blank",
-        "nup",
-        "poster",
-        "deskew",
-        "toc",
-    ):
-        raise InvalidOperationInputError(
-            "action 只能是 merge / delete / extract / reorder / insert_blank / remove_blank / nup / poster / deskew / toc"
-        )
     if len(sources) > 1:
         raise InvalidOperationInputError(
             f"页面{action}一次只能处理 1 个文件，当前 {len(sources)} 个"

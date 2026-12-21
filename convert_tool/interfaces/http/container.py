@@ -63,6 +63,7 @@ from convert_tool.infrastructure.external.office_host import prewarm_in_backgrou
 from convert_tool.infrastructure.ocr.factory import build_runtime_ocr_engine
 from convert_tool.infrastructure.ocr.writer import PyMuPdfSearchableWriter
 from convert_tool.infrastructure.operations.factory import build_operation_registry
+from convert_tool.infrastructure.operations.params import validate_operation_params
 from convert_tool.infrastructure.persistence.janitor import StorageJanitor
 from convert_tool.infrastructure.persistence.json_task_repository import (
     JsonFileTaskRepository,
@@ -237,6 +238,7 @@ class Container:
             _utc_now,
             _new_id,
             upload_policy=self.upload_policy,
+            param_validator=validate_operation_params,
         )
         self.query_tasks = QueryTasksUseCase(tasks, storage)
         self.cancel_task = CancelTaskUseCase(tasks, _utc_now)

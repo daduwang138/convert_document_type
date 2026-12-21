@@ -25,6 +25,7 @@ from convert_tool.domain.value_objects import ConversionKey, FileFormat, Operati
 from convert_tool.infrastructure.converters.contracts import ConversionContext
 from convert_tool.infrastructure.converters.factory import build_converter_registry
 from convert_tool.infrastructure.operations.factory import build_operation_registry
+from convert_tool.infrastructure.operations.params import validate_operation_params
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -145,6 +146,12 @@ def _cmd_ops(args: argparse.Namespace) -> int:
         print(f"输入文件不存在：{', '.join(missing)}", file=sys.stderr)
         return 2
 
+    try:
+        validate_operation_params(operation, params)
+    except DomainError as error:
+        print(f"参数错误：{error}", file=sys.stderr)
+        return 2
+
     if args.output is not None:
         destination = args.output
         destination.parent.mkdir(parents=True, exist_ok=True)
@@ -193,8 +200,8 @@ def _cmd_batch(args: argparse.Namespace) -> int:
         return 2
 
     registry = build_operation_registry()
-    # 先整体校验：避免跑到一半才发现某步不可用或需要多文件。
-    for operation, _ in steps:
+    # 先整体校验：避免跑到一半才发现某步不可用、参数非法或需要多文件。
+    for operation, params in steps:
         capability = registry.require(operation)
         if not capability.available:
             print(
@@ -207,6 +214,11 @@ def _cmd_batch(args: argparse.Namespace) -> int:
                 f"{capability.label} 需要多个输入，不能放进批量模板",
                 file=sys.stderr,
             )
+            return 2
+        try:
+            validate_operation_params(operation, params)
+        except DomainError as error:
+            print(f"{capability.label} 参数错误：{error}", file=sys.stderr)
             return 2
 
     args.output.mkdir(parents=True, exist_ok=True)
