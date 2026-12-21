@@ -123,6 +123,22 @@ def test_latex_uses_title_once(tmp_path):
     assert r"\section{唯一标题}" not in text
 
 
+def test_list_continuation_preserves_inline_formatting():
+    source = "- **粗体** 第一行\n  续行含 *斜体* 与 `code`\n- 第二项\n"
+    blocks = parse_markdown(source)
+    list_block = next(block for block in blocks if block.kind == "list")
+    assert len(list_block.inlines) == 2
+    first = list_block.inlines[0]
+    kinds = [span.kind for span in first]
+    assert "strong" in kinds
+    assert "em" in kinds
+    assert "code" in kinds
+    assert any(
+        "第一行" in span.text and "续行含" in span.text for span in first if span.kind == "text"
+    )
+    assert list_block.inlines[1][0].text == "第二项"
+
+
 def test_latex_structure_for_lists_tables_and_code(tmp_path):
     source = tmp_path / "sample.md"
     source.write_text(_SAMPLE, encoding="utf-8")

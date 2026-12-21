@@ -169,6 +169,19 @@ def _aligns(separator: str) -> list[str]:
     return out
 
 
+def _append_continuation(inlines: list[Inline], continuation: str) -> list[Inline]:
+    """把续行文本接到上一项末尾，保留已有行内格式，并在两行之间补一个空格。"""
+    extra = parse_inline(continuation)
+    if not extra:
+        return inlines
+    if inlines and inlines[-1].kind == "text" and extra[0].kind == "text":
+        merged = Inline("text", f"{inlines[-1].text} {extra[0].text}")
+        return [*inlines[:-1], merged, *extra[1:]]
+    first = extra[0]
+    extra[0] = Inline(first.kind, f" {first.text}", first.href)
+    return [*inlines, *extra]
+
+
 def parse_markdown(source: str) -> list[Block]:
     lines = source.splitlines()
     blocks: list[Block] = []
@@ -267,10 +280,8 @@ def parse_markdown(source: str) -> list[Block]:
                 elif not is_ordered and bullet_item:
                     items.append(parse_inline(bullet_item.group(2)))
                 elif current.strip() and current.startswith(("  ", "\t")) and items:
-                    # 续行：接到上一项后面，避免多行列表项被拆成新段落
-                    items[-1] = parse_inline(
-                        " ".join(span.text for span in items[-1]) + " " + current.strip()
-                    )
+                    # 续行：解析成 Inline 后追加，保留加粗/斜体/代码/链接格式。
+                    items[-1] = _append_continuation(items[-1], current.strip())
                 else:
                     break
                 index += 1
