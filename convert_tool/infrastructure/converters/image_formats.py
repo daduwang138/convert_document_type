@@ -18,6 +18,7 @@
 from __future__ import annotations
 
 import io
+import logging
 import zipfile
 from pathlib import Path
 from typing import Any
@@ -30,6 +31,8 @@ from .contracts import MAX_IMAGE_FRAMES, ConversionContext
 from .icc_profiles import ICC_PROFILES
 from .image_pixel_codecs import encode_png16, encode_tiff16, encode_tiff16_pages
 from .input_guard import guard_image
+
+logger = logging.getLogger(__name__)
 
 IMAGE_TARGETS = ("png", "jpg", "bmp", "tiff", "webp", "gif", "ico", "avif", "heic")
 LOSSLESS_TARGETS = ("png", "bmp", "tiff", "ico")
@@ -57,7 +60,13 @@ def _parse_color(background: str) -> tuple[int, int, int]:
         return (255, 255, 255)
     if background == "black":
         return (0, 0, 0)
-    return tuple(int(background[index : index + 2], 16) for index in (1, 3, 5))  # type: ignore[return-value]
+    text = background.strip()
+    if len(text) == 7 and text.startswith("#"):
+        try:
+            return (int(text[1:3], 16), int(text[3:5], 16), int(text[5:7], 16))
+        except ValueError:
+            pass
+    raise ConversionError(f"无效的背景色: {background!r}")
 
 
 def _has_alpha(image) -> bool:
@@ -100,7 +109,8 @@ def _exif_bytes(image, policy: str) -> bytes | None:
         if policy == "safe" and 0x8825 in source:
             del source[0x8825]
         return source.tobytes()
-    except Exception:
+    except Exception as error:
+        logger.debug("EXIF 读取/序列化失败，已跳过元数据: %s", error)
         return None
 
 
@@ -312,7 +322,8 @@ def _apply_icc(image, mode: str, source_icc: bytes | None, target: str):
         if converted is None:
             return image, None
         return converted, target_bytes
-    except Exception:
+    except Exception as error:
+        logger.debug("ICC 转换失败，保留原图: %s", error)
         return image, None
 
 
