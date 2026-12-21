@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import logging
+import queue
+import threading
 from collections.abc import Callable, Sequence
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -161,9 +162,39 @@ class ExecuteConversionUseCase:
             for task_id in task_ids:
                 self._execute_one(task_id)
             return
-        with ThreadPoolExecutor(max_workers=workers, thread_name_prefix="convert-batch") as pool:
-            # list() 强制等待全部任务结束，并让等待期间的单任务异常照常被记录。
-            list(pool.map(self._execute_one, task_ids))
+        self._execute_parallel(task_ids, workers)
+
+    def _execute_parallel(self, task_ids: Sequence[str], workers: int) -> None:
+        """用守护线程并行执行批次：关闭超时后不阻塞解释器退出（下次启动按中断恢复）。"""
+        pending: queue.Queue[str] = queue.Queue()
+        for task_id in task_ids:
+            pending.put(task_id)
+        errors: list[BaseException] = []
+        lock = threading.Lock()
+
+        def worker() -> None:
+            while True:
+                try:
+                    task_id = pending.get_nowait()
+                except queue.Empty:
+                    return
+                try:
+                    self._execute_one(task_id)
+                except BaseException as error:  # pragma: no cover - BaseException 兜底
+                    with lock:
+                        errors.append(error)
+                    return
+
+        threads = [
+            threading.Thread(target=worker, name=f"convert-batch-{index}", daemon=True)
+            for index in range(workers)
+        ]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        if errors:
+            raise errors[0]
 
     def _execute_one(self, task_id: str) -> None:
         try:

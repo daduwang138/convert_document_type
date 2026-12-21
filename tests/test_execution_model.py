@@ -214,3 +214,42 @@ def test_background_routes_register_deferred_work(tmp_path, monkeypatch):
         assert len(ocr_background.tasks) == 0
     finally:
         container.close()
+
+
+def test_execute_batch_uses_daemon_workers(tmp_path):
+    import threading
+
+    from convert_tool.application.use_cases.conversion import ExecuteConversionUseCase
+    from convert_tool.domain.entities import ConversionTask
+    from convert_tool.domain.value_objects import Document, FileFormat
+    from tests.conftest import NOW
+    from tests.fixtures.in_memory_task_repository import InMemoryTaskRepository
+
+    class RecordingRunner:
+        def __init__(self) -> None:
+            self.daemon: list[bool] = []
+            self.names: list[str] = []
+
+        def run(self, task, on_progress=None):
+            self.daemon.append(threading.current_thread().daemon)
+            self.names.append(threading.current_thread().name)
+            return Document(task.id, "out.txt", task.target_format, 1)
+
+    tasks = InMemoryTaskRepository()
+    for task_id in ("t1", "t2"):
+        tasks.add(
+            ConversionTask.create(
+                task_id,
+                Document(f"src-{task_id}", "a.pdf", FileFormat("pdf"), 1),
+                FileFormat("txt"),
+                NOW,
+            )
+        )
+    runner = RecordingRunner()
+    use_case = ExecuteConversionUseCase(tasks, runner, lambda: NOW, batch_workers=2)
+
+    use_case.execute_batch(["t1", "t2"])
+
+    assert sorted(runner.daemon) == [True, True]
+    assert all(name.startswith("convert-batch-") for name in runner.names)
+    assert {tasks.get("t1").status.value, tasks.get("t2").status.value} == {"completed"}
