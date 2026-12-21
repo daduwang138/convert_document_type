@@ -44,11 +44,11 @@ from convert_tool.infrastructure.analysis.formula import (
     is_formula_line,
     math_font_ratio,
 )
-from convert_tool.infrastructure.converters.docx_layout_fidelity import (
+from convert_tool.infrastructure.converters.fidelity.docx_formula_fixed import (
     _FIXED_FORMULA_PROSE,
     _FIXED_FORMULA_SOURCE_PROSE,
-    _looks_like_prose,
 )
+from convert_tool.infrastructure.converters.fidelity.docx_formula_text import _looks_like_prose
 
 SAMPLE_DIR = Path("tests/测试文件")
 MIN_SIGNATURE = 4
