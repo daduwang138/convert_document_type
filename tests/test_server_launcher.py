@@ -264,3 +264,13 @@ def test_browser_falls_back_when_default_handler_raises(monkeypatch):
     main._open_browser("http://localhost:8000/")
 
     assert opened == ["http://localhost:8000/"]
+
+
+def test_port_available_reports_listening_port_as_busy():
+    import socket
+
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as occupied:
+        occupied.bind(("127.0.0.1", 0))
+        occupied.listen(1)
+        port = occupied.getsockname()[1]
+        assert main._port_available("127.0.0.1", port) is False

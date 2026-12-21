@@ -84,7 +84,10 @@ def _settings() -> Settings:
 def _port_available(host: str, port: int) -> bool:
     probe_host = _probe_host(host)
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
-        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        # Windows 下 SO_REUSEADDR 允许绑定到已被占用的端口，探测会误判为可用；
+        # 仅在 POSIX 上设置（避开 TIME_WAIT），Windows 用默认独占语义。
+        if os.name != "nt":
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         try:
             sock.bind((probe_host, port))
         except OSError:
