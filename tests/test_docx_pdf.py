@@ -143,3 +143,54 @@ def test_docx_to_pdf_capability_available_without_libreoffice():
     assert capability.available is True
     assert capability.quality is Quality.BEST_EFFORT
     assert "LibreOffice" in capability.label
+
+
+def test_render_preserves_inline_images(tmp_path):
+    pytest.importorskip("PIL")
+    import docx
+    from PIL import Image
+
+    image_path = tmp_path / "pic.png"
+    Image.new("RGB", (120, 60), (0, 180, 0)).save(image_path)
+    document = docx.Document()
+    document.add_paragraph("图片前的正文。")
+    document.add_picture(str(image_path))
+    document.add_paragraph("图片后的正文。")
+    source = tmp_path / "image.docx"
+    expected_width_pt = document.inline_shapes[0].width.pt
+    document.save(str(source))
+    target = tmp_path / "image.pdf"
+
+    DocxToPdfConverter(_NoOffice()).convert(_context(source, target))
+
+    pdf = pymupdf.open(target)
+    try:
+        page = pdf[0]
+        assert len(page.get_images(full=True)) == 1
+        infos = page.get_image_info()
+        assert infos and infos[0]["bbox"][2] - infos[0]["bbox"][0] == pytest.approx(
+            expected_width_pt, abs=1.0
+        )
+        text = page.get_text().replace("\n", "")
+        assert "图片前的正文。" in text and "图片后的正文。" in text
+    finally:
+        pdf.close()
+
+
+def test_render_adds_list_bullets_and_numbers(tmp_path):
+    import docx
+
+    document = docx.Document()
+    document.add_paragraph("第一项", style="List Bullet")
+    document.add_paragraph("第二项", style="List Bullet")
+    document.add_paragraph("步骤一", style="List Number")
+    document.add_paragraph("步骤二", style="List Number")
+    source = tmp_path / "list.docx"
+    document.save(str(source))
+    target = tmp_path / "list.pdf"
+
+    DocxToPdfConverter(_NoOffice()).convert(_context(source, target))
+
+    text = _text_of(target)
+    assert "• 第一项" in text and "• 第二项" in text
+    assert "1. 步骤一" in text and "2. 步骤二" in text

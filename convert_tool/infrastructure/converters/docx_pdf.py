@@ -1,8 +1,8 @@
 """Word（.docx）→ PDF：优先 LibreOffice，未安装时用内置简约排版兜底。
 
 内置渲染只保证「内容可读、可复制、可分页」：字体统一为 PyMuPDF 内置 CJK 字体，
-支持标题层级、正文自动换行、段落对齐、粗体、简单表格；图片、页眉页脚、分栏、
-精确行距与样式细节不还原——所以能力标签是「尽力还原」，有 LibreOffice 时走它。
+支持标题层级、正文自动换行、段落对齐、粗体、列表项目符号/编号、内嵌图片与简单表格；
+页眉页脚、分栏、精确行距与样式细节不还原——所以能力标签是「尽力还原」，有 LibreOffice 时走它。
 
 写入用 `TextWriter` 而非 `insert_text`：后者在页宽处直接截断字符串（不换行），
 长行会丢字；`TextWriter` 按实际字体度量布局，配合本模块的断行结果不会截断。
@@ -10,14 +10,22 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Sequence
+from io import BytesIO
 
 from convert_tool.domain.exceptions import TaskCancelledError
 
 from .contracts import ConversionContext
 from .input_guard import load_docx_document
 
+logger = logging.getLogger(__name__)
+
 _W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+_WP = "{http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing}"
+_A = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
+_R = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
+_EMU_PER_PT = 12700.0
 
 PAGE_WIDTH = 595.28  # A4
 PAGE_HEIGHT = 841.89
@@ -107,6 +115,7 @@ class DocxToPdfConverter:
                     _draw_table(block, state, ensure_space, write)
                 else:
                     _draw_paragraph(block, state, ensure_space, write, max_width)
+                    _draw_paragraph_images(block, state, ensure_space, flush, max_width)
                 flush()
             flush()
             # 内置 CJK 字体完整嵌入约 1.6 MB；子集化后只剩实际用到的字形。
@@ -182,6 +191,64 @@ def _paragraph_style(paragraph) -> tuple[float, bool]:
     return size, bold
 
 
+def _paragraph_images(paragraph) -> list[tuple[bytes, float, float]]:
+    """读取段落内的 DrawingML 图片（inline 与 anchor），返回 (位流, 宽pt, 高pt)。"""
+    images: list[tuple[bytes, float, float]] = []
+    for container in paragraph._p.iter(f"{_WP}inline", f"{_WP}anchor"):
+        blip = next(container.iter(f"{_A}blip"), None)
+        if blip is None:
+            continue
+        relationship_id = blip.get(f"{_R}embed")
+        if not relationship_id:
+            continue
+        try:
+            part = paragraph.part.related_parts[relationship_id]
+            blob = part.blob
+        except (KeyError, AttributeError):
+            continue
+        if not blob:
+            continue
+        width_pt = height_pt = 0.0
+        extent = container.find(f"{_WP}extent")
+        if extent is not None:
+            try:
+                width_pt = float(extent.get("cx", "0")) / _EMU_PER_PT
+                height_pt = float(extent.get("cy", "0")) / _EMU_PER_PT
+            except (TypeError, ValueError):
+                width_pt = height_pt = 0.0
+        if width_pt <= 0 or height_pt <= 0:
+            try:
+                from PIL import Image
+
+                with Image.open(BytesIO(blob)) as image:
+                    width_pt, height_pt = image.size[0] * 0.75, image.size[1] * 0.75
+            except Exception:
+                logger.debug("DOCX 图片尺寸读取失败，跳过图片", exc_info=True)
+                continue
+        images.append((blob, width_pt, height_pt))
+    return images
+
+
+def _draw_paragraph_images(paragraph, state, ensure_space, flush, max_width: float) -> None:
+    """把段落内图片按版心宽度等比缩放后插入当前页。"""
+    import pymupdf
+
+    for blob, width_pt, height_pt in _paragraph_images(paragraph):
+        if width_pt > max_width:
+            ratio = max_width / width_pt
+            width_pt *= ratio
+            height_pt *= ratio
+        ensure_space(height_pt + 4)
+        flush()
+        rect = pymupdf.Rect(MARGIN, state["y"], MARGIN + width_pt, state["y"] + height_pt)
+        try:
+            state["page"].insert_image(rect, stream=blob, keep_proportion=True)
+        except Exception:
+            logger.debug("DOCX 图片写入 PDF 失败，跳过", exc_info=True)
+            continue
+        state["y"] += height_pt + 4
+
+
 def _draw_paragraph(paragraph, state, ensure_space, write, max_width: float) -> None:
     font = state["font"]
     size, bold = _paragraph_style(paragraph)
@@ -191,6 +258,16 @@ def _draw_paragraph(paragraph, state, ensure_space, write, max_width: float) -> 
         ensure_space(height)
         state["y"] += height * 0.6
         return
+
+    style_name = (paragraph.style.name or "").strip().lower() if paragraph.style is not None else ""
+    if "list bullet" in style_name:
+        text = f"• {text}"
+        state["list_number"] = 0
+    elif "list number" in style_name:
+        state["list_number"] = int(state.get("list_number", 0)) + 1
+        text = f"{state['list_number']}. {text}"
+    else:
+        state["list_number"] = 0
 
     alignment = getattr(paragraph, "alignment", None)
     align = getattr(alignment, "value", alignment)

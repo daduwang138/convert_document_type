@@ -563,7 +563,7 @@ def _register_office_converters(env: _RegistryEnv) -> None:
         "pdf",
         DocxToPdfConverter(office_engine),
         Quality.BEST_EFFORT,
-        "Word → PDF（优先 WPS/Office/LibreOffice，否则内置排版）",
+        "Word → PDF（优先 WPS/Office/LibreOffice，否则内置排版，保留文本/表格/列表/内嵌图片）",
         prober=docx_pdf,
         hint=_OFFICE_PDF_HINT_EITHER,
     )
