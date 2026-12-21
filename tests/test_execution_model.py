@@ -6,11 +6,12 @@ from pathlib import Path
 import pytest
 from fastapi import BackgroundTasks, UploadFile
 
-from convert_tool.domain.exceptions import OcrUnavailableError
+from convert_tool.domain.exceptions import OcrUnavailableError, QueueFullError
 from convert_tool.infrastructure.converters.pdf import _pymupdf
 from convert_tool.infrastructure.execution.gated_executor import GatedTaskExecutor
 from convert_tool.interfaces.http.container import Container
 from convert_tool.interfaces.http.routers import (
+    MAX_ACTIVE_BATCHES,
     analyze_uploads,
     ocr_uploads,
     schedule_conversions,
@@ -152,6 +153,35 @@ def test_analysis_route_is_gated(tmp_path):
         result = analyze_uploads(container, [upload_pdf(pdf)])
         assert result.page_count == 1
         assert gate.events == ["acquire", "release"]
+    finally:
+        container.close()
+
+
+def _full_container(tmp_path) -> Container:
+    container = Container(settings_for(tmp_path))
+    for _ in range(MAX_ACTIVE_BATCHES):
+        container.executor.deferred(lambda: None)
+    return container
+
+
+def test_sync_ocr_route_rejected_when_queue_full(tmp_path):
+    pdf = tmp_path / "a.pdf"
+    make_pdf(pdf)
+    container = _full_container(tmp_path)
+    try:
+        with pytest.raises(QueueFullError):
+            ocr_uploads(container, [upload_pdf(pdf)], "pdf")
+    finally:
+        container.close()
+
+
+def test_analysis_route_rejected_when_queue_full(tmp_path):
+    pdf = tmp_path / "a.pdf"
+    make_pdf(pdf)
+    container = _full_container(tmp_path)
+    try:
+        with pytest.raises(QueueFullError):
+            analyze_uploads(container, [upload_pdf(pdf)])
     finally:
         container.close()
 

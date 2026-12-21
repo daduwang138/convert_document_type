@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 import mmap
 from collections.abc import Callable, Iterator, Mapping
@@ -267,17 +268,19 @@ def analyze_uploads(
     container: WorkDep, files: list[UploadFile], password: str | None = None
 ) -> DocumentAnalysisSnapshot:
     """文档解析的入口逻辑；路由只负责把表单字段转成这里的类型化参数。"""
+    _ensure_queue_capacity(container.executor)
     sources = _prepare_pdf_sources(_collect_sources(files, container.upload_policy), password)
     return container.executor.run(lambda: container.analyze_document.execute(sources))
 
 
 @router.post("/ocr/analyze", response_model=DocumentAnalysisSnapshot)
-def analyze_document(
+async def analyze_document(
     container: WorkDep,
     files: list[UploadFile] = File(...),
     password: str | None = Form(None),
 ):
-    return analyze_uploads(container, files, password)
+    # 同步 OCR/分析会阻塞等待并发闸门；放到独立线程池，避免占住 anyio 线程池里的轮询线程。
+    return await asyncio.to_thread(analyze_uploads, container, files, password)
 
 
 def ocr_uploads(
@@ -286,6 +289,7 @@ def ocr_uploads(
     target_format: str,
     password: str | None = None,
 ):
+    _ensure_queue_capacity(container.executor)
     sources = _prepare_pdf_sources(_collect_sources(files, container.upload_policy), password)
     target = FileFormat(target_format)
     ref, filename = container.executor.run(lambda: container.run_ocr.execute(sources, target))
@@ -293,13 +297,13 @@ def ocr_uploads(
 
 
 @router.post("/ocr")
-def run_ocr(
+async def run_ocr(
     container: WorkDep,
     files: list[UploadFile] = File(...),
     target_format: str = Form("pdf"),
     password: str | None = Form(None),
 ):
-    return ocr_uploads(container, files, target_format, password)
+    return await asyncio.to_thread(ocr_uploads, container, files, target_format, password)
 
 
 def schedule_ocr_pipeline(
