@@ -17,7 +17,7 @@ from convert_tool.domain.ports import (
     SearchableDocumentWriter,
     TaskRepository,
 )
-from convert_tool.domain.value_objects import BlobRef, FileFormat, TaskStatus
+from convert_tool.domain.value_objects import BlobRef, FileFormat, TaskKind, TaskStatus
 
 from ..dto import SourceContent
 from ..upload import UploadPolicy, store_uploads
@@ -65,6 +65,7 @@ class OcrPipelineUseCase:
             source=documents[0],
             target_format=target,
             now=self._clock(),
+            kind=TaskKind.OCR_PIPELINE,
         )
         task.set_stages(STAGE_PLAN, self._clock())
         self._tasks.add(task)
@@ -149,7 +150,10 @@ class OcrPipelineUseCase:
                 ),
             )
         finally:
-            self._storage.discard(document)
+            # 成功才回收源文件；失败/取消保留源 blob，允许续传重新执行。
+            stored = self._tasks.get(task_id)
+            if stored is not None and stored.status is TaskStatus.COMPLETED:
+                self._storage.discard(document)
 
     def _commit(self, task_id: str, action: Callable[[ConversionTask], None]) -> None:
         """对存储中的最新任务态应用一次阶段变更；CAS 冲突重试、取消优先（见 task_commits）。"""

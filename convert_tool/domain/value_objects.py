@@ -285,6 +285,14 @@ class TaskStatus(str, Enum):
 _TERMINAL_STATUSES = frozenset({TaskStatus.COMPLETED, TaskStatus.FAILED, TaskStatus.EXPIRED})
 
 
+class TaskKind(str, Enum):
+    """任务类型：决定续传时由哪个用例重新执行。"""
+
+    CONVERSION = "conversion"
+    OPERATION = "operation"
+    OCR_PIPELINE = "ocr_pipeline"
+
+
 class Quality(str, Enum):
     LOSSLESS = "lossless"
     HIGH = "high"

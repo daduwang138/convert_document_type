@@ -13,6 +13,7 @@ from .value_objects import (
     OperationType,
     StageProgress,
     StageStatus,
+    TaskKind,
     TaskStatus,
 )
 
@@ -47,6 +48,8 @@ class ConversionTask:
     operation_params: dict[str, str] = field(default_factory=dict)
     # 多文件操作的完整输入（含 task.source，即 inputs[0]）；空表示仅 task.source
     inputs: tuple[Document, ...] = ()
+    # 任务类型：普通转换 / 文档操作 / OCR 流水线（决定续传分派）
+    kind: TaskKind = TaskKind.CONVERSION
 
     @classmethod
     def create(
@@ -60,7 +63,11 @@ class ConversionTask:
         operation: OperationType | None = None,
         operation_params: dict[str, str] | None = None,
         inputs: Sequence[Document] = (),
+        kind: TaskKind | None = None,
     ) -> ConversionTask:
+        resolved_kind = kind or (
+            TaskKind.OPERATION if operation is not None else TaskKind.CONVERSION
+        )
         return cls(
             id=task_id,
             source=source,
@@ -72,6 +79,7 @@ class ConversionTask:
             operation=operation,
             operation_params=dict(operation_params or {}),
             inputs=tuple(inputs),
+            kind=resolved_kind,
         )
 
     def input_documents(self) -> tuple[Document, ...]:

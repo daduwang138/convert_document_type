@@ -75,6 +75,8 @@ class TaskSnapshot:
     resumable: bool = False
     # 文档操作任务的类型（如 manage_pages / pdf_compare）；格式转换任务为 None。
     operation: str | None = None
+    # 任务类型：conversion / operation / ocr_pipeline（续传按此分派）。
+    kind: str = "conversion"
 
     @classmethod
     def from_task(cls, task: ConversionTask) -> TaskSnapshot:
@@ -104,6 +106,7 @@ class TaskSnapshot:
             artifact_names=tuple(artifact.name for artifact in task.artifacts),
             error_code=task.error_code,
             operation=task.operation.value if task.operation else None,
+            kind=task.kind.value,
         )
 
 

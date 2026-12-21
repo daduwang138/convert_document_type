@@ -35,6 +35,7 @@ from convert_tool.domain.value_objects import (
     ImageExportOptions,
     LayoutMode,
     OperationType,
+    TaskKind,
 )
 from convert_tool.infrastructure.observability_metrics import REGISTRY
 from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
@@ -537,9 +538,13 @@ def cancel_task(task_id: str, container: TaskControlDep):
 def resume_task(task_id: str, background: BackgroundTasks, container: TaskControlDep):
     _ensure_queue_capacity(container.executor)
     snapshot = container.resume_task.execute(task_id)
-    if snapshot.operation:
+    if snapshot.kind == TaskKind.OPERATION.value:
         background.add_task(
             container.executor.deferred(lambda: container.run_operation_task.execute(task_id))
+        )
+    elif snapshot.kind == TaskKind.OCR_PIPELINE.value:
+        background.add_task(
+            container.executor.deferred(lambda: container.ocr_pipeline.execute(task_id))
         )
     else:
         background.add_task(

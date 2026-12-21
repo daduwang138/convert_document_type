@@ -106,6 +106,7 @@ class TaskControlView:
     delete_tasks: DeleteTasksUseCase
     run_batch: ExecuteConversionUseCase
     run_operation_task: OperationTaskUseCase
+    ocr_pipeline: OcrPipelineUseCase
     executor: TaskExecutor
 
 
