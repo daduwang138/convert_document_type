@@ -189,6 +189,20 @@ def test_request_context_reuses_incoming_request_id():
         REQUEST_ID.reset(token)
 
 
+def test_request_context_rejects_untrusted_request_id():
+    for bad in (b"x" * 200, b"bad id", b"bad/slash", b"\xe4\xb8\xad\xe6\x96\x87"):
+        request = Request(scope(headers=[(b"x-request-id", bad)]))
+        token, request_id, started = begin_request(request)
+        try:
+            assert request_id != bad.decode("latin-1")
+            assert len(request_id) == 16
+            response = Response("ok")
+            finish_request(request, response, request_id, started)
+            assert response.headers["x-request-id"] == request_id
+        finally:
+            REQUEST_ID.reset(token)
+
+
 def test_request_context_generates_request_id_when_missing():
     request = Request(scope())
     token, request_id, started = begin_request(request)

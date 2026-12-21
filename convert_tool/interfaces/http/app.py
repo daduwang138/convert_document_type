@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import time
 from contextlib import asynccontextmanager
 from typing import Any
@@ -238,8 +239,18 @@ def _unexpected_error_handler():
     return lambda request, error: unexpected_error_response(request, error)
 
 
+_REQUEST_ID_PATTERN = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
+
+
+def _safe_request_id(value: str | None) -> str:
+    """只接受短 ASCII 标识作为客户端传入的请求 ID，防止日志/响应头注入。"""
+    if value and _REQUEST_ID_PATTERN.fullmatch(value):
+        return value
+    return new_request_id()
+
+
 def begin_request(request: Request):
-    request_id = request.headers.get("x-request-id") or new_request_id()
+    request_id = _safe_request_id(request.headers.get("x-request-id"))
     token = REQUEST_ID.set(request_id)
     request.state.request_id = request_id
     return token, request_id, time.perf_counter()
