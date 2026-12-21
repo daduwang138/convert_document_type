@@ -101,10 +101,17 @@ convert_tool/
 
 web/                           原生 HTML/CSS/JS，无构建
 ├── core.js                    纯逻辑内核（文案、别名、阈值、任务视图模型）
-├── app.js                     浏览器页面
 ├── operation-fields.js        操作参数 schema
+├── app-core.js                页面公共层（请求与启动、状态/DOM 引用、通用工具）
+├── app-convert.js             格式转换工作区
+├── app-tasks.js               任务列表与轮询
+├── app-operations.js          文档操作工作区
+├── app-capabilities.js        能力中心
+├── app.js                     页面入口（页签、全局事件与初始化）
 └── style.css / index.html
 ```
+
+前端按视图拆分为 `app-*.js` 经典脚本，共享全局词法环境，由 `index.html` 按 `operation-fields.js → core.js → app-core.js → app-convert.js → app-tasks.js → app-operations.js → app-capabilities.js → app.js` 的顺序加载；`app.js` 只保留页签、全局事件绑定与 `bootstrap()` 启动，静态契约测试统一经 `tests/conftest.py::web_app_source()` 按加载顺序拼接校验。
 
 ## 3. 请求链路
 
@@ -310,7 +317,7 @@ GET /api/transformations  ← 合并 conversion + operation + ocr
 
 ### 4.5 页面级操作（24 项，按 7 类分组）
 
-注册于 `infrastructure/operations/factory.py`，实现按家族拆在 `infrastructure/operations/` 下（`pages.py` / `optimize.py` / `security.py` / `compare.py` / `extraction_ops.py` 等）。签名统一为 `handler(sources, target, params)`；带参操作先用 `params.py` 的值对象 `from_mapping` 在边界一次性解析校验，内部只读字段。界面参数定义集中在 `web/operation-fields.js`，浏览器页面（`app.js`）使用这一份，`tests/test_operation_fields_shared.py` 断言其与路由 `Form` 字段一致。
+注册于 `infrastructure/operations/factory.py`，实现按家族拆在 `infrastructure/operations/` 下（`pages.py` / `optimize.py` / `security.py` / `compare.py` / `extraction_ops.py` 等）。签名统一为 `handler(sources, target, params)`；带参操作先用 `params.py` 的值对象 `from_mapping` 在边界一次性解析校验，内部只读字段。界面参数定义集中在 `web/operation-fields.js`，浏览器页面（`web/app-*.js`）使用这一份，`tests/test_operation_fields_shared.py` 断言其与路由 `Form` 字段一致。
 
 同类能力在**注册层**合并为复合操作，用 `action` / `mode` 分流到具体实现函数——界面上的操作数对齐「用户想做的事」，而不是与实现函数一一对应。
 

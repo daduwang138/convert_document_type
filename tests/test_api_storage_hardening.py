@@ -4,7 +4,6 @@ import io
 import os
 import time
 import zipfile
-from pathlib import Path
 
 import pytest
 from fastapi import BackgroundTasks, UploadFile
@@ -33,7 +32,7 @@ from convert_tool.infrastructure.persistence.local_storage import LocalFileStora
 from convert_tool.interfaces.http.app import create_app
 from convert_tool.interfaces.http.container import Container
 from convert_tool.interfaces.http.routers import _stream_chunks, schedule_conversions
-from tests.conftest import NOW, settings_for
+from tests.conftest import NOW, ROOT, settings_for, web_app_source
 from tests.fixtures.in_memory_task_repository import (
     InMemoryTaskRepository,
 )
@@ -148,13 +147,12 @@ def test_invalid_libreoffice_path_is_reported(tmp_path):
 
 
 def test_frontend_guards_against_known_regressions():
-    script = Path(__file__).resolve().parents[1] / "web" / "app.js"
-    content = script.read_text(encoding="utf-8")
+    content = web_app_source()
 
     assert "setInterval" not in content
     # 轮询间隔常量在共享内核，app.js 只引用，不写死字面量。
     assert "setTimeout(poll, POLL_INTERVAL)" in content
-    assert "POLL_INTERVAL = 800" in (script.parent / "core.js").read_text(encoding="utf-8")
+    assert "POLL_INTERVAL = 800" in (ROOT / "web" / "core.js").read_text(encoding="utf-8")
     assert "setTimeout(() => URL.revokeObjectURL(url)" in content
     assert "capabilitiesLoaded" in content
     assert "const snapshot = [...state.files]" in content

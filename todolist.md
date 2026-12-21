@@ -26,7 +26,7 @@
 - [x] `docx_layout_fidelity.py` / `flow_lines.py` 按职责拆为 `fidelity/docx_*.py` 与 `flow_*.py`，原模块保留门面与全量 re-export。
 - [x] `storage/` 诊断产物清理（1,353.9 MB → 0.6 MB，保留 `blobs/`、`logs/`、`tasks.json`、`tasks.sqlite3*`）。
 - [x] `todolist.md` 历史归档瘦身（1,453 行 → 本页）。
-- [ ] `web/app.js` 按视图模块化（当前单文件，拆分后需同步静态资源版本号与前端契约测试）。
+- [x] `web/app.js` 按视图模块化（拆为 `app-core.js` / `app-convert.js` / `app-tasks.js` / `app-operations.js` / `app-capabilities.js` + 入口 `app.js`，静态版本 `app.js?v=54`、新模块 `?v=1`，前端契约测试按 `index.html` 顺序读取全部页面脚本）。
 - [ ] JSON 任务仓储标注弃用（默认 sqlite；保留兼容期与迁移说明）。
 
 ## ⏸ 遗留：待材料 / 待决策后启动

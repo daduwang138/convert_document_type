@@ -2,15 +2,12 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-
 from convert_tool.application.dto import CapabilitySnapshot
 from convert_tool.application.use_cases.ocr import OcrStatusSnapshot
 from convert_tool.application.use_cases.transformation_sources import compose_transformations
 from convert_tool.domain.value_objects import ConversionKey, FileFormat, Quality
 from convert_tool.infrastructure.converters.factory import build_converter_registry
-
-ROOT = Path(__file__).resolve().parent.parent
+from tests.conftest import ROOT, web_app_source
 
 
 def test_office_pdf_capabilities_expose_hint():
@@ -56,7 +53,7 @@ def test_compose_transformations_passes_hint():
 
 
 def test_frontend_renders_hint():
-    app_js = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+    app_js = web_app_source()
     index_html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
     assert "item.hint" in app_js
     assert "ti-hint" in index_html

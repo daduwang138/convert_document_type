@@ -2,11 +2,11 @@ from __future__ import annotations
 
 from convert_tool.interfaces.http.container import Container
 from convert_tool.interfaces.http.routers import list_transformations
-from tests.conftest import ROOT, settings_for
+from tests.conftest import ROOT, settings_for, web_app_source
 
 
 def test_frontend_no_longer_fetches_legacy_capability_endpoints():
-    content = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+    content = web_app_source()
 
     assert "apiFetch('/api/transformations')" in content
     assert "fetch('/api/capabilities')" not in content
@@ -20,7 +20,7 @@ def test_frontend_no_longer_fetches_legacy_capability_endpoints():
 
 def test_task_row_view_model_is_shared():
     core = (ROOT / "web" / "core.js").read_text(encoding="utf-8")
-    app = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+    app = web_app_source()
 
     assert "function taskViewModel" in core
     assert "taskViewModel," in core
@@ -30,7 +30,7 @@ def test_task_row_view_model_is_shared():
 
 
 def test_frontend_waits_for_service_before_loading():
-    app = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+    app = web_app_source()
     html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
 
     assert "async function waitForService()" in app
@@ -42,8 +42,22 @@ def test_frontend_waits_for_service_before_loading():
     # 直接双击 HTML 会走 file://，必须给出明确提示。
     assert "location.protocol === 'file:'" in app
     # 静态资源版本号必须随脚本更新递增。
-    assert "app.js?v=53" in html
+    assert "app.js?v=54" in html
     assert "core.js?v=9" in html
+    # app.js 已按视图拆分为多个经典脚本，必须按顺序在入口前全部加载。
+    modules = (
+        "app-core.js",
+        "app-convert.js",
+        "app-tasks.js",
+        "app-operations.js",
+        "app-capabilities.js",
+    )
+    positions = []
+    for module in modules:
+        assert f"{module}?v=1" in html
+        positions.append(html.index(module))
+    positions.append(html.index("app.js?v=54"))
+    assert positions == sorted(positions), "app-*.js 必须在 app.js 之前并按依赖顺序加载"
 
 
 def test_pdf_password_input_is_wired():
@@ -51,14 +65,14 @@ def test_pdf_password_input_is_wired():
     assert 'id="pdf-password"' in html
     assert 'type="password"' in html
 
-    app = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+    app = web_app_source()
     assert "form.append('password'" in app
     assert "pdf_password_required" in app
 
 
 def test_image_export_controls_are_wired():
     html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
-    app = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+    app = web_app_source()
     core = (ROOT / "web" / "core.js").read_text(encoding="utf-8")
     style = (ROOT / "web" / "style.css").read_text(encoding="utf-8")
 
@@ -132,7 +146,7 @@ def test_transformation_endpoint_carries_operation_result_name(tmp_path):
 
 def test_removed_document_understanding_has_no_frontend_entry():
     html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
-    app = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+    app = web_app_source()
     core = (ROOT / "web" / "core.js").read_text(encoding="utf-8")
     style = (ROOT / "web" / "style.css").read_text(encoding="utf-8")
 

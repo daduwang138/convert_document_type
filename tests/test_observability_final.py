@@ -30,7 +30,7 @@ from convert_tool.infrastructure.operations.factory import build_operation_regis
 from convert_tool.interfaces.http import app as app_module
 from convert_tool.interfaces.http.routers import _stream_chunks, download_archive
 from convert_tool.interfaces.http.schemas import ArchiveRequest
-from tests.conftest import ROOT
+from tests.conftest import ROOT, web_app_source
 
 
 @pytest.fixture(autouse=True)
@@ -247,7 +247,7 @@ def test_ocr_kernel_uses_bound_engine(tmp_path):
 
 
 def test_frontend_polling_hardening():
-    source = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+    source = web_app_source()
     for needle in (
         "pollGeneration",
         "pendingIds",

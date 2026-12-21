@@ -27,7 +27,7 @@ from convert_tool.domain.value_objects import (
 from convert_tool.infrastructure.persistence.local_storage import LocalFileStorage
 from convert_tool.interfaces.http.app import create_app
 from convert_tool.interfaces.http.routers import resume_task
-from tests.conftest import NOW, ROOT
+from tests.conftest import NOW, web_app_source
 from tests.fixtures.in_memory_task_repository import (
     InMemoryTaskRepository,
 )
@@ -193,7 +193,7 @@ def test_openapi_exposes_resume_endpoint():
 
 
 def test_frontend_resume_entry_is_wired():
-    source = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+    source = web_app_source()
 
     assert "if (view.resumable)" in source
     assert "resume.onclick = () => resumeTask(view.id)" in source

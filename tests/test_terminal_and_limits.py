@@ -34,7 +34,7 @@ from convert_tool.interfaces.http.app import (
     unexpected_error_response,
 )
 from convert_tool.interfaces.http.schemas import ArchiveRequest
-from tests.conftest import NOW, ROOT
+from tests.conftest import NOW, ROOT, web_app_source
 from tests.fixtures.in_memory_task_repository import (
     InMemoryTaskRepository,
 )
@@ -169,7 +169,7 @@ def test_both_500_exits_share_the_same_envelope():
 
 
 def test_frontend_distinguishes_expired_and_purged_records():
-    source = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+    source = web_app_source()
     core = (ROOT / "web" / "core.js").read_text(encoding="utf-8")
     # 状态文案与终态判定在共享内核，app.js 只负责渲染。
     assert "expired: '结果已过期'" in core

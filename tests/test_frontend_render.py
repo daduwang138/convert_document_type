@@ -1,7 +1,7 @@
 """前端真实渲染测试：用无头浏览器跑生产页面，验证 JS 与 CSS 真的生效。
 
 取代原先的 capability_view_harness.js（vm 手工模拟 DOM）：这里不模拟任何东西，
-直接拿 web/index.html 的真实结构 + 真实 app.js / core.js / style.css 渲染，
+直接拿 web/index.html 的真实结构 + 真实 app*.js / core.js / style.css 渲染，
 再从 dump 出的 DOM 里读结果。找不到浏览器时按项目约定 skip，不写假断言。
 """
 
@@ -173,10 +173,11 @@ def find_browser() -> str | None:
 def build_page(tmp_path: Path) -> Path:
     """用生产 index.html 的真实 DOM，内联真实脚本与 CSS，喂真实能力数据。"""
     index = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
-    css = (ROOT / "web" / "style.css").read_text(encoding="utf-8")
-    fields = (ROOT / "web" / "operation-fields.js").read_text(encoding="utf-8")
-    core = (ROOT / "web" / "core.js").read_text(encoding="utf-8")
-    app = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+    web = ROOT / "web"
+    css = (web / "style.css").read_text(encoding="utf-8")
+    scripts = re.findall(r'<script src="/static/([^"?]+\.js)(?:\?[^"]*)?"></script>', index)
+    assert "core.js" in scripts and "app.js" in scripts, "index.html 脚本清单解析异常"
+    inline = {name: (web / name).read_text(encoding="utf-8") for name in scripts}
 
     container = Container(Settings.from_env())
     try:
@@ -186,15 +187,20 @@ def build_page(tmp_path: Path) -> Path:
 
     page = re.sub(r'<link rel="stylesheet"[^>]*>', f"<style>{css}</style>", index)
     page = re.sub(r"<script[^>]*></script>", "", page)
-    bootstrap = (
-        f"<script>{fields}</script>\n<script>{core}</script>\n"
-        f"<script>const DATA = {json.dumps(items, ensure_ascii=False)};"
-        "window.fetch = async (url) => ({ ok: true, json: async () => "
-        "(String(url).includes('/api/transformations') ? DATA : []) });"
-        "</script>\n"
-        f"<script>{app}</script>\n"
-        f"<script>{_PROBE_SCRIPT}</script>"
-    )
+    tags = []
+    for name in scripts:
+        if name == "core.js":
+            tags.append(f"<script>{inline[name]}</script>")
+            tags.append(
+                f"<script>const DATA = {json.dumps(items, ensure_ascii=False)};"
+                "window.fetch = async (url) => ({ ok: true, json: async () => "
+                "(String(url).includes('/api/transformations') ? DATA : []) });"
+                "</script>"
+            )
+        else:
+            tags.append(f"<script>{inline[name]}</script>")
+    tags.append(f"<script>{_PROBE_SCRIPT}</script>")
+    bootstrap = "\n".join(tags)
     page = page.replace("</body>", f"{bootstrap}\n</body>")
     target = tmp_path / "render.html"
     target.write_text(page, encoding="utf-8")

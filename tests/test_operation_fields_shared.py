@@ -5,6 +5,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from tests.conftest import web_app_source
+
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "web"
 # 后端可选参数，故意不暴露到界面（高级用法）。
@@ -46,7 +48,7 @@ def test_every_operation_with_input_is_covered():
 
 
 def test_frontend_uses_the_shared_definition():
-    source = (WEB / "app.js").read_text(encoding="utf-8")
+    source = web_app_source()
     assert "const OPERATION_FIELDS = {" not in source
     assert "const OP_FIELDS = {" not in source
     assert "OPERATION_FIELDS[" in source
@@ -94,7 +96,7 @@ def test_transformations_expose_operation_category(tmp_path):
 
 
 def test_frontend_groups_by_category():
-    web = (WEB / "app.js").read_text(encoding="utf-8")
+    web = web_app_source()
 
     assert "category: item.category" in web
     assert "optgroup" in web

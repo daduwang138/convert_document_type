@@ -23,7 +23,7 @@ from convert_tool.infrastructure.persistence.local_storage import LocalFileStora
 from convert_tool.interfaces.http.container import Container
 from convert_tool.interfaces.http.dependencies import ApiDependencies
 from convert_tool.interfaces.http.routers import cancel_task
-from tests.conftest import NOW, ROOT, settings_for
+from tests.conftest import NOW, settings_for, web_app_source
 
 
 def new_task(task_id: str = "t1", target: str = "docx") -> ConversionTask:
@@ -160,7 +160,7 @@ def test_api_facade_exposes_cancel_use_case(tmp_path):
 
 
 def test_frontend_cancellation_and_polling_limits():
-    source = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+    source = web_app_source()
     for needle in (
         "/api/tasks/${id}/cancel",
         "function cancelTask(",

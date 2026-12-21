@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
@@ -19,6 +20,15 @@ from convert_tool.domain.value_objects import (
 
 ROOT = Path(__file__).resolve().parents[1]
 NOW = datetime(2026, 1, 1, tzinfo=UTC)
+
+
+def web_app_source() -> str:
+    """按 index.html 的加载顺序拼接全部 app*.js 页面脚本，供静态契约测试使用。"""
+    web = ROOT / "web"
+    index = (web / "index.html").read_text(encoding="utf-8")
+    names = re.findall(r'/static/(app[^"?]*\.js)(?:\?[^"]*)?', index)
+    assert names, "index.html 未加载任何 app*.js"
+    return "\n".join((web / name).read_text(encoding="utf-8") for name in names)
 
 
 def settings_for(tmp_path: Path, **overrides) -> Settings:

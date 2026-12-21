@@ -26,7 +26,7 @@ from convert_tool.interfaces.http.app import (
 )
 from convert_tool.interfaces.http.container import Container
 from convert_tool.interfaces.http.routers import schedule_conversions
-from tests.conftest import ROOT, settings_for
+from tests.conftest import ROOT, settings_for, web_app_source
 
 
 def scope() -> dict:
@@ -203,7 +203,7 @@ def test_startup_failure_exits_nonzero(monkeypatch):
 
 
 def test_frontend_attaches_error_code_to_messages():
-    source = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+    source = web_app_source()
     core = (ROOT / "web" / "core.js").read_text(encoding="utf-8")
     # errorMessage 的定义在共享内核，app.js 只负责调用。
     assert "function errorMessage" in core
