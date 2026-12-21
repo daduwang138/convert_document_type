@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Any
 
 from convert_tool.domain.value_objects import ConversionKey, FileFormat, Quality
 
@@ -99,116 +101,19 @@ class ConverterOptions:
     max_scanned_docx_pages: int = 500
 
 
-def build_converter_registry(
-    libreoffice_path: str | None = None,
-    *,
-    options: ConverterOptions | None = None,
-    scanned_fallback: ScannedPdfFallback | None = None,
-    scanned_pptx_fallback: ScannedPdfFallback | None = None,
-    scanned_text_fallback: ScannedPdfFallback | None = None,
-    scanned_markdown_fallback: ScannedPdfFallback | None = None,
-    ocr_engine=None,
-) -> ConverterRegistry:
-    opts = options or ConverterOptions()
-    render_zoom = opts.render_zoom
-    max_image_pages = opts.max_image_pages
-    jpeg_quality = opts.jpeg_quality
-    jp2_lossless = opts.jp2_lossless
-    pdf_html_mode = opts.pdf_html_mode
-    spreadsheet_xml_mode = opts.spreadsheet_xml_mode
-    max_pptx_pages = opts.max_pptx_pages
-    max_docx_pages = opts.max_docx_pages
-    max_scanned_docx_pages = opts.max_scanned_docx_pages
+class _RegistryDraft:
+    """收集注册项与 prober：统一包上 SourceCheckedConverter 并登记。"""
 
-    libreoffice = LibreOfficeRunner(libreoffice_path)
-    office_engine = OfficeEngine(libreoffice, OfficeComRunner())
-    if ocr_engine is None:
-        # CLI / 脚本直接建注册表时也要能识别表格截图；容器会传入自己的引擎实例。
-        from ..ocr.factory import build_runtime_ocr_engine
-
-        ocr_engine = build_runtime_ocr_engine()
-    pil = dependency_probe((("PIL",),), missing_dependency_reason("Pillow", "Pillow"))
-    heic = dependency_probe(
-        (("pillow_heif",),),
-        missing_dependency_reason("pillow-heif", "pillow-heif"),
-    )
-
-    def heic_encode_probe() -> ProbeResult:
-        from ..image_support import heif_encoder_available
-
-        available, reason = heic()
-        if not available:
-            return False, reason
-        if heif_encoder_available():
-            return True, ""
-        return False, "当前 pillow-heif 未内置 HEIC 编码器（需要 libheif x265）"
-
-    heic_encode = cached_probe(heic_encode_probe)
-
-    def avif_probe() -> ProbeResult:
-        try:
-            from PIL import features
-
-            if features.check("avif"):
-                return True, ""
-        except Exception:
-            pass
-        return False, "当前 Pillow 不含 AVIF 支持（需要 Pillow >= 11.3 且内置 libavif）"
-
-    avif = cached_probe(avif_probe)
-    raw = dependency_probe(
-        (("rawpy",),),
-        missing_dependency_reason("rawpy", "rawpy（相机 RAW 解码）"),
-    )
-    pymupdf = dependency_probe(
-        (("pymupdf",), ("fitz",)), missing_dependency_reason("PyMuPDF", "PyMuPDF")
-    )
-    pdf_image = dependency_probe(
-        (("pymupdf", "PIL"), ("fitz", "PIL")),
-        missing_dependency_reason("PyMuPDF / Pillow", "PyMuPDF Pillow"),
-    )
-    pdf_table = dependency_probe(
-        (("pymupdf", "openpyxl"), ("fitz", "openpyxl")),
-        missing_dependency_reason("PyMuPDF / openpyxl", "PyMuPDF openpyxl"),
-    )
-    docx = dependency_probe((("docx",),), missing_dependency_reason("python-docx", "python-docx"))
-    # docx → pdf：有 LibreOffice 走它，没有则内置渲染，故两者都在才算就绪。
-    docx_pdf = dependency_probe(
-        (("docx", "pymupdf"), ("docx", "fitz")),
-        missing_dependency_reason("python-docx / PyMuPDF", "python-docx PyMuPDF"),
-    )
-    openpyxl = dependency_probe((("openpyxl",),), missing_dependency_reason("openpyxl", "openpyxl"))
-    yaml_probe = dependency_probe((("yaml",),), missing_dependency_reason("PyYAML", "PyYAML"))
-    yaml_xlsx = dependency_probe(
-        (("yaml", "openpyxl"),), missing_dependency_reason("PyYAML / openpyxl", "PyYAML openpyxl")
-    )
-    pdf2docx = dependency_probe((("pdf2docx",),), missing_dependency_reason("pdf2docx", "pdf2docx"))
-    pptx = dependency_probe((("pptx",),), missing_dependency_reason("python-pptx", "python-pptx"))
-
-    def office_pdf_prober(source_format: str) -> Prober:
-        """Office → PDF 的就绪判定：LibreOffice 或本机 Office / WPS 任一可用即可。"""
-
-        def probe() -> ProbeResult:
-            office_engine.libreoffice.refresh()
-            office_engine.com.refresh()
-            if office_engine.libreoffice.configured_invalid and not office_engine.com.available:
-                return (
-                    False,
-                    "配置的 LIBREOFFICE_PATH 无效（文件不存在），且未检测到 WPS / Microsoft Office。"
-                    + OFFICE_PDF_UNAVAILABLE,
-                )
-            if office_engine.supports(FileFormat(source_format)):
-                return (True, "")
-            return (False, OFFICE_PDF_UNAVAILABLE)
-
-        return cached_probe(probe)
-
-    stdlib = always_available
-
-    registrations: list[ConversionRegistration] = []
-    probers: dict[ConversionKey, Prober] = {}
+    def __init__(
+        self,
+        registrations: list[ConversionRegistration],
+        probers: dict[ConversionKey, Prober],
+    ) -> None:
+        self.registrations = registrations
+        self.probers = probers
 
     def register(
+        self,
         sources: tuple[str, ...],
         target: str,
         converter: Converter,
@@ -226,7 +131,7 @@ def build_converter_registry(
         checked = SourceCheckedConverter(converter)
         for source in sources:
             key = ConversionKey(FileFormat(source), FileFormat(target))
-            registrations.append(
+            self.registrations.append(
                 ConversionRegistration(
                     key=key,
                     converter=checked,
@@ -239,7 +144,51 @@ def build_converter_registry(
                 )
             )
             if prober is not None:
-                probers[key] = prober
+                self.probers[key] = prober
+
+
+@dataclass
+class _RegistryEnv:
+    draft: _RegistryDraft
+    pil: Prober
+    heic: Prober
+    avif: Prober
+    heic_encode: Prober
+    raw: Prober
+    pymupdf: Prober
+    pdf_image: Prober
+    pdf_table: Prober
+    docx: Prober
+    docx_pdf: Prober
+    openpyxl: Prober
+    yaml_probe: Prober
+    yaml_xlsx: Prober
+    pdf2docx: Prober
+    pptx: Prober
+    stdlib: Prober
+    libreoffice: LibreOfficeRunner
+    office_engine: OfficeEngine
+    ocr_engine: Any
+    scanned_fallback: ScannedPdfFallback | None
+    scanned_pptx_fallback: ScannedPdfFallback | None
+    scanned_text_fallback: ScannedPdfFallback | None
+    scanned_markdown_fallback: ScannedPdfFallback | None
+    office_pdf_prober: Callable[[str], Prober]
+    render_zoom: float
+    max_image_pages: int
+    jpeg_quality: int
+    jp2_lossless: bool
+    pdf_html_mode: str
+    spreadsheet_xml_mode: str
+    max_pptx_pages: int
+    max_docx_pages: int
+    max_scanned_docx_pages: int
+
+
+def _register_image_converters(env: _RegistryEnv) -> None:
+    register = env.draft.register
+    pil, heic, avif, heic_encode = env.pil, env.heic, env.avif, env.heic_encode
+    raw, pdf_image = env.raw, env.pdf_image
 
     register(
         ("jpg", "png", "webp", "bmp", "tiff", "gif"),
@@ -340,6 +289,13 @@ def build_converter_registry(
         prober=all_of(pil, pdf_image, raw),
     )
 
+
+def _register_table_image_converters(env: _RegistryEnv) -> None:
+    register = env.draft.register
+    ocr_engine = env.ocr_engine
+    openpyxl = env.openpyxl
+    heic = env.heic
+
     def image_table_probe() -> ProbeResult:
         status = getattr(ocr_engine, "status", None)
         if status is None:
@@ -368,6 +324,31 @@ def build_converter_registry(
         "HEIC 表格截图 → Excel（OCR 重建行列，需清晰正对）",
         prober=all_of(image_table, heic),
     )
+
+
+def _register_pdf_converters(env: _RegistryEnv) -> None:
+    register = env.draft.register
+    ocr_engine = env.ocr_engine
+    pdf_image = env.pdf_image
+    office_engine = env.office_engine
+    docx_pdf = env.docx_pdf
+    office_pdf_prober = env.office_pdf_prober
+    pymupdf = env.pymupdf
+    pdf_table = env.pdf_table
+    pdf_html_mode = env.pdf_html_mode
+    pdf2docx = env.pdf2docx
+    pptx = env.pptx
+    render_zoom = env.render_zoom
+    max_image_pages = env.max_image_pages
+    jpeg_quality = env.jpeg_quality
+    jp2_lossless = env.jp2_lossless
+    max_docx_pages = env.max_docx_pages
+    max_pptx_pages = env.max_pptx_pages
+    max_scanned_docx_pages = env.max_scanned_docx_pages
+    scanned_fallback = env.scanned_fallback
+    scanned_pptx_fallback = env.scanned_pptx_fallback
+    scanned_text_fallback = env.scanned_text_fallback
+    scanned_markdown_fallback = env.scanned_markdown_fallback
 
     image_converter = PdfToImageConverter(
         zoom=render_zoom,
@@ -511,6 +492,17 @@ def build_converter_registry(
         "PDF → PPT（每页文本还原为可编辑文本框）",
         prober=pptx,
     )
+
+
+def _register_office_converters(env: _RegistryEnv) -> None:
+    register = env.draft.register
+    office_pdf_prober = env.office_pdf_prober
+    office_engine = env.office_engine
+    docx_pdf = env.docx_pdf
+    libreoffice = env.libreoffice
+    pymupdf = env.pymupdf
+    docx = env.docx
+
     register(
         ("doc", "rtf"),
         "pdf",
@@ -607,6 +599,19 @@ def build_converter_registry(
         "文本 / Markdown → Word",
         prober=docx,
     )
+
+
+def _register_data_text_converters(env: _RegistryEnv) -> None:
+    register = env.draft.register
+    openpyxl = env.openpyxl
+    stdlib = env.stdlib
+    pptx = env.pptx
+    yaml_probe = env.yaml_probe
+    yaml_xlsx = env.yaml_xlsx
+    pymupdf = env.pymupdf
+    pdf_image = env.pdf_image
+    spreadsheet_xml_mode = env.spreadsheet_xml_mode
+
     register(
         ("ods",),
         "xlsx",
@@ -881,5 +886,157 @@ def build_converter_registry(
         prober=pdf_image,
     )
 
+
+def build_converter_registry(
+    libreoffice_path: str | None = None,
+    *,
+    options: ConverterOptions | None = None,
+    scanned_fallback: ScannedPdfFallback | None = None,
+    scanned_pptx_fallback: ScannedPdfFallback | None = None,
+    scanned_text_fallback: ScannedPdfFallback | None = None,
+    scanned_markdown_fallback: ScannedPdfFallback | None = None,
+    ocr_engine=None,
+) -> ConverterRegistry:
+    opts = options or ConverterOptions()
+    render_zoom = opts.render_zoom
+    max_image_pages = opts.max_image_pages
+    jpeg_quality = opts.jpeg_quality
+    jp2_lossless = opts.jp2_lossless
+    pdf_html_mode = opts.pdf_html_mode
+    spreadsheet_xml_mode = opts.spreadsheet_xml_mode
+    max_pptx_pages = opts.max_pptx_pages
+    max_docx_pages = opts.max_docx_pages
+    max_scanned_docx_pages = opts.max_scanned_docx_pages
+
+    libreoffice = LibreOfficeRunner(libreoffice_path)
+    office_engine = OfficeEngine(libreoffice, OfficeComRunner())
+    if ocr_engine is None:
+        # CLI / 脚本直接建注册表时也要能识别表格截图；容器会传入自己的引擎实例。
+        from ..ocr.factory import build_runtime_ocr_engine
+
+        ocr_engine = build_runtime_ocr_engine()
+    pil = dependency_probe((("PIL",),), missing_dependency_reason("Pillow", "Pillow"))
+    heic = dependency_probe(
+        (("pillow_heif",),),
+        missing_dependency_reason("pillow-heif", "pillow-heif"),
+    )
+
+    def heic_encode_probe() -> ProbeResult:
+        from ..image_support import heif_encoder_available
+
+        available, reason = heic()
+        if not available:
+            return False, reason
+        if heif_encoder_available():
+            return True, ""
+        return False, "当前 pillow-heif 未内置 HEIC 编码器（需要 libheif x265）"
+
+    heic_encode = cached_probe(heic_encode_probe)
+
+    def avif_probe() -> ProbeResult:
+        try:
+            from PIL import features
+
+            if features.check("avif"):
+                return True, ""
+        except Exception:
+            pass
+        return False, "当前 Pillow 不含 AVIF 支持（需要 Pillow >= 11.3 且内置 libavif）"
+
+    avif = cached_probe(avif_probe)
+    raw = dependency_probe(
+        (("rawpy",),),
+        missing_dependency_reason("rawpy", "rawpy（相机 RAW 解码）"),
+    )
+    pymupdf = dependency_probe(
+        (("pymupdf",), ("fitz",)), missing_dependency_reason("PyMuPDF", "PyMuPDF")
+    )
+    pdf_image = dependency_probe(
+        (("pymupdf", "PIL"), ("fitz", "PIL")),
+        missing_dependency_reason("PyMuPDF / Pillow", "PyMuPDF Pillow"),
+    )
+    pdf_table = dependency_probe(
+        (("pymupdf", "openpyxl"), ("fitz", "openpyxl")),
+        missing_dependency_reason("PyMuPDF / openpyxl", "PyMuPDF openpyxl"),
+    )
+    docx = dependency_probe((("docx",),), missing_dependency_reason("python-docx", "python-docx"))
+    # docx → pdf：有 LibreOffice 走它，没有则内置渲染，故两者都在才算就绪。
+    docx_pdf = dependency_probe(
+        (("docx", "pymupdf"), ("docx", "fitz")),
+        missing_dependency_reason("python-docx / PyMuPDF", "python-docx PyMuPDF"),
+    )
+    openpyxl = dependency_probe((("openpyxl",),), missing_dependency_reason("openpyxl", "openpyxl"))
+    yaml_probe = dependency_probe((("yaml",),), missing_dependency_reason("PyYAML", "PyYAML"))
+    yaml_xlsx = dependency_probe(
+        (("yaml", "openpyxl"),), missing_dependency_reason("PyYAML / openpyxl", "PyYAML openpyxl")
+    )
+    pdf2docx = dependency_probe((("pdf2docx",),), missing_dependency_reason("pdf2docx", "pdf2docx"))
+    pptx = dependency_probe((("pptx",),), missing_dependency_reason("python-pptx", "python-pptx"))
+
+    def office_pdf_prober(source_format: str) -> Prober:
+        """Office → PDF 的就绪判定：LibreOffice 或本机 Office / WPS 任一可用即可。"""
+
+        def probe() -> ProbeResult:
+            office_engine.libreoffice.refresh()
+            office_engine.com.refresh()
+            if office_engine.libreoffice.configured_invalid and not office_engine.com.available:
+                return (
+                    False,
+                    "配置的 LIBREOFFICE_PATH 无效（文件不存在），且未检测到 WPS / Microsoft Office。"
+                    + OFFICE_PDF_UNAVAILABLE,
+                )
+            if office_engine.supports(FileFormat(source_format)):
+                return (True, "")
+            return (False, OFFICE_PDF_UNAVAILABLE)
+
+        return cached_probe(probe)
+
+    stdlib = always_available
+
+    registrations: list[ConversionRegistration] = []
+    probers: dict[ConversionKey, Prober] = {}
+
+    draft = _RegistryDraft(registrations, probers)
+    env = _RegistryEnv(
+        draft=draft,
+        pil=pil,
+        heic=heic,
+        avif=avif,
+        heic_encode=heic_encode,
+        raw=raw,
+        pymupdf=pymupdf,
+        pdf_image=pdf_image,
+        pdf_table=pdf_table,
+        docx=docx,
+        docx_pdf=docx_pdf,
+        openpyxl=openpyxl,
+        yaml_probe=yaml_probe,
+        yaml_xlsx=yaml_xlsx,
+        pdf2docx=pdf2docx,
+        pptx=pptx,
+        stdlib=stdlib,
+        libreoffice=libreoffice,
+        office_engine=office_engine,
+        ocr_engine=ocr_engine,
+        scanned_fallback=scanned_fallback,
+        scanned_pptx_fallback=scanned_pptx_fallback,
+        scanned_text_fallback=scanned_text_fallback,
+        scanned_markdown_fallback=scanned_markdown_fallback,
+        office_pdf_prober=office_pdf_prober,
+        render_zoom=render_zoom,
+        max_image_pages=max_image_pages,
+        jpeg_quality=jpeg_quality,
+        jp2_lossless=jp2_lossless,
+        pdf_html_mode=pdf_html_mode,
+        spreadsheet_xml_mode=spreadsheet_xml_mode,
+        max_pptx_pages=max_pptx_pages,
+        max_docx_pages=max_docx_pages,
+        max_scanned_docx_pages=max_scanned_docx_pages,
+    )
+    _register_image_converters(env)
+    _register_table_image_converters(env)
+    _register_pdf_converters(env)
+    _register_office_converters(env)
+    _register_data_text_converters(env)
     logger.debug("converter_registry_built converters=%d", len(registrations))
     return ConverterRegistry(registrations, probers)
