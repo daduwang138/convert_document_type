@@ -78,7 +78,7 @@ class WindowsMediaOcrEngine:
         bitmap = decoder.get_software_bitmap_async().get()
         return engine.recognize_async(bitmap).get()
 
-    def recognize_image(self, image: bytes) -> tuple[str, ...]:
+    def recognize_image_text(self, image: bytes) -> tuple[str, ...]:
         """识别单张 PNG 图片，返回按行聚合的文本；供公式等区域级识别复用。"""
         if not self._status.available:
             raise ConversionError(self._status.reason)

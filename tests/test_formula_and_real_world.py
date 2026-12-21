@@ -57,7 +57,7 @@ def test_windows_ocr_backend_filters_prose_and_uses_formula():
         status = SimpleNamespace(available=True)
         lines = ("E = mcA2 + / · 2",)
 
-        def recognize_image(self, image):
+        def recognize_image_text(self, image):
             return self.lines
 
     backend = WindowsOcrFormulaRecognizer(StubEngine())

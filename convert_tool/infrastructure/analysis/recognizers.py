@@ -13,7 +13,7 @@ from collections.abc import Sequence
 from typing import Any
 
 from convert_tool.config.settings import resolves_to_private_address
-from convert_tool.domain.ports import FormulaRecognizer
+from convert_tool.domain.ports import FormulaRecognizer, ImageTextOcrEngine
 from convert_tool.infrastructure.resilience import CircuitBreaker
 from convert_tool.infrastructure.resources import process_resources
 
@@ -107,7 +107,7 @@ class WindowsOcrFormulaRecognizer:
     name = "windows-ocr"
     priority = 20
 
-    def __init__(self, engine: Any) -> None:
+    def __init__(self, engine: ImageTextOcrEngine) -> None:
         self._engine = engine
 
     @property
@@ -118,7 +118,7 @@ class WindowsOcrFormulaRecognizer:
         if image is None or len(image) > MAX_FORMULA_IMAGE_BYTES:
             return ""
         try:
-            lines = self._engine.recognize_image(image)
+            lines = self._engine.recognize_image_text(image)
         except Exception as error:
             logger.info("公式 OCR 失败", extra={"error_type": type(error).__name__})
             return ""

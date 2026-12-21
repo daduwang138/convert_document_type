@@ -156,6 +156,12 @@ class SnapshottingOcrEngine(OcrEngine, Protocol):
     def snapshot(self) -> OcrEngine: ...
 
 
+class ImageTextOcrEngine(OcrEngine, Protocol):
+    """可选 OCR 能力：对单张图片返回按行聚合的纯文本（供公式等区域级识别复用）。"""
+
+    def recognize_image_text(self, image: bytes) -> tuple[str, ...]: ...
+
+
 class SearchableDocumentWriter(Protocol):
     def write(
         self,
