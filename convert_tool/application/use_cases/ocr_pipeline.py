@@ -17,7 +17,7 @@ from convert_tool.domain.ports import (
     SearchableDocumentWriter,
     TaskRepository,
 )
-from convert_tool.domain.value_objects import BlobRef, FileFormat, TaskKind, TaskStatus
+from convert_tool.domain.value_objects import BlobRef, Document, FileFormat, TaskKind, TaskStatus
 
 from ..dto import SourceContent
 from ..upload import UploadPolicy, store_uploads
@@ -82,35 +82,6 @@ class OcrPipelineUseCase:
         ref = self._storage.allocate_result(task.id, task.target_format)
         now = self._clock
 
-        def on_start(name: str) -> None:
-            self._commit(task_id, lambda current: current.begin_stage(name, now()))
-
-        def on_complete(name: str, message: str) -> None:
-            def action(current: ConversionTask) -> None:
-                current.complete_stage(name, now(), message or None)
-                if name == "detect":
-                    current.advance(25, now())
-                elif name == "recognize":
-                    current.advance(70, now())
-
-            self._commit(task_id, action)
-
-        def on_page(done: int, total: int) -> None:
-            # 每识别完一页推进一次进度；`_commit` 会重取最新态，顺带完成取消探测。
-            percent = min(100, done * 100 // total) if total else 100
-
-            def action(current: ConversionTask) -> None:
-                current.advance_stage("recognize", percent, now())
-                current.advance(25 + percent * 45 // 100, now())
-
-            try:
-                self._commit(task_id, action)
-            except TaskCancelledError:
-                # 取消是控制流，必须抛回识别器停止后续页，不能被进度容错吞掉。
-                raise
-            except Exception:  # 进度写库失败不影响识别本身（与转换链路一致）
-                logger.debug("OCR 进度上报失败 task_id=%s", task_id, exc_info=True)
-
         try:
             self._commit(task_id, lambda current: current.start(now()))
             self._kernel.run(
@@ -118,19 +89,14 @@ class OcrPipelineUseCase:
                 ref,
                 task.target_format,
                 engine=bind_engine(self._engine),
-                on_start=on_start,
-                on_complete=on_complete,
-                on_page=on_page,
+                on_start=lambda name: self._stage_started(task_id, name),
+                on_complete=lambda name, message: self._stage_completed(task_id, name, message),
+                on_page=lambda done, total: self._page_progress(task_id, done, total),
             )
             result = self._storage.publish_result(
                 task.id, f"ocr_result.{task.target_format.value}", task.target_format
             )
-
-            def finish(current: ConversionTask) -> None:
-                current.add_artifact(result, now())
-                current.complete(result, now())
-
-            self._commit(task_id, finish)
+            self._complete(task_id, result)
         except TaskCancelledError:
             self._converge(
                 task_id,
@@ -154,6 +120,48 @@ class OcrPipelineUseCase:
             stored = self._tasks.get(task_id)
             if stored is not None and stored.status is TaskStatus.COMPLETED:
                 self._storage.discard(document)
+
+    def _stage_started(self, task_id: str, name: str) -> None:
+        now = self._clock
+        self._commit(task_id, lambda current: current.begin_stage(name, now()))
+
+    def _stage_completed(self, task_id: str, name: str, message: str) -> None:
+        now = self._clock
+
+        def action(current: ConversionTask) -> None:
+            current.complete_stage(name, now(), message or None)
+            if name == "detect":
+                current.advance(25, now())
+            elif name == "recognize":
+                current.advance(70, now())
+
+        self._commit(task_id, action)
+
+    def _page_progress(self, task_id: str, done: int, total: int) -> None:
+        # 每识别完一页推进一次进度；`_commit` 会重取最新态，顺带完成取消探测。
+        now = self._clock
+        percent = min(100, done * 100 // total) if total else 100
+
+        def action(current: ConversionTask) -> None:
+            current.advance_stage("recognize", percent, now())
+            current.advance(25 + percent * 45 // 100, now())
+
+        try:
+            self._commit(task_id, action)
+        except TaskCancelledError:
+            # 取消是控制流，必须抛回识别器停止后续页，不能被进度容错吞掉。
+            raise
+        except Exception:  # 进度写库失败不影响识别本身（与转换链路一致）
+            logger.debug("OCR 进度上报失败 task_id=%s", task_id, exc_info=True)
+
+    def _complete(self, task_id: str, result: Document) -> None:
+        now = self._clock
+
+        def finish(current: ConversionTask) -> None:
+            current.add_artifact(result, now())
+            current.complete(result, now())
+
+        self._commit(task_id, finish)
 
     def _commit(self, task_id: str, action: Callable[[ConversionTask], None]) -> None:
         """对存储中的最新任务态应用一次阶段变更；CAS 冲突重试、取消优先（见 task_commits）。"""
