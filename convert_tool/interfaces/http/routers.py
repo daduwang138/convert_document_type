@@ -2,10 +2,9 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable, Iterator, Mapping
-from inspect import signature
 from io import BytesIO
 from pathlib import Path
-from typing import BinaryIO
+from typing import Annotated, BinaryIO
 from urllib.parse import quote
 
 from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, Query, UploadFile
@@ -41,6 +40,12 @@ from .dependencies import (
     ReadDep,
     TaskControlDep,
     WorkDep,
+)
+from .form_params import (
+    OPERATION_PARAMS,
+    ImageOptionsForm,
+    OperationForm,
+    provided,
 )
 from .schemas import (
     ArchiveRequest,
@@ -380,25 +385,8 @@ def create_conversions(
     target_format: str = Form(...),
     password: str | None = Form(None),
     layout: str | None = Form(None),
-    image_preset: str | None = Form(None),
-    quality: str | None = Form(None),
-    target_size_kb: str | None = Form(None),
-    width: str | None = Form(None),
-    height: str | None = Form(None),
-    dpi: str | None = Form(None),
-    rotate: str | None = Form(None),
-    flip: str | None = Form(None),
-    background: str | None = Form(None),
-    color_mode: str | None = Form(None),
-    chroma_subsampling: str | None = Form(None),
-    metadata: str | None = Form(None),
-    bit_depth: str | None = Form(None),
-    palette_colors: str | None = Form(None),
-    dither: str | None = Form(None),
-    tiff_compression: str | None = Form(None),
-    frames: str | None = Form(None),
-    ico_multi_size: str | None = Form(None),
-    icc: str | None = Form(None),
+    *,
+    image: Annotated[ImageOptionsForm, Form()],
 ):
     return schedule_conversions(
         background_tasks,
@@ -407,25 +395,7 @@ def create_conversions(
         target_format,
         password,
         layout,
-        image_preset=image_preset,
-        quality=quality,
-        target_size_kb=target_size_kb,
-        width=width,
-        height=height,
-        dpi=dpi,
-        rotate=rotate,
-        flip=flip,
-        background=background,
-        color_mode=color_mode,
-        chroma_subsampling=chroma_subsampling,
-        metadata=metadata,
-        bit_depth=bit_depth,
-        palette_colors=palette_colors,
-        dither=dither,
-        tiff_compression=tiff_compression,
-        frames=frames,
-        ico_multi_size=ico_multi_size,
-        icc=icc,
+        **provided(image),
     )
 
 
@@ -452,66 +422,14 @@ def run_operation(
     container: WorkDep,
     files: list[UploadFile] = File(...),
     operation: str = Form(...),
-    position: str | None = Form(None),
-    start: str | None = Form(None),
-    angle: str | None = Form(None),
-    left: str | None = Form(None),
-    right: str | None = Form(None),
-    top: str | None = Form(None),
-    bottom: str | None = Form(None),
-    text: str | None = Form(None),
-    opacity: str | None = Form(None),
-    user_pw: str | None = Form(None),
-    owner_pw: str | None = Form(None),
-    password: str | None = Form(None),
-    fields: str | None = Form(None),
-    level: str | None = Form(None),
-    context_lines: str | None = Form(None),
-    threshold: str | None = Form(None),
-    action: str | None = Form(None),
-    mode: str | None = Form(None),
-    pages: str | None = Form(None),
-    count: str | None = Form(None),
-    per_sheet: str | None = Form(None),
-    rows: str | None = Form(None),
-    cols: str | None = Form(None),
-    overlap_mm: str | None = Form(None),
-    toc: str | None = Form(None),
-    types: str | None = Form(None),
-    dpi: str | None = Form(None),
-    template: str | None = Form(None),
-    min_fields: str | None = Form(None),
-    replacements: str | None = Form(None),
-    bookmark: str | None = Form(None),
-    direction: str | None = Form(None),
-    columns: str | None = Form(None),
-    gap: str | None = Form(None),
-    background: str | None = Form(None),
-    max_width: str | None = Form(None),
-    format: str | None = Form(None),
-    quality: str | None = Form(None),
-    fit: str | None = Form(None),
-    page: str | None = Form(None),
-    rect: str | None = Form(None),
-    x: str | None = Form(None),
-    y: str | None = Form(None),
-    width: str | None = Form(None),
-    anchor: str | None = Form(None),
-    style: str | None = Form(None),
-    content: str | None = Form(None),
-    field_name: str | None = Form(None),
-    field_value: str | None = Form(None),
-    field_type: str | None = Form(None),
+    *,
+    form: Annotated[OperationForm, Form()],
 ):
-    # 参数名直接取自本函数签名，新增 Form 参数即自动进入 params，无需再维护一份字典。
-    values = locals()
-    params = {name: value for name in _OPERATION_PARAM_NAMES if (value := values[name]) is not None}
-    return apply_operation(container, files, operation, params)
+    return apply_operation(container, files, operation, provided(form))
 
 
-# 除 container / files / operation 之外，路由签名的其余参数全是操作参数。
-_OPERATION_FIXED_ARGS = frozenset({"container", "files", "operation"})
-_OPERATION_PARAM_NAMES = frozenset(signature(run_operation).parameters) - _OPERATION_FIXED_ARGS
+# 除 container / files / operation 之外，操作参数名统一由 form_params.OPERATION_PARAMS 声明。
+_OPERATION_PARAM_NAMES = frozenset(OPERATION_PARAMS)
 
 
 @router.get("/tasks", response_model=list[TaskSnapshot])

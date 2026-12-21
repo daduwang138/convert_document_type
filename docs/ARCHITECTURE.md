@@ -85,6 +85,7 @@ convert_tool/
 ├── interfaces/http/
 │   ├── container.py           唯一组合根
 │   ├── routers.py             15 个端点
+│   ├── form_params.py         表单参数 schema（操作参数 / 图片导出选项白名单）
 │   ├── app.py                 create_app：异常注册、请求 ID、生命周期
 │   └── dependencies.py        ReadDep / WorkDep / TaskControlDep / ArchiveDep
 │

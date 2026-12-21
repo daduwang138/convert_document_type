@@ -23,12 +23,10 @@ def _shared_fields() -> dict[str, set[str]]:
 
 
 def _router_form_fields() -> set[str]:
-    text = (ROOT / "convert_tool" / "interfaces" / "http" / "routers.py").read_text(
-        encoding="utf-8"
-    )
-    start = text.index("def run_operation")
-    body = text[start : text.index("\n@router", start)]
-    return set(re.findall(r"(\w+): str \| None = Form\(None\)", body))
+    """后端表单白名单：参数名声明在 interfaces/http/form_params.py，不再散在路由签名里。"""
+    from convert_tool.interfaces.http.form_params import OPERATION_PARAMS
+
+    return set(OPERATION_PARAMS)
 
 
 def test_shared_fields_match_backend_form_contract():
