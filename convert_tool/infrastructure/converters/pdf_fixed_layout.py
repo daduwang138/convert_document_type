@@ -370,6 +370,23 @@ def _wide_char_count(text: str, cjk_font: bool) -> int:
     return sum(1 for char in text if _is_wide_char(char, cjk_font))
 
 
+def _safe_measure_text(
+    font_name: str,
+    bold: bool,
+    text: str,
+    fontsize: float,
+    *,
+    cjk_metrics: bool = False,
+) -> float:
+    """字体度量失败时返回 0，由调用方决定按原宽度落位。"""
+    try:
+        return _measure_font(font_name, bold, cjk_metrics=cjk_metrics).text_length(
+            text, fontsize=fontsize
+        )
+    except Exception:
+        return 0.0
+
+
 def line_compensation(line, *, exclude_gaps: bool = False) -> tuple[int, int]:
     """返回（字间距 twips，字符缩放百分比）。当前只用字间距，缩放恒为 0。
 
@@ -397,12 +414,7 @@ def line_compensation(line, *, exclude_gaps: bool = False) -> tuple[int, int]:
             segments = _span_segments(span)
             if segments and width > 1.0:
                 name = segments[0][1]
-                try:
-                    natural = _measure_font(name, False).text_length(
-                        compact, fontsize=max(1.0, round(size * 2) / 2)
-                    )
-                except Exception:
-                    natural = 0.0
+                natural = _safe_measure_text(name, False, compact, max(1.0, round(size * 2) / 2))
                 if natural > 0:
                     ratio = width / natural
                     if 0.6 <= ratio <= 2.0 and abs(ratio - 1.0) > 0.03:
@@ -424,17 +436,13 @@ def line_compensation(line, *, exclude_gaps: bool = False) -> tuple[int, int]:
         bbox = spans[0].get("bbox")
         if bbox and float(bbox[2]) > float(bbox[0]):
             span = spans[0]
-            try:
-                measured = _measure_font(
-                    str(span.get("font") or ""),
-                    bool(span.get("flags", 0) & 16),
-                    cjk_metrics=True,
-                ).text_length(
-                    "".join(char for char in str(span.get("text") or "") if not char.isspace()),
-                    fontsize=float(span.get("size") or size),
-                )
-            except Exception:
-                measured = 0.0
+            measured = _safe_measure_text(
+                str(span.get("font") or ""),
+                bool(span.get("flags", 0) & 16),
+                "".join(char for char in str(span.get("text") or "") if not char.isspace()),
+                float(span.get("size") or size),
+                cjk_metrics=True,
+            )
             if measured > 0 and width / measured > 1.20:
                 return 0, 0
     if exclude_gaps and has_cjk:
@@ -502,16 +510,19 @@ def line_compensation(line, *, exclude_gaps: bool = False) -> tuple[int, int]:
                 # 代码标识符 queryCellpower 比自然宽度宽 45%）；若照搬 bbox 会
                 # 把源字距算进自然宽度、少补 tracking，整行偏窄。只有 bbox 与
                 # 字体度量偏差在 25% 内才视作正常西文字宽。
-                measured_width = 0.0
-                try:
-                    for seg_text, seg_font in _span_segments(span):
-                        cjk = _is_cjk_font(seg_font)
-                        latin = "".join(char for char in seg_text if not _is_wide_char(char, cjk))
-                        measured_width += _measure_font(seg_font, bold).text_length(
-                            latin, fontsize=span_size
-                        )
-                except Exception:
-                    measured_width = 0.0
+                measured_width = sum(
+                    _safe_measure_text(
+                        seg_font,
+                        bold,
+                        "".join(
+                            char
+                            for char in seg_text
+                            if not _is_wide_char(char, _is_cjk_font(seg_font))
+                        ),
+                        span_size,
+                    )
+                    for seg_text, seg_font in _span_segments(span)
+                )
                 if measured_width <= 0 or bbox_width / measured_width <= 1.25:
                     natural += bbox_width
                     total_chars += len(raw_text)

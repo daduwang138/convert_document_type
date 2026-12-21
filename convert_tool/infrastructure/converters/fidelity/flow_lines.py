@@ -94,23 +94,10 @@ if TYPE_CHECKING:  # pragma: no cover - 仅类型检查
 _W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 
 
-def restore_flow_lines(docx_path: Path | DocumentObject, source_pdf: Path) -> int:
-    """按源 PDF 行锁住流式 DOCX 的段落换行与缩进，返回改写的段落数。"""
+def _apply_prepasses(document, body, pages: list[dict], all_lines: list[dict]):
+    """执行锁行前的保守预处理，返回 (prepass_changed, cover_gate, 合并后的源行)。"""
     from docx.oxml.ns import qn
 
-    from ..docx_session import commit_docx, load_docx
-    from ..pdf_fixed_layout import line_compensation
-
-    pages = _source_pages(Path(source_pdf))
-    all_lines: list[dict] = []
-    for page in pages:
-        if page["single_column"]:
-            all_lines.extend(page["lines"])
-    if not all_lines:
-        return 0
-
-    document, owned = load_docx(docx_path)
-    body = document.element.body
     rotated_compacts = {text for page in pages for text in page.get("rotated", set())}
     prepass_changed = _sync_equal_table_grids(body)
     if _restore_wide_cjk_spaces(body):
@@ -143,12 +130,32 @@ def restore_flow_lines(docx_path: Path | DocumentObject, source_pdf: Path) -> in
         all_lines = list(first_page_lines) + [
             line for line in all_lines if line["page"] != first_page_number
         ]
+    if not cover_gate and _drop_adjacent_duplicate_paragraphs(body):
+        prepass_changed = True
+    return prepass_changed, cover_gate, all_lines
+
+
+def restore_flow_lines(docx_path: Path | DocumentObject, source_pdf: Path) -> int:
+    """按源 PDF 行锁住流式 DOCX 的段落换行与缩进，返回改写的段落数。"""
+    from docx.oxml.ns import qn
+
+    from ..docx_session import commit_docx, load_docx
+    from ..pdf_fixed_layout import line_compensation
+
+    pages = _source_pages(Path(source_pdf))
+    all_lines: list[dict] = []
+    for page in pages:
+        if page["single_column"]:
+            all_lines.extend(page["lines"])
+    if not all_lines:
+        return 0
+
+    document, owned = load_docx(docx_path)
+    body = document.element.body
+    prepass_changed, cover_gate, all_lines = _apply_prepasses(document, body, pages, all_lines)
     # pdf2docx 在封面发明名称等窄栏段落里会写普通 <w:br/>；允许拆开后仍能按源行
     # 重写，避免标题被 pdf2docx 的过宽右缩进折成两行把摘要表整体顶下 16pt。
     allow_breaks = True
-    if not cover_gate:
-        if _drop_adjacent_duplicate_paragraphs(body):
-            prepass_changed = True
     cursor = 0
     changed = 0
     section_left = _section_margins(document)
