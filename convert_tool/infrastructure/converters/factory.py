@@ -580,7 +580,7 @@ def _register_office_converters(env: _RegistryEnv) -> None:
         "md",
         DocxToMarkdownConverter(),
         Quality.HIGH,
-        "Word → Markdown（保留标题/列表/表格）",
+        "Word → Markdown（保留标题/列表/表格/超链接/内嵌图片）",
         prober=docx,
     )
     register(
@@ -588,7 +588,7 @@ def _register_office_converters(env: _RegistryEnv) -> None:
         "html",
         DocxToHtmlConverter(),
         Quality.HIGH,
-        "Word → HTML（保留标题/列表/表格）",
+        "Word → HTML（保留标题/列表/表格/超链接/内嵌图片）",
         prober=docx,
     )
     register(

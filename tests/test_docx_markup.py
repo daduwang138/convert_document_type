@@ -145,3 +145,51 @@ def test_broken_docx_reports_conversion_error(tmp_path):
                 target_path=tmp_path / "out.md",
             )
         )
+
+
+def test_markdown_and_html_keep_hyperlinks_and_inline_images(tmp_path):
+    from docx.opc.constants import RELATIONSHIP_TYPE as RT
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+    from PIL import Image
+
+    image_path = tmp_path / "pic.png"
+    Image.new("RGB", (40, 30), (0, 180, 0)).save(image_path)
+    document = docx.Document()
+    paragraph = document.add_paragraph("前文 ")
+    relationship_id = paragraph.part.relate_to(
+        "https://example.com/a", RT.HYPERLINK, is_external=True
+    )
+    hyperlink = OxmlElement("w:hyperlink")
+    hyperlink.set(qn("r:id"), relationship_id)
+    run = OxmlElement("w:r")
+    text_node = OxmlElement("w:t")
+    text_node.text = "官网"
+    run.append(text_node)
+    hyperlink.append(run)
+    paragraph._p.append(hyperlink)
+    paragraph.add_run("，图片：")
+    paragraph.add_run().add_picture(str(image_path))
+    document.inline_shapes[0]._inline.docPr.set("descr", "示意图")
+    unsafe_paragraph = document.add_paragraph()
+    unsafe_id = unsafe_paragraph.part.relate_to("javascript:alert", RT.HYPERLINK, is_external=True)
+    unsafe_link = OxmlElement("w:hyperlink")
+    unsafe_link.set(qn("r:id"), unsafe_id)
+    unsafe_run = OxmlElement("w:r")
+    unsafe_text = OxmlElement("w:t")
+    unsafe_text.text = "危险链接"
+    unsafe_run.append(unsafe_text)
+    unsafe_link.append(unsafe_run)
+    unsafe_paragraph._p.append(unsafe_link)
+
+    markdown = docx_to_markdown(document)
+    assert "前文 [官网](https://example.com/a)，图片：" in markdown
+    assert "![示意图](data:image/png;base64," in markdown
+    assert "javascript:" not in markdown
+    assert "危险链接" in markdown
+
+    html = docx_to_html(document, title="链接与图片")
+    assert '<a href="https://example.com/a">官网</a>' in html
+    assert '<img src="data:image/png;base64,' in html and 'alt="示意图"' in html
+    assert "javascript:" not in html
+    assert "危险链接" in html

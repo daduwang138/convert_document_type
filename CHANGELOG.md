@@ -6,6 +6,7 @@
 
 ### Added
 
+- **DOCX → Markdown / HTML 保留超链接与内嵌图片（2026-12-21）**：此前行内渲染只遍历 `paragraph.runs`，会丢掉 `w:hyperlink` 中的链接文字与图片。现新增基于 `w:p` XML 的统一行内遍历（支持嵌套 `w:ins`/`w:sdt`/`w:smartTag`、`w:tab`/`w:br`、粗斜体、External Relationship 超链接与 DrawingML `a:blip`/VML `v:imagedata` 图片），超链接仅对 `http/https/mailto` 协议输出为 Markdown 链接或 HTML `<a>`（`javascript:` 等降级为纯文本），图片按原位置输出 data URI（优先 `wp:docPr` 的 `descr/name` 作为 alt）。新增 1 项回归（链接文字、图片 alt/data URI、危险协议降级）。
 - **ODP → PPTX 保留页面尺寸与内嵌图片（2026-12-21）**：`OdpToPptxConverter` 读取自动样式 `page-layout-properties` 的 `fo:page-width/height` 设置幻灯片尺寸（缺失时沿用默认）；遍历 `draw:frame` 时对 `draw:image` 按源坐标与宽高嵌入图片（包内缺失或非法图片记 debug 日志跳过），同一 frame 的文本照常输出，备注页仍排除。新增 1 项回归（16:9 页面尺寸、图片位置/宽高与说明文字）。
 - **PDF → Markdown 保留图片并按阅读顺序编排（2026-12-21）**：`PdfToMarkdownConverter` 复用 `pdf_images.page_image_elements` 提取页面内嵌图片为 data URI，并将文本行、表格与图片统一交给 `order_blocks` 排序，表格不再固定堆在正文之前、图片落在原始版面位置；新增 1 项回归（文本-图片-文本顺序与 data URI 输出）。
 - **前端深浅色主题（2026-12-21）**：`style.css` 将顶栏/卡片/输入框/标签/列表行等硬编码颜色收敛为语义变量并新增 `:root[data-theme="dark"]` 暗色令牌（含品质标签、状态徽章、焦点环与滚动条），顶栏新增可访问的主题切换按钮（sun/moon 图标、`aria-pressed` 与动态 `aria-label`）；`index.html` head 内联脚本在首屏前按 `localStorage.convert_theme` 或 `prefers-color-scheme` 应用主题避免闪烁，`app.js` 负责手动切换持久化并在未手动选择时跟随系统配色变化。静态资源版本升至 `style.css?v=56`（含移动端按钮右对齐修正）、`app.js?v=55`；新增前端契约与真实无头浏览器切换测试（含配色实际变化、按钮状态与持久化校验）。

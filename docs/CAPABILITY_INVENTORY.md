@@ -67,7 +67,7 @@ AVIF 使用 Pillow 内置 libavif；HEIC 编码依赖 pillow-heif 的 x265 编�
 
 | 源 | 能力 | 还原度 | 备注 |
 |---|---|---|---|
-| DOCX | → HTML / MD / TXT | 高保真 | 保留标题/列表/表格 |
+| DOCX | → HTML / MD / TXT | 高保真 | 保留标题/列表/表格、粗斜体、外部超链接（仅 http/https/mailto 输出为链接，其他协议降级文本）与内嵌图片（自包含 data URI 按原位置输出） |
 | DOCX | → PDF | 尽力还原 | 有 LibreOffice 或 WPS / Office 时高保真，否则内置渲染（标题/段落对齐/粗体/表格/列表项目符号与编号/内嵌图片等比缩放） |
 | DOCX | → PNG / JPG | 尽力还原 | 两段式：先排版成 PDF（Word COM 优先）再逐页渲染；**分页由套件决定**，多页打包 ZIP |
 | DOCM/DOTX、XLSM/XLTX、PPTM/PPSX/POTX | 复用 DOCX/XLSX/PPTX 链路 | 随目标格式 | OOXML 宏、模板与放映包按同构容器读取；不执行宏，另存为无宏标准 `.docx/.xlsx/.pptx` 或用户选择的目标格式 |
