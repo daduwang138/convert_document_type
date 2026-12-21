@@ -249,7 +249,11 @@ def test_pdf_chunk_serial_aborts_on_progress_cancellation(tmp_path):
     try:
         monkeypatch.setattr(PdfToDocxConverter, "convert", lambda self, _context: None)
         monkeypatch.setattr(PdfToDocxConverter, "_is_multi_column", lambda self, _path: False)
-        monkeypatch.setattr(PdfToDocxConverter, "_rasterized_source", lambda self, path: path)
+        monkeypatch.setattr(
+            PdfToDocxConverter,
+            "_rasterized_source",
+            lambda self, path, output_dir=None: path,
+        )
         monkeypatch.setattr(docx_chunks, "split_pdf", lambda _source, _root, _size: slices)
         monkeypatch.setattr(
             pdf_module,

@@ -658,8 +658,10 @@ def _write_page(document, page, layout: PageLayout) -> None:
         # Word 要求表格后面不能直接跟 sectPr，补一个 1 磅空段落。
         _tiny_paragraph(document)
 
-    folder = Path(tempfile.mkdtemp(prefix="form-img-"))
-    for path, rect, behind in _render_images(page, layout, folder):
-        _add_anchor(document, anchor_paragraph, path, rect, behind)
+    # 图片在 add_picture 时已嵌入文档包，渲染目录用完即删，不在系统临时目录按页残留。
+    with tempfile.TemporaryDirectory(prefix="form-img-") as image_dir:
+        folder = Path(image_dir)
+        for path, rect, behind in _render_images(page, layout, folder):
+            _add_anchor(document, anchor_paragraph, path, rect, behind)
     for index, run in enumerate(vertical):
         _add_vertical_textbox(anchor_paragraph, run, 9000 + page.number * 10 + index)

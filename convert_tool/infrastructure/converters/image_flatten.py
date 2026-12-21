@@ -73,8 +73,13 @@ def _dense_pages(document) -> list[int]:
     ]
 
 
-def flatten_images(source_pdf: Path, min_images: int | None = None) -> Path | None:
-    """把图片密集页聚块栅格化，返回新 PDF 路径；无需处理时返回 None。"""
+def flatten_images(
+    source_pdf: Path, min_images: int | None = None, *, output_dir: Path | None = None
+) -> Path | None:
+    """把图片密集页聚块栅格化，返回新 PDF 路径；无需处理时返回 None。
+
+    结果写到 ``output_dir``（由调用方负责清理）；未指定时落临时目录，调用方需自行删除。
+    """
     pymupdf = load_pymupdf()
     flags = _redact_flags()
     threshold = _MIN_IMAGES_PER_PAGE if min_images is None else min_images
@@ -134,6 +139,6 @@ def flatten_images(source_pdf: Path, min_images: int | None = None) -> Path | No
         finally:
             document.close()
 
-    target = Path(tempfile.mkdtemp(prefix="flatten-img-out-")) / "flattened.pdf"
+    target = (output_dir or Path(tempfile.mkdtemp(prefix="flatten-img-out-"))) / "flattened.pdf"
     target.write_bytes(saved)
     return target

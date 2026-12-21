@@ -96,8 +96,11 @@ def _render_without_text(source_pdf: Path, folder: Path, pages: set[int] | None 
         return None
 
 
-def rasterize_vector_groups(source_pdf: Path) -> Path | None:
-    """把矢量图形组整体栅格化，返回新 PDF 路径；无需处理时返回 None。"""
+def rasterize_vector_groups(source_pdf: Path, *, output_dir: Path | None = None) -> Path | None:
+    """把矢量图形组整体栅格化，返回新 PDF 路径；无需处理时返回 None。
+
+    结果写到 ``output_dir``（由调用方负责清理）；未指定时落临时目录，调用方需自行删除。
+    """
     pymupdf = load_pymupdf()
     flags = _redact_flags()
 
@@ -180,6 +183,6 @@ def rasterize_vector_groups(source_pdf: Path) -> Path | None:
         finally:
             document.close()
 
-    target = Path(tempfile.mkdtemp(prefix="raster-vec-out-")) / "rasterized.pdf"
+    target = (output_dir or Path(tempfile.mkdtemp(prefix="raster-vec-out-"))) / "rasterized.pdf"
     target.write_bytes(saved)
     return target

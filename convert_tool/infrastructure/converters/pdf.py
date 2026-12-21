@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import io
 import logging
+import tempfile
 import zipfile
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
@@ -672,22 +673,22 @@ class PdfToDocxConverter:
         del ir  # 画像已用于引擎选择；pdf2docx 的栏判定沿用既有可靠逻辑
         # 矢量图形组（电子发票的椭圆监制章）先整体栅格化：否则 pdf2docx 的
         # 轮廓检测会把章切成几十块碎片插入 Word（用户看到一堆红色乱码）。
-        source = self._rasterized_source(context.source_path)
-        try:
-            with _pdf2docx_progress(context):
-                _convert_range(str(source), str(context.target_path), multi_column)
-        except Exception:  # noqa: BLE001 - 单页坏页不应让整份转换失败
-            logger.warning("PDF 存在 pdf2docx 解析失败的页，改为逐页转换修复", exc_info=True)
-            with _pdf2docx_progress(context):
-                _convert_page_by_page(source, context.target_path, multi_column)
+        # 预处理产物放在本次转换的临时目录内，转换结束一并清理，不在系统临时目录残留。
+        with tempfile.TemporaryDirectory(prefix="pdf-preprocess-") as preprocess_dir:
+            source = self._rasterized_source(context.source_path, Path(preprocess_dir))
+            try:
+                with _pdf2docx_progress(context):
+                    _convert_range(str(source), str(context.target_path), multi_column)
+            except Exception:  # noqa: BLE001 - 单页坏页不应让整份转换失败
+                logger.warning("PDF 存在 pdf2docx 解析失败的页，改为逐页转换修复", exc_info=True)
+                with _pdf2docx_progress(context):
+                    _convert_page_by_page(source, context.target_path, multi_column)
         context.progress(99)
 
     def _convert_pdf2docx_chunked(
         self, context: ConversionContext, chunk_size: int | None = None
     ) -> None:
         """超页数文档：切片 → 逐块 pdf2docx（可并行）→ 合并，进度按块上报。"""
-        import tempfile
-
         from .docx_chunks import (
             CHUNK_SIZE_PAGES,
             chunk_pages,
@@ -697,11 +698,11 @@ class PdfToDocxConverter:
         )
 
         multi_column = self._is_multi_column(context.source_path)
-        source = self._rasterized_source(context.source_path)
-        workers = default_chunk_workers()
         with tempfile.TemporaryDirectory(prefix="pdf-chunks-") as folder:
             root = Path(folder)
+            source = self._rasterized_source(context.source_path, root)
             slices = split_pdf(source, root, chunk_pages(chunk_size or CHUNK_SIZE_PAGES))
+            workers = default_chunk_workers()
             total = len(slices)
             docx_parts = [root / f"chunk_{index:03d}.docx" for index in range(1, total + 1)]
             context.abort_if_requested()
@@ -770,21 +771,24 @@ class PdfToDocxConverter:
             context.progress(int(index * 95 / total))
 
     @staticmethod
-    def _rasterized_source(source: Path) -> Path:
-        """返回预处理后的 PDF（矢量组 / 海量小图片已栅格化）；无需处理时返回原文件。"""
+    def _rasterized_source(source: Path, output_dir: Path | None = None) -> Path:
+        """返回预处理后的 PDF（矢量组 / 海量小图片已栅格化）；无需处理时返回原文件。
+
+        预处理产物写入 ``output_dir``，由调用方的临时目录统一清理。
+        """
         from .image_flatten import flatten_images
         from .vector_raster import rasterize_vector_groups
 
         current = source
         try:
-            rasterized = rasterize_vector_groups(current)
+            rasterized = rasterize_vector_groups(current, output_dir=output_dir)
         except Exception:  # 栅格化失败不应阻断转换
             logger.warning("矢量图形组栅格化失败，按原文件转换", exc_info=True)
         else:
             if rasterized is not None:
                 current = rasterized
         try:
-            flattened = flatten_images(current)
+            flattened = flatten_images(current, output_dir=output_dir)
         except Exception:  # 聚块失败同样不阻断转换
             logger.warning("图片聚块栅格化失败，按当前文件转换", exc_info=True)
         else:

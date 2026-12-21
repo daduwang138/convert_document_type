@@ -88,3 +88,35 @@ def test_flatten_respects_custom_threshold(tmp_path):
     source = tmp_path / "few.pdf"
     _make_mosaic_page(source, tiles=200)
     assert flatten_images(source, min_images=1000) is None
+
+
+def test_preprocess_output_stays_inside_caller_directory(tmp_path, monkeypatch):
+    """预处理产物必须落在调用方给的临时目录内，随转换结束一起清理，不泄漏到系统临时目录。"""
+    pytest.importorskip("pymupdf")
+
+    from convert_tool.infrastructure.converters import image_flatten, vector_raster
+    from convert_tool.infrastructure.converters.pdf import PdfToDocxConverter
+
+    source = tmp_path / "mosaic.pdf"
+    _make_mosaic_page(source, tiles=300)
+
+    def fake_rasterize(path, *, output_dir=None):
+        target = output_dir / "rasterized.pdf"
+        target.write_bytes(path.read_bytes())
+        return target
+
+    monkeypatch.setattr(vector_raster, "rasterize_vector_groups", fake_rasterize)
+    monkeypatch.setattr(image_flatten, "flatten_images", lambda *_a, **_k: None)
+    preprocess = tmp_path / "preprocess"
+    preprocess.mkdir()
+
+    result = PdfToDocxConverter._rasterized_source(source, preprocess)
+    assert result == preprocess / "rasterized.pdf"
+    assert result.exists()
+
+    flattened_dir = tmp_path / "flatten-out"
+    flattened_dir.mkdir()
+    monkeypatch.undo()
+    flattened = image_flatten.flatten_images(source, output_dir=flattened_dir)
+    assert flattened is not None and flattened == flattened_dir / "flattened.pdf"
+    assert flattened.exists()
