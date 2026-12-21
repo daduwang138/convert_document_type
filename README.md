@@ -197,13 +197,13 @@ convert-tool batch a.pdf b.pdf --template rules.json -o out
 
 完整性能、36 份主基线与 111 份公开语料扩展结果见 [docs/BENCHMARK.md](docs/BENCHMARK.md)（911 页的 1642 页 flow 后固定回退、页面级细节见 [docs/CONVERGENCE_LEDGER.md](docs/CONVERGENCE_LEDGER.md)）。
 
-外部对照实测（2026-12-21，`py -3.12 -m tools.competitive_benchmark --write`）见 [docs/COMPETITIVE_BENCHMARK.md](docs/COMPETITIVE_BENCHMARK.md)：Markdown→HTML 19/19 项特性 vs `markdown-it-py 4.3.0` 16/19（16 项 CommonMark/GFM 基础特性持平，任务列表、行内公式与原始 HTML 防 XSS 转义领先；约 52 KB 文档 22 ms vs 32 ms）；PDF→TXT 三组样本字符顺序 3/3、行边界保持 3/3（Xpdf `pdftotext 4.06` 为 3/3 与 1/3）；中文扫描页平均行 CER 0.09% vs Microsoft Windows 内置 OCR 2.21%（行匹配率 100% vs 93.33%）；DOCX→PDF 内置兜底对 WPS/Office COM 文本召回 99.76%（最低 99.44%），平均 0.21 s vs 2.56 s（版式简化是已知取舍）。
+外部对照实测（2026-12-21，`py -3.12 -m tools.competitive_benchmark --write`）见 [docs/COMPETITIVE_BENCHMARK.md](docs/COMPETITIVE_BENCHMARK.md)：Markdown→HTML 21/21 项特性 vs `markdown-it-py 4.3.0` 17/21（16 项 CommonMark 基础与尖括号自动链接持平，GFM 裸 URL 自动链接、任务列表、行内公式与原始 HTML 防 XSS 转义领先；约 52 KB 文档 23 ms vs 33 ms）；PDF→TXT 三组样本字符顺序 3/3、行边界保持 3/3（Xpdf `pdftotext 4.06` 为 3/3 与 1/3）；中文扫描页平均行 CER 0.09% vs Microsoft Windows 内置 OCR 2.21%（行匹配率 100% vs 93.33%）；DOCX→PDF 内置兜底对 WPS/Office COM 文本召回 99.76%（最低 99.44%），平均 0.21 s vs 2.56 s（版式简化是已知取舍）。
 
 测试与质检命令：
 
 ```bash
 py -3.12 -m pip install -e .[dev]
-py -3.12 -m pytest                                     # 全量（当前 1904 passed / 2 skipped）
+py -3.12 -m pytest                                     # 全量（当前 1905 passed / 2 skipped）
 py -3.12 -m ruff check convert_tool tests tools main.py build_server.py
 py -3.12 -m mypy convert_tool main.py build_server.py
 py -3.12 -m tools.benchmark_gate --check --require-samples

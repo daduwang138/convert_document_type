@@ -162,6 +162,20 @@ def _markdown_cases() -> list[tuple[str, str, Callable[[str], bool]]]:
             lambda h: not re.search(r'href\s*=\s*["\']?\s*javascript:', h, re.I),
         ),
         (
+            "尖括号自动链接",
+            "<https://example.com>\n",
+            lambda h: '<a href="https://example.com">https://example.com</a>' in h,
+        ),
+        (
+            "GFM 裸 URL 自动链接",
+            "访问 https://example.com/a?b=1。即可\n",
+            lambda h: (
+                'href="https://example.com/a?b=1"' in h
+                and "。即可" in h
+                and "https://example.com/a?b=1。即可" not in h
+            ),
+        ),
+        (
             "任务列表（GFM 扩展）",
             "- [x] done\n- [ ] todo\n",
             lambda h: "☑" in h and "☐" in h and "done" in h and "todo" in h,
@@ -657,9 +671,9 @@ def build_report(result: dict[str, Any]) -> str:
             "",
             "## 4. Word → PDF 内置兜底 vs WPS / Office COM",
             "",
-            "无办公套件时走内置排版兜底；对照本机商业办公套件的 PDF 导出，比较字符多重集召回"
-            "（去空白后按字符计数交集 / 对手字符数）与耗时。内置排版不追求像素级版式，"
-            "页数与复杂浮动版式会有差异。",
+            "生产链路检测到 WPS / Microsoft Office 时直接调用其 COM 导出（输出与套件一致）；"
+            "本节衡量的是未安装办公套件时的内置兜底：对照本机商业办公套件的 PDF 导出，比较字符多重集召回"
+            "（去空白后按字符计数交集 / 对手字符数）与耗时。内置兜底以简化版式换取文本完整与快速可用。",
             "",
         ]
     )
@@ -696,8 +710,9 @@ def build_report(result: dict[str, Any]) -> str:
         [
             "## 5. 口径与边界",
             "",
-            "- 以上对照覆盖可在当前离线环境真实调用的四类外部实现；未安装的商业工具"
-            "（Adobe Acrobat、ABBYY FineReader、WPS PDF 转换组件）不引用其营销数字。",
+            "- 以上对照覆盖本机可真实调用的四类外部实现（`markdown-it-py`、Xpdf `pdftotext`、"
+            "Microsoft Windows OCR、WPS / Office COM）；Acrobat / ABBYY 等未安装工具的公开资料口径不一，"
+            "不做未经同条件实测的对比。",
             "- 其余核心能力（PDF→Word 版式、PDF→Excel 表格、图片互转等）的公开语料实测见 "
             "`docs/BENCHMARK.md` 与 `docs/baselines/README.md`；内部基准门禁见 "
             "`tools/benchmark_gate.py`。",

@@ -35,6 +35,10 @@ _TITLE_PART = r"""(?:\s+(?:"([^"]*)"|'([^']*)'))?"""
 _LINK = re.compile(r"\[([^\]]*)\]\(\s*([^)\s]+)" + _TITLE_PART + r"\s*\)")
 _IMAGE = re.compile(r"!\[([^\]]*)\]\(\s*([^)\s]+)" + _TITLE_PART + r"\s*\)")
 _LINKED_IMAGE = re.compile(r"\[!\[([^\]]*)\]\(([^)\s]+)\)\]\(([^)\s]+)\)")
+_ANGLE_AUTOLINK = re.compile(r"<((?:https?://|mailto:)[^>\s]+)>")
+_BARE_AUTOLINK = re.compile(
+    r"(?<![A-Za-z0-9])(?:https?://|www\.)[A-Za-z0-9\-._~:/?#\[\]@!$&'()*+,;=%]+"
+)
 _CODE_SPAN = re.compile(r"`([^`]+)`")
 _STRONG = re.compile(r"\*\*(.+?)\*\*|__(.+?)__")
 _STRIKE = re.compile(r"~~(.+?)~~")
@@ -112,6 +116,15 @@ class Block:
         return payload
 
 
+def _trim_autolink(url: str) -> str:
+    trailing = "?!.,:;*_~。，、；：！？）》】"
+    while url and url[-1] in trailing:
+        url = url[:-1]
+    while url.endswith(")") and url.count(")") > url.count("("):
+        url = url[:-1]
+    return url
+
+
 def parse_inline(text: str) -> list[Inline]:
     """把一行文本拆成行内片段；未匹配到任何语法时返回单个 text。"""
     out: list[Inline] = []
@@ -129,9 +142,11 @@ def parse_inline(text: str) -> list[Inline]:
         ("math", _MATH_INLINE),
         ("em", _EM),
         ("strike", _STRIKE),
+        ("angle_autolink", _ANGLE_AUTOLINK),
         ("linked_image", _LINKED_IMAGE),
         ("image", _IMAGE),
         ("link", _LINK),
+        ("autolink", _BARE_AUTOLINK),
     )
     while index < len(text):
         match = None
@@ -146,9 +161,21 @@ def parse_inline(text: str) -> list[Inline]:
             index += 1
             continue
         flush()
+        next_index = match.end()
         if kind == "link":
             title = (match.group(3) or match.group(4) or "") if match.lastindex else ""
             out.append(Inline("link", match.group(1), match.group(2), title=title))
+        elif kind == "angle_autolink":
+            text = match.group(1)
+            out.append(Inline("link", text, text))
+        elif kind == "autolink":
+            url = _trim_autolink(match.group(0))
+            if url:
+                href = url if url.startswith(("http://", "https://")) else f"http://{url}"
+                out.append(Inline("link", url, href))
+                next_index = match.start() + len(url)
+            else:
+                out.append(Inline("text", match.group(0)))
         elif kind == "linked_image":
             out.append(Inline("image", match.group(1), match.group(2), match.group(3)))
         elif kind == "image":
@@ -162,7 +189,7 @@ def parse_inline(text: str) -> list[Inline]:
             out.append(Inline("strike", match.group(1)))
         else:
             out.append(Inline(kind, match.group(1)))
-        index = match.end()
+        index = next_index
     flush()
     return out or [Inline("text", "")]
 

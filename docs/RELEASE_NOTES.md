@@ -30,7 +30,7 @@
 
 | 维度 | 对照对象 | 结果 |
 |---|---|---|
-| Markdown → HTML（19 项 CommonMark/GFM/扩展与安全特性） | `markdown-it-py 4.3.0` | **19/19 vs 16/19**（基础 16 项持平；任务列表、行内公式、原始 HTML 防 XSS 转义领先）；约 52 KB 文档 22 ms vs 32 ms |
+| Markdown → HTML（21 项 CommonMark/GFM/扩展与安全特性） | `markdown-it-py 4.3.0` | **21/21 vs 17/21**（CommonMark 基础与尖括号自动链接持平；GFM 裸 URL 自动链接、任务列表、行内公式、原始 HTML 防 XSS 转义领先）；约 52 KB 文档 23 ms vs 33 ms |
 | PDF → 纯文本（3 组样本） | Xpdf `pdftotext 4.06` | 字符顺序 3/3 一致；行边界保持 3/3 vs 1/3 |
 | 中文扫描页 OCR（9 组劣化条件） | Microsoft Windows OCR（zh-Hans-CN） | 平均行 CER 0.09% vs 2.21%；行匹配率 100% vs 93.33%（Windows OCR 延迟更低） |
 | Word → PDF 内置兜底（4 份证件/公告/图文表） | 本机 WPS / Office COM | 平均文本召回 99.76%（最低 99.44%）；平均 139 ms vs 2433 ms；公告/图文表页数一致，证件式样版式简化 |

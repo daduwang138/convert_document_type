@@ -254,3 +254,14 @@ def test_gfm_task_lists_and_raw_html_escaping():
     assert "☑" in html and "☐" in html and "done" in html and "todo" in html
     assert "<script" not in html.lower()
     assert "&lt;script&gt;" in html
+
+
+def test_gfm_autolinks_angle_bare_and_www():
+    from convert_tool.infrastructure.converters.markup import markdown_to_html
+
+    html = markdown_to_html(
+        "<https://example.com>\n\n访问 https://example.com/a?b=1。即可，或 www.example.com\n"
+    )
+    assert '<a href="https://example.com">https://example.com</a>' in html
+    assert '<a href="https://example.com/a?b=1">https://example.com/a?b=1</a>。即可' in html
+    assert '<a href="http://www.example.com">www.example.com</a>' in html
