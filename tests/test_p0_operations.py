@@ -12,6 +12,7 @@ from convert_tool.application.use_cases.operations import RunDocumentOperationUs
 from convert_tool.domain.entities import ConversionTask
 from convert_tool.domain.exceptions import (
     ConversionError,
+    EncryptedPdfOperationError,
     InvalidOperationInputError,
     UnsupportedOperationError,
 )
@@ -182,6 +183,70 @@ def test_operation_rejects_unknown_type(tmp_path):
     upload = UploadFile(file=io.BytesIO(b"x"), filename="a.pdf", size=1)
     with pytest.raises(UnsupportedOperationError):
         submit_operation(container, [upload], "no_such_operation")
+
+
+def make_encrypted_pdf(path: Path, password: str = "u1") -> Path:
+    pymupdf = pymupdf_module()
+    document = pymupdf.open()
+    document.new_page().insert_text((72, 72), "secret content")
+    data = document.tobytes(encryption=pymupdf.PDF_ENCRYPT_AES_256, user_pw=password, owner_pw="o1")
+    document.close()
+    path.write_bytes(data)
+    return path
+
+
+def test_operation_rejects_encrypted_pdf_with_clear_guidance(tmp_path):
+    """合并 / 拆分 / 旋转等操作没有密码入口：加密 PDF 要在入口给出明确下一步，而不是底层异常。"""
+    encrypted = make_encrypted_pdf(tmp_path / "locked.pdf")
+    container = Container(settings_for(tmp_path))
+    upload = UploadFile(
+        file=io.BytesIO(encrypted.read_bytes()),
+        filename="locked.pdf",
+        size=encrypted.stat().st_size,
+    )
+
+    with pytest.raises(EncryptedPdfOperationError) as caught:
+        submit_operation(container, [upload], "rotate_pdf", {"angle": "90"})
+
+    assert caught.value.code == "pdf_encrypted_unsupported"
+    assert "已加密" in caught.value.message
+    assert "解密" in caught.value.message
+    assert container.query_tasks.count() == 0, "被拦截时不应创建任务"
+
+
+def test_pdf_password_operation_still_accepts_encrypted_pdf(tmp_path):
+    """「加密 / 解除密码」本身就要接收加密 PDF（password 是现有密码），不能被入口拦截。"""
+    encrypted = make_encrypted_pdf(tmp_path / "locked.pdf")
+    container = Container(settings_for(tmp_path))
+    upload = UploadFile(
+        file=io.BytesIO(encrypted.read_bytes()),
+        filename="locked.pdf",
+        size=encrypted.stat().st_size,
+    )
+
+    task_id = submit_operation(
+        container, [upload], "pdf_password", {"action": "decrypt", "password": "u1"}
+    )
+
+    assert container.query_tasks.count() == 1
+    assert task_id
+
+
+def test_operation_still_accepts_plain_pdf(tmp_path):
+    """普通 PDF 不误伤：入口检测后流已复位，任务照常创建。"""
+    plain = tmp_path / "plain.pdf"
+    make_pdf(plain, 2)
+    container = Container(settings_for(tmp_path))
+    upload = UploadFile(
+        file=io.BytesIO(plain.read_bytes()),
+        filename="plain.pdf",
+        size=plain.stat().st_size,
+    )
+
+    task_id = submit_operation(container, [upload], "rotate_pdf", {"angle": "90"})
+
+    assert container.query_tasks.count() == 1
+    assert task_id
 
 
 def test_operation_capabilities_are_listed(tmp_path):

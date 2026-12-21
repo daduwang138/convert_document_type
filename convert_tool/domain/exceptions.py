@@ -89,6 +89,20 @@ class PdfPasswordInvalidError(DomainError):
         super().__init__(f"{name} 的 PDF 打开密码错误，请重试", name=name)
 
 
+class EncryptedPdfOperationError(DomainError):
+    """文档操作入口收到加密 PDF：这些操作没有密码输入口，直接拦截并给出可执行的下一步。"""
+
+    code = "pdf_encrypted_unsupported"
+    status_code = 422
+
+    def __init__(self, name: str) -> None:
+        super().__init__(
+            f"{name} 已加密，文档操作无法直接处理；"
+            "请先用「加密 / 解除密码」操作解密（action=decrypt）后再试",
+            name=name,
+        )
+
+
 class ConcurrentTaskUpdateError(DomainError):
     code = "concurrent_task_update"
     internal_signal = True

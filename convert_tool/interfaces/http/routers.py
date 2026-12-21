@@ -19,6 +19,7 @@ from convert_tool.application.dto import (
 from convert_tool.application.upload import UploadPolicy, enforce_upload_limits
 from convert_tool.application.use_cases.ocr import DocumentAnalysisSnapshot
 from convert_tool.domain.exceptions import (
+    EncryptedPdfOperationError,
     PdfPasswordInvalidError,
     PdfPasswordRequiredError,
     QueueFullError,
@@ -184,6 +185,28 @@ def _prepare_pdf_sources(
             )
         )
     return prepared
+
+
+def _reject_encrypted_pdf_sources(sources: list[SourceContent]) -> None:
+    """文档操作没有统一的密码输入口：加密 PDF 在入口直接拦截，避免在底层 pymupdf 调用处泛化失败。"""
+    pymupdf = None
+    for source in sources:
+        if Path(source.name).suffix.lower() != ".pdf":
+            continue
+        raw = source.stream.read()
+        source.stream.seek(0)
+        pymupdf = pymupdf or load_pymupdf()
+        try:
+            document = pymupdf.open(stream=raw, filetype="pdf")
+        except Exception:
+            # 损坏或非法的 PDF 交给操作自身报告真实错误。
+            continue
+        try:
+            locked = bool(getattr(document, "needs_pass", False))
+        finally:
+            document.close()
+        if locked:
+            raise EncryptedPdfOperationError(source.name)
 
 
 @router.get("/metrics", include_in_schema=False)
@@ -417,6 +440,9 @@ def submit_operation(
     except ValueError as error:
         raise UnsupportedOperationError(f"未知的文档操作: {operation}") from error
     sources = _collect_sources(files, container.upload_policy)
+    # 「加密 / 解除密码」本身就要接收加密 PDF（password 是现有密码），其余操作直接拒绝。
+    if operation_type is not OperationType.PDF_PASSWORD:
+        _reject_encrypted_pdf_sources(sources)
     return container.run_operation_task.create(operation_type, sources, dict(params or {}))
 
 

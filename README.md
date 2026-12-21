@@ -42,7 +42,7 @@
 | 表格与结构化数据 | CSV / TSV / JSON / YAML / XML / Excel 互通；支持多工作表、类型与合并单元格保留。 |
 | Office 与开放格式 | DOCM / DOTX / XLSM / XLTX / PPTM / PPSX / POTX 按 OOXML 读取并输出去宏格式；ODS → XLSX / CSV；ODP → PPTX。 |
 | 文本、网页与电子书 | Markdown → HTML / 文本 / Word / PDF / JSON / LaTeX；HTML / EML → 文本 / Markdown / HTML；EPUB → 文本 / Markdown / HTML（无 DRM）；CBZ → PDF。 |
-| 加密 PDF | 在格式转换页输入打开密码，本地解密后转换；密码不写入任务元数据。 |
+| 加密 PDF | 格式转换在格式转换页输入打开密码，本地解密后转换；文档操作无统一密码入口，提交时直接拦截并提示先用「加密 / 解除密码」操作（`action=decrypt`）解锁；密码不写入任务元数据。 |
 
 > Office → PDF / 图片、Office 混合合并和 Word/PPT 真合并依赖本机办公套件。干净 Windows 请安装 **WPS、Microsoft Office 或 LibreOffice**，否则相关能力标为不可用并提示安装；Word 转 PDF/图片有内置兜底，复杂版式仍建议安装真实 Office。`.odt` 不使用 WPS COM（会挂起），仅尝试 LibreOffice / 真 Word 或内置解析。
 
