@@ -194,3 +194,36 @@ def test_render_adds_list_bullets_and_numbers(tmp_path):
     text = _text_of(target)
     assert "• 第一项" in text and "• 第二项" in text
     assert "1. 步骤一" in text and "2. 步骤二" in text
+
+
+def test_render_includes_nested_table_text(tmp_path):
+    import docx
+
+    document = docx.Document()
+    outer = document.add_table(rows=1, cols=1)
+    nested = outer.cell(0, 0).add_table(rows=1, cols=1)
+    nested.cell(0, 0).text = "嵌套表格内容"
+    source = tmp_path / "nested.docx"
+    document.save(str(source))
+    target = tmp_path / "nested.pdf"
+
+    DocxToPdfConverter(_NoOffice()).convert(_context(source, target))
+
+    assert "嵌套表格内容" in _text_of(target)
+
+
+def test_textbox_lines_deduplicates_alternate_content_fallback():
+    from docx.oxml import parse_xml
+
+    from convert_tool.infrastructure.converters.docx_pdf import _textbox_lines
+
+    xml = (
+        '<w:p xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" '
+        'xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006">'
+        "<w:r><mc:AlternateContent><mc:Choice><w:txbxContent>"
+        "<w:p><w:r><w:t>文本框内容</w:t></w:r></w:p>"
+        "</w:txbxContent></mc:Choice><mc:Fallback><w:txbxContent>"
+        "<w:p><w:r><w:t>文本框内容</w:t></w:r></w:p>"
+        "</w:txbxContent></mc:Fallback></mc:AlternateContent></w:r></w:p>"
+    )
+    assert _textbox_lines(parse_xml(xml)) == ["文本框内容"]

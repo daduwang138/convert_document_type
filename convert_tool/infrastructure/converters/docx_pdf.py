@@ -25,6 +25,7 @@ _W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 _WP = "{http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing}"
 _A = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
 _R = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
+_MC = "{http://schemas.openxmlformats.org/markup-compatibility/2006}"
 _EMU_PER_PT = 12700.0
 
 PAGE_WIDTH = 595.28  # A4
@@ -109,14 +110,21 @@ class DocxToPdfConverter:
         state["page"] = pdf.new_page(width=PAGE_WIDTH, height=PAGE_HEIGHT)
         state["y"] = MARGIN
         try:
+            headers, footers = _chrome_lines(document)
+            for line in headers:
+                _draw_plain_text(line, state, ensure_space, write, max_width, size=9.0)
             for block in document.iter_inner_content():
                 check_abort()
                 if isinstance(block, docx.table.Table):
                     _draw_table(block, state, ensure_space, write)
                 else:
                     _draw_paragraph(block, state, ensure_space, write, max_width)
+                    for text in _textbox_lines(block._p):
+                        _draw_plain_text(text, state, ensure_space, write, max_width)
                     _draw_paragraph_images(block, state, ensure_space, flush, max_width)
                 flush()
+            for line in footers:
+                _draw_plain_text(line, state, ensure_space, write, max_width, size=9.0)
             flush()
             # 内置 CJK 字体完整嵌入约 1.6 MB；子集化后只剩实际用到的字形。
             pdf.subset_fonts()
@@ -127,6 +135,125 @@ class DocxToPdfConverter:
 
 def _line_height(size: float) -> float:
     return size * LINE_FACTOR
+
+
+def _xml_text(element) -> str:
+    """拼接元素内的 w:t 文本（跳过 mc:Fallback，避免同一文本框/图形重复）。"""
+    parts: list[str] = []
+
+    def walk(node) -> None:
+        if node.tag == f"{_MC}Fallback":
+            return
+        if node.tag == f"{_W}t":
+            parts.append(node.text or "")
+            return
+        if node.tag == f"{_W}tab":
+            parts.append(" ")
+            return
+        for child in node:
+            walk(child)
+
+    walk(element)
+    return "".join(parts)
+
+
+def _textbox_lines(element) -> list[str]:
+    """提取 DrawingML/VML 文本框内的段落文字；跳过 mc:Fallback 避免同一文本框重复。"""
+    lines: list[str] = []
+
+    def walk(node) -> None:
+        for child in node:
+            if child.tag == f"{_MC}Fallback":
+                continue
+            if child.tag == f"{_W}txbxContent":
+                for paragraph in child.iter(f"{_W}p"):
+                    text = _xml_text(paragraph)
+                    if text.strip():
+                        lines.append(text.strip())
+                continue
+            walk(child)
+
+    walk(element)
+    return lines
+
+
+def _cell_parts(cell_element) -> list[str]:
+    """递归读取单元格文字（含嵌套表格与文本框），按文档顺序返回段落列表。"""
+    parts: list[str] = []
+
+    def walk(node) -> None:
+        for child in node:
+            tag = child.tag
+            if tag == f"{_W}p":
+                text = _xml_text(child)
+                if text.strip():
+                    parts.append(text.strip())
+            elif tag == f"{_W}tbl":
+                for row in child.findall(f"{_W}tr"):
+                    for cell in row.findall(f"{_W}tc"):
+                        walk(cell)
+            elif tag in (
+                f"{_W}sdt",
+                f"{_W}sdtContent",
+                f"{_W}customXml",
+                f"{_W}ins",
+                f"{_W}smartTag",
+            ):
+                walk(child)
+
+    walk(cell_element)
+    return parts
+
+
+def _part_lines(part) -> list[str]:
+    lines = [paragraph.text.strip() for paragraph in part.paragraphs if paragraph.text.strip()]
+    lines.extend(_textbox_lines(part._element))
+    for table in part.tables:
+        for row in table.rows:
+            for cell in row.cells:
+                text = cell.text.strip()
+                if text:
+                    lines.append(text)
+    return lines
+
+
+def _chrome_lines(document) -> tuple[list[str], list[str]]:
+    """页眉/页脚文字（含文本框），按首次出现顺序去重。"""
+    headers: list[str] = []
+    footers: list[str] = []
+    seen_headers: set[str] = set()
+    seen_footers: set[str] = set()
+    for section in document.sections:
+        for part, bucket, seen in (
+            (section.header, headers, seen_headers),
+            (section.footer, footers, seen_footers),
+        ):
+            try:
+                lines = _part_lines(part)
+            except (AttributeError, KeyError, ValueError):
+                continue
+            for line in lines:
+                if line not in seen:
+                    seen.add(line)
+                    bucket.append(line)
+    return headers, footers
+
+
+def _draw_plain_text(
+    text: str,
+    state,
+    ensure_space,
+    write,
+    max_width: float,
+    *,
+    size: float = BODY_SIZE,
+) -> None:
+    font = state["font"]
+    height = _line_height(size)
+    for line in _wrap(text, font, size, max_width):
+        ensure_space(height)
+        write(MARGIN, state["y"] + size, line, size, False)
+        state["y"] += height
 
 
 def _tokens(text: str) -> list[str]:
@@ -300,7 +427,6 @@ def _grid_span(cell_element) -> int:
 
 def _draw_table(table, state, ensure_space, write) -> None:
     import pymupdf
-    from docx.table import _Cell
 
     font = state["font"]
 
@@ -314,8 +440,7 @@ def _draw_table(table, state, ensure_space, write) -> None:
     for row in rows:
         specs: list[tuple[str, int]] = []
         for cell_element in row._tr.findall(f"{_W}tc"):
-            cell = _Cell(cell_element, table)
-            text = " ".join(paragraph.text for paragraph in cell.paragraphs).strip()
+            text = " ".join(_cell_parts(cell_element)).strip()
             specs.append((text, _grid_span(cell_element)))
         row_specs.append(specs)
         columns = max(columns, sum(span for _, span in specs))

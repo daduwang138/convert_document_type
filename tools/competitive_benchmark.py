@@ -25,6 +25,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -426,6 +427,88 @@ def benchmark_ocr() -> dict[str, Any]:
     }
 
 
+def benchmark_docx_pdf() -> dict[str, Any]:
+    """内置 DOCX→PDF 兜底 vs 本机 WPS/Office COM：对照文本完整度与耗时（布局简化是已知取舍）。"""
+    from convert_tool.domain.value_objects import ConversionKey, FileFormat
+    from convert_tool.infrastructure.converters.contracts import ConversionContext
+    from convert_tool.infrastructure.converters.docx_pdf import DocxToPdfConverter
+    from convert_tool.infrastructure.external.office_com import OfficeComRunner
+    from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
+
+    runner = OfficeComRunner()
+    if not runner.supports(FileFormat("docx")):
+        return {"competitor": "未检测到 WPS / Microsoft Office COM", "cases": [], "summary": {}}
+    pymupdf = load_pymupdf()
+    documents = (
+        "格式-公开-网约车驾驶员证式样.docx",
+        "格式-公开-网约车运输证式样.docx",
+        "格式-公开-莆田仲裁公告附件.docx",
+        "格式-合成-图文表格.docx",
+    )
+
+    def read_pdf(path: Path) -> tuple[int, str]:
+        document = pymupdf.open(str(path))
+        try:
+            text = "".join("".join(page.get_text().split()) for page in document)
+            return document.page_count, text
+        finally:
+            document.close()
+
+    rows: list[dict[str, Any]] = []
+    with tempfile.TemporaryDirectory(prefix="competitive-docx-") as folder:
+        temp = Path(folder)
+        key = ConversionKey(FileFormat("docx"), FileFormat("pdf"))
+        for filename in documents:
+            source = SAMPLE_DIR / filename
+            if not source.is_file():
+                continue
+            ours = temp / "ours.pdf"
+            competitor = temp / "competitor.pdf"
+            started = time.perf_counter()
+            DocxToPdfConverter(None).convert(ConversionContext(key, source, ours))
+            ours_ms = round((time.perf_counter() - started) * 1000, 1)
+            started = time.perf_counter()
+            try:
+                runner.convert_to(source, competitor, FileFormat("pdf"))
+            except Exception:
+                continue
+            competitor_ms = round((time.perf_counter() - started) * 1000, 1)
+            ours_pages, ours_text = read_pdf(ours)
+            other_pages, other_text = read_pdf(competitor)
+            ours_counter = Counter(ours_text)
+            other_counter = Counter(other_text)
+            recall = (
+                sum((ours_counter & other_counter).values()) / len(other_text)
+                if other_text
+                else 1.0
+            )
+            rows.append(
+                {
+                    "document": filename,
+                    "ours_pages": ours_pages,
+                    "competitor_pages": other_pages,
+                    "text_recall": round(recall, 4),
+                    "ours_chars": len(ours_text),
+                    "competitor_chars": len(other_text),
+                    "ours_ms": ours_ms,
+                    "competitor_ms": competitor_ms,
+                }
+            )
+
+    def average(key: str) -> float | None:
+        values = [row[key] for row in rows]
+        return round(sum(values) / len(values), 4) if values else None
+
+    summary = {
+        "samples": len(rows),
+        "mean_text_recall": average("text_recall"),
+        "min_text_recall": round(min(row["text_recall"] for row in rows), 4) if rows else None,
+        "ours_mean_ms": average("ours_ms"),
+        "competitor_mean_ms": average("competitor_ms"),
+    }
+    return {"competitor": runner.describe(), "cases": rows, "summary": summary}
+
+
 def _environment() -> dict[str, str]:
     def version(name: str) -> str:
         try:
@@ -459,6 +542,7 @@ def build_report(result: dict[str, Any]) -> str:
         f"- Markdown 渲染对照：`{markdown['competitor']}`",
         f"- PDF 文本提取对照：`{pdf_text['competitor']}`",
         f"- 中文 OCR 对照：`{ocr['competitor']}`",
+        f"- Word → PDF 内置兜底对照：`{result.get('docx_pdf', {}).get('competitor', '未检测到 WPS/Office')}`",
         "",
         "## 1. Markdown → HTML",
         "",
@@ -536,9 +620,48 @@ def build_report(result: dict[str, Any]) -> str:
             f"逐页明细见 `docs/baselines/competitive_benchmark.json`（共 {summary.get('runs', 0)} 组）。"
             "Windows OCR 延迟更低，但中文行 CER 明显更高；RapidOCR 以每页数秒的代价换取更低错误率。",
             "",
-            "## 4. 口径与边界",
+            "## 4. Word → PDF 内置兜底 vs WPS / Office COM",
             "",
-            "- 以上对照覆盖可在当前离线环境真实调用的三类外部实现；未安装的商业工具"
+            "无办公套件时走内置排版兜底；对照本机商业办公套件的 PDF 导出，比较字符多重集召回"
+            "（去空白后按字符计数交集 / 对手字符数）与耗时。内置排版不追求像素级版式，"
+            "页数与复杂浮动版式会有差异。",
+            "",
+        ]
+    )
+    docx_pdf = result.get("docx_pdf", {})
+    docx_cases = docx_pdf.get("cases", [])
+    if docx_cases:
+        lines.extend(
+            [
+                f"对手：`{docx_pdf.get('competitor', '')}`；样本 {len(docx_cases)} 份。",
+                "",
+                "| 文档 | 页数（内置 / 套件） | 文本召回 | 耗时（内置 / 套件） |",
+                "|---|---|---|---|",
+            ]
+        )
+        for case in docx_cases:
+            lines.append(
+                f"| {case['document']} | {case['ours_pages']} / {case['competitor_pages']} | "
+                f"{case['text_recall']:.2%} | {case['ours_ms']} ms / {case['competitor_ms']} ms |"
+            )
+        docx_summary = docx_pdf.get("summary", {})
+        lines.extend(
+            [
+                "",
+                f"汇总：平均文本召回 **{docx_summary.get('mean_text_recall', 0):.2%}**"
+                f"（最低 {docx_summary.get('min_text_recall', 0):.2%}），平均耗时 "
+                f"{docx_summary.get('ours_mean_ms', 0)} ms vs {docx_summary.get('competitor_mean_ms', 0)} ms；"
+                "内置兜底以简化版式换取文本完整与快速可用。",
+                "",
+            ]
+        )
+    else:
+        lines.extend(["本机未检测到可用的 WPS / Microsoft Office COM，跳过本节对照。", ""])
+    lines.extend(
+        [
+            "## 5. 口径与边界",
+            "",
+            "- 以上对照覆盖可在当前离线环境真实调用的四类外部实现；未安装的商业工具"
             "（Adobe Acrobat、ABBYY FineReader、WPS PDF 转换组件）不引用其营销数字。",
             "- 其余核心能力（PDF→Word 版式、PDF→Excel 表格、图片互转等）的公开语料实测见 "
             "`docs/BENCHMARK.md` 与 `docs/baselines/README.md`；内部基准门禁见 "
@@ -571,6 +694,7 @@ def main() -> int:
         if not args.skip_ocr
         else {"competitor": "已跳过", "pages": [], "summary": {}}
     )
+    result["docx_pdf"] = benchmark_docx_pdf()
     report = build_report(result)
 
     if args.json:
