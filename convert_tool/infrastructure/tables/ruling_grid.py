@@ -447,7 +447,7 @@ def detect_grids(
     if cells:
         try:
             soft = _scan_lines(image, SOFT_INK_THRESHOLD, horizontal_only=True)[0]
-        except Exception:  # noqa: BLE001 - 软扫描失败就不补行线
+        except Exception:  # 软扫描失败就不补行线
             soft = []
     for top, bottom, xs in _segments(vertical, height):
         grid = _grid_from_segment(top, bottom, xs, vertical, horizontal, width, height, cells, soft)
@@ -862,7 +862,7 @@ def _fill_blanks(
         return filled
     try:
         boxes = _merged_boxes(grid)
-    except Exception:  # noqa: BLE001 - 拿不到格框就跳过补空
+    except Exception:  # 拿不到格框就跳过补空
         return filled
     columns = grid.columns
     first_positions: dict[int, tuple[int, int]] = {}
@@ -890,7 +890,7 @@ def _fill_blanks(
         count += 1
         try:
             text = reader(bbox)
-        except Exception:  # noqa: BLE001 - 单格失败就当空格
+        except Exception:  # 单格失败就当空格
             continue
         if text:
             matrix[row][column] = text
@@ -1203,7 +1203,7 @@ def refine_matrix(
         if rerender is not None:
             try:
                 data = rerender((x0, y0, x1, y1))
-            except Exception:  # noqa: BLE001 - 重渲失败就退回位图裁剪
+            except Exception:  # 重渲失败就退回位图裁剪
                 data = None
             if data:
                 crop = Image.open(io.BytesIO(data)).convert("RGB")
@@ -1237,7 +1237,7 @@ def refine_matrix(
     strip.save(buffer, format="PNG")
     try:
         boxes_in_strip = ocr.recognize_image_boxes(buffer.getvalue())
-    except Exception:  # noqa: BLE001 - 重认失败就退回原矩阵
+    except Exception:  # 重认失败就退回原矩阵
         return []
 
     texts: dict[int, list[str]] = {}
@@ -1261,7 +1261,7 @@ def refine_matrix(
         crop.save(buffer, format="PNG")
         try:
             boxes_one = ocr.recognize_image_boxes(buffer.getvalue())
-        except Exception:  # noqa: BLE001 - 单格失败就当空格
+        except Exception:  # 单格失败就当空格
             continue
         words = [box.text for box in boxes_one if box.text.strip()]
         if words:
@@ -1356,7 +1356,7 @@ def _roman_reader(ocr, rerender):
         try:
             data = rerender(bbox)
             crop = Image.open(io.BytesIO(data)).convert("RGB")
-        except Exception:  # noqa: BLE001 - 重渲失败就当没认到
+        except Exception:  # 重渲失败就当没认到
             return ""
         if crop.width < 6 or crop.height < 6:
             return ""
@@ -1369,7 +1369,7 @@ def _roman_reader(ocr, rerender):
         crop.save(buffer, format="PNG")
         try:
             boxes = ocr.recognize_image_boxes(buffer.getvalue())
-        except Exception:  # noqa: BLE001
+        except Exception:
             return ""
         return normalize_text(" ".join(box.text for box in boxes if box.text.strip()))
 
@@ -1389,7 +1389,7 @@ def _fill_roman_blanks(
         return
     try:
         boxes = _merged_boxes(grid)
-    except Exception:  # noqa: BLE001 - 拿不到格框就不补
+    except Exception:  # 拿不到格框就不补
         return
     columns = grid.columns
     for column in range(columns):
@@ -1415,7 +1415,7 @@ def _fill_roman_blanks(
                 continue
             try:
                 got = "".join(roman_reader(bbox).split())
-            except Exception:  # noqa: BLE001 - 单格失败就当空格
+            except Exception:  # 单格失败就当空格
                 continue
             if got and all(char in _ROMAN or char in _ROMAN_DIGITS for char in got):
                 matrix[row][column] = got
@@ -1592,7 +1592,7 @@ def _recognize(ocr, image: Image.Image) -> list[CellText]:
     image.save(buffer, format="PNG")
     try:
         boxes = ocr.recognize_image_boxes(buffer.getvalue())
-    except Exception:  # noqa: BLE001 - 认不出来就退回原坐标系
+    except Exception:  # 认不出来就退回原坐标系
         return []
     return [
         CellText(normalize_text(box.text), box.bbox)
@@ -1608,7 +1608,7 @@ def _clean_page(image: Image.Image, page_image) -> Image.Image:
         if clean is None:
             clean = Image.open(io.BytesIO(page_image))
             clean.load()
-    except Exception:  # noqa: BLE001 - 干净图坏了就按原图走
+    except Exception:  # 干净图坏了就按原图走
         return image
     if clean.size != image.size:
         return image
@@ -1622,7 +1622,7 @@ def matrix_and_merges_from_image_bytes(
     try:
         opened = Image.open(io.BytesIO(image_bytes))
         opened.load()
-    except Exception:  # noqa: BLE001 - 图坏了就当没表格，交给上层回退
+    except Exception:  # 图坏了就当没表格，交给上层回退
         return [], ()
 
     image: Image.Image = opened

@@ -1,7 +1,7 @@
 """端点依赖：组合根装配出的依赖清单，按端点用途切成四个粗粒度视图。
 
 每个视图只声明该用途真正需要的字段，路由函数因此拿不到与它无关的用例。
-字段完整性由 dataclass 构造与 mypy 静态检查保证，不再做运行时反射校验。
+字段由 dataclass 定义生成注入（运行期按字段名从 ApiDependencies 取值），字段错配由构造与 mypy 兜底。
 """
 
 from __future__ import annotations

@@ -74,7 +74,7 @@ def _rendered_docx_page_count_single(docx_path: Path) -> int | None:
         if office.com.supports(FileFormat("docx")):
             try:
                 pages = office.com.count_docx_pages(docx_path)
-            except Exception as error:  # noqa: BLE001 - 统计失败退回渲染核验
+            except Exception as error:  # 统计失败退回渲染核验
                 logger.warning("Office 直接统计页数失败，改用渲染核验：%s", error)
                 pages = None
             if pages is not None:
@@ -84,7 +84,7 @@ def _rendered_docx_page_count_single(docx_path: Path) -> int | None:
             if rendered is None:
                 return None
             return _pdf_page_count(rendered)
-    except Exception as error:  # noqa: BLE001 - 核验失败不应阻断主转换
+    except Exception as error:  # 核验失败不应阻断主转换
         logger.warning("无法渲染核验 Word 页数：%s", error)
         return None
 
@@ -116,7 +116,7 @@ def rendered_docx_page_count(docx_path: Path) -> int | None:
     if docx_path.suffix.lower() == ".docx" and docx_path.is_file():
         try:
             segmented = _segmented_docx_page_count(docx_path)
-        except Exception as error:  # noqa: BLE001 - 分段失败回退整份
+        except Exception as error:  # 分段失败回退整份
             logger.warning("分段 Office 计页失败，改用整份统计：%s", error)
             segmented = None
         if segmented is not None:
@@ -149,7 +149,7 @@ def _fallback_fixed(
             restored = restore_formulas_fixed_layout(
                 temp, source_pdf=source_pdf, pdf_text_cache=text_cache
             )
-        except Exception as error:  # noqa: BLE001 - 公式可编辑化失败不能破坏固定版式
+        except Exception as error:  # 公式可编辑化失败不能破坏固定版式
             logger.warning("固定版式文本框公式转换跳过：%s", error)
             restored = 0
         # 固定版式与 OMML 合并在同一次页数核验里检查：大多数样本无 OMML 改动，
@@ -180,7 +180,7 @@ def _fallback_fixed(
             restored,
         )
         return True
-    except Exception as error:  # noqa: BLE001 - 固定版式失败继续走整页原图
+    except Exception as error:  # 固定版式失败继续走整页原图
         logger.warning("固定版式回退失败，改用整页原图：%s", error)
         return False
     finally:
@@ -203,7 +203,7 @@ def _fallback_raster(source_pdf: Path, target_docx: Path, source_pages: int) -> 
             source_pages,
         )
         return True
-    except Exception as error:  # noqa: BLE001 - 兜底失败保留现有流式产物
+    except Exception as error:  # 兜底失败保留现有流式产物
         logger.warning("整页原图兜底失败，保留当前 Word 产物：%s", error)
         return False
     finally:
@@ -280,7 +280,7 @@ def enforce_page_count(
         with tempfile.TemporaryDirectory(prefix="docx-quality-render-") as folder:
             try:
                 shared = _render_docx_to_pdf(target_docx, Path(folder))
-            except Exception as error:  # noqa: BLE001 - 渲染失败按无法核验处理
+            except Exception as error:  # 渲染失败按无法核验处理
                 logger.warning("无法渲染核验 Word 页数：%s", error)
                 shared = None
             if shared is not None:

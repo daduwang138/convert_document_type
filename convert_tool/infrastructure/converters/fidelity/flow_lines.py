@@ -312,25 +312,30 @@ def restore_flow_lines(docx_path: Path | DocumentObject, source_pdf: Path) -> in
             except ValueError:
                 own_before = 0
             if own_before > 40:
-                previous = None
+                previous_paragraph = None
             else:
-                previous = paragraph.getprevious()
+                previous_paragraph = paragraph.getprevious()
             scanned = 0
-            while previous is not None and previous.tag == qn("w:p") and scanned < 8:
+            while (
+                previous_paragraph is not None
+                and previous_paragraph.tag == qn("w:p")
+                and scanned < 8
+            ):
                 scanned += 1
-                if previous.xpath("./w:pPr/w:sectPr"):
+                if previous_paragraph.xpath("./w:pPr/w:sectPr"):
                     break
-                prev_text = "".join(previous.xpath(".//w:t/text()")).strip()
+                prev_text = "".join(previous_paragraph.xpath(".//w:t/text()")).strip()
                 if prev_text:
                     break
                 if any(
-                    element.tag in (qn("w:drawing"), qn("w:pict")) for element in previous.iter()
+                    element.tag in (qn("w:drawing"), qn("w:pict"))
+                    for element in previous_paragraph.iter()
                 ):
                     # 保留图形元素所在段落，继续越过它清理纯空段
-                    previous = previous.getprevious()
+                    previous_paragraph = previous_paragraph.getprevious()
                     continue
-                to_remove = previous
-                previous = previous.getprevious()
+                to_remove = previous_paragraph
+                previous_paragraph = previous_paragraph.getprevious()
                 body.remove(to_remove)
 
         groups = _group_lines(lines)

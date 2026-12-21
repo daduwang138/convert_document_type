@@ -294,6 +294,6 @@ def assess_docx_layout(
             if rendered is None:
                 return None
             return score_pdf_pair(source_pdf, rendered)
-    except Exception as error:  # noqa: BLE001 - 质量门是保守增强，不能影响转换产物
+    except Exception as error:  # 质量门是保守增强，不能影响转换产物
         logger.info("流式版面质量评估跳过：%s", error)
         return None

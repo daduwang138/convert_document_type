@@ -148,7 +148,7 @@ def _pdf_figure_contexts(source: Path) -> list[dict] | None:
         return None
     try:
         document = pymupdf.open(str(source))
-    except Exception:  # noqa: BLE001 - 源 PDF 不可读时退回旧逻辑
+    except Exception:  # 源 PDF 不可读时退回旧逻辑
         return None
     try:
         pages: list[tuple[int, list, list]] = []

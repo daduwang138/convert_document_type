@@ -104,7 +104,7 @@ def _windows_memory_gb() -> tuple[float | None, float | None]:  # pragma: no cov
         if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
             return None, None
         return status.ullTotalPhys / 1024**3, status.ullAvailPhys / 1024**3
-    except Exception:  # noqa: BLE001 - 拿不到内存就退回只看 CPU
+    except Exception:  # 拿不到内存就退回只看 CPU
         return None, None
 
 
@@ -196,7 +196,7 @@ def has_dense_pages(
                 return True
             if drawings_threshold and len(page.get_drawings()) >= drawings_threshold:
                 return True
-    except Exception:  # noqa: BLE001 - 坏页不应影响切片决策
+    except Exception:  # 坏页不应影响切片决策
         return False
     finally:
         if owned:

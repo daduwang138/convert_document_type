@@ -96,7 +96,7 @@ def _has_glyph(font_name: str, char: str) -> bool:
     if cached is None:
         try:
             cached = bool(_measure_font(font_name).has_glyph(ord(char)))
-        except Exception:  # noqa: BLE001 - 度量表缺失时按「有」处理，保持原字体
+        except Exception:  # 度量表缺失时按「有」处理，保持原字体
             cached = True
         _GLYPH_COVER[key] = cached
     return cached
@@ -401,7 +401,7 @@ def line_compensation(line, *, exclude_gaps: bool = False) -> tuple[int, int]:
                     natural = _measure_font(name, False).text_length(
                         compact, fontsize=max(1.0, round(size * 2) / 2)
                     )
-                except Exception:  # noqa: BLE001
+                except Exception:
                     natural = 0.0
                 if natural > 0:
                     ratio = width / natural
@@ -433,7 +433,7 @@ def line_compensation(line, *, exclude_gaps: bool = False) -> tuple[int, int]:
                     "".join(char for char in str(span.get("text") or "") if not char.isspace()),
                     fontsize=float(span.get("size") or size),
                 )
-            except Exception:  # noqa: BLE001
+            except Exception:
                 measured = 0.0
             if measured > 0 and width / measured > 1.20:
                 return 0, 0
@@ -510,7 +510,7 @@ def line_compensation(line, *, exclude_gaps: bool = False) -> tuple[int, int]:
                         measured_width += _measure_font(seg_font, bold).text_length(
                             latin, fontsize=span_size
                         )
-                except Exception:  # noqa: BLE001
+                except Exception:
                     measured_width = 0.0
                 if measured_width <= 0 or bbox_width / measured_width <= 1.25:
                     natural += bbox_width
@@ -532,7 +532,7 @@ def line_compensation(line, *, exclude_gaps: bool = False) -> tuple[int, int]:
             latin = "".join(char for char in seg_text if not _is_wide_char(char, cjk))
             try:
                 natural += measure.text_length(latin, fontsize=rendered_size)
-            except Exception:  # noqa: BLE001 - 度量表缺失时退回不补偿
+            except Exception:  # 度量表缺失时退回不补偿
                 return 0, 0
             natural += wide * rendered_size
             total_chars += len(seg_text)

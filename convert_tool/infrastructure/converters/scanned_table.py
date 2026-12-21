@@ -110,7 +110,7 @@ def _table_bounds(image_bytes: bytes, matrix: list[list[str]]):
         opened = Image.open(io.BytesIO(image_bytes))
         opened.load()
         image = opened.convert("RGB")
-    except Exception:  # noqa: BLE001 - 坏图就不做表外切分
+    except Exception:  # 坏图就不做表外切分
         return None, None
     thresholds = [
         ruling_grid.INK_THRESHOLD,
@@ -283,11 +283,11 @@ class OcrTableDocxFallback:
             for index in range(pages.page_count):
                 try:
                     page_sizes.append(_page_size_cm(pages[index]))
-                except Exception:  # noqa: BLE001 - 拿不到页面尺寸就按 A4
+                except Exception:  # 拿不到页面尺寸就按 A4
                     page_sizes.append((21.0, 29.7))
                 try:
                     renderers.append(make_renderers(pages[index], self._zoom))
-                except Exception:  # noqa: BLE001 - 单页渲染失败就退回不带重渲
+                except Exception:  # 单页渲染失败就退回不带重渲
                     renderers.append((None, None))
         if len(renderers) != len(images):
             renderers = []
@@ -351,5 +351,5 @@ class OcrTableDocxFallback:
             if pages is not None:
                 try:
                     pages.close()
-                except Exception:  # noqa: BLE001
+                except Exception:
                     pass

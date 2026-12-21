@@ -181,7 +181,7 @@ def _image_size(path: Path) -> tuple[int, int] | None:
 
         with Image.open(path) as image:
             return image.size
-    except Exception:  # noqa: BLE001 - 读不到尺寸就交给 insert_image 自己缩
+    except Exception:  # 读不到尺寸就交给 insert_image 自己缩
         return None
 
 
@@ -237,7 +237,7 @@ def _add_annotation(page, rect, opts: EditContentParams) -> None:
     try:
         annot.set_colors(stroke=color)
         annot.update(opacity=opts.opacity)
-    except Exception:  # noqa: BLE001 - 某些注释类型不接受该样式，保留默认外观
+    except Exception:  # 某些注释类型不接受该样式，保留默认外观
         pass
 
 
@@ -372,7 +372,7 @@ def _find_rects(page, needle: str) -> list:
     hits: list[object] = []
     try:
         raw = page.get_text("rawdict")
-    except Exception:  # noqa: BLE001 - 拿不到字形信息就按未命中处理
+    except Exception:  # 拿不到字形信息就按未命中处理
         return []
     for block in raw.get("blocks", []):
         for line in block.get("lines", []):

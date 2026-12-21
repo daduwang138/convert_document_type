@@ -152,7 +152,7 @@ def _pdf_formula_line_evidence(
     else:
         try:
             document = load_pymupdf().open(str(source_pdf))
-        except Exception:  # noqa: BLE001 - 源 PDF 打不开时退回 DOCX 自身线索
+        except Exception:  # 源 PDF 打不开时退回 DOCX 自身线索
             return keys, inline_masks, inline_blocked
         page_block_iter = (page.get_text("dict").get("blocks", []) for page in document)
     try:

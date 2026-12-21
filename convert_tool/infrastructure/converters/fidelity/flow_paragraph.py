@@ -323,7 +323,7 @@ def _line_segments(runs: list[tuple[Any, str]], start: int, end: int) -> list[tu
 def _wide_space_tracking_delta(line: dict, output_chars: int) -> int:
     """源行全角空格在流式输出转成普通空格/行尾丢失时的字距补偿。
 
-    ``_line_compensation`` 按源 span 文本把 U+3000 计为 1em，但流式重写只
+    ``line_compensation`` 按源 span 文本把 U+3000 计为 1em，但流式重写只
     保留 docx 里的半角空格，且会丢掉行尾空格；结果像发明人 ``吴伟山　张伟龙``
     这类行整行偏窄。按每个全角空格约 0.55em 的差额摊到整行字符上补回，
     显式制表位、空白段不参与。仅在源行确实含 U+3000 时触发。

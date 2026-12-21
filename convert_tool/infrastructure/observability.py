@@ -199,7 +199,7 @@ def reset_logging() -> None:
         project_logger.removeHandler(handler)
         try:
             handler.close()
-        except Exception:  # noqa: BLE001 - 关闭失败不应影响复位
+        except Exception:  # 关闭失败不应影响复位
             pass
     project_logger._convert_configured = False  # type: ignore[attr-defined]
     _log_file = None

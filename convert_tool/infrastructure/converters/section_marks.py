@@ -122,7 +122,7 @@ def _blank_image_rids(document) -> set[str]:
                 low >= _BLANK_MIN and high - low <= _BLANK_SPREAD for low, high in channels[:3]
             )
             blank = opaque and near_white
-        except Exception:  # noqa: BLE001 - 无法解码的图按真实内容保留
+        except Exception:  # 无法解码的图按真实内容保留
             blank = False
         cache[rid] = blank
         return blank

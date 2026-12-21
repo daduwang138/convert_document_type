@@ -234,7 +234,7 @@ def _ocr_page_tables(page, page_index: int, context: ConversionContext, engine) 
     page_image = None
     try:
         rerender, page_image = make_renderers(page, TABLE_RENDER_ZOOM)
-    except Exception:  # noqa: BLE001 - 单页重渲失败就退回整页位图
+    except Exception:  # 单页重渲失败就退回整页位图
         pass
     boxes = getattr(engine, "recognize_image_boxes")(image)  # noqa: B009 - 可选方法不在协议中
     cells = [
@@ -275,7 +275,7 @@ class PdfToXlsxConverter:
                         from ..ocr.factory import build_runtime_ocr_engine
 
                         engine = build_runtime_ocr_engine()
-                    except Exception:  # noqa: BLE001 - OCR 运行环境缺失时保留原始提示
+                    except Exception:  # OCR 运行环境缺失时保留原始提示
                         engine = None
                 if engine is None:
                     continue

@@ -49,7 +49,7 @@ def open_document(source_path):
         return None
     try:
         return load_pymupdf().open(path)
-    except Exception:  # noqa: BLE001 - 打不开 PDF 就走不带重渲的老路
+    except Exception:  # 打不开 PDF 就走不带重渲的老路
         return None
 
 
@@ -61,5 +61,5 @@ def png_size(data: bytes) -> tuple[int, int] | None:
         view = io.BytesIO(data)
         header = view.read(24)
         return int.from_bytes(header[16:20], "big"), int.from_bytes(header[20:24], "big")
-    except Exception:  # noqa: BLE001
+    except Exception:
         return None

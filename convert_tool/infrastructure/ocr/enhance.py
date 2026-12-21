@@ -111,7 +111,7 @@ def image_size(image: bytes | np.ndarray) -> tuple[int, int] | None:
             return int(width), int(height)
         with Image.open(io.BytesIO(image)) as opened:
             return int(opened.width), int(opened.height)
-    except Exception:  # noqa: BLE001 - 增强失败不能阻断 OCR
+    except Exception:  # 增强失败不能阻断 OCR
         return None
 
 

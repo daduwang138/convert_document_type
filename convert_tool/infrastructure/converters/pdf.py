@@ -338,7 +338,7 @@ def _convert_page_by_page(pdf_path: Path, target_docx: Path, multi_column: bool)
             part = root / f"page_{index:05d}.docx"
             try:
                 _convert_range(str(single), str(part), multi_column)
-            except Exception:  # noqa: BLE001 - 单页解析失败是 pdf2docx 的已知缺陷
+            except Exception:  # 单页解析失败是 pdf2docx 的已知缺陷
                 logger.warning("第 %d 页 pdf2docx 解析失败，改用固定版式落版", index + 1)
                 build_fixed_layout(single, part)
             parts.append(part)
@@ -349,7 +349,7 @@ def _convert_slice(pdf_slice: str, target_docx: str, multi_column: bool) -> None
     """把单个切片转成 DOCX（进程池 worker，必须顶层可 pickle）。"""
     try:
         _convert_range(pdf_slice, target_docx, multi_column)
-    except Exception:  # noqa: BLE001 - 切片里有坏页时逐页修复
+    except Exception:  # 切片里有坏页时逐页修复
         logger.warning("切片 %s 含解析失败页，改为逐页转换修复", Path(pdf_slice).name)
         _convert_page_by_page(Path(pdf_slice), Path(target_docx), multi_column)
 
@@ -475,7 +475,7 @@ class PdfToDocxConverter:
                         compacted,
                         removed_spacers,
                     )
-            except Exception:  # noqa: BLE001 - 整理失败不应阻断转换，页数守护仍会兜底
+            except Exception:  # 整理失败不应阻断转换，页数守护仍会兜底
                 logger.debug("分节区整理失败", exc_info=True)
             status = self._enforce_page_count(context, source_pages)
             if status in {"fixed", "raster"}:
@@ -679,7 +679,7 @@ class PdfToDocxConverter:
             try:
                 with _pdf2docx_progress(context):
                     _convert_range(str(source), str(context.target_path), multi_column)
-            except Exception:  # noqa: BLE001 - 单页坏页不应让整份转换失败
+            except Exception:  # 单页坏页不应让整份转换失败
                 logger.warning("PDF 存在 pdf2docx 解析失败的页，改为逐页转换修复", exc_info=True)
                 with _pdf2docx_progress(context):
                     _convert_page_by_page(source, context.target_path, multi_column)

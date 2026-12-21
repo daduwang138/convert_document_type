@@ -112,7 +112,7 @@ def _load_session() -> object | None:
         return onnxruntime.InferenceSession(
             str(path), sess_options=options, providers=["CPUExecutionProvider"]
         )
-    except Exception:  # noqa: BLE001 - 任何加载失败都应降级，而不是打断整次转换
+    except Exception:  # 任何加载失败都应降级，而不是打断整次转换
         logger.warning("表格结构模型加载失败，回退规则法", exc_info=True)
         return None
 
@@ -539,7 +539,7 @@ def structure_from_image_bytes(image_bytes: bytes, cells: list) -> TableStructur
     )
     try:
         spans, boxes, score = _decode(session, _preprocess(crop), crop.size)
-    except Exception:  # noqa: BLE001 - 推理异常一律降级
+    except Exception:  # 推理异常一律降级
         logger.warning("表格结构模型推理失败，回退规则法", exc_info=True)
         return None
     if score < MIN_SCORE or not spans:

@@ -132,7 +132,7 @@ def _load_sessions() -> dict[str, Any] | None:
             )
             for name in ("encoder", "decoder")
         }
-    except Exception:  # noqa: BLE001 - 加载失败一律降级
+    except Exception:  # 加载失败一律降级
         logger.warning("TableFormer 权重加载失败，退回 SLANet+", exc_info=True)
         return None
 
@@ -287,7 +287,7 @@ def structure_from_image_bytes(image_bytes: bytes, cells: list) -> TableStructur
         buffer = io.BytesIO()
         crop.save(buffer, format="PNG")
         sequence = _decode(sessions, _encode(sessions, buffer.getvalue()))
-    except Exception:  # noqa: BLE001 - 推理异常降级，不打断整份转换
+    except Exception:  # 推理异常降级，不打断整份转换
         logger.warning("TableFormer 推理失败，退回 SLANet+", exc_info=True)
         return None
 
