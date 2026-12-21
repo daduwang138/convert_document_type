@@ -179,15 +179,60 @@ def test_pool_close_wakes_waiting_requests():
     first.join(timeout=2)
 
 
+def test_pool_allows_batch_parallelism_and_caps_idle_cache():
+    entered = [threading.Event(), threading.Event()]
+    releases = [threading.Event(), threading.Event()]
+    hosts: list[FakeHost] = []
+
+    class BlockingHost(FakeHost):
+        def __init__(self, index: int) -> None:
+            super().__init__(['{"ok":true,"error":""}'] * 2)
+            self.index = index
+
+        def request(self, payload: str, timeout: float) -> str:
+            self.requests.append(payload)
+            entered[self.index].set()
+            assert releases[self.index].wait(timeout=2)
+            return '{"ok":true,"error":""}'
+
+    def spawn() -> FakeHost:
+        host = BlockingHost(len(hosts))
+        hosts.append(host)
+        return host
+
+    pool = HostPool(limit=2, idle_limit=1, spawn=spawn)
+    threads = [threading.Thread(target=pool.execute, args=("{}", 1)) for _ in range(2)]
+    for thread in threads:
+        thread.start()
+    assert entered[0].wait(timeout=2)
+    assert entered[1].wait(timeout=2)
+    assert len(hosts) == 2  # 活跃并发可达 limit，不被空闲缓存上限卡住
+    for release in releases:
+        release.set()
+    for thread in threads:
+        thread.join(timeout=2)
+    assert sum(1 for host in hosts if host.killed) == 1  # 空闲缓存只留 idle_limit 个
+    assert sum(1 for host in hosts if host.alive) == 1
+    pool.close()
+
+
 def test_host_limit_reads_env(monkeypatch):
+    from convert_tool.config.settings import auto_concurrency
+
     monkeypatch.delenv("CONVERT_OFFICE_HOSTS", raising=False)
-    assert host_limit() == 2
+    monkeypatch.delenv("CONVERT_MAX_CONCURRENT_BATCHES", raising=False)
+    assert host_limit() == max(1, min(8, auto_concurrency()))
+    monkeypatch.setenv("CONVERT_MAX_CONCURRENT_BATCHES", "3")
+    assert host_limit() == 3
+    monkeypatch.setenv("CONVERT_MAX_CONCURRENT_BATCHES", "99")
+    assert host_limit() == 8
     monkeypatch.setenv("CONVERT_OFFICE_HOSTS", "4")
     assert host_limit() == 4
     monkeypatch.setenv("CONVERT_OFFICE_HOSTS", "99")
     assert host_limit() == 8
+    monkeypatch.setenv("CONVERT_MAX_CONCURRENT_BATCHES", "3")
     monkeypatch.setenv("CONVERT_OFFICE_HOSTS", "abc")
-    assert host_limit() == 2
+    assert host_limit() == 3
 
 
 def test_host_can_be_disabled_by_env(monkeypatch):

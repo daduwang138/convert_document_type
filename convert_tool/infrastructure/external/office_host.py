@@ -19,7 +19,10 @@ import threading
 import time
 from pathlib import Path
 
-DEFAULT_HOSTS = 2
+from convert_tool.config.settings import auto_concurrency
+
+DEFAULT_IDLE_HOSTS = 2
+MAX_HOSTS = 8
 IDLE_SECONDS = 90.0
 
 # 宿主脚本：从 stdin 读一行 JSON，导出 PDF，把结果按一行 JSON 写回 stdout。
@@ -106,13 +109,20 @@ def host_enabled() -> bool:
 
 
 def host_limit() -> int:
-    raw = os.getenv("CONVERT_OFFICE_HOSTS", "")
+    """活跃宿主并发上限：`CONVERT_OFFICE_HOSTS` 优先，否则跟随转换批次并发。"""
+    raw = os.getenv("CONVERT_OFFICE_HOSTS", "").strip()
     if raw:
         try:
-            return max(1, min(8, int(raw)))
+            return max(1, min(MAX_HOSTS, int(raw)))
         except ValueError:
             pass
-    return DEFAULT_HOSTS
+    concurrency = os.getenv("CONVERT_MAX_CONCURRENT_BATCHES", "").strip()
+    if concurrency:
+        try:
+            return max(1, min(MAX_HOSTS, int(concurrency)))
+        except ValueError:
+            pass
+    return max(1, min(MAX_HOSTS, auto_concurrency()))
 
 
 def encode_request(
@@ -241,12 +251,20 @@ def _spawn() -> _HostProcess:
 class HostPool:
     """按需拉起、并发受控、空闲回收的宿主池。
 
-    ``limit`` 同时限制活跃宿主总数与并发请求：正在使用或空闲缓存的宿主合计不超过
-    limit；达到上限后新请求等待其它请求归还宿主，而不是继续拉起新进程。
+    ``limit`` 限制同时活跃（含正在拉起）的宿主数，达到上限后新请求等待其它请求
+    归还宿主，避免批次并发时无限制拉起进程；``idle_limit`` 单独限制空闲缓存数量，
+    超出的归还宿主直接回收，空闲时不会长期常驻过多进程。
     """
 
-    def __init__(self, limit: int | None = None, spawn=None, idle_seconds: float = IDLE_SECONDS):
+    def __init__(
+        self,
+        limit: int | None = None,
+        spawn=None,
+        idle_seconds: float = IDLE_SECONDS,
+        idle_limit: int | None = None,
+    ):
         self._limit = max(1, limit if limit is not None else host_limit())
+        self._idle_limit = max(0, idle_limit if idle_limit is not None else DEFAULT_IDLE_HOSTS)
         self._spawn = spawn or _spawn
         self._idle_seconds = idle_seconds
         self._idle: list[tuple[_HostProcess, float]] = []
@@ -264,6 +282,11 @@ class HostPool:
                 kept.append((host, since))
         self._idle = kept
 
+    def _trim_idle_locked(self) -> None:
+        while len(self._idle) > self._idle_limit:
+            host, _ = self._idle.pop(0)
+            host.kill()
+
     def _acquire(self) -> _HostProcess:
         with self._condition:
             while True:
@@ -273,7 +296,7 @@ class HostPool:
                 if self._idle:
                     self._active += 1
                     return self._idle.pop()[0]
-                if self._active + len(self._idle) < self._limit:
+                if self._active < self._limit:
                     self._active += 1  # 预留槽位，锁外拉起进程
                     break
                 self._condition.wait()
@@ -292,6 +315,7 @@ class HostPool:
                 host.kill()
             else:
                 self._idle.append((host, time.monotonic()))
+                self._trim_idle_locked()
             self._condition.notify()
 
     def execute(self, payload: str, timeout: float) -> str:
