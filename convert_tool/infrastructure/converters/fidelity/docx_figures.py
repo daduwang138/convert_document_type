@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from ..docx_session import commit_docx, load_docx
+from ..source_cache import active_cache_for
 
 if TYPE_CHECKING:  # pragma: no cover - 仅类型检查
     from docx.document import Document as DocumentObject
@@ -21,27 +22,31 @@ def _pdf_image_overlap(source: Path) -> tuple[tuple[float, float, float, float],
     """取第一页唯一图片的矩形及与其垂直重叠的文本行。"""
     import pymupdf
 
-    document = pymupdf.open(str(source))
-    try:
-        if not document:
+    cache = active_cache_for(source)
+    if cache is not None:
+        if cache.page_count == 0:
             return None
-        page = document[0]
-        images = [
-            tuple(image["bbox"]) for image in page.get_text("dict")["blocks"] if image["type"] == 1
-        ]
-        if len(images) != 1:
-            return None
-        rect = images[0]
-        overlapping = [
-            "".join(span["text"] for span in line["spans"]).strip()
-            for block in page.get_text("dict")["blocks"]
-            for line in block.get("lines", [])
-            if line["spans"] and not (line["bbox"][3] < rect[1] or line["bbox"][1] > rect[3])
-        ]
-        overlapping = [text for text in overlapping if text]
-        return rect, overlapping
-    finally:
-        document.close()
+        blocks = cache.page_dict(0)["blocks"]
+    else:
+        document = pymupdf.open(str(source))
+        try:
+            if not document:
+                return None
+            blocks = document[0].get_text("dict")["blocks"]
+        finally:
+            document.close()
+    images = [tuple(image["bbox"]) for image in blocks if image["type"] == 1]
+    if len(images) != 1:
+        return None
+    rect = images[0]
+    overlapping = [
+        "".join(span["text"] for span in line["spans"]).strip()
+        for block in blocks
+        for line in block.get("lines", [])
+        if line["spans"] and not (line["bbox"][3] < rect[1] or line["bbox"][1] > rect[3])
+    ]
+    overlapping = [text for text in overlapping if text]
+    return rect, overlapping
 
 
 def restore_image_position(docx_path: Path | DocumentObject, source_pdf: Path) -> int:

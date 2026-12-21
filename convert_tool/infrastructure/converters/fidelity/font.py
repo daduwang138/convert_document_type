@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING
 from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
 from ..pdf_font_map import map_font
+from ..source_cache import active_cache_for
 
 if TYPE_CHECKING:  # pragma: no cover - 仅类型检查
     from docx.document import Document as DocumentObject
@@ -87,31 +88,36 @@ def _pdf_styles(source_pdf: Path) -> tuple[dict[str, _Style], set[str]]:
     """返回 (规范化的 span 文本 → 样式, 规范化整行文本集合)。"""
     spans: dict[str, list[_Style]] = {}
     lines: set[str] = set()
-    pymupdf = load_pymupdf()
-    document = pymupdf.open(str(source_pdf))
-    try:
-        for page in document:
-            for block in page.get_text("dict")["blocks"]:
-                if block.get("type") != 0:
-                    continue
-                for line in block.get("lines", []):
-                    line_text = "".join(span.get("text", "") for span in line.get("spans", []))
-                    if _norm(line_text):
-                        lines.add(_norm(line_text))
-                    for span in line.get("spans", []):
-                        text = span.get("text", "")
-                        key = _norm(text)
-                        if len(key) < 2:
-                            continue
-                        style = _Style(
-                            font=_remap_font_name(str(span.get("font", ""))),
-                            size=float(span.get("size", 10.0)),
-                            color=int(span.get("color", 0)) & 0xFFFFFF,
-                            bold=bool(int(span.get("flags", 0)) & 16),
-                        )
-                        spans.setdefault(key, []).append(style)
-    finally:
-        document.close()
+    cache = active_cache_for(source_pdf)
+    if cache is not None:
+        page_blocks = [cache.page_dict(index)["blocks"] for index in range(cache.page_count)]
+    else:
+        pymupdf = load_pymupdf()
+        document = pymupdf.open(str(source_pdf))
+        try:
+            page_blocks = [page.get_text("dict")["blocks"] for page in document]
+        finally:
+            document.close()
+    for blocks in page_blocks:
+        for block in blocks:
+            if block.get("type") != 0:
+                continue
+            for line in block.get("lines", []):
+                line_text = "".join(span.get("text", "") for span in line.get("spans", []))
+                if _norm(line_text):
+                    lines.add(_norm(line_text))
+                for span in line.get("spans", []):
+                    text = span.get("text", "")
+                    key = _norm(text)
+                    if len(key) < 2:
+                        continue
+                    style = _Style(
+                        font=_remap_font_name(str(span.get("font", ""))),
+                        size=float(span.get("size", 10.0)),
+                        color=int(span.get("color", 0)) & 0xFFFFFF,
+                        bold=bool(int(span.get("flags", 0)) & 16),
+                    )
+                    spans.setdefault(key, []).append(style)
     resolved: dict[str, _Style] = {}
     for key, styles in spans.items():
         unique = _unique_styles(styles)

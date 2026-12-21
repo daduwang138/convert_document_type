@@ -19,6 +19,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from ..source_cache import active_cache_for
+
 if TYPE_CHECKING:  # pragma: no cover - 仅类型检查
     from ..docx_session import DocxTarget
 
@@ -68,30 +70,40 @@ def _page_candidates(
     source_pdf: Path, *, max_pages: int = 2000
 ) -> list[tuple[list[tuple[str, float]], list[tuple[float, str]]]]:
     """按页取出（竖排候选块, 横排行[y0, 文本尾]）；读盘一次，返回纯 Python 数据。"""
-    pymupdf = _pymupdf()
-    pdf = pymupdf.open(str(source_pdf))
+    cache = active_cache_for(source_pdf)
+    if cache is not None:
+        page_blocks = [
+            cache.page_dict(number)["blocks"] for number in range(min(cache.page_count, max_pages))
+        ]
+    else:
+        pymupdf = _pymupdf()
+        pdf = pymupdf.open(str(source_pdf))
+        try:
+            page_blocks = [
+                pdf[number].get_text("dict")["blocks"]
+                for number in range(min(pdf.page_count, max_pages))
+            ]
+        finally:
+            pdf.close()
     pages: list[tuple[list[tuple[str, float]], list[tuple[float, str]]]] = []
-    try:
-        for number in range(min(pdf.page_count, max_pages)):
-            columns: dict[int, list[tuple[float, float, str]]] = defaultdict(list)
-            lines: list[tuple[float, str]] = []
-            for block in pdf[number].get_text("dict")["blocks"]:
-                if block.get("type") != 0:
+    for blocks in page_blocks:
+        columns: dict[int, list[tuple[float, float, str]]] = defaultdict(list)
+        lines: list[tuple[float, str]] = []
+        for block in blocks:
+            if block.get("type") != 0:
+                continue
+            for line in block.get("lines", []):
+                direction = line.get("dir", (1.0, 0.0))
+                text = "".join(span.get("text", "") for span in line.get("spans", []))
+                if abs(direction[1]) > 0.5:
+                    if text.strip() and _CJK.search(text):
+                        x0, y0, _, y1 = line["bbox"]
+                        columns[round(x0 / COLUMN_TOLERANCE)].append((y0, y1, text.strip()))
                     continue
-                for line in block.get("lines", []):
-                    direction = line.get("dir", (1.0, 0.0))
-                    text = "".join(span.get("text", "") for span in line.get("spans", []))
-                    if abs(direction[1]) > 0.5:
-                        if text.strip() and _CJK.search(text):
-                            x0, y0, _, y1 = line["bbox"]
-                            columns[round(x0 / COLUMN_TOLERANCE)].append((y0, y1, text.strip()))
-                        continue
-                    needle = _plain(text)[-24:]
-                    if len(needle) >= 4:
-                        lines.append((line["bbox"][1], needle))
-            pages.append((_groups(columns), lines))
-    finally:
-        pdf.close()
+                needle = _plain(text)[-24:]
+                if len(needle) >= 4:
+                    lines.append((line["bbox"][1], needle))
+        pages.append((_groups(columns), lines))
     return pages
 
 

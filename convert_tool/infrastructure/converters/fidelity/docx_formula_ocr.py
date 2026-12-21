@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from ..docx_session import commit_docx, load_docx
+from ..source_cache import active_cache_for
 from .docx_formula_text import (
     _all_document_paragraphs,
     _bigram_coverage,
@@ -103,34 +104,40 @@ def _pdf_formula_lines(source_pdf: Path) -> list[dict]:
     from convert_tool.infrastructure.analysis.formula import is_formula_line, math_font_ratio
     from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
+    cache = active_cache_for(source_pdf)
+    if cache is not None:
+        page_blocks = [cache.page_dict(index)["blocks"] for index in range(cache.page_count)]
+    else:
+        document = load_pymupdf().open(str(source_pdf))
+        try:
+            page_blocks = [page.get_text("dict")["blocks"] for page in document]
+        finally:
+            document.close()
+
     entries: list[dict] = []
-    document = load_pymupdf().open(str(source_pdf))
-    try:
-        for page_index, page in enumerate(document):
-            for block in page.get_text("dict")["blocks"]:
-                if block.get("type") != 0:
+    for page_index, blocks in enumerate(page_blocks):
+        for block in blocks:
+            if block.get("type") != 0:
+                continue
+            for line in block.get("lines", []):
+                spans = line.get("spans", [])
+                text = "".join(str(span.get("text", "")) for span in spans).strip()
+                if not is_formula_line(text, math_font_ratio(spans)):
                     continue
-                for line in block.get("lines", []):
-                    spans = line.get("spans", [])
-                    text = "".join(str(span.get("text", "")) for span in spans).strip()
-                    if not is_formula_line(text, math_font_ratio(spans)):
-                        continue
-                    if _looks_like_prose(text):
-                        continue  # 正文行里夹一个 ∂ 之类会被 looks_like_formula 命中，不送 OCR
-                    signature = _formula_signature(text)
-                    if len(signature) < _FORMULA_OCR_MIN_SIGNATURE:
-                        continue
-                    entries.append(
-                        {
-                            "page": page_index,
-                            "bbox": tuple(line["bbox"]),
-                            "text": text,
-                            "compact": "".join(text.split()),
-                            "signature": signature,
-                        }
-                    )
-    finally:
-        document.close()
+                if _looks_like_prose(text):
+                    continue  # 正文行里夹一个 ∂ 之类会被 looks_like_formula 命中，不送 OCR
+                signature = _formula_signature(text)
+                if len(signature) < _FORMULA_OCR_MIN_SIGNATURE:
+                    continue
+                entries.append(
+                    {
+                        "page": page_index,
+                        "bbox": tuple(line["bbox"]),
+                        "text": text,
+                        "compact": "".join(text.split()),
+                        "signature": signature,
+                    }
+                )
     return entries
 
 

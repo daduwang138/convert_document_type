@@ -14,6 +14,8 @@ from typing import TYPE_CHECKING
 
 from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
+from ..source_cache import active_cache_for
+
 if TYPE_CHECKING:  # pragma: no cover - 仅类型检查
     from docx.document import Document as DocumentObject
 
@@ -24,12 +26,16 @@ _LONG_ASCII = re.compile(r"[A-Za-z]{12,}")
 
 def _streams(source_pdf: Path) -> tuple[str, str, list[int]]:
     """返回 (去空白紧凑流, 原始流, 紧凑流每个字符在原始流中的偏移)。"""
-    pymupdf = load_pymupdf()
-    document = pymupdf.open(str(source_pdf))
-    try:
-        original = "".join(page.get_text("text") for page in document)
-    finally:
-        document.close()
+    cache = active_cache_for(source_pdf)
+    if cache is not None:
+        original = cache.full_text()
+    else:
+        pymupdf = load_pymupdf()
+        document = pymupdf.open(str(source_pdf))
+        try:
+            original = "".join(page.get_text("text") for page in document)
+        finally:
+            document.close()
     offsets = [index for index, char in enumerate(original) if not char.isspace()]
     compact = "".join(original[index] for index in offsets)
     return compact, original, offsets

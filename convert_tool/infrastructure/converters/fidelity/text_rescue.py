@@ -27,6 +27,8 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:  # pragma: no cover - 仅类型检查
     from ..docx_session import DocxTarget
 
+from ..source_cache import active_cache_for
+
 NGRAM = 12
 PRESENT_RATIO = 0.7
 ABSENT_RATIO = 0.3
@@ -108,38 +110,55 @@ def _rescue(document: Any, source_pdf: Path, *, max_pages: int) -> int:
     if not index.grams:
         return 0
 
+    cache = active_cache_for(source_pdf)
+    inserted = 0
+    if cache is not None:
+        pages = [
+            _reading_lines_from_blocks(cache.page_dict(number)["blocks"])
+            for number in range(min(cache.page_count, max_pages))
+        ]
+        inserted = _rescue_pages(document, index, pages)
+        inserted += _restore_copies(document, index, pages, _band_keys(source_pdf))
+        return inserted
+
     pymupdf = _pymupdf()
     pdf = pymupdf.open(str(source_pdf))
-    inserted = 0
     try:
         pages = [_reading_lines(pdf[number]) for number in range(min(pdf.page_count, max_pages))]
-        for lines in pages:
-            if not lines:
-                continue
-            status = [_line_status(index, text) for text in lines]
-            for start, stop in _absent_runs(status):
-                run = lines[start:stop]
-                text = _join(run)
-                if len(_content_only(text)) < MIN_RUN_CHARS:
-                    continue
-                anchor = _anchor(index, lines, status, start, stop)
-                if anchor is None:
-                    continue
-                paragraph, where, anchor_position = anchor
-                anchor_line = lines[anchor_position] if 0 <= anchor_position < len(lines) else None
-                _insert(
-                    document,
-                    paragraph,
-                    text,
-                    where,
-                    anchor_line=anchor_line,
-                    incoming_line=run[0],
-                )
-                index.add(text)
-                inserted += 1
+        inserted = _rescue_pages(document, index, pages)
         inserted += _restore_copies(document, index, pages, _band_keys(source_pdf))
     finally:
         pdf.close()
+    return inserted
+
+
+def _rescue_pages(document: Any, index: _ParagraphIndex, pages: list[list[_SourceLine]]) -> int:
+    """按源页逐页把产物里缺失的整段文字插回锚点。"""
+    inserted = 0
+    for lines in pages:
+        if not lines:
+            continue
+        status = [_line_status(index, text) for text in lines]
+        for start, stop in _absent_runs(status):
+            run = lines[start:stop]
+            text = _join(run)
+            if len(_content_only(text)) < MIN_RUN_CHARS:
+                continue
+            anchor = _anchor(index, lines, status, start, stop)
+            if anchor is None:
+                continue
+            paragraph, where, anchor_position = anchor
+            anchor_line = lines[anchor_position] if 0 <= anchor_position < len(lines) else None
+            _insert(
+                document,
+                paragraph,
+                text,
+                where,
+                anchor_line=anchor_line,
+                incoming_line=run[0],
+            )
+            index.add(text)
+            inserted += 1
     return inserted
 
 
@@ -429,8 +448,13 @@ def _absent_runs(status: Sequence[str]) -> list[tuple[int, int]]:
 
 def _reading_lines(page: Any) -> list[_SourceLine]:
     """按页内阅读顺序取行文本（块顺序即 PyMuPDF 的阅读顺序，块内按纵坐标）。"""
+    return _reading_lines_from_blocks(page.get_text("dict")["blocks"])
+
+
+def _reading_lines_from_blocks(blocks: Any) -> list[_SourceLine]:
+    """同 :func:`_reading_lines`，但直接吃已解析的文本块（复用缓存时用）。"""
     lines: list[_SourceLine] = []
-    for block in page.get_text("dict")["blocks"]:
+    for block in blocks:
         if block.get("type") != 0:
             continue
         for line in sorted(block.get("lines", []), key=lambda item: item["bbox"][1]):

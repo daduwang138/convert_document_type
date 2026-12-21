@@ -20,6 +20,8 @@ from pathlib import Path
 
 from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
+from .source_cache import SourceTextCache, active_cache_for
+
 # 全文实义字符下限（含随页数放大的分量）。
 MIN_TOTAL_CHARS = 50
 MIN_CHARS_PER_PAGE = 20
@@ -68,7 +70,7 @@ def is_garbled_text(text: str) -> bool:
     )
 
 
-def has_usable_text_layer(path: Path) -> bool:
+def has_usable_text_layer(path: Path, *, cache: SourceTextCache | None = None) -> bool:
     """PDF 是否能用文本层还原版面（False 表示应按扫描件走 OCR）。
 
     两条否定判定：
@@ -77,7 +79,13 @@ def has_usable_text_layer(path: Path) -> bool:
     * **乱码文本层**：字体子集缺 ToUnicode 时，抽出来的是私用区字符与康熙部首
       （`\\ue011`、`犠犛／犜`），转成 Word 就是满篇乱码。实测卫生行业标准
       （WS/T 500 系列）私用区占比 3.9%–5.3%，正常中文文档是 0%–0.3%，按 2% 切分。
+
+    显式传入 ``cache``，或当前线程已针对该路径启用缓存时，复用已打开的文档与
+    已解析的文本，避免同一次转换里重复打开并整份重抽文本。
     """
+    resolved = cache if cache is not None else active_cache_for(path)
+    if resolved is not None:
+        return _has_usable_text_layer_cached(resolved)
     pymupdf = load_pymupdf()
     document = pymupdf.open(str(path))
     try:
@@ -87,12 +95,32 @@ def has_usable_text_layer(path: Path) -> bool:
         text = "".join(page.get_text("text") for page in document)
         chars = informative_chars(text)
         coverage = sum(page_image_coverage(page) for page in document)
-        if chars == 0:
-            return False  # 一个字都没有：无文本层，按扫描件处理
-        if is_garbled_text(text):
-            return False  # 字体映射坏掉：文本层不可信，交给 OCR
-        if chars >= max(MIN_TOTAL_CHARS, MIN_CHARS_PER_PAGE * pages):
-            return True
-        return coverage / pages < MIN_IMAGE_COVERAGE
+        return judge_text_layer(text, chars, coverage, pages)
     finally:
         document.close()
+
+
+def _has_usable_text_layer_cached(cache: SourceTextCache) -> bool:
+    pages = cache.page_count
+    if pages == 0:
+        return False
+    text = cache.full_text()
+    chars = informative_chars(text)
+    document = cache.document
+    coverage = sum(page_image_coverage(document[index]) for index in range(pages))
+    return judge_text_layer(text, chars, coverage, pages)
+
+
+def judge_text_layer(text: str, chars: int, coverage: float, pages: int) -> bool:
+    """按实义字符数、乱码比例与图片覆盖率给出文本层是否可用的结论。
+
+    拆出来是为了让「已经抽好文本」的调用方（如 PDF→TXT）直接复用判定，
+    不必为判定再重开文档、重抽一遍全文。
+    """
+    if chars == 0:
+        return False  # 一个字都没有：无文本层，按扫描件处理
+    if is_garbled_text(text):
+        return False  # 字体映射坏掉：文本层不可信，交给 OCR
+    if chars >= max(MIN_TOTAL_CHARS, MIN_CHARS_PER_PAGE * pages):
+        return True
+    return coverage / pages < MIN_IMAGE_COVERAGE

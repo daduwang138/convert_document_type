@@ -17,6 +17,7 @@ from pathlib import Path
 
 from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
+from ..source_cache import SourceTextCache, active_cache_for
 from .ir import DocumentIR, PageIR, PageKind
 
 _SAMPLE_LIMIT = 12
@@ -29,10 +30,13 @@ _COLUMN_BIN_PT = 8.0
 _HINTS = ("发票", "票据", "增值税", "行程单", "火车票", "航空运输电子客票", "完税证明")
 
 
-def _profile_page(page, index: int) -> PageIR:
+def _profile_page(page, index: int, *, cache: SourceTextCache | None = None) -> PageIR:
     width = float(page.rect.width)
     height = float(page.rect.height)
-    text = page.get_text("text")
+    blocks = (
+        cache.page_dict(index)["blocks"] if cache is not None else page.get_text("dict")["blocks"]
+    )
+    text = cache.page_text(index) if cache is not None else page.get_text("text")
     # 复用几何模块的框线提取：它同时处理线段和矩形边，且合并共线碎片；
     # 自己只解析 'l' 会漏掉用矩形绘制的表格外框（发票 1 就是这种）。
     from ..form_layout_geometry import _collect_rules
@@ -46,7 +50,7 @@ def _profile_page(page, index: int) -> PageIR:
     ]
     rules = len(horizontals) + len(verticals)
     lines: list[tuple[float, float, float]] = []
-    for block in page.get_text("dict")["blocks"]:
+    for block in blocks:
         if block.get("type") != 0:
             continue
         for line in block.get("lines", []):
@@ -55,7 +59,7 @@ def _profile_page(page, index: int) -> PageIR:
                 continue
             x0, y0, x1, y1 = line["bbox"]
             lines.append((x0, (y0 + y1) / 2, x1))
-    images = sum(1 for block in page.get_text("dict")["blocks"] if block.get("type") == 1)
+    images = sum(1 for block in blocks if block.get("type") == 1)
 
     area_ratio = 0.0
     inside_ratio = 0.0
@@ -120,8 +124,24 @@ def _profile_page(page, index: int) -> PageIR:
     )
 
 
-def profile_document(path: Path, *, sample_limit: int = _SAMPLE_LIMIT) -> DocumentIR:
-    """读取 PDF 并给出逐页画像；长文档只取前 `sample_limit` 页。"""
+def profile_document(
+    path: Path,
+    *,
+    sample_limit: int = _SAMPLE_LIMIT,
+    cache: SourceTextCache | None = None,
+) -> DocumentIR:
+    """读取 PDF 并给出逐页画像；长文档只取前 `sample_limit` 页。
+
+    传入 ``cache``，或当前线程已针对该路径启用缓存时，复用已打开的文档与已解析的
+    页面文本，避免同一次转换里为画像再开一遍源 PDF。
+    """
+    cache = cache if cache is not None else active_cache_for(path)
+    if cache is not None:
+        total = cache.page_count
+        count = min(total, sample_limit)
+        document = cache.document
+        pages = tuple(_profile_page(document[index], index, cache=cache) for index in range(count))
+        return DocumentIR(source=Path(path), pages=pages, sampled=count < total)
     pymupdf = load_pymupdf()
     document = pymupdf.open(str(path))
     try:

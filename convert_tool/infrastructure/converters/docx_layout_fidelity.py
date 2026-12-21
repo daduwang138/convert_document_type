@@ -169,21 +169,28 @@ def _pdf_lines(source: Path):
     import pymupdf
 
     from .reading_order import order_blocks
+    from .source_cache import active_cache_for
 
-    document = pymupdf.open(str(source))
-    try:
-        if not document:
+    cache = active_cache_for(source)
+    if cache is not None:
+        if cache.page_count == 0:
             return []
-        page = document[0]
-        blocks = []
-        for block in page.get_text("dict")["blocks"]:
-            for line in block.get("lines", []):
-                text = "".join(span["text"] for span in line["spans"]).strip()
-                if text:
-                    blocks.append({"bbox": line["bbox"], "text": text, "type": 0})
-        return [str(item["text"]) for item in order_blocks(blocks)]
-    finally:
-        document.close()
+        page_blocks = cache.page_dict(0)["blocks"]
+    else:
+        document = pymupdf.open(str(source))
+        try:
+            if not document:
+                return []
+            page_blocks = document[0].get_text("dict")["blocks"]
+        finally:
+            document.close()
+    blocks = []
+    for block in page_blocks:
+        for line in block.get("lines", []):
+            text = "".join(span["text"] for span in line["spans"]).strip()
+            if text:
+                blocks.append({"bbox": line["bbox"], "text": text, "type": 0})
+    return [str(item["text"]) for item in order_blocks(blocks)]
 
 
 def restore_reading_order(docx_path: Path | DocumentObject, source_pdf: Path) -> int:

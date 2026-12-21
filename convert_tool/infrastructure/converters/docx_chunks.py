@@ -176,8 +176,16 @@ def has_dense_pages(
     """
     from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
-    pymupdf = load_pymupdf()
-    document = pymupdf.open(str(path))
+    from .source_cache import active_cache_for
+
+    cache = active_cache_for(path)
+    if cache is not None:
+        document = cache.document
+        owned = False
+    else:
+        pymupdf = load_pymupdf()
+        document = pymupdf.open(str(path))
+        owned = True
     try:
         for index in range(document.page_count):
             page = document[index]
@@ -188,7 +196,8 @@ def has_dense_pages(
     except Exception:  # noqa: BLE001 - 坏页不应影响切片决策
         return False
     finally:
-        document.close()
+        if owned:
+            document.close()
     return False
 
 
@@ -202,6 +211,11 @@ def slice_size_for(path: Path, default: int = AUTO_CHUNK_SIZE_PAGES) -> int:
 def page_count(pdf_path: Path) -> int:
     from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
+    from .source_cache import active_cache_for
+
+    cache = active_cache_for(pdf_path)
+    if cache is not None:
+        return cache.page_count
     pymupdf = load_pymupdf()
     document = pymupdf.open(str(pdf_path))
     try:

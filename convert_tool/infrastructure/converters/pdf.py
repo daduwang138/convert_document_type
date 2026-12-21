@@ -14,7 +14,13 @@ from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
 from .contracts import ConversionContext, ScannedPdfFallback
 from .input_guard import guard_pdf
-from .text_layer import has_usable_text_layer
+from .source_cache import SourceTextCache, activate, active_cache_for
+from .text_layer import (
+    has_usable_text_layer,
+    informative_chars,
+    judge_text_layer,
+    page_image_coverage,
+)
 
 if TYPE_CHECKING:  # pragma: no cover - 仅类型检查，运行期仍按需延迟导入
     from .fidelity.decision import DocxFacts, DocxPlan
@@ -218,26 +224,29 @@ class PdfToTextConverter:
 
     @guard_pdf
     def convert(self, context: ConversionContext) -> None:
-        document = _pymupdf().open(context.source_path)
-        try:
+        # 文本层判定与逐页取文本共用同一次打开：原先先抽一遍全文、再为判定
+        # 重开文档重抽一遍，等于把整份文本提取做了两次。
+        with SourceTextCache(context.source_path) as cache:
+            document = cache.document
             _ensure_decryptable(document)
             pages = []
-            total = document.page_count
-            for index, page in enumerate(document):
+            total = cache.page_count
+            coverage = 0.0
+            for index in range(total):
                 context.abort_if_requested()
-                pages.append(page.get_text("text"))
+                pages.append(cache.page_text(index))
+                coverage += page_image_coverage(document[index])
                 context.progress((index + 1) * 100 / total if total else 100)
-        finally:
-            document.close()
-        if not has_usable_text_layer(context.source_path):
-            if self._scanned_fallback is not None:
-                self._scanned_fallback.convert(context)
-                return
-            raise ConversionError(
-                "该 PDF 没有文本层（疑似扫描件或纯图片，或文本层只剩零星几个字）；"
-                "请先进行 OCR，或改用 PNG / TIFF / ZIP 导出"
-            )
-        context.target_path.write_text("\n\n".join(pages), encoding="utf-8")
+            text = "".join(pages)
+            if not judge_text_layer(text, informative_chars(text), coverage, total):
+                if self._scanned_fallback is not None:
+                    self._scanned_fallback.convert(context)
+                    return
+                raise ConversionError(
+                    "该 PDF 没有文本层（疑似扫描件或纯图片，或文本层只剩零星几个字）；"
+                    "请先进行 OCR，或改用 PNG / TIFF / ZIP 导出"
+                )
+            context.target_path.write_text("\n\n".join(pages), encoding="utf-8")
 
 
 # pdf2docx 用 OpenCV 轮廓检测圈出页面上的「图形区域」：区域内路径若全为横平竖直
@@ -344,6 +353,22 @@ def _convert_slice(pdf_slice: str, target_docx: str, multi_column: bool) -> None
         _convert_page_by_page(Path(pdf_slice), Path(target_docx), multi_column)
 
 
+def _dense_single_page_from_blocks(blocks) -> bool:
+    """按文本块统计行数与非空白字符数，判定是否高密度单页。"""
+    line_count = 0
+    chars = 0
+    for block in blocks:
+        if block.get("type") != 0:
+            continue
+        for line in block.get("lines", []):
+            text = "".join(str(span.get("text") or "") for span in line.get("spans", []))
+            compact = "".join(text.split())
+            if compact:
+                line_count += 1
+                chars += len(compact)
+    return line_count >= 100 or chars >= 1000
+
+
 class PdfToDocxConverter:
     """PDF → Word。
 
@@ -365,12 +390,16 @@ class PdfToDocxConverter:
         self._docx_page_counter = docx_page_counter
 
     def _guard_page_count(self, path: Path, scanned: bool) -> int:
-        pymupdf = _pymupdf()
-        document = pymupdf.open(path)
-        try:
-            count = document.page_count
-        finally:
-            document.close()
+        cache = active_cache_for(path)
+        if cache is not None:
+            count = cache.page_count
+        else:
+            pymupdf = _pymupdf()
+            document = pymupdf.open(path)
+            try:
+                count = document.page_count
+            finally:
+                document.close()
         # 实测速率（超限提示用）：文本层分块并行后约 0.15 秒/页（16 核 6 进程，
         # 911 页 110 秒、100 页 13 秒，重页文档会偏慢，这里取保守值）；扫描件走 OCR
         # 约 4.1 秒/页（OCR 单页已占满多核，并行不提速）。
@@ -393,25 +422,37 @@ class PdfToDocxConverter:
 
     @guard_pdf
     def convert(self, context: ConversionContext) -> None:
-        pymupdf = _pymupdf()
-        probe = pymupdf.open(context.source_path)
-        try:
-            _ensure_decryptable(probe)
-        finally:
-            probe.close()
-        scanned = not self._has_text_layer(context.source_path)
-        source_pages = self._guard_page_count(context.source_path, scanned)
-        # 三段式：事实采集 → 纯函数决策 → 按计划执行。
-        from .fidelity import FidelityChain, FidelityContext, profile_document
-        from .fidelity.decision import decide
+        # 源 PDF 全程只开一次：入口的加密探测、文本层判定、页数、版面画像与
+        # 双栏判定共享同一个缓存对象，保真链各 pass 也通过线程局部变量复用它
+        # （实测整份 get_text("dict") 约 80 ms/页，重复打开并重解析是主要浪费）。
+        with SourceTextCache(context.source_path) as cache, activate(cache):
+            _ensure_decryptable(cache.document)
+            scanned = not has_usable_text_layer(context.source_path)
+            source_pages = self._guard_page_count(context.source_path, scanned)
+            # 三段式：事实采集 → 纯函数决策 → 按计划执行。
+            from .fidelity import profile_document
+            from .fidelity.decision import decide
 
-        facts = self._collect_facts(context, source_pages, scanned)
-        # 扫描件不画像：画像只服务于引擎选择，扫描件直接走 OCR 回退。
-        ir = None if facts.scanned else profile_document(context.source_path)
-        plan = decide(facts, ir)
-        logger.info("PDF→DOCX 计划：%s（%s）", plan.route.value, plan.reason)
+            facts = self._collect_facts(context, source_pages, scanned)
+            # 扫描件不画像：画像只服务于引擎选择，扫描件直接走 OCR 回退。
+            ir = None if facts.scanned else profile_document(context.source_path)
+            plan = decide(facts, ir)
+            logger.info("PDF→DOCX 计划：%s（%s）", plan.route.value, plan.reason)
 
-        outcome, engine = self._run_plan(context, ir, plan, source_pages)
+            outcome, engine = self._run_plan(context, ir, plan, source_pages)
+            self._finish(context, ir, outcome, engine, source_pages)
+
+    def _finish(
+        self,
+        context: ConversionContext,
+        ir: DocumentIR | None,
+        outcome: str,
+        engine: EngineKind,
+        source_pages: int,
+    ) -> None:
+        """保真链与页数/版面守护；入口事实已在缓存内采集完毕。"""
+        from .fidelity import FidelityChain, FidelityContext
+
         # 扫描件路线不画像（ir 为 None），且在 _run_plan 里就已定稿返回。
         if outcome == _PLAN_DONE or ir is None:
             return
@@ -759,24 +800,19 @@ class PdfToDocxConverter:
         简单单页双栏（每栏几行）仍交给流式处理，只有统计公报/指标解释这类
         整版多栏信息图式文档才回退定位式，避免误伤测试与普通双栏短页。
         """
+        cache = active_cache_for(path)
+        if cache is not None:
+            if cache.page_count != 1:
+                return False
+            blocks = cache.page_dict(0).get("blocks", [])
+            return _dense_single_page_from_blocks(blocks)
         pymupdf = _pymupdf()
         document = pymupdf.open(path)
         try:
             if document.page_count != 1:
                 return False
             page = document[0]
-            line_count = 0
-            chars = 0
-            for block in page.get_text("dict").get("blocks", []):
-                if block.get("type") != 0:
-                    continue
-                for line in block.get("lines", []):
-                    text = "".join(str(span.get("text") or "") for span in line.get("spans", []))
-                    compact = "".join(text.split())
-                    if compact:
-                        line_count += 1
-                        chars += len(compact)
-            return line_count >= 100 or chars >= 1000
+            return _dense_single_page_from_blocks(page.get_text("dict").get("blocks", []))
         finally:
             document.close()
 
@@ -785,6 +821,20 @@ class PdfToDocxConverter:
         """任一页呈明显双栏即视为双栏文档（列表、跨栏元素不影响判定）。"""
         from .reading_order import looks_multi_column
 
+        cache = active_cache_for(path)
+        if cache is not None:
+            for index in range(cache.page_count):
+                page = cache.document[index]
+                # 用 line 级左边缘：block 级常被同一行的左右栏合并，丢失双峰。
+                lines = [
+                    {"bbox": line["bbox"]}
+                    for block in cache.page_dict(index)["blocks"]
+                    if block.get("type") == 0
+                    for line in block.get("lines", [])
+                ]
+                if looks_multi_column(lines, page.rect.width):
+                    return True
+            return False
         pymupdf = _pymupdf()
         document = pymupdf.open(path)
         try:
@@ -801,8 +851,3 @@ class PdfToDocxConverter:
         finally:
             document.close()
         return False
-
-    @staticmethod
-    def _has_text_layer(path: Path) -> bool:
-        # 稀薄文本层（整页照片 + 十几个字）按扫描件处理，否则 OCR 不会跑、正文全丢。
-        return has_usable_text_layer(path)

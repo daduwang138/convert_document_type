@@ -23,6 +23,8 @@ from collections import Counter
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from ..source_cache import active_cache_for
+
 if TYPE_CHECKING:  # pragma: no cover - 仅类型检查
     from ..docx_session import DocxTarget
 
@@ -96,29 +98,34 @@ def _remove(paragraph: Any) -> None:
 
 def _page_edges(source_pdf: Path) -> list[tuple[str | None, str | None]]:
     """每页的（首行键, 末行键）。空页给 None。"""
-    pymupdf = _pymupdf()
-    pdf = pymupdf.open(str(source_pdf))
+    cache = active_cache_for(source_pdf)
+    if cache is not None:
+        page_blocks = [cache.page_dict(index)["blocks"] for index in range(cache.page_count)]
+    else:
+        pymupdf = _pymupdf()
+        pdf = pymupdf.open(str(source_pdf))
+        try:
+            page_blocks = [page.get_text("dict")["blocks"] for page in pdf]
+        finally:
+            pdf.close()
     result: list[tuple[str | None, str | None]] = []
-    try:
-        for page in pdf:
-            lines: list[tuple[float, float, str]] = []
-            for block in page.get_text("dict")["blocks"]:
-                if block.get("type") != 0:
-                    continue
-                for line in block.get("lines", []):
-                    text = "".join(span.get("text", "") for span in line.get("spans", []))
-                    key = _key(text)
-                    if len(_CONTENT.findall(key)) < MIN_CHARS:
-                        continue
-                    lines.append((float(line["bbox"][1]), float(line["bbox"][3]), key))
-            if not lines:
-                result.append((None, None))
+    for blocks in page_blocks:
+        lines: list[tuple[float, float, str]] = []
+        for block in blocks:
+            if block.get("type") != 0:
                 continue
-            top = min(lines, key=lambda item: item[0])
-            bottom = max(lines, key=lambda item: item[1])
-            result.append((top[2], bottom[2]))
-    finally:
-        pdf.close()
+            for line in block.get("lines", []):
+                text = "".join(span.get("text", "") for span in line.get("spans", []))
+                key = _key(text)
+                if len(_CONTENT.findall(key)) < MIN_CHARS:
+                    continue
+                lines.append((float(line["bbox"][1]), float(line["bbox"][3]), key))
+        if not lines:
+            result.append((None, None))
+            continue
+        top = min(lines, key=lambda item: item[0])
+        bottom = max(lines, key=lambda item: item[1])
+        result.append((top[2], bottom[2]))
     return result
 
 
