@@ -1,18 +1,12 @@
 from __future__ import annotations
 
-import re
+from typing import Any
 
 from ..analysis.formula import looks_like_formula, to_latex
 from .contracts import ConversionContext
 from .input_guard import load_docx_document
-from .omml import add_formula_paragraph
-
-# 与 markup.py 的 Markdown 子集保持一致，避免两处解析口径漂移。
-_MD_HEADING = re.compile(r"^(#{1,6})\s+(.*)$")
-_MD_BULLET = re.compile(r"^\s*[-*+]\s+(.*)$")
-_MD_ORDERED = re.compile(r"^\s*\d+[.)]\s+(.*)$")
-# 行内样式：加粗、斜体、行内代码；按出现顺序切分，保留纯文本部分。
-_MD_INLINE = re.compile(r"(\*\*[^*]+\*\*|(?<!\*)\*[^*]+\*(?!\*)|`[^`]+`)")
+from .markdown_ast import Block, Inline, parse_inline, parse_markdown
+from .omml import add_formula_paragraph, latex_to_omml_inline
 
 
 def xml_compatible(text: str) -> str:
@@ -57,20 +51,210 @@ class DocxToTextConverter:
         context.target_path.write_text("\n".join(lines), encoding="utf-8")
 
 
-def _add_inline(paragraph, text: str) -> None:
-    """把行内 Markdown 样式写成 Word run，无样式时整段写一个 run。"""
-    for part in _MD_INLINE.split(text):
-        if not part:
+def _add_hyperlink(paragraph: Any, text: str, href: str) -> None:
+    """写入可点击的外部超链接；仅允许安全协议，其余按纯文本输出。"""
+    if not href.startswith(("http://", "https://", "mailto:")):
+        paragraph.add_run(text)
+        return
+    from docx.opc.constants import RELATIONSHIP_TYPE as RT
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+
+    r_id = paragraph.part.relate_to(href, RT.HYPERLINK, is_external=True)
+    hyperlink = OxmlElement("w:hyperlink")
+    hyperlink.set(qn("r:id"), r_id)
+    run = OxmlElement("w:r")
+    properties = OxmlElement("w:rPr")
+    color = OxmlElement("w:color")
+    color.set(qn("w:val"), "0563C1")
+    properties.append(color)
+    underline = OxmlElement("w:u")
+    underline.set(qn("w:val"), "single")
+    properties.append(underline)
+    run.append(properties)
+    text_node = OxmlElement("w:t")
+    text_node.set(qn("xml:space"), "preserve")
+    text_node.text = text
+    run.append(text_node)
+    hyperlink.append(run)
+    paragraph._p.append(hyperlink)
+
+
+def _append_inline_math(paragraph: Any, latex: str) -> None:
+    """行内公式写成 Word 原生 oMath（可继续编辑）。"""
+    paragraph._p.append(latex_to_omml_inline(latex))
+
+
+def _add_inline(paragraph: Any, spans: list[Inline]) -> None:
+    """把行内 Markdown 样式写成 Word run（加粗/斜体/代码/链接/行内公式）。"""
+    for part in spans:
+        if not part.text and part.kind != "math":
             continue
-        if part.startswith("**") and part.endswith("**"):
-            paragraph.add_run(xml_compatible(part[2:-2])).bold = True
-        elif part.startswith("`") and part.endswith("`"):
-            run = paragraph.add_run(xml_compatible(part[1:-1]))
+        text = xml_compatible(part.text)
+        if part.kind == "strong":
+            paragraph.add_run(text).bold = True
+        elif part.kind == "em":
+            paragraph.add_run(text).italic = True
+        elif part.kind == "code":
+            run = paragraph.add_run(text)
             run.font.name = "Consolas"
-        elif part.startswith("*") and part.endswith("*"):
-            paragraph.add_run(xml_compatible(part[1:-1])).italic = True
+        elif part.kind == "link":
+            _add_hyperlink(paragraph, text, part.href)
+        elif part.kind == "math":
+            _append_inline_math(paragraph, part.text)
         else:
-            paragraph.add_run(xml_compatible(part))
+            paragraph.add_run(text)
+
+
+def _set_paragraph_shading(paragraph: Any, fill: str) -> None:
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+
+    properties = paragraph._p.get_or_add_pPr()
+    shading = OxmlElement("w:shd")
+    shading.set(qn("w:val"), "clear")
+    shading.set(qn("w:color"), "auto")
+    shading.set(qn("w:fill"), fill)
+    properties.append(shading)
+
+
+def _set_cell_shading(cell: Any, fill: str) -> None:
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+
+    properties = cell._tc.get_or_add_tcPr()
+    shading = OxmlElement("w:shd")
+    shading.set(qn("w:val"), "clear")
+    shading.set(qn("w:color"), "auto")
+    shading.set(qn("w:fill"), fill)
+    properties.append(shading)
+
+
+def _add_bottom_border(paragraph: Any) -> None:
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+
+    properties = paragraph._p.get_or_add_pPr()
+    borders = OxmlElement("w:pBdr")
+    bottom = OxmlElement("w:bottom")
+    bottom.set(qn("w:val"), "single")
+    bottom.set(qn("w:sz"), "6")
+    bottom.set(qn("w:space"), "1")
+    bottom.set(qn("w:color"), "999999")
+    borders.append(bottom)
+    properties.append(borders)
+
+
+def _paragraph_alignment(align: str) -> Any:
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+
+    return {
+        "center": WD_ALIGN_PARAGRAPH.CENTER,
+        "right": WD_ALIGN_PARAGRAPH.RIGHT,
+    }.get(align, WD_ALIGN_PARAGRAPH.LEFT)
+
+
+def _add_code_block(document: Any, block: Block) -> None:
+    from docx.shared import Pt
+
+    paragraph = document.add_paragraph()
+    _set_paragraph_shading(paragraph, "F6F8FA")
+    run = paragraph.add_run(xml_compatible(block.text))
+    run.font.name = "Consolas"
+    run.font.size = Pt(9)
+
+
+def _add_rule(document: Any) -> None:
+    paragraph = document.add_paragraph()
+    _add_bottom_border(paragraph)
+
+
+def _add_quote(document: Any, block: Block) -> None:
+    try:
+        paragraph = document.add_paragraph(style="Quote")
+    except KeyError:
+        paragraph = document.add_paragraph()
+    _add_inline(paragraph, parse_inline(block.text))
+
+
+def _add_table(document: Any, block: Block) -> None:
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+
+    columns = max(1, len(block.header))
+    table = document.add_table(rows=1 + len(block.rows), cols=columns)
+    table.style = "Table Grid"
+    aligns = (block.aligns + ["left"] * columns)[:columns]
+
+    def fill(cell: Any, value: str, align: str, *, bold: bool) -> None:
+        paragraph = cell.paragraphs[0]
+        paragraph.alignment = _paragraph_alignment(align)
+        _add_inline(paragraph, parse_inline(value))
+        if bold:
+            for run in paragraph.runs:
+                run.bold = True
+
+    for index in range(columns):
+        cell = table.rows[0].cells[index]
+        header = block.header[index] if index < len(block.header) else ""
+        fill(cell, header, aligns[index], bold=True)
+        _set_cell_shading(cell, "F2F2F2")
+    header_row_properties = table.rows[0]._tr.get_or_add_trPr()
+    repeat_header = OxmlElement("w:tblHeader")
+    repeat_header.set(qn("w:val"), "true")
+    header_row_properties.append(repeat_header)
+
+    for row_index, row in enumerate(block.rows, start=1):
+        for column_index in range(columns):
+            value = row[column_index] if column_index < len(row) else ""
+            fill(table.rows[row_index].cells[column_index], value, aligns[column_index], bold=False)
+
+
+def _render_block(document: Any, block: Block) -> None:
+    if block.kind == "heading":
+        paragraph = document.add_heading(level=min(max(block.level, 1), 6))
+        _add_inline(paragraph, block.inlines[0] if block.inlines else [Inline("text", block.text)])
+    elif block.kind == "paragraph":
+        paragraph = document.add_paragraph()
+        _add_inline(paragraph, block.inlines[0] if block.inlines else [Inline("text", block.text)])
+    elif block.kind == "list":
+        style = "List Number" if block.ordered else "List Bullet"
+        for item in block.inlines:
+            paragraph = document.add_paragraph(style=style)
+            _add_inline(paragraph, item)
+    elif block.kind == "code":
+        _add_code_block(document, block)
+    elif block.kind == "quote":
+        _add_quote(document, block)
+    elif block.kind == "rule":
+        _add_rule(document)
+    elif block.kind == "table":
+        _add_table(document, block)
+    elif block.kind == "math":
+        add_formula_paragraph(document, block.text)
+
+
+def _segments(lines: list[str]) -> list[list[str] | str]:
+    """按独立公式行切分 Markdown：围栏代码块内不做公式识别。"""
+    segments: list[list[str] | str] = []
+    buffer: list[str] = []
+    in_fence = False
+    for line in lines:
+        stripped = line.strip()
+        if stripped.startswith("```"):
+            in_fence = not in_fence
+            buffer.append(line)
+            continue
+        if not in_fence and stripped and not stripped.startswith("|") and looks_like_formula(line):
+            if buffer:
+                segments.append(buffer)
+                buffer = []
+            segments.append(line)
+            continue
+        buffer.append(line)
+    if buffer:
+        segments.append(buffer)
+    return segments
 
 
 class TextToDocxConverter:
@@ -80,32 +264,20 @@ class TextToDocxConverter:
         content = context.source_path.read_text(encoding="utf-8", errors="replace")
         markdown = context.key.source.value == "md"
         document = DocxDocument()
-        for line in content.splitlines():
-            context.abort_if_requested()
-            # 公式优先：即使 Markdown 标题里含公式也不拆样式，交给 OMML 链。
-            if looks_like_formula(line):
-                add_formula_paragraph(document, to_latex(xml_compatible(line)))
-                continue
-            if not markdown:
-                document.add_paragraph(xml_compatible(line))
-                continue
-
-            heading = _MD_HEADING.match(line)
-            if heading:
-                level = min(len(heading.group(1)), 6)
-                paragraph = document.add_heading(level=level)
-                _add_inline(paragraph, heading.group(2))
-                continue
-            bullet = _MD_BULLET.match(line)
-            if bullet:
-                paragraph = document.add_paragraph(style="List Bullet")
-                _add_inline(paragraph, bullet.group(1))
-                continue
-            ordered = _MD_ORDERED.match(line)
-            if ordered:
-                paragraph = document.add_paragraph(style="List Number")
-                _add_inline(paragraph, ordered.group(1))
-                continue
-            paragraph = document.add_paragraph()
-            _add_inline(paragraph, line)
+        if not markdown:
+            for line in content.splitlines():
+                context.abort_if_requested()
+                if looks_like_formula(line):
+                    add_formula_paragraph(document, to_latex(xml_compatible(line)))
+                else:
+                    document.add_paragraph(xml_compatible(line))
+        else:
+            for segment in _segments(content.splitlines()):
+                context.abort_if_requested()
+                if isinstance(segment, str):
+                    add_formula_paragraph(document, to_latex(xml_compatible(segment)))
+                    continue
+                for block in parse_markdown("\n".join(segment)):
+                    context.abort_if_requested()
+                    _render_block(document, block)
         document.save(str(context.target_path))

@@ -163,3 +163,10 @@ def test_escape_latex_covers_all_special_chars():
 def test_latex_target_lands_on_tex_suffix():
     assert FileFormat("tex") == FileFormat("latex") == FileFormat("ltx")
     assert FileFormat("latex").extension == ".tex"
+
+
+def test_parse_multiline_display_math_block():
+    blocks = parse_markdown("$$\n\\sum_{i=1}^{n} x_i\n$$\n\n$$y = 1")
+    assert [block.kind for block in blocks] == ["math", "math"]
+    assert blocks[0].text == "\\sum_{i=1}^{n} x_i"
+    assert blocks[1].text == "y = 1"

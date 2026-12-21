@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import zipfile
+
 from convert_tool.domain.value_objects import ConversionKey, FileFormat
 from convert_tool.infrastructure.converters.contracts import ConversionContext
 from convert_tool.infrastructure.converters.text import TextToDocxConverter
@@ -73,3 +75,75 @@ def test_formula_in_markdown_heading_still_uses_omml(tmp_path):
     document = _convert(tmp_path, "source.md", "# E = mc^2 ± 2\n", "md")
     assert document.paragraphs
     assert any("mc" in p.text or p._p.xml.find("oMath") >= 0 for p in document.paragraphs)
+
+
+def test_markdown_table_becomes_word_table_with_header(tmp_path):
+    document = _convert(
+        tmp_path,
+        "table.md",
+        "| 项目 | 数量 | 金额 |\n|:---|---:|---:|\n| **苹果** | 3 | 12.50 |\n| 香蕉 | 5 | 8.00 |\n",
+        "md",
+    )
+    assert len(document.tables) == 1
+    table = document.tables[0]
+    assert table.style.name == "Table Grid"
+    assert [[cell.text for cell in row.cells] for row in table.rows] == [
+        ["项目", "数量", "金额"],
+        ["苹果", "3", "12.50"],
+        ["香蕉", "5", "8.00"],
+    ]
+    header = table.rows[0].cells[0].paragraphs[0]
+    assert header.runs and all(run.bold for run in header.runs)
+    assert "w:tblHeader" in table.rows[0]._tr.xml
+    assert "w:shd" in table.rows[0].cells[0]._tc.xml
+
+
+def test_markdown_code_quote_rule_and_links(tmp_path):
+    source = (
+        "> 引用第一行\n> 引用第二行\n\n"
+        "```python\nE = mc^2 ± 2\nprint('hi')\n```\n\n"
+        "[官网](https://example.com/a) 与 [坏链接](javascript:alert(1))\n\n---\n"
+    )
+    document = _convert(tmp_path, "blocks.md", source, "md")
+    quote = next(p for p in document.paragraphs if p.text.startswith("引用第一行"))
+    assert quote.style.name == "Quote"
+    assert "引用第二行" in quote.text
+
+    code = next(p for p in document.paragraphs if "print('hi')" in p.text)
+    assert code.runs[0].font.name == "Consolas"
+    assert "E = mc^2 ± 2" in code.text
+    assert "oMath" not in code._p.xml
+
+    link_paragraph = next(p for p in document.paragraphs if "官网" in p.text)
+    assert "官网" in link_paragraph.text and "坏链接" in link_paragraph.text
+    assert "w:hyperlink" in link_paragraph._p.xml
+    with zipfile.ZipFile(tmp_path / "out.docx") as archive:
+        rels = archive.read("word/_rels/document.xml.rels").decode("utf-8")
+    assert "https://example.com/a" in rels
+    assert "javascript:" not in rels
+    assert any("w:pBdr" in p._p.xml for p in document.paragraphs)
+
+
+def test_markdown_inline_and_block_math_become_omml(tmp_path):
+    document = _convert(
+        tmp_path,
+        "math.md",
+        "行内公式 $x_i^2 + \\frac{a}{b}$ 保留正文。\n\n$$\n\\sum_{i=1}^{n} x_i\n$$\n",
+        "md",
+    )
+    paragraph = next(p for p in document.paragraphs if "行内公式" in p.text)
+    assert "oMath" in paragraph._p.xml
+    assert "x_i^2" not in paragraph.text
+    assert any("oMathPara" in p._p.xml for p in document.paragraphs)
+
+
+def test_markdown_formula_inside_code_fence_stays_literal(tmp_path):
+    document = _convert(
+        tmp_path,
+        "fence.md",
+        "```\nE = mc^2 ± 2 / x_i = y_1 ± 3\n```\n",
+        "md",
+    )
+    paragraph = next(p for p in document.paragraphs if "E = mc^2" in p.text)
+    assert "oMath" not in paragraph._p.xml
+    assert paragraph.runs[0].font.name == "Consolas"

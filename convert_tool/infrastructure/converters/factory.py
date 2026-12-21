@@ -596,7 +596,7 @@ def _register_office_converters(env: _RegistryEnv) -> None:
         "docx",
         TextToDocxConverter(),
         Quality.HIGH,
-        "文本 / Markdown → Word",
+        "文本 / Markdown → Word（标题/列表/表格/代码块/引用/链接/公式）",
         prober=docx,
     )
 

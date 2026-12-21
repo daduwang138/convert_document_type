@@ -544,6 +544,11 @@ def latex_to_omml(latex: str):
     return omath_para
 
 
+def latex_to_omml_inline(latex: str):
+    """把行内 LaTeX 公式转成 Word 可编辑的 oMath 元素（不带段落包装）。"""
+    return latex_to_omml(latex)[0]
+
+
 def add_formula_paragraph(document, latex: str) -> None:
     paragraph = document.add_paragraph()
     paragraph._p.append(latex_to_omml(latex))

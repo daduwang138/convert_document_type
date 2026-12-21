@@ -214,6 +214,24 @@ def parse_markdown(source: str) -> list[Block]:
             index += 1
             continue
 
+        if stripped.startswith("$$"):
+            start = index + 1
+            remainder = stripped[2:].strip()
+            math_lines: list[str] = [remainder] if remainder else []
+            index += 1
+            while index < total:
+                current = lines[index]
+                if current.strip().endswith("$$"):
+                    closing = current.rstrip()[:-2].rstrip()
+                    if closing:
+                        math_lines.append(closing)
+                    index += 1
+                    break
+                math_lines.append(current)
+                index += 1
+            blocks.append(Block("math", start, text="\n".join(math_lines).strip()))
+            continue
+
         heading = _HEADING.match(line)
         if heading:
             text = heading.group(2)
