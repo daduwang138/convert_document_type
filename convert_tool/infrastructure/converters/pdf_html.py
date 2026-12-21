@@ -205,6 +205,21 @@ def page_semantic_blocks(page: Any, body: float) -> list[dict[str, Any]]:
     paragraph_box: tuple[float, float, float, float] | None = None
     list_items: list[str] = []
     list_box: tuple[float, float, float, float] | None = None
+    list_last_box: tuple[float, float, float, float] | None = None
+    list_size = 0.0
+
+    def union_box(
+        left: tuple[float, float, float, float] | None,
+        right: tuple[float, float, float, float],
+    ) -> tuple[float, float, float, float]:
+        if left is None:
+            return right
+        return (
+            min(left[0], right[0]),
+            min(left[1], right[1]),
+            max(left[2], right[2]),
+            max(left[3], right[3]),
+        )
 
     def flush_paragraph() -> None:
         nonlocal paragraph, paragraph_box
@@ -221,18 +236,19 @@ def page_semantic_blocks(page: Any, body: float) -> list[dict[str, Any]]:
         paragraph_box = None
 
     def flush_list() -> None:
-        nonlocal list_items, list_box
+        nonlocal list_items, list_box, list_last_box
         if list_items:
             result.append(
                 {
                     "kind": "list",
                     "items": list(list_items),
                     "bbox": list_box,
-                    "size": paragraph_size,
+                    "size": list_size,
                 }
             )
         list_items = []
         list_box = None
+        list_last_box = None
 
     for row in _group_rows(order_blocks(lines + table_elements)):
         if row.get("table_rows"):
@@ -276,28 +292,19 @@ def page_semantic_blocks(page: Any, body: float) -> list[dict[str, Any]]:
         if item:
             flush_paragraph()
             list_items.append(stripped[len(item) :].strip())
-            list_box = (
-                (x0, y0, x1, y1)
-                if list_box is None
-                else (
-                    min(list_box[0], x0),
-                    min(list_box[1], y0),
-                    max(list_box[2], x1),
-                    max(list_box[3], y1),
-                )
-            )
-            paragraph_size = size
+            box = (x0, y0, x1, y1)
+            list_box = union_box(list_box, box)
+            list_last_box = box
+            list_size = size
             continue
 
-        if list_items and row.get("spanning") is False:
+        if list_items and row.get("spanning") is False and list_last_box is not None:
             # 列表之后紧接的缩进续行仍算同一项
-            if (
-                paragraph_box is not None
-                and abs(x0 - paragraph_box[0]) < 8
-                and (y0 - paragraph_box[3]) < 0.9 * size
-            ):
+            if abs(x0 - list_last_box[0]) < 8 and (y0 - list_last_box[3]) < 0.9 * size:
                 list_items[-1] = _join_line(list_items[-1], stripped)
-                paragraph_box = (x0, y0, x1, y1)
+                box = (x0, y0, x1, y1)
+                list_box = union_box(list_box, box)
+                list_last_box = box
                 continue
         if list_items:
             flush_list()

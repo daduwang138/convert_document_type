@@ -101,6 +101,57 @@ def _text(fragment: str) -> str:
     return fragment.split("<p>", 1)[-1].rstrip("</p>")
 
 
+class _FakePage:
+    """最小页面桩：只提供 page_semantic_blocks 需要的接口。"""
+
+    def __init__(self, lines: list[tuple[str, tuple[float, float, float, float]]]) -> None:
+        from types import SimpleNamespace
+
+        self.rect = SimpleNamespace(height=842.0)
+        self._dict = {
+            "blocks": [
+                {
+                    "type": 0,
+                    "bbox": bbox,
+                    "lines": [
+                        {
+                            "bbox": bbox,
+                            "spans": [{"text": text, "size": 10.0, "bbox": bbox}],
+                        }
+                    ],
+                }
+                for text, bbox in lines
+            ]
+        }
+        self._tables = SimpleNamespace(tables=[])
+
+    def find_tables(self):
+        return self._tables
+
+    def get_text(self, kind: str):
+        assert kind == "dict"
+        return self._dict
+
+
+def test_semantic_blocks_join_wrapped_list_item():
+    from convert_tool.infrastructure.converters.pdf_html import page_semantic_blocks
+
+    page = _FakePage(
+        [
+            ("• 第一项内容", (60.0, 100.0, 200.0, 112.0)),
+            ("继续的换行文本", (60.0, 114.0, 200.0, 126.0)),
+            ("• 第二项", (60.0, 140.0, 200.0, 152.0)),
+        ]
+    )
+
+    blocks = page_semantic_blocks(page, body=10.0)
+
+    lists = [block for block in blocks if block["kind"] == "list"]
+    assert len(lists) == 1
+    assert lists[0]["items"] == ["第一项内容继续的换行文本", "第二项"]
+    assert [block for block in blocks if block["kind"] == "paragraph"] == []
+
+
 def test_spreadsheet_html_keeps_merges_and_sheets(tmp_path):
     from openpyxl import Workbook
 
