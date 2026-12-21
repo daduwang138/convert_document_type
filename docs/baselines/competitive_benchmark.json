@@ -123,8 +123,8 @@
       "raw_html_escaped": true
     },
     "large_doc_kb": 51.6,
-    "ours_ms": 23.77,
-    "competitor_ms": 31.35
+    "ours_ms": 23.51,
+    "competitor_ms": 31.44
   },
   "pdf_text": {
     "competitor": "pdftotext version 4.06 [www.xpdfreader.com]",
@@ -144,13 +144,13 @@
           "第二段正文用于验证中文与英文混排的提取顺序。"
         ],
         "ours_chars_match": true,
-        "ours_ms": 23.99,
+        "ours_ms": 26.02,
         "pdftotext_lines": [
           "ANNUALREPORT2026",
           "Revenueincreasedby12.5%yearoveryear.年度报告：本年度收入同比增长12.5%。第二段正文用于验证中文与英文混排的提取顺序。"
         ],
         "pdftotext_chars_match": true,
-        "pdftotext_ms": 25.18,
+        "pdftotext_ms": 31.57,
         "ours_line_fidelity": true,
         "pdftotext_line_fidelity": false
       },
@@ -175,14 +175,14 @@
           "RIGHT3"
         ],
         "ours_chars_match": true,
-        "ours_ms": 1.79,
+        "ours_ms": 1.86,
         "pdftotext_lines": [
           "TITLE",
           "LEFT1LEFT2LEFT3",
           "RIGHT1RIGHT2RIGHT3"
         ],
         "pdftotext_chars_match": true,
-        "pdftotext_ms": 24.86,
+        "pdftotext_ms": 23.01,
         "ours_line_fidelity": true,
         "pdftotext_line_fidelity": false
       },
@@ -201,7 +201,7 @@
           "Page2bodylineone"
         ],
         "ours_chars_match": true,
-        "ours_ms": 1.8,
+        "ours_ms": 1.58,
         "pdftotext_lines": [
           "CHAPTER1",
           "Page1bodylineone",
@@ -209,7 +209,7 @@
           "Page2bodylineone"
         ],
         "pdftotext_chars_match": true,
-        "pdftotext_ms": 24.73,
+        "pdftotext_ms": 25.17,
         "ours_line_fidelity": true,
         "pdftotext_line_fidelity": true
       }
@@ -223,17 +223,17 @@
         "condition": "clean-200",
         "rapid_cer": 0.0,
         "rapid_matched": 1.0,
-        "rapid_seconds": 3.05,
+        "rapid_seconds": 3.28,
         "windows_cer": 0.053191,
         "windows_matched": 0.8,
-        "windows_seconds": 0.1
+        "windows_seconds": 0.13
       },
       {
         "document": "云计算白皮书",
         "condition": "jpeg-50",
         "rapid_cer": 0.0,
         "rapid_matched": 1.0,
-        "rapid_seconds": 1.99,
+        "rapid_seconds": 2.06,
         "windows_cer": 0.053191,
         "windows_matched": 0.8,
         "windows_seconds": 0.1
@@ -243,37 +243,37 @@
         "condition": "rotate-0.7",
         "rapid_cer": 0.0,
         "rapid_matched": 1.0,
-        "rapid_seconds": 1.84,
+        "rapid_seconds": 1.82,
         "windows_cer": 0.053191,
         "windows_matched": 0.8,
-        "windows_seconds": 0.09
+        "windows_seconds": 0.1
       },
       {
         "document": "可信数据空间发展报告",
         "condition": "clean-200",
         "rapid_cer": 0.004082,
         "rapid_matched": 1.0,
-        "rapid_seconds": 4.18,
+        "rapid_seconds": 4.21,
         "windows_cer": 0.0,
         "windows_matched": 1.0,
-        "windows_seconds": 0.13
+        "windows_seconds": 0.12
       },
       {
         "document": "可信数据空间发展报告",
         "condition": "jpeg-50",
         "rapid_cer": 0.0,
         "rapid_matched": 1.0,
-        "rapid_seconds": 2.8,
+        "rapid_seconds": 2.44,
         "windows_cer": 0.020408,
         "windows_matched": 1.0,
-        "windows_seconds": 0.12
+        "windows_seconds": 0.14
       },
       {
         "document": "可信数据空间发展报告",
         "condition": "rotate-0.7",
         "rapid_cer": 0.004082,
         "rapid_matched": 1.0,
-        "rapid_seconds": 4.19,
+        "rapid_seconds": 4.1,
         "windows_cer": 0.0,
         "windows_matched": 1.0,
         "windows_seconds": 0.14
@@ -283,30 +283,30 @@
         "condition": "clean-200",
         "rapid_cer": 0.0,
         "rapid_matched": 1.0,
-        "rapid_seconds": 2.33,
+        "rapid_seconds": 2.4,
         "windows_cer": 0.0,
         "windows_matched": 1.0,
-        "windows_seconds": 0.06
+        "windows_seconds": 0.07
       },
       {
         "document": "全国数据资源调查报告",
         "condition": "jpeg-50",
         "rapid_cer": 0.0,
         "rapid_matched": 1.0,
-        "rapid_seconds": 1.37,
+        "rapid_seconds": 1.35,
         "windows_cer": 0.009615,
         "windows_matched": 1.0,
-        "windows_seconds": 0.06
+        "windows_seconds": 0.07
       },
       {
         "document": "全国数据资源调查报告",
         "condition": "rotate-0.7",
         "rapid_cer": 0.0,
         "rapid_matched": 1.0,
-        "rapid_seconds": 1.77,
+        "rapid_seconds": 1.87,
         "windows_cer": 0.009615,
         "windows_matched": 1.0,
-        "windows_seconds": 0.06
+        "windows_seconds": 0.07
       }
     ],
     "summary": {
@@ -315,8 +315,8 @@
       "windows_mean_cer": 0.022135,
       "rapid_mean_matched": 1.0,
       "windows_mean_matched": 0.933333,
-      "rapid_mean_seconds": 2.613333,
-      "windows_mean_seconds": 0.095556
+      "rapid_mean_seconds": 2.614444,
+      "windows_mean_seconds": 0.104444
     }
   },
   "docx_pdf": {
@@ -329,8 +329,8 @@
         "text_recall": 0.9959,
         "ours_chars": 487,
         "competitor_chars": 488,
-        "ours_ms": 224.7,
-        "competitor_ms": 3902.4
+        "ours_ms": 267.8,
+        "competitor_ms": 3718.7
       },
       {
         "document": "格式-公开-网约车运输证式样.docx",
@@ -339,8 +339,8 @@
         "text_recall": 0.9944,
         "ours_chars": 358,
         "competitor_chars": 358,
-        "ours_ms": 166.1,
-        "competitor_ms": 2107.4
+        "ours_ms": 177.0,
+        "competitor_ms": 2052.7
       },
       {
         "document": "格式-公开-莆田仲裁公告附件.docx",
@@ -349,8 +349,8 @@
         "text_recall": 1.0,
         "ours_chars": 771,
         "competitor_chars": 771,
-        "ours_ms": 94.4,
-        "competitor_ms": 1911.2
+        "ours_ms": 93.0,
+        "competitor_ms": 1949.5
       },
       {
         "document": "格式-合成-图文表格.docx",
@@ -359,16 +359,16 @@
         "text_recall": 1.0,
         "ours_chars": 253,
         "competitor_chars": 253,
-        "ours_ms": 67.7,
-        "competitor_ms": 2081.3
+        "ours_ms": 69.4,
+        "competitor_ms": 2130.5
       }
     ],
     "summary": {
       "samples": 4,
       "mean_text_recall": 0.9976,
       "min_text_recall": 0.9944,
-      "ours_mean_ms": 138.225,
-      "competitor_mean_ms": 2500.575
+      "ours_mean_ms": 151.8,
+      "competitor_mean_ms": 2462.85
     }
   }
 }

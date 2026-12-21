@@ -170,6 +170,7 @@ class Container:
             settings.ocr_render_zoom,
             tesseract_path=settings.tesseract_path,
             workers=settings.ocr_workers or None,
+            backend=settings.ocr_backend,
         )
         scanned_fallback = (
             # 不传 settings.ocr_render_zoom：表格页按 200 dpi 渲染，细线与 8 pt 小字才稳。

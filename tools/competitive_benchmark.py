@@ -667,7 +667,8 @@ def build_report(result: dict[str, Any]) -> str:
             f"{summary.get('windows_mean_seconds', 0)} s/页 |",
             "",
             f"逐页明细见 `docs/baselines/competitive_benchmark.json`（共 {summary.get('runs', 0)} 组）。"
-            "Windows OCR 延迟更低，但中文行 CER 明显更高；RapidOCR 以每页数秒的代价换取更低错误率。",
+            "Windows OCR 延迟更低，但中文行 CER 明显更高；默认精度优先使用 RapidOCR，"
+            "需要速度优先时可设置 `CONVERT_OCR_BACKEND=windows` 切换（延迟约 0.1 s/页，精度回落到此行）。",
             "",
             "## 4. Word → PDF 内置兜底 vs WPS / Office COM",
             "",

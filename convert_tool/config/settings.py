@@ -16,6 +16,7 @@ MAX_CONCURRENT_BATCHES_CAP = 5
 TASK_STORES = ("sqlite", "json")
 PDF_HTML_MODES = ("semantic", "fixed")
 SPREADSHEET_XML_MODES = ("spreadsheetml", "structure")
+OCR_BACKENDS = ("auto", "rapid", "tesseract", "windows")
 
 
 def _env_int(name: str, default: str) -> int:
@@ -152,6 +153,8 @@ class Settings:
     ocr_min_confidence: float = 0.6
     ocr_render_zoom: float = 2.0
     ocr_languages: str = ""
+    # OCR 引擎选择：auto（默认 RapidOCR → Tesseract → Windows）/ rapid / tesseract / windows。
+    ocr_backend: str = "auto"
     # OCR 逐页并行度：0 表示未显式指定，由引擎按核数推导（默认 4，上限 8）。
     ocr_workers: int = 0
     tesseract_path: str | None = None
@@ -190,6 +193,7 @@ class Settings:
         for name, allowed in (
             ("pdf_html_mode", PDF_HTML_MODES),
             ("spreadsheet_xml_mode", SPREADSHEET_XML_MODES),
+            ("ocr_backend", OCR_BACKENDS),
         ):
             value = getattr(self, name).strip().lower()
             if value not in allowed:
@@ -247,6 +251,7 @@ class Settings:
             ocr_min_confidence=_env_float("CONVERT_OCR_MIN_CONFIDENCE", "0.6"),
             ocr_render_zoom=_env_float("CONVERT_OCR_RENDER_ZOOM", "2.0"),
             ocr_languages=os.getenv("CONVERT_OCR_LANGUAGES", ""),
+            ocr_backend=os.getenv("CONVERT_OCR_BACKEND", "auto").strip().lower(),
             ocr_workers=_env_int("CONVERT_OCR_WORKERS", "0"),
             tesseract_path=os.getenv("CONVERT_TESSERACT_PATH") or None,
             **_external_endpoint_fields("CONVERT_FORMULA", "formula", "10"),

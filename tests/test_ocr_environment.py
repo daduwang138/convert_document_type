@@ -231,3 +231,19 @@ def test_tesseract_missing_requested_language_falls_back_with_note(tmp_path, mon
     assert "已安装: eng+chi_sim" in engine.status.reason
     assert "jpn 未安装" in engine.status.reason
     assert "已回退到 eng" in engine.status.reason
+
+
+def test_ocr_backend_selection_and_validation(monkeypatch):
+    monkeypatch.setenv("CONVERT_OCR_BACKEND", "windows")
+    settings = Settings.from_env()
+    assert settings.ocr_backend == "windows"
+
+    engine = ocr_factory.build_ocr_engine(backend="windows")
+    assert engine.status.available is True
+    assert engine.status.engine in ("windows-media-ocr", "rapidocr-onnxruntime", "tesseract")
+
+    monkeypatch.setenv("CONVERT_OCR_BACKEND", "bogus")
+    import pytest
+
+    with pytest.raises(ValueError, match="ocr_backend"):
+        Settings.from_env()

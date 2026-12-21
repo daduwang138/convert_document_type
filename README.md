@@ -181,6 +181,7 @@ convert-tool batch a.pdf b.pdf --template rules.json -o out
 | `CONVERT_OFFICE_COM` / `CONVERT_OFFICE_HOST` | `1` / `1` | 禁用 WPS/Office COM / 关闭常驻宿主 |
 | `CONVERT_OFFICE_HOSTS` | 跟随批次并发 | Office 活跃宿主并发上限（1–8，默认跟随 `CONVERT_MAX_CONCURRENT_BATCHES` 推导值）；空闲缓存保留 2 个 |
 | `CONVERT_OCR_WORKERS` | `1` | OCR 逐页并行度 |
+| `CONVERT_OCR_BACKEND` | `auto` | OCR 引擎优先选择：`auto` / `rapid` / `tesseract` / `windows`（`windows` 为速度优先） |
 
 ## 性能与质量
 
@@ -203,7 +204,7 @@ convert-tool batch a.pdf b.pdf --template rules.json -o out
 
 ```bash
 py -3.12 -m pip install -e .[dev]
-py -3.12 -m pytest                                     # 全量（当前 1905 passed / 2 skipped）
+py -3.12 -m pytest                                     # 全量（当前 1906 passed / 2 skipped）
 py -3.12 -m ruff check convert_tool tests tools main.py build_server.py
 py -3.12 -m mypy convert_tool main.py build_server.py
 py -3.12 -m tools.benchmark_gate --check --require-samples

@@ -111,35 +111,64 @@ def _select_tesseract_languages(
     return selected, ""
 
 
+def _rapid_engine(languages, storage, render_zoom, workers) -> OcrEngine | None:
+    try:
+        importlib.import_module("rapidocr_onnxruntime")
+    except Exception:
+        return None
+    return RapidOcrEngine(storage, languages, render_zoom, workers)
+
+
+def _tesseract_engine(languages, storage, render_zoom, tesseract_path) -> OcrEngine | None:
+    executable = _resolve_tesseract(tesseract_path)
+    if not executable:
+        return None
+    installed = tesseract_installed_languages(executable)
+    selected, warning = _select_tesseract_languages(installed, languages)
+    return TesseractOcrEngine(
+        executable,
+        selected,
+        storage,
+        render_zoom,
+        available_languages=installed,
+        language_note=warning,
+    )
+
+
+def _windows_engine(storage, render_zoom) -> OcrEngine | None:
+    windows = WindowsMediaOcrEngine(storage, render_zoom)
+    return windows if windows.status.available else None
+
+
 def build_ocr_engine(
     languages: tuple[str, ...] = (),
     storage=None,
     render_zoom: float | None = None,
     tesseract_path: str | None = None,
     workers: int | None = None,
+    backend: str | None = None,
 ) -> OcrEngine:
-    try:
-        importlib.import_module("rapidocr_onnxruntime")
-    except Exception:
-        pass
+    preferred = (backend or "auto").strip().lower()
+    if preferred not in ("rapid", "tesseract", "windows"):
+        preferred = "auto"
+    if preferred == "windows":
+        order = ("windows", "rapid", "tesseract")
+    elif preferred == "tesseract":
+        order = ("tesseract", "rapid", "windows")
+    elif preferred == "rapid":
+        order = ("rapid", "tesseract", "windows")
     else:
-        return RapidOcrEngine(storage, languages, render_zoom, workers)
-
-    executable = _resolve_tesseract(tesseract_path)
-    if executable:
-        installed = tesseract_installed_languages(executable)
-        selected, warning = _select_tesseract_languages(installed, languages)
-        return TesseractOcrEngine(
-            executable,
-            selected,
-            storage,
-            render_zoom,
-            available_languages=installed,
-            language_note=warning,
-        )
-    windows = WindowsMediaOcrEngine(storage, render_zoom)
-    if windows.status.available:
-        return windows
+        order = ("rapid", "tesseract", "windows")
+    for name in order:
+        engine: OcrEngine | None
+        if name == "rapid":
+            engine = _rapid_engine(languages, storage, render_zoom, workers)
+        elif name == "tesseract":
+            engine = _tesseract_engine(languages, storage, render_zoom, tesseract_path)
+        else:
+            engine = _windows_engine(storage, render_zoom)
+        if engine is not None:
+            return engine
     return UnavailableOcrEngine(_unavailable_reason(tesseract_path))
 
 
@@ -150,9 +179,10 @@ def build_runtime_ocr_engine(
     ttl_seconds: float = 30.0,
     tesseract_path: str | None = None,
     workers: int | None = None,
+    backend: str | None = None,
 ) -> OcrEngine:
     """组合根使用的入口：状态与执行都随环境变化，无需重启进程。"""
     return RuntimeOcrEngine(
-        lambda: build_ocr_engine(languages, storage, render_zoom, tesseract_path, workers),
+        lambda: build_ocr_engine(languages, storage, render_zoom, tesseract_path, workers, backend),
         ttl_seconds,
     )
