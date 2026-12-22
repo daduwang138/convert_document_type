@@ -450,6 +450,9 @@ def download_result(task_id: str, container: ReadDep):
         container.path_for_document(document),
         filename=filename,
         media_type="application/octet-stream",
+        # 统一用 RFC 5987 filename*，ASCII 文件名（如 cleaned.pdf）也带扩展名，
+        # 避免前端/浏览器按裸任务 ID 保存成无后缀文件后再打开成乱码。
+        headers={"Content-Disposition": _attachment(filename)},
     )
 
 

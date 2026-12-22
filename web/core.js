@@ -63,6 +63,23 @@
     return errorMessage(payload, fallback);
   }
 
+  /** 从 Content-Disposition 取文件名：优先 RFC 5987 的 filename*，兼容普通 filename="xxx"。 */
+  function dispositionFilename(disposition) {
+    const header = String(disposition || '');
+    const encoded = header.match(/filename\*\s*=\s*[^']*'[^']*'([^;]+)/i);
+    if (encoded) {
+      const value = encoded[1].trim().replace(/^"|"$/g, '');
+      try {
+        return decodeURIComponent(value);
+      } catch (error) {
+        return value;
+      }
+    }
+    const plain = header.match(/filename\s*=\s*(?:"([^"]*)"|([^;]+))/i);
+    if (!plain) return '';
+    return (plain[1] ?? plain[2] ?? '').trim().replace(/^"|"$/g, '');
+  }
+
   /** 与服务端 created_at 同格式的当前时间（UTC + 微秒 + 偏移），用于乐观插入的任务。
    *  offsetMs 让同批提交的任务按提交顺序递增，与服务端逐个建任务的时钟方向一致。 */
   function nowIso(offsetMs = 0) {
@@ -73,6 +90,16 @@
   /** 最新创建的任务排最前；缺 created_at 的排最后，不干扰其余顺序。 */
   function newestFirst(a, b) {
     return String(b.created_at || '').localeCompare(String(a.created_at || ''));
+  }
+
+  /** 任务页签归属：文档操作任务只在文档操作页签展示，其余（格式转换/OCR 流水线）归格式转换。 */
+  function taskScope(task) {
+    return task && (task.kind === 'operation' || task.operation) ? 'ops' : 'convert';
+  }
+
+  /** 按页签过滤任务列表（返回数组，不修改原集合）。 */
+  function tasksForScope(tasks, scope) {
+    return [...tasks].filter((task) => taskScope(task) === scope);
   }
 
   /** 按筛选条件取任务；failed 含 expired（终态失败），默认按创建时间倒序（最新在最前）。 */
@@ -207,6 +234,7 @@
       name: task.source_name || task.id,
       detail,
       timeFull: time.full,
+      resultName: task.result_name || '',
       status: task.status,
       statusText: STATUS_TEXT[task.status] || task.status,
       progress,
@@ -244,10 +272,13 @@
     formatSize,
     errorMessage,
     apiErrorMessage,
+    dispositionFilename,
     nowIso,
     newestFirst,
     taskTime,
     taskViewModel,
+    taskScope,
+    tasksForScope,
     filteredTasks,
     paginate,
     groupConversions,

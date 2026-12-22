@@ -143,6 +143,8 @@ def test_batch_conversion_end_to_end(container):
     result = download_result(response.task_ids[0], container)
     assert result.path.exists()
     assert result.path.read_bytes()[:2] == b"PK"
+    disposition = result.headers["content-disposition"]
+    assert disposition == "attachment; filename*=UTF-8''note.docx"
 
     archive = download_archive(ArchiveRequest(task_ids=response.task_ids), container)
     assert archive.media_type == "application/zip"

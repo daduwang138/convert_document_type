@@ -173,6 +173,84 @@ const interaction = {};
     };
   })();
 
+  interaction.disposition = [
+    window.ConvertCore.dispositionFilename('attachment; filename="cleaned.pdf"'),
+    window.ConvertCore.dispositionFilename("attachment; filename*=UTF-8''%E6%B8%85%E6%B4%97.pdf"),
+    window.ConvertCore.dispositionFilename(''),
+  ];
+
+  // 页签任务隔离：格式转换/文档操作共用后端任务，但各自只展示本页签任务。
+  state.tasks = new Map([
+    ['conv-1', {
+      id: 'conv-1', source_name: 'conv.pdf', source_format: 'pdf', target_format: 'docx',
+      status: 'completed', progress: 100, created_at: '2026-02-01T00:00:00',
+    }],
+    ['op-1', {
+      id: 'op-1', source_name: '手写.pdf', source_format: 'pdf', target_format: 'pdf',
+      operation: 'content_cleanup', operation_label: '清除内容', kind: 'operation',
+      result_name: 'cleaned.pdf', status: 'completed', progress: 100,
+      created_at: '2026-02-02T00:00:00',
+    }],
+  ]);
+  state.taskFilter = 'all';
+  state.taskPage = 1;
+  state.selected = new Set();
+  activateTab('ops');
+  interaction.opsTab = {
+    names: [...document.querySelectorAll('#task-list .task-name')].map((n) => n.textContent),
+    title: text('task-title'),
+    count: text('task-count'),
+    cardDisplay: getComputedStyle(document.getElementById('task-card')).display,
+  };
+  activateTab('convert');
+  interaction.convertTab = {
+    names: [...document.querySelectorAll('#task-list .task-name')].map((n) => n.textContent),
+    title: text('task-title'),
+    count: text('task-count'),
+    cardDisplay: getComputedStyle(document.getElementById('task-card')).display,
+  };
+  activateTab('caps');
+  interaction.capsCardDisplay = getComputedStyle(document.getElementById('task-card')).display;
+
+  // 下载：响应头是普通 filename="cleaned.pdf" 时也必须保存为 cleaned.pdf（带扩展名）。
+  activateTab('ops');
+  const originalCreate = URL.createObjectURL;
+  const originalRevoke = URL.revokeObjectURL;
+  const originalAnchorClick = HTMLAnchorElement.prototype.click;
+  const originalFetch = window.fetch;
+  let capturedDownloadName = null;
+  URL.createObjectURL = () => 'blob:test';
+  URL.revokeObjectURL = () => {};
+  HTMLAnchorElement.prototype.click = function clicked() {
+    capturedDownloadName = this.download;
+  };
+  window.fetch = async (url, options) => {
+    if (String(url).includes('/api/tasks/op-1/result')) {
+      return {
+        ok: true,
+        status: 200,
+        headers: { get: (name) => (name.toLowerCase() === 'content-disposition'
+          ? 'attachment; filename="cleaned.pdf"'
+          : null) },
+        blob: async () => new Blob(['%PDF-1.7'], { type: 'application/pdf' }),
+      };
+    }
+    return originalFetch(url, options);
+  };
+  const downloadButton = [...document.querySelectorAll('#task-list button')]
+    .find((button) => button.textContent === '下载');
+  if (downloadButton) downloadButton.click();
+  await waitFor(() => capturedDownloadName !== null);
+  URL.createObjectURL = originalCreate;
+  URL.revokeObjectURL = originalRevoke;
+  HTMLAnchorElement.prototype.click = originalAnchorClick;
+  window.fetch = originalFetch;
+  interaction.downloadName = capturedDownloadName;
+  interaction.downloadErrorToast = (() => {
+    const nodes = [...document.querySelectorAll('.toast, [role="status"], [role="alert"]')];
+    return nodes.map((node) => node.textContent).join(' | ');
+  })();
+
   probe.textContent = JSON.stringify({ caps, interaction });
   document.body.appendChild(probe);
 })();
@@ -395,6 +473,25 @@ def test_select_all_only_picks_terminal_tasks(rendered):
     assert interaction["selectedAfterAll"] == [f"task-{index}" for index in range(7, 0, -1)]
     assert interaction["batchVisible"] is True
     assert interaction["batchCount"] == "已选 7 项"
+
+
+def test_download_filename_parses_plain_and_encoded_headers(rendered):
+    interaction = rendered["interaction"]
+    assert interaction["disposition"] == ["cleaned.pdf", "清洗.pdf", ""]
+    assert interaction["downloadName"] == "cleaned.pdf"
+
+
+def test_task_list_is_isolated_by_tab(rendered):
+    interaction = rendered["interaction"]
+    assert interaction["opsTab"]["names"] == ["手写.pdf"]
+    assert interaction["opsTab"]["title"] == "文档操作任务"
+    assert interaction["opsTab"]["count"] == "(1)"
+    assert interaction["opsTab"]["cardDisplay"] != "none"
+    assert interaction["convertTab"]["names"] == ["conv.pdf"]
+    assert interaction["convertTab"]["title"] == "转换任务"
+    assert interaction["convertTab"]["count"] == "(1)"
+    assert interaction["convertTab"]["cardDisplay"] != "none"
+    assert interaction["capsCardDisplay"] == "none"
 
 
 def test_task_view_model_is_shared_between_frontends(rendered):

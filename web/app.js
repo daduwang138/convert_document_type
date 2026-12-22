@@ -6,14 +6,20 @@
 function activateTab(name) {
   const target = [...document.querySelectorAll('.tab-btn')].find((item) => item.dataset.tab === name);
   if (!target) return false;
+  const nextTab = target.dataset.tab;
+  const changed = state.activeTab !== nextTab;
+  state.activeTab = nextTab;
+  document.body.dataset.tab = nextTab;
   document.querySelectorAll('.tab-btn').forEach((item) => {
     const active = item === target;
     item.classList.toggle('active', active);
     item.setAttribute('aria-selected', String(active));
   });
   document.querySelectorAll('.tab-panel').forEach((panel) => {
-    panel.classList.toggle('active', panel.dataset.tab === name);
+    panel.classList.toggle('active', panel.dataset.tab === nextTab);
   });
+  if (changed) state.taskPage = 1;
+  if (typeof renderTasks === 'function') renderTasks();
   return true;
 }
 

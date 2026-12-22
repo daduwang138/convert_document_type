@@ -136,7 +136,7 @@ function renderOperationDetail(item) {
   if (!item) {
     opTitle.textContent = state.operations.length ? '选择一个文档操作' : '操作列表暂不可用';
     opDesc.textContent = state.operations.length
-      ? '从左侧列表选择操作，添加文件并填写必要参数后即可执行，结果会直接下载。'
+      ? '从左侧列表选择操作，添加文件并填写必要参数后即可执行，执行进度与结果下载在下方任务列表中查看。'
       : '请刷新页面重试，或检查本地服务状态。';
     [opCategoryBadge, opAvailability, opRequirement, opResult].forEach((node) => {
       if (node) node.hidden = true;
@@ -316,6 +316,7 @@ async function runOperation() {
         source_name: file ? file.name : '未命名文件',
         source_format: file ? formatOf(file.name) : '',
         target_format: item ? String(item.result_format || '').toLowerCase() : '',
+        kind: 'operation',
         operation,
         operation_label: item ? item.label : '',
         status: 'pending',
@@ -326,6 +327,7 @@ async function runOperation() {
     state.taskTotal += taskIds.length;
     setHint(`已提交 ${taskIds.length} 个任务，可在下方任务列表查看进度并下载结果`);
     renderTasks();
+    if (typeof revealTaskList === 'function') revealTaskList();
     state.pollFailures = 0;
     clearPolling();
     poll();

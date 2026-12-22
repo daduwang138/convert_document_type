@@ -1215,6 +1215,10 @@ svg {
   padding-bottom: 12px;
 }
 
+body[data-tab="caps"] #task-card {
+  display: none;
+}
+
 .task-count {
   font-size: 13px;
   font-weight: 550;

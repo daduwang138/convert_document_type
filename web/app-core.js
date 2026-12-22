@@ -21,6 +21,9 @@ const {
   nowIso: coreNowIso,
   filteredTasks: coreFilteredTasks,
   taskViewModel: coreTaskViewModel,
+  dispositionFilename,
+  taskScope: coreTaskScope,
+  tasksForScope: coreTasksForScope,
   paginate,
   groupConversions,
 } = window.ConvertCore;
@@ -115,6 +118,7 @@ const state = {
   selected: new Set(),
   taskFilter: 'all',
   taskPage: 1,
+  activeTab: 'convert',
   timer: null,
   pollFailures: 0,
   pollController: null,
@@ -142,6 +146,8 @@ const convertBtnLabel = $('convert-btn-label');
 const hint = $('hint');
 
 const taskList = $('task-list');
+const taskCard = $('task-card');
+const taskTitle = $('task-title');
 const taskCount = $('task-count');
 const taskFilter = $('task-filter');
 const batchBar = $('batch-bar');
@@ -156,6 +162,7 @@ const pageInfo = $('page-info');
 const pagePrev = $('page-prev');
 const pageNext = $('page-next');
 const tabTaskCount = $('tab-task-count');
+const tabOpTaskCount = $('tab-op-task-count');
 const downloadAll = $('download-all');
 
 const operationSelect = $('operation-select');

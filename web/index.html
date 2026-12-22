@@ -20,7 +20,7 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="/static/style.css?v=56" />
+  <link rel="stylesheet" href="/static/style.css?v=57" />
 </head>
 <body>
   <header class="topbar">
@@ -43,7 +43,7 @@
           </button>
           <button class="tab-btn" data-tab="ops" role="tab" aria-selected="false">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3"/><path d="M1 14h6M9 8h6M17 16h6"/></svg>
-            <span>文档操作</span>
+            <span>文档操作</span><span id="tab-op-task-count" class="tab-badge" hidden></span>
           </button>
           <button class="tab-btn" data-tab="caps" role="tab" aria-selected="false">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
@@ -316,50 +316,6 @@
           </div>
         </div>
       </div>
-
-      <div class="card card-tasks">
-        <div class="card-head">
-          <div class="card-head-main">
-            <h2 class="card-title"><span class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg></span>转换任务</h2>
-            <span id="task-count" class="task-count"></span>
-          </div>
-          <div class="task-tools">
-            <button id="clear-completed" class="btn btn-ghost btn-small" disabled>清空已完成</button>
-            <button id="download-all" class="btn btn-ghost btn-small" disabled>打包下载全部</button>
-          </div>
-        </div>
-
-        <div class="task-toolbar">
-          <div id="task-filter" class="task-filter">
-            <button class="filter-btn active" data-filter="all">全部 <span class="filter-count">0</span></button>
-            <button class="filter-btn" data-filter="active">进行中 <span class="filter-count">0</span></button>
-            <button class="filter-btn" data-filter="completed">已完成 <span class="filter-count">0</span></button>
-            <button class="filter-btn" data-filter="failed">失败/过期 <span class="filter-count">0</span></button>
-          </div>
-          <label class="select-all"><input type="checkbox" id="select-all" /> 全选当前列表</label>
-        </div>
-
-        <div id="batch-bar" class="batch-bar" hidden>
-          <span id="selected-count" class="selected-count">已选 0 项</span>
-          <button id="batch-download" class="btn btn-ghost btn-small">打包下载选中</button>
-          <button id="batch-delete" class="btn btn-danger-solid btn-small">删除选中</button>
-          <button id="batch-clear" class="btn btn-ghost btn-small">取消选择</button>
-        </div>
-
-        <div class="task-table">
-          <div class="task-table-head" aria-hidden="true">
-            <span></span><span>#</span><span>文件</span><span>状态</span><span>进度</span><span>备注</span><span>操作</span>
-          </div>
-          <div id="task-list" class="task-rows">
-            <div class="empty-state">任务完成后可在这里下载结果</div>
-          </div>
-        </div>
-        <div id="task-pager" class="task-pager" hidden>
-          <button id="page-prev" class="btn btn-ghost btn-small">上一页</button>
-          <span id="page-info" class="page-info"></span>
-          <button id="page-next" class="btn btn-ghost btn-small">下一页</button>
-        </div>
-      </div>
     </section>
 
     <!-- ===== 视图：文档操作 ===== -->
@@ -463,6 +419,51 @@
         <div id="matrix-body" class="cap-groups"></div>
       </div>
     </section>
+
+    <!-- ===== 共享任务列表：格式转换 / 文档操作各自只看本页签任务 ===== -->
+    <div id="task-card" class="card card-tasks">
+      <div class="card-head">
+        <div class="card-head-main">
+          <h2 class="card-title"><span class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg></span><span id="task-title">转换任务</span></h2>
+          <span id="task-count" class="task-count"></span>
+        </div>
+        <div class="task-tools">
+          <button id="clear-completed" class="btn btn-ghost btn-small" disabled>清空已完成</button>
+          <button id="download-all" class="btn btn-ghost btn-small" disabled>打包下载全部</button>
+        </div>
+      </div>
+
+      <div class="task-toolbar">
+        <div id="task-filter" class="task-filter">
+          <button class="filter-btn active" data-filter="all">全部 <span class="filter-count">0</span></button>
+          <button class="filter-btn" data-filter="active">进行中 <span class="filter-count">0</span></button>
+          <button class="filter-btn" data-filter="completed">已完成 <span class="filter-count">0</span></button>
+          <button class="filter-btn" data-filter="failed">失败/过期 <span class="filter-count">0</span></button>
+        </div>
+        <label class="select-all"><input type="checkbox" id="select-all" /> 全选当前列表</label>
+      </div>
+
+      <div id="batch-bar" class="batch-bar" hidden>
+        <span id="selected-count" class="selected-count">已选 0 项</span>
+        <button id="batch-download" class="btn btn-ghost btn-small">打包下载选中</button>
+        <button id="batch-delete" class="btn btn-danger-solid btn-small">删除选中</button>
+        <button id="batch-clear" class="btn btn-ghost btn-small">取消选择</button>
+      </div>
+
+      <div class="task-table">
+        <div class="task-table-head" aria-hidden="true">
+          <span></span><span>#</span><span>文件</span><span>状态</span><span>进度</span><span>备注</span><span>操作</span>
+        </div>
+        <div id="task-list" class="task-rows">
+          <div class="empty-state">任务完成后可在这里下载结果</div>
+        </div>
+      </div>
+      <div id="task-pager" class="task-pager" hidden>
+        <button id="page-prev" class="btn btn-ghost btn-small">上一页</button>
+        <span id="page-info" class="page-info"></span>
+        <button id="page-next" class="btn btn-ghost btn-small">下一页</button>
+      </div>
+    </div>
   </main>
 
   <footer class="site-footer">
@@ -472,12 +473,12 @@
 
   <div id="toast" class="toast" role="status"></div>
   <script src="/static/operation-fields.js?v=9"></script>
-  <script src="/static/core.js?v=9"></script>
-  <script src="/static/app-core.js?v=1"></script>
+  <script src="/static/core.js?v=10"></script>
+  <script src="/static/app-core.js?v=2"></script>
   <script src="/static/app-convert.js?v=1"></script>
-  <script src="/static/app-tasks.js?v=1"></script>
-  <script src="/static/app-operations.js?v=1"></script>
+  <script src="/static/app-tasks.js?v=2"></script>
+  <script src="/static/app-operations.js?v=2"></script>
   <script src="/static/app-capabilities.js?v=1"></script>
-  <script src="/static/app.js?v=55"></script>
+  <script src="/static/app.js?v=56"></script>
 </body>
 </html>

@@ -9,28 +9,57 @@ function withOperationLabel(task) {
   return item ? { ...task, operation_label: item.label } : task;
 }
 
+/* 文档操作任务与格式转换任务共用后端任务表，但按当前页签分开显示，避免互相串台。 */
+function isOperationTask(task) {
+  return coreTaskScope(task) === 'ops';
+}
+
+function activeTaskScope() {
+  return state.activeTab === 'ops' ? 'ops' : 'convert';
+}
+
+function scopedTasksMap() {
+  const scoped = new Map();
+  for (const task of coreTasksForScope(state.tasks.values(), activeTaskScope())) {
+    scoped.set(task.id, task);
+  }
+  return scoped;
+}
+
 function filteredTasks() {
   // 最新任务排最前：新提交的任务只有乐观条目，靠 created_at 与历史任务统一排序。
-  return coreFilteredTasks(state.tasks, state.taskFilter, { sortByCreated: true });
+  return coreFilteredTasks(scopedTasksMap(), state.taskFilter, { sortByCreated: true });
 }
 
 function renderTasks() {
   const allTasks = [...state.tasks.values()];
+  const scoped = scopedTasksMap();
+  const scopedList = [...scoped.values()];
   const tasks = filteredTasks();
   const { pageCount, page, shown: visible } = paginate(tasks, state.taskPage);
   state.taskPage = page;
-  taskCount.textContent = allTasks.length ? `(${allTasks.length})` : '';
-  const running = allTasks.filter((task) => !isTerminal(task)).length;
-  tabTaskCount.textContent = running ? String(running) : '';
-  tabTaskCount.hidden = running === 0;
-  clearCompleted.disabled = !allTasks.some((task) => task.status === 'completed');
-  downloadAll.disabled = !allTasks.some((task) => task.status === 'completed');
+  if (taskTitle) {
+    taskTitle.textContent = activeTaskScope() === 'ops' ? '文档操作任务' : '转换任务';
+  }
+  taskCount.textContent = scoped.size ? `(${scoped.size})` : '';
+  const runningConvert = allTasks.filter((task) => !isOperationTask(task) && !isTerminal(task)).length;
+  const runningOperations = allTasks.filter((task) => isOperationTask(task) && !isTerminal(task)).length;
+  if (tabTaskCount) {
+    tabTaskCount.textContent = runningConvert ? String(runningConvert) : '';
+    tabTaskCount.hidden = runningConvert === 0;
+  }
+  if (tabOpTaskCount) {
+    tabOpTaskCount.textContent = runningOperations ? String(runningOperations) : '';
+    tabOpTaskCount.hidden = runningOperations === 0;
+  }
+  clearCompleted.disabled = !scopedList.some((task) => task.status === 'completed');
+  downloadAll.disabled = !scopedList.some((task) => task.status === 'completed');
 
   const countMap = {
-    all: allTasks.length,
-    active: running,
-    completed: allTasks.filter((task) => task.status === 'completed').length,
-    failed: allTasks.filter((task) => task.status === 'failed' || task.status === 'expired').length,
+    all: scopedList.length,
+    active: scopedList.filter((task) => !isTerminal(task)).length,
+    completed: scopedList.filter((task) => task.status === 'completed').length,
+    failed: scopedList.filter((task) => task.status === 'failed' || task.status === 'expired').length,
   };
   taskFilter.querySelectorAll('.filter-btn').forEach((button) => {
     button.classList.toggle('active', button.dataset.filter === state.taskFilter);
@@ -38,7 +67,7 @@ function renderTasks() {
     if (badge) badge.textContent = String(countMap[button.dataset.filter] ?? 0);
   });
 
-  const selected = [...state.selected].filter((id) => state.tasks.has(id));
+  const selected = [...state.selected].filter((id) => scoped.has(id));
   state.selected = new Set(selected);
   selectedCount.textContent = `已选 ${selected.length} 项`;
   batchBar.hidden = selected.length === 0;
@@ -53,7 +82,7 @@ function renderTasks() {
   }
   taskPager.hidden = pageCount <= 1;
   const limitHint = state.taskTotal > allTasks.length
-    ? ` · 仅显示最近 ${allTasks.length} 条，共 ${state.taskTotal} 条`
+    ? ` · 仅显示最近加载的 ${allTasks.length} 条（共 ${state.taskTotal} 条）`
     : '';
   pageInfo.textContent = `第 ${state.taskPage} / ${pageCount} 页 · 共 ${tasks.length} 条${limitHint}`;
   pagePrev.disabled = state.taskPage <= 1;
@@ -124,8 +153,9 @@ function renderTasks() {
             throw new Error(errorMessage(await response.json().catch(() => ({})), '下载失败'));
           }
           const disposition = response.headers.get('content-disposition') || '';
-          const match = disposition.match(/filename\*=UTF-8''([^;]+)/i);
-          const resultName = match ? decodeURIComponent(match[1]) : `result_${view.id}`;
+          const headerName = dispositionFilename(disposition);
+          const ext = task.target_format ? `.${String(task.target_format).toLowerCase()}` : '';
+          const resultName = headerName || view.resultName || `result_${view.id}${ext}`;
           downloadBlob(await response.blob(), resultName);
         } catch (error) {
           toast(error.message, true);
@@ -228,9 +258,9 @@ async function deleteTask(id) {
 }
 
 async function clearCompletedTasks() {
-  const ids = [...state.tasks.entries()]
-    .filter(([, task]) => task.status === 'completed')
-    .map(([id]) => id);
+  const ids = [...scopedTasksMap().values()]
+    .filter((task) => task.status === 'completed')
+    .map((task) => task.id);
   if (!ids.length) return;
   if (!(await confirmToast(`清空 ${ids.length} 个已完成任务？结果文件也会被删除。`))) return;
   deleteTasks(ids, '清空失败');
@@ -313,7 +343,7 @@ async function poll() {
 }
 
 async function downloadArchive(onlyIds = null) {
-  const ids = onlyIds || [...state.tasks.values()]
+  const ids = onlyIds || [...scopedTasksMap().values()]
     .filter((task) => task.status === 'completed')
     .map((task) => task.id);
   if (!ids.length) return;
