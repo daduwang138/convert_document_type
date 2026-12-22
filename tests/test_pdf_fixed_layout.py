@@ -67,10 +67,11 @@ def test_fixed_layout_uses_floating_boxes(tmp_path):
 
     document = Document(str(target))
     anchored = list(document.element.body.iter(qn("wp:anchor")))
-    assert len(anchored) >= 2, "每个文本行应写成一个浮动文本框"
+    text_anchors = [node for node in anchored if node.find(".//" + qn("w:txbxContent")) is not None]
+    assert len(text_anchors) >= 2, "每个文本行应写成一个浮动文本框"
     offsets = [
         int(node.find(".//" + qn("wp:positionV") + "/" + qn("wp:posOffset")).text)
-        for node in anchored
+        for node in text_anchors
     ]
     assert all(offset >= 0 for offset in offsets)
     # 标题基线在 y=80 附近，行高 18pt：框顶应落在 60~85pt
@@ -96,6 +97,36 @@ def test_fixed_layout_picture_shape_ids_unique(tmp_path):
     ids = [node.get("id") for node in document.element.body.iter(qn("wp:docPr"))]
     assert len(ids) >= 3, "每页矢量图形应落成一张锚定背景图"
     assert len(ids) == len(set(ids))
+
+
+def test_fixed_layout_renders_vector_art_background(tmp_path):
+    """固定版式必须把矢量框线/底图落成背景图；否则表格只剩飘着的文字、看起来没保留版式。"""
+    import zipfile
+
+    import pymupdf
+    from docx import Document
+    from docx.oxml.ns import qn
+
+    from convert_tool.infrastructure.converters.pdf_fixed_layout import build_fixed_layout
+
+    pdf = tmp_path / "vector.pdf"
+    source = pymupdf.open()
+    page = source.new_page(width=300, height=400)
+    page.insert_text((40, 60), "Table cell", fontsize=12)
+    page.draw_rect(pymupdf.Rect(30, 40, 270, 120), color=(0, 0, 0), width=1)
+    assert not page.get_images(full=True), "样本只有矢量图形，没有位图"
+    source.save(str(pdf))
+    source.close()
+
+    target = tmp_path / "out.docx"
+    build_fixed_layout(pdf, target)
+
+    with zipfile.ZipFile(target) as archive:
+        media = [name for name in archive.namelist() if name.startswith("word/media/")]
+    assert media, "矢量框线页必须写入一张背景图"
+    document = Document(str(target))
+    assert len(list(document.element.body.iter(qn("a:blip")))) >= 1
+    assert "Table cell" in _all_text(document)
 
 
 def test_normalized_png_keeps_standard_png_unchanged():

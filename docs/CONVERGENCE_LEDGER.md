@@ -100,6 +100,17 @@
 | 修复后验证 | 052：**18 页、4237 字、18 张真实 Word 表、0 图片**、44,993 B、5m16s（旧 18 页、0 字、0 表、19 图、4.8 MB）；068 前 3 页样本：**3 页、567 字、2 表、0 图片**、37,992 B、59.8 s；001 非回归：2 页、2 表（12×13/31×8）、人数/百分比独立两行、60-69 正确保持 |
 | 回归 | `tests/test_scanned_table.py` 新增小网格按页面物理比例缩放、满版表格受版心宽高上限 2 项；`tests/test_page_count_guard.py` 新增禁用降级保留可编辑结果、扫描路线不触发固定版式/整页原图 2 项；定向 4 个测试文件 **49 passed**，扩展 13 个表格/扫描链路测试文件 **143 passed**，提交前全量门禁 **1930 passed, 2 skipped**，ruff/format/mypy 通过；证据 `docs/baselines/20261222_scanned_page_overflow_scale.md` |
 
+### 7.3 2026-12-22 固定版式矢量表格框线背景丢失
+
+| 项 | 内容 |
+|---|---|
+| 复现样本 | 本地 `tests/测试文件/2027年军队文职人员公开招考准考证.pdf`（1 页文本层 PDF，004） |
+| 用户可见缺陷 | 选择「保留原版式」转 Word 后表格框线全部消失，只剩文字漂浮，观感不如可编辑模式；flow 模式反而有完整原生表格边框 |
+| 根因 | `_BACKGROUND_DPI = 150.0` 浮点传入 PyMuPDF 1.28.2 `get_pixmap(dpi=...)` 抛 `TypeError`，`_graphics_only_png` 宽泛 except 静默返回 None；页面 36 条 0.5pt 虚线框线与白色单元格填充全部未落成背景图；原测试只数 docPr 数量，未断言矢量页存在背景图 |
+| 修复 | `_BACKGROUND_DPI` 改整数 `300`，`get_pixmap(dpi=int(_BACKGROUND_DPI), alpha=False)` 输出不透明白底背景图；异常补 debug 日志；新增固定版式矢量背景回归测试，并把浮动文本框测试限定为含 `w:txbxContent` 的锚点 |
+| 修复后验证 | 004 fixed：DOCX 71,423→89,926 B，`word/media` 2→**3**（新增 2481×3508 背景图），背景图锚点 0→**1**，59 个文本框与 1832 字保持不变；源页 36 条虚线框线恢复，渲染目视与源 PDF 一致；单文件耗时 5.0 s（flow 6.48 s） |
+| 回归 | `tests/test_pdf_fixed_layout.py` 新增矢量背景落图 1 项、调整浮动文本框断言；固定版式/页数守护/公式恢复定向 **72 passed**，ruff/format/mypy 通过；证据 `docs/baselines/20261222_fixed_layout_vector_background.md` |
+
 每个修复必须同时给出：复现样本、最小回归测试、修复前后页数/指标、全量定向测试结果和文档同步；否则记入本台账的“保守保留”或“架构 backlog”，不再反复微调。
 
 ## 8. 重新打开条件

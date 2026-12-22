@@ -51,7 +51,7 @@ from .xml_text import xml_safe
 TWIPS_PER_PT = 20
 EMU_PER_PT = 12700
 logger = logging.getLogger(__name__)
-_BACKGROUND_DPI = 150.0
+_BACKGROUND_DPI = 300
 # 竖排/斜排文字裁图用的分辨率，300 dpi 下 9 pt 小字放大仍清晰。
 _ROTATED_DPI = 300.0
 # 行框高度至少为字号的这个倍数：PDF 行框常常小于字体本身，太小会被 Word 裁掉。
@@ -962,9 +962,10 @@ def _graphics_only_png(page) -> bytes | None:
             graphics=getattr(pymupdf, "PDF_REDACT_LINE_ART_NONE", 0),
             images=getattr(pymupdf, "PDF_REDACT_IMAGE_REMOVE", 2),
         )
-        pixmap = target.get_pixmap(dpi=_BACKGROUND_DPI, alpha=True)
+        pixmap = target.get_pixmap(dpi=int(_BACKGROUND_DPI), alpha=False)
         return pixmap.tobytes("png")
     except Exception:  # 背景图只是视觉补充，失败不影响文字
+        logger.debug("固定版式矢量背景渲染失败，跳过该页背景", exc_info=True)
         return None
     finally:
         if copy is not None:
