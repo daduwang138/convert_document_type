@@ -17,7 +17,7 @@ git config core.hooksPath .githooks
 
 | extra | 提供能力 |
 |---|---|
-| `.[dev]` | pytest、ruff、mypy |
+| `.[dev]` | pytest、ruff、mypy、Playwright（真实浏览器端到端测试） |
 | `.[pdf2docx]` | 可编辑流式 PDF→Word 主力链路 |
 | `.[ocr-rapid]` / `.[ocr-windows]` | RapidOCR / Windows 内置 OCR |
 | `.[table-structure]` / `.[formula]` | 表格结构识别 / 公式识别 |
@@ -85,6 +85,7 @@ docs/              架构、设计、能力矩阵、基准与历史归档
 - 静态资源位于 `web/`，由 `index.html` 按顺序加载；修改 `style.css` 或任一 `app*.js` 后必须递增 `index.html` 中对应的 `?v=N`。
 - 保持无框架、无在线资源、可离线打开；交互控件需带 `aria-*` 或 `label`。
 - 运行前端契约与渲染测试（`tools.dev quick` 会按改动自动选中）。
+- 前端主链路改动还需跑真实服务端到端测试 `tests/test_e2e_playwright.py`：它用 Playwright 启动真实浏览器和临时 uvicorn 服务，覆盖「上传 → 提交 → 页签归属 → 刷新恢复 → 点击下载并校验文件头」。本机没有系统 Chrome/Edge 时先执行 `python -m playwright install chromium`，或通过 `CONVERT_TEST_BROWSER` 指定浏览器路径；浏览器确实不可用时测试会明确 skip。
 
 ## 5. 测试与基准
 

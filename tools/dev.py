@@ -35,6 +35,7 @@ GUARD_TESTS = (
 FRONTEND_TESTS = (
     "tests/test_frontend_capabilities.py",
     "tests/test_frontend_render.py",
+    "tests/test_e2e_playwright.py",
     "tests/test_operation_fields_shared.py",
 )
 MAX_RELATED_TESTS = 15

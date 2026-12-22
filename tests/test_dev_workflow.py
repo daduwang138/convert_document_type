@@ -27,6 +27,7 @@ def test_select_changed_tests_matches_web_and_explicit_test():
     assert "tests/test_cli.py" in selected
     assert "tests/test_frontend_capabilities.py" in selected
     assert "tests/test_frontend_render.py" in selected
+    assert "tests/test_e2e_playwright.py" in selected
 
 
 def test_select_changed_tests_escalates_unmapped_core_module():
