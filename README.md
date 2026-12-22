@@ -7,7 +7,7 @@
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.12-blue.svg)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688.svg)](https://fastapi.tiangolo.com/)
-[![Version](https://img.shields.io/badge/version-1.4.0-orange.svg)](pyproject.toml)
+[![Version](https://img.shields.io/badge/version-1.5.0-orange.svg)](pyproject.toml)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey.svg)](#快速开始)
 
 [核心特性](#核心特性) · [支持范围](#支持范围) · [快速开始](#快速开始) · [使用方式](#使用方式) · [HTTP API](#http-api) · [性能与质量](#性能与质量) · [文档](#文档)
@@ -198,14 +198,14 @@ convert-tool batch a.pdf b.pdf --template rules.json -o out
 
 完整性能、36 份主基线与 111 份公开语料扩展结果见 [docs/BENCHMARK.md](docs/BENCHMARK.md)（911 页的 1642 页 flow 后固定回退、页面级细节见 [docs/CONVERGENCE_LEDGER.md](docs/CONVERGENCE_LEDGER.md)）。
 
-外部对照实测（2026-12-21，`py -3.12 -m tools.competitive_benchmark --write`）见 [docs/COMPETITIVE_BENCHMARK.md](docs/COMPETITIVE_BENCHMARK.md)：Markdown→HTML 21/21 项特性 vs `markdown-it-py 4.3.0` 17/21（16 项 CommonMark 基础与尖括号自动链接持平，GFM 裸 URL 自动链接、任务列表、行内公式与原始 HTML 防 XSS 转义领先；约 52 KB 文档 23 ms vs 33 ms）；PDF→TXT 三组样本字符顺序 3/3、行边界保持 3/3（Xpdf `pdftotext 4.06` 为 3/3 与 1/3）；中文扫描页平均行 CER 0.09% vs Microsoft Windows 内置 OCR 2.21%（行匹配率 100% vs 93.33%）；DOCX→PDF 内置兜底对 WPS/Office COM 文本召回 99.76%（最低 99.44%），平均 0.21 s vs 2.56 s（版式简化是已知取舍）。
+外部对照实测（2026-12-22，`py -3.12 -m tools.competitive_benchmark --write`）见 [docs/COMPETITIVE_BENCHMARK.md](docs/COMPETITIVE_BENCHMARK.md)：Markdown→HTML 21/21 项特性 vs `markdown-it-py 4.3.0` 17/21（16 项 CommonMark 基础与尖括号自动链接持平，GFM 裸 URL 自动链接、任务列表、行内公式与原始 HTML 防 XSS 转义领先；约 52 KB 文档 29 ms vs 34 ms）；PDF→TXT 三组样本字符顺序 3/3、行边界保持 3/3（Xpdf `pdftotext 4.06` 为 3/3 与 1/3）；中文扫描页平均行 CER 0.09% vs Microsoft Windows 内置 OCR 2.21%（行匹配率 100% vs 93.33%）；DOCX→PDF 内置兜底对 WPS/Office COM 文本召回 99.76%（最低 99.44%），平均 0.15 s vs 2.74 s（版式简化是已知取舍）；PDF→Word 7 份公开样本页段切片对 Adobe Acrobat 26.1：字符召回 100% vs 99.61%、保序 3-gram 99.76% vs 96.73%、行位置分/严格对齐 0.9861/0.9891 vs 0.8494/0.7398、平均耗时 4.61 s vs 4.83 s（本机默认链路版式保真占优，Acrobat 段落/标题/表格结构更丰富，见报告第 5 节）。
 
 测试与质检命令：
 
 ```bash
 py -3.12 -m pip install -e .[dev]
 py -3.12 -m tools.dev                                 # 改完代码统一入口：quick 检查
-py -3.12 -m tools.dev full                            # 提交/推送前全量门禁（当前全量 1906 passed / 2 skipped）
+py -3.12 -m tools.dev full                            # 提交/推送前全量门禁（当前全量 1922 passed / 2 skipped）
 py -3.12 -m tools.dev fix                            # 自动修复格式/lint 后跑 quick
 py -3.12 -m pytest                                     # 仅跑全量测试（等价 tools.dev full 的测试步骤）
 py -3.12 -m ruff check convert_tool tests tools main.py build_server.py

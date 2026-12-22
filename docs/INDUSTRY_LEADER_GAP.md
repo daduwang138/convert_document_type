@@ -1,6 +1,6 @@
 # 距离「业界第一」还差什么
 
-> 生成日期：2026-12-11；最近核对：2026-12-20（同步 111 份公开扩展基准、提交门禁与收敛台账）。依据：本机实测（`E:\zwl\convert`，Python 3.12.10）+ 公开对标资料。
+> 生成日期：2026-12-11；最近核对：2026-12-22（同步 Acrobat PDF→Word 本机对照、v1.5.0 发布与统一开发入口）。依据：本机实测（`E:\zwl\convert`，Python 3.12.10）+ 公开对标资料。
 > 本文是**决策文档**：先定义可验收的「第一」，再用实测证据打分，最后给 90 天可交付清单。
 > 与 `CAPABILITY_INVENTORY.md` 的分工：那份盘「我们有什么」，这份判「离第一差在哪、先补哪」。
 
@@ -8,11 +8,13 @@
 
 ## 0. 三句话结论
 
-1. **能力表已经不弱，证据与交付已补强但纯流式长尾仍在**：202 项能力、177 条转换、1906 项全量测试通过（2 skipped），已建立 111 份公开扩展基准与提交门禁；复杂 PDF→Word 的纯流式版面仍有长尾，按 `CONVERGENCE_LEDGER.md` 冻结。
+1. **能力表已经不弱，证据与交付已补强但纯流式长尾仍在**：202 项能力、177 条转换、1922 项全量测试通过（2 skipped），已建立 111 份公开扩展基准、提交门禁与 Acrobat 本机同条件对照；复杂 PDF→Word 的纯流式版面仍有长尾，按 `CONVERGENCE_LEDGER.md` 冻结。
 2. **Office 能力采用系统套件策略，不内置运行时**：干净 Windows 不捆绑 LibreOffice/Office；程序自动探测 WPS / Microsoft Office / LibreOffice，缺失时在能力中心和错误提示中明确告知安装后重启。Word→PDF 保留内置排版兜底，Excel/PPT 高保真链路不伪造结果。
 3. **能拿第一的战场是"中文 + 离线 + 桌面零门槛"，不是格式数量**：CloudConvert 221 种格式、Stirling PDF 60+ 工具，正面拼广度是死路；拼中文公文/发票/OFD/信创 + 可验证保真，才是别人不做的空档。
 
 > **2026-12-21 验收结论（针对「当前已实现功能」）**：按 §1 的 7 条硬指标，当前实现能力 **7/7 达标或按收敛台账豁免**——版式双模式行位置/严格对齐 0.9800/0.9794（flow）与 0.9806/0.9813（fixed）、页匹配 1.0000；文本字符召回 0.9995（正文 0.9996）；扫描表格单元格 CER 0.49% / F1 0.9667 / 人工校对结构 100%；块级编辑 5/5；100 页 PDF→Word 25.32 s；干净环境依赖缺失均有能力原因与安装引导，体积/签名按台账豁免。外部同条件对照（`docs/COMPETITIVE_BENCHMARK.md`）：Markdown 21/21 vs `markdown-it-py` 17/21、PDF→TXT 行边界 3/3 vs `pdftotext` 1/3、OCR 行 CER 0.09% vs Windows OCR 2.21%（并提供 `CONVERT_OCR_BACKEND=windows` 速度模式）、生产 Word→PDF 走 WPS/Office COM（与套件输出一致）且无套件内置兜底文本召回 99.76%、耗时约为套件 1/18。下述评分卡中的低分项主要属于**尚未实现或明确不做**的产品化/生态事项（格式广度、PDF/UA 合规、商业分发签名、社区规模），不代表已实现功能的转换质量；后续按路线图推进。
+
+> **2026-12-22 补充验收（v1.5.0）**：新增本机 Adobe Acrobat 26.1.21367.0 的 PDF→Word 同条件对照（7 份公开样本页段切片，双方 DOCX 经同一 Office/WPS COM 回导 PDF；见 `docs/COMPETITIVE_BENCHMARK.md` §5）：字符召回 **100% vs 99.61%**、保序 3-gram **99.76% vs 96.73%**、行位置分/严格对齐 **0.9861/0.9891 vs 0.8494/0.7398**、平均耗时 **4.61 s vs 4.83 s**；同时如实记录 Acrobat 在段落/标题/表格重建上的优势与 convert_tool 多数样本走固定定位文本框的取舍，不以单一指标替代判断。ABBYY 仍未安装、缺同条件实测；PDF→Excel / PDF→PPT 商业对照待后续稳定扩展。全量门禁 `py -3.12 -m tools.dev full` 实测 **1922 passed, 2 skipped**。
 
 > **2026-12-20 收敛决策**：核心页数、版式、字符召回、独立公式和表格 CER 指标已达到当前目标；剩余复杂长尾按“保守保留原版式/原图、评测口径、可选架构实验、产品化 backlog、明确不做”分类冻结，详见 [`CONVERGENCE_LEDGER.md`](./CONVERGENCE_LEDGER.md)。无新增可复现真实缺陷或回归证据时，不再为单个样本追加启发式规则。
 
@@ -56,14 +58,14 @@
 | 能力矩阵 | 202 项（177 转换 + 24 操作 + OCR） | 数量对标 Stirling 的 60+ 工具，不吃亏 |
 | 转换覆盖 | 33 种源格式 → 24 种目标，177 条；DOCM/XLSM/PPTM/PPSX 等 OOXML 扩展名复用主格式引擎，TSV/YAML/XML/ODS/ODP 已纳入结构化与 OpenDocument 链路 | 对比 CloudConvert 221 种格式，广度仍有差距，但优先补高频办公格式 |
 | 质量标签 | 高保真 122 / 无损 37 / **尽力还原 18** | 18 条「不保证版式」正是核心场景（PDF→Word/PPT） |
-| 测试 | **1906 passed, 2 skipped**（2026-12-21 全量 `pytest -q` 核对，含 111 份公开基准门禁、保真与双模式版式扩展基线证据；命令见下） | 「没坏」有保障；「比别人好」有证据 |
+| 测试 | **1922 passed, 2 skipped**（2026-12-22 `tools.dev full` 全量核对，含 111 份公开基准门禁、保真与双模式版式扩展基线证据；命令见下） | 「没坏」有保障；「比别人好」有证据 |
 | 真实样本 | 公开语料清单 **111 份**（政府报告/公报/白皮书/医疗与证件样证 17 份 + 20 类 arXiv 开放获取论文 94 份，PDF 下载到 gitignore 的 `tests/公开样本/`）；111 份扩展保真实跑 **107 份成功**（104 文本层 + 3 扫描件、3393 页，字符召回 1.0000、顺序 3-gram 0.9957，2 份超时、2 份 WS/T 500 乱码文本按扫描件拒转）；111 份扩展版式实跑 **flow 105 份成功 0.9752/0.9685、fixed 106 份成功 0.9756/0.9712、页匹配均 1.0000**（唯一 flow 超时 `arxiv_cs_dc_06` 在 fixed 下 11.8s 完成）；版式双基线仍为 **36 份（31 份评估成功、5 份扫描件跳过）**；`tests/测试文件` 共 69 份 PDF；保真门禁自动覆盖 **1 份** | 证据厚度由 31→111 份清单并完成保真 + 双模式版式首轮全量实测；版式门禁阈值保持 36 份主基线口径 |
 | OCR | RapidOCR 可用，SLANet+ 表格结构模型随包（TableFormer 默认不打包）；语种仅 `chi_sim` + `eng`，手写有限 | 对 ABBYY 百级语种是硬伤 |
 | Office→PDF/图片/合并 | 已补 WPS / Microsoft Office COM 兜底与统一安装提示；LibreOffice 未装时自动退到 COM，全部路径缺失时明确提示安装 WPS/Office/LibreOffice | 干净机器安装办公套件后可用；不内置数百 MB 运行时 |
 | 公式识别 | 可选 `pix2tex`，但 PyInstaller 已显式排除 torch | **绿色版没有公式能力** |
 | 打包产物 | 绿色免安装版 onedir `dist/文档转换服务/` **332.9 MB**（zip 分发 + SHA256；本轮重建已裁剪 TableFormer、scipy/pandas、cv2 视频 DLL）；不提供安装程序 | 解压即用；体积已按 332.9 MB 接受，不再压到 300 MB；仍缺代码签名与自动更新 |
 | 加密 PDF 输入 | 已收口：上传识别 `needs_pass` → 前端要密码 → 解密副本再转 | 已有密码输入流（2026-12-15 复核） |
-| 开源治理 | LICENSE 已有、tag `v1.0.0`–`v1.0.3` 已打、`CHANGELOG.md` 已建立；`release.yml` 打 tag 产绿色 zip + SHA256；2026-12-21 新增 `CONTRIBUTING.md` 与 `docs/RELEASE_NOTES.md`（Unreleased 发布说明） | 贡献指南与发布说明已补，随下个 tag 定稿 |
+| 开源治理 | LICENSE 已有、tag `v1.0.0`–`v1.0.3` 与 `v1.5.0`、`CHANGELOG.md` 已建立；`release.yml` 打 tag 产绿色 zip + SHA256；2026-12-21 新增 `CONTRIBUTING.md` 与 `docs/RELEASE_NOTES.md`，2026-12-22 发布 v1.5.0 并新增统一开发验证入口 `tools/dev.py` | 贡献指南与 v1.5.0 发布说明已定稿 |
 | CI | `ci.yml` 跑 lint/类型/测试/smoke/基准门禁，并含 `packaged-e2e` 作业每次 push 构建 onedir 包后跑 `tools/e2e_packaged.py` 上传→转换→下载校验；`release.yml` 构建后同样执行该门禁再产 zip | 打包端到端与基准门禁已补齐；跨平台发布仍需单独验证 |
 | 前端 | 单页原生 JS，三个 Tab；**支持浅色/深色主题**（2026-12-21：CSS 颜色令牌化 + 顶栏切换按钮，首次跟随 `prefers-color-scheme`，手动选择持久化到 `localStorage`，head 内联脚本首屏前应用，未手动选择时跟随系统变化）；**无多语言** | 目标 §6.2 明文要求；主题已做，多语言未做 |
 
@@ -74,7 +76,8 @@ $env:PYTHONNOUSERSITE="0"
 cd E:\zwl\convert
 py -3.12 -m convert_tool.doctor          # 引擎探测：OCR 可用 / LibreOffice 未找到
 py -3.12 -m convert_tool.cli info        # 94 可用 / 7 不可用
-py -3.12 -m pytest -q                    # 1906 passed, 2 skipped
+py -3.12 -m tools.dev full               # 1922 passed, 2 skipped（含静态检查/基准门禁/smoke）
+py -3.12 -m pytest -q                    # 仅全量测试（1922 passed, 2 skipped）
 py -3.12 -m tools.benchmark_gate --check --require-samples  # 公开基准门禁（本地样本齐备时）
 py -3.12 -m tools.bench_perf --workers 6 # 100 页 PDF→Word 25.32 s（本轮，指标 7，含页数守护）
 ```
@@ -93,8 +96,8 @@ py -3.12 -m tools.bench_perf --workers 6 # 100 页 PDF→Word 25.32 s（本轮�
 | 合规标准 | PDF/A 仅靠 Ghostscript（本机不可用），无 PDF/UA | Stirling 内置 veraPDF 校验与 PDF/UA | **1.5** | 无 PDF/UA、PDF/X、无合规校验报告 |
 | 分发体验 | 绿色免安装版 zip + SHA256；无签名、无自动更新 | 商业软件安装引导 + 签名 + 自动更新 | **1.8** | 仅绿色版；SmartScreen 必拦、无托盘/右键菜单/文件关联 |
 | 性能 | 911 页→Word 当前页数守护保守档 **403.21 s / 峰值约 2.9 GB / 156.9 MB**（历史无守护 134 s；flow 1642 页后固定回退 911 页，非同并发 A/B）；100 页文本层 **25.32 s**（6 并发，含页数守护）；图册/矢量密集 54 页 **26.19–27.81 s**；229 页扫描 16 min | 商业引擎多线程 + 首屏预览 | **3.2** | ≥800 页超长教材已提前固定路由，2026-12-19 固定版式 DOCX 分段 Office 计页已落地（911 页切 7 段合计 911，计页步骤 29.51→46.94 s 换更小单次打开体积/峰值内存，`docs/baselines/20261219_segmented_office_page_count.md`）；长教材 flow 膨胀后的分段合并/转换主链路分段交付、911 页级扫描件分段仍未做 |
-| 可验证质量 | 1906 项全量测试 + 打包端到端/看板/基准门禁 + 111 份公开语料保真与双模式版式扩展基线 + 外部对照报告 `docs/COMPETITIVE_BENCHMARK.md`（markdown-it-py / Xpdf pdftotext / Microsoft Windows OCR / WPS COM 同机实测）+ `docs/RELEASE_NOTES.md` | 公开基准集 + 公开评测数字 | **3.4** | 已有可复现公开基准、门禁、扩展基线、外部对照报告与发布说明；更大规模公开真值集仍需持续扩充 |
-| 开源生态 | LICENSE + v1.0.3 tag + CI 产包 + CHANGELOG + `CONTRIBUTING.md` + `docs/RELEASE_NOTES.md`；仍为单作者 | Stirling 94k star、数百贡献者 | **2.3** | 开源基础文档已补齐，社区规模仍是与头部的差距 |
+| 可验证质量 | 1922 项全量测试 + 打包端到端/看板/基准门禁 + 111 份公开语料保真与双模式版式扩展基线 + 外部对照报告 `docs/COMPETITIVE_BENCHMARK.md`（markdown-it-py / Xpdf pdftotext / Microsoft Windows OCR / WPS COM / Adobe Acrobat 桌面版同机实测）+ `docs/RELEASE_NOTES.md` | 公开基准集 + 公开评测数字 | **3.4** | 已有可复现公开基准、门禁、扩展基线、外部对照报告与发布说明；ABBYY 对照与更大规模公开真值集仍需持续扩充 |
+| 开源生态 | LICENSE + v1.5.0 tag + CI 产包 + CHANGELOG + `CONTRIBUTING.md` + `docs/RELEASE_NOTES.md`；仍为单作者 | Stirling 94k star、数百贡献者 | **2.3** | 开源基础文档已补齐，社区规模仍是与头部的差距 |
 | 中文/信创差异化 | 中文界面、发票坐标重建已能做到召回 1.000 | 无人做 | **3.0（潜力 5）** | 缺 OFD、公文规范、国产平台适配 |
 
 **加权结论**：工程底子（架构、测试、错误模型）在 4 分档，产品化能力（分发、证据、编辑、标准）在 1–2 分档。**第一的分水岭不在代码量，在最后这三块。**

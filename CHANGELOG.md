@@ -2,10 +2,13 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 风格，版本号按 [语义化版本](https://semver.org/lang/zh-CN/) 维护。
 
-## [Unreleased] - 2026-12-20
+## [1.5.0] - 2026-12-22
 
 ### Added
 
+- **Adobe Acrobat PDF→Word 外部对照（2026-12-22）**：新增 `tools/acrobat_export.py`（Windows `cscript` + VBScript 调用 Acrobat COM `PDDoc.GetJSObject().SaveAs(..., "com.adobe.acrobat.docx")`，自动探测 Acrobat 路径/版本并只清理基准新启动的 `Acrobat.exe` 进程）与 `tools/competitive_benchmark.py::benchmark_pdf_word`（7 份公开样本页段切片，同一本机 Office/WPS COM 回导 PDF 计算行位置/严格对齐）。`--write` 报告第 5 节：字符召回 **100% vs Acrobat 26.1.21367.0 99.61%**、保序 3-gram **99.76% vs 96.73%**、行位置分/严格对齐 **0.9861/0.9891 vs 0.8494/0.7398**、平均耗时 **4.61 s vs 4.83 s**；结构统计同时展示 Acrobat 在段落/标题/表格重建上的优势与 convert_tool 固定定位文本框在版式保真上的取舍；新增 `tests/test_acrobat_export.py` 离线适配器/跳过测试。
+- **统一开发验证入口（2026-12-22）**：新增 `tools/dev.py`（`quick` 静态检查/契约守卫/按改动选关联测试，核心模块无法映射或关联测试超过 15 个自动升级全量；`full` 等价 CI 全量门禁含 `doctor --smoke`；`fix` 自动修复 ruff 格式/lint 后复检；只检查不自动提交）；`.githooks/pre-commit`（`quick --staged`）与 CI（`full`）改为复用同一入口；新增 `tests/test_dev_workflow.py`，同步 `CONTRIBUTING.md`、README 与本地忽略文件 `.gitignore`。
+- **版本发布（2026-12-22）**：版本号升至 **1.5.0**（`convert_tool/__init__.py` 唯一来源），同步 README 版本徽章与对照数据、`docs/RELEASE_NOTES.md`、`docs/INDUSTRY_LEADER_GAP.md` 2026-12-22 验收补充与测试计数（全量 **1922 passed, 2 skipped**）。
 - **OCR 引擎可选速度模式（2026-12-21）**：新增 `CONVERT_OCR_BACKEND`（`auto` 默认 / `rapid` / `tesseract` / `windows`）在 `Settings.from_env` 校验并注入 OCR 工厂回退链；默认仍为精度优先的 RapidOCR，设置 `windows` 可切到 Windows 内置 OCR（约 0.1 s/页，本机对照平均行 CER 2.21% vs RapidOCR 0.09%），不可用时自动按回退链继续。新增环境变量测试；DESIGN 环境变量参考与 README 同步。
 - **第三方基准参照与验收结论（2026-12-21）**：`docs/COMPETITIVE_BENCHMARK.md` 增加 PDF4.dev 公开 PDF→Word 对照背景（Adobe Acrobat Online 107 / ABBYY FineReader 106 / pdf2docx 99 / LibreOffice 77，满分 125，注明不同口径）与本项目公开语料指标；`docs/INDUSTRY_LEADER_GAP.md` 增加 2026-12-21 验收结论：7 条硬指标对当前已实现功能 7/7 达标或按台账豁免。
 - **开源治理文档（2026-12-21）**：新增 `CONTRIBUTING.md`（开发/静态检查/分层与扩展约定、提交信息规范）与 `docs/RELEASE_NOTES.md`（下个版本发布亮点、外部对照结果、已知边界），README 文档区同步链接；`docs/INDUSTRY_LEADER_GAP.md` 更新配套状态。
@@ -131,4 +134,5 @@
 - 核心基线：可编辑 PDF→Word 版面 **0.9580 / 0.9306**（2026-12-19 全量 31 份刷新，页匹配 1.0000）；字符召回 **0.9995 / 0.9996**；扫描件 CER **0.49%–0.48%**、表格单元格 F1 **0.9607–0.9627**；100 页文本层 PDF→Word **25.32 s**；54 页图册论文 **26.19–27.81 s**。
 - 绿色免安装版：onedir 便携包，默认不内置 Office/WPS/LibreOffice 运行时并明确提示安装；绿色版约 332.9 MB，未签名。
 
+[1.5.0]: https://github.com/daduwang138/convert_document_type/releases/tag/v1.5.0
 [1.4.0]: https://github.com/daduwang138/convert_document_type/releases/tag/v1.4.0

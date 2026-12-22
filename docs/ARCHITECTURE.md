@@ -1,6 +1,6 @@
 # 文档格式转换器 · 当前架构与实现方案
 
-> 状态：现行架构（2026-11-29 定稿，2026-12-21 核对）。文中数字以代码实测为准，勿直接引用本文的计数作为断言。
+> 状态：现行架构（2026-11-29 定稿，2026-12-22 核对）。文中数字以代码实测为准，勿直接引用本文的计数作为断言。
 > 运行环境：Windows / Python 3.12.10 / FastAPI / 单进程 uvicorn
 > 事实来源：`convert_tool/` 代码、能力矩阵实测、`README.md`、`docs/archive/CAPABILITY_AUDIT_2026-11-14.md`
 
@@ -402,8 +402,8 @@ GET /api/transformations  ← 合并 conversion + operation + ocr
 - 单元 / 契约：领域状态机、用例编排、适配器、错误 envelope。
 - 三层接口验证：同步直调路由 → 孙进程 ASGI `TestClient` 全栈 → 孙进程 `uvicorn` + `httpx` 真实 TCP。
 - 移植矩阵：用孙进程模拟 1/2/4/8/16/64 核、自定义存储路径与绑定地址，剔除宿主 `CONVERT_*` 变量。
-- 静态检查：`ruff check` + `ruff format --check` + `mypy`（195 源文件），三项均通过。
-- 当前基线：**1906 passed, 2 skipped**（2026-12-21 全量 `py -3.12 -m pytest -q` 实测，约 7 分 20 秒；数字会随用例增减变化）。
+- 静态检查：统一入口 `py -3.12 -m tools.dev`（`quick` 按改动选关联测试，`full` 等价 CI 全量门禁，`fix` 自动修复）；`ruff check` + `ruff format --check` + `mypy`（196 源文件）均通过，pre-commit 调用 `quick --staged`、CI 调用 `full`。
+- 当前基线：**1922 passed, 2 skipped**（2026-12-22 `py -3.12 -m tools.dev full` 实测；数字会随用例增减变化）。
 - 性能基线：`py -3.12 -m tools.bench_perf`（页数守护后 100 页 PDF→Word 本轮复测 25.32 s、此前 23.79 s；61/61/68 页公开样本折算 23.62/18.08/14.56 s；图册/矢量密集 `arxiv_cs_lg_02` 54 页本轮 **26.19–27.81 s**（密集长文档直走固定版式 + 固定版式/公式还原复用一次 PDF 文本提取；同机优化前 63.73 s→单次核验 57.22 s→本轮达标）；固定版式落版图片/SHA1/字体映射提速后历史 arxiv 端到端 42.93–44.05 s，详见 `docs/baselines/perf_20261217_page_guard.md`、`docs/baselines/perf_20261217_fixed_layout_fastpath.md`）。
 
 ## 9. 已知边界
