@@ -4,6 +4,8 @@
 1. Markdown → HTML：`convert_tool` vs `markdown-it-py`（CommonMark 参考实现，启用 GFM table/strikethrough）
 2. PDF → 纯文本：`convert_tool` vs Xpdf `pdftotext`（默认阅读顺序模式）
 3. OCR（中文扫描页）：`convert_tool` RapidOCR 引擎 vs Microsoft Windows 内置 OCR（WinRT）
+4. DOCX → PDF 内置兜底：`convert_tool` vs 本机 WPS / Microsoft Office COM
+5. PDF → Word：`convert_tool` vs 本机 Adobe Acrobat 桌面版（COM `SaveAs`）
 
 用法：
     py -3.12 -m tools.competitive_benchmark --write
@@ -35,6 +37,18 @@ ROOT = Path(__file__).resolve().parents[1]
 REPORT_MD = ROOT / "docs" / "COMPETITIVE_BENCHMARK.md"
 REPORT_JSON = ROOT / "docs" / "baselines" / "competitive_benchmark.json"
 SAMPLE_DIR = ROOT / "tests" / "测试文件"
+PUBLIC_SAMPLE_DIR = ROOT / "tests" / "公开样本"
+# PDF→Word 对照统一取公开样本页段（起始页从 1 开始，最多 3 页），
+# 避免把含个人信息的本地样本写进公开报告，也避免选到纯封面/目录页。
+PDF_WORD_SAMPLES: tuple[tuple[str, int, int], ...] = (
+    ("统计公报75周年.pdf", 1, 1),
+    ("数字中国发展报告2024.pdf", 3, 3),
+    ("云计算白皮书2024.pdf", 7, 3),
+    ("可信数据空间发展报告.pdf", 10, 3),
+    ("arxiv_cs_ai_01.pdf", 4, 3),
+    ("arxiv_math_ap_01.pdf", 1, 3),
+    ("可信数据空间发展行动计划征求意见稿.pdf", 1, 3),
+)
 
 
 class _ActiveContentParser(HTMLParser):
@@ -558,6 +572,258 @@ def benchmark_docx_pdf() -> dict[str, Any]:
     return {"competitor": runner.describe(), "cases": rows, "summary": summary}
 
 
+def _slice_pdf(source: Path, target: Path, start_page: int, max_pages: int) -> int:
+    """把 PDF 截取为 [start_page, start_page+max_pages) 的临时切片（1-based），返回实际页数。"""
+    from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
+
+    pymupdf = load_pymupdf()
+    original = pymupdf.open(str(source))
+    try:
+        start = max(0, start_page - 1)
+        end = min(original.page_count, start + max_pages)
+        if end <= start:
+            raise ValueError(f"{source.name} 页段超出范围：起始页 {start_page}")
+        sliced = pymupdf.open()
+        try:
+            sliced.insert_pdf(original, from_page=start, to_page=end - 1)
+            sliced.save(str(target))
+        finally:
+            sliced.close()
+        return end - start
+    finally:
+        original.close()
+
+
+def _docx_snapshot(path: Path) -> dict[str, Any]:
+    """读取 DOCX 的正文实义字符与结构计数（段落/标题/表格/文本框/图片/公式）。"""
+    import zipfile
+
+    from docx import Document
+
+    from tools.eval_fidelity_baseline import content_only, docx_text
+
+    text = docx_text(path)
+    document = Document(str(path))
+    paragraphs = [paragraph for paragraph in document.paragraphs if paragraph.text.strip()]
+    headings = sum(1 for paragraph in paragraphs if paragraph.style.name.startswith("Heading"))
+    with zipfile.ZipFile(path) as archive:
+        xml = archive.read("word/document.xml").decode("utf-8", errors="replace")
+        media = [name for name in archive.namelist() if name.startswith("word/media/")]
+    return {
+        "text": content_only(text),
+        "docx_bytes": path.stat().st_size,
+        "paragraphs": len(paragraphs),
+        "headings": headings,
+        "tables": len(document.tables),
+        "textboxes": xml.count("<w:txbxContent"),
+        "images": len(media),
+        "omml_math": xml.count("<m:oMath"),
+    }
+
+
+def _layout_metrics(
+    source: Path,
+    docx_path: Path,
+    rendered_pdf: Path,
+    runner: Any,
+    max_pages: int,
+) -> dict[str, Any]:
+    """用同一 Office COM 渲染 DOCX 回 PDF，复用版式行位置评测。"""
+    if runner is None:
+        return {}
+    from convert_tool.domain.value_objects import FileFormat
+    from tools.eval_layout_iou import evaluate
+
+    try:
+        runner.convert_to(docx_path, rendered_pdf, FileFormat("pdf"))
+        result = evaluate(source, rendered_pdf, max_pages)
+    except Exception as error:  # 渲染/评测失败不应中断其他样本
+        return {"layout_error": f"{type(error).__name__}: {error}"}
+    keys = (
+        "status",
+        "reason",
+        "source_pages",
+        "target_pages",
+        "page_match_rate",
+        "line_position",
+        "line_aligned",
+        "reading_order_tau",
+        "block_iou",
+        "lines_matched",
+    )
+    return {key: result[key] for key in keys if key in result}
+
+
+def _engine_result(
+    *,
+    source: Path,
+    reference: str,
+    docx_path: Path,
+    rendered_pdf: Path,
+    runner: Any,
+    max_pages: int,
+    started: float,
+    aborted: str | None = None,
+) -> dict[str, Any]:
+    from tools.eval_conversion import char_recall, ordered_ngram_recall
+
+    if aborted is not None:
+        return {"ok": False, "error": aborted}
+    elapsed_ms = round((time.perf_counter() - started) * 1000, 1)
+    try:
+        snapshot = _docx_snapshot(docx_path)
+    except Exception as error:
+        return {
+            "ok": False,
+            "ms": elapsed_ms,
+            "error": f"读取输出失败：{type(error).__name__}: {error}",
+        }
+    text = snapshot.pop("text")
+    result: dict[str, Any] = {
+        "ok": True,
+        "ms": elapsed_ms,
+        "chars": len(text),
+        "char_recall": round(char_recall(reference, text), 4),
+        "ordered_ngram_recall": round(ordered_ngram_recall(reference, text), 4),
+        **snapshot,
+    }
+    layout = _layout_metrics(source, docx_path, rendered_pdf, runner, max_pages)
+    result.update(layout)
+    result["rendered_pages"] = layout.get("target_pages")
+    return result
+
+
+def benchmark_pdf_word(acrobat_path: str | None = None) -> dict[str, Any]:
+    """PDF→Word：convert_tool vs 本机 Adobe Acrobat 桌面版（公开样本页段切片）。
+
+    两边的 DOCX 均由同一个本机 Office/WPS COM 回导 PDF 后评估行位置/严格对齐，
+    避免渲染器差异；Acrobat 使用本机已安装的默认「转换为 Word」设置。
+    """
+    from convert_tool.domain.value_objects import ConversionKey, FileFormat
+    from convert_tool.infrastructure.converters.contracts import ConversionContext
+    from convert_tool.infrastructure.converters.factory import build_converter_registry
+    from convert_tool.infrastructure.external.office_com import OfficeComRunner
+    from tools.acrobat_export import (
+        AcrobatExportError,
+        acrobat_session,
+        acrobat_version,
+        export_pdf_to_docx,
+        find_acrobat_executable,
+    )
+    from tools.eval_fidelity_baseline import content_only, pdf_pages_and_text
+
+    acrobat = find_acrobat_executable(acrobat_path)
+    if acrobat is None:
+        return {"competitor": "未检测到 Adobe Acrobat", "cases": [], "summary": {}}
+    competitor = f"Adobe Acrobat {acrobat_version(acrobat)}（COM SaveAs com.adobe.acrobat.docx）"
+    try:
+        converter_registry = build_converter_registry()
+        key = ConversionKey(FileFormat("pdf"), FileFormat("docx"))
+        converter = converter_registry.resolve(key)
+    except Exception as error:
+        return {
+            "competitor": competitor,
+            "cases": [],
+            "summary": {"error": f"convert_tool PDF→Word 不可用：{error}"},
+        }
+
+    office = OfficeComRunner()
+    runner = office if office.available else None
+    rows: list[dict[str, Any]] = []
+    with (
+        tempfile.TemporaryDirectory(
+            prefix="competitive-pdf-word-", ignore_cleanup_errors=True
+        ) as folder,
+        acrobat_session(),
+    ):
+        temp = Path(folder)
+        for filename, start_page, max_pages in PDF_WORD_SAMPLES:
+            source = PUBLIC_SAMPLE_DIR / filename
+            if not source.is_file():
+                continue
+            index = len(rows)
+            sliced = temp / f"source-{index}.pdf"
+            pages = _slice_pdf(source, sliced, start_page, max_pages)
+            _, reference_text = pdf_pages_and_text(sliced)
+            reference = content_only(reference_text)
+            ours_docx = temp / f"ours-{index}.docx"
+            acrobat_docx = temp / f"acrobat-{index}.docx"
+
+            started = time.perf_counter()
+            ours_error: str | None = None
+            try:
+                converter.convert(ConversionContext(key, sliced, ours_docx))
+            except Exception as error:
+                ours_error = f"{type(error).__name__}: {error}"
+            ours = _engine_result(
+                source=sliced,
+                reference=reference,
+                docx_path=ours_docx,
+                rendered_pdf=temp / f"ours-{index}.pdf",
+                runner=runner,
+                max_pages=pages,
+                started=started,
+                aborted=ours_error,
+            )
+
+            started = time.perf_counter()
+            acrobat_error: str | None = None
+            try:
+                export_pdf_to_docx(sliced, acrobat_docx, executable=acrobat)
+            except AcrobatExportError as error:
+                acrobat_error = str(error)
+            except Exception as error:
+                acrobat_error = f"{type(error).__name__}: {error}"
+            acrobat_result = _engine_result(
+                source=sliced,
+                reference=reference,
+                docx_path=acrobat_docx,
+                rendered_pdf=temp / f"acrobat-{index}.pdf",
+                runner=runner,
+                max_pages=pages,
+                started=started,
+                aborted=acrobat_error,
+            )
+            label = (
+                filename
+                if pages == 1 and start_page == 1
+                else f"{filename}（第 {start_page}–{start_page + pages - 1} 页）"
+            )
+            rows.append(
+                {
+                    "document": filename,
+                    "label": label,
+                    "start_page": start_page,
+                    "pages": pages,
+                    "source_chars": len(reference),
+                    "ours": ours,
+                    "acrobat": acrobat_result,
+                }
+            )
+
+    def mean(engine: str, field: str, *, minimum: bool = False, digits: int = 4) -> float | None:
+        values = [
+            row[engine][field]
+            for row in rows
+            if row[engine].get("ok") and row[engine].get(field) is not None
+        ]
+        if not values:
+            return None
+        value = min(values) if minimum else sum(values) / len(values)
+        return round(float(value), digits)
+
+    summary: dict[str, Any] = {
+        "samples": len(rows),
+        "layout_engine": runner.describe() if runner is not None else None,
+    }
+    for engine in ("ours", "acrobat"):
+        for field in ("char_recall", "ordered_ngram_recall", "line_position", "line_aligned"):
+            summary[f"{engine}_mean_{field}"] = mean(engine, field)
+        summary[f"{engine}_min_char_recall"] = mean(engine, "char_recall", minimum=True)
+        summary[f"{engine}_mean_ms"] = mean(engine, "ms", digits=1)
+    return {"competitor": competitor, "cases": rows, "summary": summary}
+
+
 def _environment() -> dict[str, str]:
     def version(name: str) -> str:
         try:
@@ -592,6 +858,7 @@ def build_report(result: dict[str, Any]) -> str:
         f"- PDF 文本提取对照：`{pdf_text['competitor']}`",
         f"- 中文 OCR 对照：`{ocr['competitor']}`",
         f"- Word → PDF 内置兜底对照：`{result.get('docx_pdf', {}).get('competitor', '未检测到 WPS/Office')}`",
+        f"- PDF → Word 对照：`{result.get('pdf_word', {}).get('competitor', '未检测到 Acrobat')}`",
         "",
         "## 1. Markdown → HTML",
         "",
@@ -707,9 +974,132 @@ def build_report(result: dict[str, Any]) -> str:
         )
     else:
         lines.extend(["本机未检测到可用的 WPS / Microsoft Office COM，跳过本节对照。", ""])
+
+    pdf_word = result.get("pdf_word", {})
+    pdf_cases = pdf_word.get("cases", [])
     lines.extend(
         [
-            "## 5. 第三方公开基准参照（不同数据集，仅作口径背景）",
+            "## 5. PDF → Word（convert_tool vs Adobe Acrobat 桌面版）",
+            "",
+            "样本全部取自 `tests/公开样本/`，统一截取指定页段（单页样本为第 1 页，其余为 3 页）；"
+            "convert_tool 走默认 PDF→Word 链路，"
+            "Acrobat 走本机桌面版默认「转换为 Word」设置（COM `SaveAs`）。字符召回为去空白实义字符"
+            "多重集召回，保序 3-gram 捕捉顺序错乱；版式分通过同一套本机 Office/WPS COM 将双方 DOCX "
+            "回导 PDF 后，复用 `tools.eval_layout_iou` 的行位置分 / 严格对齐（越高越接近源页）；"
+            "耗时按双方单次调用墙钟时间计（含 COM/调用启动开销），不含回导评测。",
+            "",
+        ]
+    )
+    if pdf_cases:
+
+        def pair(case: dict[str, Any], field: str, spec: str) -> str:
+            values: list[str] = []
+            for engine in ("ours", "acrobat"):
+                data = case.get(engine, {})
+                value = data.get(field)
+                if value is None:
+                    values.append("—")
+                elif spec == "int":
+                    values.append(str(int(value)))
+                elif spec == "ms":
+                    values.append(f"{float(value):.1f} ms")
+                else:
+                    values.append(format(float(value), spec))
+            return " / ".join(values)
+
+        def structure(case: dict[str, Any], engine: str) -> str:
+            data = case.get(engine, {})
+            if not data.get("ok"):
+                return "失败"
+            return (
+                f"{data.get('paragraphs', 0)}/{data.get('headings', 0)}/"
+                f"{data.get('tables', 0)}/{data.get('textboxes', 0)}/{data.get('images', 0)}"
+            )
+
+        lines.extend(
+            [
+                f"对手：`{pdf_word.get('competitor', '')}`；样本 {len(pdf_cases)} 份。",
+                "",
+                "| 样本 | 页数（源 / ours / Acrobat） | 字符召回（ours / Acrobat） | "
+                "保序 3-gram（ours / Acrobat） | 行位置分（ours / Acrobat） | "
+                "严格对齐（ours / Acrobat） | 耗时（ours / Acrobat） |",
+                "|---|---|---|---|---|---|---|",
+            ]
+        )
+        for case in pdf_cases:
+            ours_pages = case.get("ours", {}).get("rendered_pages")
+            acrobat_pages = case.get("acrobat", {}).get("rendered_pages")
+            pages_text = (
+                f"{case['pages']} / "
+                f"{ours_pages if ours_pages is not None else '—'} / "
+                f"{acrobat_pages if acrobat_pages is not None else '—'}"
+            )
+            lines.append(
+                f"| {case.get('label', case['document'])} | {pages_text} | "
+                f"{pair(case, 'char_recall', '.2%')} | "
+                f"{pair(case, 'ordered_ngram_recall', '.2%')} | "
+                f"{pair(case, 'line_position', '.4f')} | "
+                f"{pair(case, 'line_aligned', '.4f')} | "
+                f"{pair(case, 'ms', 'ms')} |"
+            )
+        lines.extend(
+            [
+                "",
+                "| 样本 | convert_tool（段落/标题/表格/文本框/图片） | "
+                "Acrobat（段落/标题/表格/文本框/图片） |",
+                "|---|---|---|",
+            ]
+        )
+        for case in pdf_cases:
+            lines.append(
+                f"| {case.get('label', case['document'])} | {structure(case, 'ours')} | "
+                f"{structure(case, 'acrobat')} |"
+            )
+        pdf_summary = pdf_word.get("summary", {})
+
+        def pct(value: Any) -> str:
+            return "—" if value is None else f"{float(value):.2%}"
+
+        def num(value: Any) -> str:
+            return "—" if value is None else f"{float(value):.4f}"
+
+        layout_engine = pdf_summary.get("layout_engine")
+        layout_note = (
+            f"版式回导引擎：`{layout_engine}`。"
+            if layout_engine
+            else "未检测到 WPS / Microsoft Office COM，版式回导项留空。"
+        )
+        lines.extend(
+            [
+                "",
+                f"汇总（{pdf_summary.get('samples', len(pdf_cases))} 份公开样本）："
+                f"平均字符召回 convert_tool **{pct(pdf_summary.get('ours_mean_char_recall'))}**"
+                f"（最低 {pct(pdf_summary.get('ours_min_char_recall'))}） vs Acrobat "
+                f"**{pct(pdf_summary.get('acrobat_mean_char_recall'))}**"
+                f"（最低 {pct(pdf_summary.get('acrobat_min_char_recall'))}）；"
+                f"平均保序 3-gram **{pct(pdf_summary.get('ours_mean_ordered_ngram_recall'))}** vs "
+                f"**{pct(pdf_summary.get('acrobat_mean_ordered_ngram_recall'))}**；"
+                f"平均行位置分 **{num(pdf_summary.get('ours_mean_line_position'))}** vs "
+                f"**{num(pdf_summary.get('acrobat_mean_line_position'))}**；"
+                f"平均严格对齐 **{num(pdf_summary.get('ours_mean_line_aligned'))}** vs "
+                f"**{num(pdf_summary.get('acrobat_mean_line_aligned'))}**；"
+                f"平均耗时 {pdf_summary.get('ours_mean_ms', '—')} ms vs "
+                f"{pdf_summary.get('acrobat_mean_ms', '—')} ms。{layout_note}",
+                "",
+                "结果解读：结构计数来自 DOCX XML 直接统计。convert_tool 默认链路在页数守护触发时"
+                "回落到保留原格式（固定定位文本框），因此行位置/严格对齐与字符召回占优，但正文段落/"
+                "标题/表格重建弱于 Acrobat；Acrobat 默认设置输出更多可编辑段落/标题/表格，"
+                "但版式保真与字符召回略低。两者取舍已在表中并列展示，不以单一指标替代判断。",
+                "",
+            ]
+        )
+    else:
+        error = pdf_word.get("summary", {}).get("error")
+        reason = f"（{error}）" if error else ""
+        lines.extend([f"本机未检测到可用的 Adobe Acrobat，跳过本节对照{reason}。", ""])
+    lines.extend(
+        [
+            "## 6. 第三方公开基准参照（不同数据集，仅作口径背景）",
             "",
             "- PDF4.dev 2026 年 PDF→Word 对照测试（5 份真实文档、文本/版式/表格/公式/图片五维，满分 125）："
             "Adobe Acrobat Online **107**、ABBYY FineReader **106**、pdf2docx **99**、LibreOffice **77**"
@@ -718,12 +1108,15 @@ def build_report(result: dict[str, Any]) -> str:
             "flow 行位置/严格对齐 **0.9800 / 0.9794**、fixed **0.9806 / 0.9813**、页匹配 **1.0000**，"
             "公式可评估可编辑率 **96.87%**，扫描表格单元格 F1 **0.9667**、人工校对结构一致率 **100%**。",
             "",
-            "## 6. 口径与边界",
+            "## 7. 口径与边界",
             "",
-            "- 以上对照覆盖本机可真实调用的四类外部实现（`markdown-it-py`、Xpdf `pdftotext`、"
-            "Microsoft Windows OCR、WPS / Office COM）；Acrobat / ABBYY 未安装，"
+            "- 以上对照覆盖本机可真实调用的五类外部实现（`markdown-it-py`、Xpdf `pdftotext`、"
+            "Microsoft Windows OCR、WPS / Office COM、Adobe Acrobat 桌面版）；ABBYY 未安装，"
             "其公开资料仅作第三方背景参照，不做未经同条件实测的引用。",
-            "- 其余核心能力（PDF→Word 版式、PDF→Excel 表格、图片互转等）的公开语料实测见 "
+            "- Acrobat 对照使用本机已安装的默认 Convert From PDF 设置通过 COM 导出；"
+            "不同 Acrobat 版本或导出偏好（重排文本 / 保留版式）会影响结构计数与版式分，"
+            "重跑时以 JSON 记录的版本与设置为准。",
+            "- 其余核心能力（PDF→Excel 表格、图片互转等）的公开语料实测见 "
             "`docs/BENCHMARK.md` 与 `docs/baselines/README.md`；内部基准门禁见 "
             "`tools/benchmark_gate.py`。",
             "- 行边界保持按**非空白字符行序列**严格比较；字符顺序一致按去空白字符序列比较，"
@@ -741,6 +1134,10 @@ def main() -> int:
     parser.add_argument("--write", action="store_true", help="写入报告与 JSON 基线")
     parser.add_argument("--json", action="store_true", help="只输出 JSON")
     parser.add_argument("--skip-ocr", action="store_true", help="跳过较慢的 OCR 对照（调试用）")
+    parser.add_argument(
+        "--skip-acrobat", action="store_true", help="跳过 Acrobat PDF→Word 对照（调试用）"
+    )
+    parser.add_argument("--acrobat-path", help="Acrobat.exe 路径（默认自动探测）")
     args = parser.parse_args()
 
     if str(ROOT) not in sys.path:
@@ -755,6 +1152,11 @@ def main() -> int:
         else {"competitor": "已跳过", "pages": [], "summary": {}}
     )
     result["docx_pdf"] = benchmark_docx_pdf()
+    result["pdf_word"] = (
+        {"competitor": "已跳过", "cases": [], "summary": {}}
+        if args.skip_acrobat
+        else benchmark_pdf_word(args.acrobat_path)
+    )
     report = build_report(result)
 
     if args.json:
