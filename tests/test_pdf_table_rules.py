@@ -29,7 +29,9 @@ def _convert(source: Path, target: Path, layout: LayoutMode = LayoutMode.FLOW) -
     return target
 
 
-def _make_dotted_table_pdf(path: Path, *, invoice_hint: bool) -> None:
+def _make_dotted_table_pdf(
+    path: Path, *, invoice_hint: bool, invisible_shapes: bool = False
+) -> None:
     """合成一个带外框和分段线的点线表格；正文区无内部横线。"""
     document = pymupdf.open()
     page = document.new_page(width=595, height=842)
@@ -39,6 +41,10 @@ def _make_dotted_table_pdf(path: Path, *, invoice_hint: bool) -> None:
         page.draw_line((50, y), (550, y), color=(0, 0, 0), width=0.5, dashes="[1 1] 0")
     # 白底矩形不是框线，不得把虚线样式冲掉。
     page.draw_rect(pymupdf.Rect(50, 80, 550, 700), color=None, fill=(1, 1, 1))
+    if invisible_shapes:
+        # 不可见路径（透明度为 0）不是框线，不得切出额外行或边框。
+        page.draw_line((50, 275), (550, 275), color=(0, 0, 0), width=0.5, stroke_opacity=0)
+        page.draw_rect(pymupdf.Rect(50, 320, 550, 322), color=None, fill=(0, 0, 0), fill_opacity=0)
     title = "增值税发票" if invoice_hint else "标题"
     page.insert_text((80, 105), title, fontsize=12, fontname="china-s")
     page.insert_text((80, 165), "表头", fontsize=10, fontname="china-s")
@@ -72,6 +78,9 @@ def test_dash_style_maps_pdf_dash_pattern_to_word_border():
     assert _dash_style(None) == "single"
     assert _dash_style("[] 0") == "single"
     assert _dash_style("[ 1 1 ] 0") == "dotted"
+    assert _dash_style("[ 0 2.25 ] 0") == "dotted"
+    assert _dash_style("[ 0.5 3 ] 0") == "dotted"
+    assert _dash_style("[ 2.5 2.5 ] 0") == "dashed"
     assert _dash_style("[ 4 2 ] 0") == "dashed"
 
 
@@ -135,6 +144,23 @@ def test_table_rules_post_pass_merges_phantom_line_rows_and_restores_dotted(tmp_
     assert _paragraph_count(rows[2].findall(f"{W}tc")[0]) == 3
     values = {value for row in rows for value in _row_border_vals(row)}
     assert values == {"dotted"}
+
+
+def test_transparent_vector_shapes_do_not_create_phantom_borders(tmp_path):
+    """透明描边/填充不是框线：两条引擎都不得因此多出行或坏掉点线样式。"""
+    from docx import Document
+
+    for invoice_hint, name in ((True, "form"), (False, "body")):
+        source = tmp_path / f"{name}.pdf"
+        _make_dotted_table_pdf(source, invoice_hint=invoice_hint, invisible_shapes=True)
+        target = _convert(source, tmp_path / f"{name}.docx")
+
+        table = Document(str(target)).tables[0]
+        rows = table._tbl.findall(f"{W}tr")
+        assert len(rows) == 3, f"{name} 模式被透明路径切出多余行：{len(rows)}"
+        assert _paragraph_count(rows[2].findall(f"{W}tc")[0]) == 3
+        values = {value for row in rows for value in _row_border_vals(row)}
+        assert values == {"dotted"}, f"{name} 模式出现非源框线：{values}"
 
 
 @pytest.mark.skipif(not SAMPLE.is_file(), reason="缺少准考证样本")

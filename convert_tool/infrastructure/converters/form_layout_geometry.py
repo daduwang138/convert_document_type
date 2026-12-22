@@ -193,10 +193,21 @@ def _dash_style(raw: object) -> str:
     numbers = [float(value) for value in re.findall(r"-?\d+(?:\.\d+)?", text[bracket + 1 : close])]
     if not numbers or max(numbers) <= 0:
         return "single"
-    # 0.5pt 线配 [1 1] 是印刷/公文常见的点线；更长的 dash 周期按普通虚线。
-    if max(numbers) <= 1.5:
+    # PDF dash 数组第一项是实线段长度；点线常见「短 dash + 较大间隔」
+    # （如 [0 2.25]、[0.5 3]），不能按整个周期/最大间隔判成虚线。
+    if numbers[0] <= 1.5:
         return "dotted"
     return "dashed"
+
+
+def _opacity(value: object) -> float:
+    """读取 PyMuPDF 的透明度字段；缺省视为完全不透明。"""
+    if value is None:
+        return 1.0
+    try:
+        return max(0.0, min(1.0, float(str(value))))
+    except (TypeError, ValueError):
+        return 1.0
 
 
 def _is_dark(color: object) -> bool:
@@ -220,11 +231,14 @@ def _collect_rules(page) -> tuple[list[Rule], list[Rule]]:
     for drawing in page.get_drawings():
         stroke = drawing.get("color")
         fill = drawing.get("fill")
+        stroke_opacity = _opacity(drawing.get("stroke_opacity"))
+        fill_opacity = _opacity(drawing.get("fill_opacity"))
         width = float(drawing.get("width") or 0.5)
         style = _dash_style(drawing.get("dashes"))
         items = drawing.get("items", [])
-        if stroke is not None or "type" not in drawing:
-            color = tuple(stroke) if stroke is not None else (0.0, 0.0, 0.0)
+        has_stroke = stroke is not None and stroke_opacity > 0.01
+        if has_stroke or "type" not in drawing:
+            color = tuple(stroke) if has_stroke else (0.0, 0.0, 0.0)
             for item in items:
                 kind = item[0]
                 if kind == "l":
@@ -243,7 +257,7 @@ def _collect_rules(page) -> tuple[list[Rule], list[Rule]]:
                         if rule is not None:
                             (horizontal if rule.horizontal else vertical).append(rule)
             continue
-        if not _is_dark(fill):
+        if fill_opacity <= 0.01 or not _is_dark(fill):
             continue
         for item in items:
             if item[0] != "re":

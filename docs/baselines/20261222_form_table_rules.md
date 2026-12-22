@@ -41,3 +41,9 @@
   - `test_admission_ticket_notes_area_has_no_extra_lines_and_dotted_border`
 - 定向回归：`test_pdf_form_layout.py`、`test_pdf_form_layout_synthetic.py`、`test_pdf_fixed_layout.py`、`test_fidelity_architecture.py`、`test_fidelity_flow_lines.py`、`test_pdf_table_rebuild.py`、`test_pdf_table_rules.py`、`test_pdf_docx_plan.py` 共 **139 passed**（新增专项测试后随全量门禁复核）。
 - 全量门禁：`py -3.12 -m tools.dev full` **16 个步骤全部通过**，pytest **1949 passed, 2 skipped**；ruff check / format、mypy、基准门禁、CLI/前端/Playwright 全部通过。
+
+## 后续通用加固（2026-12-22 审计）
+
+- 透明路径过滤：`form_layout_geometry._collect_rules` 读取 `stroke_opacity` / `fill_opacity`，忽略透明度 ≤ 0.01 的不可见描边与填充，避免把透明构造线/色块当成 `Rule`，切出伪表格行或额外边框。
+- 点线判别修正：`_dash_style` 改为按 PDF dash 数组首个实线段长度判别，`[0 2.25]`、`[0.5 3]` 等“短 dash + 大间隔”点线映射为 `dotted`，不再因最大间隔 >1.5 误判 `dashed`。
+- 回归：`tests/test_pdf_table_rules.py` 6 passed（新增透明描边/填充合成用例）；表单/固定版式/保真链/表格重建 5 个相关测试文件 51 passed；全量门禁 `tools.dev full` **16 步全过**，pytest **1950 passed, 2 skipped**，ruff/format/mypy/基准门禁/doctor 烟雾均通过。
