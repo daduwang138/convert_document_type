@@ -111,6 +111,17 @@
 | 修复后验证 | 004 fixed：DOCX 71,423→89,926 B，`word/media` 2→**3**（新增 2481×3508 背景图），背景图锚点 0→**1**，59 个文本框与 1832 字保持不变；源页 36 条虚线框线恢复，渲染目视与源 PDF 一致；单文件耗时 5.0 s（flow 6.48 s） |
 | 回归 | `tests/test_pdf_fixed_layout.py` 新增矢量背景落图 1 项、调整浮动文本框断言；固定版式/页数守护/公式恢复定向 **72 passed**，ruff/format/mypy 通过；证据 `docs/baselines/20261222_fixed_layout_vector_background.md` |
 
+### 7.4 2026-12-22 单页扫描件透明叠图水印无法去除
+
+| 项 | 内容 |
+|---|---|
+| 复现样本 | 本地 `tests/测试文件/手写-排版都有-带水印.pdf`（1 页 1240×1753 无文本层扫描件，整页底图 xref 4 + 嵌套 FillSign Form 中的透明文字水印 xref 18/SMask 19） |
+| 用户可见缺陷 | 「清除内容（去水印）」留空或填写「张卫龙test」均报 `invalid_operation_input`；水印「张卫龙test」实际是叠在底图上的独立透明小图 |
+| 根因 | `detect_watermarks` 只认跨页重复小图（min_pages=2），单页叠加图不命中；图片命中原走白底 redaction 会伤底图；`Page.delete_image` 只替换成 1×1 透明占位图，不真正移除绘制指令与嵌套 Form 引用 |
+| 修复 | `image_watermark.collect_candidates` 识别大底图上的稀疏透明叠图（SMask 覆盖 0.1%–25%，中性灰/黑，排除彩色/不透明图块），跳过 1×1 占位图；`watermark_auto._strip_target_images` 递归删除页面/嵌套 Form XObject 中目标图片的 `/Name Do` 与资源引用，无法定位时才回退 redaction |
+| 修复后验证 | 留空与填写「张卫龙test」均成功；输出 494,945 B、1 页、仅剩 1 张整页底图；水印区域底纹连续无白块，签名/日期/手写正文不变；检测 SMask 覆盖率 0.0577 |
+| 回归 | `tests/test_watermark_auto.py` 新增单页透明叠图（留空/文字参数 2 项）、不透明 logo 不误删、彩色透明叠图不误删 3 项；该文件 **15 passed**，相关操作/安全/参数/CLI 9 文件定向 **116 passed**，ruff/format/mypy 通过；证据 `docs/baselines/20261222_scan_transparent_overlay_watermark.md` |
+
 每个修复必须同时给出：复现样本、最小回归测试、修复前后页数/指标、全量定向测试结果和文档同步；否则记入本台账的“保守保留”或“架构 backlog”，不再反复微调。
 
 ## 8. 重新打开条件

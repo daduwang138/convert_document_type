@@ -14,6 +14,8 @@ from convert_tool.infrastructure.operations.watermark_auto import detect_text_wa
 WATERMARK_RECT = (500.0, 780.0, 540.0, 800.0)
 BODY_RECT = (50.0, 60.0, 550.0, 700.0)
 UNIQUE_RECT = (100.0, 100.0, 140.0, 120.0)
+SINGLE_OVERLAY_RECT = (100.0, 300.0, 160.0, 320.0)
+SINGLE_PAGE_RECT = (0.0, 0.0, 400.0, 500.0)
 
 
 def _make_png(path, size=(40, 20), color=(200, 30, 30)):
@@ -46,13 +48,60 @@ def _make_scanned_pdf(path, tmp_path, pages: int = 3):
     return path
 
 
+def _make_single_page_overlay_pdf(
+    path,
+    tmp_path,
+    transparent: bool = True,
+    overlay_color=(0, 0, 0, 255),
+):
+    """单页无文本层扫描件：整页底图上叠一张水印图（透明文字叠图 / 不透明 logo）。"""
+    import io
+
+    import pymupdf
+    from PIL import Image, ImageDraw
+
+    background = Image.new("RGB", (400, 500), (245, 245, 245))
+    bg_buffer = io.BytesIO()
+    background.save(bg_buffer, format="PNG")
+    if transparent:
+        overlay = Image.new("RGBA", (160, 48), (0, 0, 0, 0))
+        ImageDraw.Draw(overlay).text((8, 8), "WATERMARK", fill=overlay_color)
+    else:
+        overlay = Image.new("RGB", (160, 48), (200, 30, 30))
+        ImageDraw.Draw(overlay).text((8, 8), "LOGO", fill=(255, 255, 255))
+    overlay_buffer = io.BytesIO()
+    overlay.save(overlay_buffer, format="PNG")
+
+    document = pymupdf.open()
+    page = document.new_page(width=400, height=500)
+    page.insert_image(pymupdf.Rect(*SINGLE_PAGE_RECT), stream=bg_buffer.getvalue())
+    page.insert_image(pymupdf.Rect(*SINGLE_OVERLAY_RECT), stream=overlay_buffer.getvalue())
+    document.save(path)
+    document.close()
+    return path
+
+
+def _clip_mean_brightness(path, clip) -> float:
+    import pymupdf
+
+    document = pymupdf.open(path)
+    try:
+        pixmap = document[0].get_pixmap(
+            dpi=72, clip=pymupdf.Rect(*clip), colorspace=pymupdf.csRGB, alpha=False
+        )
+        return sum(pixmap.samples) / len(pixmap.samples)
+    finally:
+        document.close()
+
+
 def _image_rects(path) -> list[list[tuple[float, float, float, float]]]:
     import pymupdf
 
     document = pymupdf.open(path)
     try:
         rects = []
-        for page in document:
+        for page_index in range(document.page_count):
+            page = document[page_index]
             page_rects = []
             for image in page.get_images(full=True):
                 for rect in page.get_image_rects(image[0]):
@@ -136,8 +185,8 @@ def test_auto_detects_text_watermark(tmp_path):
 
     opened = pymupdf.open(out)
     try:
-        for page in opened:
-            assert "内部资料" not in page.get_text()
+        for page_index in range(opened.page_count):
+            assert "内部资料" not in opened[page_index].get_text()
     finally:
         opened.close()
 
@@ -223,6 +272,53 @@ def test_manifest_text_watermark_can_still_be_forced(tmp_path):
     text = pymupdf.open(out)[0].get_text()
     assert "WATERMARK_A" not in text and "WATERMARK_B" not in text
     assert "BODY CONTENT" in text
+
+
+@pytest.mark.parametrize("text", ["", "张卫龙test"])
+def test_single_page_scan_transparent_overlay_watermark_removed(tmp_path, text):
+    """单页无文本层扫描件：整页底图上的稀疏透明叠图水印，留空或填水印文字都应去掉。"""
+    import pymupdf
+
+    pdf = _make_single_page_overlay_pdf(tmp_path / "in.pdf", tmp_path)
+    document = pymupdf.open(pdf)
+    try:
+        assert document.page_count == 1
+        assert not document[0].get_text().strip()
+        hits = detect_watermarks(document)
+    finally:
+        document.close()
+    assert set(hits) == {0}
+    assert hits[0] == [pytest.approx(SINGLE_OVERLAY_RECT, abs=1.5)]
+
+    before = _clip_mean_brightness(pdf, SINGLE_OVERLAY_RECT)
+    out = tmp_path / "out.pdf"
+    params = CleanupParams.from_mapping({"text": text} if text else {})
+    remove_watermark([pdf], out, params)
+
+    page_rects = _image_rects(out)[0]
+    assert page_rects == [pytest.approx(SINGLE_PAGE_RECT, abs=0.5)]
+    after = _clip_mean_brightness(out, SINGLE_OVERLAY_RECT)
+    # 底图是 245 灰：水印移除后应恢复到底图灰度，而不是 redaction 的白块 255。
+    assert before < 244
+    assert 240 <= after <= 250
+
+
+def test_single_page_opaque_logo_is_not_auto_removed(tmp_path):
+    """单页扫描件上的不透明小图（logo/印章图块）没有 SMask，不按单页透明水印误删。"""
+    pdf = _make_single_page_overlay_pdf(tmp_path / "in.pdf", tmp_path, transparent=False)
+
+    with pytest.raises(InvalidOperationInputError, match="未检测到水印"):
+        remove_watermark([pdf], tmp_path / "out.pdf", CleanupParams.from_mapping({}))
+
+
+def test_single_page_colored_transparent_overlay_is_not_auto_removed(tmp_path):
+    """单页稀疏透明但饱和着色的叠图（红章/彩色 logo）不按文字水印自动删除。"""
+    pdf = _make_single_page_overlay_pdf(
+        tmp_path / "in.pdf", tmp_path, overlay_color=(220, 20, 20, 255)
+    )
+
+    with pytest.raises(InvalidOperationInputError, match="未检测到水印"):
+        remove_watermark([pdf], tmp_path / "out.pdf", CleanupParams.from_mapping({}))
 
 
 def test_operation_is_registered_once():
