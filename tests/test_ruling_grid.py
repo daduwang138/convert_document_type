@@ -308,3 +308,115 @@ def test_guarded_grid_accepts_14_columns_union_from_staggered_merges():
     )
     assert grid is not None
     assert grid.columns == 14
+
+
+def test_short_stepped_row_separator_is_not_merged_vertically():
+    """A3 试卷表「人数 / 百分比」：左半段行线只有标签列宽、且比右半段低 6px。
+
+    短于 20% 图宽的左半段会被 ``_scan_lines`` 过滤，不补回来的话并查集会把
+    「人数」「百分比」并成一个跨两行的合并单元格。
+    """
+    width, height = 1600, 800
+    image = Image.new("RGB", (width, height), "white")
+    drawer = ImageDraw.Draw(image)
+    xs = [100, 300, 700, 1100, 1500]
+    top, header, split, bottom = 100, 220, 360, 480
+    for x in xs:
+        drawer.line((x, top, x, bottom), fill="black", width=2)
+    for y in (top, header, bottom):
+        drawer.line((xs[0], y, xs[-1], y), fill="black", width=2)
+    # 标签列里的行线只有 200px（12.5% 图宽），并且比右侧行线低 6px
+    drawer.line((xs[0], split + 6, xs[1], split + 6), fill="black", width=2)
+    drawer.line((xs[1], split, xs[-1], split), fill="black", width=2)
+    buffer = io.BytesIO()
+    image.save(buffer, format="PNG")
+    cells = [
+        CellText("范围", (160, 140, 240, 190)),
+        CellText("90分以上", (420, 140, 580, 190)),
+        CellText("60分以下", (1220, 140, 1420, 190)),
+        CellText("人数", (170, 270, 230, 320)),
+        CellText("0", (470, 270, 500, 320)),
+        CellText("5", (870, 270, 900, 320)),
+        CellText("百分比", (150, 410, 250, 460)),
+        CellText("0%", (460, 410, 520, 460)),
+        CellText("13.5%", (860, 410, 960, 460)),
+    ]
+    matrix, merges = matrix_and_merges_from_image_bytes(buffer.getvalue(), cells)
+    assert matrix == [
+        ["范围", "90分以上", "", "60分以下"],
+        ["人数", "0", "5", ""],
+        ["百分比", "0%", "13.5%", ""],
+    ]
+    assert (1, 0, 2, 0) not in merges
+
+
+def test_layout_keeps_staggered_sliver_columns_and_widths():
+    """交错列线留下的空列（被合并区吸收）要保留在版面矩阵里，列宽才不丢。"""
+    from convert_tool.infrastructure.tables import ruling_grid
+
+    grid = TableGrid(
+        xs=[0.0, 100.0, 120.0, 300.0, 400.0],
+        ys=[0.0, 50.0, 100.0],
+        left=0.0,
+        right=400.0,
+        top=0.0,
+        bottom=100.0,
+        h_lines=((0.0, 0, 400), (50.0, 0, 400), (100.0, 0, 400)),
+        v_lines=(
+            (0.0, 0, 100),
+            (100.0, 50, 100),
+            (120.0, 0, 50),
+            (300.0, 0, 100),
+            (400.0, 0, 100),
+        ),
+    )
+    cells = [
+        CellText("A", (40, 12, 70, 38)),
+        CellText("C", (160, 12, 240, 38)),
+        CellText("D", (330, 12, 370, 38)),
+        CellText("E", (30, 62, 70, 88)),
+        CellText("F", (160, 62, 240, 88)),
+        CellText("G", (330, 62, 370, 88)),
+    ]
+    build = ruling_grid._matrix_and_merges_from_grid(grid, cells)
+    assert build.matrix == [["A", "C", "D"], ["E", "F", "G"]]
+    layout = build.layout
+    assert layout is not None
+    assert layout.matrix == [["A", "", "C", "D"], ["E", "", "F", "G"]]
+    assert layout.column_widths == (100.0, 20.0, 180.0, 100.0)
+    assert layout.row_heights == (50.0, 50.0)
+    assert (0, 0, 0, 1) in layout.merges
+    assert (1, 1, 1, 2) in layout.merges
+
+
+def test_reversed_numeric_range_is_reread_from_cell_crop():
+    """整页 OCR 把分数段 ``60-69`` 读成倒挂的 ``69-09``：按格重认修正。"""
+    from convert_tool.infrastructure.tables import ruling_grid
+
+    grid = TableGrid(
+        xs=[0.0, 100.0, 200.0, 300.0],
+        ys=[0.0, 60.0, 120.0],
+        left=0.0,
+        right=300.0,
+        top=0.0,
+        bottom=120.0,
+        h_lines=((0.0, 0, 300), (60.0, 0, 300), (120.0, 0, 300)),
+        v_lines=((0.0, 0, 120), (100.0, 0, 120), (200.0, 0, 120), (300.0, 0, 120)),
+    )
+    calls: list[tuple[float, float, float, float]] = []
+
+    def reader(bbox):
+        calls.append(bbox)
+        return "60-69"
+
+    cells = [
+        CellText("分数段", (20, 15, 80, 45)),
+        CellText("69-09", (120, 15, 180, 45)),
+        CellText("60分以下", (220, 15, 280, 45)),
+        CellText("0", (40, 75, 70, 105)),
+        CellText("5", (130, 75, 160, 105)),
+        CellText("1", (230, 75, 260, 105)),
+    ]
+    build = ruling_grid._matrix_and_merges_from_grid(grid, cells, blank_reader=reader)
+    assert build.matrix[0][1] == "60-69"
+    assert calls == [(100.0, 0.0, 200.0, 60.0)]

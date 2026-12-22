@@ -71,6 +71,14 @@ Word 输出（`OcrTableDocxFallback`）拿到 `merges` 后调 `cell.merge`，跨
 返回删空行/空列后的矩形合并区；`_blank_reader` 对原图无墨迹空白格直接返回空串，避免长表
 尾部空格逐格 OCR 拖慢转换。
 
+2026-12-22 补齐几何与短横线契约：`_complete_row_segments` 围绕每个已检出行边界补扫短横段，
+要求长度 ≥max(24 px, 中位列宽×0.4)、两端对齐列边界、覆盖整格 ≥50%，避免 13% 图宽的
+「人数/百分比」分隔线因长度不足或与右段行线错位几像素被过滤而误并成跨行合并；编号区间倒读
+（`60-69`→`69-09`）由 `_repair_reversed_ranges` 用单格裁剪重认一次。表结构内部同时维护
+`TableLayout(matrix, merges, column_widths, row_heights)` 版面矩阵：保留被有字合并区吸收的
+交错窄列与各行像素高度，供 Word 输出按页宽比例写 `gridCol`/`tcW`（合并区为跨列宽之和）与
+`trHeight`（`AT_LEAST`）；`matrix_and_merges_from_image_bytes` 等旧入口仍返回删空行列的归约矩阵。
+
 ## 4. 打包与开关
 
 * `server.spec` 已把权重写进 `datas`（`convert_tool/infrastructure/tables/models`），

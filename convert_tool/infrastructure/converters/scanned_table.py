@@ -17,7 +17,7 @@ from convert_tool.infrastructure.ocr.text_normalize import normalize_decimal_rea
 from convert_tool.infrastructure.tables.image_table import (
     CellText,
     build_matrix_with_image,
-    build_table_with_image,
+    build_table_layout_with_image,
 )
 from convert_tool.infrastructure.tables.pdf_rerender import make_renderers, open_document
 
@@ -181,11 +181,35 @@ def _table_font_size(rows: int) -> float:
     return 9.0
 
 
+def _scaled_column_widths(
+    columns: int, content_width: int, column_widths: tuple[float, ...]
+) -> list[int]:
+    """按源图列宽等比例缩放到版心宽；没有几何时退回等宽列。"""
+    if column_widths and len(column_widths) == columns and sum(column_widths) > 0:
+        total = float(sum(column_widths))
+        widths = [max(1, int(content_width * width / total)) for width in column_widths]
+        widths[-1] = max(1, int(content_width) - sum(widths[:-1]))
+        return widths
+    base = max(1, int(content_width / columns))
+    widths = [base] * columns
+    widths[-1] = max(1, int(content_width) - base * (columns - 1))
+    return widths
+
+
 def _write_table(
-    document, matrix: list[list[str]], merges: tuple[tuple[int, int, int, int], ...], content_width
+    document,
+    matrix: list[list[str]],
+    merges: tuple[tuple[int, int, int, int], ...],
+    content_width,
+    column_widths: tuple[float, ...] = (),
+    row_heights: tuple[float, ...] = (),
 ) -> None:
-    """把矩阵写成真正可编辑的 Word 表格：固定页宽、合并区真合并、小字号适配单页。"""
-    from docx.enum.table import WD_ALIGN_VERTICAL, WD_TABLE_ALIGNMENT
+    """把矩阵写成真正可编辑的 Word 表格：固定页宽、合并区真合并、小字号适配单页。
+
+    传入框线网格检出的 ``column_widths`` / ``row_heights``（源图像素）时按同一比例
+    缩放、列宽和行高都跟源表一致，避免统一等分后宽列被压窄、高行被压扁。
+    """
+    from docx.enum.table import WD_ALIGN_VERTICAL, WD_ROW_HEIGHT_RULE, WD_TABLE_ALIGNMENT
     from docx.shared import Pt
 
     rows, columns = len(matrix), len(matrix[0])
@@ -194,17 +218,32 @@ def _write_table(
     table.alignment = WD_TABLE_ALIGNMENT.CENTER
     table.autofit = False
     _set_table_width(table, content_width)
-    column_width = int(content_width / columns)
+    widths = _scaled_column_widths(columns, content_width, column_widths)
+    for column_index, width in enumerate(widths):
+        table.columns[column_index].width = width
     for row in table.rows:
-        for cell in row.cells:
-            _set_cell_width(cell, column_width)
+        for column_index, cell in enumerate(row.cells):
+            _set_cell_width(cell, widths[column_index])
     _set_cell_margins(table)
     for r0, c0, r1, c1 in sorted(
         merges,
         key=lambda item: -((item[2] - item[0] + 1) * (item[3] - item[1] + 1)),
     ):
         if r1 < rows and c1 < columns and (r1 > r0 or c1 > c0):
-            table.cell(r0, c0).merge(table.cell(r1, c1))
+            merged = table.cell(r0, c0).merge(table.cell(r1, c1))
+            # python-docx 合并后要把 tcW 改成跨列宽度之和（tcW 是 Word 实际采用的宽度）。
+            _set_cell_width(merged, sum(widths[c0 : c1 + 1]))
+    if (
+        row_heights
+        and len(row_heights) == rows
+        and column_widths
+        and len(column_widths) == columns
+        and sum(column_widths) > 0
+    ):
+        scale = float(content_width) / float(sum(column_widths))
+        for row, height in zip(table.rows, row_heights, strict=False):
+            row.height = int(round(height * scale))
+            row.height_rule = WD_ROW_HEIGHT_RULE.AT_LEAST
     font_size = _table_font_size(rows)
     for row_index, row in enumerate(matrix):
         for column_index, value in enumerate(row):
@@ -325,14 +364,22 @@ class OcrTableDocxFallback:
                         for box in boxes
                         if box.bbox is not None and box.text.strip()
                     ]
-                    matrix, merges = build_table_with_image(
+                    layout = build_table_layout_with_image(
                         image, cells, self._engine, rerender, page_image
                     )
+                    matrix = layout.matrix
                     if matrix:
                         bounds, page_pil = _table_bounds(image, matrix)
                         page_width_px = page_pil.width if page_pil is not None else 1
                         _add_outside_cells(document, cells, bounds, page_width_px, above=True)
-                        _write_table(document, matrix, merges, content_width)
+                        _write_table(
+                            document,
+                            matrix,
+                            layout.merges,
+                            content_width,
+                            layout.column_widths,
+                            layout.row_heights,
+                        )
                         _add_outside_cells(document, cells, bounds, page_width_px, above=False)
                         continue
                     # 单栏普通文本页不是表格：按文本框的垂直顺序写段落，避免整页丢失。

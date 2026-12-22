@@ -134,3 +134,45 @@ def test_single_column_boxes_fall_back_to_paragraphs(tmp_path, monkeypatch):
     assert not document.tables
     written = [paragraph.text for paragraph in document.paragraphs if paragraph.text.strip()]
     assert len(written) == 6
+
+
+def test_write_table_preserves_source_column_widths_and_row_heights(tmp_path):
+    """源表列宽/行高要按比例写进 Word，而不是所有列等分（A3 试卷表比例失真）。"""
+    import re
+    import zipfile
+
+    from docx import Document
+    from docx.shared import Cm
+
+    from convert_tool.infrastructure.converters.scanned_table import _write_table
+
+    document = Document()
+    matrix = [["项目", "分数段", "人数"], ["", "0", "5"], ["", "13.5%", "29.7%"]]
+    merges = ((0, 0, 1, 0), (1, 1, 1, 2))
+    _write_table(
+        document,
+        matrix,
+        merges,
+        Cm(27.3),
+        column_widths=(100.0, 300.0, 200.0),
+        row_heights=(50.0, 100.0, 200.0),
+    )
+    target = tmp_path / "table.docx"
+    document.save(str(target))
+    xml = zipfile.ZipFile(target).read("word/document.xml").decode("utf-8")
+    table_xml = re.findall(r"<w:tbl>.*?</w:tbl>", xml, re.S)[0]
+    grid = re.search(r"<w:tblGrid>.*?</w:tblGrid>", table_xml, re.S).group(0)
+    columns = [int(value) for value in re.findall(r'<w:gridCol w:w="(\d+)"', grid)]
+    assert abs(columns[0] / columns[1] - 1 / 3) < 0.01
+    assert abs(columns[2] / columns[1] - 2 / 3) < 0.01
+    rows = re.findall(r"<w:tr[ >].*?</w:tr>", table_xml, re.S)
+    heights = [int(value) for value in re.findall(r'<w:trHeight w:val="(\d+)"', table_xml)]
+    assert len(heights) == 3
+    assert abs(heights[1] - heights[0] * 2) <= 1
+    assert abs(heights[2] / heights[0] - 4) < 0.05
+    # 合并单元格 tcW 要覆盖跨列宽度之和（「人数」跨第 1、2 列），否则 Word 里列宽回退。
+    row1_cells = re.findall(r"<w:tc>.*?</w:tc>", rows[1], re.S)
+    merged_widths = [
+        int(re.search(r'<w:tcW[^>]*w:w="(\d+)"', cell).group(1)) for cell in row1_cells
+    ]
+    assert abs(merged_widths[1] - (columns[1] + columns[2])) <= 1

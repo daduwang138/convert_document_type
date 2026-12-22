@@ -34,6 +34,20 @@ class CellText:
     bbox: tuple[float, float, float, float]
 
 
+@dataclass(frozen=True)
+class TableLayout:
+    """表格矩阵 + 合并区 + 源图像素几何（列宽 / 行高）。
+
+    框线网格路径会保留真实列宽/行高，供扫描件 Word 落版保持源表比例；
+    投影聚类/结构模型路径没有几何，``column_widths`` / ``row_heights`` 为空。
+    """
+
+    matrix: list[list[str]]
+    merges: tuple[tuple[int, int, int, int], ...] = ()
+    column_widths: tuple[float, ...] = ()
+    row_heights: tuple[float, ...] = ()
+
+
 def normalize_text(text: str) -> str:
     """Windows OCR 会把中文按字拆开并用空格连接，这里还原成正常文本。"""
     return _CJK_GAP.sub("", text).strip()
@@ -377,27 +391,54 @@ def _complete_roman_rows(
     return matrix, merges
 
 
-def build_table_with_image(
+def _complete_roman_rows_layout(layout: TableLayout, cells: list[CellText]) -> TableLayout:
+    """罗马数字补行后同步版面矩阵与行高，避免行高和矩阵行错位。"""
+    matrix, merges = _complete_roman_rows(layout.matrix, cells, layout.merges)
+    if matrix == layout.matrix and merges == layout.merges:
+        return layout
+    heights = list(layout.row_heights)
+    if len(matrix) == len(layout.matrix) + 1 and len(heights) == len(layout.matrix):
+        insert_at = next(
+            (
+                index
+                for index, (old, new) in enumerate(zip(layout.matrix, matrix, strict=False))
+                if old != new
+            ),
+            len(layout.matrix),
+        )
+        if insert_at < len(layout.matrix):
+            neighbours = [
+                heights[index] for index in (insert_at - 1, insert_at) if 0 <= index < len(heights)
+            ]
+            heights.insert(insert_at, sum(neighbours) / len(neighbours) if neighbours else 0.0)
+        else:
+            heights.append(heights[-1] if heights else 0.0)
+    elif len(matrix) != len(layout.matrix):
+        heights = []
+    return TableLayout(matrix, merges, layout.column_widths, tuple(heights))
+
+
+def build_table_layout_with_image(
     image_bytes: bytes, cells: list[CellText], ocr=None, rerender=None, page_image=None
-) -> tuple[list[list[str]], tuple[tuple[int, int, int, int], ...]]:
-    """同 :func:`build_matrix_with_image`，但同时返回合并区（供 Word/XLSX 真合并）。
+) -> TableLayout:
+    """同 :func:`build_table_with_image`，额外返回框线网格检出的列宽/行高。
 
-    三条路径的优先级有实测依据（26 份公开样本、cell CER 加权）：
-
-    1. 画了框线的表：``ruling_grid`` 的几何最准，跨行合并也不会拆散；
-    2. 没框线但列间空白规整：投影聚类（``build_matrix``）比模型更稳，
-       带表格.pdf / 申报评审信息 p5 这类样本上规则法 CER 低于模型；
-    3. 以上都出不来表（真实报告里大量「只有排版间距」的表）：交给 SLANet+ 结构模型，
-       可信数据空间 p38 从「0 格」变 cell CER 2.45%、全国数据资源 p18 从 0 格变 11.63%。
-       TableFormer（TEDS 93.6，177 MB）默认关闭——见 :mod:`tableformer` 里的实测记录。
+    规则/模型回退路径与 :func:`build_table_with_image` 完全一致，只在框线网格路径
+    多带版面几何（保留被合并区吸收的交错空列与真实列宽/行高），供 Word 按源比例落版。
     """
-    from .ruling_grid import matrix_and_merges_from_image_bytes
+    from .ruling_grid import table_layout_from_image_bytes
 
-    matrix, grid_merges = matrix_and_merges_from_image_bytes(
-        image_bytes, cells, ocr, rerender, page_image
-    )
-    if matrix:
-        return _complete_roman_rows(matrix, cells, grid_merges)
+    layout = table_layout_from_image_bytes(image_bytes, cells, ocr, rerender, page_image)
+    if layout.matrix:
+        return _complete_roman_rows_layout(layout, cells)
+    fallback_matrix, fallback_merges = _fallback_table_with_image(image_bytes, cells)
+    return TableLayout(fallback_matrix, fallback_merges)
+
+
+def _fallback_table_with_image(
+    image_bytes: bytes, cells: list[CellText]
+) -> tuple[list[list[str]], tuple[tuple[int, int, int, int], ...]]:
+    """框线网格没出表时的回退：投影聚类 → 结构模型。"""
     matrix = build_matrix(cells)
     if matrix and not _sparse(matrix):
         return _complete_roman_rows(matrix, cells, ())
@@ -422,6 +463,30 @@ def build_table_with_image(
     if matrix and not _prefer_structure(matrix, structure.values, len(cells)):
         return _complete_roman_rows(matrix, cells, ())
     return _complete_roman_rows(structure.values, cells, structure.merges)
+
+
+def build_table_with_image(
+    image_bytes: bytes, cells: list[CellText], ocr=None, rerender=None, page_image=None
+) -> tuple[list[list[str]], tuple[tuple[int, int, int, int], ...]]:
+    """同 :func:`build_matrix_with_image`，但同时返回合并区（供 Word/XLSX 真合并）。
+
+    三条路径的优先级有实测依据（26 份公开样本、cell CER 加权）：
+
+    1. 画了框线的表：``ruling_grid`` 的几何最准，跨行合并也不会拆散；
+    2. 没框线但列间空白规整：投影聚类（``build_matrix``）比模型更稳，
+       带表格.pdf / 申报评审信息 p5 这类样本上规则法 CER 低于模型；
+    3. 以上都出不来表（真实报告里大量「只有排版间距」的表）：交给 SLANet+ 结构模型，
+       可信数据空间 p38 从「0 格」变 cell CER 2.45%、全国数据资源 p18 从 0 格变 11.63%。
+       TableFormer（TEDS 93.6，177 MB）默认关闭——见 :mod:`tableformer` 里的实测记录。
+    """
+    from .ruling_grid import matrix_and_merges_from_image_bytes
+
+    matrix, grid_merges = matrix_and_merges_from_image_bytes(
+        image_bytes, cells, ocr, rerender, page_image
+    )
+    if matrix:
+        return _complete_roman_rows(matrix, cells, grid_merges)
+    return _fallback_table_with_image(image_bytes, cells)
 
 
 def _prefer_structure(projection: list[list[str]], model: list[list[str]], blocks: int) -> bool:

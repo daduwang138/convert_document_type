@@ -78,6 +78,17 @@
 | 修复后验证 | HTTP `/api/conversions` `target_format=docx, layout=flow`：**2 页、0 图片、2 张真实 Word 表格（43 行、5 vMerge、24 gridSpan）、1372 字可编辑文本**（旧 4 页、2 图片 drawing） |
 | 回归 | `tests/test_ruling_grid.py` 新增近白浅灰阈值/242 上限、空白格跳过 OCR、垂直/水平真合并区 4 项；表格链路定向 **83 passed**；证据 `docs/baselines/20261220_scanned_ruled_table_editable.md` |
 
+### 7.1 2026-12-22 扫描件表格短横分隔线误合并与列宽/行高比例失真
+
+| 项 | 内容 |
+|---|---|
+| 复现样本 | 同一份 2 页 A3 扫描 PDF 第 1 页试卷分析表 |
+| 用户可见缺陷 | 「人数」「百分比」上下两格被并成跨行合并格；转出 Word 的列宽/行高比例与源 PDF 不一致；表头「60-69」被整页 OCR 倒读成「69-09」 |
+| 根因 | 短横分隔线仅约 304 px（图宽 13% < `MIN_H_RUN_RATIO` 0.20）且比右段行线低约 5 px，被行线扫描过滤；归约矩阵丢弃被合并区吸收的窄列与行高，Word 输出按列数等分；整页 OCR 数字区间倒读，单格重认可恢复 |
+| 修复 | `_complete_row_segments` 围绕已检出列边界补扫短横段；新增 `TableLayout` 版面矩阵（保留 13 列交错宽度与 12 行行高），Word 写 `gridCol`/`tcW`/合并区跨列宽/`trHeight`；`_repair_reversed_ranges` 对倒挂编号区间单格重认 |
+| 修复后验证 | 页 1 表格 12×13，列宽与 200 dpi 源像素比例一致，数据列合并后均宽 307/308 px；行 5/6 为独立「人数」「百分比」；表头恢复「60-69」；旧调用归约矩阵 12×10 兼容 |
+| 回归 | `tests/test_ruling_grid.py` 新增短横分隔线、布局窄列/宽度、倒挂区间重认 3 项，`tests/test_scanned_table.py` 新增 Word 列宽/行高 1 项；表格链路定向 **38 passed**，扩展 13 文件 **141 passed**，ruff/format/mypy 通过；证据 `docs/baselines/20261222_scanned_table_row_geometry.md` |
+
 每个修复必须同时给出：复现样本、最小回归测试、修复前后页数/指标、全量定向测试结果和文档同步；否则记入本台账的“保守保留”或“架构 backlog”，不再反复微调。
 
 ## 8. 重新打开条件

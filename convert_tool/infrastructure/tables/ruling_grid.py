@@ -24,11 +24,12 @@ from __future__ import annotations
 
 import io
 import math
-from dataclasses import dataclass
+import re
+from dataclasses import dataclass, field
 
 from PIL import Image, ImageFilter
 
-from .image_table import CellText, normalize_text
+from .image_table import CellText, TableLayout, normalize_text
 
 # 灰度阈值：低于它算「墨」。
 INK_THRESHOLD = 160
@@ -76,6 +77,87 @@ MAX_BLANK_FILL = 24
 REFINE_MIN_GAIN = 0.6
 # 格与格之间的留白占格高的比例：Windows OCR 按行聚合，留窄了会把两格连成一块。
 STRIP_GAP_RATIO = 0.35
+
+
+@dataclass(frozen=True)
+class _TableBuild:
+    """内部结果：归约矩阵给旧 API，版面矩阵给需要保留列宽/行高的落版器（Word）。"""
+
+    matrix: list[list[str]] = field(default_factory=list)
+    merges: tuple[tuple[int, int, int, int], ...] = ()
+    layout: TableLayout | None = None
+
+
+# 数字区间（分数段 60-69 / 页码区间等）；区间倒挂说明 OCR 读错了字序。
+_RANGE_PATTERN = re.compile(r"^(\d+)\s*[-~—–]\s*(\d+)$")
+
+
+def _complete_row_segments(
+    image: Image.Image,
+    threshold: int,
+    xs: list[float],
+    ys: list[float],
+    h_lines: list[tuple[float, int, int]],
+) -> list[tuple[float, int, int]]:
+    """补齐行边界上被截短的横线段（只围绕已有行边界找，不新增行）。
+
+    ``_scan_lines`` 只收长度 ≥ 20% 图宽的横线。表单里某一条行线常常只画在合并列
+    （或窄列）内部：A3 试卷表「人数 / 百分比」之间的行线只有标签列 300 px（13% 图宽），
+    而且右半段比左半段高 5 px、被竖线交点断开，于是整段被过滤掉；并查集
+    :func:`_cell_groups` 找不到这条分隔线，就把「人数」「百分比」并成一个跨两行的
+    合并单元格。这里在每个已检出的行边界上下容差内扫短横段，只采信**两端对齐列线、
+    且覆盖某个整格过半宽度**的段；文字笔画既不会整齐卡在列线两端，也串不成整格宽。
+    """
+    if len(xs) < 2 or len(ys) < 3:
+        return h_lines
+    widths = [xs[index + 1] - xs[index] for index in range(len(xs) - 1)]
+    positive = sorted(width for width in widths if width > 0)
+    if not positive:
+        return h_lines
+    median_width = positive[len(positive) // 2]
+    # 至少要有一格的四成宽，避免把文字笔画当行线；按 1-bit 字节粒度向下取整。
+    min_px = max(24.0, median_width * 0.4)
+    minimum = max(2, int(min_px // 8))
+    tolerance = max((xs[-1] - xs[0]) * 0.01, 4.0)
+    align_tolerance = max((xs[-1] - xs[0]) * 0.004, 4.0)
+    data, width, height, stride = _binary(image, threshold)
+    if width < 40 or height < 40 or stride == 0:
+        return h_lines
+
+    def near_boundary(value: float) -> bool:
+        return any(abs(value - x) <= align_tolerance for x in xs)
+
+    extra: list[tuple[float, int, int]] = []
+    for index in range(1, len(ys) - 1):
+        boundary = ys[index]
+        gap_up = boundary - ys[index - 1]
+        gap_down = ys[index + 1] - boundary
+        band = min(tolerance, gap_up * 0.5, gap_down * 0.5)
+        if band <= 0:
+            continue
+        top = max(0, int(boundary - band))
+        bottom = min(height, int(boundary + band) + 1)
+        spans: list[tuple[float, int, int]] = []
+        for row in range(top, bottom):
+            line = data[row * stride : (row + 1) * stride]
+            for start, end in _runs(line, minimum):
+                spans.append((float(row), start * 8, min(end * 8, width)))
+        if not spans:
+            continue
+        for _, start, end in _group_parallel(spans):
+            if end - start < min_px or not (near_boundary(start) and near_boundary(end)):
+                continue
+            covers_cell = any(
+                min(end, xs[column + 1]) - max(start, xs[column])
+                >= (xs[column + 1] - xs[column]) * 0.5
+                for column in range(len(xs) - 1)
+            )
+            if covers_cell:
+                extra.append((float(boundary), int(start), int(end)))
+    if not extra:
+        return h_lines
+    seen = set(h_lines)
+    return [*h_lines, *(item for item in extra if item not in seen)]
 
 
 @dataclass(frozen=True)
@@ -377,6 +459,8 @@ def _grid_from_segment(
     height: int,
     cells: list[CellText] | None = None,
     soft_horizontal: list[tuple[float, int, int]] | None = None,
+    image: Image.Image | None = None,
+    threshold: int = INK_THRESHOLD,
 ) -> TableGrid | None:
     """一段竖线 → 一个网格；段内按列宽中位数把漏掉的列线补回来。"""
     raw = _merge_ghosts(_dedupe(xs_raw, max(width * 0.008, 2.0)))
@@ -408,6 +492,8 @@ def _grid_from_segment(
         # 补出来的行线必须同时进 h_lines，否则并查集认为上下两行之间没有分隔线，
         # 又把刚切开的格子并回一个合并格。
         kept_h = [*kept_h, *soft_h]
+    if image is not None:
+        kept_h = _complete_row_segments(image, threshold, xs, ys, kept_h)
     rows = len(ys) - 1
     min_rows = MIN_ROWS if columns >= MIN_COLUMNS else 2
     if rows < min_rows or rows * columns > MAX_CELLS:
@@ -450,7 +536,19 @@ def detect_grids(
         except Exception:  # 软扫描失败就不补行线
             soft = []
     for top, bottom, xs in _segments(vertical, height):
-        grid = _grid_from_segment(top, bottom, xs, vertical, horizontal, width, height, cells, soft)
+        grid = _grid_from_segment(
+            top,
+            bottom,
+            xs,
+            vertical,
+            horizontal,
+            width,
+            height,
+            cells,
+            soft,
+            image=image,
+            threshold=threshold,
+        )
         if grid is not None:
             grids.append(grid)
     return grids
@@ -489,6 +587,7 @@ def detect_grid(image: Image.Image, threshold: int = INK_THRESHOLD) -> TableGrid
                     and item[2] - item[1] >= cell_width * 0.4
                 ]
                 ys = _dedupe([item[0] for item in kept_h], max(height * 0.006, 2.0))
+                kept_h = _complete_row_segments(image, threshold, xs, ys, kept_h)
                 # 两行的小表也要认：云计算白皮书 p60 就是 2 行 4 列的指标说明表，
                 # 按 MIN_ROWS+1 条横线筛会整张丢掉，退给结构模型后一格吃掉两列。
                 if len(ys) >= MIN_ROWS:
@@ -943,18 +1042,57 @@ def _order_cell_items(items: list[CellText]) -> list[CellText]:
     return result
 
 
+def _repair_reversed_ranges(
+    grid: TableGrid,
+    roots: list[int],
+    matrix: list[list[str]],
+    reader,
+) -> None:
+    """倒挂的数字区间（如 ``69-09``）说明整页 OCR 把区间读错了，按格重认一次。
+
+    整页 OCR 在密集表头里会把 ``60-69`` 读成 ``69-09``（置信度仍接近 1），
+    裁剪单格重认能读对；只在「起点 > 终点」这种不可能合法的区间上触发，
+    不影响正常单元格，也不会给每格都加一次 OCR。
+    """
+    if reader is None:
+        return
+    columns = grid.columns
+    boxes: dict[int, tuple[float, float, float, float]] | None = None
+    for row_index in range(grid.rows):
+        for column_index in range(columns):
+            text = "".join(matrix[row_index][column_index].split())
+            match = _RANGE_PATTERN.match(text)
+            if not match or int(match.group(1)) <= int(match.group(2)):
+                continue
+            if boxes is None:
+                boxes = _merged_boxes(grid)
+            bbox = boxes.get(roots[row_index * columns + column_index])
+            if not bbox:
+                continue
+            try:
+                reread = normalize_text(reader(bbox))
+            except Exception:  # 单格重认失败就保留原文
+                continue
+            if not reread:
+                continue
+            reread_match = _RANGE_PATTERN.match("".join(reread.split()))
+            if reread_match and int(reread_match.group(1)) > int(reread_match.group(2)):
+                continue
+            matrix[row_index][column_index] = reread
+
+
 def _matrix_and_merges_from_grid(
     grid: TableGrid,
     cells: list[CellText],
     blank_reader=None,
     roman_reader=None,
-) -> tuple[list[list[str]], tuple[tuple[int, int, int, int], ...]]:
-    """按网格落格，同时返回合并区（供 Word 真合并）。"""
+) -> _TableBuild:
+    """按网格落格，返回归约矩阵/合并区，以及带列宽行高的版面矩阵。"""
     if grid.rows < 2:
-        return [], ()
+        return _TableBuild()
     # 2 列也要放行：签章区就是「药师签名 | 日期」这种两列小表，MIN_COLUMNS=3 会把它整张拒掉。
     if not 2 <= grid.columns <= MAX_COLUMNS:
-        return [], ()
+        return _TableBuild()
     roots = _cell_groups(grid)
     columns = grid.columns
     slots: dict[int, list[CellText]] = {}
@@ -986,13 +1124,14 @@ def _matrix_and_merges_from_grid(
         if filled:
             _trim_duplicate_tails(matrix, filled)
     _fill_roman_blanks(grid, roots, matrix, roman_reader)
+    _repair_reversed_ranges(grid, roots, matrix, blank_reader)
 
     # 整行/整列都空时去掉（页眉装饰线、表格外的边框线常带出空行）；但内部空行
     # 过多说明横线把行切错了（摆正后的扫描件常见：2×N 条线里夹着假线，内容被挤到
     # 一半的行上），这种网格不如不要。
     empty_rows = sum(1 for line in matrix if not any(value for value in line))
     if empty_rows > max(1, int(len(matrix) * 0.3)) and not _rows_uniform(grid.ys):
-        return [], ()
+        return _TableBuild()
     # 空行一律删掉：单元格级 CER 与顺序无关，删空行不会错位；留着反而让「矩阵已铺满
     # 网格」的判据失真，把该走逐格重认的页（病历 p9）挡在 refine 外面（0% → 14.02%）。
     kept_rows = [index for index, line in enumerate(matrix) if any(value for value in line)]
@@ -1000,42 +1139,71 @@ def _matrix_and_merges_from_grid(
     # 空白表单常常只有表头一行有字、数据行全空，压缩后只剩 1 行——那不是假表，
     # 签章区甚至只有 1 行 2 列（「药师签名 | 日期」）。只有 1 行 1 列才算凑出来的假网格。
     if not filtered or (len(filtered) < 2 and len(filtered[0]) < 2):
-        return [], ()
+        return _TableBuild()
     kept_columns = [
         index for index in range(len(filtered[0])) if any(line[index] for line in filtered)
     ]
     if len(kept_columns) < 2:
-        return [], ()
+        return _TableBuild()
     # 合并区坐标映射到删空行/空列后的矩阵；只保留矩形区域，避免 Word 合并出怪形。
     row_map = {old: new for new, old in enumerate(kept_rows)}
-    column_map = {old: new for new, old in enumerate(kept_columns)}
     groups: dict[int, list[tuple[int, int]]] = {}
     for row_index in range(grid.rows):
         for column_index in range(columns):
             root = roots[row_index * columns + column_index]
             groups.setdefault(root, []).append((row_index, column_index))
-    merges: list[tuple[int, int, int, int]] = []
-    for positions in groups.values():
-        if len(positions) < 2:
-            continue
-        r0 = min(row for row, _ in positions)
-        r1 = max(row for row, _ in positions)
-        c0 = min(column for _, column in positions)
-        c1 = max(column for _, column in positions)
-        if (r1 - r0 + 1) * (c1 - c0 + 1) != len(positions):
-            continue
-        mapped_rows = [row_map[row] for row in range(r0, r1 + 1) if row in row_map]
-        mapped_columns = [
-            column_map[column] for column in range(c0, c1 + 1) if column in column_map
-        ]
-        if not mapped_rows or not mapped_columns:
-            continue
-        nr0, nr1 = min(mapped_rows), max(mapped_rows)
-        nc0, nc1 = min(mapped_columns), max(mapped_columns)
-        if nr1 > nr0 or nc1 > nc0:
-            merges.append((nr0, nc0, nr1, nc1))
+
+    def mapped_merges(column_map: dict[int, int]) -> tuple[tuple[int, int, int, int], ...]:
+        merges: list[tuple[int, int, int, int]] = []
+        for positions in groups.values():
+            if len(positions) < 2:
+                continue
+            r0 = min(row for row, _ in positions)
+            r1 = max(row for row, _ in positions)
+            c0 = min(column for _, column in positions)
+            c1 = max(column for _, column in positions)
+            if (r1 - r0 + 1) * (c1 - c0 + 1) != len(positions):
+                continue
+            mapped_rows = [row_map[row] for row in range(r0, r1 + 1) if row in row_map]
+            mapped_columns = [
+                column_map[column] for column in range(c0, c1 + 1) if column in column_map
+            ]
+            if not mapped_rows or not mapped_columns:
+                continue
+            nr0, nr1 = min(mapped_rows), max(mapped_rows)
+            nc0, nc1 = min(mapped_columns), max(mapped_columns)
+            if nr1 > nr0 or nc1 > nc0:
+                merges.append((nr0, nc0, nr1, nc1))
+        return tuple(sorted(merges))
+
+    column_map = {old: new for new, old in enumerate(kept_columns)}
     result = [[line[index] for index in kept_columns] for line in filtered]
-    return result, tuple(sorted(merges))
+    reduced_merges = mapped_merges(column_map)
+
+    # 版面矩阵：被有字合并区吸收的空列（交错列线留下的窄列）也保留并带上真实宽度，
+    # 否则 Word 网格里丢掉这段宽度，「分数段/人数/百分比」「60分以下」等列会按别的
+    # 列宽缩水（A3 试卷表 70-79 / 60分以下 少 51 / 53 px）；从未被任何有字合并区覆盖的
+    # 全空列仍按装饰线剔除。
+    occupied = {
+        roots[row_index * columns + column_index]
+        for row_index in kept_rows
+        for column_index in range(columns)
+        if matrix[row_index][column_index]
+    }
+    layout_columns = [
+        column
+        for column in range(columns)
+        if column in column_map
+        or any(roots[row * columns + column] in occupied for row in kept_rows)
+    ]
+    layout_map = {old: new for new, old in enumerate(layout_columns)}
+    layout = TableLayout(
+        matrix=[[line[index] for index in layout_columns] for line in filtered],
+        merges=mapped_merges(layout_map),
+        column_widths=tuple(grid.xs[index + 1] - grid.xs[index] for index in layout_columns),
+        row_heights=tuple(grid.ys[index + 1] - grid.ys[index] for index in kept_rows),
+    )
+    return _TableBuild(result, reduced_merges, layout)
 
 
 def matrix_from_grid(
@@ -1050,7 +1218,7 @@ def matrix_from_grid(
     会直接把单个字符判成非文本，`7` 整格消失）。给了它就对这些空格按格重认一次，
     只填空格、不动已有内容——补空必须在去掉空行/空列**之前**做，否则格位已经对不上。
     """
-    return _matrix_and_merges_from_grid(grid, cells, blank_reader, roman_reader)[0]
+    return _matrix_and_merges_from_grid(grid, cells, blank_reader, roman_reader).matrix
 
 
 def _rotate_point(
@@ -1452,27 +1620,34 @@ def _fix_roman_column(matrix: list[list[str]]) -> None:
 
 def _matrix_and_merges_from_grid_object(
     image: Image.Image, grid: TableGrid, cells: list[CellText], ocr=None, rerender=None
-) -> tuple[list[list[str]], tuple[tuple[int, int, int, int], ...]]:
+) -> _TableBuild:
     reader = _blank_reader(ocr, rerender, image)
-    matrix, merges = _matrix_and_merges_from_grid(
+    build = _matrix_and_merges_from_grid(
         grid,
         _split_spanning_cells(grid, cells, reader),
         reader,
         _roman_reader(ocr, rerender),
     )
-    if ocr is None or rerender is None:
+    matrix = build.matrix
+
+    def fix_roman() -> None:
         _fix_roman_column(matrix)
-        return matrix, merges
+        if build.layout is not None:
+            _fix_roman_column(build.layout.matrix)
+
+    if ocr is None or rerender is None:
+        fix_roman()
+        return build
     # 能逐格重认时，矩阵「行数明显少于网格行数」就说明整行被压缩掉了（空白表单只有表头
     # 一行有字，数据行全空），交给 refine 逐格重认能把这些空行认回来。
     # 只有矩阵已经铺满网格时才直接用，避免 p59 那类报告表被拼图重认搞坏。
     if matrix and len(matrix) >= max(2, (grid.rows + 1) // 2):
-        _fix_roman_column(matrix)
-        return matrix, merges
+        fix_roman()
+        return build
     refined = refine_matrix(image, grid, cells, ocr, rerender)
     if not refined:
-        _fix_roman_column(matrix)
-        return matrix, merges
+        fix_roman()
+        return build
     # 质量闸门：重认后字数比原块在格内的字数掉太多，说明拼图在坏图上丢了字
     # （病历 JPEG q50 实测 23% → 51%），宁可退回原矩阵。
     inside = sum(
@@ -1483,16 +1658,18 @@ def _matrix_and_merges_from_grid_object(
     )
     got = sum(len(value.strip()) for row in refined for value in row)
     if inside > 0 and got < inside * REFINE_MIN_GAIN:
-        _fix_roman_column(matrix)
-        return matrix, merges
+        fix_roman()
+        return build
     _fix_roman_column(refined)
-    return refined, ()
+    # refine 只按格重认，没有保留交错列几何（列数/宽度都变了）；版面矩阵留空，
+    # 由落版器退回等宽列。
+    return _TableBuild(refined, (), None)
 
 
 def _matrix_from_grid_object(
     image: Image.Image, grid: TableGrid, cells: list[CellText], ocr=None, rerender=None
 ) -> list[list[str]]:
-    return _matrix_and_merges_from_grid_object(image, grid, cells, ocr, rerender)[0]
+    return _matrix_and_merges_from_grid_object(image, grid, cells, ocr, rerender).matrix
 
 
 def _single_table_result(
@@ -1501,12 +1678,12 @@ def _single_table_result(
     ocr=None,
     rerender=None,
     threshold: int = INK_THRESHOLD,
-) -> tuple[list[list[str]], tuple[tuple[int, int, int, int], ...]]:
+) -> _TableBuild:
     grid = detect_grid(image, threshold)
     if grid is None:
-        return [], ()
-    matrix, merges = _matrix_and_merges_from_grid_object(image, grid, cells, ocr, rerender)
-    return (matrix, merges) if matrix else ([], ())
+        return _TableBuild()
+    build = _matrix_and_merges_from_grid_object(image, grid, cells, ocr, rerender)
+    return build if build.matrix else _TableBuild()
 
 
 def _single_table(
@@ -1516,7 +1693,7 @@ def _single_table(
     rerender=None,
     threshold: int = INK_THRESHOLD,
 ) -> list[list[str]] | None:
-    return _single_table_result(image, cells, ocr, rerender, threshold)[0] or None
+    return _single_table_result(image, cells, ocr, rerender, threshold).matrix or None
 
 
 def _multi_tables(
@@ -1558,7 +1735,7 @@ def _recover_faint_tables_result(
     cells: list[CellText],
     ocr=None,
     rerender=None,
-) -> tuple[list[list[str]], tuple[tuple[int, int, int, int], ...]]:
+) -> _TableBuild:
     """低清/近白底浅灰框线：先按 220，再按纸张底色自适应阈值重建。"""
     thresholds = [FAINT_INK_THRESHOLD]
     adaptive = _adaptive_faint_threshold(image)
@@ -1567,13 +1744,13 @@ def _recover_faint_tables_result(
     for threshold in thresholds:
         if not _has_faint_line_signal(image, threshold):
             continue
-        matrix, merges = _single_table_result(image, cells, ocr, rerender, threshold)
-        if matrix:
-            return matrix, merges
+        build = _single_table_result(image, cells, ocr, rerender, threshold)
+        if build.matrix:
+            return build
         tables = _multi_tables(image, cells, ocr, rerender, threshold)
         if tables:
-            return _stack_tables(tables), ()
-    return [], ()
+            return _TableBuild(_stack_tables(tables), (), None)
+    return _TableBuild()
 
 
 def _recover_faint_tables(
@@ -1583,7 +1760,7 @@ def _recover_faint_tables(
     rerender=None,
 ) -> list[list[str]]:
     """低清浅灰框线在高灰度阈值下重建；几何/空表校验仍由各网格构造函数把关。"""
-    return _recover_faint_tables_result(image, cells, ocr, rerender)[0]
+    return _recover_faint_tables_result(image, cells, ocr, rerender).matrix
 
 
 def _recognize(ocr, image: Image.Image) -> list[CellText]:
@@ -1615,23 +1792,22 @@ def _clean_page(image: Image.Image, page_image) -> Image.Image:
     return clean.convert(image.mode)
 
 
-def matrix_and_merges_from_image_bytes(
+def _table_build_from_image_bytes(
     image_bytes: bytes, cells: list[CellText], ocr=None, rerender=None, page_image=None
-) -> tuple[list[list[str]], tuple[tuple[int, int, int, int], ...]]:
-    """同 :func:`matrix_from_image_bytes`，同时返回合并区（Word 真合并用）。"""
+) -> _TableBuild:
     try:
         opened = Image.open(io.BytesIO(image_bytes))
         opened.load()
     except Exception:  # 图坏了就当没表格，交给上层回退
-        return [], ()
+        return _TableBuild()
 
     image: Image.Image = opened
     if page_image is not None:
         image = _clean_page(image, page_image)
 
-    matrix, merges = _single_table_result(image, cells, ocr, rerender)
-    if matrix:
-        return matrix, merges
+    build = _single_table_result(image, cells, ocr, rerender)
+    if build.matrix:
+        return build
 
     # 倾斜扫描件：竖线在逐行扫描里断成小段，一根线都找不到。先摆正再试一次。
     straightened, angle, center = _straighten(image)
@@ -1640,7 +1816,7 @@ def matrix_and_merges_from_image_bytes(
         if rerender is not None:
             tables = _multi_tables(image, cells, ocr, rerender)
             if tables:
-                return _stack_tables(tables), ()
+                return _TableBuild(_stack_tables(tables), (), None)
         return _recover_faint_tables_result(image, cells, ocr, rerender)
     # 文字也在摆正图上重认：斜 0.7° 的整页 OCR 会把「药品名称」「商品名」读成
     # `药品口名称`「|商品名」，摆正后同样一段文字一次就读对了。只换坐标系、
@@ -1657,18 +1833,40 @@ def matrix_and_merges_from_image_bytes(
     # 摆正用双三次插值重采样，细线整体变浅：INK_THRESHOLD=160 下病历 p9 摆正后竖线只剩
     # 3 条、横线 9 条（真实表格是 12 条 / 21 条），一张表都建不出来。摆正过的图统一改用
     # 软阈值扫线与分段，并靠 _merge_ghosts 处理重影。
-    matrix, merges = _single_table_result(straightened, rotated, ocr, rerender, SOFT_INK_THRESHOLD)
-    if matrix:
-        return matrix, merges
+    build = _single_table_result(straightened, rotated, ocr, rerender, SOFT_INK_THRESHOLD)
+    if build.matrix:
+        return build
     tables = _multi_tables(straightened, rotated, ocr, rerender, SOFT_INK_THRESHOLD)
     if tables:
-        return _stack_tables(tables), ()
+        return _TableBuild(_stack_tables(tables), (), None)
     # 一页多表需要「坐标系可信」。没倾斜时只有调用方能按矢量层重渲才可信。
     if rerender is not None:
         tables = _multi_tables(image, cells, ocr, rerender)
         if tables:
-            return _stack_tables(tables), ()
-    return [], ()
+            return _TableBuild(_stack_tables(tables), (), None)
+    return _TableBuild()
+
+
+def matrix_and_merges_from_image_bytes(
+    image_bytes: bytes, cells: list[CellText], ocr=None, rerender=None, page_image=None
+) -> tuple[list[list[str]], tuple[tuple[int, int, int, int], ...]]:
+    """同 :func:`matrix_from_image_bytes`，同时返回合并区（Word 真合并用）。"""
+    build = _table_build_from_image_bytes(image_bytes, cells, ocr, rerender, page_image)
+    return build.matrix, build.merges
+
+
+def table_layout_from_image_bytes(
+    image_bytes: bytes, cells: list[CellText], ocr=None, rerender=None, page_image=None
+) -> TableLayout:
+    """同 :func:`matrix_and_merges_from_image_bytes`，另带像素列宽/行高的版面矩阵。
+
+    版面矩阵保留「被有字合并区吸收的交错空列」与真实列宽行高，供 Word 落版保持源表
+    比例；归约矩阵（删空行/空列）仍由 :func:`matrix_and_merges_from_image_bytes` 提供。
+    """
+    build = _table_build_from_image_bytes(image_bytes, cells, ocr, rerender, page_image)
+    if build.layout is not None:
+        return build.layout
+    return TableLayout(build.matrix, build.merges)
 
 
 def matrix_from_image_bytes(
