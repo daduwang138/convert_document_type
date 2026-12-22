@@ -36,6 +36,24 @@ MFQ（邰晓梅提出的结构化测试分析方法）分三阶段：**KYM**（K
 
 **测试边界**：前端只验证「真实渲染结果」而非 mock 一致性（`tests/test_frontend_render.py` 用无头浏览器跑真实页面，找不到浏览器时 skip）；不含第三方转换结果的像素级正确性（仅验证流程与不变量）。
 
+### 1.1 全工程子系统与测试边界
+
+全工程按 10 个子系统建模：每个子系统都必须落到至少一个 MD/FI/QC 节点，不能只测主流程而漏掉外围入口。
+
+| 子系统 | 主要代码 | 设计节点 | 主要验证入口 |
+|---|---|---|---|
+| 领域与任务状态机 | `domain/entities.py`、`application/use_cases/` | MD-01..12、FI-03、FI-04、FI-08 | `test_domain.py`、`test_mfq_md.py`、`test_resume.py` |
+| 输入归一与源文件守卫 | `domain/value_objects.py`、`converters/input_guard.py` | MD-19 | `test_mfq_platform.py`、`test_corrupt_inputs.py` |
+| 转换能力注册表（177 条） | `converters/factory.py`、`converters/registry.py` | MD-20、MD-23 | `test_mfq_platform.py`、`test_converters.py`、`test_eval_format_matrix.py` |
+| PDF/Word 版式与表格保真 | `converters/pdf*.py`、`fidelity/` | MD-14..18、FI-09 | `test_mfq_borders.py`、`test_pdf_table_rules.py`、`test_pdf_fixed_layout.py` |
+| 文档操作（24 项） | `infrastructure/operations/` | MD-21 | `test_mfq_platform.py`、`test_p0_operations.py`、`test_operation_params_validation.py` |
+| OCR 与扫描件链路 | `infrastructure/ocr/`、`converters/scanned*.py` | MD-22 | `test_ocr_pipeline_resume.py`、`test_ocr_pipeline_concurrency.py`、`test_scanned_table.py` |
+| 任务持久化、归档与清理 | `infrastructure/persistence/`、`queries.py`、`expiration.py` | MD-24、QC-02..04 | `test_sqlite_tasks.py`、`test_archive_limits.py`、`test_reliability.py` |
+| HTTP API 与错误契约 | `interfaces/http/` | FI-07、FI-10、QC-01、QC-05 | `test_api.py`、`test_asgi_e2e.py`、`test_error_envelope.py` |
+| 前端全能力与操作链路 | `web/` | FI-11、FI-12 | `test_e2e_playwright.py`、`test_frontend_render.py`、`test_operation_fields_shared.py` |
+| CLI、打包、文档与基准 | `cli.py`、`build_server.py`、`tools/`、`docs/` | MD-25、QC-06、QC-08、QC-09 | `test_cli.py`、`test_docs_consistency.py`、`test_dev_workflow.py` |
+
+
 ## 2. MD — 单功能建模（Model-Based Discrete Function）
 
 ### 2.1 核心模型：任务状态机
@@ -94,6 +112,18 @@ MFQ（邰晓梅提出的结构化测试分析方法）分三阶段：**KYM**（K
 - **引擎矩阵**：表单/坐标引擎、流式 pdf2docx + `table_rules`、固定版式。
 - **保守边界**：空表行整表跳过、重复执行幂等、多表连续匹配游标推进。
 
+### 2.6 平台与全工程横切模型
+
+| 编号 | 模型节点 | 规则与不变量 | 风险 |
+|---|---|---|---|
+| MD-19 | 格式归一与源文件守卫 | 扩展名别名（jpeg/docm/xlsm/pptm/heif/tif/yml 等）归一；全部已注册转换键先检查源文件存在；不可用键抛带原因的 UnsupportedConversionError；损坏 OOXML 转中文 ConversionError | 别名漏配、缺失/坏包漏到第三方库抛英文异常或产出空文件 |
+| MD-20 | 能力目录完整性 | 目录 202 项 = 177 转换 + 24 操作 + 1 OCR；标识唯一；转换键与转换注册表同源；操作均有标签/结果名/结果格式/分类/文件数上下限；不可用必有 reason | 前端少项/重复项、空 label、不可用却无原因 |
+| MD-21 | 文档操作准入矩阵 | 24 项操作全部有处理器与能力元数据；min_files/max_files/accepted_formats 生效：合法接受，空输入/超过上限/格式不符拒绝；未知操作拒绝 | 入口校验缺失，越界文件数或错格式进入处理器 |
+| MD-22 | OCR 与扫描件流水线 | OCR 引擎/状态选择、阶段（检测→识别→写出）推进、进度、取消、续传、失败保留源、成功回收源；扫描件不走普通文本假成功 | 扫描件链路卡死、无法续传、把 OCR 结果降级成整页图 |
+| MD-23 | 动态输出扩展名与结果发布 | 多页图片导出返回实际扩展名（如 .zip），runner 按实际扩展名重命名并发布；空结果必须失败并回收 blob | 下载扩展名错误、空产物被标记为成功 |
+| MD-24 | 持久化、归档与清理 | 任务/版本 CAS 持久化、SQLite 迁移、归档仅取 COMPLETED、同名去重、TTL 清理不删受保护 blob | 重启丢任务、归档 500、清理误删源或结果 |
+| MD-25 | CLI 与批量模板 | info/convert/ops/batch 四命令；退出码 0/1/2 语义；batch 模板先整体预校验再执行；单文件失败隔离 | 批处理半途失败、退出码错、参数未校验 |
+
 ## 3. FI — 功能交互测试分析与设计
 
 单功能正确不代表组合正确。以下五组交互是设计重点：
@@ -109,6 +139,9 @@ MFQ（邰晓梅提出的结构化测试分析方法）分三阶段：**KYM**（K
 | FI-07 | 鉴权 × 路由 | 静态资源/首页被误保护导致前端死锁；API 未保护 | `/api/health`、`/api/metrics` 公开；其余 API 需 Bearer；非回环绑定强制 token |
 | FI-08 | 删除 × 运行中任务 × 批量 | 删除运行中任务导致执行器写回幽灵记录；批删部分成功留下不一致 | 非终态任务整批拒绝删除（提示先取消），校验先于任何副作用；批删去重；删除同时回收 source/result/artifacts/inputs |
 | FI-09 | 多表连续匹配 × 源行游标 | 前一表的源行游标未推进，第二张同文表错配前一表的框线样式 | 同一 PDF 内多张表按文档顺序消费源行；同文多表时后表必须使用第二段源框线（dotted vs dashed 可区分） |
+| FI-10 | 多入口能力目录一致性 | HTTP `/api/transformations`、容器列表用例、转换注册表、操作注册表分别维护一份能力口径 | 清单接口直接取容器用例；其转换 ID 集合等于当前转换注册表，操作 ID 集合等于 OperationType 全集，含 1 项 OCR |
+| FI-11 | 前端全能力渲染 × 24 操作表单 | 前端按 kind 分区漏项、操作表单字段与后端脱节、提交缺必填字段 | 真实服务端 Playwright 遍历 202 项能力展示与 24 项操作表单/字段契约 |
+| FI-12 | 任务类型隔离 × 下载 | 文档操作任务串到格式转换列表、下载扩展名与响应字节不一致 | 两类任务分 Tab 显示且互不串台；下载响应校验扩展名与文件头/可打开性 |
 
 ## 4. QC — 质量属性测试分析与设计
 
@@ -121,6 +154,8 @@ MFQ（邰晓梅提出的结构化测试分析方法）分三阶段：**KYM**（K
 | QC-05 | 可观测性 | 请求计数器与耗时直方图；request_id 贯穿日志与错误响应；错误分类不泄露内部上下文 | `test_qc_metrics_*` |
 | QC-06 | 交付文档一致性 | 能力计数、API 表、环境变量、打包可选依赖、内置使用说明、基准看板与已下线功能必须和代码/构建脚本一致 | `test_docs_consistency.py`、`test_benchmark_gate.py`、`test_benchmark_dashboard.py` |
 | QC-07 | 框线后处理幂等性 | 同一 DOCX 重复执行 `table_rules` 第二次必须无变更：行数、段数与边框样式保持不变 | `test_mfq_borders.py::test_qc07_table_rules_second_run_is_idempotent` |
+| QC-08 | 测试设计可追溯性 | TEST_DESIGN.md 中引用的测试文件/用例必须真实存在；每个 MD/FI/QC 设计节点必须在覆盖追踪表有记录 | `tests/test_mfq_platform.py::test_qc08_test_design_references_exist_and_every_node_is_traced` |
+| QC-09 | 全量能力清单覆盖 | 当前注册表的 177 转换 + 24 操作 + 1 OCR 必须全部列在设计文档附录 A | `tests/test_mfq_platform.py::test_qc09_test_design_lists_every_live_capability` |
 
 ## 5. 测试数据设计
 
@@ -168,7 +203,7 @@ MFQ（邰晓梅提出的结构化测试分析方法）分三阶段：**KYM**（K
 | FI-03 | 已覆盖 | `tests/test_mfq_fi.py::test_fi03_recovery_does_not_revive_terminal_tasks`、`test_fi03_recovery_clears_stale_cancel_marker` |
 | FI-04 | 已覆盖 | `tests/test_mfq_fi.py::test_fi04_protected_blobs_cover_nonterminal_tasks`、`test_fi04_purge_skips_tasks_updated_after_snapshot` |
 | FI-05 | 已覆盖 | `tests/test_endpoint_deps.py::test_runtime_engine_reflects_factory_output` |
-| FI-06 | 已覆盖 | `tests/test_reliability.py::test_close_keeps_lock_when_background_is_still_running` |
+| FI-06 | 已覆盖 | `tests/test_executor_shutdown_lifecycle.py::test_close_keeps_lock_when_background_is_still_running` |
 | FI-07 | 已覆盖 | `tests/test_auth.py`、`tests/test_endpoint_deps.py` |
 | QC-01 | 已覆盖 | `tests/test_auth.py`、`tests/test_mfq_qc.py::test_qc01_*`（SSRF 私有地址、magic number、路径穿越） |
 | QC-02 | 已覆盖 | `tests/test_cas_resilience.py`、`tests/test_concurrent_transitions.py` |
@@ -184,6 +219,18 @@ MFQ（邰晓梅提出的结构化测试分析方法）分三阶段：**KYM**（K
 | MD-18 | 已覆盖（保守行为） | `tests/test_mfq_borders.py::test_md18_blank_row_table_is_conservatively_skipped`；台账 §7.7 |
 | FI-09 | 已覆盖 | `tests/test_mfq_borders.py::test_fi09_two_tables_keep_independent_source_line_cursors` |
 | QC-07 | 已覆盖 | `tests/test_mfq_borders.py::test_qc07_table_rules_second_run_is_idempotent` |
+| MD-19 | 已覆盖 | `tests/test_mfq_platform.py::test_md19_format_aliases_and_all_conversion_keys_guard_missing_source`；`tests/test_corrupt_inputs.py` |
+| MD-20 | 已覆盖 | `tests/test_mfq_platform.py::test_md20_capability_catalog_is_complete_and_well_formed`；`tests/test_docs_consistency.py` |
+| MD-21 | 已覆盖 | `tests/test_mfq_platform.py::test_md21_operation_admission_matrix_covers_every_operation`；`tests/test_p0_operations.py`；`tests/test_operation_params_validation.py` |
+| MD-22 | 已覆盖 | `tests/test_ocr_pipeline_resume.py`；`tests/test_ocr_pipeline_concurrency.py`；`tests/test_scanned_table.py` |
+| MD-23 | 已覆盖 | `tests/test_converters.py::test_runner_renames_multi_page_png_result_to_zip`；`tests/test_conversion_edge_cases.py` |
+| MD-24 | 已覆盖 | `tests/test_sqlite_tasks.py`；`tests/test_archive_limits.py`；`tests/test_reliability.py` |
+| MD-25 | 已覆盖 | `tests/test_cli.py` |
+| FI-10 | 已覆盖 | `tests/test_mfq_platform.py::test_fi10_http_catalog_matches_operation_and_conversion_registries` |
+| FI-11 | 已覆盖 | `tests/test_e2e_playwright.py::test_all_capabilities_and_operation_forms_exposed`；`tests/test_operation_fields_shared.py` |
+| FI-12 | 已覆盖 | `tests/test_e2e_playwright.py::test_conversion_journey_tab_isolation_and_download`、`test_operation_journey_tab_isolation_and_download` |
+| QC-08 | 已覆盖 | `tests/test_mfq_platform.py::test_qc08_test_design_references_exist_and_every_node_is_traced` |
+| QC-09 | 已覆盖 | `tests/test_mfq_platform.py::test_qc09_test_design_lists_every_live_capability` |
 | 前端-目标格式过滤 | 已覆盖 | `tests/test_frontend_render.py`：真实渲染后读取目标下拉选项与说明区字段 |
 | 前端-任务列表 | 已覆盖 | `tests/test_frontend_render.py`：真实 DOM 上每页 5 条分页、批量选中只勾终态任务、批量条计数 |
 | 前端-能力中心 | 已覆盖 | `tests/test_frontend_render.py`：分组与芯片渲染、不可用项虚线样式、多列网格、搜索过滤与空状态 |
@@ -200,3 +247,76 @@ test_qc_<节点号>_<属性>_<期望>
 ```
 
 这样每行测试都能反向追到本设计文档的节点，覆盖完整性可审计。
+
+## 附录 A 全量能力清单
+
+> 本清单由当前注册表导出；`tests/test_mfq_platform.py::test_qc09_test_design_lists_every_live_capability` 校验每一项能力都出现在文档中。
+
+### A.1 格式转换（177 条）
+
+| 源格式 | 数量 | 目标能力 |
+|---|---:|---|
+| avif | 9 | `avif->bmp` / `avif->gif` / `avif->heic` / `avif->ico` / `avif->jpg` / `avif->pdf` / `avif->png` / `avif->tiff` / `avif->webp` |
+| bmp | 10 | `bmp->avif` / `bmp->gif` / `bmp->heic` / `bmp->ico` / `bmp->jpg` / `bmp->pdf` / `bmp->png` / `bmp->tiff` / `bmp->webp` / `bmp->xlsx` |
+| cbz | 1 | `cbz->pdf` |
+| csv | 2 | `csv->json` / `csv->xlsx` |
+| doc | 1 | `doc->pdf` |
+| docx | 6 | `docx->html` / `docx->jpg` / `docx->md` / `docx->pdf` / `docx->png` / `docx->txt` |
+| eml | 3 | `eml->html` / `eml->md` / `eml->txt` |
+| epub | 3 | `epub->html` / `epub->md` / `epub->txt` |
+| gif | 9 | `gif->avif` / `gif->bmp` / `gif->heic` / `gif->ico` / `gif->jpg` / `gif->pdf` / `gif->png` / `gif->tiff` / `gif->webp` |
+| heic | 10 | `heic->avif` / `heic->bmp` / `heic->gif` / `heic->ico` / `heic->jpg` / `heic->pdf` / `heic->png` / `heic->tiff` / `heic->webp` / `heic->xlsx` |
+| html | 2 | `html->pdf` / `html->txt` |
+| ico | 8 | `ico->avif` / `ico->bmp` / `ico->gif` / `ico->heic` / `ico->jpg` / `ico->png` / `ico->tiff` / `ico->webp` |
+| jpg | 10 | `jpg->avif` / `jpg->bmp` / `jpg->gif` / `jpg->heic` / `jpg->ico` / `jpg->pdf` / `jpg->png` / `jpg->tiff` / `jpg->webp` / `jpg->xlsx` |
+| json | 4 | `json->csv` / `json->tsv` / `json->xlsx` / `json->yaml` |
+| md | 6 | `md->docx` / `md->html` / `md->json` / `md->latex` / `md->pdf` / `md->txt` |
+| odp | 1 | `odp->pptx` |
+| ods | 2 | `ods->csv` / `ods->xlsx` |
+| odt | 1 | `odt->pdf` |
+| pdf | 12 | `pdf->docx` / `pdf->html` / `pdf->jp2` / `pdf->jpg` / `pdf->md` / `pdf->png` / `pdf->pptx` / `pdf->rtf` / `pdf->tiff` / `pdf->txt` / `pdf->xlsx` / `pdf->xml` |
+| png | 10 | `png->avif` / `png->bmp` / `png->gif` / `png->heic` / `png->ico` / `png->jpg` / `png->pdf` / `png->tiff` / `png->webp` / `png->xlsx` |
+| ppt | 3 | `ppt->jpg` / `ppt->pdf` / `ppt->png` |
+| pptx | 3 | `pptx->jpg` / `pptx->pdf` / `pptx->png` |
+| psd | 10 | `psd->avif` / `psd->bmp` / `psd->gif` / `psd->heic` / `psd->ico` / `psd->jpg` / `psd->pdf` / `psd->png` / `psd->tiff` / `psd->webp` |
+| raw | 10 | `raw->avif` / `raw->bmp` / `raw->gif` / `raw->heic` / `raw->ico` / `raw->jpg` / `raw->pdf` / `raw->png` / `raw->tiff` / `raw->webp` |
+| rtf | 1 | `rtf->pdf` |
+| tiff | 10 | `tiff->avif` / `tiff->bmp` / `tiff->gif` / `tiff->heic` / `tiff->ico` / `tiff->jpg` / `tiff->pdf` / `tiff->png` / `tiff->webp` / `tiff->xlsx` |
+| tsv | 2 | `tsv->json` / `tsv->xlsx` |
+| txt | 2 | `txt->docx` / `txt->pdf` |
+| webp | 10 | `webp->avif` / `webp->bmp` / `webp->gif` / `webp->heic` / `webp->ico` / `webp->jpg` / `webp->pdf` / `webp->png` / `webp->tiff` / `webp->xlsx` |
+| xls | 3 | `xls->jpg` / `xls->pdf` / `xls->png` |
+| xlsx | 8 | `xlsx->csv` / `xlsx->html` / `xlsx->jpg` / `xlsx->json` / `xlsx->pdf` / `xlsx->png` / `xlsx->tsv` / `xlsx->xml` |
+| xml | 2 | `xml->json` / `xml->yaml` |
+| yaml | 3 | `yaml->csv` / `yaml->json` / `yaml->xlsx` |
+
+### A.2 文档操作（24 项）
+
+- `add_page_numbers`
+- `add_watermark`
+- `classify_archive`
+- `content_cleanup`
+- `crop_pdf`
+- `extract_fields`
+- `fill_pdf_form`
+- `image_collage`
+- `images_to_pdf`
+- `invoice_ledger`
+- `manage_pages`
+- `merge_documents`
+- `merge_documents_images`
+- `merge_presentation`
+- `merge_word`
+- `pdf_annotations`
+- `pdf_compare`
+- `pdf_edit_content`
+- `pdf_edit_text`
+- `pdf_optimize`
+- `pdf_outline`
+- `pdf_password`
+- `rotate_pdf`
+- `split_pdf`
+
+### A.3 OCR（1 项）
+
+- `ocr`
