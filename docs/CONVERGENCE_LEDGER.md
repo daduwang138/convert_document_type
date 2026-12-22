@@ -89,6 +89,17 @@
 | 修复后验证 | 页 1 表格 12×13，列宽与 200 dpi 源像素比例一致，数据列合并后均宽 307/308 px；行 5/6 为独立「人数」「百分比」；表头恢复「60-69」；旧调用归约矩阵 12×10 兼容 |
 | 回归 | `tests/test_ruling_grid.py` 新增短横分隔线、布局窄列/宽度、倒挂区间重认 3 项，`tests/test_scanned_table.py` 新增 Word 列宽/行高 1 项；表格链路定向 **38 passed**，扩展 13 文件 **141 passed**，ruff/format/mypy 通过；证据 `docs/baselines/20261222_scanned_table_row_geometry.md` |
 
+### 7.2 2026-12-22 扫描件 OCR 小表拉满版心溢出与页数守护降级整页原图
+
+| 项 | 内容 |
+|---|---|
+| 复现样本 | 本地 `tests/测试文件/教师系列职称评审表-带水印.pdf`（18 页扫描件，052）；`tests/测试文件/超大pdf-229页.pdf`（229 页扫描件，068，复测抽取前 3 页） |
+| 用户可见缺陷 | 052 输出 18 页但为 19 张整页图片、0 字、0 表；068 输出 229 页但为 231 张整页图片、0 字、172 MB；均显示“转换成功” |
+| 根因 | `_write_table` 用 `content_width/sum(column_widths)` 把局部小网格拉满版心，052 第 1 页 181px×352px 网格被放大 3.5 倍，行高 9.14cm/行×4=36cm 超页高，OCR 输出 18→30 页（068 229→368 页）；随后 `Route.SCANNED` 的 `enforce_page_count` 页数不一致回退固定版式/整页原图，覆盖可编辑 OCR 结果 |
+| 修复 | `_write_table` 增加 `page_geometry=(页宽 cm, 页高 cm, 图宽 px, 图高 px)`，按 `page_width_cm/page_width_px` 源页比例缩放列宽与行高并限制不超过版心宽高，无页面几何旧调用保持兼容；`enforce_page_count` 增加 `allow_degrade=True`，`Route.SCANNED` 调用传 `allow_degrade=False`，页数不一致时返回 `kept` 保留可编辑 OCR 结果 |
+| 修复后验证 | 052：**18 页、4237 字、18 张真实 Word 表、0 图片**、44,993 B、5m16s（旧 18 页、0 字、0 表、19 图、4.8 MB）；068 前 3 页样本：**3 页、567 字、2 表、0 图片**、37,992 B、59.8 s；001 非回归：2 页、2 表（12×13/31×8）、人数/百分比独立两行、60-69 正确保持 |
+| 回归 | `tests/test_scanned_table.py` 新增小网格按页面物理比例缩放、满版表格受版心宽高上限 2 项；`tests/test_page_count_guard.py` 新增禁用降级保留可编辑结果、扫描路线不触发固定版式/整页原图 2 项；定向 4 个测试文件 **49 passed**，扩展 13 个表格/扫描链路测试文件 **143 passed**，ruff/format/mypy 通过；证据 `docs/baselines/20261222_scanned_page_overflow_scale.md` |
+
 每个修复必须同时给出：复现样本、最小回归测试、修复前后页数/指标、全量定向测试结果和文档同步；否则记入本台账的“保守保留”或“架构 backlog”，不再反复微调。
 
 ## 8. 重新打开条件

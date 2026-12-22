@@ -203,22 +203,51 @@ def _write_table(
     content_width,
     column_widths: tuple[float, ...] = (),
     row_heights: tuple[float, ...] = (),
+    page_geometry: tuple[float, float, int, int] | None = None,
 ) -> None:
     """把矩阵写成真正可编辑的 Word 表格：固定页宽、合并区真合并、小字号适配单页。
 
     传入框线网格检出的 ``column_widths`` / ``row_heights``（源图像素）时按同一比例
     缩放、列宽和行高都跟源表一致，避免统一等分后宽列被压窄、高行被压扁。
+
+    有 ``page_geometry=(页宽 cm, 页高 cm, 图宽 px, 图高 px)`` 时按源页面的物理比例
+    换算（并限制不超过版心），不能把小表强行拉到版心宽：下划线表单/评审表封面
+    检出的局部小网格只有 181 px 宽，按版心宽反算会把行高放大 6 倍，整页被撑成
+    3 页，最终触发页数守护把可编辑 OCR 结果替换成整页图片。
     """
     from docx.enum.table import WD_ALIGN_VERTICAL, WD_ROW_HEIGHT_RULE, WD_TABLE_ALIGNMENT
-    from docx.shared import Pt
+    from docx.shared import Cm, Pt
 
     rows, columns = len(matrix), len(matrix[0])
     table = document.add_table(rows=rows, cols=columns)
     table.style = "Table Grid"
     table.alignment = WD_TABLE_ALIGNMENT.CENTER
     table.autofit = False
-    _set_table_width(table, content_width)
-    widths = _scaled_column_widths(columns, content_width, column_widths)
+    cm_per_px: float | None = None
+    if (
+        column_widths
+        and len(column_widths) == columns
+        and sum(column_widths) > 0
+        and page_geometry is not None
+        and page_geometry[2] > 1
+        and page_geometry[3] > 1
+    ):
+        page_width_cm, page_height_cm, page_width_px, _page_height_px = page_geometry
+        content_width_cm = max(page_width_cm - 2 * _MARGIN_CM, 5.0)
+        content_height_cm = max(page_height_cm - 2 * _MARGIN_CM, 5.0)
+        scale_candidates = [
+            page_width_cm / page_width_px,
+            content_width_cm / sum(column_widths),
+        ]
+        if row_heights and len(row_heights) == rows and sum(row_heights) > 0:
+            scale_candidates.append(content_height_cm / sum(row_heights))
+        cm_per_px = min(scale for scale in scale_candidates if scale > 0)
+        target_total = min(int(Cm(sum(column_widths) * cm_per_px)), int(content_width))
+        widths = [max(1, int(round(Cm(width * cm_per_px)))) for width in column_widths]
+        widths[-1] = max(1, widths[-1] + target_total - sum(widths))
+    else:
+        widths = _scaled_column_widths(columns, content_width, column_widths)
+    _set_table_width(table, sum(widths))
     for column_index, width in enumerate(widths):
         table.columns[column_index].width = width
     for row in table.rows:
@@ -240,9 +269,13 @@ def _write_table(
         and len(column_widths) == columns
         and sum(column_widths) > 0
     ):
-        scale = float(content_width) / float(sum(column_widths))
+        emu_per_px = (
+            float(Cm(cm_per_px))
+            if cm_per_px is not None
+            else float(content_width) / float(sum(column_widths))
+        )
         for row, height in zip(table.rows, row_heights, strict=False):
-            row.height = int(round(height * scale))
+            row.height = int(round(height * emu_per_px))
             row.height_rule = WD_ROW_HEIGHT_RULE.AT_LEAST
     font_size = _table_font_size(rows)
     for row_index, row in enumerate(matrix):
@@ -371,6 +404,12 @@ class OcrTableDocxFallback:
                     if matrix:
                         bounds, page_pil = _table_bounds(image, matrix)
                         page_width_px = page_pil.width if page_pil is not None else 1
+                        page_height_px = page_pil.height if page_pil is not None else 1
+                        geometry = (
+                            (page_width_cm, page_height_cm, page_width_px, page_height_px)
+                            if page_pil is not None
+                            else None
+                        )
                         _add_outside_cells(document, cells, bounds, page_width_px, above=True)
                         _write_table(
                             document,
@@ -379,6 +418,7 @@ class OcrTableDocxFallback:
                             content_width,
                             layout.column_widths,
                             layout.row_heights,
+                            page_geometry=geometry,
                         )
                         _add_outside_cells(document, cells, bounds, page_width_px, above=False)
                         continue

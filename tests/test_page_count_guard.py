@@ -89,6 +89,18 @@ def test_enforce_page_count_keeps_matching_output(tmp_path):
     assert target.read_bytes() == b"flow-sentinel"
 
 
+def test_enforce_page_count_can_preserve_editable_output_on_mismatch(tmp_path):
+    from convert_tool.infrastructure.converters.page_guard import enforce_page_count
+
+    pdf = tmp_path / "two.pdf"
+    _make_pdf(pdf, pages=2)
+    target = tmp_path / "ocr.docx"
+    target.write_bytes(b"editable-ocr-sentinel")
+    status = enforce_page_count(pdf, target, 2, counter=lambda _: 5, allow_degrade=False)
+    assert status == "kept"
+    assert target.read_bytes() == b"editable-ocr-sentinel"
+
+
 def test_enforce_page_count_skips_when_renderer_unavailable(tmp_path):
     from convert_tool.infrastructure.converters.page_guard import enforce_page_count
 
@@ -332,3 +344,46 @@ def test_extreme_long_document_prefers_fixed_layout(tmp_path):
 
     fixed_context = ConversionContext(key, source, tmp_path / "fixed.docx", layout=LayoutMode.FIXED)
     assert decide(converter._collect_facts(fixed_context, 911, False)).route is Route.FIXED
+
+
+def test_scanned_route_never_degrades_editable_ocr_to_raster(tmp_path, monkeypatch):
+    """扫描件 OCR 页数超出时保留可编辑文本，不许用固定版式/整页图片覆盖。"""
+    import pymupdf
+    from docx import Document
+    from docx.oxml.ns import qn
+
+    from convert_tool.domain.value_objects import ConversionKey, FileFormat
+    from convert_tool.infrastructure.converters import page_guard
+    from convert_tool.infrastructure.converters.contracts import ConversionContext
+    from convert_tool.infrastructure.converters.pdf import PdfToDocxConverter
+
+    pdf = tmp_path / "scan.pdf"
+    document = pymupdf.open()
+    document.new_page(width=400, height=500)
+    document.save(str(pdf))
+    document.close()
+
+    class FakeScannedFallback:
+        def convert(self, context: ConversionContext) -> None:
+            output = Document()
+            output.add_paragraph("OCR 可编辑文本")
+            output.save(str(context.target_path))
+
+    def forbid_degrade(*_args, **_kwargs):
+        raise AssertionError("扫描件 OCR 路线不应降级为固定版式/整页原图")
+
+    monkeypatch.setattr(page_guard, "_fallback_fixed", forbid_degrade)
+    monkeypatch.setattr(page_guard, "_fallback_raster", forbid_degrade)
+
+    target = tmp_path / "out.docx"
+    converter = PdfToDocxConverter(
+        scanned_fallback=FakeScannedFallback(),
+        max_pages=50,
+        docx_page_counter=lambda _: 2,
+    )
+    key = ConversionKey(FileFormat("pdf"), FileFormat("docx"))
+    converter.convert(ConversionContext(key=key, source_path=pdf, target_path=target))
+
+    result = Document(str(target))
+    assert "OCR 可编辑文本" in _text(result)
+    assert not list(result.element.body.iter(qn("wp:anchor")))

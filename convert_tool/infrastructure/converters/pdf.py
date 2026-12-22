@@ -567,7 +567,8 @@ class PdfToDocxConverter:
                 )
             self._scanned_fallback.convert(context)
             if context.target_path.exists():
-                self._enforce_page_count(context, source_pages)
+                # OCR 已经给出可编辑结果：即使页数略超也保留编辑能力，不许再覆盖成整页图片。
+                self._enforce_page_count(context, source_pages, allow_degrade=False)
             return _PLAN_DONE, engine
 
         if plan.route is Route.FIXED:
@@ -636,6 +637,7 @@ class PdfToDocxConverter:
         *,
         fixed_already: bool = False,
         quality_gate: bool = False,
+        allow_degrade: bool = True,
     ) -> str:
         from .page_guard import enforce_page_count
 
@@ -646,6 +648,7 @@ class PdfToDocxConverter:
             self._docx_page_counter,
             fixed_already=fixed_already,
             quality_gate=quality_gate,
+            allow_degrade=allow_degrade,
         )
 
     def _use_fixed_layout(self, context: ConversionContext | None = None) -> bool:

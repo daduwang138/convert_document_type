@@ -79,6 +79,13 @@ Word 输出（`OcrTableDocxFallback`）拿到 `merges` 后调 `cell.merge`，跨
 交错窄列与各行像素高度，供 Word 输出按页宽比例写 `gridCol`/`tcW`（合并区为跨列宽之和）与
 `trHeight`（`AT_LEAST`）；`matrix_and_merges_from_image_bytes` 等旧入口仍返回删空行列的归约矩阵。
 
+2026-12-22 全量审计后补页面几何约束：`_write_table` 可接收
+`page_geometry=(页宽 cm, 页高 cm, 图宽 px, 图高 px)`，此时列宽与行高统一按
+`min(页宽 cm/图宽 px, 版心宽 cm/列宽和 px, 版心高 cm/行高和 px)` 缩放并居中，表格不再被
+强制拉满版心，局部小网格（如评审表封面的下划线表单）不会被放大到整页溢出；同时
+`Route.SCANNED` 走页数守护时传 `allow_degrade=False`，即使 OCR 输出页数与源 PDF 不一致也
+保留可编辑文本，不再用固定版式/整页原图覆盖。
+
 ## 4. 打包与开关
 
 * `server.spec` 已把权重写进 `datas`（`convert_tool/infrastructure/tables/models`），

@@ -176,3 +176,74 @@ def test_write_table_preserves_source_column_widths_and_row_heights(tmp_path):
         int(re.search(r'<w:tcW[^>]*w:w="(\d+)"', cell).group(1)) for cell in row1_cells
     ]
     assert abs(merged_widths[1] - (columns[1] + columns[2])) <= 1
+
+
+def test_write_table_uses_page_relative_scale_for_small_table(tmp_path):
+    """页面几何已知时，小网格按源页比例缩放，不能拉满版心把行高放大到整页溢出。"""
+    import re
+    import zipfile
+
+    from docx import Document
+    from docx.shared import Cm
+
+    from convert_tool.infrastructure.converters.scanned_table import _write_table
+
+    document = Document()
+    matrix = [["a", "b", "c"], ["1", "2", "3"], ["4", "5", "6"], ["7", "8", "9"]]
+    # 模拟 052 封面：A4 200dpi 图 1653x2339 px，只检出 181px 宽、352px 高的局部网格。
+    _write_table(
+        document,
+        matrix,
+        (),
+        Cm(21.0 - 2 * 1.2),
+        column_widths=(32.0, 18.0, 131.0),
+        row_heights=(89.0, 87.0, 88.0, 88.0),
+        page_geometry=(21.0, 29.7, 1653, 2339),
+    )
+    target = tmp_path / "small.docx"
+    document.save(str(target))
+    xml = zipfile.ZipFile(target).read("word/document.xml").decode("utf-8")
+    table_xml = re.findall(r"<w:tbl>.*?</w:tbl>", xml, re.S)[0]
+    grid = re.search(r"<w:tblGrid>.*?</w:tblGrid>", table_xml, re.S).group(0)
+    columns = [int(value) for value in re.findall(r'<w:gridCol w:w="(\d+)"', grid)]
+    # 181px * 21cm/1653px ≈ 2.30cm（≈1304 twips），远小于版心 18.6cm。
+    total_twips = sum(columns)
+    assert 1200 <= total_twips <= 1400, total_twips
+    heights = [int(value) for value in re.findall(r'<w:trHeight w:val="(\d+)"', table_xml)]
+    assert len(heights) == 4
+    # 352px * 21/1653 ≈ 4.47cm（≈2534 twips），不应放大到 36cm。
+    assert sum(heights) <= 2700, sum(heights)
+
+
+def test_write_table_caps_table_to_content_area_when_source_is_full_bleed(tmp_path):
+    """源表几乎占满页宽时也不能超过版心宽度与版心高度。"""
+    import re
+    import zipfile
+
+    from docx import Document
+    from docx.shared import Cm
+
+    from convert_tool.infrastructure.converters.scanned_table import _write_table
+
+    document = Document()
+    matrix = [["a", "b"], ["1", "2"]]
+    _write_table(
+        document,
+        matrix,
+        (),
+        Cm(21.0 - 2 * 1.2),
+        column_widths=(1600.0, 100.0),
+        row_heights=(2000.0, 1000.0),
+        page_geometry=(21.0, 29.7, 1653, 2339),
+    )
+    target = tmp_path / "full.docx"
+    document.save(str(target))
+    xml = zipfile.ZipFile(target).read("word/document.xml").decode("utf-8")
+    table_xml = re.findall(r"<w:tbl>.*?</w:tbl>", xml, re.S)[0]
+    grid = re.search(r"<w:tblGrid>.*?</w:tblGrid>", table_xml, re.S).group(0)
+    columns = [int(value) for value in re.findall(r'<w:gridCol w:w="(\d+)"', grid)]
+    # 版心 18.6cm ≈ 10545 twips
+    assert sum(columns) <= 10560
+    heights = [int(value) for value in re.findall(r'<w:trHeight w:val="(\d+)"', table_xml)]
+    # 版心高 27.3cm ≈ 15477 twips
+    assert sum(heights) <= 15500

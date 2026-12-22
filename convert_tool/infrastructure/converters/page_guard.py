@@ -266,11 +266,15 @@ def enforce_page_count(
     *,
     fixed_already: bool = False,
     quality_gate: bool = False,
+    allow_degrade: bool = True,
 ) -> str:
     """核验并强制 Word 页数与源 PDF 一致。
 
     返回值：`matched`（原本一致）、`fixed`（已回退固定版式）、`raster`
     （已回退整页原图）、`unverified`（无渲染引擎无法核验）、`kept`（兜底失败）。
+
+    `allow_degrade=False` 用于扫描件 OCR 路线：页数不一致时保留可编辑 OCR 结果
+    并返回 `kept`，不再用固定版式/整页图片覆盖已识别出的可编辑文本。
 
     开启质量门且使用默认核验器（未注入 `counter`）时，先渲染一次 DOCX→PDF：
     页数从这份 PDF 读，页数一致时版面评分继续用同一份 PDF，不再二次渲染。
@@ -292,6 +296,7 @@ def enforce_page_count(
                     probe,
                     quality_gate=True,
                     fixed_already=False,
+                    allow_degrade=allow_degrade,
                     rendered_pdf=shared,
                 )
     return _judge_page_count(
@@ -302,6 +307,7 @@ def enforce_page_count(
         probe,
         quality_gate=quality_gate,
         fixed_already=fixed_already,
+        allow_degrade=allow_degrade,
     )
 
 
@@ -314,6 +320,7 @@ def _judge_page_count(
     *,
     quality_gate: bool,
     fixed_already: bool,
+    allow_degrade: bool = True,
     rendered_pdf: Path | None = None,
 ) -> str:
     if rendered is None:
@@ -327,6 +334,14 @@ def _judge_page_count(
             if fallback_status is not None:
                 return fallback_status
         return "matched"
+
+    if not allow_degrade:
+        logger.warning(
+            "Word 输出页数与源 PDF 不一致：源 %d 页，输出 %d 页；扫描件保留可编辑 OCR 结果，不降级为固定版式/整页原图",
+            source_pages,
+            rendered,
+        )
+        return "kept"
 
     logger.warning(
         "Word 输出页数与源 PDF 不一致：源 %d 页，输出 %d 页；优先保证页数一致，改用保留原格式落版",
