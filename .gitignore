@@ -27,5 +27,13 @@ tmp_*
 .workbuddy-ai/
 docs/baselines/*.docx
 
+# 本地辅助与草稿文件（不入库）
+/.workbuddy/
+/CLAUDE.md
+/REMAINING_OPTIMIZATIONS.md
+/python-backend-review.zip
+/进度总览.html
+/todolist1222.md
+
 # TableFormer 权重（185 MB，按需 tools/fetch_table_models.py 下载）
 convert_tool/infrastructure/tables/models/tableformer/
