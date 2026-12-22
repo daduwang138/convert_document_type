@@ -70,4 +70,4 @@
 - `tests/test_pdf_fixed_layout.py` 新增 `test_trim_line_padding_spaces_uses_rawdict_visible_bounds`；定向 `tests/test_pdf_fixed_layout.py tests/test_layout_metrics.py` **39 passed**；
 - 全量后端测试：**1605 passed in 433.58s**；ruff / format / mypy 通过；
 - 基线文件：`docs/baselines/layout_iou_flow.json/.md`、`docs/baselines/layout_iou_fixed.json/.md` 已刷新；
-- 文档同步：README、CHANGELOG、`docs/DESIGN.md`、`docs/INDUSTRY_LEADER_GAP.md`、`docs/baselines/README.md`、`docs/BENCHMARK.md`、`todolist.md`；`docs/benchmark_history.json` 记录本轮快照。
+- 文档同步：README、CHANGELOG、`docs/DESIGN.md`、`docs/INDUSTRY_LEADER_GAP.md`、`docs/baselines/README.md`、`docs/BENCHMARK.md`；`docs/benchmark_history.json` 记录本轮快照。

@@ -28,4 +28,4 @@
 
 ## 文档同步
 
-README、CHANGELOG、`docs/DESIGN.md`、`docs/CAPABILITY_INVENTORY.md`、`docs/INDUSTRY_LEADER_GAP.md`、`docs/baselines/README.md` 与 `todolist.md` 已同步。
+README、CHANGELOG、`docs/DESIGN.md`、`docs/CAPABILITY_INVENTORY.md`、`docs/INDUSTRY_LEADER_GAP.md`、`docs/baselines/README.md` 已同步。

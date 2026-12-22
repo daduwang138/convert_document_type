@@ -69,7 +69,7 @@ py -3.12 -m tools.eval_fidelity_baseline --output docs/baselines/fidelity_baseli
 > 另新增 `table_header` pass 给高置信明细表首行写 `w:tblHeader`（跨页自动重复列名）；
 > 通用性体检后放宽长列名阈值并支持「合并分组标题 + 列名」两层表头，评审样本命中 **7 张**
 > （含 18 字长列名的 T3 与两层 T11），全国数据资源报告明细表同样命中，标签/意见/叙述块零误标，
-> 文本不变。详见 `todolist.md` 第十九、二十轮。
+> 文本不变。详见 `docs/archive/todolist_history_2026-12.md` 第十九、二十轮。
 
 后续又补了三类「静默丢内容 / 整份失败」的缺陷（详见 `docs/SCALE_AUDIT.md`）：
 
@@ -1406,7 +1406,7 @@ validate、页/帧结构断言、表格尺寸断言、基线 JSON/MD 一致性�
 - **CI/Release**：`.github/workflows/release.yml` 去掉 Inno Setup 安装与构建步骤、安装包产物路径与 Release 文案，仅保留绿色版 zip + SHA256。
 - **说明与文档**：`build_server.py` 使用说明改为「绿色免安装版：整目录复制即可用，不写卸载程序」；
   README、`打包.md` 删除安装包章节并说明只分发绿色目录/zip；`docs/INDUSTRY_LEADER_GAP.md` 的分发/签名规划改为仅绿色版；
-  零散「随安装包分发」表述同步为「随绿色版分发包」；todolist 历史安装版记录标注已移除。
+  零散「随安装包分发」表述同步为「随绿色版分发包」。
 - **能力口径顺带修正**：`CAPABILITY_INVENTORY.md` 源/目标格式数 24→16 改为实测 **24→18**；
   `INDUSTRY_LEADER_GAP.md` 质量分布 64/16/16 与四个 Tab 同步为实测 63/16/17 与三个 Tab。
 - **自动门禁**：`tests/test_docs_consistency.py` 新增「安装版文件/流程/README/使用说明彻底移除」断言，

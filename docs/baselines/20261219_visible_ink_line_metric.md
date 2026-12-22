@@ -70,4 +70,4 @@
 - 定向：`tests/test_layout_metrics.py` 14 passed；`tests/test_benchmark_dashboard.py`、`tests/test_docs_consistency.py` 等通过；
 - 全量后端测试：**1604 passed in 417.87s**；ruff / format / mypy 通过；
 - 基线文件：`docs/baselines/layout_iou_flow.json/.md`、`docs/baselines/layout_iou_fixed.json/.md` 已刷新；
-- 文档同步：README、CHANGELOG、`docs/DESIGN.md`、`docs/INDUSTRY_LEADER_GAP.md`、`docs/baselines/README.md`、`docs/BENCHMARK.md`、`todolist.md`；`docs/benchmark_history.json` 记录本轮快照。
+- 文档同步：README、CHANGELOG、`docs/DESIGN.md`、`docs/INDUSTRY_LEADER_GAP.md`、`docs/baselines/README.md`、`docs/BENCHMARK.md`；`docs/benchmark_history.json` 记录本轮快照。

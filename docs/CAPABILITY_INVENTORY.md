@@ -1,7 +1,7 @@
 # 能力清单 · 还原度评级 · 优先级排序
 
 > 生成日期：2026-12-11；最近核对：2026-12-20（能力矩阵 202 条；同步公开语料 111 份扩展保真/版式基线与收敛台账，PDF→Word 主指标已达标并冻结，复杂长尾按固定版式/原图保守保留）。2026-12-18 同步（能力矩阵 202 条，新增 ODS → XLSX/CSV、ODP → PPTX 与 `pdf_annotations` 批注清单导出；TSV/YAML/通用 XML 互通、OOXML 宏/放映格式别名、图片导出与像素格式 P1 及 P2 AVIF/HEIC 编码、PSD 合并图、相机 RAW 只读解码已落地）。数据来源全部来自代码实测（`build_converter_registry()` / `build_operation_registry()` / `Container.list_transformations`）与本仓库的真实样本门禁，不依赖人工记忆。
-> 目标依据：`docs/PROJECT_GOALS.md`（所有者 2026-12-09 定稿）、`docs/PRODUCT_ROADMAP.md`、`docs/FEATURE_GAP.md`、`todolist.md`。
+> 目标依据：`docs/PROJECT_GOALS.md`（所有者 2026-12-09 定稿）、`docs/PRODUCT_ROADMAP.md`、`docs/FEATURE_GAP.md`。
 > 本文是**现状盘点与排序**，不是承诺清单；与代码冲突时以代码为准。
 
 ---
@@ -171,7 +171,7 @@ AVIF 使用 Pillow 内置 libavif；HEIC 编码依赖 pillow-heif 的 x265 编�
 
 目标：像 Word 那样直接改文字 / 替换图片。
 
-现状：**已落地** `pdf_edit_text`（查找替换，近似等长文本）与 `pdf_edit_content`（块级改字 / 删字 / 换图 / 贴图 / 批注，保留原字号与颜色，擦除保留框线与底纹），见 §3 与 `docs/INDUSTRY_LEADER_GAP.md`。仍不做整段自动回流重排（`todolist.md` L3 判定 >16 周，成本过高）；需要重排时走「OCR → 可编辑 Word/PPT → 再转 PDF」的替代路径。
+现状：**已落地** `pdf_edit_text`（查找替换，近似等长文本）与 `pdf_edit_content`（块级改字 / 删字 / 换图 / 贴图 / 批注，保留原字号与颜色，擦除保留框线与底纹），见 §3 与 `docs/INDUSTRY_LEADER_GAP.md`。仍不做整段自动回流重排（早期评估判定 >16 周，成本过高）；需要重排时走「OCR → 可编辑 Word/PPT → 再转 PDF」的替代路径。
 
 ### 5.4 格式覆盖缺口
 

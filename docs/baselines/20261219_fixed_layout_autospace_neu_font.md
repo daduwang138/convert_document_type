@@ -69,4 +69,4 @@ flow 基线主要中文报告样本提升：
 
 ## 文档同步
 
-README、CHANGELOG、`docs/BENCHMARK.md`、`docs/INDUSTRY_LEADER_GAP.md`、`docs/baselines/README.md` 与 `todolist.md` 已同步；`docs/benchmark_history.json` 记录本轮快照。
+README、CHANGELOG、`docs/BENCHMARK.md`、`docs/INDUSTRY_LEADER_GAP.md`、`docs/baselines/README.md` 已同步；`docs/benchmark_history.json` 记录本轮快照。

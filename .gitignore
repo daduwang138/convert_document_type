@@ -33,7 +33,8 @@ docs/baselines/*.docx
 /REMAINING_OPTIMIZATIONS.md
 /python-backend-review.zip
 /进度总览.html
-/todolist1222.md
+/todolist*.md
+/问题整改-*.md
 
 # TableFormer 权重（185 MB，按需 tools/fetch_table_models.py 下载）
 convert_tool/infrastructure/tables/models/tableformer/

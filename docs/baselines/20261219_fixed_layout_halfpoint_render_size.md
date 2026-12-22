@@ -81,4 +81,4 @@ wide += em_width * rendered_size
 
 ## 文档同步
 
-README、CHANGELOG、`docs/DESIGN.md`、`docs/INDUSTRY_LEADER_GAP.md`、`docs/baselines/README.md`、`docs/BENCHMARK.md` 与 `todolist.md` 已同步；`docs/benchmark_history.json` 记录本轮快照。
+README、CHANGELOG、`docs/DESIGN.md`、`docs/INDUSTRY_LEADER_GAP.md`、`docs/baselines/README.md`、`docs/BENCHMARK.md` 已同步；`docs/benchmark_history.json` 记录本轮快照。

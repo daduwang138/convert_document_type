@@ -251,7 +251,7 @@ tests/               # 单元、契约、端到端与保真门禁测试
 - 产品与架构：[项目目标](docs/PROJECT_GOALS.md) · [架构](docs/ARCHITECTURE.md) · [设计](docs/DESIGN.md) · [能力清单](docs/CAPABILITY_INVENTORY.md) · [转换矩阵](docs/CONVERSION_MATRIX.md)
 - 质量与基准：[测试设计](docs/TEST_DESIGN.md) · [精度与性能看板](docs/BENCHMARK.md) · [外部对照基准](docs/COMPETITIVE_BENCHMARK.md) · [基线明细](docs/baselines/README.md) · [收敛台账](docs/CONVERGENCE_LEDGER.md)
 - 发布与参与：[发布说明](docs/RELEASE_NOTES.md) · [贡献指南](CONTRIBUTING.md) · [变更日志](CHANGELOG.md)
-- 演进记录：[CHANGELOG.md](CHANGELOG.md) · [todolist.md](todolist.md) · [格式扩展规划](docs/FORMAT_EXPANSION_PLAN.md) · [行业差距](docs/INDUSTRY_LEADER_GAP.md)
+- 演进记录：[CHANGELOG.md](CHANGELOG.md) · [历史归档](docs/archive/todolist_history_2026-12.md) · [格式扩展规划](docs/FORMAT_EXPANSION_PLAN.md) · [行业差距](docs/INDUSTRY_LEADER_GAP.md)
 
 > 动态数字以 `GET /api/transformations` 与 `pytest` 实测为准；历史快照见 [docs/FEATURE_GAP.md](docs/FEATURE_GAP.md)、[docs/PRODUCT_ROADMAP.md](docs/PRODUCT_ROADMAP.md) 与 [docs/archive/](docs/archive/)。
 

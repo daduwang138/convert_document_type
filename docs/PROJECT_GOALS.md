@@ -1,7 +1,7 @@
 # 项目目标（采访定稿）
 
 > 定稿日期：2026-12-09；追加：2026-12-16（图片导出与像素格式转换目标）。来源：与项目所有者逐问逐答确认，作为后续开发的**目标依据**。
-> 本文只回答「要做什么、给谁做、做到什么程度、按什么顺序做」；架构与实现细节以 `ARCHITECTURE.md` / `DESIGN.md` 为准，当前对标进度以 `FEATURE_GAP.md` / `PRODUCT_ROADMAP.md` / `../todolist.md` 为准。
+> 本文只回答「要做什么、给谁做、做到什么程度、按什么顺序做」；架构与实现细节以 `ARCHITECTURE.md` / `DESIGN.md` 为准，当前对标进度以 `FEATURE_GAP.md` / `PRODUCT_ROADMAP.md` 为准。
 
 ## 1. 一句话定位
 
@@ -152,7 +152,7 @@ SVG/PDF→位图属于 **rasterization（光栅化）**，归入图片导出能�
 
 - `../README.md`：主文档（命令、环境变量、能力矩阵、边界）
 - `PRODUCT_ROADMAP.md`：竞争力功能评估，量化重要性与难度
-- `FEATURE_GAP.md` / `../todolist.md`：对标进度与执行记录
+- `FEATURE_GAP.md`：对标进度与执行记录
 - `ARCHITECTURE.md` / `DESIGN.md`：架构与深层实现
 - `FORMAT_EXPANSION_PLAN.md`：格式扩展的分批方案与验收口径（含 6.3 图片导出细化方案）
 - **本文**：所有者在 2026-12-09 采访及 2026-12-16 追加确认中确立的目标，优先级冲突时以本文为准

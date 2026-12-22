@@ -39,4 +39,4 @@ flow（可编辑）模式对普通单栏/多栏多页文档走 pdf2docx 流式�
 | 阅读顺序 τ | 0.9878 | 0.9873 |
 | 页匹配率 | 0.9615 | 0.9615 |
 
-产物：`docs/baselines/layout_iou_flow.json` / `.md`。同步更新 `docs/baselines/README.md`、`docs/INDUSTRY_LEADER_GAP.md`、`README.md` API 说明、`todolist.md`。
+产物：`docs/baselines/layout_iou_flow.json` / `.md`。同步更新 `docs/baselines/README.md`、`docs/INDUSTRY_LEADER_GAP.md`、`README.md` API 说明与历史归档。
