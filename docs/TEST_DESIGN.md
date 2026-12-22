@@ -74,6 +74,26 @@ MFQ（邰晓梅提出的结构化测试分析方法）分三阶段：**KYM**（K
 
 状态机采用「状态覆盖 + 迁移覆盖 + 关键迁移对」：每个状态至少进入一次，每条迁移至少执行一次，重点迁移对（start→cancel→fail、start→complete→expire、fail→requeue→start）必须成组测试。非法迁移验证守卫生效。
 
+### 2.4 PDF→Word 框线与表格保真模型
+
+被测对象是「源 PDF 矢量框线 → Word 表格边框」的保真输出。核心输入是 PyMuPDF `get_drawings()` 的线型/颜色/线宽/透明度、页面文本行，以及 DOCX 表格行结构与 `tcBorders/tblBorders`。
+
+| 编号 | 模型节点 | 规则与不变量 | 风险 |
+|---|---|---|---|
+| MD-14 | 框线可见性与填充判定 | 透明度 ≤ 0.01 的描边/填充不是可见框线；白底填充矩形忽略；细长深色填充矩形可作为 `single` 实线 | 透明构造线/蒙版被误识别为框线，切出 phantom 行 |
+| MD-15 | PDF dash → Word 边框 | 按 dash 首个实线段长度判 `dotted/dashed`（如 `[0 2.25]` 是 dotted）；`sz=round(width*8)`、颜色按 RGB 写入；表单引擎与 pdf2docx+table_rules 两条路线同源一致 | 宽间距点线被写成虚线，或颜色/线宽丢失 |
+| MD-16 | 流式 table_rules 四边显隐 | 逐行匹配源文本，按源水平/垂直框线还原四边；源页无底边写 `nil`；表级 `tblBorders` 统一写 `none`；无横线视觉行合并 | 默认实线网格补出多余线，或缺失边误画实线 |
+| MD-17 | 固定版式矢量框线 | 固定版式将矢量图形/框线渲染成页面背景图，不把源框线归一成 Word 表格边框 | 固定版式丢框线或输出表格化假版式 |
+| MD-18 | 空行与 `vMerge` 保守边界 | 表内出现完全空 `<w:tr>` 时整表跳过；含 `vMerge` 的单元格不改写边框（见收敛台账 §7.7） | 错配行几何造成更大面积错线，先保守保留 |
+
+### 2.5 框线保真基础用例策略
+
+- **样式矩阵**：`single`、`[1 1]`、`[0 2.25]`、`[0.5 3]`、`[4 2]`，叠加线宽与颜色检查。
+- **可见性矩阵**：透明描边、透明填充、白底填充、深色细填充矩形。
+- **显隐矩阵**：完整四边、分开四边（底边缺失写 `nil`）、无内部横线的多行正文。
+- **引擎矩阵**：表单/坐标引擎、流式 pdf2docx + `table_rules`、固定版式。
+- **保守边界**：空表行整表跳过、重复执行幂等、多表连续匹配游标推进。
+
 ## 3. FI — 功能交互测试分析与设计
 
 单功能正确不代表组合正确。以下五组交互是设计重点：
@@ -88,6 +108,7 @@ MFQ（邰晓梅提出的结构化测试分析方法）分三阶段：**KYM**（K
 | FI-06 | 单实例锁 × 关闭失败 | 后台任务未 drain 完时释放锁导致并发写 | close 返回 False 时保留锁；第二次实例启动被拒 |
 | FI-07 | 鉴权 × 路由 | 静态资源/首页被误保护导致前端死锁；API 未保护 | `/api/health`、`/api/metrics` 公开；其余 API 需 Bearer；非回环绑定强制 token |
 | FI-08 | 删除 × 运行中任务 × 批量 | 删除运行中任务导致执行器写回幽灵记录；批删部分成功留下不一致 | 非终态任务整批拒绝删除（提示先取消），校验先于任何副作用；批删去重；删除同时回收 source/result/artifacts/inputs |
+| FI-09 | 多表连续匹配 × 源行游标 | 前一表的源行游标未推进，第二张同文表错配前一表的框线样式 | 同一 PDF 内多张表按文档顺序消费源行；同文多表时后表必须使用第二段源框线（dotted vs dashed 可区分） |
 
 ## 4. QC — 质量属性测试分析与设计
 
@@ -99,6 +120,7 @@ MFQ（邰晓梅提出的结构化测试分析方法）分三阶段：**KYM**（K
 | QC-04 | 性能边界 | 归档数量/字节上限；TIFF 页数上限；图片帧数上限；探测不阻塞并发读者 | `test_qc_limits_*` |
 | QC-05 | 可观测性 | 请求计数器与耗时直方图；request_id 贯穿日志与错误响应；错误分类不泄露内部上下文 | `test_qc_metrics_*` |
 | QC-06 | 交付文档一致性 | 能力计数、API 表、环境变量、打包可选依赖、内置使用说明、基准看板与已下线功能必须和代码/构建脚本一致 | `test_docs_consistency.py`、`test_benchmark_gate.py`、`test_benchmark_dashboard.py` |
+| QC-07 | 框线后处理幂等性 | 同一 DOCX 重复执行 `table_rules` 第二次必须无变更：行数、段数与边框样式保持不变 | `test_mfq_borders.py::test_qc07_table_rules_second_run_is_idempotent` |
 
 ## 5. 测试数据设计
 
@@ -155,6 +177,13 @@ MFQ（邰晓梅提出的结构化测试分析方法）分三阶段：**KYM**（K
 | QC-05 | 已覆盖 | `tests/test_metrics.py`、`tests/test_observability.py` |
 | QC-06 | 已覆盖 | `tests/test_docs_consistency.py`：能力计数、API/环境变量文档、打包说明、安装版移除与下线功能残留 |
 | FI-08 | 已覆盖 | `tests/test_deletion.py::test_delete_rejects_running_task_without_side_effects`、`test_delete_batch_deduplicates_ids`、`test_deletion.py::test_delete_routes_delegate_to_use_case` |
+| MD-14 | 已覆盖 | `tests/test_mfq_borders.py::test_md14_transparent_shapes_ignored_and_dark_fill_line_kept` |
+| MD-15 | 已覆盖 | `tests/test_mfq_borders.py::test_md15_wide_gap_dotted_with_color_width_survives_both_routes`；`tests/test_pdf_table_rules.py::test_dash_style_maps_pdf_dash_pattern_to_word_border` |
+| MD-16 | 已覆盖 | `tests/test_mfq_borders.py::test_md16_table_rules_restores_edges_and_open_bottom_as_nil`；`tests/test_pdf_table_rules.py::test_table_rules_post_pass_merges_phantom_line_rows_and_restores_dotted`、`test_admission_ticket_notes_area_has_no_extra_lines_and_dotted_border` |
+| MD-17 | 已覆盖 | `tests/test_mfq_borders.py::test_md17_fixed_layout_keeps_vector_borders_as_background`；`tests/test_pdf_fixed_layout.py::test_fixed_layout_renders_vector_art_background` |
+| MD-18 | 已覆盖（保守行为） | `tests/test_mfq_borders.py::test_md18_blank_row_table_is_conservatively_skipped`；台账 §7.7 |
+| FI-09 | 已覆盖 | `tests/test_mfq_borders.py::test_fi09_two_tables_keep_independent_source_line_cursors` |
+| QC-07 | 已覆盖 | `tests/test_mfq_borders.py::test_qc07_table_rules_second_run_is_idempotent` |
 | 前端-目标格式过滤 | 已覆盖 | `tests/test_frontend_render.py`：真实渲染后读取目标下拉选项与说明区字段 |
 | 前端-任务列表 | 已覆盖 | `tests/test_frontend_render.py`：真实 DOM 上每页 5 条分页、批量选中只勾终态任务、批量条计数 |
 | 前端-能力中心 | 已覆盖 | `tests/test_frontend_render.py`：分组与芯片渲染、不可用项虚线样式、多列网格、搜索过滤与空状态 |
