@@ -22,36 +22,8 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -e .[dev]
 
-      - name: Compile check
-        run: python -m compileall -q convert_tool tests tools main.py build_server.py
-
-      - name: Lint (ruff)
-        run: python -m ruff check convert_tool tests tools main.py build_server.py
-
-      - name: Format check (black-compatible)
-        run: python -m ruff format --check convert_tool tests tools main.py build_server.py
-
-      - name: Type check (mypy)
-        run: python -m mypy convert_tool main.py build_server.py
-
-      - name: Test
-        run: python -m pytest -q
-
-      - name: Smoke test
-        run: python -m convert_tool.doctor --smoke
-
-      - name: Frontend syntax
-        shell: bash
-        run: |
-          for file in web/*.js; do
-            node --check "$file"
-          done
-
-      - name: Benchmark dashboard check
-        run: python -m tools.build_benchmark_dashboard --check
-
-      - name: Benchmark gate (corpus + thresholds)
-        run: python -m tools.benchmark_gate --check
+      - name: Quality gate (tools.dev full)
+        run: python -m tools.dev full
 
   packaged-e2e:
     needs: test

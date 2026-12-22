@@ -204,14 +204,17 @@ convert-tool batch a.pdf b.pdf --template rules.json -o out
 
 ```bash
 py -3.12 -m pip install -e .[dev]
-py -3.12 -m pytest                                     # 全量（当前 1906 passed / 2 skipped）
+py -3.12 -m tools.dev                                 # 改完代码统一入口：quick 检查
+py -3.12 -m tools.dev full                            # 提交/推送前全量门禁（当前全量 1906 passed / 2 skipped）
+py -3.12 -m tools.dev fix                            # 自动修复格式/lint 后跑 quick
+py -3.12 -m pytest                                     # 仅跑全量测试（等价 tools.dev full 的测试步骤）
 py -3.12 -m ruff check convert_tool tests tools main.py build_server.py
 py -3.12 -m mypy convert_tool main.py build_server.py
 py -3.12 -m tools.benchmark_gate --check --require-samples
 py -3.12 -m tools.fetch_public_corpus --workers 6   # 111 份公开样本，下载到 tests/公开样本（不入库）
 ```
 
-- `.githooks/pre-commit` 自动运行 lint / 格式 / 类型检查与公开基准门禁（看板同步 + 13 项核心指标 + 语料清单），CI 每次提交同样执行完整测试与门禁；启用：`git config core.hooksPath .githooks`。
+- `.githooks/pre-commit` 调用 `py -3.12 -m tools.dev quick --staged` 自动运行静态检查、契约守卫、公开基准门禁与关联测试；CI 调用 `python -m tools.dev full` 执行完整测试与门禁；启用：`git config core.hooksPath .githooks`。
 - 公开语料 111 份（政府/医疗/证件等 17 份 + arXiv 94 份），PDF 本体不入库；扩展保真与双模式版式结果见 `docs/baselines/public_corpus_111_*`。
 - `tests/test_frontend_render.py` 需要 Chrome / Edge / Chromium，找不到会自动跳过；可用 `CONVERT_TEST_BROWSER` 指定路径。
 

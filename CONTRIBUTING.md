@@ -13,19 +13,20 @@ git config core.hooksPath .githooks
 按需安装可选能力：`.[pdf2docx]`、`.[pptx]`、`.[ocr-rapid]`、`.[ocr-windows]`、`.[formula]`、
 `.[table-structure]`、`.[heic]`、`.[raw]`。缺失时对应能力在运行时标为不可用，其余功能不受影响。
 
-## 提交前检查
+## 修改后的固定流程
+
+所有本地检查统一走一个入口 `tools.dev`（`.githooks/pre-commit` 与 CI 复用同一套逻辑）：
 
 ```bash
-py -3.12 -m pytest
-py -3.12 -m pytest tests/test_p0_operations.py tests/test_endpoint_deps.py tests/test_api.py tests/test_structure_governance.py tests/test_operation_fields_shared.py tests/test_docs_consistency.py -q
-py -3.12 -m ruff check convert_tool tests tools main.py build_server.py
-py -3.12 -m ruff format --check convert_tool tests tools main.py build_server.py
-py -3.12 -m mypy convert_tool main.py build_server.py
-py -3.12 -m tools.benchmark_gate --check
-for f in web/*.js; do node --check "$f"; done
+py -3.12 -m tools.dev              # 默认 quick：静态检查/契约守卫/按改动选择的关联测试
+py -3.12 -m tools.dev full         # 提交/推送/发布前：等价 CI 全量门禁（含全量 pytest 与 doctor --smoke）
+py -3.12 -m tools.dev fix          # 先自动修复 ruff 格式/lint，再跑 quick
+py -3.12 -m tools.dev fix --full   # 自动修复后跑 full
 ```
 
-启用 `core.hooksPath` 后，`pre-commit` 会自动执行 ruff、mypy、`benchmark_gate --check` 与门禁测试。
+`quick` 遇到核心模块改动无法映射关联测试、或关联测试超过 15 个时，会自动升级为
+full 全量门禁（跳过较慢的 `doctor --smoke`）；`--staged` 用于 pre-commit 按暂存区改动选测。
+验证流程入口只负责检查，不自动 `git add/commit/push`。启用提交钩子：`git config core.hooksPath .githooks`。
 
 ## 代码约定
 

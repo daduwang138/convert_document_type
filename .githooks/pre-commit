@@ -1,6 +1,5 @@
 #!/bin/sh
-# 提交前质量门禁：lint + 格式 + 类型，三项全过才允许提交。
-# 启用方式：git config core.hooksPath .githooks
+# 提交前质量门禁：统一走 tools.dev quick（--staged 按暂存区改动选择关联测试）。
 set -e
 export PYTHONNOUSERSITE=0
 
@@ -10,13 +9,4 @@ else
   PY="python3.12"
 fi
 
-$PY -m ruff check convert_tool tests tools main.py build_server.py
-$PY -m ruff format --check convert_tool tests tools main.py build_server.py
-$PY -m mypy convert_tool main.py build_server.py
-if command -v node >/dev/null 2>&1; then
-  for file in web/*.js; do
-    node --check "$file"
-  done
-fi
-$PY -m tools.benchmark_gate --check
-$PY -m pytest tests/test_benchmark_gate.py tests/test_benchmark_dashboard.py -q
+$PY -m tools.dev quick --staged
