@@ -52,6 +52,7 @@
 
 - `tests/test_scanned_table.py tests/test_page_count_guard.py tests/test_ruling_grid.py tests/test_scanned_docx.py`：**49 passed in 38.30 s**；
 - 扩展 13 个表格/扫描链路测试文件（含上述文件）：**143 passed in 179.71 s**；
+- 提交前全量门禁（compileall / ruff / mypy / node check / benchmark gate / pytest full）：**1930 passed, 2 skipped in 677.88 s**；
 - `ruff check` / `ruff format --check`（5 个改动/测试文件）与 `mypy`（`scanned_table.py`、`page_guard.py`）全部通过。
 
 ## 未改项
