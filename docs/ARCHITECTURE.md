@@ -74,8 +74,9 @@ convert_tool/
 │   │   ├── spreadsheet_html.py Excel→HTML（合并单元格/样式/多 sheet）
 │   │   ├── markdown_pdf.py    md→pdf（PyMuPDF Story）
 │   │   ├── docx_pdf.py        docx→pdf（LibreOffice / WPS / Office 优先 + 内置兜底）
-│   │   └── fidelity/          PDF→Word 保真链（16 pass）：docx_layout_fidelity.py 门面 +
-│   │                          docx_{formula_text,formula_fixed,formula_ocr,tables,figures,titles}.py；
+│   │   └── fidelity/          PDF→Word 保真链（17 pass）：docx_layout_fidelity.py 门面 +
+│   │                          docx_{formula_text,formula_fixed,formula_ocr,tables,figures,titles}.py、
+│   │                          table_rules.py（按源框线校正边框虚实/显隐与逻辑行）；
 │   │                          flow_lines.py 门面 + flow_{source,match,paragraph,body,tables}.py
 │   ├── operations/            24 项文档操作
 │   │   ├── factory.py         注册表构建
@@ -403,7 +404,7 @@ GET /api/transformations  ← 合并 conversion + operation + ocr
 - 三层接口验证：同步直调路由 → 孙进程 ASGI `TestClient` 全栈 → 孙进程 `uvicorn` + `httpx` 真实 TCP。
 - 移植矩阵：用孙进程模拟 1/2/4/8/16/64 核、自定义存储路径与绑定地址，剔除宿主 `CONVERT_*` 变量。
 - 静态检查：统一入口 `py -3.12 -m tools.dev`（`quick` 按改动选关联测试，`full` 等价 CI 全量门禁，`fix` 自动修复）；`ruff check` + `ruff format --check` + `mypy`（196 源文件）均通过，pre-commit 调用 `quick --staged`、CI 调用 `full`。
-- 当前基线：**1922 passed, 2 skipped**（2026-12-22 `py -3.12 -m tools.dev full` 实测；数字会随用例增减变化）。
+- 当前基线：**1949 passed, 2 skipped**（2026-12-22 `py -3.12 -m tools.dev full` 实测；数字会随用例增减变化）。
 - 性能基线：`py -3.12 -m tools.bench_perf`（页数守护后 100 页 PDF→Word 本轮复测 25.32 s、此前 23.79 s；61/61/68 页公开样本折算 23.62/18.08/14.56 s；图册/矢量密集 `arxiv_cs_lg_02` 54 页本轮 **26.19–27.81 s**（密集长文档直走固定版式 + 固定版式/公式还原复用一次 PDF 文本提取；同机优化前 63.73 s→单次核验 57.22 s→本轮达标）；固定版式落版图片/SHA1/字体映射提速后历史 arxiv 端到端 42.93–44.05 s，详见 `docs/baselines/perf_20261217_page_guard.md`、`docs/baselines/perf_20261217_fixed_layout_fastpath.md`）。
 
 ## 9. 已知边界

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
 
 from .form_layout_types import (
@@ -168,40 +169,99 @@ def _merge_column_stacks(
     return result
 
 
-def _rule_from_segment(p1, p2, color, width: float) -> Rule | None:
+def _rule_from_segment(p1, p2, color, width: float, style: str = "single") -> Rule | None:
     dx = abs(p2.x - p1.x)
     dy = abs(p2.y - p1.y)
     if dy <= 1.0 and dx >= 6.0:
-        return Rule(True, (p1.y + p2.y) / 2, min(p1.x, p2.x), max(p1.x, p2.x), color, width)
+        return Rule(True, (p1.y + p2.y) / 2, min(p1.x, p2.x), max(p1.x, p2.x), color, width, style)
     if dx <= 1.0 and dy >= 6.0:
-        return Rule(False, (p1.x + p2.x) / 2, min(p1.y, p2.y), max(p1.y, p2.y), color, width)
+        return Rule(False, (p1.x + p2.x) / 2, min(p1.y, p2.y), max(p1.y, p2.y), color, width, style)
     return None
 
 
+def _dash_style(raw: object) -> str:
+    """把 PDF 的 dash 参数映射为 Word 边框样式，保留虚/点线语义。"""
+    if not raw:
+        return "single"
+    text = str(raw).strip()
+    if not text or text.startswith("[]"):
+        return "single"
+    bracket = text.find("[")
+    close = text.find("]", bracket + 1)
+    if bracket < 0 or close < 0:
+        return "single"
+    numbers = [float(value) for value in re.findall(r"-?\d+(?:\.\d+)?", text[bracket + 1 : close])]
+    if not numbers or max(numbers) <= 0:
+        return "single"
+    # 0.5pt 线配 [1 1] 是印刷/公文常见的点线；更长的 dash 周期按普通虚线。
+    if max(numbers) <= 1.5:
+        return "dotted"
+    return "dashed"
+
+
+def _is_dark(color: object) -> bool:
+    if not isinstance(color, (tuple, list)) or len(color) < 3:
+        return False
+    try:
+        red, green, blue = (float(value) for value in color[:3])
+    except (TypeError, ValueError):
+        return False
+    return (red + green + blue) / 3 <= 0.65
+
+
 def _collect_rules(page) -> tuple[list[Rule], list[Rule]]:
-    """提取全部水平/垂直框线，并把同一条线上的碎片合并。"""
+    """提取全部水平/垂直框线，并把同一条线上的碎片合并。
+
+    只把真正带描边的线/矩形当成框线；填充色块（表格白底）不是线。
+    极细的深色填充矩形视为实线（部分发票用填充矩形画分隔线）。
+    """
     horizontal: list[Rule] = []
     vertical: list[Rule] = []
     for drawing in page.get_drawings():
-        color = drawing.get("color") or (0.0, 0.0, 0.0)
+        stroke = drawing.get("color")
+        fill = drawing.get("fill")
         width = float(drawing.get("width") or 0.5)
-        for item in drawing.get("items", []):
-            kind = item[0]
-            if kind == "l":
-                rule = _rule_from_segment(item[1], item[2], color, width)
-                if rule is not None:
-                    (horizontal if rule.horizontal else vertical).append(rule)
-            elif kind == "re":
-                rect = item[1]
-                for start, end in (
-                    (rect.tl, rect.tr),
-                    (rect.bl, rect.br),
-                    (rect.tl, rect.bl),
-                    (rect.tr, rect.br),
-                ):
-                    rule = _rule_from_segment(start, end, color, width)
+        style = _dash_style(drawing.get("dashes"))
+        items = drawing.get("items", [])
+        if stroke is not None or "type" not in drawing:
+            color = tuple(stroke) if stroke is not None else (0.0, 0.0, 0.0)
+            for item in items:
+                kind = item[0]
+                if kind == "l":
+                    rule = _rule_from_segment(item[1], item[2], color, width, style)
                     if rule is not None:
                         (horizontal if rule.horizontal else vertical).append(rule)
+                elif kind == "re":
+                    rect = item[1]
+                    for start, end in (
+                        (rect.tl, rect.tr),
+                        (rect.bl, rect.br),
+                        (rect.tl, rect.bl),
+                        (rect.tr, rect.br),
+                    ):
+                        rule = _rule_from_segment(start, end, color, width, style)
+                        if rule is not None:
+                            (horizontal if rule.horizontal else vertical).append(rule)
+            continue
+        if not _is_dark(fill):
+            continue
+        for item in items:
+            if item[0] != "re":
+                continue
+            rect = item[1]
+            x0, x1 = min(rect.x0, rect.x1), max(rect.x0, rect.x1)
+            y0, y1 = min(rect.y0, rect.y1), max(rect.y0, rect.y1)
+            fill_width = min(x1 - x0, y1 - y0)
+            if fill_width <= 0 or fill_width > 2.5:
+                continue
+            if y1 - y0 <= 2.5 and x1 - x0 >= 6.0:
+                horizontal.append(
+                    Rule(True, (y0 + y1) / 2, x0, x1, tuple(fill), fill_width, "single")
+                )
+            elif x1 - x0 <= 2.5 and y1 - y0 >= 6.0:
+                vertical.append(
+                    Rule(False, (x0 + x1) / 2, y0, y1, tuple(fill), fill_width, "single")
+                )
     return _merge_rules(horizontal), _merge_rules(vertical)
 
 
@@ -224,9 +284,16 @@ def _merge_rules(rules: list[Rule]) -> list[Rule]:
             continue
         start = min(target.start, rule.start)
         end = max(target.end, rule.end)
-        color = target.color if target.length >= rule.length else rule.color
-        width = max(target.width, rule.width)
-        merged[merged.index(target)] = Rule(target.horizontal, target.pos, start, end, color, width)
+        owner = target if target.length >= rule.length else rule
+        merged[merged.index(target)] = Rule(
+            target.horizontal,
+            target.pos,
+            start,
+            end,
+            owner.color,
+            max(target.width, rule.width),
+            owner.style,
+        )
     merged.sort(key=lambda rule: (rule.pos, rule.start))
     return merged
 
@@ -373,6 +440,16 @@ def _layout_band(
     if not internal:
         # 无竖线的明细表：列由表头的文本槽位定义，数据行只用于修正溢出的列。
         bounds = _column_bounds(rows[0], [run for row in rows for run in row], region.x0, region.x1)
+        if len(bounds) == 1 and len(rows) > 1:
+            # 单列表格里没有框线的连续文本行属于同一个逻辑单元格：
+            # 合并成一行多段，否则 Word 会为每行画表格网格线，源 PDF 并没有这些线。
+            return [
+                Row(
+                    top,
+                    bottom,
+                    [Cell(bounds[0][0], bounds[0][1], top, bottom, runs=list(runs))],
+                )
+            ]
 
     result: list[Row] = []
     for index, line in enumerate(rows):

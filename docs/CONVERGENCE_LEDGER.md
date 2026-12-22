@@ -124,6 +124,17 @@
 
 每个修复必须同时给出：复现样本、最小回归测试、修复前后页数/指标、全量定向测试结果和文档同步；否则记入本台账的“保守保留”或“架构 backlog”，不再反复微调。
 
+### 7.5 2026-12-22 PDF→Word「注意事项」段落被按视觉行拆行并画出多余表格线
+
+| 项 | 内容 |
+|---|---|
+| 复现样本 | 本地 `tests/测试文件/2027年军队文职人员公开招考准考证.pdf`（1 页，源页 36 条 0.5pt 点线框线） |
+| 用户可见缺陷 | 图 1 为源 PDF、图 2 为可编辑 Word：注意事项正文在源 PDF 内没有任何内部横线，Word 却每行一个表格行并显示网格线；同时所有点线框线被写成实线 `single` |
+| 根因 | 表单/坐标引擎 `form_layout_geometry._collect_rules` 丢失 `dashes` 线型，`form_layout_docx._cell_xml` 固定写 `val="single"`；`_layout_band` 对单栏带按 `_group_lines` 每行生成一个 `Row`；流式 pdf2docx 路线同样只写实线且无源框线后处理 pass |
+| 修复 | `Rule` 新增 `style`（`single`/`dotted`/`dashed`），`_collect_rules` 解析 PDF `dashes` 并忽略白底填充矩形，`tcBorders` 写 `rule.style`；单栏且无内部竖线的带合并为一个多段单元格；新增 `fidelity/table_rules.py` pass（仅 pdf2docx 引擎），按源 PDF 矢量框线还原流式表格四边显隐/线型/线宽/颜色，并合并无横线视觉行 |
+| 修复后验证 | 004 flow：表格行 **42→15**，注意事项正文 **21 行/21 个表格行 → 1 行 21 段**，部分规定提示 **8→1 行 8 段**；全部单元格边框 `single`→**dotted**（0.5pt），右侧照片列按源页仅保留实际存在的顶/底边，源页无横线的行不再输出 `insideH`/网格线；合成点线表格（表单/流式两条路线）边框均为 dotted 且正文 3 行合并为 1 行 3 段 |
+| 回归 | 新增 `tests/test_pdf_table_rules.py` 5 项（dash 映射、合成表单、合成流式、后处理合并伪拆行、真实准考证样本）；表单/固定版式/保真链/表格重建定向 **139 passed**；全量门禁 `tools.dev full` **1949 passed, 2 skipped**（16 步全过），ruff/format/mypy 通过；证据 `docs/baselines/20261222_form_table_rules.md` |
+
 ## 8. 重新打开条件
 
 只有满足以下至少一项，才新增修复轮次：

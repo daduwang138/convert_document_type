@@ -71,7 +71,7 @@ class TextRun:
 
 @dataclass(frozen=True)
 class Rule:
-    """一条水平或垂直框线。"""
+    """一条水平或垂直框线；style 为 OOXML 边框样式（single/dotted/dashed）。"""
 
     horizontal: bool
     pos: float
@@ -79,6 +79,7 @@ class Rule:
     end: float
     color: tuple[float, float, float]
     width: float
+    style: str = "single"
 
     @property
     def length(self) -> float:

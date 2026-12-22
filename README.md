@@ -205,7 +205,7 @@ convert-tool batch a.pdf b.pdf --template rules.json -o out
 ```bash
 py -3.12 -m pip install -e .[dev]
 py -3.12 -m tools.dev                                 # 改完代码统一入口：quick 检查
-py -3.12 -m tools.dev full                            # 提交/推送前全量门禁（当前全量 1922 passed / 2 skipped）
+py -3.12 -m tools.dev full                            # 提交/推送前全量门禁（当前全量 1949 passed / 2 skipped）
 py -3.12 -m tools.dev fix                            # 自动修复格式/lint 后跑 quick
 py -3.12 -m pytest                                     # 仅跑全量测试（等价 tools.dev full 的测试步骤）
 py -3.12 -m ruff check convert_tool tests tools main.py build_server.py

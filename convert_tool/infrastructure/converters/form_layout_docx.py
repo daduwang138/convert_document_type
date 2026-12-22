@@ -210,7 +210,7 @@ def _cell_xml(cell: Cell, column_span: int, horizontal: list[Rule], vertical: li
             _sub(
                 node,
                 name,
-                val="single",
+                val=rule.style,
                 sz=str(_border_size(rule)),
                 space="0",
                 color=_rule_hex(rule),

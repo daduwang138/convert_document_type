@@ -120,6 +120,12 @@ def _degenerate_tables(context: FidelityContext, document: DocxTarget | None = N
     return restore_degenerate_tables(_target(context, document), context.source_pdf)
 
 
+def _table_rules(context: FidelityContext, document: DocxTarget | None = None) -> int:
+    from .table_rules import restore_table_rules
+
+    return restore_table_rules(_target(context, document), context.source_pdf)
+
+
 def _table_header(context: FidelityContext, document: DocxTarget | None = None) -> int:
     from ..docx_layout_fidelity import restore_repeated_table_headers
 
@@ -187,6 +193,9 @@ def _passes() -> tuple[FidelityPass, ...]:
             frozenset({PageKind.FORM, PageKind.MIXED}),
             _degenerate_tables,
         ),
+        # 源框线校正：边框虚实/显隐与逻辑行以源 PDF 矢量线为准；排在退化表
+        # 重建之后、表头标记之前，避免合并后的行影响表头结构判断。
+        FidelityPass("table_rules", _BODY_ENGINE, _ALL_PAGES, _table_rules),
         # 表头重复是纯 DOCX 行属性修复：坐标/表单引擎生成的规则明细表同样需要，
         # 因此对两个引擎开放；pass 内部仍用高置信表头规则，表单键值不会被误标。
         FidelityPass("table_header", _BOTH_ENGINES, _ALL_PAGES, _table_header),
