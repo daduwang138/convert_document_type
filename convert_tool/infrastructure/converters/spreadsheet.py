@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from convert_tool.domain.exceptions import ConversionError
 from convert_tool.infrastructure.csv_safety import csv_cell
 
 from .contracts import ConversionContext
@@ -65,8 +66,15 @@ class CsvToXlsxConverter:
         delimiter = "\t" if context.key.source.value == "tsv" else ","
         workbook = Workbook()
         sheet = workbook.active
-        with context.source_path.open("r", newline="", encoding="utf-8-sig") as stream:
-            for row in csv.reader(stream, delimiter=delimiter):
-                context.abort_if_requested()
-                append_xlsx_row(sheet, row)
+        try:
+            with context.source_path.open("r", newline="", encoding="utf-8-sig") as stream:
+                for row in csv.reader(stream, delimiter=delimiter):
+                    context.abort_if_requested()
+                    append_xlsx_row(sheet, row)
+        except UnicodeDecodeError as error:
+            raise ConversionError(
+                "CSV/TSV 文件不是有效的 UTF-8 编码，请转换为 UTF-8 后重试"
+            ) from error
+        except (csv.Error, OSError) as error:
+            raise ConversionError(f"CSV/TSV 解析失败: {error}") from error
         workbook.save(context.target_path)

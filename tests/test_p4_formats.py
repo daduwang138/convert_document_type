@@ -12,6 +12,9 @@ from convert_tool.infrastructure.converters.data import (
     CsvToJsonConverter,
     JsonToCsvConverter,
     JsonToXlsxConverter,
+    JsonToYamlConverter,
+    XmlToJsonConverter,
+    YamlToCsvConverter,
 )
 from convert_tool.infrastructure.converters.factory import build_converter_registry
 from convert_tool.infrastructure.converters.markup import (
@@ -21,6 +24,7 @@ from convert_tool.infrastructure.converters.markup import (
     html_to_text,
     markdown_to_html,
 )
+from convert_tool.infrastructure.converters.spreadsheet import CsvToXlsxConverter
 
 NEW_KEYS = (
     ("json", "xlsx"),
@@ -181,3 +185,64 @@ def test_p4_converters_honour_cancellation(tmp_path):
 
     with pytest.raises(TaskCancelledError):
         JsonToCsvConverter().convert(ctx)
+
+
+@pytest.mark.parametrize(
+    ("source_format", "target_format", "payload", "converter"),
+    [
+        ("json", "yaml", b'{"a": "\xff"}', JsonToYamlConverter),
+        ("csv", "json", b"a,b\n\xff\xfe,2\n", CsvToJsonConverter),
+        ("csv", "xlsx", b"a,b\n\xff\xfe,2\n", CsvToXlsxConverter),
+        (
+            "xml",
+            "json",
+            b'<?xml version="1.0" encoding="utf-8"?><root>\xff</root>',
+            XmlToJsonConverter,
+        ),
+    ],
+)
+def test_non_utf8_structured_inputs_raise_conversion_error(
+    tmp_path, source_format, target_format, payload, converter
+):
+    ctx = context(tmp_path, source_format, target_format)
+    ctx.source_path.write_bytes(payload)
+
+    with pytest.raises(ConversionError, match="UTF-8"):
+        converter().convert(ctx)
+
+
+def test_csv_duplicate_headers_are_rejected_instead_of_losing_columns(tmp_path):
+    ctx = context(tmp_path, "csv", "json")
+    ctx.source_path.write_text("a,a\n1,2\n3,4\n", encoding="utf-8")
+
+    with pytest.raises(ConversionError, match="重复列名"):
+        CsvToJsonConverter().convert(ctx)
+
+
+def test_csv_extra_columns_are_rejected_instead_of_json_null_key(tmp_path):
+    ctx = context(tmp_path, "csv", "json")
+    ctx.source_path.write_text("a,b\n1,2,3\n", encoding="utf-8")
+
+    with pytest.raises(ConversionError, match="多于表头"):
+        CsvToJsonConverter().convert(ctx)
+
+
+def test_xml_honours_declared_non_utf8_encoding(tmp_path):
+    ctx = context(tmp_path, "xml", "json")
+    ctx.source_path.write_bytes(
+        '<?xml version="1.0" encoding="gbk"?><root><name>中文</name></root>'.encode("gbk")
+    )
+
+    XmlToJsonConverter().convert(ctx)
+
+    assert json.loads(ctx.target_path.read_text(encoding="utf-8")) == {"root": {"name": "中文"}}
+
+
+def test_yaml_non_string_keys_keep_values_in_csv(tmp_path):
+    ctx = context(tmp_path, "yaml", "csv")
+    ctx.source_path.write_text("- 1: a\n- 2: b\n", encoding="utf-8")
+
+    YamlToCsvConverter().convert(ctx)
+
+    rows = list(csv.reader(ctx.target_path.open(encoding="utf-8-sig")))
+    assert rows == [["1", "2"], ["a", ""], ["", "b"]]

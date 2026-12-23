@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import codecs
 import csv
 import json
 import re
@@ -19,8 +20,14 @@ from .text import xml_compatible
 
 def _load_json(path: Path) -> Any:
     try:
-        return json.loads(path.read_text(encoding="utf-8-sig"))
-    except (json.JSONDecodeError, OSError) as error:
+        text = path.read_text(encoding="utf-8-sig")
+    except UnicodeDecodeError as error:
+        raise ConversionError("JSON 文件不是有效的 UTF-8 编码，请转换为 UTF-8 后重试") from error
+    except OSError as error:
+        raise ConversionError(f"JSON 解析失败: {error}") from error
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError as error:
         raise ConversionError(f"JSON 解析失败: {error}") from error
 
 
@@ -70,11 +77,38 @@ def _xml_element_to_data(element: ET.Element) -> str | dict[str, Any]:
     return node
 
 
+def _decode_xml_bytes(raw: bytes) -> str:
+    """按 BOM / XML 声明的编码解码；Expat 本身不支持 GBK 等多字节编码。"""
+    if raw.startswith(codecs.BOM_UTF8):
+        return raw.decode("utf-8-sig")
+    if raw.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
+        return raw.decode("utf-16")
+    if raw.startswith((codecs.BOM_UTF32_LE, codecs.BOM_UTF32_BE)):
+        return raw.decode("utf-32")
+    match = re.match(
+        rb"\s*<\?xml[^>]*?encoding\s*=\s*['\"]([A-Za-z0-9._-]+)['\"]",
+        raw[:256],
+        flags=re.IGNORECASE,
+    )
+    encoding = match.group(1).decode("ascii") if match else "utf-8"
+    if encoding.lower().replace("_", "-") == "utf-8":
+        return raw.decode("utf-8-sig")
+    return raw.decode(encoding)
+
+
 def _load_xml(path: Path) -> dict[str, Any]:
     try:
-        content = path.read_text(encoding="utf-8-sig")
+        raw = path.read_bytes()
     except OSError as error:
         raise ConversionError(f"XML 读取失败: {error}") from error
+    try:
+        content = _decode_xml_bytes(raw)
+    except LookupError as error:
+        raise ConversionError(f"XML 解析失败: 不支持的字符编码 {error}") from error
+    except UnicodeError as error:
+        raise ConversionError(
+            f"XML 解析失败: 编码与文件内容不匹配，请转换为 UTF-8 或修正声明（{error}）"
+        ) from error
 
     # 标准库 ElementTree 不解析外部实体，但内部 DTD 实体仍可能造成展开放大；
     # 通用数据转换不需要 DTD，直接拒绝并给出明确错误。
@@ -94,14 +128,16 @@ def _rows_from_json(payload: Any) -> list[list[Any]]:
         if not payload:
             raise ConversionError("JSON 数据为空，无法生成表格")
         if all(isinstance(item, dict) for item in payload):
+            keys: list[Any] = []
             headers: list[str] = []
             for item in payload:
                 for key in item:
-                    if key not in headers:
+                    if key not in keys:
+                        keys.append(key)
                         headers.append(str(key))
             rows: list[list[Any]] = [headers]
             for item in payload:
-                rows.append([item.get(key, "") for key in headers])
+                rows.append([item.get(key, "") for key in keys])
             return rows
         if all(isinstance(item, (list, tuple)) for item in payload):
             return [list(item) for item in payload]
@@ -174,12 +210,36 @@ class JsonToCsvConverter:
 class CsvToJsonConverter:
     def convert(self, context: ConversionContext) -> None:
         delimiter = "\t" if context.key.source.value == "tsv" else ","
-        with context.source_path.open("r", newline="", encoding="utf-8-sig") as stream:
-            reader = csv.DictReader(stream, delimiter=delimiter)
-            rows = []
-            for row in reader:
-                context.abort_if_requested()
-                rows.append(row)
+        rows: list[dict[Any, Any]] = []
+        try:
+            with context.source_path.open("r", newline="", encoding="utf-8-sig") as stream:
+                reader = csv.DictReader(stream, delimiter=delimiter)
+                fieldnames = reader.fieldnames
+                if fieldnames is not None:
+                    seen: set[str] = set()
+                    duplicates: list[str] = []
+                    for name in fieldnames:
+                        if name in seen:
+                            duplicates.append(name)
+                        seen.add(name)
+                    if duplicates:
+                        labels = "、".join(name or "(空列名)" for name in duplicates)
+                        raise ConversionError(f"CSV/TSV 表头存在重复列名：{labels}")
+                    for row in reader:
+                        context.abort_if_requested()
+                        if None in row:
+                            raise ConversionError(
+                                f"CSV/TSV 第 {reader.line_num} 行列数多于表头（{len(fieldnames)} 列）"
+                            )
+                        rows.append(row)
+        except ConversionError:
+            raise
+        except UnicodeDecodeError as error:
+            raise ConversionError(
+                "CSV/TSV 文件不是有效的 UTF-8 编码，请转换为 UTF-8 后重试"
+            ) from error
+        except (csv.Error, OSError) as error:
+            raise ConversionError(f"CSV/TSV 解析失败: {error}") from error
         if not rows:
             raise ConversionError("CSV/TSV 没有数据行（首行需为表头）")
         context.target_path.write_text(

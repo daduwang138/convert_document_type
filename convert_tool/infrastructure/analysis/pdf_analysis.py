@@ -6,7 +6,7 @@ from pathlib import Path
 from statistics import median
 from typing import Any
 
-from convert_tool.domain.exceptions import ConversionError
+from convert_tool.domain.exceptions import ConversionError, UnsupportedFormatError
 from convert_tool.domain.value_objects import (
     Document,
     DocumentAnalysis,
@@ -249,58 +249,75 @@ class PyMuPdfDocumentAnalyzer:
     def analyze(self, document: Document) -> DocumentAnalysis:
         pymupdf = _pymupdf()
         path = self._resolve(document)
-        opened = pymupdf.open(path)
         try:
-            text_pages = 0
-            blocks: list[TextBlock] = []
-            regions: list[LayoutRegion] = []
-            budget = {"image_formulas": _MAX_IMAGE_FORMULA_REGIONS}
-            for index in range(opened.page_count):
-                page = opened[index]
-                page_blocks, span_sizes = _page_text_info(page)
-                page_images = _image_bboxes(page)
-                if any(isinstance(block[4], str) and block[4].strip() for block in page_blocks):
-                    text_pages += 1
-                seen_images: set[tuple[float, float, float, float]] = set()
-                for block in page_blocks:
-                    x0, y0, x1, y1 = block[:4]
-                    content = block[4]
-                    is_image = (len(block) > 6 and block[6] == 1) or isinstance(content, bytes)
-                    if is_image:
-                        bbox = (x0, y0, x1, y1)
-                        seen_images.add(bbox)
-                        blocks.append(
-                            TextBlock(
-                                page=index,
-                                text="",
-                                bbox=bbox,
-                                kind="image",
+            opened = pymupdf.open(path)
+        except (RuntimeError, ValueError, OSError) as error:
+            # PyMuPDF 打开损坏文件失败时可能在 Windows 上残留文件句柄；异常 traceback
+            # 持有未关闭对象的引用，清理后再包装，否则上传临时文件无法删除。
+            error.__traceback__ = None
+            context = error.__context__
+            while context is not None:
+                context.__traceback__ = None
+                context = context.__context__
+            raise UnsupportedFormatError(
+                f"无法打开 PDF「{document.name}」：文件可能已损坏或不是有效的 PDF"
+            ) from error
+        try:
+            try:
+                text_pages = 0
+                blocks: list[TextBlock] = []
+                regions: list[LayoutRegion] = []
+                budget = {"image_formulas": _MAX_IMAGE_FORMULA_REGIONS}
+                for index in range(opened.page_count):
+                    page = opened[index]
+                    page_blocks, span_sizes = _page_text_info(page)
+                    page_images = _image_bboxes(page)
+                    if any(isinstance(block[4], str) and block[4].strip() for block in page_blocks):
+                        text_pages += 1
+                    seen_images: set[tuple[float, float, float, float]] = set()
+                    for block in page_blocks:
+                        x0, y0, x1, y1 = block[:4]
+                        content = block[4]
+                        is_image = (len(block) > 6 and block[6] == 1) or isinstance(content, bytes)
+                        if is_image:
+                            bbox = (x0, y0, x1, y1)
+                            seen_images.add(bbox)
+                            blocks.append(
+                                TextBlock(
+                                    page=index,
+                                    text="",
+                                    bbox=bbox,
+                                    kind="image",
+                                )
                             )
-                        )
-                    elif isinstance(content, str) and content.strip():
-                        blocks.append(
-                            TextBlock(
-                                page=index,
-                                text=content.strip(),
-                                bbox=(x0, y0, x1, y1),
+                        elif isinstance(content, str) and content.strip():
+                            blocks.append(
+                                TextBlock(
+                                    page=index,
+                                    text=content.strip(),
+                                    bbox=(x0, y0, x1, y1),
+                                )
                             )
+                    for bbox in page_images:
+                        if bbox not in seen_images:
+                            seen_images.add(bbox)
+                            blocks.append(TextBlock(page=index, text="", bbox=bbox, kind="image"))
+                    regions.extend(
+                        _detect_regions(
+                            page,
+                            index,
+                            self._formulas,
+                            budget,
+                            blocks=page_blocks,
+                            image_bboxes=page_images,
+                            span_sizes=span_sizes,
                         )
-                for bbox in page_images:
-                    if bbox not in seen_images:
-                        seen_images.add(bbox)
-                        blocks.append(TextBlock(page=index, text="", bbox=bbox, kind="image"))
-                regions.extend(
-                    _detect_regions(
-                        page,
-                        index,
-                        self._formulas,
-                        budget,
-                        blocks=page_blocks,
-                        image_bboxes=page_images,
-                        span_sizes=span_sizes,
                     )
-                )
-            page_count = opened.page_count
+                page_count = opened.page_count
+            except (RuntimeError, ValueError, OSError) as error:
+                raise UnsupportedFormatError(
+                    f"无法读取 PDF「{document.name}」：文件可能已损坏或页面结构异常"
+                ) from error
         finally:
             opened.close()
         return DocumentAnalysis(

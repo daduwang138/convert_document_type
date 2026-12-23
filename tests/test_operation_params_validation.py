@@ -89,6 +89,40 @@ def test_invalid_params_rejected_with_business_error(operation, params):
         validate_operation_params(operation, params)
 
 
+@pytest.mark.parametrize(
+    ("operation", "params"),
+    [
+        (
+            OperationType.PDF_EDIT_CONTENT,
+            {"action": "update_text", "replacements": '[{"old":"a","new":"b"}]', "page": "inf"},
+        ),
+        (
+            OperationType.PDF_EDIT_CONTENT,
+            {"action": "update_text", "replacements": '[{"old":"a","new":"b"}]', "page": "1e309"},
+        ),
+        (
+            OperationType.PDF_EDIT_CONTENT,
+            {"action": "update_text", "replacements": '[{"old":"a","new":"b"}]', "page": "1.9"},
+        ),
+        (OperationType.PDF_EDIT_CONTENT, {"action": "insert_image", "rect": "nan,0,10,10"}),
+        (OperationType.PDF_EDIT_CONTENT, {"action": "insert_image", "rect": "0,0,inf,10"}),
+        (
+            OperationType.MANAGE_PAGES,
+            {"action": "toc", "toc": '[{"title":"a","page":1e309,"level":1}]'},
+        ),
+        (
+            OperationType.MANAGE_PAGES,
+            {"action": "toc", "toc": '[{"title":"a","page":1.9,"level":1}]'},
+        ),
+        (OperationType.FILL_PDF_FORM, {"fields": '{"a": NaN}'}),
+        (OperationType.PDF_EDIT_TEXT, {"replacements": '[{"old":"a","new":Infinity}]'}),
+    ],
+)
+def test_non_finite_and_fractional_params_rejected_with_business_error(operation, params):
+    with pytest.raises(InvalidOperationInputError):
+        validate_operation_params(operation, params)
+
+
 def test_page_selection_wraps_syntax_error_as_business_error():
     with pytest.raises(InvalidOperationInputError, match="页码表达式"):
         parse_page_selection("abc", 3)
@@ -171,3 +205,39 @@ def test_cli_batch_invalid_params_exit_2_before_running(tmp_path, capsys):
 
     assert code == 2
     assert "参数错误" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "form",
+    [
+        {
+            "operation": "pdf_edit_content",
+            "action": "update_text",
+            "replacements": '[{"old":"hello","new":"world"}]',
+            "page": "inf",
+        },
+        {
+            "operation": "manage_pages",
+            "action": "toc",
+            "toc": '[{"title":"a","page":1e309,"level":1}]',
+        },
+    ],
+)
+def test_http_non_finite_operation_params_return_400_not_500(tmp_path, form):
+    from fastapi.testclient import TestClient
+
+    from convert_tool.interfaces.http.app import create_app
+
+    app = create_app(settings_for(tmp_path))
+    try:
+        with TestClient(app, base_url="http://127.0.0.1", raise_server_exceptions=False) as client:
+            response = client.post(
+                "/api/operations",
+                data=form,
+                files={"files": ("a.pdf", _pdf_bytes(), "application/pdf")},
+            )
+    finally:
+        app.state.container.close()
+
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "invalid_operation_input"

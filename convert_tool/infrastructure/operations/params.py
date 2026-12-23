@@ -3,11 +3,46 @@
 from __future__ import annotations
 
 import json
+import math
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 
 from convert_tool.domain.exceptions import InvalidOperationInputError
 from convert_tool.domain.value_objects import OperationType
+
+_INT_TEXT = re.compile(r"[+-]?[0-9]+")
+
+
+def _reject_json_constant(value: str) -> None:
+    """标准 JSON 不允许 NaN/Infinity，避免它们进入整数转换或业务计算。"""
+    raise ValueError(f"不支持非有限数值 {value}")
+
+
+def _strict_int_text(raw: str, name: str) -> int:
+    text = raw.strip()
+    if not _INT_TEXT.fullmatch(text):
+        raise InvalidOperationInputError(f"{name} 必须是整数，收到 {raw!r}")
+    try:
+        return int(text)
+    except ValueError as error:
+        # 超长数字串等触发 int() 限制时也归为输入错误。
+        raise InvalidOperationInputError(f"{name} 必须是整数，收到 {raw!r}") from error
+
+
+def _json_int(value: object, field: str) -> int:
+    if isinstance(value, bool):
+        raise ValueError(f"{field} 必须是整数")
+    if isinstance(value, int):
+        return value
+    if isinstance(value, str):
+        text = value.strip()
+        if _INT_TEXT.fullmatch(text):
+            try:
+                return int(text)
+            except ValueError as error:
+                raise ValueError(f"{field} 必须是整数") from error
+    raise ValueError(f"{field} 必须是整数")
 
 
 def _param(params: Mapping[str, str], name: str, default: str) -> str:
@@ -148,7 +183,7 @@ class FormParams:
         if not raw.strip():
             raise InvalidOperationInputError("填写表单需要 fields 参数（JSON 对象）")
         try:
-            parsed = json.loads(raw)
+            parsed = json.loads(raw, parse_constant=_reject_json_constant)
         except ValueError as error:
             raise InvalidOperationInputError(f"fields 不是合法 JSON: {error}") from error
         if not isinstance(parsed, dict):
@@ -268,7 +303,7 @@ def _parse_replacements(raw: str) -> tuple[tuple[str, str], ...]:
     if not raw.strip():
         return ()
     try:
-        parsed = json.loads(raw)
+        parsed = json.loads(raw, parse_constant=_reject_json_constant)
     except ValueError as error:
         raise InvalidOperationInputError(f"replacements 不是合法 JSON: {error}") from error
     if not isinstance(parsed, list) or not parsed:
@@ -293,6 +328,8 @@ def _parse_rect(raw: str) -> tuple[float, float, float, float] | None:
         raise InvalidOperationInputError(f"rect 不是合法坐标（x0,y0,x1,y1）: {error}") from error
     if len(values) != 4:
         raise InvalidOperationInputError("rect 需要 4 个数字（x0,y0,x1,y1）")
+    if not all(math.isfinite(value) for value in values):
+        raise InvalidOperationInputError("rect 坐标必须是有限数字（不能为 NaN 或 Infinity）")
     x0, y0, x1, y1 = values
     if x1 <= x0 or y1 <= y0:
         raise InvalidOperationInputError("rect 要求 x1 > x0 且 y1 > y0")
@@ -302,10 +339,7 @@ def _parse_rect(raw: str) -> tuple[float, float, float, float] | None:
 def _optional_int(raw: str | None, name: str, low: int, high: int) -> int | None:
     if raw is None or not raw.strip():
         return None
-    try:
-        value = int(float(raw))
-    except ValueError as error:
-        raise InvalidOperationInputError(f"{name} 必须是整数: {error}") from error
+    value = _strict_int_text(raw, name)
     if not low <= value <= high:
         raise InvalidOperationInputError(f"{name} 超出范围 {low}-{high}")
     return value
@@ -320,7 +354,7 @@ def _optional_float(
         value = float(raw)
     except ValueError as error:
         raise InvalidOperationInputError(f"{name} 必须是数字: {error}") from error
-    if not low <= value <= high:
+    if not math.isfinite(value) or not low <= value <= high:
         raise InvalidOperationInputError(f"{name} 超出范围 {low}-{high}")
     return value
 
@@ -466,7 +500,7 @@ def _parse_toc(raw: str) -> tuple[tuple[int, str, int], ...]:
     if not raw.strip():
         return ()
     try:
-        parsed = json.loads(raw)
+        parsed = json.loads(raw, parse_constant=_reject_json_constant)
     except ValueError as error:
         raise InvalidOperationInputError(f"toc 不是合法 JSON: {error}") from error
     if not isinstance(parsed, list) or not parsed:
@@ -479,9 +513,9 @@ def _parse_toc(raw: str) -> tuple[tuple[int, str, int], ...]:
         if not title:
             raise InvalidOperationInputError("toc 的每项 title 不能为空")
         try:
-            page = int(item.get("page", 0))
-            level = int(item.get("level", 1))
-        except (TypeError, ValueError) as error:
+            page = _json_int(item.get("page", 0), "page")
+            level = _json_int(item.get("level", 1), "level")
+        except (TypeError, ValueError, OverflowError) as error:
             raise InvalidOperationInputError("toc 的 page/level 必须是整数") from error
         if page < 1:
             raise InvalidOperationInputError("toc 的 page 从 1 开始")

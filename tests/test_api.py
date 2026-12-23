@@ -254,3 +254,29 @@ def test_cross_origin_write_is_rejected_over_http(settings):
 
     assert response.status_code == 403
     assert response.json()["error"]["code"] == "http_403"
+
+
+def test_ocr_analyze_corrupt_pdf_returns_client_error_not_500(settings):
+    """文件头伪装成 PDF 但内容损坏时，文档分析应返回可读的客户端错误。"""
+    from fastapi.testclient import TestClient
+
+    app = create_app(settings)
+    try:
+        with TestClient(app, base_url="http://127.0.0.1", raise_server_exceptions=False) as client:
+            response = client.post(
+                "/api/ocr/analyze",
+                files={
+                    "files": (
+                        "broken.pdf",
+                        b"%PDF-1.4\ngarbage garbage\n%%EOF\n",
+                        "application/pdf",
+                    )
+                },
+            )
+    finally:
+        app.state.container.close()
+
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "unsupported_format"
+    assert "无法打开 PDF" in response.json()["detail"]
+    assert "broken.pdf" in response.json()["detail"]
