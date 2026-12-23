@@ -156,3 +156,15 @@ def test_ledger_is_registered_as_multi_file_operation():
     assert capability.category == "数据抽取"
     assert capability.result_format.value == "xlsx"
     assert capability.max_files is None  # 不限文件数
+
+
+def test_ledger_records_original_filename(tmp_path):
+    from convert_tool.infrastructure.operations.source_names import bind_source_names
+
+    stored = tmp_path / "006353a59c.pdf"
+    _invoice_pdf(stored, "11112222", "1130.00", "130.00", "1000.00")
+    out = tmp_path / "ledger.xlsx"
+    with bind_source_names([(stored, "进项发票-11月.pdf")]):
+        invoice_ledger([stored], out, {})
+    rows = _rows(out)
+    assert rows[1][0] == "进项发票-11月.pdf"

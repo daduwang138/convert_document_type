@@ -620,11 +620,14 @@ class PillowImageConverter:
                 image.save(buffer, format="GIF")
         elif target == "ico":
             if options.ico_multi_size:
-                limit = max(16, min(image.size))
-                sizes = [size for size in _ICO_SIZES if size <= limit]
-                if not sizes:
-                    sizes = [max(16, min(image.size))]
-                image.save(buffer, format="ICO", sizes=[(size, size) for size in sizes])
+                min_side = min(image.size)
+                sizes = [size for size in _ICO_SIZES if size <= min_side]
+                if sizes:
+                    image.save(buffer, format="ICO", sizes=[(size, size) for size in sizes])
+                else:
+                    # 小于 16px 的合法小图没有可用的标准 ICO 尺寸，按原尺寸写出，
+                    # 不能拿 16px 去强行放大（Pillow 会判定“All sizes too large”）。
+                    image.save(buffer, format="ICO", sizes=[image.size])
             else:
                 image.save(buffer, format="ICO", sizes=[image.size])
         else:

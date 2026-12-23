@@ -325,6 +325,7 @@ def _build_capabilities(status: _ProbeStatus) -> list[OperationCapability]:
             pymupdf_ready,
             pdf_reason,
             ("pdf",),
+            extra_accepted_formats=_IMAGE_FORMATS,
         ),
         OperationCapability(
             OperationType.PDF_ANNOTATIONS,

@@ -7,8 +7,9 @@ import shutil
 import pytest
 
 from convert_tool.domain.exceptions import InvalidOperationInputError
-from convert_tool.infrastructure.operations.compare import compare_quality
+from convert_tool.infrastructure.operations.compare import compare_pdf, compare_quality
 from convert_tool.infrastructure.operations.params import CompareParams
+from convert_tool.infrastructure.operations.source_names import bind_source_names
 
 
 def _pdf(path, pages: list[str]) -> None:
@@ -122,3 +123,23 @@ def test_quality_report_is_registered():
     items = {item.operation: item for item in build_operation_registry().capabilities()}
     assert items[OperationType.PDF_COMPARE].category == "比较与分析"
     assert items[OperationType.PDF_COMPARE].min_files == 2
+
+
+def test_compare_reports_use_original_source_names(tmp_path):
+    first = tmp_path / "4f2a9c.pdf"
+    second = tmp_path / "9b8e1d.pdf"
+    _pdf(first, ["same"])
+    _pdf(second, ["changed"])
+    quality_out = tmp_path / "quality.md"
+    diff_out = tmp_path / "diff.md"
+
+    with bind_source_names([(first, "原始稿.pdf"), (second, "转换结果.pdf")]):
+        compare_quality([first, second], quality_out, CompareParams.from_mapping({}))
+        compare_pdf([first, second], diff_out, CompareParams.from_mapping({}))
+
+    quality = _report(quality_out)
+    assert "原始稿.pdf" in quality and "转换结果.pdf" in quality
+    assert "4f2a9c.pdf" not in quality and "9b8e1d.pdf" not in quality
+    diff = _report(diff_out)
+    assert "原始稿.pdf" in diff and "转换结果.pdf" in diff
+    assert "4f2a9c.pdf" not in diff and "9b8e1d.pdf" not in diff

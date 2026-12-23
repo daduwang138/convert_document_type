@@ -24,7 +24,11 @@ from convert_tool.infrastructure.converters.markup import (
     html_to_text,
     markdown_to_html,
 )
-from convert_tool.infrastructure.converters.spreadsheet import CsvToXlsxConverter
+from convert_tool.infrastructure.converters.spreadsheet import (
+    CsvToXlsxConverter,
+    SpreadsheetToCsvConverter,
+    SpreadsheetToJsonConverter,
+)
 
 NEW_KEYS = (
     ("json", "xlsx"),
@@ -246,3 +250,30 @@ def test_yaml_non_string_keys_keep_values_in_csv(tmp_path):
 
     rows = list(csv.reader(ctx.target_path.open(encoding="utf-8-sig")))
     assert rows == [["1", "2"], ["a", ""], ["", "b"]]
+
+
+def test_xlsx_formula_without_cached_value_falls_back_to_formula_text(tmp_path):
+    from openpyxl import Workbook
+
+    source = tmp_path / "formula.xlsx"
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.append(["a", "b", "sum"])
+    sheet.append([2, 3, "=A2+B2"])
+    workbook.save(source)
+
+    csv_target = tmp_path / "formula.csv"
+    csv_ctx = ConversionContext(
+        ConversionKey(FileFormat("xlsx"), FileFormat("csv")), source, csv_target
+    )
+    SpreadsheetToCsvConverter().convert(csv_ctx)
+    rows = list(csv.reader(csv_target.open(encoding="utf-8-sig")))
+    assert rows == [["a", "b", "sum"], ["2", "3", "'=A2+B2"]]
+
+    json_target = tmp_path / "formula.json"
+    json_ctx = ConversionContext(
+        ConversionKey(FileFormat("xlsx"), FileFormat("json")), source, json_target
+    )
+    SpreadsheetToJsonConverter().convert(json_ctx)
+    payload = json.loads(json_target.read_text(encoding="utf-8"))
+    assert payload == [["a", "b", "sum"], [2, 3, "=A2+B2"]]

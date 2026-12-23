@@ -9,6 +9,7 @@ from convert_tool.domain.exceptions import InvalidOperationInputError
 from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
 from .params import CleanupParams, EditTextParams, FormParams, PasswordParams
+from .pdf_io import open_pdf_document
 
 _pymupdf = load_pymupdf
 
@@ -42,7 +43,7 @@ def encrypt_pdf(sources: Sequence[Path], target: Path, opts: PasswordParams) -> 
         raise InvalidOperationInputError("加密需要 user_pw 参数")
     owner_pw = opts.owner_pw or user_pw
     pymupdf = _pymupdf()
-    document = pymupdf.open(str(sources[0]))
+    document = open_pdf_document(sources[0])
     try:
         document.save(
             str(target),
@@ -62,7 +63,7 @@ def decrypt_pdf(sources: Sequence[Path], target: Path, opts: PasswordParams) -> 
     if not password:
         raise InvalidOperationInputError("解锁需要 password 参数")
     pymupdf = _pymupdf()
-    document = pymupdf.open(str(sources[0]))
+    document = open_pdf_document(sources[0])
     try:
         if document.needs_pass and not document.authenticate(password):
             raise InvalidOperationInputError("密码错误，无法解锁该 PDF")
@@ -73,8 +74,7 @@ def decrypt_pdf(sources: Sequence[Path], target: Path, opts: PasswordParams) -> 
 
 def _remove_texts(sources: Sequence[Path], target: Path, needles: list[str], action: str) -> None:
     """从内容层彻底删除指定文本（文字水印与密文共用）。"""
-    pymupdf = _pymupdf()
-    document = pymupdf.open(str(sources[0]))
+    document = open_pdf_document(sources[0])
     try:
         hits = 0
         for page in document:
@@ -137,8 +137,7 @@ def remove_watermark(sources: Sequence[Path], target: Path, opts: CleanupParams)
 def fill_pdf_form(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:
     """填写 AcroForm 字段。fields JSON 在边界解析为字符串字典。"""
     values = FormParams.from_mapping(params).fields
-    pymupdf = _pymupdf()
-    document = pymupdf.open(str(sources[0]))
+    document = open_pdf_document(sources[0])
     try:
         matched = 0
         known: set[str] = set()
@@ -170,8 +169,7 @@ def smart_redact(sources: Sequence[Path], target: Path, opts: CleanupParams) -> 
     except ValueError as error:
         raise InvalidOperationInputError(str(error)) from error
 
-    pymupdf = _pymupdf()
-    document = pymupdf.open(str(sources[0]))
+    document = open_pdf_document(sources[0])
     try:
         hits: dict[str, int] = {}
         for page in document:
@@ -216,8 +214,7 @@ def edit_pdf_text(sources: Sequence[Path], target: Path, params: Mapping[str, st
     比原文短会留白。因此定位为「近似等长替换」，长文本替换需用户自行校对。
     """
     opts = EditTextParams.from_mapping(params)
-    pymupdf = _pymupdf()
-    document = pymupdf.open(str(sources[0]))
+    document = open_pdf_document(sources[0])
     try:
         replaced = 0
         for page in document:

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import zipfile
 from collections.abc import Mapping, Sequence
-from contextlib import contextmanager
 from pathlib import Path
 
 from convert_tool.domain.exceptions import InvalidOperationInputError
@@ -21,17 +20,9 @@ from .params import (
     _param,
     parse_page_selection,
 )
+from .pdf_io import open_pdf as _opened_pdf
 
 _pymupdf = load_pymupdf
-
-
-@contextmanager
-def _opened_pdf(path: Path):
-    document = _pymupdf().open(str(path))
-    try:
-        yield document
-    finally:
-        document.close()
 
 
 def _save_pdf(document, target: Path) -> None:
@@ -52,8 +43,7 @@ def merge_pdfs(
     try:
         toc: list[list] = []
         for path in sources:
-            source = pymupdf.open(str(path))
-            try:
+            with _opened_pdf(path) as source:
                 offset = merged.page_count
                 merged.insert_pdf(source)
                 # 书签的目标页要按已合并页数偏移；部分旧 PDF 的 toc 项可能是 4 元组（含 dest 字典），
@@ -66,8 +56,6 @@ def merge_pdfs(
                     shifted = list(entry)
                     shifted[2] += offset
                     toc.append(shifted)
-            finally:
-                source.close()
         if toc:
             merged.set_toc(toc)
         merged.save(str(target), garbage=4, deflate=True)
@@ -145,9 +133,7 @@ def crop_pdf(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -
 
 def edit_pages(sources: Sequence[Path], target: Path, opts: PageEditParams) -> None:
     """页面管理：删除/提取/重排/插入空白页/清理空白页/N-up/海报打印/自动纠偏/书签编辑。"""
-    pymupdf = _pymupdf()
-    document = pymupdf.open(str(sources[0]))
-    try:
+    with _opened_pdf(sources[0]) as document:
         total = document.page_count
         if opts.action == "insert_blank":
             selected = parse_page_selection(opts.pages, total)
@@ -197,7 +183,7 @@ def edit_pages(sources: Sequence[Path], target: Path, opts: PageEditParams) -> N
                 if not keep:
                     raise InvalidOperationInputError("不能删除全部页面")
             elif opts.action == "extract":
-                keep = sorted(selected)
+                keep = selected
             else:
                 if len(selected) != total or set(selected) != set(range(total)):
                     raise InvalidOperationInputError(
@@ -206,8 +192,6 @@ def edit_pages(sources: Sequence[Path], target: Path, opts: PageEditParams) -> N
                 keep = selected
             document.select(keep)
         document.save(str(target), garbage=4, deflate=True)
-    finally:
-        document.close()
 
 
 def _is_blank_page(page) -> bool:
@@ -382,8 +366,7 @@ def add_watermark(sources: Sequence[Path], target: Path, params: Mapping[str, st
     text = opts.text
     opacity = opts.opacity
     pymupdf = _pymupdf()
-    document = pymupdf.open(str(sources[0]))
-    try:
+    with _opened_pdf(sources[0]) as document:
         for page in document:
             rect = page.rect
             fontsize = max(12.0, min(rect.width, rect.height) / 8)
@@ -402,8 +385,6 @@ def add_watermark(sources: Sequence[Path], target: Path, params: Mapping[str, st
                 overlay=True,
             )
         document.save(str(target), garbage=4, deflate=True)
-    finally:
-        document.close()
 
 
 def manage_pages(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:

@@ -4,13 +4,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
+from .pdf_io import open_pdf
 
 
 def read_pdf_text(path: Path) -> str:
-    pymupdf = load_pymupdf()
-    document = pymupdf.open(str(path))
-    try:
+    with open_pdf(path) as document:
         return "\n".join(page.get_text("text") for page in document)
-    finally:
-        document.close()

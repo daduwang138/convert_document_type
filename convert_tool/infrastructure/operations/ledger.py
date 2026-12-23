@@ -10,6 +10,7 @@ from convert_tool.infrastructure.csv_safety import neutralize_text
 
 from .extraction import INVOICE, extract
 from .pdf_text import read_pdf_text
+from .source_names import source_display_name
 
 # 这几列写成数值，便于在 Excel 里直接求和。
 _AMOUNT_FIELDS = {"total_amount", "tax_amount", "amount"}
@@ -38,19 +39,20 @@ def build_ledger(sources: Sequence[Path], target: Path) -> None:
     rows: list[dict[str, str]] = []
     skipped: list[tuple[str, str]] = []
     for path in sources:
+        name = source_display_name(path)
         try:
             text = read_pdf_text(path)
         except Exception as error:  # 第三方库对损坏文件抛的异常类型不可枚举
-            skipped.append((path.name, f"无法读取：{type(error).__name__}"))
+            skipped.append((name, f"无法读取：{error}"))
             continue
         if not text.strip():
-            skipped.append((path.name, "无文本层（扫描件请先 OCR）"))
+            skipped.append((name, "无文本层（扫描件请先 OCR）"))
             continue
         values = extract(text, INVOICE)
         if not values:
-            skipped.append((path.name, "未识别到发票字段"))
+            skipped.append((name, "未识别到发票字段"))
             continue
-        rows.append({**values, "_source": path.name})
+        rows.append({**values, "_source": name})
 
     if not rows:
         raise InvalidOperationInputError(

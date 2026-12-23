@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import io
+import json
 from datetime import timedelta
 from pathlib import Path
 
@@ -290,5 +291,133 @@ def test_operation_route_submits_task_and_serves_result(tmp_path):
             assert download.status_code == 200
             assert download.content.startswith(b"%PDF")
             assert "managed.pdf" in download.headers["content-disposition"]
+    finally:
+        app.state.container.close()
+
+
+def test_http_image_edit_accepts_pdf_and_image_material(tmp_path):
+    """换图/贴图/签名的第 2 个文件必须是图片素材，且能通过真实 HTTP 入口提交。"""
+    import pymupdf
+
+    pdf = tmp_path / "source.pdf"
+    make_pdf(pdf, "hello")
+    image = tmp_path / "stamp.png"
+    pixmap = pymupdf.Pixmap(pymupdf.csRGB, pymupdf.IRect(0, 0, 60, 40), False)
+    pixmap.set_rect(pixmap.irect, (200, 30, 30))
+    pixmap.save(str(image))
+    app = create_app(settings_for(tmp_path))
+    try:
+        with TestClient(app, base_url="http://127.0.0.1") as client:
+            response = client.post(
+                "/api/operations",
+                data={
+                    "operation": "pdf_edit_content",
+                    "action": "insert_image",
+                    "rect": "72,150,200,230",
+                },
+                files=[
+                    ("files", ("source.pdf", pdf.read_bytes(), "application/pdf")),
+                    ("files", ("stamp.png", image.read_bytes(), "image/png")),
+                ],
+            )
+            assert response.status_code == 200, response.text
+            task_id = response.json()["task_ids"][0]
+            snapshot = client.get("/api/tasks", params={"ids": task_id}).json()[0]
+            assert snapshot["status"] == "completed", snapshot
+            download = client.get(f"/api/tasks/{task_id}/result")
+            assert download.status_code == 200
+            document = pymupdf.open(stream=download.content, filetype="pdf")
+            try:
+                assert document[0].get_images(full=True)
+            finally:
+                document.close()
+
+            rejected = client.post(
+                "/api/operations",
+                data={"operation": "pdf_edit_content", "action": "insert_image"},
+                files=[
+                    ("files", ("source.pdf", pdf.read_bytes(), "application/pdf")),
+                    ("files", ("second.pdf", pdf.read_bytes(), "application/pdf")),
+                ],
+            )
+            assert rejected.status_code == 400
+            assert "第 2 个文件" in rejected.json()["error"]["message"]
+    finally:
+        app.state.container.close()
+
+
+def test_http_damaged_pdf_operation_error_hides_internal_storage_path(tmp_path):
+    app = create_app(settings_for(tmp_path))
+    try:
+        with TestClient(app, base_url="http://127.0.0.1") as client:
+            response = client.post(
+                "/api/operations",
+                data={"operation": "rotate_pdf", "angle": "90"},
+                files=[
+                    (
+                        "files",
+                        (
+                            "损坏样本.pdf",
+                            b"%PDF-1.4\nthis is not a valid pdf body",
+                            "application/pdf",
+                        ),
+                    )
+                ],
+            )
+            assert response.status_code == 200, response.text
+            task_id = response.json()["task_ids"][0]
+            snapshot = client.get("/api/tasks", params={"ids": task_id}).json()[0]
+            assert snapshot["status"] == "failed"
+            error = str(snapshot.get("error") or "")
+            assert "损坏样本.pdf" in error
+            assert "FileDataError" not in error
+            assert "storage" not in error and "blobs" not in error
+    finally:
+        app.state.container.close()
+
+
+def test_http_operation_reports_use_original_upload_names(tmp_path):
+    import pymupdf
+
+    annotated = tmp_path / "annotated.pdf"
+    document = pymupdf.open()
+    page = document.new_page()
+    page.insert_text((72, 72), "hello")
+    annot = page.add_highlight_annot(pymupdf.Rect(70, 60, 130, 90))
+    annot.update()
+    document.save(annotated)
+    document.close()
+
+    left = tmp_path / "left.pdf"
+    make_pdf(left, "same")
+    right = tmp_path / "right.pdf"
+    make_pdf(right, "changed")
+
+    app = create_app(settings_for(tmp_path))
+    try:
+        with TestClient(app, base_url="http://127.0.0.1") as client:
+            response = client.post(
+                "/api/operations",
+                data={"operation": "pdf_annotations"},
+                files=[("files", ("原始批注.pdf", annotated.read_bytes(), "application/pdf"))],
+            )
+            assert response.status_code == 200, response.text
+            task_id = response.json()["task_ids"][0]
+            download = client.get(f"/api/tasks/{task_id}/result")
+            assert json.loads(download.content.decode("utf-8"))["source"] == "原始批注.pdf"
+
+            response = client.post(
+                "/api/operations",
+                data={"operation": "pdf_compare", "mode": "diff"},
+                files=[
+                    ("files", ("甲稿.pdf", left.read_bytes(), "application/pdf")),
+                    ("files", ("乙稿.pdf", right.read_bytes(), "application/pdf")),
+                ],
+            )
+            assert response.status_code == 200, response.text
+            task_id = response.json()["task_ids"][0]
+            report = client.get(f"/api/tasks/{task_id}/result").content.decode("utf-8")
+            assert "甲稿.pdf" in report and "乙稿.pdf" in report
+            assert "storage" not in report and "blobs" not in report
     finally:
         app.state.container.close()

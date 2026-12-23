@@ -23,6 +23,8 @@ from pathlib import Path
 from convert_tool.domain.exceptions import InvalidOperationInputError
 
 from .params import EditContentParams
+from .pdf_io import open_pdf_document
+from .source_names import source_display_name
 
 # 缩字号的下限：再小就失去可读性，宁可溢出并让用户改文案。
 _MIN_FONT_PT = 4.0
@@ -61,7 +63,7 @@ def _edit_text(source: Path, target: Path, opts: EditContentParams) -> None:
             '改字/删字需要 replacements 参数（JSON 数组，形如 [{"old": "张三", "new": "李四"}]）'
         )
     pymupdf = _pymupdf()
-    document = pymupdf.open(str(source))
+    document = open_pdf_document(source)
     try:
         edited = 0
         page_indexes = _page_indexes(document, opts.page)
@@ -125,7 +127,7 @@ def _place_image(sources: Sequence[Path], target: Path, opts: EditContentParams)
         )
     image = sources[1]
     pymupdf = _pymupdf()
-    document = pymupdf.open(str(sources[0]))
+    document = open_pdf_document(sources[0])
     try:
         indexes = _page_indexes(document, opts.page)
         if opts.action == "signature" and opts.page is None:
@@ -139,7 +141,12 @@ def _place_image(sources: Sequence[Path], target: Path, opts: EditContentParams)
             _apply_redactions(page, images=pymupdf.PDF_REDACT_IMAGE_REMOVE)
         else:
             rect = _insert_rect(page, opts, image)
-        page.insert_image(rect, filename=str(image), keep_proportion=True, overlay=True)
+        try:
+            page.insert_image(rect, filename=str(image), keep_proportion=True, overlay=True)
+        except Exception as error:
+            raise InvalidOperationInputError(
+                f"无法读取图片素材「{source_display_name(image)}」：请确认是有效图片文件"
+            ) from error
         document.set_metadata({**document.metadata, "producer": "convert_tool edit_content"})
         document.save(str(target), garbage=4, deflate=True)
     finally:
@@ -190,7 +197,7 @@ def _image_size(path: Path) -> tuple[int, int] | None:
 
 def _annotate(source: Path, target: Path, opts: EditContentParams) -> None:
     pymupdf = _pymupdf()
-    document = pymupdf.open(str(source))
+    document = open_pdf_document(source)
     try:
         added = 0
         page_indexes = _page_indexes(document, opts.page)
@@ -247,8 +254,8 @@ def _style_color(style: str) -> int:
 
 def _flatten_annotations(source: Path, target: Path, opts: EditContentParams) -> None:
     """把整份文档的批注/高亮等扁平化进页面内容：外观不变，但不再是可编辑批注对象。"""
-    pymupdf = _pymupdf()
-    document = pymupdf.open(str(source))
+    _pymupdf()
+    document = open_pdf_document(source)
     try:
         if not document.has_annots():
             raise InvalidOperationInputError("文档中没有可扁平化的批注")
@@ -281,7 +288,7 @@ def _add_form_field(source: Path, target: Path, opts: EditContentParams) -> None
     if opts.rect is None:
         raise InvalidOperationInputError("新建表单字段需要 rect 指定区域（x0,y0,x1,y1）")
     pymupdf = _pymupdf()
-    document = pymupdf.open(str(source))
+    document = open_pdf_document(source)
     try:
         if _find_field(document, opts.field_name) is not None:
             raise InvalidOperationInputError(f"表单字段已存在：{opts.field_name}")
@@ -318,7 +325,7 @@ def _update_form_field(source: Path, target: Path, opts: EditContentParams) -> N
     if not opts.field_name.strip():
         raise InvalidOperationInputError("编辑表单字段需要 field_name 参数")
     pymupdf = _pymupdf()
-    document = pymupdf.open(str(source))
+    document = open_pdf_document(source)
     try:
         found = _find_field(document, opts.field_name)
         if found is None:

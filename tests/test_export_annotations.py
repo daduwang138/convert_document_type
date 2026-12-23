@@ -74,3 +74,16 @@ def test_export_annotations_respects_page_selection_and_rejects_empty(tmp_path):
     export_annotations([more], target, {"pages": "2"})
     payload = json.loads(target.read_text(encoding="utf-8"))
     assert [item["page"] for item in payload["annotations"]] == [2]
+
+
+def test_export_annotations_reports_original_filename(tmp_path):
+    from convert_tool.infrastructure.operations.source_names import bind_source_names
+
+    annotated = _annotated(tmp_path)
+    stored = tmp_path / "006353a59c.pdf"
+    annotated.rename(stored)
+    target = tmp_path / "out.json"
+    with bind_source_names([(stored, "客户合同批注.pdf")]):
+        export_annotations([stored], target, {})
+    payload = json.loads(target.read_text(encoding="utf-8"))
+    assert payload["source"] == "客户合同批注.pdf"

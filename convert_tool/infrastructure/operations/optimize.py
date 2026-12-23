@@ -12,6 +12,7 @@ from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
 from ..external.ghostscript import GhostscriptRunner
 from .params import OptimizeParams
+from .pdf_io import open_pdf_document
 
 _pymupdf = load_pymupdf
 
@@ -19,8 +20,7 @@ _pymupdf = load_pymupdf
 def compress_pdf(
     sources: Sequence[Path], target: Path, params: Mapping[str, str] | None = None
 ) -> None:
-    pymupdf = _pymupdf()
-    document = pymupdf.open(str(sources[0]))
+    document = open_pdf_document(sources[0])
     try:
         document.save(str(target), garbage=4, deflate=True, clean=True)
     finally:
@@ -34,8 +34,7 @@ def optimize_pdf(sources: Sequence[Path], target: Path, opts: OptimizeParams) ->
         "medium": {"dpi_threshold": 200, "dpi_target": 110, "quality": 70},
         "high": {"dpi_threshold": 150, "dpi_target": 96, "quality": 55},
     }
-    pymupdf = _pymupdf()
-    document = pymupdf.open(str(sources[0]))
+    document = open_pdf_document(sources[0])
     try:
         document.rewrite_images(**image_params[opts.level])
         document.save(
@@ -60,7 +59,7 @@ def enhance_scan(sources: Sequence[Path], target: Path, opts: OptimizeParams) ->
 
     threshold = opts.threshold
     pymupdf = _pymupdf()
-    document = pymupdf.open(str(sources[0]))
+    document = open_pdf_document(sources[0])
     try:
         if document.page_count == 0:
             raise InvalidOperationInputError("PDF 中没有可增强的页面")

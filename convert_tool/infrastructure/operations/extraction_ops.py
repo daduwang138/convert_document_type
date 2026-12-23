@@ -6,11 +6,10 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 from convert_tool.domain.exceptions import InvalidOperationInputError
-from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
 from .params import ClassifyParams
-
-_pymupdf = load_pymupdf
+from .pdf_io import open_pdf
+from .source_names import source_display_name
 
 
 def _lines_by_position(page) -> list[str]:
@@ -49,14 +48,10 @@ def extract_fields(sources: Sequence[Path], target: Path, params: Mapping[str, s
     except ValueError as error:
         raise InvalidOperationInputError(str(error)) from error
 
-    pymupdf = _pymupdf()
-    document = pymupdf.open(str(sources[0]))
-    try:
+    with open_pdf(sources[0]) as document:
         if document.page_count == 0:
             raise InvalidOperationInputError("PDF 中没有可抽取的页面")
         text = "\n".join("\n".join(_lines_by_position(page)) for page in document)
-    finally:
-        document.close()
     if not text.strip():
         raise InvalidOperationInputError(
             "该 PDF 没有文本层（疑似扫描件），请先 OCR 生成文本层后再抽取"
@@ -71,7 +66,7 @@ def extract_fields(sources: Sequence[Path], target: Path, params: Mapping[str, s
     payload = {
         "template": template.key,
         "template_label": template.label,
-        "source": sources[0].name,
+        "source": source_display_name(sources[0]),
         "fields": values,
         "missing": [name for name in expected if name not in values],
         "coverage": f"{len(values)}/{len(expected)}",

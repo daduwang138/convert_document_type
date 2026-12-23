@@ -9,6 +9,7 @@ from pathlib import Path
 
 from .extraction import TEMPLATES, extract
 from .pdf_text import read_pdf_text
+from .source_names import source_display_name
 
 UNCLASSIFIED = "未分类"
 MANIFEST_NAME = "_分类清单.json"
@@ -19,7 +20,7 @@ def classify(path: Path, min_fields: int) -> tuple[str, int, str]:
     try:
         text = read_pdf_text(path)
     except Exception as error:  # 第三方库对损坏文件抛的异常类型不可枚举
-        return UNCLASSIFIED, 0, f"无法读取：{type(error).__name__}"
+        return UNCLASSIFIED, 0, f"无法读取：{error}"
     if not text.strip():
         return UNCLASSIFIED, 0, "无文本层（扫描件请先 OCR）"
 
@@ -35,10 +36,11 @@ def build_archive(sources: Sequence[Path], target: Path, min_fields: int) -> Non
     groups: dict[str, list[Path]] = {}
     manifest: list[dict[str, object]] = []
     for path in sources:
+        name = source_display_name(path)
         category, score, reason = classify(path, min_fields)
         groups.setdefault(category, []).append(path)
         entry: dict[str, object] = {
-            "file": path.name,
+            "file": name,
             "category": category,
             "matched_fields": score,
         }
@@ -50,12 +52,13 @@ def build_archive(sources: Sequence[Path], target: Path, min_fields: int) -> Non
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
         for category, paths in groups.items():
             for path in paths:
-                name = path.name
+                name = source_display_name(path)
+                base = Path(name)
                 counter = 1
                 # 同类目下重名文件加序号，避免 ZIP 内互相覆盖。
                 while f"{category}/{name}" in used:
                     counter += 1
-                    name = f"{path.stem}({counter}){path.suffix}"
+                    name = f"{base.stem}({counter}){base.suffix}"
                 used.add(f"{category}/{name}")
                 archive.write(path, f"{category}/{name}")
         archive.writestr(

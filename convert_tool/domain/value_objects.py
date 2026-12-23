@@ -371,6 +371,9 @@ class OperationCapability:
     available: bool
     reason: str = ""
     accepted_formats: tuple[str, ...] = ()
+    # 第 2 个及以后文件的格式白名单；为空时沿用 accepted_formats。
+    # 用于「主文件 + 图片素材」这类同一操作内不同输入槽位格式不同的场景。
+    extra_accepted_formats: tuple[str, ...] = ()
     quality: Quality = Quality.HIGH
     # 界面分组用；由注册表赋值，前端据此渲染 optgroup。
     category: str = "其他"

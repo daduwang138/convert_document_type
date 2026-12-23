@@ -58,7 +58,7 @@
 图片互转额外支持：质量 1–100 / 目标体积压缩（JPG/WebP/AVIF/HEIC）、按最大宽高缩放、DPI 设置、旋转与翻转、
 EXIF 方向自动摆正、透明保留/背景色拍平、RGB/RGBA/灰度/索引色/黑白二值（1-bit）、调色板颜色数与抖动、
 JPG/AVIF 色度采样 4:4:4/4:2:2/4:2:0、TIFF none/LZW/ZIP/G4 压缩、16-bit PNG/TIFF、多页 TIFF、
-GIF/WebP/AVIF/HEIC 动图保留或首帧、ICO 多尺寸、ICC 保留/剥离/转换 sRGB·Display P3·Adobe RGB、
+GIF/WebP/AVIF/HEIC 动图保留或首帧、ICO 多尺寸（小于 16px 的合法小图按原尺寸写出）、ICC 保留/剥离/转换 sRGB·Display P3·Adobe RGB、
 元数据清除/去 GPS/保留、场景预设（网页/电商/证件照/打印/扫描）。16-bit 仅 PNG/TIFF 生效；
 ICC 仅对 JPG/PNG/WebP/TIFF/AVIF/HEIC 的 RGB/RGBA 输出生效；其余多帧目标保持 ZIP 输出。
 AVIF 使用 Pillow 内置 libavif；HEIC 编码依赖 pillow-heif 的 x265 编码器（缺失时该方向标记不可用）；相机 RAW 依赖 rawpy/LibRaw（缺失时 RAW 方向标记不可用并提示安装）。
@@ -112,7 +112,7 @@ AVIF 使用 Pillow 内置 libavif；HEIC 编码依赖 pillow-heif 的 x265 编�
 | 清除内容 | 高保真 | 去水印 / 删文本 / 自动脱敏（底层真删除，非遮挡） |
 | 填写 PDF 表单 | 高保真 | AcroForm 字段 |
 | 编辑文字 | 高保真 | 查找替换，**仅近似等长文本** |
-| 块级编辑 | 高保真 | 改字 / 删字 / 换图 / 贴图 / 签名图 / 批注与批注扁平化。改字继承原字号与颜色，长文本可缩字号塞回原框；擦除保留表格框线与底纹（`graphics=LINE_ART_NONE`）；中文文本层带定位空格（「张 三」）走字形级匹配；批注支持高亮/下划线/删除线/便签/文本框/矩形/椭圆/直线，`flatten_annotations` 用 `Document.bake` 固化批注外观；`signature` 默认最后一页底部居中放第 2 个文件的签名图；`add_form_field`/`update_form_field` 支持新建与编辑文本框/复选框字段（`field_name` 定位，重复字段名拒绝） |
+| 块级编辑 | 高保真 | 改字 / 删字 / 换图 / 贴图 / 签名图 / 批注与批注扁平化。第 1 个文件为 PDF，换图/贴图/签名图的第 2 个文件为图片素材；改字继承原字号与颜色，长文本可缩字号塞回原框；擦除保留表格框线与底纹（`graphics=LINE_ART_NONE`）；中文文本层带定位空格（「张 三」）走字形级匹配；批注支持高亮/下划线/删除线/便签/文本框/矩形/椭圆/直线，`flatten_annotations` 用 `Document.bake` 固化批注外观；`signature` 默认最后一页底部居中放第 2 个文件的签名图；`add_form_field`/`update_form_field` 支持新建与编辑文本框/复选框字段（`field_name` 定位，重复字段名拒绝） |
 | 导出批注清单 | 高保真 | 导出批注为 JSON（页码 / xref / 类型 / 坐标 / 内容 / 作者 / 主题 / 透明度 / 颜色），支持 `pages` 页码表达式筛选 |
 | 比较与评分 | 高保真 | 差异报告 / 质量评分（3-gram 召回 + 逐页渲染相似度） |
 | 生成大纲目录 | 高保真 | 标题层级 + 页码 |

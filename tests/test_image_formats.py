@@ -591,6 +591,19 @@ def test_ico_multi_size(tmp_path):
         } <= result.ico.sizes()
 
 
+@pytest.mark.parametrize("side", [1, 8, 15])
+def test_ico_multi_size_keeps_small_image_at_original_size(tmp_path, side):
+    source = tmp_path / f"small_{side}.png"
+    Image.new("RGBA", (side, side), (255, 0, 0, 255)).save(source)
+
+    target = tmp_path / f"small_{side}.ico"
+    PillowImageConverter("ico").convert(
+        _ctx(source, "png", target, "ico", ImageExportOptions(ico_multi_size=True))
+    )
+    with Image.open(target) as result:
+        assert result.ico.sizes() == {(side, side)}
+
+
 def test_icc_color_management_and_metadata_modes(tmp_path):
     source = tmp_path / "red.jpg"
     Image.new("RGB", (16, 16), (255, 0, 0)).save(source, quality=100)

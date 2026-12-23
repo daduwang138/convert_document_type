@@ -62,13 +62,19 @@ def ensure_operation_accepts(capability: OperationCapability, filenames: Sequenc
             f"{capability.label} 需要 {capability.min_files}–{upper} 个文件，实际 {count} 个"
         )
     if capability.accepted_formats:
-        allowed = "/".join(capability.accepted_formats)
-        for name in filenames:
+        for index, name in enumerate(filenames):
+            if index > 0 and capability.extra_accepted_formats:
+                slot_formats = capability.extra_accepted_formats
+                allowed = "/".join(slot_formats)
+            else:
+                slot_formats = capability.accepted_formats
+                allowed = "/".join(slot_formats)
             file_format = FileFormat.from_filename(name)
-            if file_format.value not in capability.accepted_formats:
-                raise InvalidOperationInputError(
-                    f"{capability.label} 只接受 {allowed} 文件，收到 {name}"
+            if file_format.value not in slot_formats:
+                prefix = (
+                    f"{capability.label} 的第 {index + 1} 个文件" if index else capability.label
                 )
+                raise InvalidOperationInputError(f"{prefix}只接受 {allowed} 文件，收到 {name}")
 
 
 class RunDocumentOperationUseCase:

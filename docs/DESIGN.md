@@ -73,7 +73,7 @@ OCR 流水线支持 `CONVERT_OCR_MIN_CONFIDENCE` 与 `CONVERT_OCR_LANGUAGES`。�
 CCITT G4 压缩（G4 自动二值化为 mode 1）。16-bit 仅 PNG/TIFF 生效：灰度保留真实 16-bit，RGB/RGBA 由
 8-bit 提升（`v*257`），由 `image_pixel_codecs.py` 纯 Python 写 PNG IHDR 16-bit 与 TIFF（含 LZW 和
 多页 IFD 链）；其他目标自动降级 8-bit。多帧策略 `frames=all/first` 控制多页 TIFF、GIF/WebP/AVIF/HEIC 动图；
-`ico_multi_size` 写出 16–256 多尺寸 ICO。
+`ico_multi_size` 写出 16–256 多尺寸 ICO，小于 16px 的合法图片按原尺寸写出避免强制放大失败。
 
 ICC 色彩管理使用 `icc_profiles.py` 内嵌的 ICC v2 matrix-shaper profile（sRGB / Display P3 / Adobe RGB，
 纯 Python 生成，绿色版不依赖系统 `.icc` 文件），策略 `icc=keep/strip/srgb/display_p3/adobe_rgb`；
@@ -93,6 +93,8 @@ P2 第一批（2026-12-16 第四十一轮）：AVIF 通过 Pillow >= 11.3 内置
 存储能力按角色拆为 `UploadStore` / `ResultStore` / `BlobCleaner` 三个窄端口，用例只依赖自己需要的那一个；组合协议 `FileStorage` 仅供同时需要多能力的用例使用。`OperationCapability` 自带保真度，统一能力表逐级传递而不再凭空赋值；分析快照的 `region_counts` 是只读映射，跨层由响应模型显式投影为普通字典。`CONVERT_OCR_LANGUAGES` 在 RapidOCR 分支会明确提示「内置模型，语言配置不生效」，不再静默忽略。
 
 新增 `BlobRef` 不透明句柄后，**领域端口与整个应用层已完全不出现 `Path`**：`UploadStore` 不再暴露 `path_of`，`ResultStore` 用 `BlobRef` 分配/校验/释放结果；文档分析、OCR 引擎、可搜索写入与文档操作四类适配器改为接收 `Document` / `BlobRef`，在基础设施内部解析路径。接口层通过组合根的 `path_for` / `path_for_document` 把句柄解析为下载路径，`Path` 仅存在于基础设施与最外层适配代码中。
+
+文档操作准入支持按输入槽位配置格式白名单（`OperationCapability.extra_accepted_formats`），例如 `pdf_edit_content` 第 1 个文件必须为 PDF、第 2 个文件必须为图片素材。操作执行期通过 `bind_source_names` 将上传原名绑定到存储路径上下文，批注清单、比较/质量报告、发票台账、分类归档、混合合并书签及错误提示统一显示用户上传文件名，不泄漏内部 blob 哈希名。
 
 OCR 结果带**显式坐标契约**：`OcrGeometry(render_zoom, space)` 声明 bbox 是图像像素还是 PDF 点坐标，写入器按声明转换；渲染倍率由 `CONVERT_OCR_RENDER_ZOOM` 统一注入引擎，不再散落在适配器常量里。统一能力表改为可插拔来源：`TransformationSource` 端口 + 转换/操作/OCR 三个来源适配器，聚合用例只收集排序、不含任何能力定义；新增能力类型只需在组合根注册一个新来源。
 

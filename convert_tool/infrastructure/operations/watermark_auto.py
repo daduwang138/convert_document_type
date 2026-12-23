@@ -232,8 +232,10 @@ def remove_auto_watermarks(
     """删除文字水印与图片水印，返回 (文字命中数, 图片命中数)。"""
     from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
+    from .pdf_io import open_pdf_document
+
     pymupdf = load_pymupdf()
-    document = pymupdf.open(str(sources[0]))
+    document = open_pdf_document(sources[0])
     try:
         text_hits = detect_text_watermarks(document, min_pages)
         image_hits = detect_image_watermarks(

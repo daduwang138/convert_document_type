@@ -140,3 +140,17 @@ def test_classify_archive_is_registered():
     assert capability.category == "数据抽取"
     assert capability.result_format.value == "zip"
     assert capability.max_files is None
+
+
+def test_archive_uses_original_filenames_in_entries_and_manifest(tmp_path):
+    from convert_tool.infrastructure.operations.source_names import bind_source_names
+
+    stored = tmp_path / "006353a59c.pdf"
+    _pdf(stored, INVOICE)
+    out = tmp_path / "classified.zip"
+    with bind_source_names([(stored, "11月发票.pdf")]):
+        classify_archive([stored], out, {})
+    with zipfile.ZipFile(out) as archive:
+        assert "发票/11月发票.pdf" in archive.namelist()
+        manifest = json.loads(archive.read(MANIFEST_NAME).decode("utf-8"))
+    assert manifest["files"][0]["file"] == "11月发票.pdf"

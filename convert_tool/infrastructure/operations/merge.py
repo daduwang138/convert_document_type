@@ -28,6 +28,8 @@ from convert_tool.infrastructure.external.office_messages import (
 from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
 from .params import CollageParams, MergeDocumentsParams, MergeImagesParams
+from .pdf_io import open_pdf
+from .source_names import source_display_name
 
 _pymupdf = load_pymupdf
 
@@ -50,7 +52,9 @@ def _office_to_pdf(source: Path, target: Path) -> None:
 
     engine = _engine_factory()
     if not engine.supports(FileFormat(source.suffix.lstrip(".").lower())):
-        raise ConversionError(f"{source.name} 无法参与混合合并。{OFFICE_MERGE_UNAVAILABLE}")
+        raise ConversionError(
+            f"{source_display_name(source)} 无法参与混合合并。{OFFICE_MERGE_UNAVAILABLE}"
+        )
     converter = LibreOfficeConverter(engine)
     key = ConversionKey(FileFormat(source.suffix.lstrip(".")), FileFormat("pdf"))
     converter.convert(ConversionContext(key, source, target))
@@ -67,20 +71,22 @@ def _normalized_pdfs(sources: Sequence[Path], workdir: Path) -> list[tuple[Path,
     prepared: list[tuple[Path, str]] = []
     for index, source in enumerate(sources):
         suffix = source.suffix.lstrip(".").lower()
+        display = source_display_name(source)
+        title = Path(display).stem
         if suffix == "pdf":
-            prepared.append((source, source.stem))
+            prepared.append((source, title))
             continue
-        target = workdir / f"{index:03d}_{source.stem}.pdf"
+        target = workdir / f"{index:03d}.pdf"
         if suffix in _OFFICE_SUITE:
             _office_to_pdf(source, target)
         elif suffix in _IMAGES:
             _image_to_pdf(source, target)
         else:
             raise InvalidOperationInputError(
-                f"混合合并不支持 {source.name}（{suffix or '无扩展名'}）："
+                f"混合合并不支持 {display}（{suffix or '无扩展名'}）："
                 "支持 PDF、Word、PPT、Excel 与常见图片格式"
             )
-        prepared.append((target, source.stem))
+        prepared.append((target, title))
     return prepared
 
 
@@ -143,15 +149,12 @@ def _merge_to_pdf(
     try:
         toc: list[list] = []
         for order, (path, title) in enumerate(prepared, start=1):
-            document = pymupdf.open(str(path))
-            try:
+            with open_pdf(path, label=title or f"文件 {order}") as document:
                 if document.page_count == 0:
                     raise ConversionError(f"{title} 没有可合并的页面")
                 offset = merged.page_count
                 merged.insert_pdf(document)
                 toc.append([1, title or f"文件 {order}", offset + 1])
-            finally:
-                document.close()
         if toc and keep_bookmarks:
             merged.set_toc(toc)
         merged.save(str(target), garbage=4, deflate=True)

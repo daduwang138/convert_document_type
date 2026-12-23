@@ -56,7 +56,7 @@
 | AVIF ↔ 图片 | ✅ 本地可用 | Pillow >= 11.3 内置 libavif（Pillow 12.3.0 实测）；支持 AVIF ↔ PNG/BMP/TIFF/WebP/GIF/ICO/JPG/HEIC、AVIF → PDF；支持质量控制、目标体积、透明、ICC、EXIF、动图与 4:4:4/4:2:2/4:2:0 采样 |
 | PSD → 图片 / PDF | ✅ 本地可用（仅合并图） | Pillow 原生 PSD 读取合成图（不解析图层）；PSD → PNG/BMP/TIFF/ICO（无损）、JPG/WEBP/GIF/AVIF/HEIC/PDF（高保真）；不遍历图层，`PSB` 不支持 |
 | 相机 RAW → 图片 / PDF | ✅ 本地可用（可选 `rawpy`） | rawpy/LibRaw 解码全尺寸 sRGB 8-bit（相机白平衡 + 去马赛克）；RAW → PNG/JPG/BMP/TIFF/WEBP/GIF/ICO/AVIF/HEIC/PDF 共 10 条，均按高保真计；CR2/CR3/NEF/ARW/DNG/ORF/RW2/RAF/PEF/SRW/X3F 等扩展名归一为 `raw`；未装 rawpy 时方向标不可用并提示 |
-| PNG ↔ JPG ↔ BMP ↔ TIFF ↔ WebP ↔ GIF ↔ ICO ↔ AVIF ↔ HEIC | ✅ 本地可用 | `PillowImageConverter`：9 种格式两两互转共 72 个方向；支持质量/目标体积、尺寸/DPI、旋转翻转、透明保留/底色拍平、RGB/RGBA/灰度/索引色/黑白二值、调色板颜色数与抖动、TIFF none/LZW/ZIP/G4、16-bit PNG/TIFF、多页 TIFF、GIF/WebP/AVIF/HEIC 动图保留或首帧、ICO 多尺寸、ICC 保留/剥离/sRGB·Display P3·Adobe RGB、JPG/AVIF 色度采样、EXIF 摆正、元数据保留/去 GPS/清除、场景预设；其余多帧输出 ZIP。16-bit 仅 PNG/TIFF，ICC 仅 RGB/RGBA 输出到 JPG/PNG/WebP/TIFF/AVIF/HEIC |
+| PNG ↔ JPG ↔ BMP ↔ TIFF ↔ WebP ↔ GIF ↔ ICO ↔ AVIF ↔ HEIC | ✅ 本地可用 | `PillowImageConverter`：9 种格式两两互转共 72 个方向；支持质量/目标体积、尺寸/DPI、旋转翻转、透明保留/底色拍平、RGB/RGBA/灰度/索引色/黑白二值、调色板颜色数与抖动、TIFF none/LZW/ZIP/G4、16-bit PNG/TIFF、多页 TIFF、GIF/WebP/AVIF/HEIC 动图保留或首帧、ICO 多尺寸（小于 16px 的合法小图按原尺寸写出）、ICC 保留/剥离/sRGB·Display P3·Adobe RGB、JPG/AVIF 色度采样、EXIF 摆正、元数据保留/去 GPS/清除、场景预设；其余多帧输出 ZIP。16-bit 仅 PNG/TIFF，ICC 仅 RGB/RGBA 输出到 JPG/PNG/WebP/TIFF/AVIF/HEIC |
 | JPG → 压缩 PDF / 图片瘦身 | ✅ 本地可用 | 转 PDF 仍无损直嵌；图片瘦身已支持质量滑杆与目标体积压缩（JPG/WebP 二分质量），PDF 瘦身另有 `pdf_optimize` |
 | 位图（PNG/JPG）→ 矢量 SVG | ⛔ 不做 | 描摹质量差（照片类无意义），专业工具 vtracer/Vectorizer 才可用 |
 

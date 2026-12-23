@@ -180,3 +180,15 @@ def test_invoice_label_and_value_on_same_line(tmp_path):
 
     payload = json.loads(target.read_text(encoding="utf-8"))
     assert payload["fields"].get("invoice_number") == "12345678"
+
+
+def test_extract_fields_reports_original_filename(tmp_path):
+    from convert_tool.infrastructure.operations.source_names import bind_source_names
+
+    stored = tmp_path / "006353a59c.pdf"
+    _pdf(stored, INVOICE_LINES)
+    target = tmp_path / "fields.json"
+    with bind_source_names([(stored, "电子发票.pdf")]):
+        extract_fields([stored], target, {"template": "invoice"})
+    payload = json.loads(target.read_text(encoding="utf-8"))
+    assert payload["source"] == "电子发票.pdf"

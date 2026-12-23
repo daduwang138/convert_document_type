@@ -346,3 +346,43 @@ def test_new_operations_are_registered_and_available():
         OperationType.CONTENT_CLEANUP,
         OperationType.MANAGE_PAGES,
     } <= operations
+
+
+def test_extract_pages_preserves_requested_order(tmp_path):
+    import pymupdf
+
+    source = tmp_path / "pages.pdf"
+    document = pymupdf.open()
+    for label in ("P1", "P2", "P3"):
+        document.new_page().insert_text((72, 72), label)
+    document.save(source)
+    document.close()
+    target = tmp_path / "extracted.pdf"
+
+    edit_pages(
+        [source],
+        target,
+        PageEditParams.from_mapping({"action": "extract", "pages": "3,1"}),
+    )
+
+    text = _extract(target).replace("\n", "")
+    assert text == "P3P1"
+
+
+def test_corrupt_pdf_operations_raise_business_error_without_internal_details(tmp_path):
+    bad = tmp_path / "bad.pdf"
+    bad.write_bytes(b"%PDF-1.4\nthis is not a valid pdf body")
+    targets = [
+        lambda target: rotate_pdf([bad], target, {"angle": "90"}),
+        lambda target: add_page_numbers([bad], target, {}),
+        lambda target: edit_pages(
+            [bad], target, PageEditParams.from_mapping({"action": "extract", "pages": "1"})
+        ),
+    ]
+    for index, run in enumerate(targets):
+        with pytest.raises(InvalidOperationInputError, match="文件可能已损坏") as error:
+            run(tmp_path / f"out_{index}.pdf")
+        message = str(error.value)
+        assert "bad.pdf" in message
+        assert "FileDataError" not in message
+        assert "storage" not in message and "blobs" not in message

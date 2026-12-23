@@ -14,6 +14,7 @@ from convert_tool.domain.value_objects import (
 )
 
 from ..probers import Prober
+from .source_names import bind_source_names
 
 OperationHandler = Callable[[Sequence[Path], Path, Mapping[str, str]], None]
 
@@ -72,7 +73,11 @@ class OperationRegistry:
         if self._storage is None:
             raise UnsupportedOperationError("文档操作缺少存储解析器")
         source_paths = [self._storage.path_of(document) for document in documents]
-        handler(source_paths, self._storage.path_of_ref(ref), dict(params or {}))
+        pairs = [
+            (path, document.name) for path, document in zip(source_paths, documents, strict=True)
+        ]
+        with bind_source_names(pairs):
+            handler(source_paths, self._storage.path_of_ref(ref), dict(params or {}))
 
     def run_paths(
         self,
@@ -88,7 +93,8 @@ class OperationRegistry:
         handler = self._handlers.get(operation)
         if handler is None:
             raise UnsupportedOperationError(f"暂不支持该文档操作: {operation.value}")
-        handler(sources, target, dict(params or {}))
+        with bind_source_names((path, path.name) for path in sources):
+            handler(sources, target, dict(params or {}))
 
     def refresh(self) -> None:
         for prober in set(self._probers.values()):

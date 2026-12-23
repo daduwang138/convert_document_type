@@ -74,7 +74,7 @@ const OPERATION_FIELDS = {
     { key: 'replacements', label: '替换 JSON（如 [{"old":"张三","new":"李四"}]；近似等长，长文本可能溢出）', type: 'text', default: '' },
   ],
   pdf_edit_content: [
-    { key: 'action', label: '编辑动作', type: 'select', options: [['update_text', '改字'], ['delete_text', '删字'], ['replace_image', '换图（第 2 个文件为素材）'], ['insert_image', '贴图（第 2 个文件为素材）'], ['signature', '签名图（第 2 个文件为素材，默认最后一页底部居中）'], ['annotate', '批注（高亮/下划线/形状/便签/文本框）'], ['flatten_annotations', '批注扁平化（烧进页面）'], ['add_form_field', '新建表单字段'], ['update_form_field', '编辑已有表单字段']], default: 'update_text' },
+    { key: 'action', label: '编辑动作', type: 'select', options: [['update_text', '改字'], ['delete_text', '删字'], ['replace_image', '换图（第 2 个文件为图片素材）'], ['insert_image', '贴图（第 2 个文件为图片素材）'], ['signature', '签名图（第 2 个文件为图片素材，默认最后一页底部居中）'], ['annotate', '批注（高亮/下划线/形状/便签/文本框）'], ['flatten_annotations', '批注扁平化（烧进页面）'], ['add_form_field', '新建表单字段'], ['update_form_field', '编辑已有表单字段']], default: 'update_text' },
     { key: 'replacements', label: '改字/删字 JSON（如 [{"old":"张三","new":"李四"}]；删字时 new 留空）', type: 'text', default: '', showWhen: { key: 'action', values: ['update_text', 'delete_text'] } },
     { key: 'fit', label: '长文本处理', type: 'select', options: [['shrink', '缩字号塞进原框（推荐）'], ['keep', '保留原字号（可能溢出）'], ['overflow', '允许溢出']], default: 'shrink', showWhen: { key: 'action', values: ['update_text'] } },
     { key: 'page', label: '页码（1 起；改字留空=全部页；签名留空=最后一页）', type: 'number', default: '', min: 1, max: 100000 },

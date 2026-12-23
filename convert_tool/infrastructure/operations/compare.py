@@ -10,6 +10,8 @@ from convert_tool.domain.exceptions import InvalidOperationInputError
 from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
 from .params import CompareParams
+from .pdf_io import open_pdf
+from .source_names import source_display_name
 
 _pymupdf = load_pymupdf
 
@@ -27,13 +29,8 @@ def compare_quality(sources: Sequence[Path], target: Path, opts: CompareParams) 
     zoom = opts.dpi
     pymupdf = _pymupdf()
     matrix = pymupdf.Matrix(zoom, zoom)
-
-    def open_document(path: Path):
-        document = pymupdf.open(str(path))
-        if document.page_count == 0:
-            document.close()
-            raise InvalidOperationInputError(f"{path.name} 没有可对比的页面")
-        return document
+    left_name = source_display_name(sources[0])
+    right_name = source_display_name(sources[1])
 
     def page_image(document, index: int):
         pixmap = document[index].get_pixmap(matrix=matrix, alpha=False)
@@ -51,10 +48,12 @@ def compare_quality(sources: Sequence[Path], target: Path, opts: CompareParams) 
         mean = ImageStat.Stat(ImageChops.difference(base, other)).mean[0]
         return max(0.0, 1.0 - mean / 255.0)
 
-    original = open_document(sources[0])
-    try:
-        result = open_document(sources[1])
-        try:
+    with open_pdf(sources[0]) as original:
+        if original.page_count == 0:
+            raise InvalidOperationInputError(f"{left_name} 没有可对比的页面")
+        with open_pdf(sources[1]) as result:
+            if result.page_count == 0:
+                raise InvalidOperationInputError(f"{right_name} 没有可对比的页面")
             original_texts = [page.get_text("text") for page in original]
             result_texts = [page.get_text("text") for page in result]
             total = max(len(original_texts), len(result_texts))
@@ -87,18 +86,14 @@ def compare_quality(sources: Sequence[Path], target: Path, opts: CompareParams) 
                     rows.append(f"| {index + 1} | {page_recall:.1%} | {score:.1%} |")
                 else:
                     rows.append(f"| {index + 1} | {page_recall:.1%} | — |")
-        finally:
-            result.close()
-    finally:
-        original.close()
 
     average_render = sum(page_scores) / len(page_scores) if page_scores else 0.0
     missing_chars = sum(result_texts[i].count("\ufffd") for i in range(len(result_texts)))
     report = [
         "# 转换质量报告",
         "",
-        f"- 原文：`{sources[0].name}`（{len(original_texts)} 页）",
-        f"- 结果：`{sources[1].name}`（{len(result_texts)} 页）",
+        f"- 原文：`{left_name}`（{len(original_texts)} 页）",
+        f"- 结果：`{right_name}`（{len(result_texts)} 页）",
         "",
         "## 总览",
         "",
@@ -146,25 +141,23 @@ def compare_pdf(sources: Sequence[Path], target: Path, opts: CompareParams) -> N
     if len(sources) != 2:
         raise InvalidOperationInputError("比较 PDF 需要恰好 2 个文件")
     context = opts.context_lines
-    pymupdf = _pymupdf()
+    left_name = source_display_name(sources[0])
+    right_name = source_display_name(sources[1])
 
-    def page_texts(path: Path) -> list[str]:
-        document = pymupdf.open(str(path))
-        try:
+    def page_texts(path: Path, name: str) -> list[str]:
+        with open_pdf(path) as document:
             if document.page_count == 0:
-                raise InvalidOperationInputError(f"{path.name} 没有可比较的页面")
+                raise InvalidOperationInputError(f"{name} 没有可比较的页面")
             return [page.get_text("text") for page in document]
-        finally:
-            document.close()
 
-    left_pages = page_texts(sources[0])
-    right_pages = page_texts(sources[1])
+    left_pages = page_texts(sources[0], left_name)
+    right_pages = page_texts(sources[1], right_name)
     total = max(len(left_pages), len(right_pages))
     report = [
         "# PDF 比较报告",
         "",
-        f"- 文件 A：`{sources[0].name}`（{len(left_pages)} 页）",
-        f"- 文件 B：`{sources[1].name}`（{len(right_pages)} 页）",
+        f"- 文件 A：`{left_name}`（{len(left_pages)} 页）",
+        f"- 文件 B：`{right_name}`（{len(right_pages)} 页）",
         f"- 页数差异：{len(right_pages) - len(left_pages):+d}",
         "",
     ]
@@ -224,14 +217,10 @@ def generate_outline(
     层级按字号聚类：字号越大级别越高，最多三级。排除页眉页脚带内的小字号文本，
     避免运行页眉被当成标题。
     """
-    pymupdf = _pymupdf()
-    document = pymupdf.open(str(sources[0]))
-    try:
+    with open_pdf(sources[0]) as document:
         if document.page_count == 0:
             raise InvalidOperationInputError("PDF 没有可解析的页面")
         lines = _collect_lines(document)
-    finally:
-        document.close()
     if not lines:
         raise InvalidOperationInputError("PDF 没有文本层，无法生成大纲（扫描件请先 OCR）")
 

@@ -9,15 +9,13 @@ from pathlib import Path
 from convert_tool.domain.exceptions import InvalidOperationInputError
 
 from .params import parse_page_selection
+from .pdf_io import open_pdf
+from .source_names import source_display_name
 
 
 def export_annotations(sources: Sequence[Path], target: Path, params: Mapping[str, str]) -> None:
     """导出批注清单。params.pages 可选，页码语法 `1-3,5`；默认全部页。"""
-    from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
-
-    pymupdf = load_pymupdf()
-    document = pymupdf.open(str(sources[0]))
-    try:
+    with open_pdf(sources[0]) as document:
         expression = (params.get("pages") or "").strip()
         indexes = (
             parse_page_selection(expression, document.page_count)
@@ -47,7 +45,7 @@ def export_annotations(sources: Sequence[Path], target: Path, params: Mapping[st
         if not entries:
             raise InvalidOperationInputError("指定页面没有批注可导出")
         payload = {
-            "source": sources[0].name,
+            "source": source_display_name(sources[0]),
             "page_count": document.page_count,
             "annotations": entries,
             "total": len(entries),
@@ -56,5 +54,3 @@ def export_annotations(sources: Sequence[Path], target: Path, params: Mapping[st
             json.dumps(payload, ensure_ascii=False, indent=2),
             encoding="utf-8",
         )
-    finally:
-        document.close()

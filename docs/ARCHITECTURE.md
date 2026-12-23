@@ -291,7 +291,7 @@ GET /api/transformations  ← 合并 conversion + operation + ocr
 
 两个实现细节决定了这条路径稳不稳：① Office 在导出完成后释放 COM 常抛 `0x800706BE`（RPC 失败），所以**以产物文件为准**而不是退出码；② 清理阶段（`Close`/`Quit`）的错误全部 `try{}catch{}` 吞掉，不让它把已成功的导出判成失败。已知边界：加密文件会让 Office 弹密码框并卡到 180 秒超时（报错提示先解密）；非 Windows 与未装套件的机器直接判不可用。WPS 会把 `Word.Application` 也注册到 `wps.exe /Automation`，`office_com._progid_is_wps()` 读 `CLSID\LocalServer32` 可执行路径区分真 Word 与 WPS；`odt → pdf` 据此跳过 WPS（WPS 的 `Documents.Open(.odt)` 会挂起）。
 
-`xlsx → html` 用 `openpyxl.utils.get_column_letter` 算列宽（首行落在合并区时 `MergedCell` 没有 `column_letter`）；`xlsx → json` 单表输出二维数组、多表输出 `{表名: 二维数组}`，`xlsx → csv/tsv` 只导出活动工作表（文本表格单表语义）；CSV 与 TSV 转换器按源/目标格式切换逗号或制表符分隔；YAML 使用 `safe_load/safe_dump` 并复用 JSON 表格化行模型；通用 XML 使用 ElementTree 转数据树（属性加 `@`、重复子元素聚合、拒绝 DTD）；DOCM/XLSM/PPTM/PPSX 等 OOXML 扩展名在 `FileFormat` 层归一到 DOCX/XLSX/PPTX 引擎。
+`xlsx → html` 用 `openpyxl.utils.get_column_letter` 算列宽（首行落在合并区时 `MergedCell` 没有 `column_letter`）；`xlsx → json` 单表输出二维数组、多表输出 `{表名: 二维数组}`，`xlsx → csv/tsv` 只导出活动工作表（文本表格单表语义）；XLSX 读取同时打开缓存值视图与公式视图，无缓存值的公式单元格回退为公式文本，避免程序生成但未计算的工作簿静默丢公式；CSV 与 TSV 转换器按源/目标格式切换逗号或制表符分隔；YAML 使用 `safe_load/safe_dump` 并复用 JSON 表格化行模型；通用 XML 使用 ElementTree 转数据树（属性加 `@`、重复子元素聚合、拒绝 DTD）；DOCM/XLSM/PPTM/PPSX 等 OOXML 扩展名在 `FileFormat` 层归一到 DOCX/XLSX/PPTX 引擎。
 
 ### 4.3 文本 / 标记（纯 Python）
 
@@ -346,7 +346,7 @@ GET /api/transformations  ← 合并 conversion + operation + ocr
 | 安全与表单 | `content_cleanup` | `mode=watermark\|text\|sensitive` | `content_cleanup` → `remove_watermark` / `redact_pdf` / `smart_redact` |
 | 安全与表单 | `fill_pdf_form` | — | `fill_pdf_form` |
 | 内容编辑 | `pdf_edit_text` | — | `edit_pdf_text`（查找替换，继承字号/颜色，近似等长） |
-| 内容编辑 | `pdf_edit_content` | `action=update_text\|delete_text\|replace_image\|insert_image\|signature\|annotate\|flatten_annotations\|add_form_field\|update_form_field`、`fit=shrink\|keep\|overflow`、`page`、`rect`、`x`/`y`/`width`/`anchor`、`style`、`content`、`field_name`/`field_value`/`field_type` | `edit_pdf_content`（块级编辑：改字/删字/换图/贴图/签名图/批注/批注扁平化/表单字段创建编辑；擦除时保留矢量线稿，长文本按 `fit` 缩字号塞回原框） |
+| 内容编辑 | `pdf_edit_content` | `action=update_text\|delete_text\|replace_image\|insert_image\|signature\|annotate\|flatten_annotations\|add_form_field\|update_form_field`、`fit=shrink\|keep\|overflow`、`page`、`rect`、`x`/`y`/`width`/`anchor`、`style`、`content`、`field_name`/`field_value`/`field_type` | `edit_pdf_content`（块级编辑：改字/删字/换图/贴图/签名图/批注/批注扁平化/表单字段创建编辑；前 1 个文件为 PDF，换图/贴图/签名图第 2 个文件为图片素材；擦除时保留矢量线稿，长文本按 `fit` 缩字号塞回原框） |
 | 内容编辑 | `pdf_annotations` | `pages`（可选，页码表达式） | `export_annotations`（批注清单导出 JSON：页码/xref/类型/坐标/内容/作者/主题/透明度/颜色） |
 | 比较与分析 | `pdf_compare` | `mode=diff\|score` | `pdf_compare` → `compare_pdf` / `compare_quality` |
 | 比较与分析 | `pdf_outline` | — | `generate_outline`（标题层级 + 页码 → Markdown） |
