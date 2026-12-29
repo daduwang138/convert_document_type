@@ -197,14 +197,12 @@ def test_converter_flow_page_mismatch_auto_falls_back_to_fixed(tmp_path):
     pdf = tmp_path / "two.pdf"
     _make_pdf(pdf, pages=2)
     target = tmp_path / "out.docx"
-    calls = {"n": 0}
+    # 初稿 3 页；保真链修复后仍是 3 页；固定版式临时文件 2 页
+    sequence = iter([3, 3, 2])
 
-    def counter(_path: Path) -> int:
-        calls["n"] += 1
-        # 第一次是流式结果 -> 3 页；第二次是固定版式临时文件 -> 2 页
-        return 3 if calls["n"] == 1 else 2
-
-    converter = PdfToDocxConverter(scanned_fallback=None, max_pages=50, docx_page_counter=counter)
+    converter = PdfToDocxConverter(
+        scanned_fallback=None, max_pages=50, docx_page_counter=lambda _: next(sequence)
+    )
     key = ConversionKey(FileFormat("pdf"), FileFormat("docx"))
     converter.convert(ConversionContext(key=key, source_path=pdf, target_path=target))
 

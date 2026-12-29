@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import json
+
 from tests.conftest import ROOT
+from tools import build_benchmark_dashboard as dashboard
 from tools.build_benchmark_dashboard import (
     build_markdown,
     main,
@@ -35,6 +38,61 @@ def test_dashboard_headline_metrics() -> None:
         "| 定位式固定版式 fixed | 106/111 | 0.9756 | 0.9712 | 0.9875 | 1.0000 | 0.9256 |"
         in markdown
     )
+
+
+def test_dashboard_structure_section_always_explains_editability() -> None:
+    """看板用产物结构说明可编辑性，并注明行位置分不能说明可编辑性。"""
+    markdown = build_markdown()
+    assert "## Word 产物结构（PDF→Word）" in markdown
+    assert "文本框按原坐标摆放时接近满分，不能说明可编辑性" in markdown
+
+
+def test_dashboard_structure_section_reports_metrics(tmp_path, monkeypatch) -> None:
+    baseline = tmp_path / "docx_structure.json"
+    baseline.write_text(
+        json.dumps(
+            {
+                "layout": "auto",
+                "max_pages": 20,
+                "summary": {
+                    "documents": 6,
+                    "ok": 6,
+                    "editable_document_rate": 0.25,
+                    "mean_editable_ratio": 0.5,
+                    "kinds": {"reflow": 1, "mixed": 2, "fixed": 3, "raster": 0, "empty": 0},
+                    "tables": 7,
+                    "textboxes": 90,
+                    "heading_paragraphs": 4,
+                    "list_items": 5,
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(dashboard, "BASELINES", tmp_path)
+
+    text = "\n".join(dashboard._structure_rows())
+
+    assert "公开语料 6 份，每份取前 20 页，自动模式，成功 6 份" in text
+    assert "| 整份可重排的文档占比 | 0.2500 |" in text
+    assert "| 平均可编辑块占比 | 0.5000 |" in text
+    assert (
+        "| 产物形态（可重排 / 部分定位 / 保留原版式 / 整页图片 / 无文字） | 1 / 2 / 3 / 0 / 0 |"
+        in text
+    )
+    assert "| Word 表格总数 | 7 |" in text
+    assert "数据源：`docs/baselines/docx_structure.json`" in text
+
+
+def test_dashboard_structure_section_without_baseline_tells_how_to_generate(
+    tmp_path, monkeypatch
+) -> None:
+    monkeypatch.setattr(dashboard, "BASELINES", tmp_path)
+
+    text = "\n".join(dashboard._structure_rows())
+
+    assert "结构基线尚未生成" in text
+    assert "tools.eval_docx_structure --write" in text
 
 
 def test_dashboard_check_reports_stale(tmp_path) -> None:

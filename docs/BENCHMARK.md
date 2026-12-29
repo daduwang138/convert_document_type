@@ -126,3 +126,9 @@
 | 定位式固定版式 fixed | 106/111 | 0.9756 | 0.9712 | 0.9875 | 1.0000 | 0.9256 |
 
 数据源：`docs/baselines/public_corpus_111_baseline.json`、`public_corpus_111_layout_flow.json`、`public_corpus_111_layout_fixed.json`
+
+## Word 产物结构（PDF→Word）
+
+行位置分衡量文字落点，文本框按原坐标摆放时接近满分，不能说明可编辑性；本节直接统计产物结构，作为行位置分的补充。
+
+结构基线尚未生成：运行 `py -3.12 -m tools.eval_docx_structure --write` 后重新生成本看板。

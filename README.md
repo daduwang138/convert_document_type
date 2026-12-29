@@ -26,7 +26,7 @@
 - **格式转换（177 条）**：覆盖图片、PDF、Office、表格数据、文本、Markdown、HTML、邮件、EPUB、漫画等 **33 种源格式 → 24 种目标格式**。
 - **文档操作（24 项）**：合并、拆分、旋转、裁剪、页码、水印、压缩、加密、脱敏、表单、批注、差异比较、字段抽取、发票台账、分类归档，以及改字/删字/换图等块级编辑。
 - **OCR 与版面分析**：扫描件转可搜索 PDF / TXT、版面分析、阶段化 OCR 流水线；引擎按 **RapidOCR > Tesseract > Windows OCR** 自动选择，拍照件支持透视与弯曲矫正，表格小字自适应放大，漏识别行可按证据补回。
-- **PDF→Word 页数与版面双守护**：支持「可编辑 / 保留原版式」。页数不一致自动回退固定版式，页数一致但版面错位时默认模式也会保守回退；≥800 页直接走固定版式，固定版式仍失败则整页原图落版。固定版式与流式均支持公式转 OMML、跨页表头回填、多级表头与浮动图注归位。
+- **PDF→Word 页数与版面双守护**：支持「可编辑 / 保留原版式」。自动模式先完成版面修复，再核验页数与版面：达标保留可编辑结果，仍不达标才回退固定版式（页数严格一致）；≥800 页直接走固定版式，固定版式仍失败则整页原图落版。显式选择「可编辑」时不做页数回退，页数可能多于源文件。固定版式与流式均支持公式转 OMML、跨页表头回填、多级表头与浮动图注归位。
 - **绿色免安装版**：只保留绿色免安装版，目标电脑无需 Python；复制目录或 zip 后双击 exe 即可使用。
 
 ## 支持范围
@@ -198,7 +198,7 @@ convert-tool batch a.pdf b.pdf --template rules.json -o out
 
 完整性能、36 份主基线与 111 份公开语料扩展结果见 [docs/BENCHMARK.md](docs/BENCHMARK.md)（911 页的 1642 页 flow 后固定回退、页面级细节见 [docs/CONVERGENCE_LEDGER.md](docs/CONVERGENCE_LEDGER.md)）。
 
-外部对照实测（2026-12-22，`py -3.12 -m tools.competitive_benchmark --write`）见 [docs/COMPETITIVE_BENCHMARK.md](docs/COMPETITIVE_BENCHMARK.md)：Markdown→HTML 21/21 项特性 vs `markdown-it-py 4.3.0` 17/21（16 项 CommonMark 基础与尖括号自动链接持平，GFM 裸 URL 自动链接、任务列表、行内公式与原始 HTML 防 XSS 转义领先；约 52 KB 文档 29 ms vs 34 ms）；PDF→TXT 三组样本字符顺序 3/3、行边界保持 3/3（Xpdf `pdftotext 4.06` 为 3/3 与 1/3）；中文扫描页平均行 CER 0.09% vs Microsoft Windows 内置 OCR 2.21%（行匹配率 100% vs 93.33%）；DOCX→PDF 内置兜底对 WPS/Office COM 文本召回 99.76%（最低 99.44%），平均 0.15 s vs 2.74 s（版式简化是已知取舍）；PDF→Word 7 份公开样本页段切片对 Adobe Acrobat 26.1：字符召回 100% vs 99.61%、保序 3-gram 99.76% vs 96.73%、行位置分/严格对齐 0.9861/0.9891 vs 0.8494/0.7398、平均耗时 4.61 s vs 4.83 s（本机默认链路版式保真占优，Acrobat 段落/标题/表格结构更丰富，见报告第 5 节）。
+外部对照实测（2026-12-22，`py -3.12 -m tools.competitive_benchmark --write`）见 [docs/COMPETITIVE_BENCHMARK.md](docs/COMPETITIVE_BENCHMARK.md)：Markdown→HTML 21/21 项特性 vs `markdown-it-py 4.3.0` 17/21（16 项 CommonMark 基础与尖括号自动链接持平，GFM 裸 URL 自动链接、任务列表、行内公式与原始 HTML 防 XSS 转义领先；约 52 KB 文档 29 ms vs 34 ms）；PDF→TXT 三组样本字符顺序 3/3、行边界保持 3/3（Xpdf `pdftotext 4.06` 为 3/3 与 1/3）；中文扫描页平均行 CER 0.09% vs Microsoft Windows 内置 OCR 2.21%（行匹配率 100% vs 93.33%）；DOCX→PDF 内置兜底对 WPS/Office COM 文本召回 99.76%（最低 99.44%），平均 0.15 s vs 2.74 s（版式简化是已知取舍）；PDF→Word 7 份公开样本页段切片对 Adobe Acrobat 26.1：字符召回 100% vs 99.61%、保序 3-gram 99.76% vs 96.73%、行位置分/严格对齐 0.9861/0.9891 vs 0.8494/0.7398、平均耗时 4.61 s vs 4.83 s（本机默认链路版式保真占优，Acrobat 段落/标题/表格结构更丰富，见报告第 5 节）。该对照中本工程默认链路的产物多为定位文本框，行位置分的领先来自这一点；产物中有多少内容可以重新排版，见看板的「Word 产物结构」一节。
 
 测试与质检命令：
 
@@ -211,6 +211,7 @@ py -3.12 -m pytest                                     # 仅跑全量测试（�
 py -3.12 -m ruff check convert_tool tests tools main.py build_server.py
 py -3.12 -m mypy convert_tool main.py build_server.py
 py -3.12 -m tools.benchmark_gate --check --require-samples
+py -3.12 -m tools.eval_docx_structure --write              # 公开语料 Word 产物结构基线（可编辑块占比）
 py -3.12 -m tools.fetch_public_corpus --workers 6   # 111 份公开样本，下载到 tests/公开样本（不入库）
 ```
 
@@ -242,7 +243,7 @@ tests/               # 单元、契约、端到端与保真门禁测试
 ## 已知边界
 
 - **PDF→Word 为「尽力还原」**：扫描件、复杂表格与公式不保证排版；公式候选一律标注「需人工校对」。
-- **落版与回退**：页数核验依赖本机 WPS / Office / LibreOffice，均未安装时跳过核验并记录日志；显式 `layout=flow` 不做自动回退；≥800 页默认直接固定版式。
+- **落版与回退**：页数核验依赖本机 WPS / Office / LibreOffice，均未安装时跳过核验并记录日志；显式 `layout=flow` 不因页数不一致回退（页数可能多于源文件；单页高密度多栏文档目前无法正确重排，仍按保留原版式落版）；≥800 页默认直接固定版式。
 - **公式恢复**：固定版式与流式均把可靠公式转 OMML，复杂碎片保留原文，指标同时区分保守与可评估口径；明细见 [docs/BENCHMARK.md](docs/BENCHMARK.md)。
 - **任务取消**为协作式，外部子进程在任务边界生效；**明确不做** JPEG XL（JXL）、CMYK 印刷链路与 HDR。
 

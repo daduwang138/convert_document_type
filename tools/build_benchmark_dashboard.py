@@ -17,6 +17,9 @@ BASELINES = ROOT / "docs" / "baselines"
 OUTPUT = ROOT / "docs" / "BENCHMARK.md"
 HISTORY = ROOT / "docs" / "benchmark_history.json"
 
+#: Word 产物形态的固定顺序，与 `tools/eval_docx_structure.py` 保持一致。
+OUTPUT_KINDS = ("reflow", "mixed", "fixed", "raster", "empty")
+
 
 def _load(name: str) -> dict:
     return json.loads((BASELINES / name).read_text(encoding="utf-8"))
@@ -350,6 +353,48 @@ def _public_extension_rows() -> list[str]:
     return rows
 
 
+def _structure_rows() -> list[str]:
+    """Word 产物结构：文字有多少能重新排版。基线尚未生成时保留本节并说明生成方法。"""
+    path = BASELINES / "docx_structure.json"
+    head = [
+        "## Word 产物结构（PDF→Word）",
+        "",
+        "行位置分衡量文字落点，文本框按原坐标摆放时接近满分，不能说明可编辑性；"
+        "本节直接统计产物结构，作为行位置分的补充。",
+        "",
+    ]
+    if not path.is_file():
+        return [
+            *head,
+            "结构基线尚未生成：运行 `py -3.12 -m tools.eval_docx_structure --write` 后重新生成本看板。",
+            "",
+        ]
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    summary = payload.get("summary", {})
+    kinds = summary.get("kinds", {})
+    mode = payload.get("layout", "auto")
+    return [
+        *head,
+        f"样本：公开语料 {summary.get('documents', 0)} 份，每份取前 {payload.get('max_pages', 0)} 页，"
+        f"{'自动' if mode == 'auto' else mode}模式，成功 {summary.get('ok', 0)} 份。",
+        "",
+        "| 指标 | 结果 |",
+        "|---|---:|",
+        f"| 整份可重排的文档占比 | {summary.get('editable_document_rate', 0):.4f} |",
+        f"| 平均可编辑块占比 | {summary.get('mean_editable_ratio', 0):.4f} |",
+        "| 产物形态（可重排 / 部分定位 / 保留原版式 / 整页图片 / 无文字） | "
+        + " / ".join(str(kinds.get(kind, 0)) for kind in OUTPUT_KINDS)
+        + " |",
+        f"| Word 表格总数 | {summary.get('tables', 0)} |",
+        f"| 文本框总数 | {summary.get('textboxes', 0)} |",
+        f"| 标题样式段落 | {summary.get('heading_paragraphs', 0)} |",
+        f"| 列表项 | {summary.get('list_items', 0)} |",
+        "",
+        "数据源：`docs/baselines/docx_structure.json`",
+        "",
+    ]
+
+
 def build_markdown(history_path: Path = HISTORY) -> str:
     """根据基线 JSON 与历史快照生成稳定的 Markdown 看板文本。"""
     lines = [
@@ -380,6 +425,7 @@ def build_markdown(history_path: Path = HISTORY) -> str:
     lines.extend(_history_rows(history_path))
     lines.extend(_perf_rows())
     lines.extend(_public_extension_rows())
+    lines.extend(_structure_rows())
     return "\n".join(lines).rstrip() + "\n"
 
 

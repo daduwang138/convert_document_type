@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "tools" / "public_corpus.json"
 SAMPLES = ROOT / "tests" / "公开样本"
 BASELINES = ROOT / "docs" / "baselines"
+STRUCTURE_BASELINE = BASELINES / "docx_structure.json"
 DASHBOARD = ROOT / "docs" / "BENCHMARK.md"
 MIN_PUBLIC_DOCUMENTS = 100
 ALLOWED_CATEGORIES = {
@@ -215,6 +216,13 @@ def _sample_errors() -> list[str]:
     return errors
 
 
+def _structure_summary() -> dict:
+    """Word 产物结构基线；只记录数值，阈值等指标口径确定后再设置。"""
+    if not STRUCTURE_BASELINE.is_file():
+        return {}
+    return _load(STRUCTURE_BASELINE).get("summary", {})
+
+
 def _dashboard_errors() -> list[str]:
     from tools.build_benchmark_dashboard import build_markdown
 
@@ -248,6 +256,15 @@ def main(argv: list[str] | None = None) -> int:
     for rule in rules:
         mark = "PASS" if rule.ok else "FAIL"
         print(f"[{mark}] {rule.label}: {rule.actual:.4f}（要求 {rule.expected}）")
+    structure = _structure_summary()
+    if structure:
+        print(
+            f"[INFO] 整份可重排的文档占比: {structure.get('editable_document_rate', 0):.4f}"
+            "（暂未设阈值）"
+        )
+        print(
+            f"[INFO] 平均可编辑块占比: {structure.get('mean_editable_ratio', 0):.4f}（暂未设阈值）"
+        )
     if args.require_samples:
         manifest = _load(SAMPLES / "manifest.local.json")
         print(f"本地公开样本：{manifest.get('ok', 0)}/{manifest.get('count', 0)} 份可用")

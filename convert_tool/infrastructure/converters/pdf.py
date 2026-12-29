@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import io
 import logging
+import shutil
 import tempfile
 import zipfile
 from collections.abc import Callable, Iterator
@@ -389,6 +390,21 @@ def _dense_single_page_from_blocks(blocks) -> bool:
     return line_count >= 100 or chars >= 1000
 
 
+def _snapshot(target: Path) -> Path | None:
+    """为之后可能要退回的产物留一份副本；复制失败不影响主流程。"""
+    copy = target.with_name(f".{target.stem}.pre-ocr{target.suffix}")
+    try:
+        shutil.copy2(target, copy)
+    except OSError:
+        logger.debug("留存可编辑稿副本失败", exc_info=True)
+        return None
+    return copy
+
+
+def _restore(copy: Path, target: Path) -> None:
+    copy.replace(target)
+
+
 class PdfToDocxConverter:
     """PDF → Word。
 
@@ -470,18 +486,34 @@ class PdfToDocxConverter:
         engine: EngineKind,
         source_pages: int,
     ) -> None:
-        """保真链与页数/版面守护；入口事实已在缓存内采集完毕。"""
+        """保真链与页数/版面守护；入口事实已在缓存内采集完毕。
+
+        用户显式选择可编辑（flow）时不做页数回退：页数可能多于源文件，以可编辑优先。
+        自动模式先看初稿页数；初稿不一致时先跑完除公式识别外的全部修复，再过页数与
+        版面质量门，仍不达标才回退保留原版式——修复分页的步骤（行距、源行锁定）本身
+        就在保真链里，只看初稿会把修复后能达标的可编辑稿一并换掉。达标的稿子才做公式
+        识别；识别若改变了分页，退回识别前的稿子。
+        """
         from .fidelity import FidelityChain, FidelityContext
 
         # 扫描件路线不画像（ir 为 None），且在 _run_plan 里就已定稿返回。
         if outcome == _PLAN_DONE or ir is None:
             return
         fixed_start = outcome == _PLAN_FIXED
+        editable_only = context.layout is LayoutMode.FLOW
 
-        # 先保证页数一致：流式结果与源 PDF 页数不符时立即回退原格式，
-        # 不进入后续昂贵的公式 OCR/版式 pass；固定版式结果在保真链后再核验一次。
-        pre_verified = False
-        if not fixed_start:
+        chain = FidelityChain()
+        fidelity = FidelityContext(
+            docx_path=context.target_path,
+            source_pdf=context.source_path,
+            ir=ir,
+            engine=engine,
+        )
+        # verified：初稿页数一致的那条路线在保真链之后还要做一次最终质量门。
+        verified = False
+        if fixed_start or editable_only:
+            results = chain.run(fidelity)
+        else:
             # pdf2docx 每页一个 nextPage 分节，满页时分节承载空段落会溢出成空白页；
             # 计页前先把这类空段落压到最小高度（专利样本 17→16 的唯一多余页）。
             try:
@@ -496,26 +528,54 @@ class PdfToDocxConverter:
                     )
             except Exception:  # 整理失败不应阻断转换，页数守护仍会兜底
                 logger.debug("分节区整理失败", exc_info=True)
-            status = self._enforce_page_count(context, source_pages)
-            if status in {"fixed", "raster"}:
-                context.progress(99)
-                return
-            pre_verified = status == "matched"
 
-        results = FidelityChain().run(
-            FidelityContext(
-                docx_path=context.target_path,
-                source_pdf=context.source_path,
-                ir=ir,
-                engine=engine,
-            )
-        )
+            counter = self._docx_page_counter
+            if counter is None:
+                from .page_guard import rendered_docx_page_count
+
+                counter = rendered_docx_page_count
+            draft_pages = counter(context.target_path)
+            if draft_pages is None or draft_pages == source_pages:
+                # 初稿页数一致（或本机无法核验）：按原顺序跑完整条保真链。
+                results = chain.run(fidelity)
+                verified = draft_pages is not None
+            else:
+                results = chain.run(fidelity, include_deferred=False)
+                # 修复后先过页数与版面质量门：达标才值得花时间做公式识别。
+                status = self._enforce_page_count(context, source_pages, quality_gate=True)
+                if status in {"fixed", "raster"}:
+                    context.progress(99)
+                    return
+                pre_ocr = _snapshot(context.target_path) if status == "matched" else None
+                if pre_ocr is not None:
+                    logger.info(
+                        "初稿 %d 页与源 PDF 的 %d 页不一致，保真链修复后已达标，保留可编辑结果",
+                        draft_pages,
+                        source_pages,
+                    )
+                try:
+                    results += chain.run_deferred(fidelity)
+                    if pre_ocr is None:
+                        # 没能留下副本：按原规则以页数为准。
+                        self._enforce_page_count(context, source_pages)
+                    else:
+                        # 推迟的公式识别排在源行锁定之后，识别出的公式段落可能不再适配分页。
+                        # 页数被改变时退回识别前已达标的可编辑稿，不退回文本框。
+                        pages = counter(context.target_path)
+                        if pages is not None and pages != source_pages:
+                            _restore(pre_ocr, context.target_path)
+                            logger.info("公式识别改变了分页，已退回公式识别前的可编辑结果")
+                finally:
+                    if pre_ocr is not None:
+                        pre_ocr.unlink(missing_ok=True)
+
         changed = {result.pass_name: result.changed for result in results if result.changed}
         if changed:
             logger.info("保真链改写：%s", changed)
         if fixed_start:
+            # 固定版式结果在保真链后再核验一次。
             self._enforce_page_count(context, source_pages, fixed_already=True)
-        elif pre_verified and context.layout is not LayoutMode.FLOW:
+        elif verified:
             # 最终保真链可能改变行距/断行；即使页数仍一致，也要在默认自动模式下
             # 做一次保守版面质量门。用户显式选择流式时尊重其可编辑优先选择。
             status = self._enforce_page_count(context, source_pages, quality_gate=True)

@@ -84,6 +84,40 @@ def test_formula_ocr_pass_runs_after_heuristic_formula_pass():
     assert names.index("formula") < names.index("formula_ocr")
 
 
+def test_deferred_pass_runs_only_when_requested(tmp_path):
+    """公式 OCR 可以推迟：先跑其余 pass，之后再单独补跑；一次跑完的结果相同。"""
+    calls: list[str] = []
+
+    def record(name: str):
+        def apply(_context, _document=None):
+            calls.append(name)
+            return 0
+
+        return apply
+
+    chain = FidelityChain(
+        (
+            FidelityPass("formula", frozenset(EngineKind), frozenset(PageKind), record("formula")),
+            FidelityPass(
+                "formula_ocr", frozenset(EngineKind), frozenset(PageKind), record("formula_ocr")
+            ),
+        )
+    )
+    ir = DocumentIR(
+        source=tmp_path / "a.pdf",
+        pages=(PageIR(0, 595, 842, PageKind.BODY, 0.0, 1, 0, 0, 0.0, 1, ()),),
+    )
+    context = FidelityContext(tmp_path / "a.docx", ir.source, ir, EngineKind.PDF2DOCX)
+
+    assert [r.pass_name for r in chain.run(context, include_deferred=False)] == ["formula"]
+    assert [r.pass_name for r in chain.run_deferred(context)] == ["formula_ocr"]
+    assert calls == ["formula", "formula_ocr"]
+
+    calls.clear()
+    assert [r.pass_name for r in chain.run(context)] == ["formula", "formula_ocr"]
+    assert calls == ["formula", "formula_ocr"]
+
+
 def test_chain_skips_failing_pass_without_raising(tmp_path):
     """单个 pass 抛异常只记 skipped，不影响后续 pass。"""
     calls: list[str] = []

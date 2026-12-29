@@ -5,6 +5,9 @@
 2. 不一致：自动回退固定版式（定位式文本框，仍是可编辑文字，保留原格式）；
 3. 固定版式仍不一致或构建失败：整页原图落版（最保守保留原格式，页数严格 1:1）；
 4. 本机没有 Office / WPS / LibreOffice 时无法渲染核验，跳过并记录日志。
+
+调用时机由 `pdf.py` 的 `PdfToDocxConverter._finish` 决定：只在自动模式下调用；
+用户显式选择可编辑模式时不做页数回退。
 """
 
 from __future__ import annotations

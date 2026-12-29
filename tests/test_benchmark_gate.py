@@ -20,6 +20,27 @@ def test_benchmark_gate_passes_on_current_baselines() -> None:
     assert benchmark_gate.main(["--check"]) == 0
 
 
+def test_benchmark_gate_reports_structure_without_threshold(capsys, monkeypatch, tmp_path) -> None:
+    """产物结构指标只报告数值；数值很低也不能让门禁失败，阈值尚未确定。"""
+    baseline = tmp_path / "docx_structure.json"
+    baseline.write_text(
+        json.dumps({"summary": {"editable_document_rate": 0.1, "mean_editable_ratio": 0.2}}),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(benchmark_gate, "STRUCTURE_BASELINE", baseline)
+
+    assert benchmark_gate._structure_summary()["editable_document_rate"] == 0.1
+    assert benchmark_gate.main(["--check"]) == 0
+    output = capsys.readouterr().out
+    assert "[INFO] 整份可重排的文档占比: 0.1000（暂未设阈值）" in output
+    assert "[INFO] 平均可编辑块占比: 0.2000（暂未设阈值）" in output
+
+
+def test_benchmark_gate_ignores_missing_structure_baseline(monkeypatch, tmp_path) -> None:
+    monkeypatch.setattr(benchmark_gate, "STRUCTURE_BASELINE", tmp_path / "missing.json")
+    assert benchmark_gate._structure_summary() == {}
+
+
 def test_benchmark_gate_rejects_small_corpus(monkeypatch, tmp_path) -> None:
     small = tmp_path / "public_corpus.json"
     small.write_text(

@@ -249,18 +249,42 @@ def _passes() -> tuple[FidelityPass, ...]:
     )
 
 
+#: 需要加载识别模型的耗时步骤。流式稿的页数要等其余 pass 跑完才能定，自动模式下
+#: 这一步推迟到确认流式稿会被保留之后再运行，避免白跑在注定被替换的稿子上。
+DEFERRED_PASSES: tuple[str, ...] = ("formula_ocr",)
+
+
 class FidelityChain:
     """顺序执行全部 pass，返回逐项结果供日志与测试检查。
 
     一次加载、一次落盘：十多个 pass 各自开/存同一份 DOCX 时，解包 + 重打包本身要占
     100 页 25 MB 产物的 7.3 秒二分之一以上、180 MB 的 911 页产物 40 秒以上。现在
     链先打开一份 Document 交给各 pass 原地改，全部跑完再统一保存。
+
+    `DEFERRED_PASSES` 可以分两次运行：先 `run(include_deferred=False)`，之后再
+    `run_deferred`；两次之间 DOCX 会落盘一次，供页数守护在中间核验。
     """
 
-    def __init__(self, passes: Sequence[FidelityPass] | None = None) -> None:
+    def __init__(
+        self,
+        passes: Sequence[FidelityPass] | None = None,
+        *,
+        deferred: Sequence[str] = DEFERRED_PASSES,
+    ) -> None:
         self._passes = tuple(passes) if passes is not None else _passes()
+        self._deferred = frozenset(deferred)
 
-    def run(self, context: FidelityContext) -> list[FidelityResult]:
+    def run(
+        self, context: FidelityContext, *, include_deferred: bool = True
+    ) -> list[FidelityResult]:
+        """按声明顺序执行 pass；`include_deferred=False` 时跳过耗时步骤。"""
+        return self._run(context, lambda name: include_deferred or name not in self._deferred)
+
+    def run_deferred(self, context: FidelityContext) -> list[FidelityResult]:
+        """只执行被推迟的 pass，它们之间保持声明顺序。"""
+        return self._run(context, self._deferred.__contains__)
+
+    def _run(self, context: FidelityContext, keep: Callable[[str], bool]) -> list[FidelityResult]:
         from pathlib import Path
 
         from ..docx_session import commit_docx, load_docx
@@ -269,7 +293,7 @@ class FidelityChain:
         owned = False
         if Path(context.docx_path).exists():
             document, owned = load_docx(context.docx_path)
-        results = [pass_.run(context, document) for pass_ in self._passes]
+        results = [pass_.run(context, document) for pass_ in self._passes if keep(pass_.name)]
         changed = any(result.changed for result in results)
         if owned and changed:
             commit_docx(document, context.docx_path, owned=owned)  # type: ignore[arg-type]
