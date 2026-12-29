@@ -1,0 +1,93 @@
+{
+ "schema": "structure_baseline/v1",
+ "tool": "eval_structure",
+ "generated": "2026-12-30",
+ "git_head": "829cee751b0e8df5f092e68f5eb814ff912f5332",
+ "gt_path": "docs/baselines/20261230_p107_structure_gt.json",
+ "gt_sha256": "a5e3e815786fde33077244f6e4428beda24c2f25e57e5d96e8643c20f8255732",
+ "metrics": {
+  "heading": {
+   "precision": 0.8793,
+   "recall": 0.637,
+   "f1": 0.7388,
+   "tp": 874,
+   "fp": 120,
+   "fn": 498,
+   "gt_count": 1372,
+   "pred_count": 994,
+   "level_gt_lines": 565,
+   "heading_hits": 385,
+   "level_acc": 0.3982,
+   "level_acc_on_hit": 0.5844
+  },
+  "list": {
+   "precision": 0.6164,
+   "recall": 0.2398,
+   "f1": 0.3453,
+   "tp": 765,
+   "fp": 476,
+   "fn": 2425,
+   "gt_count": 3190,
+   "pred_count": 1241
+  },
+  "paragraph": {
+   "precision": 0.9056,
+   "recall": 0.9343,
+   "f1": 0.9198,
+   "tp": 2917,
+   "fp": 304,
+   "fn": 205,
+   "gt_count": 3122,
+   "pred_count": 3221,
+   "valid_boundaries": 22485
+  },
+  "reading_order": {
+   "pairs": 560395,
+   "concordant": 560395,
+   "discordant": 0,
+   "concordance": 1.0,
+   "kendall_tau": 1.0
+  },
+  "table_cell": {
+   "precision": 0.459,
+   "recall": 0.2123,
+   "f1": 0.2904,
+   "cer": 0.8747,
+   "tp": 2349,
+   "gt_cells": 11062,
+   "pred_cells": 5118,
+   "chars": 85036
+  },
+  "editable": {
+   "mean_editable_ratio": 0.07417311974476191,
+   "editable_document_rate": 0.07272727272727272,
+   "documents": 111,
+   "source": "docs/baselines/docx_structure.json"
+  },
+  "coverage": {
+   "clips": 168,
+   "clips_with_role": 167,
+   "clips_with_order": 154,
+   "clips_with_cells": 83,
+   "gt_pages": 1107,
+   "gt_lines": 54705,
+   "aligned_lines": 54705,
+   "line_alignment_rate": 1.0,
+   "page_alignment_rate": 1.0,
+   "gt_role_lines": 29368
+  }
+ },
+ "thresholds": {
+  "heading_f1": 0.7368,
+  "heading_level_acc_on_hit": 0.5824,
+  "list_f1": 0.3433,
+  "paragraph_f1": 0.9178,
+  "reading_order_kendall_tau": 0.998,
+  "table_cell_f1": 0.2884,
+  "mean_editable_ratio": 0.0722,
+  "editable_document_rate": 0.0707,
+  "line_alignment_rate": 0.998,
+  "min_gt_files": 168,
+  "min_gt_pages": 1107
+ }
+}

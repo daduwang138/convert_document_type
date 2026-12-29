@@ -1,0 +1,154 @@
+{
+ "schema": "structure_gt_audit_labels/v1",
+ "date": "2026-12-30",
+ "tool": "tools.eval_structure --render-audit --seed 20261230 --fraction 0.1",
+ "reviewer": "AI 逐张看图（Read 读取 PNG 叠加图；非用户本人亲核）",
+ "overlay_dir": "E:\\Temp\\p107\\audit",
+ "sample": {
+  "seed": 20261230,
+  "fraction": 0.1,
+  "candidate_pages": 1013,
+  "candidate_rule": "GT 页行数 >= 8",
+  "sampled_pages": 101,
+  "clips_involved": 78,
+  "sampled_lines": 5140,
+  "sampled_heading_lines": 148,
+  "sampled_list_lines": 283,
+  "sampled_para_valid": 2249,
+  "sampled_para_break": 328
+ },
+ "overlay_legend": {
+  "red_box": "GT 标题行 + H{level}（level=0 显示 H0，表示两源未给出 >0 的一致层级）",
+  "blue_box": "GT 列表行 + L",
+  "red_tick": "GT 断段（para_break）",
+  "gray_tick": "GT valid 但不断段（nobreak）"
+ },
+ "reviewed_pages": [
+  {
+   "png": "024_p6.png",
+   "clip": "local/公开-arxiv_mistral7b_01",
+   "page": 6,
+   "original_page": 7,
+   "lines": 53,
+   "headings": 1,
+   "lists": 51,
+   "para_valid": 47,
+   "para_break": 15,
+   "verdict": "ok",
+   "notes": "『References』标 H2；16 条带 [n] 编号的参考文献条目整段标 list，条目内换行不切段、条目末切段（红刻）与视觉一致。注：参考文献条目计为 list 属三方多源共识口径，不是 P1-06 书籍/公文人工 GT 的口径。"
+  },
+  {
+   "png": "063_p0.png",
+   "clip": "local/西安信息职业大学12月12日四级考试流程安排",
+   "page": 0,
+   "original_page": 0,
+   "lines": 28,
+   "headings": 4,
+   "lists": 15,
+   "para_valid": 24,
+   "para_break": 12,
+   "verdict": "ok_with_calibration_note",
+   "notes": "学校名 H1、三个『一、二、三、』节标题为 heading 但层级显示 H0（两源未给出 >0 的一致 level，未进入 level_accuracy 分母）；编号条目 [1]-[4] 标 list 合理；『第一候考点…』等子项为 body 且带断段，标注与视觉层次基本一致。"
+  },
+  {
+   "png": "064_p1.png",
+   "clip": "local/西安信息职业大学2026年12月英语四六级考试培训",
+   "page": 1,
+   "original_page": 8,
+   "lines": 14,
+   "headings": 0,
+   "lists": 13,
+   "para_valid": 8,
+   "para_break": 1,
+   "verdict": "ok",
+   "notes": "13-16 四条编号监考职责整段标 list（承接上页序号），每条末尾红刻切段正确；页面上部无正文，未出现误标标题。"
+  },
+  {
+   "png": "012_p0.png",
+   "clip": "local/公开-arxiv_cs_cv_01",
+   "page": 0,
+   "lines": 46,
+   "original_page": 0,
+   "headings": 2,
+   "lists": 0,
+   "para_valid": 0,
+   "para_break": 0,
+   "verdict": "ok_with_coverage_limit",
+   "notes": "论文标题两行标 H1（合理）；『Abstract』小节题未进入 GT heading（少于两源投 heading）；整页 para_valid=0（双栏摘要区域的相邻行未形成两源一致的 break/nobreak 投票），本页对段落指标无贡献，属覆盖边界。"
+  },
+  {
+   "png": "039_p0.png",
+   "clip": "local/公开-统计公报75周年",
+   "page": 0,
+   "lines": 182,
+   "original_page": 0,
+   "headings": 2,
+   "lists": 0,
+   "para_valid": 12,
+   "para_break": 1,
+   "verdict": "ok_with_coverage_limit",
+   "notes": "报纸整版：主标题标 H1 合理；多栏小标题（如『一、农业』和各表表题）未进 GT heading；182 行正文仅 12 个 valid 边界，段落指标覆盖很低但标签本身未见明显错标。"
+  },
+  {
+   "png": "016_p3.png",
+   "clip": "local/公开-arxiv_deepseekmath_01",
+   "page": 3,
+   "lines": 37,
+   "original_page": 12,
+   "headings": 0,
+   "lists": 0,
+   "para_valid": 21,
+   "para_break": 1,
+   "verdict": "ok",
+   "notes": "公式页：顶部为图（不进文字行池），正文段首红刻切段正确（『As the value function…』处），其余行首灰刻为 valid nobreak；独立公式行未进入 GT（行池只含 BODY/LIST/TITLE 文字区域行）。"
+  },
+  {
+   "png": "052_p6.png",
+   "clip": "local/每周时政演练11.30-12.06",
+   "page": 6,
+   "original_page": 6,
+   "lines": 14,
+   "headings": 0,
+   "lists": 6,
+   "para_valid": 0,
+   "para_break": 0,
+   "verdict": "ok_with_calibration_note",
+   "notes": "第 3 题题干（含跨行续行）标 list（源为编号条目）；A-D 选项未标 list，底部『【答案】1.C 2.A 3.ABCD』没有任何 valid 边界；属多源共识口径差异与覆盖边界，不是渲染或对齐错误。"
+  },
+  {
+   "png": "017_p4.png",
+   "clip": "local/公开-arxiv_econ_em_01",
+   "page": 4,
+   "original_page": 30,
+   "lines": 34,
+   "headings": 0,
+   "lists": 0,
+   "para_valid": 24,
+   "para_break": 2,
+   "verdict": "ok",
+   "notes": "纯正文页：三个段首红刻断段位置与视觉段首一致，行内加粗小句未被标成 heading；未见错标。"
+  }
+ ],
+ "summary": {
+  "pages_rendered": 101,
+  "pages_visually_reviewed": 8,
+  "reviewed_ratio_of_sample": 0.0792,
+  "reviewed_ratio_of_candidate_pages": 0.0079,
+  "verdict_counts": {
+   "ok": 5,
+   "ok_with_calibration_note": 2,
+   "ok_with_coverage_limit": 1,
+   "wrong": 0
+  },
+  "findings": [
+   "已看的 8 页中未发现与页面视觉明显矛盾的 GT 标签（标题/列表框、断段刻线与视觉层次一致）。",
+   "概念性口径差异（非错误）：参考文献条目计为 list；编号题干计为 list 而选项/答案区未计；h2 level=0 的 heading 不进入 level_accuracy 分母（见 063_p0 的 H0）。",
+   "覆盖边界：双栏摘要页（012_p0）与报纸整版（039_p0）para_valid 很低或为 0；表格/图注/公式行不在行池。"
+  ]
+ },
+ "limitations": [
+  "抽检主体是 AI 看图，不是用户本人逐页核对；若用户亲核出现分歧，需按用户裁决重算。",
+  "只渲染并核对了 10% 抽样（101 页，固定种子 20261230）中的 8 页（约 0.8% 的候选页），其余 93 页仅生成了叠加图未逐页细看，不能宣称全量 GT 标签零错误。",
+  "叠加图 PNG 只存放在本机 E:\\Temp\\p107\\audit（约 100 张），未入库 git。"
+ ]
+}

@@ -1,0 +1,109 @@
+{
+ "schema": "structure_failure_ledger/v1",
+ "date": "2026-12-30",
+ "context": "P1-07 结构评测与伪真值（工具 tools/eval_structure.py + tools/structure_sources.py）首次全量基线建立。基线目的是建立可复现的结构指标与提交门禁（指标回退即拦截），不是宣称六项指标已经达到某个产品精度门槛——本轮未修改任何模型主链路代码。",
+ "baseline_metrics_overall": {
+  "heading_precision": 0.8793,
+  "heading_recall": 0.637,
+  "heading_f1": 0.7388,
+  "heading_gt_lines": 1372,
+  "heading_level_gt_lines": 565,
+  "heading_level_acc": 0.3982,
+  "heading_level_acc_on_hit": 0.5844,
+  "list_precision": 0.6164,
+  "list_recall": 0.2398,
+  "list_f1": 0.3453,
+  "list_gt_lines": 3190,
+  "body_f1": 0.9329,
+  "paragraph_f1": 0.9198,
+  "paragraph_valid_boundaries": 22485,
+  "reading_order_pairs": 560395,
+  "reading_order_kendall_tau": 1.0,
+  "table_cell_precision": 0.459,
+  "table_cell_recall": 0.2123,
+  "table_cell_f1": 0.2904,
+  "table_cell_cer": 0.8747,
+  "table_cell_gt": 11062,
+  "table_cell_pred": 5118,
+  "mean_editable_ratio": 0.0742,
+  "editable_document_rate": 0.0727,
+  "line_alignment_rate": 1.0,
+  "gt_clips": 168,
+  "gt_pages": 1107,
+  "gt_lines": 54705
+ },
+ "items": [
+  {
+   "id": "P107-PD-01",
+   "category": "product_defect",
+   "title": "三方共识 GT 下标题/列表召回显著低于 P1-06 定向集基线",
+   "evidence": "全量 168 份 / 1107 页：标题 R=0.6370（FN 498/1372，P=0.8793）、列表 R=0.2398（FN 2425/3190，F1=0.3453）。P1-06 在 130 页书签/粗体富集的人工 GT 上为 H 严格 P=0.9109 / L 严格 F1=0.9116。差别的来源是语料与口径不同：P1-07 语料为 69 份本地 + 111 份公开 PDF 均匀抽 8 页，含大量 arXiv 参考文献条目、报纸多栏小标题、编号条款；Docling/MinerU 把参考文献条目、编号条目大量标为 list。",
+   "disposition": "真实能力缺口，本轮冻结主链路不改模型规则；已写入 structure_baseline.json 作为门禁下限（只拦截回退，不放宽度量）。后续若要做 P1-08 规则/模型迭代，应绑定本 GT 与复现样本逐项验证。",
+   "action": "open_frozen"
+  },
+  {
+   "id": "P107-PD-02",
+   "category": "product_defect",
+   "title": "表格单元格只检测线框表，无框表召回低",
+   "evidence": "预测侧只用 PyMuPDF find_tables() 默认线框策略（早前试过带 text 回退的 _detect_tables：双栏 arXiv 页产出 873 个碎片假格，表格指标被检测噪声主导，故不纳入评测口径）。全量 table_cell GT 11062 格 vs 预测 5118 格：P=0.4590 / R=0.2123 / F1=0.2904 / CER=0.8747；83 份切片有 GT 单元格（local 22 / public 61）。",
+   "disposition": "真实能力缺口（无框表/三线表对齐检测）；已记入失败台账与报告，本轮不修改。",
+   "action": "open_frozen"
+  },
+  {
+   "id": "P107-EC-01",
+   "category": "eval_calibration",
+   "title": "阅读顺序指标在本轮口径下近乎恒等（discordant=0，τ 恒为 1.0）",
+   "evidence": "order_valid 对的方向由『≥2 源条目先后一致』投票，并与行池顺序比较：一致计 valid 正向，相反才记 discordant。全量 valid 560395 对、discordant 0 对 → 预测侧（同一 P1-04 顺序）concordant=560395，Kendall τ=1.0。τ 只能说明『没有两源一致反对 P1-04 顺序』，不能理解为独立的阅读顺序精度。",
+   "disposition": "评测口径边界，已在报告显著披露；门禁保留 τ≥0.998 与 line_alignment_rate≥0.998 防止 P1-04 顺序或行对齐回退。若未来出现 discordant>0，需重新生成基线与阈值。",
+   "action": "calibrated_disclosed"
+  },
+  {
+   "id": "P107-EC-02",
+   "category": "eval_calibration",
+   "title": "标题层级准确率只覆盖有 >0 层级投票的 565/1372 行",
+   "evidence": "GT heading 行 1372，其中 level>0 的仅 565 行（两源给出相同 >0 level）。其余多为两源都无层级（如 Acrobat Title 样式、无层级节标题）记 level=0，不进入 level_accuracy 分母。抽检 063_p0 可见 H0 标注。level_acc=0.3982（on_hit=0.5844）只代表 565 行有层级投票的子集。",
+   "disposition": "口径边界，披露；不改三方层级定义，避免人为造层级。",
+   "action": "calibrated_disclosed"
+  },
+  {
+   "id": "P107-EC-03",
+   "category": "eval_calibration",
+   "title": "无文本层 / 扫描 / 加密样本不进入结构 GT",
+   "evidence": "180 份 manifest 条目中：1 份加密 PDF（local/加密的pdf.pdf）page_count=0 无切片；11 份有切片但行池为空（public/居民身份证样证、local/公开-居民身份证样证、local/身份证-反面-扫描、local/图片扫描、local/手机拍照、local/手写-排版都有、local/手写-排版都有-带水印、local/扫描文档20261204_091859、local/教师系列职称评审表-带水印、local/超大pdf-229页、local/2026-2027-1-交通本科2026101-C语言程序设计 -实践成绩试卷分析）。因此结构 GT 覆盖 168 份 / 1107 页（local 293 页 / public 814 页），不是全部 180 份。GT 行池只取 P1-04 判为 BODY/LIST/TITLE 的文字区域行（表格、图注、页眉页脚、公式行不计）。",
+   "disposition": "覆盖边界，披露；扫描件结构 GT 需 OCR 路径，本轮不做。",
+   "action": "coverage_disclosed"
+  },
+  {
+   "id": "P107-EC-04",
+   "category": "eval_calibration",
+   "title": "段评分覆盖率有限：部分页 para_valid=0 且仅 922/1107 页有 valid 边界",
+   "evidence": "para_valid 22485 边界（local 4783 / public 17702），para_break 3122（local 810 / public 2312）；抽检 012_p0（双栏摘要）与 052_p6（答案区）整页 valid=0，039_p0 报纸整版 182 行仅 12 个 valid 边界。段落 F1 只代表两源一致投票的相邻行对。",
+   "disposition": "口径边界，披露。",
+   "action": "coverage_disclosed"
+  },
+  {
+   "id": "P107-RC-01",
+   "category": "residual_closed",
+   "title": "多源共识语义差异（参考文献条目计 list、选项未计 list、Abstract 未计 heading）",
+   "evidence": "抽检 024_p6（arXiv 参考文献 51 行全部 list）、052_p6（题干 list、A-D 选项未标）、012_p0（Abstract 未进 heading）。这些是三方投票的自然结果，不是标注或渲染错误。",
+   "disposition": "固定口径保留：保持『至少两方一致才入 GT』的规则，不人工改写共识结果；在报告与抽检标签中披露。",
+   "action": "closed_wontfix"
+  },
+  {
+   "id": "P107-RC-02",
+   "category": "residual_closed",
+   "title": "GT 脱敏（≥15 位连续数字）与评测对称脱敏",
+   "evidence": "入库 GT 前把 23 行 GT 行文本、2 个表格单元格里的 ≥15 位连续数字串替换为 <REDACTED_NUM>（与 P1-06 同口径）；评测时 _align_lines 与 _cell_counts 对 GT 与当前预测两侧对称套用同一替换，指标不受脱敏影响（tests/test_eval_structure.py::test_redact_numbers_symmetric_scoring）。",
+   "disposition": "已处理，无残余。",
+   "action": "closed_fixed"
+  },
+  {
+   "id": "P107-ENV-01",
+   "category": "eval_calibration",
+   "title": "外部采集依赖仅为开发机环境，不入项目依赖",
+   "evidence": "Docling 2.159.2（PdfPipelineOptions do_ocr=false, do_table_structure=true）、MinerU 4.5.7（--tier flash 本地 ONNX，需 mineru server 运行）、Acrobat 桌面版 COM（Acrobat.exe 导出 docx）。三者只装在开发机用户级 site-packages，不在 convert_tool 依赖/发行包/能力计数（202）内；评测侧 predict_clip 只用仓库代码 + PyMuPDF。",
+   "disposition": "报告披露；换机器重做采集需安装三方工具（见报告复现命令）。",
+   "action": "documented"
+  }
+ ]
+}

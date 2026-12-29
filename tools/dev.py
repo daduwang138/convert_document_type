@@ -171,6 +171,7 @@ def _static_steps(*, include_compile: bool) -> list[Step]:
                 [python, "-m", "tools.build_benchmark_dashboard", "--check"],
             ),
             Step("benchmark gate", [python, "-m", "tools.benchmark_gate", "--check"]),
+            Step("structure gate", [python, "-m", "tools.eval_structure", "--check"]),
         ]
     )
     return steps

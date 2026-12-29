@@ -68,6 +68,7 @@ def test_full_plan_matches_ci_gate():
         "mypy",
         "benchmark dashboard",
         "benchmark gate",
+        "structure gate",
         "pytest (full)",
         "doctor --smoke",
     ):

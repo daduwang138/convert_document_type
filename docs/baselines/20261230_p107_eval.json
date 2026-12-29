@@ -1,0 +1,257 @@
+{
+ "tool": "eval_structure",
+ "schema": "structure_eval/v1",
+ "generated": "2026-12-30",
+ "gt_path": "docs/baselines/20261230_p107_structure_gt.json",
+ "gt_sha256": "a5e3e815786fde33077244f6e4428beda24c2f25e57e5d96e8643c20f8255732",
+ "max_pages": 8,
+ "metrics": {
+  "overall": {
+   "heading": {
+    "precision": 0.8793,
+    "recall": 0.637,
+    "f1": 0.7388,
+    "tp": 874,
+    "fp": 120,
+    "fn": 498,
+    "gt_count": 1372,
+    "pred_count": 994,
+    "level_gt_lines": 565,
+    "heading_hits": 385,
+    "level_acc": 0.3982,
+    "level_acc_on_hit": 0.5844
+   },
+   "list": {
+    "precision": 0.6164,
+    "recall": 0.2398,
+    "f1": 0.3453,
+    "tp": 765,
+    "fp": 476,
+    "fn": 2425,
+    "gt_count": 3190,
+    "pred_count": 1241
+   },
+   "body": {
+    "precision": 0.8929,
+    "recall": 0.9767,
+    "f1": 0.9329,
+    "tp": 24228,
+    "fp": 2905,
+    "fn": 578,
+    "gt_count": 24806,
+    "pred_count": 27133
+   },
+   "paragraph": {
+    "precision": 0.9056,
+    "recall": 0.9343,
+    "f1": 0.9198,
+    "tp": 2917,
+    "fp": 304,
+    "fn": 205,
+    "gt_count": 3122,
+    "pred_count": 3221,
+    "valid_boundaries": 22485
+   },
+   "reading_order": {
+    "pairs": 560395,
+    "concordant": 560395,
+    "discordant": 0,
+    "concordance": 1.0,
+    "kendall_tau": 1.0
+   },
+   "table_cell": {
+    "precision": 0.459,
+    "recall": 0.2123,
+    "f1": 0.2904,
+    "cer": 0.8747,
+    "tp": 2349,
+    "gt_cells": 11062,
+    "pred_cells": 5118,
+    "chars": 85036
+   },
+   "coverage": {
+    "clips": 168,
+    "clips_with_role": 167,
+    "clips_with_order": 154,
+    "clips_with_cells": 83,
+    "gt_pages": 1107,
+    "gt_lines": 54705,
+    "aligned_lines": 54705,
+    "line_alignment_rate": 1.0,
+    "page_alignment_rate": 1.0,
+    "gt_role_lines": 29368
+   },
+   "editable": {
+    "mean_editable_ratio": 0.07417311974476191,
+    "editable_document_rate": 0.07272727272727272,
+    "documents": 111,
+    "source": "docs/baselines/docx_structure.json"
+   }
+  },
+  "local": {
+   "heading": {
+    "precision": 0.7992,
+    "recall": 0.6828,
+    "f1": 0.7365,
+    "tp": 211,
+    "fp": 53,
+    "fn": 98,
+    "gt_count": 309,
+    "pred_count": 264,
+    "level_gt_lines": 145,
+    "heading_hits": 106,
+    "level_acc": 0.4138,
+    "level_acc_on_hit": 0.566
+   },
+   "list": {
+    "precision": 0.5385,
+    "recall": 0.3486,
+    "f1": 0.4232,
+    "tp": 259,
+    "fp": 222,
+    "fn": 484,
+    "gt_count": 743,
+    "pred_count": 481
+   },
+   "body": {
+    "precision": 0.8971,
+    "recall": 0.949,
+    "f1": 0.9223,
+    "tp": 5038,
+    "fp": 578,
+    "fn": 271,
+    "gt_count": 5309,
+    "pred_count": 5616
+   },
+   "paragraph": {
+    "precision": 0.899,
+    "recall": 0.9012,
+    "f1": 0.9001,
+    "tp": 730,
+    "fp": 82,
+    "fn": 80,
+    "gt_count": 810,
+    "pred_count": 812,
+    "valid_boundaries": 4783
+   },
+   "reading_order": {
+    "pairs": 144581,
+    "concordant": 144581,
+    "discordant": 0,
+    "concordance": 1.0,
+    "kendall_tau": 1.0
+   },
+   "table_cell": {
+    "precision": 0.3826,
+    "recall": 0.3481,
+    "f1": 0.3645,
+    "cer": 0.7377,
+    "tp": 763,
+    "gt_cells": 2192,
+    "pred_cells": 1994,
+    "chars": 15275
+   },
+   "coverage": {
+    "clips": 58,
+    "clips_with_role": 57,
+    "clips_with_order": 48,
+    "clips_with_cells": 22,
+    "gt_pages": 293,
+    "gt_lines": 11476,
+    "aligned_lines": 11476,
+    "line_alignment_rate": 1.0,
+    "page_alignment_rate": 1.0,
+    "gt_role_lines": 6361
+   },
+   "editable": {
+    "mean_editable_ratio": 0.07417311974476191,
+    "editable_document_rate": 0.07272727272727272,
+    "documents": 111,
+    "source": "docs/baselines/docx_structure.json"
+   }
+  },
+  "public": {
+   "heading": {
+    "precision": 0.9082,
+    "recall": 0.6237,
+    "f1": 0.7395,
+    "tp": 663,
+    "fp": 67,
+    "fn": 400,
+    "gt_count": 1063,
+    "pred_count": 730,
+    "level_gt_lines": 420,
+    "heading_hits": 279,
+    "level_acc": 0.3929,
+    "level_acc_on_hit": 0.5914
+   },
+   "list": {
+    "precision": 0.6658,
+    "recall": 0.2068,
+    "f1": 0.3156,
+    "tp": 506,
+    "fp": 254,
+    "fn": 1941,
+    "gt_count": 2447,
+    "pred_count": 760
+   },
+   "body": {
+    "precision": 0.8919,
+    "recall": 0.9843,
+    "f1": 0.9358,
+    "tp": 19190,
+    "fp": 2327,
+    "fn": 307,
+    "gt_count": 19497,
+    "pred_count": 21517
+   },
+   "paragraph": {
+    "precision": 0.9078,
+    "recall": 0.9459,
+    "f1": 0.9265,
+    "tp": 2187,
+    "fp": 222,
+    "fn": 125,
+    "gt_count": 2312,
+    "pred_count": 2409,
+    "valid_boundaries": 17702
+   },
+   "reading_order": {
+    "pairs": 415814,
+    "concordant": 415814,
+    "discordant": 0,
+    "concordance": 1.0,
+    "kendall_tau": 1.0
+   },
+   "table_cell": {
+    "precision": 0.5077,
+    "recall": 0.1788,
+    "f1": 0.2645,
+    "cer": 0.9046,
+    "tp": 1586,
+    "gt_cells": 8870,
+    "pred_cells": 3124,
+    "chars": 69761
+   },
+   "coverage": {
+    "clips": 110,
+    "clips_with_role": 110,
+    "clips_with_order": 106,
+    "clips_with_cells": 61,
+    "gt_pages": 814,
+    "gt_lines": 43229,
+    "aligned_lines": 43229,
+    "line_alignment_rate": 1.0,
+    "page_alignment_rate": 1.0,
+    "gt_role_lines": 23007
+   },
+   "editable": {
+    "mean_editable_ratio": 0.07417311974476191,
+    "editable_document_rate": 0.07272727272727272,
+    "documents": 111,
+    "source": "docs/baselines/docx_structure.json"
+   }
+  },
+  "errors": []
+ }
+}
