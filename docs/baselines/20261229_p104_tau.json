@@ -1,0 +1,73 @@
+{
+  "metric_definition": "行级（合成用例为块级）阅读顺序相对参考真值顺序的 Kendall τ（无并列名次）。合成 4 例为 2/3/4/5 栏带跨栏标题与页脚的已知真值；真实 7 例由核对渲染图后设定的栏带与剔除框给出参考顺序（通栏标题/图注/脚注按 y 排，双栏正文先左栏后右栏栏内按 y 排，图/表内部元素剔除）。对照组为现有 converters.reading_order.order_blocks，在完全相同的元素子集上评测。",
+  "case_count": 11,
+  "mean_tau_ours": 0.9989,
+  "min_tau_ours": 0.9875,
+  "mean_tau_old": 0.7806,
+  "min_tau_old": 0.442,
+  "pass_0985": true,
+  "cases": [
+    {
+      "name": "synthetic_2col_with_spanning",
+      "tau_ours": 1.0,
+      "tau_old": 1.0
+    },
+    {
+      "name": "synthetic_3col_with_spanning",
+      "tau_ours": 1.0,
+      "tau_old": 0.8122
+    },
+    {
+      "name": "synthetic_4col_with_spanning",
+      "tau_ours": 1.0,
+      "tau_old": 0.7845
+    },
+    {
+      "name": "synthetic_5col_with_spanning",
+      "tau_ours": 1.0,
+      "tau_old": 0.7208
+    },
+    {
+      "name": "real:slice:arxiv_cs_lg_02.pdf#p6",
+      "lines": 63,
+      "tau_ours": 1.0,
+      "tau_old": 0.8904
+    },
+    {
+      "name": "real:slice:arxiv_cs_lg_02.pdf#p7",
+      "lines": 24,
+      "tau_ours": 1.0,
+      "tau_old": 0.442
+    },
+    {
+      "name": "real:slice:arxiv_cs_lg_02.pdf#p8",
+      "lines": 58,
+      "tau_ours": 1.0,
+      "tau_old": 0.9008
+    },
+    {
+      "name": "real:audit:公开-arxiv_cs_lg_01.pdf#p1",
+      "lines": 68,
+      "tau_ours": 1.0,
+      "tau_old": 0.7805
+    },
+    {
+      "name": "real:audit:利用正射影像立体像对的无人机测图系统.pdf#p1",
+      "lines": 90,
+      "tau_ours": 0.9875,
+      "tau_old": 0.5795
+    },
+    {
+      "name": "real:slice:arxiv_math_ap_01.pdf#p1",
+      "lines": 54,
+      "tau_ours": 1.0,
+      "tau_old": 0.6758
+    },
+    {
+      "name": "real:slice:arxiv_econ_em_01.pdf#p5",
+      "lines": 49,
+      "tau_ours": 1.0,
+      "tau_old": 1.0
+    }
+  ]
+}

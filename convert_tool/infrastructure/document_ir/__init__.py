@@ -33,6 +33,13 @@ from .model import (
     model_from_dict,
     model_to_dict,
 )
+from .reading_order import (
+    kendall_tau,
+    max_columns_in_bands,
+    order_boxes,
+    visual_line_groups,
+)
+from .regions import build_document_layout, extract_page_layout, segment_page
 
 __all__ = [
     "Align",
@@ -62,6 +69,13 @@ __all__ = [
     "chars_from_ocr_lines",
     "chars_from_ocr_page",
     "chars_from_rawdict",
+    "build_document_layout",
+    "extract_page_layout",
+    "kendall_tau",
+    "max_columns_in_bands",
+    "order_boxes",
+    "visual_line_groups",
+    "segment_page",
     "model_from_dict",
     "model_to_dict",
 ]

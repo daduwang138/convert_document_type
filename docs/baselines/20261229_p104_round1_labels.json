@@ -1,0 +1,2334 @@
+[
+  {
+    "audit_id": 0,
+    "true_type": "list",
+    "position_ok": false,
+    "true_box": [
+      330,
+      388,
+      562,
+      399
+    ],
+    "note": "目录条目序号横向碎片，真值为完整目录行",
+    "iou": 0.039
+  },
+  {
+    "audit_id": 1,
+    "true_type": "body",
+    "position_ok": false,
+    "true_box": [
+      108,
+      325,
+      506,
+      342
+    ],
+    "note": "正文行左端横向片段，切断视觉行",
+    "iou": 0.2418
+  },
+  {
+    "audit_id": 2,
+    "true_type": "footer",
+    "position_ok": true
+  },
+  {
+    "audit_id": 3,
+    "true_type": "formula",
+    "position_ok": false,
+    "true_box": [
+      128,
+      175,
+      440,
+      192
+    ],
+    "note": "公式(1.6)中间条件片段判 body",
+    "iou": 0.0925
+  },
+  {
+    "audit_id": 4,
+    "true_type": "body",
+    "position_ok": true
+  },
+  {
+    "audit_id": 5,
+    "true_type": "title",
+    "position_ok": true
+  },
+  {
+    "audit_id": 6,
+    "true_type": "body",
+    "position_ok": true,
+    "note": "连续多段正文完整行块，未混入下方 3 Model 标题"
+  },
+  {
+    "audit_id": 7,
+    "true_type": "figure",
+    "position_ok": false,
+    "true_box": [
+      108,
+      80,
+      504,
+      349
+    ],
+    "note": "Figure 3 多面板插图的局部碎片，真值为完整多面板图",
+    "iou": 0.1171
+  },
+  {
+    "audit_id": 8,
+    "true_type": "figure",
+    "position_ok": true,
+    "note": "二维码图"
+  },
+  {
+    "audit_id": 9,
+    "true_type": "title",
+    "position_ok": false,
+    "true_box": [
+      98,
+      90,
+      514,
+      127
+    ],
+    "note": "论文主标题三行之一行被单独判 body，真值为完整多行标题块",
+    "iou": 0.2921
+  },
+  {
+    "audit_id": 10,
+    "true_type": "caption",
+    "position_ok": true,
+    "note": "Figure 1 五行图注完整框"
+  },
+  {
+    "audit_id": 11,
+    "true_type": "formula",
+    "position_ok": false,
+    "true_box": [
+      137,
+      266,
+      505,
+      323
+    ],
+    "note": "公式(3)局部碎片",
+    "iou": 0.0306
+  },
+  {
+    "audit_id": 12,
+    "true_type": "title",
+    "position_ok": true
+  },
+  {
+    "audit_id": 13,
+    "true_type": "caption",
+    "position_ok": true
+  },
+  {
+    "audit_id": 14,
+    "true_type": "header",
+    "position_ok": true
+  },
+  {
+    "audit_id": 15,
+    "true_type": "footer",
+    "position_ok": true
+  },
+  {
+    "audit_id": 16,
+    "true_type": "list",
+    "position_ok": true
+  },
+  {
+    "audit_id": 17,
+    "true_type": "formula",
+    "position_ok": false,
+    "true_box": [
+      150,
+      590,
+      310,
+      623
+    ],
+    "note": "公式行左括号片段判 body，框位置仅为公式局部",
+    "iou": 0.2709
+  },
+  {
+    "audit_id": 18,
+    "true_type": "title",
+    "position_ok": true,
+    "note": "（四）小节标题判 list"
+  },
+  {
+    "audit_id": 19,
+    "true_type": "body",
+    "position_ok": false,
+    "note": "正文框下缘截断末行文字基线（行高仅部分入框）"
+  },
+  {
+    "audit_id": 20,
+    "true_type": "header",
+    "position_ok": true
+  },
+  {
+    "audit_id": 21,
+    "true_type": "title",
+    "position_ok": false,
+    "true_box": [
+      130,
+      110,
+      508,
+      160
+    ],
+    "note": "小节标题末行折行二字判 body，真值为完整双行小节标题",
+    "iou": 0.0
+  },
+  {
+    "audit_id": 22,
+    "true_type": "caption",
+    "position_ok": true,
+    "note": "子图题注 c 对数投影法，属题注类"
+  },
+  {
+    "audit_id": 23,
+    "true_type": "figure",
+    "position_ok": false,
+    "true_box": [
+      108,
+      80,
+      504,
+      349
+    ],
+    "note": "图内流程文字标签落入图外成 body，真值为所属图区域",
+    "iou": 0.0085
+  },
+  {
+    "audit_id": 24,
+    "true_type": "body",
+    "position_ok": true
+  },
+  {
+    "audit_id": 25,
+    "true_type": "footer",
+    "position_ok": true
+  },
+  {
+    "audit_id": 26,
+    "true_type": "title",
+    "position_ok": true
+  },
+  {
+    "audit_id": 27,
+    "true_type": "seal",
+    "position_ok": true,
+    "note": "圆形红公章框精准"
+  },
+  {
+    "audit_id": 28,
+    "true_type": "list",
+    "position_ok": true,
+    "note": "左栏五条 bullet 列表块"
+  },
+  {
+    "audit_id": 29,
+    "true_type": "formula",
+    "position_ok": false,
+    "true_box": [
+      195,
+      267,
+      345,
+      292
+    ],
+    "note": "公式片段判 body 且框不全",
+    "iou": 0.2348
+  },
+  {
+    "audit_id": 30,
+    "true_type": "body",
+    "position_ok": false,
+    "note": "与 #199 框上下重叠并切断中间视觉行"
+  },
+  {
+    "audit_id": 31,
+    "true_type": "figure",
+    "position_ok": true,
+    "note": "左子图面板图形框准确"
+  },
+  {
+    "audit_id": 32,
+    "true_type": "title",
+    "position_ok": true
+  },
+  {
+    "audit_id": 33,
+    "true_type": "formula",
+    "position_ok": false,
+    "true_box": [
+      113,
+      646,
+      520,
+      674
+    ],
+    "note": "公式内数字 1 碎片判 body",
+    "iou": 0.0052
+  },
+  {
+    "audit_id": 34,
+    "true_type": "body",
+    "position_ok": false,
+    "note": "框从 4.4 节标题起并跨多个自然段，混入标题行"
+  },
+  {
+    "audit_id": 35,
+    "true_type": "header",
+    "position_ok": true
+  },
+  {
+    "audit_id": 36,
+    "true_type": "title",
+    "position_ok": true
+  },
+  {
+    "audit_id": 37,
+    "true_type": "body",
+    "position_ok": true
+  },
+  {
+    "audit_id": 38,
+    "true_type": "body",
+    "position_ok": false,
+    "note": "框横跨左右双栏正文，超宽混合多列行"
+  },
+  {
+    "audit_id": 39,
+    "true_type": "table",
+    "position_ok": true
+  },
+  {
+    "audit_id": 40,
+    "true_type": "body",
+    "position_ok": true
+  },
+  {
+    "audit_id": 41,
+    "true_type": "body",
+    "position_ok": true,
+    "note": "连续正文行块（首行另被切碎）"
+  },
+  {
+    "audit_id": 42,
+    "true_type": "footer",
+    "position_ok": true
+  },
+  {
+    "audit_id": 43,
+    "true_type": "body",
+    "position_ok": true,
+    "note": "封面日期信息行"
+  },
+  {
+    "audit_id": 44,
+    "true_type": "table",
+    "position_ok": true
+  },
+  {
+    "audit_id": 45,
+    "true_type": "caption",
+    "position_ok": true
+  },
+  {
+    "audit_id": 46,
+    "true_type": "title",
+    "position_ok": true
+  },
+  {
+    "audit_id": 47,
+    "true_type": "formula",
+    "position_ok": false,
+    "true_box": [
+      110,
+      232,
+      505,
+      250
+    ],
+    "note": "公式行下标碎片",
+    "iou": 0.0042
+  },
+  {
+    "audit_id": 48,
+    "true_type": "body",
+    "position_ok": true,
+    "true_box": [
+      680,
+      1056,
+      1110,
+      1116
+    ],
+    "note": "落款单位行普通文字误判 title",
+    "iou": 0.7781
+  },
+  {
+    "audit_id": 49,
+    "true_type": "undetermined",
+    "position_ok": false,
+    "note": "章节扉页图底部空白处隐藏文字层误判为页脚，框内无可见对应内容"
+  },
+  {
+    "audit_id": 50,
+    "true_type": "formula",
+    "position_ok": true,
+    "true_box": [
+      155,
+      242,
+      412,
+      275
+    ],
+    "note": "公式(1)主体框，IoU 复核",
+    "iou": 0.5067
+  },
+  {
+    "audit_id": 51,
+    "true_type": "formula",
+    "position_ok": false,
+    "true_box": [
+      191,
+      551,
+      393,
+      569
+    ],
+    "note": "公式行主体片段，IoU 复核",
+    "iou": 0.3878
+  },
+  {
+    "audit_id": 52,
+    "true_type": "undetermined",
+    "position_ok": true,
+    "note": "竖排 arXiv 水印"
+  },
+  {
+    "audit_id": 53,
+    "true_type": "caption",
+    "position_ok": true
+  },
+  {
+    "audit_id": 54,
+    "true_type": "title",
+    "position_ok": true
+  },
+  {
+    "audit_id": 55,
+    "true_type": "header",
+    "position_ok": true,
+    "note": "页眉 DARC 文字完整（左侧小图标另算）"
+  },
+  {
+    "audit_id": 56,
+    "true_type": "formula",
+    "position_ok": true,
+    "note": "右侧两式公式框完整"
+  },
+  {
+    "audit_id": 57,
+    "true_type": "list",
+    "position_ok": false,
+    "true_box": [
+      74,
+      337,
+      429,
+      355
+    ],
+    "note": "目录条目只框标题文字，漏右端引导点与页码",
+    "iou": 0.3203
+  },
+  {
+    "audit_id": 58,
+    "true_type": "body",
+    "position_ok": true,
+    "note": "连续正文行块"
+  },
+  {
+    "audit_id": 59,
+    "true_type": "formula",
+    "position_ok": false,
+    "true_box": [
+      113,
+      646,
+      520,
+      674
+    ],
+    "note": "公式(6)括号碎片判 body",
+    "iou": 0.0143
+  },
+  {
+    "audit_id": 60,
+    "true_type": "header",
+    "position_ok": true,
+    "note": "页顶刊名页眉判 body 不符"
+  },
+  {
+    "audit_id": 61,
+    "true_type": "title",
+    "position_ok": true
+  },
+  {
+    "audit_id": 62,
+    "true_type": "list",
+    "position_ok": false,
+    "true_box": [
+      330,
+      343,
+      562,
+      355
+    ],
+    "note": "目录序号碎片",
+    "iou": 0.0358
+  },
+  {
+    "audit_id": 63,
+    "true_type": "table",
+    "position_ok": true,
+    "true_box": [
+      94,
+      482,
+      488,
+      709
+    ],
+    "note": "表 1 主表格外框误判 figure，位置与表格基本一致",
+    "iou": 0.9681
+  },
+  {
+    "audit_id": 64,
+    "true_type": "formula",
+    "position_ok": false,
+    "true_box": [
+      137,
+      266,
+      505,
+      323
+    ],
+    "note": "公式下标碎片",
+    "iou": 0.0014
+  },
+  {
+    "audit_id": 65,
+    "true_type": "list",
+    "position_ok": true,
+    "note": "目录条目组完整框"
+  },
+  {
+    "audit_id": 66,
+    "true_type": "figure",
+    "position_ok": true
+  },
+  {
+    "audit_id": 67,
+    "true_type": "body",
+    "position_ok": false,
+    "note": "框混入了节标题 3.3、Question 段和正文首行，非单一语义块"
+  },
+  {
+    "audit_id": 68,
+    "true_type": "caption",
+    "position_ok": true
+  },
+  {
+    "audit_id": 69,
+    "true_type": "title",
+    "position_ok": true
+  },
+  {
+    "audit_id": 70,
+    "true_type": "title",
+    "position_ok": true
+  },
+  {
+    "audit_id": 71,
+    "true_type": "body",
+    "position_ok": false,
+    "true_box": [
+      337,
+      182,
+      557,
+      198
+    ],
+    "note": "行内公式字母碎片，所属正文行",
+    "iou": 0.0163
+  },
+  {
+    "audit_id": 72,
+    "true_type": "body",
+    "position_ok": true,
+    "note": "表上方主讲教师信息行"
+  },
+  {
+    "audit_id": 73,
+    "true_type": "figure",
+    "position_ok": false,
+    "true_box": [
+      58,
+      290,
+      539,
+      522
+    ],
+    "note": "柱状图内部刻度文字被单独框为 body，真值为所属插图",
+    "iou": 0.0033
+  },
+  {
+    "audit_id": 74,
+    "true_type": "formula",
+    "position_ok": false,
+    "true_box": [
+      235,
+      162,
+      505,
+      238
+    ],
+    "note": "公式编号(1)与公式主体分离成独立小框",
+    "iou": 0.0056
+  },
+  {
+    "audit_id": 75,
+    "true_type": "title",
+    "position_ok": true,
+    "note": "封面大标题数字中国发展报告（2024年），预测 body 类型不符"
+  },
+  {
+    "audit_id": 76,
+    "true_type": "list",
+    "position_ok": false,
+    "true_box": [
+      74,
+      534,
+      429,
+      552
+    ],
+    "note": "目录条目右端不完整",
+    "iou": 0.2828
+  },
+  {
+    "audit_id": 77,
+    "true_type": "figure",
+    "position_ok": true
+  },
+  {
+    "audit_id": 78,
+    "true_type": "table",
+    "position_ok": true
+  },
+  {
+    "audit_id": 79,
+    "true_type": "footer",
+    "position_ok": true
+  },
+  {
+    "audit_id": 80,
+    "true_type": "body",
+    "position_ok": true,
+    "true_box": [
+      136,
+      161,
+      455,
+      178
+    ],
+    "note": "作者行横向漏掉左端田生辉，框非完整视觉行",
+    "iou": 0.5643
+  },
+  {
+    "audit_id": 81,
+    "true_type": "figure",
+    "position_ok": true,
+    "note": "Figure 1 多面板插图整体框"
+  },
+  {
+    "audit_id": 82,
+    "true_type": "title",
+    "position_ok": true,
+    "note": "节标题 5 文档头规范误判 body，框位置吻合"
+  },
+  {
+    "audit_id": 83,
+    "true_type": "body",
+    "position_ok": true
+  },
+  {
+    "audit_id": 84,
+    "true_type": "figure",
+    "position_ok": true,
+    "true_box": [
+      148,
+      358,
+      448,
+      485
+    ],
+    "note": "页中大面积浅水印 logo 图形，判 title 类型不符但框位置吻合",
+    "iou": 0.7992
+  },
+  {
+    "audit_id": 85,
+    "true_type": "footer",
+    "position_ok": true,
+    "true_box": [
+      294,
+      780,
+      302,
+      795
+    ],
+    "note": "页底页码 1",
+    "iou": 0.7096
+  },
+  {
+    "audit_id": 86,
+    "true_type": "figure",
+    "position_ok": true
+  },
+  {
+    "audit_id": 87,
+    "true_type": "header",
+    "position_ok": true
+  },
+  {
+    "audit_id": 88,
+    "true_type": "body",
+    "position_ok": true,
+    "note": "作者邮箱行"
+  },
+  {
+    "audit_id": 89,
+    "true_type": "formula",
+    "position_ok": false,
+    "true_box": [
+      180,
+      402,
+      425,
+      420
+    ],
+    "note": "公式(2)主体框，IoU 复核",
+    "iou": 0.4599
+  },
+  {
+    "audit_id": 90,
+    "true_type": "caption",
+    "position_ok": true,
+    "note": "FIGURE 3 五行图注完整框"
+  },
+  {
+    "audit_id": 91,
+    "true_type": "formula",
+    "position_ok": true,
+    "true_box": [
+      136,
+      552,
+      345,
+      632
+    ],
+    "note": "左侧公式组主体框，IoU 复核",
+    "iou": 0.6211
+  },
+  {
+    "audit_id": 92,
+    "true_type": "figure",
+    "position_ok": true,
+    "note": "粉笔 logo 图"
+  },
+  {
+    "audit_id": 93,
+    "true_type": "formula",
+    "position_ok": false,
+    "true_box": [
+      93,
+      444,
+      452,
+      464
+    ],
+    "note": "公式(1.1)右端 dx 碎片判 body",
+    "iou": 0.0497
+  },
+  {
+    "audit_id": 94,
+    "true_type": "body",
+    "position_ok": true,
+    "note": "页底正文说明行误判 footer，框位置吻合"
+  },
+  {
+    "audit_id": 95,
+    "true_type": "table",
+    "position_ok": true
+  },
+  {
+    "audit_id": 96,
+    "true_type": "caption",
+    "position_ok": true,
+    "note": "完整四行 Figure 1 图注"
+  },
+  {
+    "audit_id": 97,
+    "true_type": "formula",
+    "position_ok": false,
+    "true_box": [
+      93,
+      444,
+      452,
+      464
+    ],
+    "note": "公式项碎片判 body",
+    "iou": 0.0671
+  },
+  {
+    "audit_id": 98,
+    "true_type": "undetermined",
+    "position_ok": true,
+    "note": "发票右缘竖排下载次数边注，标未定合理且框吻合"
+  },
+  {
+    "audit_id": 99,
+    "true_type": "formula",
+    "position_ok": true
+  },
+  {
+    "audit_id": 100,
+    "true_type": "body",
+    "position_ok": true
+  },
+  {
+    "audit_id": 101,
+    "true_type": "footer",
+    "position_ok": true
+  },
+  {
+    "audit_id": 102,
+    "true_type": "list",
+    "position_ok": false,
+    "true_box": [
+      74,
+      287,
+      429,
+      305
+    ],
+    "note": "目录条目右端不完整",
+    "iou": 0.3187
+  },
+  {
+    "audit_id": 103,
+    "true_type": "title",
+    "position_ok": true,
+    "note": "（九）小节标题判 list"
+  },
+  {
+    "audit_id": 104,
+    "true_type": "footer",
+    "position_ok": true
+  },
+  {
+    "audit_id": 105,
+    "true_type": "header",
+    "position_ok": true
+  },
+  {
+    "audit_id": 106,
+    "true_type": "seal",
+    "position_ok": true,
+    "note": "椭圆发票监制章框准确"
+  },
+  {
+    "audit_id": 107,
+    "true_type": "body",
+    "position_ok": true
+  },
+  {
+    "audit_id": 108,
+    "true_type": "formula",
+    "position_ok": false,
+    "true_box": [
+      116,
+      460,
+      435,
+      480
+    ],
+    "note": "公式(3)左半片段判 body",
+    "iou": 0.1156
+  },
+  {
+    "audit_id": 109,
+    "true_type": "formula",
+    "position_ok": false,
+    "true_box": [
+      337,
+      306,
+      555,
+      338
+    ],
+    "note": "显示公式括号碎片，真值为整条公式(2)",
+    "iou": 0.01
+  },
+  {
+    "audit_id": 110,
+    "true_type": "formula",
+    "position_ok": false,
+    "true_box": [
+      136,
+      550,
+      505,
+      632
+    ],
+    "note": "公式编号(4)独立小框与公式主体分离",
+    "iou": 0.0038
+  },
+  {
+    "audit_id": 111,
+    "true_type": "title",
+    "position_ok": true,
+    "note": "（一）级加粗小节标题误判 list，框位置准确"
+  },
+  {
+    "audit_id": 112,
+    "true_type": "footer",
+    "position_ok": true
+  },
+  {
+    "audit_id": 113,
+    "true_type": "list",
+    "position_ok": false,
+    "true_box": [
+      330,
+      344,
+      562,
+      366
+    ],
+    "note": "目录条目折行片段，未含左端序号且非完整条目",
+    "iou": 0.1417
+  },
+  {
+    "audit_id": 114,
+    "true_type": "body",
+    "position_ok": true,
+    "note": "右栏图注下方连续正文段"
+  },
+  {
+    "audit_id": 115,
+    "true_type": "header",
+    "position_ok": true,
+    "note": "右上刊眉 Vol.22, No.5"
+  },
+  {
+    "audit_id": 116,
+    "true_type": "list",
+    "position_ok": false,
+    "true_box": [
+      74,
+      487,
+      429,
+      505
+    ],
+    "note": "目录条目右端不完整",
+    "iou": 0.2402
+  },
+  {
+    "audit_id": 117,
+    "true_type": "formula",
+    "position_ok": false,
+    "true_box": [
+      135,
+      610,
+      340,
+      632
+    ],
+    "note": "公式条件行右半片段判 body",
+    "iou": 0.3878
+  },
+  {
+    "audit_id": 118,
+    "true_type": "title",
+    "position_ok": true,
+    "true_box": [
+      89,
+      620,
+      195,
+      635
+    ],
+    "note": "四、用药建议及指导 小节标题判 body，框略右切末字，IoU 复核",
+    "iou": 0.6706
+  },
+  {
+    "audit_id": 119,
+    "true_type": "formula",
+    "position_ok": true
+  },
+  {
+    "audit_id": 120,
+    "true_type": "body",
+    "position_ok": true,
+    "note": "中文摘要与关键词正文块"
+  },
+  {
+    "audit_id": 121,
+    "true_type": "list",
+    "position_ok": false,
+    "true_box": [
+      330,
+      420,
+      562,
+      432
+    ],
+    "note": "目录序号碎片",
+    "iou": 0.0358
+  },
+  {
+    "audit_id": 122,
+    "true_type": "formula",
+    "position_ok": false,
+    "true_box": [
+      155,
+      242,
+      412,
+      275
+    ],
+    "note": "公式(1)右括号 -1 项碎片判 body，真值为公式(1)",
+    "iou": 0.0587
+  },
+  {
+    "audit_id": 123,
+    "true_type": "footer",
+    "position_ok": true
+  },
+  {
+    "audit_id": 124,
+    "true_type": "footer",
+    "position_ok": true
+  },
+  {
+    "audit_id": 125,
+    "true_type": "table",
+    "position_ok": true
+  },
+  {
+    "audit_id": 126,
+    "true_type": "formula",
+    "position_ok": true,
+    "true_box": [
+      235,
+      162,
+      392,
+      238
+    ],
+    "note": "多行显示公式主体框",
+    "iou": 0.8216
+  },
+  {
+    "audit_id": 127,
+    "true_type": "list",
+    "position_ok": true,
+    "note": "bullet 折行续行完整视觉行"
+  },
+  {
+    "audit_id": 128,
+    "true_type": "formula",
+    "position_ok": true,
+    "note": "公式(8)含编号整框完整"
+  },
+  {
+    "audit_id": 129,
+    "true_type": "list",
+    "position_ok": true,
+    "note": "单条完整视觉列表行（多行 bullet 的首行）"
+  },
+  {
+    "audit_id": 130,
+    "true_type": "table",
+    "position_ok": true,
+    "note": "发票主表格完整外框"
+  },
+  {
+    "audit_id": 131,
+    "true_type": "body",
+    "position_ok": true
+  },
+  {
+    "audit_id": 132,
+    "true_type": "formula",
+    "position_ok": false,
+    "true_box": [
+      239,
+      351,
+      520,
+      370
+    ],
+    "note": "公式编号(9)独立碎片",
+    "iou": 0.0284
+  },
+  {
+    "audit_id": 133,
+    "true_type": "figure",
+    "position_ok": true,
+    "note": "标题左侧独立小图标，框位置准确"
+  },
+  {
+    "audit_id": 134,
+    "true_type": "formula",
+    "position_ok": false,
+    "true_box": [
+      192,
+      583,
+      411,
+      602
+    ],
+    "note": "显示公式行右半条件式判 body",
+    "iou": 0.3356
+  },
+  {
+    "audit_id": 135,
+    "true_type": "body",
+    "position_ok": true,
+    "note": "左栏摘要完整视觉行正文块"
+  },
+  {
+    "audit_id": 136,
+    "true_type": "footer",
+    "position_ok": true,
+    "true_box": [
+      70,
+      620,
+      256,
+      662
+    ],
+    "note": "页底脚注块（3 条脚注）真值 footer，预测 body",
+    "iou": 0.7011
+  },
+  {
+    "audit_id": 137,
+    "true_type": "body",
+    "position_ok": true
+  },
+  {
+    "audit_id": 138,
+    "true_type": "list",
+    "position_ok": false,
+    "true_box": [
+      88,
+      406,
+      428,
+      424
+    ],
+    "note": "目录条目只框标题文字，漏右端引导点与页码",
+    "iou": 0.3481
+  },
+  {
+    "audit_id": 139,
+    "true_type": "body",
+    "position_ok": true
+  },
+  {
+    "audit_id": 140,
+    "true_type": "title",
+    "position_ok": true
+  },
+  {
+    "audit_id": 141,
+    "true_type": "caption",
+    "position_ok": true
+  },
+  {
+    "audit_id": 142,
+    "true_type": "body",
+    "position_ok": true,
+    "note": "作者单位行"
+  },
+  {
+    "audit_id": 143,
+    "true_type": "title",
+    "position_ok": true,
+    "note": "居中加粗英文论文标题，判 body 类型不符"
+  },
+  {
+    "audit_id": 144,
+    "true_type": "caption",
+    "position_ok": true
+  },
+  {
+    "audit_id": 145,
+    "true_type": "list",
+    "position_ok": false,
+    "true_box": [
+      88,
+      510,
+      428,
+      528
+    ],
+    "note": "目录附录条目二、样本分布误判 body，且漏右端页码",
+    "iou": 0.151
+  },
+  {
+    "audit_id": 146,
+    "true_type": "list",
+    "position_ok": false,
+    "true_box": [
+      74,
+      287,
+      429,
+      305
+    ],
+    "note": "目录条目页码 02 单独判 body 碎片",
+    "iou": 0.0307
+  },
+  {
+    "audit_id": 147,
+    "true_type": "caption",
+    "position_ok": true
+  },
+  {
+    "audit_id": 148,
+    "true_type": "title",
+    "position_ok": true,
+    "note": "节标题 3术语和缩略语 误判 body"
+  },
+  {
+    "audit_id": 149,
+    "true_type": "body",
+    "position_ok": true,
+    "note": "题录引文格式说明块（正文信息）"
+  },
+  {
+    "audit_id": 150,
+    "true_type": "body",
+    "position_ok": true,
+    "note": "作者姓名行"
+  },
+  {
+    "audit_id": 151,
+    "true_type": "figure",
+    "position_ok": false,
+    "true_box": [
+      108,
+      80,
+      504,
+      349
+    ],
+    "note": "多面板图右端缩略小图碎片，真值为整图",
+    "iou": 0.0187
+  },
+  {
+    "audit_id": 152,
+    "true_type": "list",
+    "position_ok": false,
+    "true_box": [
+      330,
+      430,
+      562,
+      442
+    ],
+    "note": "目录序号碎片",
+    "iou": 0.0358
+  },
+  {
+    "audit_id": 153,
+    "true_type": "header",
+    "position_ok": true
+  },
+  {
+    "audit_id": 154,
+    "true_type": "formula",
+    "position_ok": false,
+    "true_box": [
+      155,
+      242,
+      520,
+      275
+    ],
+    "note": "公式编号(1)独立小框",
+    "iou": 0.0126
+  },
+  {
+    "audit_id": 155,
+    "true_type": "title",
+    "position_ok": true
+  },
+  {
+    "audit_id": 156,
+    "true_type": "formula",
+    "position_ok": false,
+    "true_box": [
+      135,
+      733,
+      400,
+      766
+    ],
+    "note": "公式 sup 下标碎片判 body",
+    "iou": 0.0209
+  },
+  {
+    "audit_id": 157,
+    "true_type": "formula",
+    "position_ok": false,
+    "true_box": [
+      135,
+      733,
+      400,
+      766
+    ],
+    "note": "公式(2.1)行碎片框",
+    "iou": 0.2513
+  },
+  {
+    "audit_id": 158,
+    "true_type": "body",
+    "position_ok": false,
+    "true_box": [
+      308,
+      499,
+      556,
+      516
+    ],
+    "note": "正文行被上标拆分后只框右端片段，横向切断视觉行",
+    "iou": 0.3767
+  },
+  {
+    "audit_id": 159,
+    "true_type": "table",
+    "position_ok": true
+  },
+  {
+    "audit_id": 160,
+    "true_type": "figure",
+    "position_ok": false,
+    "true_box": [
+      0,
+      0,
+      595,
+      562
+    ],
+    "note": "框落在扉页背景插图内部（隐藏页眉文字层错位），真值为背景图区域",
+    "iou": 0.0137
+  },
+  {
+    "audit_id": 161,
+    "true_type": "caption",
+    "position_ok": true,
+    "note": "Figure 1 多行图注完整框"
+  },
+  {
+    "audit_id": 162,
+    "true_type": "table",
+    "position_ok": true
+  },
+  {
+    "audit_id": 163,
+    "true_type": "figure",
+    "position_ok": true
+  },
+  {
+    "audit_id": 164,
+    "true_type": "body",
+    "position_ok": false,
+    "true_box": [
+      337,
+      222,
+      558,
+      240
+    ],
+    "note": "正文行末端碎片横向切断视觉行",
+    "iou": 0.1202
+  },
+  {
+    "audit_id": 165,
+    "true_type": "list",
+    "position_ok": false,
+    "true_box": [
+      330,
+      344,
+      562,
+      708
+    ],
+    "note": "纵向把十几行目录序号切为一窄列，非合法内容块",
+    "iou": 0.0421
+  },
+  {
+    "audit_id": 166,
+    "true_type": "figure",
+    "position_ok": true,
+    "note": "左上角二维码图"
+  },
+  {
+    "audit_id": 167,
+    "true_type": "undetermined",
+    "position_ok": true
+  },
+  {
+    "audit_id": 168,
+    "true_type": "undetermined",
+    "position_ok": true
+  },
+  {
+    "audit_id": 169,
+    "true_type": "caption",
+    "position_ok": true
+  },
+  {
+    "audit_id": 170,
+    "true_type": "title",
+    "position_ok": true,
+    "note": "（二）级加粗小节标题误判 list，框位置准确"
+  },
+  {
+    "audit_id": 171,
+    "true_type": "footer",
+    "position_ok": true,
+    "note": "页码 2"
+  },
+  {
+    "audit_id": 172,
+    "true_type": "seal",
+    "position_ok": false,
+    "true_box": [
+      840,
+      920,
+      1080,
+      1160
+    ],
+    "note": "印章内单字被 OCR 拆成未定小框，真值为整个印章",
+    "iou": 0.0309
+  },
+  {
+    "audit_id": 173,
+    "true_type": "figure",
+    "position_ok": true
+  },
+  {
+    "audit_id": 174,
+    "true_type": "header",
+    "position_ok": true
+  },
+  {
+    "audit_id": 175,
+    "true_type": "formula",
+    "position_ok": true,
+    "true_box": [
+      337,
+      306,
+      555,
+      338
+    ],
+    "note": "公式(2)局部碎片判 body 且框不全",
+    "iou": 0.5551
+  },
+  {
+    "audit_id": 176,
+    "true_type": "footer",
+    "position_ok": true
+  },
+  {
+    "audit_id": 177,
+    "true_type": "body",
+    "position_ok": true
+  },
+  {
+    "audit_id": 178,
+    "true_type": "body",
+    "position_ok": true,
+    "note": "表单字段标签行"
+  },
+  {
+    "audit_id": 179,
+    "true_type": "list",
+    "position_ok": false,
+    "true_box": [
+      88,
+      252,
+      428,
+      270
+    ],
+    "note": "目录条目右端不完整",
+    "iou": 0.4152
+  },
+  {
+    "audit_id": 180,
+    "true_type": "formula",
+    "position_ok": false,
+    "true_box": [
+      108,
+      265,
+      505,
+      322
+    ],
+    "note": "公式句点碎片",
+    "iou": 0.0012
+  },
+  {
+    "audit_id": 181,
+    "true_type": "header",
+    "position_ok": true,
+    "note": "页顶医疗机构名称占位栏"
+  },
+  {
+    "audit_id": 182,
+    "true_type": "table",
+    "position_ok": true
+  },
+  {
+    "audit_id": 183,
+    "true_type": "figure",
+    "position_ok": false,
+    "true_box": [
+      108,
+      80,
+      504,
+      349
+    ],
+    "note": "图内 noise 标签碎片",
+    "iou": 0.0013
+  },
+  {
+    "audit_id": 184,
+    "true_type": "undetermined",
+    "position_ok": true,
+    "note": "竖排 arXiv 侧边水印，无对应版面类型，标未定合理"
+  },
+  {
+    "audit_id": 185,
+    "true_type": "list",
+    "position_ok": true
+  },
+  {
+    "audit_id": 186,
+    "true_type": "title",
+    "position_ok": false,
+    "true_box": [
+      55,
+      588,
+      252,
+      614
+    ],
+    "note": "双行小节标题只框第一行",
+    "iou": 0.3758
+  },
+  {
+    "audit_id": 187,
+    "true_type": "body",
+    "position_ok": true,
+    "note": "作者单位行"
+  },
+  {
+    "audit_id": 188,
+    "true_type": "figure",
+    "position_ok": false,
+    "true_box": [
+      40,
+      52,
+      135,
+      103
+    ],
+    "note": "左上角 TDSA logo 图形，非标题且框缺地球图标",
+    "iou": 0.3321
+  },
+  {
+    "audit_id": 189,
+    "true_type": "body",
+    "position_ok": true,
+    "note": "公式上方完整引导文字行"
+  },
+  {
+    "audit_id": 190,
+    "true_type": "table",
+    "position_ok": true,
+    "note": "试卷分析整表外框，覆盖完整"
+  },
+  {
+    "audit_id": 191,
+    "true_type": "table",
+    "position_ok": true
+  },
+  {
+    "audit_id": 192,
+    "true_type": "title",
+    "position_ok": true
+  },
+  {
+    "audit_id": 193,
+    "true_type": "body",
+    "position_ok": false,
+    "true_box": [
+      108,
+      542,
+      505,
+      558
+    ],
+    "note": "正文行内下标 k 碎片",
+    "iou": 0.0046
+  },
+  {
+    "audit_id": 194,
+    "true_type": "body",
+    "position_ok": true,
+    "note": "作者单位行"
+  },
+  {
+    "audit_id": 195,
+    "true_type": "formula",
+    "position_ok": false,
+    "true_box": [
+      204,
+      548,
+      395,
+      564
+    ],
+    "note": "公式行缺右端量词部分",
+    "iou": 0.3807
+  },
+  {
+    "audit_id": 196,
+    "true_type": "footer",
+    "position_ok": true
+  },
+  {
+    "audit_id": 197,
+    "true_type": "figure",
+    "position_ok": true,
+    "note": "Mistral 标志插图"
+  },
+  {
+    "audit_id": 198,
+    "true_type": "formula",
+    "position_ok": true
+  },
+  {
+    "audit_id": 199,
+    "true_type": "body",
+    "position_ok": true,
+    "note": "下方完整视觉行正文块"
+  },
+  {
+    "audit_id": 200,
+    "true_type": "formula",
+    "position_ok": true,
+    "true_box": [
+      108,
+      232,
+      340,
+      264
+    ],
+    "note": "公式行主体片段，IoU 复核",
+    "iou": 0.5809
+  },
+  {
+    "audit_id": 201,
+    "true_type": "title",
+    "position_ok": true,
+    "note": "目录章标题二、调查分析文字框完整"
+  },
+  {
+    "audit_id": 202,
+    "true_type": "formula",
+    "position_ok": false,
+    "true_box": [
+      182,
+      443,
+      520,
+      456
+    ],
+    "note": "公式编号(10)独立碎片",
+    "iou": 0.0481
+  },
+  {
+    "audit_id": 203,
+    "true_type": "table",
+    "position_ok": true
+  },
+  {
+    "audit_id": 204,
+    "true_type": "formula",
+    "position_ok": true,
+    "note": "单行显示公式(5)整行含编号框准确"
+  },
+  {
+    "audit_id": 205,
+    "true_type": "figure",
+    "position_ok": true
+  },
+  {
+    "audit_id": 206,
+    "true_type": "caption",
+    "position_ok": true
+  },
+  {
+    "audit_id": 207,
+    "true_type": "footer",
+    "position_ok": true
+  },
+  {
+    "audit_id": 208,
+    "true_type": "footer",
+    "position_ok": true
+  },
+  {
+    "audit_id": 209,
+    "true_type": "table",
+    "position_ok": false,
+    "true_box": [
+      398,
+      465,
+      505,
+      579
+    ],
+    "note": "无边框参数表的数值列被当正文，真值为整张参数表",
+    "iou": 0.196
+  },
+  {
+    "audit_id": 210,
+    "true_type": "header",
+    "position_ok": true
+  },
+  {
+    "audit_id": 211,
+    "true_type": "body",
+    "position_ok": true
+  },
+  {
+    "audit_id": 212,
+    "true_type": "undetermined",
+    "position_ok": true,
+    "note": "竖排 arXiv 侧边水印"
+  },
+  {
+    "audit_id": 213,
+    "true_type": "caption",
+    "position_ok": true,
+    "note": "Table 1 表题在表下方，预测 body 类型不符"
+  },
+  {
+    "audit_id": 214,
+    "true_type": "body",
+    "position_ok": true,
+    "note": "作者姓名行"
+  },
+  {
+    "audit_id": 215,
+    "true_type": "header",
+    "position_ok": true,
+    "note": "页顶作者刊眉"
+  },
+  {
+    "audit_id": 216,
+    "true_type": "caption",
+    "position_ok": true,
+    "note": "表3 (续) 表题判 body，框位置吻合"
+  },
+  {
+    "audit_id": 217,
+    "true_type": "list",
+    "position_ok": false,
+    "true_box": [
+      88,
+      252,
+      428,
+      270
+    ],
+    "note": "目录页码 07 单独碎片判 body",
+    "iou": 0.0254
+  },
+  {
+    "audit_id": 218,
+    "true_type": "caption",
+    "position_ok": true
+  },
+  {
+    "audit_id": 219,
+    "true_type": "table",
+    "position_ok": false,
+    "true_box": [
+      398,
+      465,
+      505,
+      579
+    ],
+    "note": "参数表单行字段名碎片",
+    "iou": 0.038
+  },
+  {
+    "audit_id": 220,
+    "true_type": "body",
+    "position_ok": true
+  },
+  {
+    "audit_id": 221,
+    "true_type": "figure",
+    "position_ok": true,
+    "note": "中子图面板图形框准确"
+  },
+  {
+    "audit_id": 222,
+    "true_type": "body",
+    "position_ok": true
+  },
+  {
+    "audit_id": 223,
+    "true_type": "list",
+    "position_ok": true,
+    "note": "bullet 折行续行完整视觉行，语义属列表项"
+  },
+  {
+    "audit_id": 224,
+    "true_type": "table",
+    "position_ok": true
+  },
+  {
+    "audit_id": 225,
+    "true_type": "body",
+    "position_ok": true
+  },
+  {
+    "audit_id": 226,
+    "true_type": "table",
+    "position_ok": true
+  },
+  {
+    "audit_id": 227,
+    "true_type": "table",
+    "position_ok": true,
+    "note": "成绩登记表整表外框完整"
+  },
+  {
+    "audit_id": 228,
+    "true_type": "table",
+    "position_ok": true
+  },
+  {
+    "audit_id": 229,
+    "true_type": "title",
+    "position_ok": false,
+    "true_box": [
+      93,
+      105,
+      503,
+      134
+    ],
+    "note": "两行论文标题只框第一行且判 body",
+    "iou": 0.3758
+  },
+  {
+    "audit_id": 230,
+    "true_type": "formula",
+    "position_ok": false,
+    "true_box": [
+      190,
+      471,
+      406,
+      491
+    ],
+    "note": "公式(1.3)右端碎片判 body 且与 #261 重叠切行",
+    "iou": 0.1409
+  },
+  {
+    "audit_id": 231,
+    "true_type": "footer",
+    "position_ok": true
+  },
+  {
+    "audit_id": 232,
+    "true_type": "title",
+    "position_ok": true,
+    "true_box": [
+      200,
+      225,
+      431,
+      297
+    ],
+    "note": "封面主标题 AI 与系统分家，框含系统两字",
+    "iou": 0.5662
+  },
+  {
+    "audit_id": 233,
+    "true_type": "title",
+    "position_ok": true,
+    "note": "Abstract 为章节小标题，预测 body 类型不符"
+  },
+  {
+    "audit_id": 234,
+    "true_type": "undetermined",
+    "position_ok": true,
+    "note": "页脚分隔线左端孤立短横符，标未定可接受"
+  },
+  {
+    "audit_id": 235,
+    "true_type": "title",
+    "position_ok": false,
+    "true_box": [
+      93,
+      105,
+      503,
+      134
+    ],
+    "note": "标题第二行碎片判 body",
+    "iou": 0.2213
+  },
+  {
+    "audit_id": 236,
+    "true_type": "title",
+    "position_ok": true
+  },
+  {
+    "audit_id": 237,
+    "true_type": "body",
+    "position_ok": true,
+    "note": "左栏正文完整视觉行"
+  },
+  {
+    "audit_id": 238,
+    "true_type": "list",
+    "position_ok": false,
+    "true_box": [
+      330,
+      420,
+      562,
+      432
+    ],
+    "note": "目录行尾页码单字碎片，非页脚",
+    "iou": 0.0144
+  },
+  {
+    "audit_id": 239,
+    "true_type": "title",
+    "position_ok": true
+  },
+  {
+    "audit_id": 240,
+    "true_type": "footer",
+    "position_ok": true
+  },
+  {
+    "audit_id": 241,
+    "true_type": "body",
+    "position_ok": true
+  },
+  {
+    "audit_id": 242,
+    "true_type": "header",
+    "position_ok": true
+  },
+  {
+    "audit_id": 243,
+    "true_type": "list",
+    "position_ok": true,
+    "note": "列表项折行续行完整视觉行"
+  },
+  {
+    "audit_id": 244,
+    "true_type": "caption",
+    "position_ok": true
+  },
+  {
+    "audit_id": 245,
+    "true_type": "body",
+    "position_ok": true
+  },
+  {
+    "audit_id": 246,
+    "true_type": "body",
+    "position_ok": true,
+    "note": "证明正文四行完整段落"
+  },
+  {
+    "audit_id": 247,
+    "true_type": "figure",
+    "position_ok": true,
+    "note": "页顶粉笔 logo 图"
+  },
+  {
+    "audit_id": 248,
+    "true_type": "header",
+    "position_ok": true
+  },
+  {
+    "audit_id": 249,
+    "true_type": "body",
+    "position_ok": true
+  },
+  {
+    "audit_id": 250,
+    "true_type": "title",
+    "position_ok": true,
+    "note": "表单抬头校名标题"
+  },
+  {
+    "audit_id": 251,
+    "true_type": "caption",
+    "position_ok": true
+  },
+  {
+    "audit_id": 252,
+    "true_type": "list",
+    "position_ok": false,
+    "true_box": [
+      330,
+      662,
+      562,
+      698
+    ],
+    "note": "目录行尾页码 20 碎片，不是页脚",
+    "iou": 0.0151
+  },
+  {
+    "audit_id": 253,
+    "true_type": "formula",
+    "position_ok": true,
+    "true_box": [
+      190,
+      604,
+      487,
+      668
+    ],
+    "note": "公式(2)主体框，IoU 复核",
+    "iou": 0.5853
+  },
+  {
+    "audit_id": 254,
+    "true_type": "title",
+    "position_ok": false,
+    "true_box": [
+      250,
+      108,
+      440,
+      156
+    ],
+    "note": "页面主标题与下方小节标题相隔大段空白被并为一框，类型属标题但位置不对应单一标题",
+    "iou": 0.1952
+  },
+  {
+    "audit_id": 255,
+    "true_type": "title",
+    "position_ok": true,
+    "note": "双行小节标题完整框（含折行单字选）"
+  },
+  {
+    "audit_id": 256,
+    "true_type": "header",
+    "position_ok": true
+  },
+  {
+    "audit_id": 257,
+    "true_type": "list",
+    "position_ok": false,
+    "true_box": [
+      88,
+      385,
+      428,
+      403
+    ],
+    "note": "目录条目框上缘含上一行底部且漏右端页码",
+    "iou": 0.3487
+  },
+  {
+    "audit_id": 258,
+    "true_type": "body",
+    "position_ok": true
+  },
+  {
+    "audit_id": 259,
+    "true_type": "list",
+    "position_ok": false,
+    "true_box": [
+      330,
+      672,
+      562,
+      706
+    ],
+    "note": "目录左缘序号纵向碎片，不是页脚",
+    "iou": 0.0111
+  },
+  {
+    "audit_id": 260,
+    "true_type": "list",
+    "position_ok": false,
+    "true_box": [
+      330,
+      365,
+      562,
+      377
+    ],
+    "note": "目录序号碎片",
+    "iou": 0.0358
+  },
+  {
+    "audit_id": 261,
+    "true_type": "formula",
+    "position_ok": true,
+    "true_box": [
+      190,
+      471,
+      406,
+      491
+    ],
+    "note": "公式(1.3)主体框，IoU 复核",
+    "iou": 0.6832
+  },
+  {
+    "audit_id": 262,
+    "true_type": "undetermined",
+    "position_ok": true,
+    "note": "竖排 arXiv 水印"
+  },
+  {
+    "audit_id": 263,
+    "true_type": "list",
+    "position_ok": true
+  },
+  {
+    "audit_id": 264,
+    "true_type": "footer",
+    "position_ok": true
+  },
+  {
+    "audit_id": 265,
+    "true_type": "footer",
+    "position_ok": true
+  },
+  {
+    "audit_id": 266,
+    "true_type": "figure",
+    "position_ok": true,
+    "note": "Figure 4 双面板图整体框"
+  },
+  {
+    "audit_id": 267,
+    "true_type": "body",
+    "position_ok": true
+  },
+  {
+    "audit_id": 268,
+    "true_type": "title",
+    "position_ok": true,
+    "note": "（十）小节标题判 list"
+  },
+  {
+    "audit_id": 269,
+    "true_type": "caption",
+    "position_ok": true
+  },
+  {
+    "audit_id": 270,
+    "true_type": "formula",
+    "position_ok": false,
+    "true_box": [
+      116,
+      460,
+      435,
+      480
+    ],
+    "note": "公式(3)主体行框，IoU 复核",
+    "iou": 0.4621
+  },
+  {
+    "audit_id": 271,
+    "true_type": "formula",
+    "position_ok": false,
+    "true_box": [
+      113,
+      646,
+      520,
+      674
+    ],
+    "note": "公式(6)指数碎片判 body",
+    "iou": 0.0262
+  },
+  {
+    "audit_id": 272,
+    "true_type": "formula",
+    "position_ok": true
+  },
+  {
+    "audit_id": 273,
+    "true_type": "caption",
+    "position_ok": true
+  },
+  {
+    "audit_id": 274,
+    "true_type": "header",
+    "position_ok": true
+  },
+  {
+    "audit_id": 275,
+    "true_type": "header",
+    "position_ok": true
+  },
+  {
+    "audit_id": 276,
+    "true_type": "list",
+    "position_ok": false,
+    "true_box": [
+      88,
+      358,
+      428,
+      376
+    ],
+    "note": "目录条目右端不完整",
+    "iou": 0.3458
+  },
+  {
+    "audit_id": 277,
+    "true_type": "footer",
+    "position_ok": true
+  },
+  {
+    "audit_id": 278,
+    "true_type": "header",
+    "position_ok": true
+  },
+  {
+    "audit_id": 279,
+    "true_type": "body",
+    "position_ok": true,
+    "note": "3 Method 下完整正文段落框"
+  },
+  {
+    "audit_id": 280,
+    "true_type": "body",
+    "position_ok": true
+  },
+  {
+    "audit_id": 281,
+    "true_type": "formula",
+    "position_ok": false,
+    "true_box": [
+      137,
+      266,
+      505,
+      323
+    ],
+    "note": "公式下标碎片",
+    "iou": 0.0014
+  },
+  {
+    "audit_id": 282,
+    "true_type": "body",
+    "position_ok": false,
+    "true_box": [
+      116,
+      460,
+      435,
+      480
+    ],
+    "note": "公式(3)项碎片判 body",
+    "iou": 0.0528
+  },
+  {
+    "audit_id": 283,
+    "true_type": "list",
+    "position_ok": false,
+    "true_box": [
+      74,
+      461,
+      429,
+      479
+    ],
+    "note": "目录条目右端不完整",
+    "iou": 0.3374
+  },
+  {
+    "audit_id": 284,
+    "true_type": "body",
+    "position_ok": false,
+    "note": "公式(1.6)右半条件片段，位置仅覆盖公式行局部"
+  },
+  {
+    "audit_id": 285,
+    "true_type": "header",
+    "position_ok": true
+  },
+  {
+    "audit_id": 286,
+    "true_type": "title",
+    "position_ok": true,
+    "note": "（七）小节标题判 list"
+  },
+  {
+    "audit_id": 287,
+    "true_type": "footer",
+    "position_ok": true,
+    "true_box": [
+      90,
+      714,
+      470,
+      727
+    ],
+    "note": "页底分隔线下脚注文献行，真值 footer",
+    "iou": 0.7505
+  },
+  {
+    "audit_id": 288,
+    "true_type": "caption",
+    "position_ok": true
+  },
+  {
+    "audit_id": 289,
+    "true_type": "header",
+    "position_ok": true
+  },
+  {
+    "audit_id": 290,
+    "true_type": "header",
+    "position_ok": true
+  },
+  {
+    "audit_id": 291,
+    "true_type": "formula",
+    "position_ok": false,
+    "true_box": [
+      337,
+      306,
+      555,
+      338
+    ],
+    "note": "公式(2)符号碎片",
+    "iou": 0.0119
+  },
+  {
+    "audit_id": 292,
+    "true_type": "title",
+    "position_ok": true
+  },
+  {
+    "audit_id": 293,
+    "true_type": "body",
+    "position_ok": true
+  },
+  {
+    "audit_id": 294,
+    "true_type": "body",
+    "position_ok": true,
+    "note": "完整视觉正文行"
+  },
+  {
+    "audit_id": 295,
+    "true_type": "list",
+    "position_ok": true,
+    "note": "bullet 列表首行完整框"
+  },
+  {
+    "audit_id": 296,
+    "true_type": "figure",
+    "position_ok": true,
+    "true_box": [
+      108,
+      80,
+      504,
+      358
+    ],
+    "note": "覆盖 (b)(c) 面板大部分图区，IoU 复核是否≥0.5",
+    "iou": 0.6584
+  },
+  {
+    "audit_id": 297,
+    "true_type": "body",
+    "position_ok": false,
+    "true_box": [
+      309,
+      565,
+      556,
+      581
+    ],
+    "note": "正文行中孤立单字碎片，非完整行",
+    "iou": 0.0302
+  },
+  {
+    "audit_id": 298,
+    "true_type": "body",
+    "position_ok": true
+  },
+  {
+    "audit_id": 299,
+    "true_type": "body",
+    "position_ok": true
+  }
+]

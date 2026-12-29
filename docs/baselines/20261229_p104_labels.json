@@ -1,0 +1,4608 @@
+[
+  {
+    "audit_id": 0,
+    "page_key": "slice:arxiv_math_ap_01.pdf#p1",
+    "predicted_type": "formula",
+    "box": [
+      151.3,
+      485.99,
+      467.53,
+      519.18
+    ],
+    "true_type": "formula",
+    "position_ok": true,
+    "note": "公式(1.2)行框上延略沾上文，IoU 复核",
+    "true_box": [
+      150,
+      500,
+      470,
+      519
+    ],
+    "iou": 0.5686
+  },
+  {
+    "audit_id": 1,
+    "page_key": "slice:公共云发展模式与路径研究.pdf#p12",
+    "predicted_type": "table",
+    "box": [
+      90.0,
+      477.6,
+      488.8,
+      709.25
+    ],
+    "true_type": "table",
+    "position_ok": true,
+    "note": "位图表 1 依据上方表题规则判为 table 且框准（首轮误判 figure）"
+  },
+  {
+    "audit_id": 2,
+    "page_key": "audit:公开-arxiv_cs_ai_02.pdf#p2",
+    "predicted_type": "body",
+    "box": [
+      353.81,
+      267.45,
+      507.76,
+      342.17
+    ],
+    "true_type": "list",
+    "position_ok": true,
+    "note": "目录 3.1-3.5 标题文字块，漏左序号但 IoU 复核整体位置",
+    "true_box": [
+      328,
+      265,
+      558,
+      344
+    ],
+    "iou": 0.6331
+  },
+  {
+    "audit_id": 3,
+    "page_key": "slice:电子病历规范_西药处方_WS_T_500_4.pdf#p6",
+    "predicted_type": "table",
+    "box": [
+      9.84,
+      69.02,
+      470.95,
+      375.85
+    ],
+    "true_type": "table",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 4,
+    "page_key": "audit:公开-arxiv_mistral7b_01.pdf#p1",
+    "predicted_type": "figure",
+    "box": [
+      147.6,
+      218.04,
+      464.4,
+      323.64
+    ],
+    "true_type": "figure",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 5,
+    "page_key": "slice:病历基础模板_黑龙江.pdf#p9",
+    "predicted_type": "body",
+    "box": [
+      186.5,
+      148.12,
+      234.71,
+      160.85
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 6,
+    "page_key": "slice:电子病历规范_西药处方_WS_T_500_4.pdf#p5",
+    "predicted_type": "title",
+    "box": [
+      9.53,
+      130.23,
+      47.29,
+      142.44
+    ],
+    "true_type": "title",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 7,
+    "page_key": "audit:2026-2027-1-交通本科2026101-C语言程序设计 -实践成绩试卷分析.pdf#p1",
+    "predicted_type": "title",
+    "box": [
+      352.25,
+      28.21,
+      489.79,
+      51.62
+    ],
+    "true_type": "title",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 8,
+    "page_key": "audit:AI系统：原理与架构--911页.pdf#p2",
+    "predicted_type": "body",
+    "box": [
+      520.82,
+      55.21,
+      528.29,
+      65.78
+    ],
+    "true_type": "header",
+    "position_ok": false,
+    "note": "页眉线上方右上角页码 1，真值 header",
+    "true_box": [
+      519,
+      53,
+      530,
+      68
+    ],
+    "iou": 0.4785
+  },
+  {
+    "audit_id": 9,
+    "page_key": "slice:电子病历规范_入院记录_WS_T_500_34.pdf#p6",
+    "predicted_type": "table",
+    "box": [
+      9.84,
+      69.02,
+      470.95,
+      195.36
+    ],
+    "true_type": "table",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 10,
+    "page_key": "slice:云计算白皮书2024.pdf#p8",
+    "predicted_type": "body",
+    "box": [
+      89.9,
+      236.63,
+      505.61,
+      250.67
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 11,
+    "page_key": "slice:arxiv_econ_em_01.pdf#p6",
+    "predicted_type": "formula",
+    "box": [
+      117.48,
+      463.3,
+      520.05,
+      476.84
+    ],
+    "true_type": "formula",
+    "position_ok": true,
+    "note": "公式(3)整行含编号已合并为单框"
+  },
+  {
+    "audit_id": 12,
+    "page_key": "slice:arxiv_cs_lg_02.pdf#p6",
+    "predicted_type": "table",
+    "box": [
+      307.44,
+      349.61,
+      541.44,
+      445.3
+    ],
+    "true_type": "table",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 13,
+    "page_key": "slice:全国数据资源调查报告2024.pdf#p7",
+    "predicted_type": "list",
+    "box": [
+      89.57,
+      504.82,
+      430.15,
+      533.61
+    ],
+    "true_type": "list",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 14,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p6",
+    "predicted_type": "undetermined",
+    "box": [
+      211.35,
+      280.61,
+      215.59,
+      287.58
+    ],
+    "true_type": "formula",
+    "position_ok": false,
+    "note": "公式内下标 k 误判 UND",
+    "true_box": [
+      174,
+      274,
+      352,
+      296
+    ],
+    "iou": 0.0075
+  },
+  {
+    "audit_id": 15,
+    "page_key": "audit:西安信息职业大学2026年12月英语四六级考试培训.pdf#p1",
+    "predicted_type": "body",
+    "box": [
+      295.56,
+      403.92,
+      438.12,
+      428.04
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 16,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p5",
+    "predicted_type": "formula",
+    "box": [
+      236.86,
+      164.83,
+      504.67,
+      236.34
+    ],
+    "true_type": "formula",
+    "position_ok": true,
+    "note": "多行公式(1)整体框，IoU 复核",
+    "true_box": [
+      230,
+      162,
+      506,
+      238
+    ],
+    "iou": 0.913
+  },
+  {
+    "audit_id": 17,
+    "page_key": "slice:arxiv_math_ap_01.pdf#p2",
+    "predicted_type": "figure",
+    "box": [
+      137.48,
+      73.9,
+      457.8,
+      161.21
+    ],
+    "true_type": "figure",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 18,
+    "page_key": "audit:公开-arxiv_cs_ai_02.pdf#p1",
+    "predicted_type": "body",
+    "box": [
+      347.36,
+      155.46,
+      511.86,
+      165.42
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 19,
+    "page_key": "audit:公开-arxiv_mistral7b_01.pdf#p2",
+    "predicted_type": "body",
+    "box": [
+      406.17,
+      525.57,
+      439.12,
+      534.54
+    ],
+    "true_type": "table",
+    "position_ok": false,
+    "note": "无边框参数表单元格字段 n_heads 碎片",
+    "true_box": [
+      396,
+      466,
+      504,
+      580
+    ],
+    "iou": 0.024
+  },
+  {
+    "audit_id": 20,
+    "page_key": "audit:手机拍照.pdf#p1",
+    "predicted_type": "undetermined",
+    "box": [
+      872.9,
+      975.57,
+      918.7,
+      1014.45
+    ],
+    "true_type": "seal",
+    "position_ok": false,
+    "note": "印章文字单字 北 碎片，归属 seal 但局部框",
+    "true_box": [
+      840,
+      920,
+      1080,
+      1160
+    ],
+    "iou": 0.0309
+  },
+  {
+    "audit_id": 21,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p5",
+    "predicted_type": "body",
+    "box": [
+      107.69,
+      238.14,
+      504.0,
+      268.2
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 22,
+    "page_key": "slice:全国数据资源调查报告2024.pdf#p7",
+    "predicted_type": "list",
+    "box": [
+      82.2,
+      376.1,
+      430.16,
+      404.89
+    ],
+    "true_type": "list",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 23,
+    "page_key": "slice:电子病历规范_西药处方_WS_T_500_4.pdf#p5",
+    "predicted_type": "body",
+    "box": [
+      31.16,
+      161.68,
+      469.96,
+      188.32
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 24,
+    "page_key": "audit:利用正射影像立体像对的无人机测图系统.pdf#p2",
+    "predicted_type": "body",
+    "box": [
+      374.72,
+      311.02,
+      524.0,
+      336.96
+    ],
+    "true_type": "formula",
+    "position_ok": true,
+    "note": "公式(2)中段碎片误判 body",
+    "true_box": [
+      340,
+      309,
+      550,
+      335
+    ],
+    "iou": 0.6223
+  },
+  {
+    "audit_id": 25,
+    "page_key": "slice:电子病历规范_西药处方_WS_T_500_4.pdf#p5",
+    "predicted_type": "body",
+    "box": [
+      31.53,
+      334.83,
+      243.41,
+      345.19
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 26,
+    "page_key": "slice:云计算白皮书2024.pdf#p7",
+    "predicted_type": "header",
+    "box": [
+      247.01,
+      43.58,
+      353.05,
+      53.54
+    ],
+    "true_type": "header",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 27,
+    "page_key": "slice:arxiv_econ_em_01.pdf#p5",
+    "predicted_type": "footer",
+    "box": [
+      294.91,
+      786.72,
+      300.37,
+      797.63
+    ],
+    "true_type": "footer",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 28,
+    "page_key": "audit:公开-arxiv_cs_lg_01.pdf#p1",
+    "predicted_type": "undetermined",
+    "box": [
+      24.26,
+      220.38,
+      44.26,
+      571.44
+    ],
+    "true_type": "undetermined",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 29,
+    "page_key": "slice:数字中国发展报告2024.pdf#p3",
+    "predicted_type": "footer",
+    "box": [
+      308.16,
+      766.77,
+      315.18,
+      785.67
+    ],
+    "true_type": "footer",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 30,
+    "page_key": "slice:全国数据资源调查报告2024.pdf#p6",
+    "predicted_type": "title",
+    "box": [
+      89.36,
+      83.21,
+      175.72,
+      210.97
+    ],
+    "true_type": "title",
+    "position_ok": false,
+    "note": "目录 CONTENTS 标题块框右侧切掉部分 CONTENTS 字母，按 IoU 复核",
+    "true_box": [
+      89,
+      83,
+      265,
+      212
+    ],
+    "iou": 0.486
+  },
+  {
+    "audit_id": 31,
+    "page_key": "slice:公共云发展模式与路径研究.pdf#p11",
+    "predicted_type": "footer",
+    "box": [
+      281.28,
+      774.91,
+      507.78,
+      787.87
+    ],
+    "true_type": "footer",
+    "position_ok": false,
+    "note": "隐藏文字层页脚框落在页底空白处，无可见页脚对应"
+  },
+  {
+    "audit_id": 32,
+    "page_key": "audit:公开-arxiv_mistral7b_01.pdf#p2",
+    "predicted_type": "figure",
+    "box": [
+      109.98,
+      234.61,
+      502.03,
+      380.62
+    ],
+    "true_type": "figure",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 33,
+    "page_key": "audit:AI系统：原理与架构--911页.pdf#p2",
+    "predicted_type": "title",
+    "box": [
+      256.99,
+      270.45,
+      341.41,
+      282.96
+    ],
+    "true_type": "title",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 34,
+    "page_key": "slice:病历基础模板_黑龙江.pdf#p9",
+    "predicted_type": "footer",
+    "box": [
+      497.33,
+      809.78,
+      518.05,
+      817.42
+    ],
+    "true_type": "footer",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 35,
+    "page_key": "slice:arxiv_econ_em_01.pdf#p7",
+    "predicted_type": "formula",
+    "box": [
+      81.99,
+      621.27,
+      520.03,
+      656.79
+    ],
+    "true_type": "formula",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 36,
+    "page_key": "slice:全国数据资源调查报告2024.pdf#p7",
+    "predicted_type": "list",
+    "box": [
+      82.2,
+      247.6,
+      430.16,
+      276.39
+    ],
+    "true_type": "list",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 37,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p4",
+    "predicted_type": "header",
+    "box": [
+      465.8,
+      25.58,
+      503.79,
+      34.55
+    ],
+    "true_type": "header",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 38,
+    "page_key": "slice:病历基础模板_黑龙江.pdf#p9",
+    "predicted_type": "title",
+    "box": [
+      90.5,
+      100.59,
+      172.54,
+      114.17
+    ],
+    "true_type": "title",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 39,
+    "page_key": "audit:利用正射影像立体像对的无人机测图系统.pdf#p2",
+    "predicted_type": "title",
+    "box": [
+      56.69,
+      95.36,
+      222.17,
+      108.76
+    ],
+    "true_type": "title",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 40,
+    "page_key": "slice:病历基础模板_黑龙江.pdf#p9",
+    "predicted_type": "body",
+    "box": [
+      89.23,
+      298.36,
+      216.95,
+      334.01
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 41,
+    "page_key": "slice:全国数据资源调查报告2024.pdf#p7",
+    "predicted_type": "list",
+    "box": [
+      89.57,
+      479.82,
+      430.15,
+      508.61
+    ],
+    "true_type": "list",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 42,
+    "page_key": "slice:电子病历规范_西药处方_WS_T_500_4.pdf#p5",
+    "predicted_type": "header",
+    "box": [
+      384.91,
+      9.99,
+      471.06,
+      19.98
+    ],
+    "true_type": "header",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 43,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p6",
+    "predicted_type": "body",
+    "box": [
+      308.73,
+      265.54,
+      348.17,
+      285.23
+    ],
+    "true_type": "formula",
+    "position_ok": false,
+    "note": "公式行右段碎片误判 body",
+    "true_box": [
+      107,
+      264,
+      353,
+      288
+    ],
+    "iou": 0.1315
+  },
+  {
+    "audit_id": 44,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p6",
+    "predicted_type": "body",
+    "box": [
+      256.01,
+      303.02,
+      292.54,
+      312.99
+    ],
+    "true_type": "formula",
+    "position_ok": false,
+    "note": "公式中 RelRMS 单词碎片误判 body",
+    "true_box": [
+      211,
+      299,
+      399,
+      320
+    ],
+    "iou": 0.0923
+  },
+  {
+    "audit_id": 45,
+    "page_key": "audit:公开-arxiv_cs_lg_01.pdf#p2",
+    "predicted_type": "list",
+    "box": [
+      58.5,
+      494.83,
+      294.75,
+      588.48
+    ],
+    "true_type": "list",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 46,
+    "page_key": "slice:云计算白皮书2024.pdf#p7",
+    "predicted_type": "body",
+    "box": [
+      89.9,
+      551.68,
+      505.66,
+      565.72
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 47,
+    "page_key": "slice:arxiv_cs_lg_02.pdf#p7",
+    "predicted_type": "figure",
+    "box": [
+      57.69,
+      290.01,
+      538.75,
+      514.7
+    ],
+    "true_type": "figure",
+    "position_ok": true,
+    "note": "Figure 4 图框覆盖绝大部分图形，IoU 复核",
+    "true_box": [
+      57,
+      288,
+      540,
+      531
+    ],
+    "iou": 0.9209
+  },
+  {
+    "audit_id": 48,
+    "page_key": "audit:利用正射影像立体像对的无人机测图系统.pdf#p1",
+    "predicted_type": "header",
+    "box": [
+      60.98,
+      64.84,
+      119.02,
+      76.73
+    ],
+    "true_type": "header",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 49,
+    "page_key": "slice:电子病历规范_入院记录_WS_T_500_34.pdf#p6",
+    "predicted_type": "caption",
+    "box": [
+      218.12,
+      44.4,
+      262.11,
+      55.87
+    ],
+    "true_type": "caption",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 50,
+    "page_key": "slice:公共云发展模式与路径研究.pdf#p12",
+    "predicted_type": "caption",
+    "box": [
+      167.77,
+      462.77,
+      432.8,
+      473.33
+    ],
+    "true_type": "caption",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 51,
+    "page_key": "slice:arxiv_econ_em_01.pdf#p7",
+    "predicted_type": "formula",
+    "box": [
+      76.25,
+      569.34,
+      518.75,
+      585.96
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": "含行内数学符号的正文整行误判 formula，IoU 复核位置",
+    "true_box": [
+      76,
+      568,
+      520,
+      587
+    ],
+    "iou": 0.8718
+  },
+  {
+    "audit_id": 52,
+    "page_key": "audit:公开-arxiv_mistral7b_01.pdf#p2",
+    "predicted_type": "footer",
+    "box": [
+      303.51,
+      742.33,
+      308.49,
+      752.3
+    ],
+    "true_type": "footer",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 53,
+    "page_key": "audit:公开-arxiv_math_ap_01.pdf#p2",
+    "predicted_type": "header",
+    "box": [
+      66.33,
+      37.09,
+      70.56,
+      45.06
+    ],
+    "true_type": "header",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 54,
+    "page_key": "slice:电子病历规范_入院记录_WS_T_500_34.pdf#p6",
+    "predicted_type": "title",
+    "box": [
+      8.43,
+      224.58,
+      77.72,
+      235.68
+    ],
+    "true_type": "title",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 55,
+    "page_key": "slice:arxiv_math_ap_01.pdf#p1",
+    "predicted_type": "undetermined",
+    "box": [
+      24.26,
+      234.76,
+      44.26,
+      606.95
+    ],
+    "true_type": "undetermined",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 56,
+    "page_key": "slice:电子病历规范_入院记录_WS_T_500_34.pdf#p7",
+    "predicted_type": "table",
+    "box": [
+      9.84,
+      69.02,
+      470.95,
+      705.19
+    ],
+    "true_type": "table",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 57,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p4",
+    "predicted_type": "caption",
+    "box": [
+      107.64,
+      370.18,
+      505.24,
+      446.12
+    ],
+    "true_type": "caption",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 58,
+    "page_key": "slice:病历基础模板_黑龙江.pdf#p9",
+    "predicted_type": "header",
+    "box": [
+      253.32,
+      54.33,
+      342.97,
+      70.03
+    ],
+    "true_type": "header",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 59,
+    "page_key": "slice:arxiv_cs_lg_02.pdf#p8",
+    "predicted_type": "caption",
+    "box": [
+      54.94,
+      66.91,
+      541.44,
+      86.16
+    ],
+    "true_type": "caption",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 60,
+    "page_key": "slice:电子病历规范_入院记录_WS_T_500_34.pdf#p6",
+    "predicted_type": "caption",
+    "box": [
+      120.61,
+      300.79,
+      359.62,
+      311.89
+    ],
+    "true_type": "caption",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 61,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p5",
+    "predicted_type": "body",
+    "box": [
+      107.7,
+      84.04,
+      505.75,
+      159.99
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 62,
+    "page_key": "audit:公开-arxiv_mistral7b_01.pdf#p2",
+    "predicted_type": "body",
+    "box": [
+      108.0,
+      484.99,
+      363.06,
+      494.95
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 63,
+    "page_key": "audit:公开-arxiv_math_ap_01.pdf#p1",
+    "predicted_type": "undetermined",
+    "box": [
+      24.26,
+      209.82,
+      44.26,
+      582.0
+    ],
+    "true_type": "undetermined",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 64,
+    "page_key": "slice:arxiv_math_ap_01.pdf#p3",
+    "predicted_type": "formula",
+    "box": [
+      157.35,
+      177.01,
+      437.64,
+      190.32
+    ],
+    "true_type": "formula",
+    "position_ok": true,
+    "note": "公式(1.6)表达式整行完整（条件片段已并入）"
+  },
+  {
+    "audit_id": 65,
+    "page_key": "slice:电子病历规范_西药处方_WS_T_500_4.pdf#p6",
+    "predicted_type": "caption",
+    "box": [
+      120.97,
+      44.4,
+      359.62,
+      55.87
+    ],
+    "true_type": "caption",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 66,
+    "page_key": "slice:云计算白皮书2024.pdf#p7",
+    "predicted_type": "body",
+    "box": [
+      89.9,
+      141.44,
+      126.05,
+      159.11
+    ],
+    "true_type": "title",
+    "position_ok": false,
+    "note": "小节标题第二行折行 重点 单字词判 body",
+    "true_box": [
+      121,
+      109,
+      507,
+      160
+    ],
+    "iou": 0.0044
+  },
+  {
+    "audit_id": 67,
+    "page_key": "slice:云计算白皮书2024.pdf#p7",
+    "predicted_type": "body",
+    "box": [
+      89.9,
+      457.6,
+      505.61,
+      473.14
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 68,
+    "page_key": "audit:利用正射影像立体像对的无人机测图系统.pdf#p1",
+    "predicted_type": "header",
+    "box": [
+      482.38,
+      64.84,
+      531.15,
+      76.73
+    ],
+    "true_type": "header",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 69,
+    "page_key": "audit:利用正射影像立体像对的无人机测图系统.pdf#p1",
+    "predicted_type": "body",
+    "box": [
+      334.08,
+      268.63,
+      493.85,
+      279.63
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 70,
+    "page_key": "audit:公开-可信数据空间发展报告.pdf#p1",
+    "predicted_type": "title",
+    "box": [
+      62.59,
+      61.54,
+      131.52,
+      84.88
+    ],
+    "true_type": "figure",
+    "position_ok": true,
+    "note": "左上 TDSA logo 字母碎片误判 title",
+    "true_box": [
+      41,
+      60,
+      134,
+      88
+    ],
+    "iou": 0.6178
+  },
+  {
+    "audit_id": 71,
+    "page_key": "slice:可信数据空间发展报告.pdf#p31",
+    "predicted_type": "body",
+    "box": [
+      80.76,
+      148.28,
+      522.0,
+      753.32
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 72,
+    "page_key": "slice:全国数据资源调查报告2024.pdf#p7",
+    "predicted_type": "list",
+    "box": [
+      82.2,
+      272.6,
+      430.16,
+      301.39
+    ],
+    "true_type": "list",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 73,
+    "page_key": "audit:公开-arxiv_mistral7b_01.pdf#p1",
+    "predicted_type": "title",
+    "box": [
+      283.76,
+      338.21,
+      328.24,
+      350.16
+    ],
+    "true_type": "title",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 74,
+    "page_key": "audit:公开-arxiv_cs_ai_02.pdf#p2",
+    "predicted_type": "body",
+    "box": [
+      353.81,
+      409.92,
+      394.58,
+      418.88
+    ],
+    "true_type": "list",
+    "position_ok": false,
+    "note": "目录折行单词 Framework 局部碎片",
+    "true_box": [
+      329,
+      407,
+      558,
+      421
+    ],
+    "iou": 0.1139
+  },
+  {
+    "audit_id": 75,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p4",
+    "predicted_type": "figure",
+    "box": [
+      108.0,
+      80.46,
+      393.21,
+      124.21
+    ],
+    "true_type": "figure",
+    "position_ok": false,
+    "note": "图3顶部 (a) 标题条局部图块误判独立 figure",
+    "true_box": [
+      107,
+      78,
+      504,
+      357
+    ],
+    "iou": 0.1127
+  },
+  {
+    "audit_id": 76,
+    "page_key": "audit:利用正射影像立体像对的无人机测图系统.pdf#p2",
+    "predicted_type": "undetermined",
+    "box": [
+      469.2,
+      185.22,
+      474.29,
+      196.48
+    ],
+    "true_type": "formula",
+    "position_ok": false,
+    "note": "行内分式分母字母碎片",
+    "true_box": [
+      452,
+      162,
+      488,
+      202
+    ],
+    "iou": 0.0398
+  },
+  {
+    "audit_id": 77,
+    "page_key": "audit:AI系统：原理与架构--911页.pdf#p1",
+    "predicted_type": "body",
+    "box": [
+      239.4,
+      309.96,
+      386.28,
+      369.0
+    ],
+    "true_type": "title",
+    "position_ok": false,
+    "note": "副标题 原理与架构 与下方作者行合并为一框，非单一标题块"
+  },
+  {
+    "audit_id": 78,
+    "page_key": "slice:arxiv_math_ap_01.pdf#p3",
+    "predicted_type": "body",
+    "box": [
+      73.7,
+      574.54,
+      523.56,
+      663.19
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 79,
+    "page_key": "audit:公开-arxiv_cs_lg_01.pdf#p1",
+    "predicted_type": "body",
+    "box": [
+      99.65,
+      197.38,
+      512.35,
+      206.48
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 80,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p6",
+    "predicted_type": "formula",
+    "box": [
+      493.06,
+      303.25,
+      504.67,
+      313.22
+    ],
+    "true_type": "formula",
+    "position_ok": false,
+    "note": "公式编号 (3) 独立成框未与主体合并",
+    "true_box": [
+      211,
+      299,
+      505,
+      320
+    ],
+    "iou": 0.0187
+  },
+  {
+    "audit_id": 81,
+    "page_key": "slice:arxiv_cs_lg_02.pdf#p8",
+    "predicted_type": "body",
+    "box": [
+      306.97,
+      513.14,
+      543.09,
+      624.65
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 82,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p4",
+    "predicted_type": "header",
+    "box": [
+      124.54,
+      25.35,
+      148.39,
+      34.32
+    ],
+    "true_type": "header",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 83,
+    "page_key": "audit:每日时政-12.7.pdf#p2",
+    "predicted_type": "footer",
+    "box": [
+      406.32,
+      781.91,
+      505.32,
+      790.91
+    ],
+    "true_type": "footer",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 84,
+    "page_key": "slice:arxiv_econ_em_01.pdf#p7",
+    "predicted_type": "body",
+    "box": [
+      76.54,
+      463.02,
+      520.87,
+      514.67
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 85,
+    "page_key": "audit:利用正射影像立体像对的无人机测图系统.pdf#p1",
+    "predicted_type": "body",
+    "box": [
+      439.05,
+      500.63,
+      552.18,
+      514.67
+    ],
+    "true_type": "body",
+    "position_ok": false,
+    "note": "正文行右半碎片且与相邻正文框重叠",
+    "true_box": [
+      309,
+      500,
+      553,
+      517
+    ],
+    "iou": 0.3829
+  },
+  {
+    "audit_id": 86,
+    "page_key": "slice:arxiv_math_ap_01.pdf#p2",
+    "predicted_type": "formula",
+    "box": [
+      205.57,
+      547.93,
+      389.21,
+      562.36
+    ],
+    "true_type": "formula",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 87,
+    "page_key": "slice:可信数据空间发展行动计划征求意见稿.pdf#p3",
+    "predicted_type": "title",
+    "box": [
+      110.76,
+      550.74,
+      335.76,
+      567.02
+    ],
+    "true_type": "title",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 88,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p6",
+    "predicted_type": "body",
+    "box": [
+      107.53,
+      164.5,
+      504.0,
+      217.99
+    ],
+    "true_type": "body",
+    "position_ok": false,
+    "note": "正文块底边切开下方公式/正文视觉行"
+  },
+  {
+    "audit_id": 89,
+    "page_key": "slice:arxiv_cs_lg_02.pdf#p6",
+    "predicted_type": "header",
+    "box": [
+      257.33,
+      47.23,
+      339.55,
+      56.19
+    ],
+    "true_type": "header",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 90,
+    "page_key": "audit:公开-arxiv_cs_ai_02.pdf#p1",
+    "predicted_type": "body",
+    "box": [
+      401.17,
+      188.14,
+      457.04,
+      200.1
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 91,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p6",
+    "predicted_type": "header",
+    "box": [
+      465.8,
+      25.58,
+      503.79,
+      34.55
+    ],
+    "true_type": "header",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 92,
+    "page_key": "slice:病历基础模板_黑龙江.pdf#p9",
+    "predicted_type": "table",
+    "box": [
+      88.73,
+      402.22,
+      505.89,
+      473.57
+    ],
+    "true_type": "table",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 93,
+    "page_key": "audit:公开-arxiv_math_ap_01.pdf#p2",
+    "predicted_type": "body",
+    "box": [
+      66.33,
+      682.5,
+      542.6,
+      697.48
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 94,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p5",
+    "predicted_type": "formula",
+    "box": [
+      108.0,
+      479.79,
+      173.18,
+      492.53
+    ],
+    "true_type": "body",
+    "position_ok": false,
+    "note": "正文行内数学表达式左段碎片误判 formula",
+    "true_box": [
+      107,
+      478,
+      505,
+      494
+    ],
+    "iou": 0.1304
+  },
+  {
+    "audit_id": 95,
+    "page_key": "audit:2026-2027-1-交通本科2026101-C语言程序设计 -实践成绩试卷分析.pdf#p1",
+    "predicted_type": "table",
+    "box": [
+      59.96,
+      133.72,
+      781.33,
+      988.8
+    ],
+    "true_type": "table",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 96,
+    "page_key": "slice:云计算白皮书2024.pdf#p7",
+    "predicted_type": "body",
+    "box": [
+      89.9,
+      614.08,
+      505.25,
+      628.12
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 97,
+    "page_key": "audit:AI系统：原理与架构--911页.pdf#p1",
+    "predicted_type": "title",
+    "box": [
+      192.96,
+      198.0,
+      335.88,
+      300.96
+    ],
+    "true_type": "title",
+    "position_ok": true,
+    "note": "红色主标题 AI系统 外框，IoU 复核",
+    "true_box": [
+      193,
+      198,
+      425,
+      301
+    ],
+    "iou": 0.6155
+  },
+  {
+    "audit_id": 98,
+    "page_key": "audit:公开-arxiv_mistral7b_01.pdf#p2",
+    "predicted_type": "body",
+    "box": [
+      108.0,
+      556.0,
+      385.14,
+      565.86
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 99,
+    "page_key": "slice:公共云发展模式与路径研究.pdf#p11",
+    "predicted_type": "header",
+    "box": [
+      202.0,
+      51.23,
+      508.23,
+      66.23
+    ],
+    "true_type": "header",
+    "position_ok": false,
+    "note": "隐藏文字层页眉框落在背景图上空白带，无可见刊眉对应"
+  },
+  {
+    "audit_id": 100,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p5",
+    "predicted_type": "footer",
+    "box": [
+      303.51,
+      752.19,
+      308.49,
+      762.16
+    ],
+    "true_type": "footer",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 101,
+    "page_key": "audit:公开-arxiv_cs_lg_01.pdf#p1",
+    "predicted_type": "caption",
+    "box": [
+      317.25,
+      462.58,
+      553.5,
+      526.42
+    ],
+    "true_type": "caption",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 102,
+    "page_key": "slice:arxiv_econ_em_01.pdf#p7",
+    "predicted_type": "formula",
+    "box": [
+      180.89,
+      168.59,
+      520.02,
+      205.64
+    ],
+    "true_type": "formula",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 103,
+    "page_key": "slice:可信数据空间发展报告.pdf#p10",
+    "predicted_type": "footer",
+    "box": [
+      294.6,
+      778.98,
+      300.6,
+      795.12
+    ],
+    "true_type": "footer",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 104,
+    "page_key": "slice:云计算白皮书2024.pdf#p8",
+    "predicted_type": "body",
+    "box": [
+      89.9,
+      517.0,
+      505.58,
+      532.54
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 105,
+    "page_key": "slice:arxiv_econ_em_01.pdf#p6",
+    "predicted_type": "body",
+    "box": [
+      76.14,
+      99.56,
+      520.87,
+      232.42
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 106,
+    "page_key": "slice:电子病历规范_入院记录_WS_T_500_34.pdf#p7",
+    "predicted_type": "footer",
+    "box": [
+      452.0,
+      714.8,
+      458.23,
+      722.57
+    ],
+    "true_type": "footer",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 107,
+    "page_key": "slice:arxiv_cs_lg_02.pdf#p6",
+    "predicted_type": "body",
+    "box": [
+      55.44,
+      508.07,
+      291.1,
+      590.0
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 108,
+    "page_key": "audit:利用正射影像立体像对的无人机测图系统.pdf#p1",
+    "predicted_type": "footer",
+    "box": [
+      45.23,
+      767.62,
+      367.93,
+      787.74
+    ],
+    "true_type": "footer",
+    "position_ok": false,
+    "note": "页底基金脚注横向截断且与相邻框重叠切行"
+  },
+  {
+    "audit_id": 109,
+    "page_key": "audit:公开-arxiv_cs_lg_01.pdf#p1",
+    "predicted_type": "body",
+    "box": [
+      58.5,
+      276.15,
+      294.75,
+      333.94
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 110,
+    "page_key": "audit:公开-arxiv_cs_lg_01.pdf#p2",
+    "predicted_type": "footer",
+    "box": [
+      303.51,
+      733.33,
+      308.49,
+      743.29
+    ],
+    "true_type": "footer",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 111,
+    "page_key": "slice:arxiv_math_ap_01.pdf#p2",
+    "predicted_type": "body",
+    "box": [
+      73.15,
+      494.97,
+      319.87,
+      507.53
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 112,
+    "page_key": "audit:电子发票 (4).pdf#p1",
+    "predicted_type": "seal",
+    "box": [
+      253.69,
+      18.98,
+      337.59,
+      82.9
+    ],
+    "true_type": "seal",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 113,
+    "page_key": "audit:公开-arxiv_cs_lg_01.pdf#p1",
+    "predicted_type": "title",
+    "box": [
+      154.38,
+      250.46,
+      198.87,
+      262.41
+    ],
+    "true_type": "title",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 114,
+    "page_key": "audit:每日时政-12.7.pdf#p2",
+    "predicted_type": "body",
+    "box": [
+      90.0,
+      79.1,
+      505.27,
+      198.95
+    ],
+    "true_type": "list",
+    "position_ok": true,
+    "note": "时政早报第 1 条编号新闻标题+正文条目块，IoU 复核",
+    "true_box": [
+      88,
+      78,
+      507,
+      200
+    ],
+    "iou": 0.9736
+  },
+  {
+    "audit_id": 115,
+    "page_key": "audit:公开-可信数据空间发展报告.pdf#p2",
+    "predicted_type": "title",
+    "box": [
+      153.51,
+      361.18,
+      277.84,
+      424.42
+    ],
+    "true_type": "figure",
+    "position_ok": false,
+    "note": "页中浅水印 logo 左侧局部误判 title",
+    "true_box": [
+      149,
+      355,
+      446,
+      426
+    ],
+    "iou": 0.3729
+  },
+  {
+    "audit_id": 116,
+    "page_key": "slice:云计算白皮书2024.pdf#p9",
+    "predicted_type": "body",
+    "box": [
+      89.9,
+      361.43,
+      512.59,
+      375.47
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 117,
+    "page_key": "audit:每日时政-12.7.pdf#p2",
+    "predicted_type": "body",
+    "box": [
+      90.0,
+      230.54,
+      505.2,
+      287.11
+    ],
+    "true_type": "list",
+    "position_ok": true,
+    "note": "第 2 条编号新闻条目块，IoU 复核",
+    "true_box": [
+      88,
+      230,
+      507,
+      288
+    ],
+    "iou": 0.9665
+  },
+  {
+    "audit_id": 118,
+    "page_key": "audit:电子发票 (4).pdf#p1",
+    "predicted_type": "table",
+    "box": [
+      12.76,
+      85.04,
+      583.26,
+      351.5
+    ],
+    "true_type": "table",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 119,
+    "page_key": "slice:arxiv_cs_lg_02.pdf#p7",
+    "predicted_type": "header",
+    "box": [
+      257.33,
+      47.23,
+      339.55,
+      56.19
+    ],
+    "true_type": "header",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 120,
+    "page_key": "slice:全国数据资源调查报告2024.pdf#p7",
+    "predicted_type": "body",
+    "box": [
+      419.23,
+      446.77,
+      430.15,
+      475.33
+    ],
+    "true_type": "list",
+    "position_ok": false,
+    "note": "目录 附录 行页码 10 窄条碎片误判 body",
+    "true_box": [
+      88,
+      445,
+      431,
+      474
+    ],
+    "iou": 0.0299
+  },
+  {
+    "audit_id": 121,
+    "page_key": "slice:arxiv_math_ap_01.pdf#p1",
+    "predicted_type": "body",
+    "box": [
+      73.7,
+      471.68,
+      521.62,
+      496.91
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 122,
+    "page_key": "audit:电子发票 (4).pdf#p1",
+    "predicted_type": "figure",
+    "box": [
+      18.42,
+      17.01,
+      75.12,
+      73.71
+    ],
+    "true_type": "figure",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 123,
+    "page_key": "audit:公开-arxiv_math_ap_01.pdf#p2",
+    "predicted_type": "body",
+    "box": [
+      66.33,
+      656.24,
+      542.64,
+      684.17
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": "2.1 引导段首行正文行框，下缘略沾次行顶部，IoU 复核",
+    "true_box": [
+      65,
+      655,
+      544,
+      673
+    ],
+    "iou": 0.5726
+  },
+  {
+    "audit_id": 124,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p5",
+    "predicted_type": "header",
+    "box": [
+      124.54,
+      25.35,
+      148.39,
+      34.32
+    ],
+    "true_type": "header",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 125,
+    "page_key": "audit:公开-病历基础模板_黑龙江.pdf#p2",
+    "predicted_type": "list",
+    "box": [
+      90.84,
+      548.38,
+      507.16,
+      645.22
+    ],
+    "true_type": "list",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 126,
+    "page_key": "slice:arxiv_math_ap_01.pdf#p1",
+    "predicted_type": "body",
+    "box": [
+      73.14,
+      520.39,
+      521.68,
+      546.65
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 127,
+    "page_key": "slice:全国数据资源调查报告2024.pdf#p6",
+    "predicted_type": "list",
+    "box": [
+      76.24,
+      245.4,
+      428.03,
+      279.62
+    ],
+    "true_type": "list",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 128,
+    "page_key": "audit:2026-2027-1-交通本科2026101-C语言程序设计 -实践成绩试卷分析.pdf#p2",
+    "predicted_type": "table",
+    "box": [
+      59.96,
+      126.52,
+      780.73,
+      867.07
+    ],
+    "true_type": "table",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 129,
+    "page_key": "audit:公开-arxiv_cs_ai_02.pdf#p2",
+    "predicted_type": "list",
+    "box": [
+      75.43,
+      418.6,
+      295.38,
+      488.99
+    ],
+    "true_type": "list",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 130,
+    "page_key": "slice:电子病历规范_入院记录_WS_T_500_34.pdf#p6",
+    "predicted_type": "footer",
+    "box": [
+      23.09,
+      715.17,
+      27.49,
+      721.83
+    ],
+    "true_type": "footer",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 131,
+    "page_key": "audit:利用正射影像立体像对的无人机测图系统.pdf#p1",
+    "predicted_type": "body",
+    "box": [
+      48.19,
+      651.01,
+      286.3,
+      736.15
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 132,
+    "page_key": "audit:公开-arxiv_cs_ai_02.pdf#p2",
+    "predicted_type": "body",
+    "box": [
+      365.5,
+      344.16,
+      558.43,
+      364.09
+    ],
+    "true_type": "list",
+    "position_ok": true,
+    "note": "目录 4.1 条目文字块，IoU 复核",
+    "true_box": [
+      328,
+      342,
+      558,
+      366
+    ],
+    "iou": 0.6939
+  },
+  {
+    "audit_id": 133,
+    "page_key": "slice:电子病历规范_西药处方_WS_T_500_4.pdf#p6",
+    "predicted_type": "footer",
+    "box": [
+      22.73,
+      714.8,
+      28.23,
+      722.2
+    ],
+    "true_type": "footer",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 134,
+    "page_key": "slice:arxiv_cs_lg_02.pdf#p6",
+    "predicted_type": "figure",
+    "box": [
+      55.44,
+      67.06,
+      541.45,
+      230.86
+    ],
+    "true_type": "figure",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 135,
+    "page_key": "slice:电子病历规范_入院记录_WS_T_500_34.pdf#p7",
+    "predicted_type": "caption",
+    "box": [
+      125.37,
+      44.77,
+      354.85,
+      55.87
+    ],
+    "true_type": "caption",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 136,
+    "page_key": "audit:公开-arxiv_mistral7b_01.pdf#p1",
+    "predicted_type": "undetermined",
+    "box": [
+      10.94,
+      214.48,
+      37.62,
+      560.0
+    ],
+    "true_type": "undetermined",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 137,
+    "page_key": "audit:公开-arxiv_math_ap_01.pdf#p2",
+    "predicted_type": "body",
+    "box": [
+      65.94,
+      58.63,
+      544.31,
+      613.58
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": "页首连续多段正文完整行块，未混入下方节标题"
+  },
+  {
+    "audit_id": 138,
+    "page_key": "slice:病历基础模板_黑龙江.pdf#p9",
+    "predicted_type": "footer",
+    "box": [
+      89.23,
+      760.13,
+      394.99,
+      771.16
+    ],
+    "true_type": "footer",
+    "position_ok": true,
+    "note": "页底表外 注： 脚注行归 footer，框准"
+  },
+  {
+    "audit_id": 139,
+    "page_key": "slice:arxiv_econ_em_01.pdf#p7",
+    "predicted_type": "body",
+    "box": [
+      76.54,
+      695.43,
+      520.31,
+      762.11
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 140,
+    "page_key": "slice:电子病历规范_入院记录_WS_T_500_34.pdf#p8",
+    "predicted_type": "caption",
+    "box": [
+      217.75,
+      44.4,
+      262.84,
+      56.98
+    ],
+    "true_type": "caption",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 141,
+    "page_key": "audit:公开-arxiv_mistral7b_01.pdf#p2",
+    "predicted_type": "body",
+    "box": [
+      108.0,
+      463.1,
+      385.14,
+      484.06
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 142,
+    "page_key": "slice:全国数据资源调查报告2024.pdf#p6",
+    "predicted_type": "list",
+    "box": [
+      68.74,
+      331.46,
+      428.03,
+      360.25
+    ],
+    "true_type": "list",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 143,
+    "page_key": "slice:arxiv_math_ap_01.pdf#p2",
+    "predicted_type": "body",
+    "box": [
+      72.42,
+      239.22,
+      523.3,
+      488.41
+    ],
+    "true_type": "body",
+    "position_ok": false,
+    "note": "正文块底部混入 (1.3) 公式行并与相邻框重叠"
+  },
+  {
+    "audit_id": 144,
+    "page_key": "slice:全国数据资源调查报告2024.pdf#p6",
+    "predicted_type": "list",
+    "box": [
+      68.74,
+      455.05,
+      428.03,
+      483.84
+    ],
+    "true_type": "list",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 145,
+    "page_key": "audit:公开-arxiv_mistral7b_01.pdf#p2",
+    "predicted_type": "caption",
+    "box": [
+      394.81,
+      584.64,
+      503.77,
+      593.61
+    ],
+    "true_type": "caption",
+    "position_ok": true,
+    "note": "Table 1: 表题在无边框表下方已正确识别 caption"
+  },
+  {
+    "audit_id": 146,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p6",
+    "predicted_type": "body",
+    "box": [
+      219.35,
+      513.98,
+      505.65,
+      527.72
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": "正文行右段框，按 IoU>=0.5 统一口径复核",
+    "true_box": [
+      108,
+      513,
+      506,
+      529
+    ],
+    "iou": 0.6177
+  },
+  {
+    "audit_id": 147,
+    "page_key": "audit:公开-arxiv_cs_ai_02.pdf#p2",
+    "predicted_type": "list",
+    "box": [
+      75.43,
+      518.29,
+      297.09,
+      667.82
+    ],
+    "true_type": "list",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 148,
+    "page_key": "audit:AI系统：原理与架构--911页.pdf#p2",
+    "predicted_type": "body",
+    "box": [
+      257.42,
+      106.44,
+      335.81,
+      116.94
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 149,
+    "page_key": "slice:病历基础模板_黑龙江.pdf#p10",
+    "predicted_type": "undetermined",
+    "box": [
+      72.0,
+      807.68,
+      78.0,
+      819.68
+    ],
+    "true_type": "undetermined",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 150,
+    "page_key": "audit:利用正射影像立体像对的无人机测图系统.pdf#p1",
+    "predicted_type": "body",
+    "box": [
+      187.16,
+      175.61,
+      408.11,
+      195.02
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 151,
+    "page_key": "slice:病历基础模板_黑龙江.pdf#p11",
+    "predicted_type": "undetermined",
+    "box": [
+      72.0,
+      807.68,
+      78.0,
+      819.68
+    ],
+    "true_type": "undetermined",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 152,
+    "page_key": "slice:云计算白皮书2024.pdf#p9",
+    "predicted_type": "body",
+    "box": [
+      89.9,
+      330.23,
+      505.53,
+      344.27
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 153,
+    "page_key": "slice:云计算白皮书2024.pdf#p7",
+    "predicted_type": "footer",
+    "box": [
+      295.49,
+      749.25,
+      302.08,
+      758.25
+    ],
+    "true_type": "footer",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 154,
+    "page_key": "slice:全国数据资源调查报告2024.pdf#p7",
+    "predicted_type": "list",
+    "box": [
+      89.57,
+      315.04,
+      430.16,
+      349.26
+    ],
+    "true_type": "list",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 155,
+    "page_key": "slice:arxiv_math_ap_01.pdf#p1",
+    "predicted_type": "formula",
+    "box": [
+      186.72,
+      585.89,
+      408.56,
+      600.17
+    ],
+    "true_type": "formula",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 156,
+    "page_key": "slice:电子病历规范_西药处方_WS_T_500_4.pdf#p4",
+    "predicted_type": "header",
+    "box": [
+      11.0,
+      10.73,
+      96.78,
+      20.72
+    ],
+    "true_type": "header",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 157,
+    "page_key": "audit:手机拍照.pdf#p1",
+    "predicted_type": "seal",
+    "box": [
+      840.0,
+      920.0,
+      1080.0,
+      1160.0
+    ],
+    "true_type": "seal",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 158,
+    "page_key": "audit:公开-arxiv_mistral7b_01.pdf#p2",
+    "predicted_type": "body",
+    "box": [
+      108.0,
+      512.06,
+      385.14,
+      522.25
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 159,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p6",
+    "predicted_type": "undetermined",
+    "box": [
+      279.39,
+      273.72,
+      283.63,
+      280.69
+    ],
+    "true_type": "formula",
+    "position_ok": false,
+    "note": "公式内下标碎片误判 UND",
+    "true_box": [
+      174,
+      264,
+      353,
+      288
+    ],
+    "iou": 0.0069
+  },
+  {
+    "audit_id": 160,
+    "page_key": "slice:可信数据空间发展报告.pdf#p10",
+    "predicted_type": "title",
+    "box": [
+      110.76,
+      471.15,
+      411.83,
+      488.78
+    ],
+    "true_type": "title",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 161,
+    "page_key": "slice:可信数据空间发展报告.pdf#p11",
+    "predicted_type": "footer",
+    "box": [
+      294.6,
+      778.98,
+      300.6,
+      795.12
+    ],
+    "true_type": "footer",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 162,
+    "page_key": "audit:每日时政-12.7.pdf#p1",
+    "predicted_type": "figure",
+    "box": [
+      12.6,
+      7.68,
+      132.24,
+      64.8
+    ],
+    "true_type": "figure",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 163,
+    "page_key": "slice:arxiv_cs_lg_02.pdf#p8",
+    "predicted_type": "body",
+    "box": [
+      55.12,
+      306.31,
+      541.44,
+      335.41
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": "表下注释文字行归 body"
+  },
+  {
+    "audit_id": 164,
+    "page_key": "slice:电子病历规范_西药处方_WS_T_500_4.pdf#p6",
+    "predicted_type": "table",
+    "box": [
+      9.84,
+      459.69,
+      470.95,
+      694.32
+    ],
+    "true_type": "table",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 165,
+    "page_key": "slice:病历基础模板_黑龙江.pdf#p10",
+    "predicted_type": "body",
+    "box": [
+      410.35,
+      508.19,
+      443.47,
+      519.19
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 166,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p5",
+    "predicted_type": "body",
+    "box": [
+      107.69,
+      529.6,
+      504.25,
+      602.92
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 167,
+    "page_key": "slice:可信数据空间发展报告.pdf#p12",
+    "predicted_type": "figure",
+    "box": [
+      95.12,
+      80.03,
+      499.77,
+      374.08
+    ],
+    "true_type": "figure",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 168,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p6",
+    "predicted_type": "formula",
+    "box": [
+      136.6,
+      552.49,
+      504.67,
+      628.48
+    ],
+    "true_type": "formula",
+    "position_ok": true,
+    "note": "多行公式(4)整体框，IoU 复核",
+    "true_box": [
+      135,
+      550,
+      506,
+      630
+    ],
+    "iou": 0.9424
+  },
+  {
+    "audit_id": 169,
+    "page_key": "audit:公开-arxiv_cs_ai_02.pdf#p2",
+    "predicted_type": "body",
+    "box": [
+      83.68,
+      699.7,
+      137.64,
+      707.67
+    ],
+    "true_type": "list",
+    "position_ok": true,
+    "note": "列表项折行续行完整视觉行"
+  },
+  {
+    "audit_id": 170,
+    "page_key": "slice:可信数据空间发展行动计划征求意见稿.pdf#p5",
+    "predicted_type": "title",
+    "box": [
+      110.76,
+      374.35,
+      365.76,
+      390.62
+    ],
+    "true_type": "title",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 171,
+    "page_key": "slice:电子病历规范_西药处方_WS_T_500_4.pdf#p5",
+    "predicted_type": "table",
+    "box": [
+      9.84,
+      444.26,
+      470.95,
+      624.74
+    ],
+    "true_type": "table",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 172,
+    "page_key": "audit:公开-arxiv_cs_ai_02.pdf#p2",
+    "predicted_type": "undetermined",
+    "box": [
+      553.72,
+      103.07,
+      558.43,
+      342.17
+    ],
+    "true_type": "list",
+    "position_ok": false,
+    "note": "目录页码纵向窄列碎片，非完整目录行"
+  },
+  {
+    "audit_id": 173,
+    "page_key": "slice:病历基础模板_黑龙江.pdf#p9",
+    "predicted_type": "table",
+    "box": [
+      88.73,
+      497.27,
+      506.79,
+      616.02
+    ],
+    "true_type": "table",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 174,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p5",
+    "predicted_type": "undetermined",
+    "box": [
+      113.15,
+      548.25,
+      117.38,
+      555.23
+    ],
+    "true_type": "body",
+    "position_ok": false,
+    "note": "正文行内下标 k 碎片误判 UND",
+    "true_box": [
+      108,
+      544,
+      505,
+      560
+    ],
+    "iou": 0.0046
+  },
+  {
+    "audit_id": 175,
+    "page_key": "slice:病历基础模板_黑龙江.pdf#p10",
+    "predicted_type": "body",
+    "box": [
+      204.62,
+      130.83,
+      281.62,
+      141.83
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 176,
+    "page_key": "slice:可信数据空间发展报告.pdf#p32",
+    "predicted_type": "caption",
+    "box": [
+      194.4,
+      426.09,
+      400.93,
+      444.99
+    ],
+    "true_type": "caption",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 177,
+    "page_key": "slice:arxiv_cs_lg_02.pdf#p7",
+    "predicted_type": "body",
+    "box": [
+      314.91,
+      695.54,
+      542.69,
+      717.49
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 178,
+    "page_key": "audit:西安信息职业大学2026年12月英语四六级考试培训.pdf#p2",
+    "predicted_type": "title",
+    "box": [
+      67.2,
+      192.62,
+      374.4,
+      228.62
+    ],
+    "true_type": "title",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 179,
+    "page_key": "slice:病历基础模板_黑龙江.pdf#p9",
+    "predicted_type": "body",
+    "box": [
+      289.68,
+      147.7,
+      338.32,
+      160.43
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 180,
+    "page_key": "audit:公开-arxiv_cs_ai_02.pdf#p2",
+    "predicted_type": "body",
+    "box": [
+      353.81,
+      519.51,
+      483.33,
+      703.81
+    ],
+    "true_type": "list",
+    "position_ok": true,
+    "note": "目录 6.x 条目文字块，IoU 复核",
+    "true_box": [
+      328,
+      518,
+      558,
+      706
+    ],
+    "iou": 0.552
+  },
+  {
+    "audit_id": 181,
+    "page_key": "slice:云计算白皮书2024.pdf#p9",
+    "predicted_type": "body",
+    "box": [
+      89.9,
+      647.83,
+      505.58,
+      663.37
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 182,
+    "page_key": "slice:电子病历规范_西药处方_WS_T_500_4.pdf#p5",
+    "predicted_type": "caption",
+    "box": [
+      173.39,
+      420.67,
+      306.83,
+      431.4
+    ],
+    "true_type": "caption",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 183,
+    "page_key": "audit:AI系统：原理与架构--911页.pdf#p2",
+    "predicted_type": "body",
+    "box": [
+      245.53,
+      581.58,
+      352.42,
+      592.08
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 184,
+    "page_key": "slice:可信数据空间发展行动计划征求意见稿.pdf#p3",
+    "predicted_type": "footer",
+    "box": [
+      294.12,
+      775.11,
+      301.23,
+      793.91
+    ],
+    "true_type": "footer",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 185,
+    "page_key": "slice:全国数据资源调查报告2024.pdf#p6",
+    "predicted_type": "list",
+    "box": [
+      68.74,
+      505.05,
+      428.03,
+      533.84
+    ],
+    "true_type": "list",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 186,
+    "page_key": "audit:公开-arxiv_cs_ai_02.pdf#p2",
+    "predicted_type": "title",
+    "box": [
+      329.91,
+      103.07,
+      359.98,
+      112.03
+    ],
+    "true_type": "title",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 187,
+    "page_key": "slice:病历基础模板_黑龙江.pdf#p10",
+    "predicted_type": "body",
+    "box": [
+      58.63,
+      304.07,
+      152.13,
+      315.07
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 188,
+    "page_key": "slice:云计算白皮书2024.pdf#p8",
+    "predicted_type": "body",
+    "box": [
+      89.9,
+      111.35,
+      505.66,
+      126.89
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 189,
+    "page_key": "audit:利用正射影像立体像对的无人机测图系统.pdf#p2",
+    "predicted_type": "body",
+    "box": [
+      391.9,
+      460.19,
+      458.31,
+      489.9
+    ],
+    "true_type": "figure",
+    "position_ok": false,
+    "note": "子图标签行混入图内坐标字母 P 且与图框重叠"
+  },
+  {
+    "audit_id": 190,
+    "page_key": "audit:公开-arxiv_cs_lg_01.pdf#p1",
+    "predicted_type": "figure",
+    "box": [
+      91.39,
+      100.01,
+      114.53,
+      123.14
+    ],
+    "true_type": "figure",
+    "position_ok": true,
+    "note": "标题左侧小图标徽标归 figure"
+  },
+  {
+    "audit_id": 191,
+    "page_key": "slice:公共云发展模式与路径研究.pdf#p13",
+    "predicted_type": "header",
+    "box": [
+      202.0,
+      51.23,
+      508.23,
+      66.23
+    ],
+    "true_type": "header",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 192,
+    "page_key": "audit:每日时政-12.7.pdf#p1",
+    "predicted_type": "figure",
+    "box": [
+      233.88,
+      550.8,
+      361.08,
+      678.0
+    ],
+    "true_type": "figure",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 193,
+    "page_key": "audit:公开-arxiv_cs_ai_02.pdf#p2",
+    "predicted_type": "body",
+    "box": [
+      53.5,
+      122.24,
+      297.7,
+      339.43
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 194,
+    "page_key": "audit:利用正射影像立体像对的无人机测图系统.pdf#p2",
+    "predicted_type": "undetermined",
+    "box": [
+      461.72,
+      311.02,
+      465.11,
+      331.61
+    ],
+    "true_type": "formula",
+    "position_ok": false,
+    "note": "公式右括号竖条碎片误判 UND",
+    "true_box": [
+      340,
+      309,
+      550,
+      335
+    ],
+    "iou": 0.0128
+  },
+  {
+    "audit_id": 195,
+    "page_key": "audit:手机拍照.pdf#p1",
+    "predicted_type": "title",
+    "box": [
+      680.0,
+      940.22,
+      1118.65,
+      987.94
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": "落款职务行正文，IoU 复核",
+    "true_box": [
+      679,
+      939,
+      1120,
+      989
+    ],
+    "iou": 0.9493
+  },
+  {
+    "audit_id": 196,
+    "page_key": "audit:利用正射影像立体像对的无人机测图系统.pdf#p1",
+    "predicted_type": "body",
+    "box": [
+      308.98,
+      484.18,
+      547.08,
+      514.67
+    ],
+    "true_type": "body",
+    "position_ok": false,
+    "note": "正文行块与 #85 重叠并纵向沾边切行"
+  },
+  {
+    "audit_id": 197,
+    "page_key": "slice:云计算白皮书2024.pdf#p7",
+    "predicted_type": "body",
+    "box": [
+      89.9,
+      707.7,
+      505.53,
+      721.74
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 198,
+    "page_key": "slice:可信数据空间发展报告.pdf#p12",
+    "predicted_type": "caption",
+    "box": [
+      197.88,
+      384.69,
+      397.45,
+      403.59
+    ],
+    "true_type": "caption",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 199,
+    "page_key": "slice:arxiv_econ_em_01.pdf#p6",
+    "predicted_type": "formula",
+    "box": [
+      408.43,
+      660.18,
+      520.02,
+      678.72
+    ],
+    "true_type": "formula",
+    "position_ok": false,
+    "note": "公式(6)仅框右半段 r≡... 含编号，左半缺失",
+    "true_box": [
+      113,
+      651,
+      521,
+      680
+    ],
+    "iou": 0.1749
+  },
+  {
+    "audit_id": 200,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p6",
+    "predicted_type": "body",
+    "box": [
+      388.85,
+      482.46,
+      504.0,
+      495.42
+    ],
+    "true_type": "body",
+    "position_ok": false,
+    "note": "正文行右端碎片",
+    "true_box": [
+      108,
+      480,
+      506,
+      497
+    ],
+    "iou": 0.2206
+  },
+  {
+    "audit_id": 201,
+    "page_key": "audit:公开-可信数据空间发展报告.pdf#p2",
+    "predicted_type": "title",
+    "box": [
+      150.13,
+      431.63,
+      446.58,
+      463.89
+    ],
+    "true_type": "figure",
+    "position_ok": true,
+    "note": "水印中联盟名称文字行属水印 logo 一部分，框位置吻合",
+    "true_box": [
+      150,
+      432,
+      447,
+      465
+    ],
+    "iou": 0.9539
+  },
+  {
+    "audit_id": 202,
+    "page_key": "audit:公开-arxiv_cs_lg_01.pdf#p1",
+    "predicted_type": "title",
+    "box": [
+      58.5,
+      562.66,
+      135.34,
+      574.61
+    ],
+    "true_type": "title",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 203,
+    "page_key": "slice:电子病历规范_入院记录_WS_T_500_34.pdf#p7",
+    "predicted_type": "header",
+    "box": [
+      379.05,
+      9.99,
+      471.43,
+      19.98
+    ],
+    "true_type": "header",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 204,
+    "page_key": "slice:arxiv_math_ap_01.pdf#p1",
+    "predicted_type": "body",
+    "box": [
+      92.6,
+      107.0,
+      502.68,
+      117.91
+    ],
+    "true_type": "title",
+    "position_ok": false,
+    "note": "论文主标题仅首行判 body，漏第二行且类型错",
+    "true_box": [
+      92,
+      104,
+      504,
+      135
+    ],
+    "iou": 0.3503
+  },
+  {
+    "audit_id": 205,
+    "page_key": "audit:公开-病历基础模板_黑龙江.pdf#p2",
+    "predicted_type": "list",
+    "box": [
+      90.84,
+      274.3,
+      507.16,
+      306.58
+    ],
+    "true_type": "list",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 206,
+    "page_key": "slice:电子病历规范_入院记录_WS_T_500_34.pdf#p6",
+    "predicted_type": "table",
+    "box": [
+      9.84,
+      324.91,
+      470.95,
+      640.76
+    ],
+    "true_type": "table",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 207,
+    "page_key": "slice:arxiv_math_ap_01.pdf#p2",
+    "predicted_type": "list",
+    "box": [
+      79.51,
+      532.69,
+      433.39,
+      544.84
+    ],
+    "true_type": "list",
+    "position_ok": true,
+    "note": "定理 (i) 列举项首行完整行框"
+  },
+  {
+    "audit_id": 208,
+    "page_key": "slice:arxiv_math_ap_01.pdf#p3",
+    "predicted_type": "header",
+    "box": [
+      517.35,
+      50.47,
+      521.58,
+      58.44
+    ],
+    "true_type": "header",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 209,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p6",
+    "predicted_type": "formula",
+    "box": [
+      212.43,
+      303.02,
+      254.35,
+      318.31
+    ],
+    "true_type": "formula",
+    "position_ok": false,
+    "note": "公式(3)左段碎片，类型对位置不全",
+    "true_box": [
+      211,
+      299,
+      399,
+      320
+    ],
+    "iou": 0.1623
+  },
+  {
+    "audit_id": 210,
+    "page_key": "audit:每日时政-12.7.pdf#p2",
+    "predicted_type": "figure",
+    "box": [
+      7.56,
+      7.68,
+      134.76,
+      68.52
+    ],
+    "true_type": "figure",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 211,
+    "page_key": "slice:云计算白皮书2024.pdf#p8",
+    "predicted_type": "body",
+    "box": [
+      89.9,
+      579.88,
+      505.53,
+      593.92
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 212,
+    "page_key": "slice:云计算白皮书2024.pdf#p9",
+    "predicted_type": "body",
+    "box": [
+      117.98,
+      236.63,
+      505.53,
+      250.67
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 213,
+    "page_key": "slice:病历基础模板_黑龙江.pdf#p11",
+    "predicted_type": "header",
+    "box": [
+      250.35,
+      31.21,
+      369.87,
+      51.43
+    ],
+    "true_type": "header",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 214,
+    "page_key": "audit:公开-arxiv_cs_lg_01.pdf#p1",
+    "predicted_type": "figure",
+    "box": [
+      317.25,
+      246.86,
+      560.33,
+      469.63
+    ],
+    "true_type": "figure",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 215,
+    "page_key": "audit:手机拍照.pdf#p1",
+    "predicted_type": "title",
+    "box": [
+      681.76,
+      1059.52,
+      1048.18,
+      1114.31
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": "落款单位行正文误判 title，IoU 复核",
+    "true_box": [
+      681,
+      1065,
+      1116,
+      1100
+    ],
+    "iou": 0.5706
+  },
+  {
+    "audit_id": 216,
+    "page_key": "slice:全国数据资源调查报告2024.pdf#p6",
+    "predicted_type": "list",
+    "box": [
+      68.74,
+      530.05,
+      428.03,
+      558.84
+    ],
+    "true_type": "list",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 217,
+    "page_key": "slice:病历基础模板_黑龙江.pdf#p10",
+    "predicted_type": "header",
+    "box": [
+      228.7,
+      31.2,
+      336.7,
+      49.2
+    ],
+    "true_type": "header",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 218,
+    "page_key": "slice:arxiv_cs_lg_02.pdf#p6",
+    "predicted_type": "caption",
+    "box": [
+      54.89,
+      238.01,
+      543.01,
+      277.09
+    ],
+    "true_type": "caption",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 219,
+    "page_key": "audit:西安信息职业大学2026年12月英语四六级考试培训.pdf#p2",
+    "predicted_type": "title",
+    "box": [
+      251.6,
+      109.6,
+      444.2,
+      157.6
+    ],
+    "true_type": "title",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 220,
+    "page_key": "audit:公开-arxiv_cs_lg_01.pdf#p1",
+    "predicted_type": "footer",
+    "box": [
+      303.51,
+      733.33,
+      308.49,
+      743.29
+    ],
+    "true_type": "footer",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 221,
+    "page_key": "audit:AI系统：原理与架构--911页.pdf#p2",
+    "predicted_type": "title",
+    "box": [
+      261.68,
+      360.74,
+      336.62,
+      373.25
+    ],
+    "true_type": "title",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 222,
+    "page_key": "slice:可信数据空间发展报告.pdf#p31",
+    "predicted_type": "body",
+    "box": [
+      110.76,
+      89.48,
+      215.76,
+      106.28
+    ],
+    "true_type": "title",
+    "position_ok": true,
+    "note": "四、生态主体篇 章标题误判 body，框位置吻合",
+    "true_box": [
+      110,
+      88,
+      218,
+      108
+    ],
+    "iou": 0.8167
+  },
+  {
+    "audit_id": 223,
+    "page_key": "slice:arxiv_cs_lg_02.pdf#p6",
+    "predicted_type": "caption",
+    "box": [
+      306.94,
+      297.69,
+      541.59,
+      336.87
+    ],
+    "true_type": "caption",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 224,
+    "page_key": "audit:利用正射影像立体像对的无人机测图系统.pdf#p2",
+    "predicted_type": "body",
+    "box": [
+      317.48,
+      336.15,
+      555.59,
+      399.51
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 225,
+    "page_key": "slice:arxiv_econ_em_01.pdf#p7",
+    "predicted_type": "formula",
+    "box": [
+      121.53,
+      526.58,
+      473.74,
+      553.51
+    ],
+    "true_type": "formula",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 226,
+    "page_key": "slice:arxiv_cs_lg_02.pdf#p6",
+    "predicted_type": "footer",
+    "box": [
+      295.95,
+      732.41,
+      300.93,
+      742.37
+    ],
+    "true_type": "footer",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 227,
+    "page_key": "slice:arxiv_math_ap_01.pdf#p2",
+    "predicted_type": "body",
+    "box": [
+      256.45,
+      50.47,
+      338.83,
+      58.44
+    ],
+    "true_type": "header",
+    "position_ok": true,
+    "note": "页顶作者姓名为 running header，IoU 复核",
+    "true_box": [
+      254,
+      49,
+      341,
+      59
+    ],
+    "iou": 0.7547
+  },
+  {
+    "audit_id": 228,
+    "page_key": "slice:可信数据空间发展行动计划征求意见稿.pdf#p5",
+    "predicted_type": "body",
+    "box": [
+      80.76,
+      579.86,
+      515.76,
+      743.72
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 229,
+    "page_key": "slice:arxiv_math_ap_01.pdf#p1",
+    "predicted_type": "body",
+    "box": [
+      252.78,
+      152.38,
+      342.5,
+      161.35
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 230,
+    "page_key": "slice:云计算白皮书2024.pdf#p9",
+    "predicted_type": "title",
+    "box": [
+      122.06,
+      550.12,
+      509.65,
+      567.79
+    ],
+    "true_type": "title",
+    "position_ok": true,
+    "note": "（二）小节标题正确判 title 且单行框准"
+  },
+  {
+    "audit_id": 231,
+    "page_key": "slice:电子病历规范_入院记录_WS_T_500_34.pdf#p8",
+    "predicted_type": "table",
+    "box": [
+      9.84,
+      69.02,
+      470.95,
+      691.7
+    ],
+    "true_type": "table",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 232,
+    "page_key": "slice:arxiv_cs_lg_02.pdf#p8",
+    "predicted_type": "body",
+    "box": [
+      306.97,
+      355.63,
+      543.19,
+      479.24
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 233,
+    "page_key": "audit:利用正射影像立体像对的无人机测图系统.pdf#p2",
+    "predicted_type": "figure",
+    "box": [
+      120.37,
+      402.41,
+      491.91,
+      468.58
+    ],
+    "true_type": "figure",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 234,
+    "page_key": "audit:利用正射影像立体像对的无人机测图系统.pdf#p2",
+    "predicted_type": "undetermined",
+    "box": [
+      507.83,
+      312.89,
+      515.18,
+      324.16
+    ],
+    "true_type": "formula",
+    "position_ok": false,
+    "note": "公式分母字母碎片误判 UND",
+    "true_box": [
+      340,
+      309,
+      550,
+      335
+    ],
+    "iou": 0.0152
+  },
+  {
+    "audit_id": 235,
+    "page_key": "slice:arxiv_math_ap_01.pdf#p1",
+    "predicted_type": "body",
+    "box": [
+      253.6,
+      324.71,
+      341.68,
+      338.02
+    ],
+    "true_type": "title",
+    "position_ok": true,
+    "note": "1. Introduction 节标题误判 body，框位置吻合",
+    "true_box": [
+      252,
+      324,
+      344,
+      340
+    ],
+    "iou": 0.7964
+  },
+  {
+    "audit_id": 236,
+    "page_key": "slice:云计算白皮书2024.pdf#p7",
+    "predicted_type": "list",
+    "box": [
+      122.06,
+      110.75,
+      505.66,
+      126.71
+    ],
+    "true_type": "title",
+    "position_ok": false,
+    "note": "（一）小节标题折行首行判 list 且未含折行 重点",
+    "true_box": [
+      121,
+      109,
+      507,
+      160
+    ],
+    "iou": 0.311
+  },
+  {
+    "audit_id": 237,
+    "page_key": "slice:arxiv_cs_lg_02.pdf#p8",
+    "predicted_type": "header",
+    "box": [
+      257.33,
+      47.23,
+      339.55,
+      56.19
+    ],
+    "true_type": "header",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 238,
+    "page_key": "audit:公开-arxiv_mistral7b_01.pdf#p2",
+    "predicted_type": "footer",
+    "box": [
+      120.65,
+      689.96,
+      312.92,
+      722.39
+    ],
+    "true_type": "footer",
+    "position_ok": true,
+    "note": "页底三条 URL 脚注块，IoU 复核",
+    "true_box": [
+      118,
+      688,
+      315,
+      724
+    ],
+    "iou": 0.8792
+  },
+  {
+    "audit_id": 239,
+    "page_key": "audit:电子发票 (4).pdf#p1",
+    "predicted_type": "undetermined",
+    "box": [
+      585.24,
+      83.74,
+      594.23,
+      146.74
+    ],
+    "true_type": "undetermined",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 240,
+    "page_key": "audit:每日时政-12.7.pdf#p2",
+    "predicted_type": "body",
+    "box": [
+      90.0,
+      431.3,
+      505.21,
+      489.83
+    ],
+    "true_type": "list",
+    "position_ok": true,
+    "note": "第 4 条编号新闻条目块，IoU 复核",
+    "true_box": [
+      88,
+      430,
+      507,
+      492
+    ],
+    "iou": 0.9355
+  },
+  {
+    "audit_id": 241,
+    "page_key": "slice:arxiv_econ_em_01.pdf#p7",
+    "predicted_type": "formula",
+    "box": [
+      238.3,
+      440.77,
+      520.02,
+      456.05
+    ],
+    "true_type": "formula",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 242,
+    "page_key": "audit:公开-可信数据空间发展报告.pdf#p1",
+    "predicted_type": "body",
+    "box": [
+      214.83,
+      753.34,
+      381.45,
+      768.62
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 243,
+    "page_key": "audit:公开-arxiv_mistral7b_01.pdf#p2",
+    "predicted_type": "caption",
+    "box": [
+      108.0,
+      387.76,
+      504.32,
+      446.55
+    ],
+    "true_type": "caption",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 244,
+    "page_key": "slice:公共云发展模式与路径研究.pdf#p13",
+    "predicted_type": "figure",
+    "box": [
+      90.0,
+      407.1,
+      505.3,
+      640.7
+    ],
+    "true_type": "figure",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 245,
+    "page_key": "audit:公开-病历基础模板_黑龙江.pdf#p2",
+    "predicted_type": "body",
+    "box": [
+      90.84,
+      318.7,
+      186.84,
+      330.7
+    ],
+    "true_type": "title",
+    "position_ok": true,
+    "note": "目录分组小标题 四、护理病历模板",
+    "true_box": [
+      90,
+      317,
+      190,
+      333
+    ],
+    "iou": 0.72
+  },
+  {
+    "audit_id": 246,
+    "page_key": "slice:病历基础模板_黑龙江.pdf#p9",
+    "predicted_type": "body",
+    "box": [
+      93.04,
+      389.19,
+      204.26,
+      400.65
+    ],
+    "true_type": "title",
+    "position_ok": true,
+    "note": "二、重点检查项目及结果 标题误判 body，框吻合",
+    "true_box": [
+      92,
+      388,
+      205,
+      402
+    ],
+    "iou": 0.8057
+  },
+  {
+    "audit_id": 247,
+    "page_key": "audit:公开-arxiv_cs_ai_02.pdf#p1",
+    "predicted_type": "figure",
+    "box": [
+      129.46,
+      238.94,
+      482.54,
+      575.7
+    ],
+    "true_type": "figure",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 248,
+    "page_key": "slice:arxiv_cs_lg_02.pdf#p7",
+    "predicted_type": "caption",
+    "box": [
+      54.89,
+      538.04,
+      541.76,
+      567.16
+    ],
+    "true_type": "caption",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 249,
+    "page_key": "audit:利用正射影像立体像对的无人机测图系统.pdf#p1",
+    "predicted_type": "body",
+    "box": [
+      478.3,
+      599.32,
+      547.08,
+      613.37
+    ],
+    "true_type": "body",
+    "position_ok": false,
+    "note": "正文行右端引文碎片",
+    "true_box": [
+      310,
+      597,
+      548,
+      615
+    ],
+    "iou": 0.2256
+  },
+  {
+    "audit_id": 250,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p6",
+    "predicted_type": "body",
+    "box": [
+      269.47,
+      265.54,
+      318.87,
+      278.34
+    ],
+    "true_type": "formula",
+    "position_ok": false,
+    "note": "公式中段碎片误判 body",
+    "true_box": [
+      174,
+      263,
+      353,
+      287
+    ],
+    "iou": 0.1472
+  },
+  {
+    "audit_id": 251,
+    "page_key": "audit:利用正射影像立体像对的无人机测图系统.pdf#p2",
+    "predicted_type": "body",
+    "box": [
+      56.98,
+      386.37,
+      255.81,
+      399.51
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 252,
+    "page_key": "slice:电子病历规范_西药处方_WS_T_500_4.pdf#p4",
+    "predicted_type": "footer",
+    "box": [
+      20.53,
+      714.06,
+      28.23,
+      723.68
+    ],
+    "true_type": "footer",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 253,
+    "page_key": "slice:电子病历规范_西药处方_WS_T_500_4.pdf#p6",
+    "predicted_type": "caption",
+    "box": [
+      125.74,
+      435.1,
+      354.12,
+      446.57
+    ],
+    "true_type": "caption",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 254,
+    "page_key": "slice:病历基础模板_黑龙江.pdf#p10",
+    "predicted_type": "body",
+    "box": [
+      410.49,
+      484.67,
+      482.83,
+      495.67
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 255,
+    "page_key": "slice:可信数据空间发展报告.pdf#p32",
+    "predicted_type": "figure",
+    "box": [
+      88.77,
+      172.73,
+      506.42,
+      418.07
+    ],
+    "true_type": "figure",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 256,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p6",
+    "predicted_type": "header",
+    "box": [
+      124.54,
+      25.35,
+      148.39,
+      34.32
+    ],
+    "true_type": "header",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 257,
+    "page_key": "audit:利用正射影像立体像对的无人机测图系统.pdf#p1",
+    "predicted_type": "footer",
+    "box": [
+      48.19,
+      754.15,
+      547.08,
+      774.27
+    ],
+    "true_type": "footer",
+    "position_ok": false,
+    "note": "页底基金脚注框纵向错位并与 #108 重叠切行"
+  },
+  {
+    "audit_id": 258,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p5",
+    "predicted_type": "header",
+    "box": [
+      465.8,
+      25.58,
+      503.79,
+      34.55
+    ],
+    "true_type": "header",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 259,
+    "page_key": "slice:云计算白皮书2024.pdf#p8",
+    "predicted_type": "body",
+    "box": [
+      89.9,
+      548.23,
+      505.65,
+      563.77
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 260,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p5",
+    "predicted_type": "formula",
+    "box": [
+      191.63,
+      608.15,
+      504.67,
+      664.82
+    ],
+    "true_type": "formula",
+    "position_ok": true,
+    "note": "公式(2)整体框含编号，IoU 复核",
+    "true_box": [
+      183,
+      605,
+      506,
+      666
+    ],
+    "iou": 0.9004
+  },
+  {
+    "audit_id": 261,
+    "page_key": "slice:病历基础模板_黑龙江.pdf#p11",
+    "predicted_type": "body",
+    "box": [
+      291.34,
+      772.24,
+      328.54,
+      783.16
+    ],
+    "true_type": "footer",
+    "position_ok": true,
+    "note": "页底 第 页 页脚文字行",
+    "true_box": [
+      290,
+      771,
+      331,
+      784
+    ],
+    "iou": 0.7621
+  },
+  {
+    "audit_id": 262,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p4",
+    "predicted_type": "figure",
+    "box": [
+      108.0,
+      100.25,
+      501.44,
+      347.88
+    ],
+    "true_type": "figure",
+    "position_ok": true,
+    "note": "图3主体图框覆盖绝大部分图形，IoU 复核",
+    "true_box": [
+      107,
+      78,
+      504,
+      357
+    ],
+    "iou": 0.8796
+  },
+  {
+    "audit_id": 263,
+    "page_key": "slice:arxiv_econ_em_01.pdf#p5",
+    "predicted_type": "title",
+    "box": [
+      76.54,
+      611.97,
+      145.4,
+      626.32
+    ],
+    "true_type": "title",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 264,
+    "page_key": "audit:利用正射影像立体像对的无人机测图系统.pdf#p2",
+    "predicted_type": "body",
+    "box": [
+      313.93,
+      87.75,
+      555.59,
+      173.05
+    ],
+    "true_type": "body",
+    "position_ok": false,
+    "note": "正文段底边切断行内分式上下结构"
+  },
+  {
+    "audit_id": 265,
+    "page_key": "slice:arxiv_cs_lg_02.pdf#p8",
+    "predicted_type": "table",
+    "box": [
+      55.44,
+      98.91,
+      541.44,
+      303.28
+    ],
+    "true_type": "table",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 266,
+    "page_key": "slice:病历基础模板_黑龙江.pdf#p11",
+    "predicted_type": "body",
+    "box": [
+      72.08,
+      609.68,
+      443.06,
+      762.32
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 267,
+    "page_key": "slice:arxiv_econ_em_01.pdf#p6",
+    "predicted_type": "formula",
+    "box": [
+      198.39,
+      709.91,
+      520.04,
+      735.96
+    ],
+    "true_type": "formula",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 268,
+    "page_key": "slice:可信数据空间发展报告.pdf#p11",
+    "predicted_type": "body",
+    "box": [
+      80.76,
+      440.11,
+      522.0,
+      753.32
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 269,
+    "page_key": "slice:arxiv_math_ap_01.pdf#p1",
+    "predicted_type": "body",
+    "box": [
+      73.31,
+      605.77,
+      521.8,
+      694.96
+    ],
+    "true_type": "body",
+    "position_ok": false,
+    "note": "正文块底部混入 Date/MSC 三行页脚脚注"
+  },
+  {
+    "audit_id": 270,
+    "page_key": "slice:arxiv_math_ap_01.pdf#p3",
+    "predicted_type": "body",
+    "box": [
+      72.42,
+      123.06,
+      523.63,
+      548.16
+    ],
+    "true_type": "body",
+    "position_ok": false,
+    "note": "巨型正文框吞入 (1.6)(1.7)(1.8) 独立公式行并与公式框重叠"
+  },
+  {
+    "audit_id": 271,
+    "page_key": "slice:电子病历规范_西药处方_WS_T_500_4.pdf#p5",
+    "predicted_type": "body",
+    "box": [
+      31.53,
+      698.15,
+      294.73,
+      708.88
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 272,
+    "page_key": "slice:数字中国发展报告2024.pdf#p4",
+    "predicted_type": "body",
+    "box": [
+      80.76,
+      103.99,
+      522.0,
+      748.16
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 273,
+    "page_key": "audit:公开-arxiv_cs_ai_02.pdf#p1",
+    "predicted_type": "caption",
+    "box": [
+      53.8,
+      588.2,
+      559.69,
+      641.0
+    ],
+    "true_type": "caption",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 274,
+    "page_key": "slice:arxiv_cs_lg_02.pdf#p7",
+    "predicted_type": "table",
+    "box": [
+      55.44,
+      98.91,
+      541.44,
+      252.21
+    ],
+    "true_type": "table",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 275,
+    "page_key": "slice:全国数据资源调查报告2024.pdf#p6",
+    "predicted_type": "list",
+    "box": [
+      68.74,
+      306.46,
+      428.03,
+      335.25
+    ],
+    "true_type": "list",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 276,
+    "page_key": "slice:arxiv_math_ap_01.pdf#p3",
+    "predicted_type": "formula",
+    "box": [
+      196.35,
+      735.53,
+      398.92,
+      760.76
+    ],
+    "true_type": "formula",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 277,
+    "page_key": "slice:arxiv_math_ap_01.pdf#p2",
+    "predicted_type": "formula",
+    "box": [
+      188.41,
+      612.98,
+      408.06,
+      639.89
+    ],
+    "true_type": "formula",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 278,
+    "page_key": "audit:公开-arxiv_cs_lg_01.pdf#p1",
+    "predicted_type": "body",
+    "box": [
+      235.21,
+      323.97,
+      294.75,
+      333.94
+    ],
+    "true_type": "body",
+    "position_ok": false,
+    "note": "正文行右端两词横向碎片",
+    "true_box": [
+      58,
+      322,
+      295,
+      336
+    ],
+    "iou": 0.1789
+  },
+  {
+    "audit_id": 279,
+    "page_key": "audit:利用正射影像立体像对的无人机测图系统.pdf#p1",
+    "predicted_type": "undetermined",
+    "box": [
+      308.98,
+      568.76,
+      319.18,
+      580.47
+    ],
+    "true_type": "body",
+    "position_ok": false,
+    "note": "正文折行首字 景 单字碎片误判 UND",
+    "true_box": [
+      309,
+      567,
+      548,
+      583
+    ],
+    "iou": 0.0312
+  },
+  {
+    "audit_id": 280,
+    "page_key": "slice:云计算白皮书2024.pdf#p9",
+    "predicted_type": "body",
+    "box": [
+      89.9,
+      454.6,
+      505.69,
+      470.14
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 281,
+    "page_key": "slice:arxiv_econ_em_01.pdf#p6",
+    "predicted_type": "formula",
+    "box": [
+      155.78,
+      589.83,
+      520.02,
+      619.68
+    ],
+    "true_type": "formula",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 282,
+    "page_key": "slice:可信数据空间发展报告.pdf#p12",
+    "predicted_type": "title",
+    "box": [
+      110.76,
+      414.76,
+      411.83,
+      432.38
+    ],
+    "true_type": "title",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 283,
+    "page_key": "slice:arxiv_math_ap_01.pdf#p2",
+    "predicted_type": "formula",
+    "box": [
+      223.2,
+      437.87,
+      371.58,
+      454.56
+    ],
+    "true_type": "formula",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 284,
+    "page_key": "audit:利用正射影像立体像对的无人机测图系统.pdf#p2",
+    "predicted_type": "caption",
+    "box": [
+      255.6,
+      487.12,
+      356.68,
+      499.3
+    ],
+    "true_type": "caption",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 285,
+    "page_key": "slice:电子病历规范_入院记录_WS_T_500_34.pdf#p6",
+    "predicted_type": "body",
+    "box": [
+      31.53,
+      277.48,
+      294.37,
+      288.21
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 286,
+    "page_key": "audit:公开-arxiv_math_ap_01.pdf#p1",
+    "predicted_type": "body",
+    "box": [
+      211.34,
+      149.89,
+      397.55,
+      158.86
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 287,
+    "page_key": "slice:全国数据资源调查报告2024.pdf#p7",
+    "predicted_type": "list",
+    "box": [
+      89.57,
+      529.82,
+      430.15,
+      558.61
+    ],
+    "true_type": "list",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 288,
+    "page_key": "slice:arxiv_econ_em_01.pdf#p6",
+    "predicted_type": "formula",
+    "box": [
+      183.94,
+      401.95,
+      520.03,
+      416.88
+    ],
+    "true_type": "formula",
+    "position_ok": true,
+    "note": "公式(2)整行含编号已合并为单框"
+  },
+  {
+    "audit_id": 289,
+    "page_key": "slice:病历基础模板_黑龙江.pdf#p9",
+    "predicted_type": "table",
+    "box": [
+      88.95,
+      635.32,
+      506.51,
+      754.13
+    ],
+    "true_type": "table",
+    "position_ok": true,
+    "note": "底部药师建议/签名日期表格蓝框完整"
+  },
+  {
+    "audit_id": 290,
+    "page_key": "audit:公开-病历基础模板_黑龙江.pdf#p2",
+    "predicted_type": "list",
+    "box": [
+      90.84,
+      72.88,
+      507.16,
+      250.3
+    ],
+    "true_type": "list",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 291,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p6",
+    "predicted_type": "undetermined",
+    "box": [
+      436.23,
+      237.09,
+      440.47,
+      244.06
+    ],
+    "true_type": "body",
+    "position_ok": false,
+    "note": "正文行内下标 k 碎片误判 UND",
+    "true_box": [
+      108,
+      233,
+      505,
+      251
+    ],
+    "iou": 0.0041
+  },
+  {
+    "audit_id": 292,
+    "page_key": "slice:arxiv_econ_em_01.pdf#p7",
+    "predicted_type": "formula",
+    "box": [
+      238.8,
+      353.0,
+      520.02,
+      368.28
+    ],
+    "true_type": "formula",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 293,
+    "page_key": "audit:每日时政-12.7.pdf#p1",
+    "predicted_type": "title",
+    "box": [
+      184.81,
+      342.5,
+      410.21,
+      376.46
+    ],
+    "true_type": "title",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 294,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p6",
+    "predicted_type": "body",
+    "box": [
+      107.67,
+      419.92,
+      505.75,
+      494.04
+    ],
+    "true_type": "body",
+    "position_ok": false,
+    "note": "正文块混入顶部 3.4 节标题行且底部与 #200 重叠"
+  },
+  {
+    "audit_id": 295,
+    "page_key": "slice:arxiv_cs_lg_02.pdf#p8",
+    "predicted_type": "body",
+    "box": [
+      306.94,
+      647.57,
+      543.19,
+      717.47
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 296,
+    "page_key": "audit:公开-病历基础模板_黑龙江.pdf#p1",
+    "predicted_type": "list",
+    "box": [
+      90.0,
+      334.44,
+      506.32,
+      770.22
+    ],
+    "true_type": "list",
+    "position_ok": true,
+    "note": "连续完整目录行块（含点线与右端页码）"
+  },
+  {
+    "audit_id": 297,
+    "page_key": "audit:公开-arxiv_cs_lg_01.pdf#p2",
+    "predicted_type": "body",
+    "box": [
+      317.25,
+      454.68,
+      553.5,
+      500.51
+    ],
+    "true_type": "body",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 298,
+    "page_key": "audit:公开-arxiv_cs_ai_02.pdf#p1",
+    "predicted_type": "undetermined",
+    "box": [
+      24.26,
+      220.38,
+      44.26,
+      571.44
+    ],
+    "true_type": "undetermined",
+    "position_ok": true,
+    "note": ""
+  },
+  {
+    "audit_id": 299,
+    "page_key": "audit:西安信息职业大学2026年12月英语四六级考试培训.pdf#p2",
+    "predicted_type": "footer",
+    "box": [
+      665.25,
+      494.81,
+      670.78,
+      508.37
+    ],
+    "true_type": "footer",
+    "position_ok": true,
+    "note": ""
+  }
+]

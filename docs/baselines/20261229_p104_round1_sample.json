@@ -1,0 +1,6053 @@
+[
+  {
+    "audit_id": 0,
+    "page_key": "audit:公开-arxiv_cs_ai_02.pdf#p2",
+    "region_index": 40,
+    "region_id": "audit:公开-arxiv_cs_ai_02.pdf#p2#r40",
+    "predicted_type": "body",
+    "box": [
+      329.91,
+      388.0,
+      341.12,
+      396.96
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 9.0pt）"
+    ],
+    "text": "4.3",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 1,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p6",
+    "region_index": 23,
+    "region_id": "slice:arxiv_cs_ai_01.pdf#p6#r23",
+    "predicted_type": "body",
+    "box": [
+      108.0,
+      325.84,
+      233.39,
+      338.89
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 10.0pt）"
+    ],
+    "text": "Here, the first expression (β(r)",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 2,
+    "page_key": "slice:电子病历规范_西药处方_WS_T_500_4.pdf#p6",
+    "region_index": 7,
+    "region_id": "slice:电子病历规范_西药处方_WS_T_500_4.pdf#p6#r7",
+    "predicted_type": "footer",
+    "box": [
+      22.73,
+      714.8,
+      28.23,
+      722.2
+    ],
+    "confidence": 0.9,
+    "reasons": [
+      "底部页码样式独立行"
+    ],
+    "text": "2",
+    "page_width": 480.7799987792969,
+    "page_height": 734.0399780273438
+  },
+  {
+    "audit_id": 3,
+    "page_key": "slice:arxiv_math_ap_01.pdf#p3",
+    "region_index": 6,
+    "region_id": "slice:arxiv_math_ap_01.pdf#p3#r6",
+    "predicted_type": "body",
+    "box": [
+      277.81,
+      179.26,
+      322.16,
+      190.32
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 10.9pt）"
+    ],
+    "text": "if G ⊂A,",
+    "page_width": 595.2760009765625,
+    "page_height": 841.8900146484375
+  },
+  {
+    "audit_id": 4,
+    "page_key": "slice:电子病历规范_入院记录_WS_T_500_34.pdf#p6",
+    "region_index": 9,
+    "region_id": "slice:电子病历规范_入院记录_WS_T_500_34.pdf#p6#r9",
+    "predicted_type": "body",
+    "box": [
+      30.43,
+      685.94,
+      284.47,
+      697.41
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 10.4pt）"
+    ],
+    "text": "参与者类元素组成及其与数据元的对应关系描述见表3。",
+    "page_width": 480.7799987792969,
+    "page_height": 734.0399780273438
+  },
+  {
+    "audit_id": 5,
+    "page_key": "slice:云计算白皮书2024.pdf#p7",
+    "region_index": 1,
+    "region_id": "slice:云计算白皮书2024.pdf#p7#r1",
+    "predicted_type": "title",
+    "box": [
+      121.94,
+      79.04,
+      301.88,
+      96.71
+    ],
+    "confidence": 0.82,
+    "reasons": [
+      "章节编号样式且篇幅短、字号/字重符合标题特征"
+    ],
+    "text": "一、全球云计算发展概述 ",
+    "page_width": 595.3200073242188,
+    "page_height": 807.9600219726562
+  },
+  {
+    "audit_id": 6,
+    "page_key": "slice:arxiv_econ_em_01.pdf#p5",
+    "region_index": 0,
+    "region_id": "slice:arxiv_econ_em_01.pdf#p5#r0",
+    "predicted_type": "body",
+    "box": [
+      76.54,
+      79.05,
+      520.93,
+      591.2
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（38 行，字号约 10.9pt，行间隙 2.6pt 等）"
+    ],
+    "text": "time coefficient) as flexible functions of individual characteristics, inside utilities specified withexpert knowledge, so that the network learns the interactions between characteristics andattributes. Sign constraints ",
+    "page_width": 595.2760009765625,
+    "page_height": 841.8900146484375
+  },
+  {
+    "audit_id": 7,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p4",
+    "region_index": 2,
+    "region_id": "slice:arxiv_cs_ai_01.pdf#p4#r2",
+    "predicted_type": "figure",
+    "box": [
+      108.0,
+      80.46,
+      393.21,
+      124.21
+    ],
+    "confidence": 0.78,
+    "reasons": [
+      "PDF 图像块或矢量绘图密集簇（bbox 尺寸 ≥12×12pt）",
+      "图框内含 1 行图内标签文字（归入图区域，不单列正文）"
+    ],
+    "text": "(a) A video world model runs its full transformer at every denoising step",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 8,
+    "page_key": "audit:每日时政-12.7.pdf#p1",
+    "region_index": 2,
+    "region_id": "audit:每日时政-12.7.pdf#p1#r2",
+    "predicted_type": "figure",
+    "box": [
+      233.88,
+      550.8,
+      361.08,
+      678.0
+    ],
+    "confidence": 0.9,
+    "reasons": [
+      "PDF 图像块或矢量绘图密集簇（bbox 尺寸 ≥12×12pt）",
+      "图框内含 1 行图内标签文字（归入图区域，不单列正文）"
+    ],
+    "text": "上岸事业编",
+    "page_width": 595.2999877929688,
+    "page_height": 841.9000244140625
+  },
+  {
+    "audit_id": 9,
+    "page_key": "audit:公开-arxiv_math_ap_01.pdf#p1",
+    "region_index": 0,
+    "region_id": "audit:公开-arxiv_math_ap_01.pdf#p1#r0",
+    "predicted_type": "body",
+    "box": [
+      99.27,
+      90.6,
+      511.41,
+      101.51
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 10.8pt）"
+    ],
+    "text": "INVERSE ELECTROMAGNETIC SCATTERING IN CHIRAL MEDIA:",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 10,
+    "page_key": "audit:公开-arxiv_mistral7b_01.pdf#p2",
+    "region_index": 3,
+    "region_id": "audit:公开-arxiv_mistral7b_01.pdf#p2#r3",
+    "predicted_type": "caption",
+    "box": [
+      108.0,
+      387.76,
+      504.32,
+      446.55
+    ],
+    "confidence": 0.86,
+    "reasons": [
+      "匹配图/表编号前缀，位于图片下方 7.1pt 处",
+      "向下合并 5 行同左边界连续题注，构成完整图注/表题块"
+    ],
+    "text": "Figure 1: Sliding Window Attention. The number of operations in vanilla attention is quadratic in the sequencelength, and the memory increases linearly with the number of tokens. At inference time, this incurs higherlate",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 11,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p6",
+    "region_index": 18,
+    "region_id": "slice:arxiv_cs_ai_01.pdf#p6#r18",
+    "predicted_type": "formula",
+    "box": [
+      212.43,
+      303.02,
+      254.35,
+      318.31
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "含等号且数学字体占比 43%、非长句"
+    ],
+    "text": "dk = mrax",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 12,
+    "page_key": "audit:公开-病历基础模板_黑龙江.pdf#p1",
+    "region_index": 1,
+    "region_id": "audit:公开-病历基础模板_黑龙江.pdf#p1#r1",
+    "predicted_type": "title",
+    "box": [
+      187.68,
+      113.78,
+      407.18,
+      139.31
+    ],
+    "confidence": 0.82,
+    "reasons": [
+      "字号 22.0pt 明显大于正文 12.0pt"
+    ],
+    "text": "黑龙江省病历基础模板",
+    "page_width": 595.2999877929688,
+    "page_height": 841.9000244140625
+  },
+  {
+    "audit_id": 13,
+    "page_key": "slice:电子病历规范_西药处方_WS_T_500_4.pdf#p6",
+    "region_index": 1,
+    "region_id": "slice:电子病历规范_西药处方_WS_T_500_4.pdf#p6#r1",
+    "predicted_type": "caption",
+    "box": [
+      120.97,
+      44.4,
+      359.62,
+      55.87
+    ],
+    "confidence": 0.86,
+    "reasons": [
+      "匹配图/表编号前缀，位于表格上方 13.2pt 处"
+    ],
+    "text": "表2文档活动类元素组成及其与数据元的对应关系",
+    "page_width": 480.7799987792969,
+    "page_height": 734.0399780273438
+  },
+  {
+    "audit_id": 14,
+    "page_key": "slice:病历基础模板_黑龙江.pdf#p11",
+    "region_index": 0,
+    "region_id": "slice:病历基础模板_黑龙江.pdf#p11#r0",
+    "predicted_type": "header",
+    "box": [
+      250.35,
+      31.21,
+      369.87,
+      51.43
+    ],
+    "confidence": 0.92,
+    "reasons": [
+      "顶部首行文本跨页重复（归一化数字后命中 ≥60% 页）"
+    ],
+    "text": "医疗机构名称",
+    "page_width": 595.0,
+    "page_height": 842.0
+  },
+  {
+    "audit_id": 15,
+    "page_key": "slice:数字中国发展报告2024.pdf#p4",
+    "region_index": 1,
+    "region_id": "slice:数字中国发展报告2024.pdf#p4#r1",
+    "predicted_type": "footer",
+    "box": [
+      308.16,
+      766.77,
+      315.18,
+      785.67
+    ],
+    "confidence": 0.9,
+    "reasons": [
+      "底部页码样式独立行"
+    ],
+    "text": "2",
+    "page_width": 595.2999877929688,
+    "page_height": 841.9000244140625
+  },
+  {
+    "audit_id": 16,
+    "page_key": "audit:公开-病历基础模板_黑龙江.pdf#p2",
+    "region_index": 2,
+    "region_id": "audit:公开-病历基础模板_黑龙江.pdf#p2#r2",
+    "predicted_type": "list",
+    "box": [
+      90.84,
+      274.3,
+      507.16,
+      306.58
+    ],
+    "confidence": 0.8,
+    "reasons": [
+      "连续列表标记行、左边缘对齐（行首模式：日间医疗病历入出院记…）"
+    ],
+    "text": "日间医疗病历入出院记录......................................................................................... 50 日间医疗病历入院死亡记录..................................................................................... 51",
+    "page_width": 595.2999877929688,
+    "page_height": 841.9000244140625
+  },
+  {
+    "audit_id": 17,
+    "page_key": "slice:arxiv_econ_em_01.pdf#p6",
+    "region_index": 21,
+    "region_id": "slice:arxiv_econ_em_01.pdf#p6#r21",
+    "predicted_type": "body",
+    "box": [
+      155.78,
+      592.76,
+      208.91,
+      619.68
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（2 行，字号约 10.9pt，行间隙 -26.9pt 等）"
+    ],
+    "text": "(︃xj+ 1ψjγj",
+    "page_width": 595.2760009765625,
+    "page_height": 841.8900146484375
+  },
+  {
+    "audit_id": 18,
+    "page_key": "slice:可信数据空间发展行动计划征求意见稿.pdf#p3",
+    "region_index": 1,
+    "region_id": "slice:可信数据空间发展行动计划征求意见稿.pdf#p3#r1",
+    "predicted_type": "list",
+    "box": [
+      110.76,
+      286.14,
+      335.76,
+      302.42
+    ],
+    "confidence": 0.8,
+    "reasons": [
+      "连续列表标记行、左边缘对齐（行首模式：（四）积极推广企业可…）"
+    ],
+    "text": "（四）积极推广企业可信数据空间",
+    "page_width": 595.2999877929688,
+    "page_height": 841.9000244140625
+  },
+  {
+    "audit_id": 19,
+    "page_key": "slice:arxiv_econ_em_01.pdf#p6",
+    "region_index": 18,
+    "region_id": "slice:arxiv_econ_em_01.pdf#p6#r18",
+    "predicted_type": "body",
+    "box": [
+      76.54,
+      483.61,
+      518.77,
+      548.72
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（5 行，字号约 10.9pt，行间隙 0.9pt 等）"
+    ],
+    "text": "where Vnj is the baseline utility of good j (i.e., the systematic part of log ψnj), a functionof Xnj and zn, and Vn0 ≡0 is the location normalisation. The errors are independent acrossgoods and observations, with no rand",
+    "page_width": 595.2760009765625,
+    "page_height": 841.8900146484375
+  },
+  {
+    "audit_id": 20,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p6",
+    "region_index": 1,
+    "region_id": "slice:arxiv_cs_ai_01.pdf#p6#r1",
+    "predicted_type": "header",
+    "box": [
+      465.8,
+      25.58,
+      503.79,
+      34.55
+    ],
+    "confidence": 0.74,
+    "reasons": [
+      "位于页顶 34.5pt 边缘带内且非大字号标题"
+    ],
+    "text": "PREPRINT",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 21,
+    "page_key": "slice:云计算白皮书2024.pdf#p7",
+    "region_index": 3,
+    "region_id": "slice:云计算白皮书2024.pdf#p7#r3",
+    "predicted_type": "body",
+    "box": [
+      89.9,
+      141.44,
+      126.05,
+      159.11
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 14.0pt）"
+    ],
+    "text": "重点 ",
+    "page_width": 595.3200073242188,
+    "page_height": 807.9600219726562
+  },
+  {
+    "audit_id": 22,
+    "page_key": "audit:利用正射影像立体像对的无人机测图系统.pdf#p2",
+    "region_index": 28,
+    "region_id": "audit:利用正射影像立体像对的无人机测图系统.pdf#p2#r28",
+    "predicted_type": "body",
+    "box": [
+      410.76,
+      470.96,
+      458.31,
+      489.9
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 10.2pt）"
+    ],
+    "text": "c 对数投影法",
+    "page_width": 603.7789916992188,
+    "page_height": 858.8980102539062
+  },
+  {
+    "audit_id": 23,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p4",
+    "region_index": 11,
+    "region_id": "slice:arxiv_cs_ai_01.pdf#p4#r11",
+    "predicted_type": "body",
+    "box": [
+      256.54,
+      143.53,
+      350.0,
+      153.26
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 9.9pt）"
+    ],
+    "text": "next step, repeated N times",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 24,
+    "page_key": "slice:云计算白皮书2024.pdf#p8",
+    "region_index": 10,
+    "region_id": "slice:云计算白皮书2024.pdf#p8#r10",
+    "predicted_type": "body",
+    "box": [
+      89.9,
+      361.43,
+      505.53,
+      375.47
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 14.0pt）"
+    ],
+    "text": "云服务必须在欧盟运营和维护，所有云服务的客户数据都必须在欧盟",
+    "page_width": 595.3200073242188,
+    "page_height": 807.9600219726562
+  },
+  {
+    "audit_id": 25,
+    "page_key": "slice:病历基础模板_黑龙江.pdf#p9",
+    "region_index": 22,
+    "region_id": "slice:病历基础模板_黑龙江.pdf#p9#r22",
+    "predicted_type": "footer",
+    "box": [
+      497.33,
+      809.78,
+      518.05,
+      817.42
+    ],
+    "confidence": 0.9,
+    "reasons": [
+      "底部页码样式独立行"
+    ],
+    "text": "-7-",
+    "page_width": 595.2999877929688,
+    "page_height": 841.9000244140625
+  },
+  {
+    "audit_id": 26,
+    "page_key": "audit:AI系统：原理与架构--911页.pdf#p2",
+    "region_index": 8,
+    "region_id": "audit:AI系统：原理与架构--911页.pdf#p2#r8",
+    "predicted_type": "title",
+    "box": [
+      256.99,
+      270.45,
+      341.41,
+      282.96
+    ],
+    "confidence": 0.82,
+    "reasons": [
+      "粗体短行且在页面中部水平居中（分组小标题样式）"
+    ],
+    "text": "AI 推理系统与引擎 ",
+    "page_width": 595.2760009765625,
+    "page_height": 666.1420288085938
+  },
+  {
+    "audit_id": 27,
+    "page_key": "audit:手机拍照.pdf#p1",
+    "region_index": 6,
+    "region_id": "audit:手机拍照.pdf#p1#r6",
+    "predicted_type": "seal",
+    "box": [
+      840.0,
+      920.0,
+      1080.0,
+      1160.0
+    ],
+    "confidence": 0.82,
+    "reasons": [
+      "高饱和红章油墨像素团（近圆/椭圆、空心环结构、非实心logo或橙字）"
+    ],
+    "text": "",
+    "page_width": 1240.0,
+    "page_height": 1753.0
+  },
+  {
+    "audit_id": 28,
+    "page_key": "audit:公开-arxiv_cs_ai_02.pdf#p2",
+    "region_index": 25,
+    "region_id": "audit:公开-arxiv_cs_ai_02.pdf#p2#r25",
+    "predicted_type": "list",
+    "box": [
+      75.43,
+      418.6,
+      295.38,
+      488.99
+    ],
+    "confidence": 0.8,
+    "reasons": [
+      "连续列表标记行、左边缘对齐（行首模式：• If you w…）",
+      "连续列表标记行、左边缘对齐（行首模式：• We descr…）",
+      "连续列表标记行、左边缘对齐（行首模式：• We expla…）"
+    ],
+    "text": "• If you want to know how this framework works - go to section 4.• If you want to understand better what cognitive cost is - go to sec-• We describe 14 different tools and how they impact human cogni-• We explain how to ",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 29,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p6",
+    "region_index": 11,
+    "region_id": "slice:arxiv_cs_ai_01.pdf#p6#r11",
+    "predicted_type": "body",
+    "box": [
+      205.72,
+      272.43,
+      266.12,
+      287.01
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 10.0pt）"
+    ],
+    "text": "β(r)= clip[0,1]",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 30,
+    "page_key": "slice:arxiv_econ_em_01.pdf#p7",
+    "region_index": 21,
+    "region_id": "slice:arxiv_econ_em_01.pdf#p7#r21",
+    "predicted_type": "body",
+    "box": [
+      76.54,
+      666.49,
+      520.86,
+      700.55
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（2 行，字号约 10.9pt，行间隙 0.9pt 等）"
+    ],
+    "text": "Marshallian demand, i.e., equation (6) at λ∗, has four properties for any value of (ψ, γ, α).Firstly, it adds up: at λ∗, p0x0 + ∑︁",
+    "page_width": 595.2760009765625,
+    "page_height": 841.8900146484375
+  },
+  {
+    "audit_id": 31,
+    "page_key": "audit:利用正射影像立体像对的无人机测图系统.pdf#p2",
+    "region_index": 23,
+    "region_id": "audit:利用正射影像立体像对的无人机测图系统.pdf#p2#r23",
+    "predicted_type": "figure",
+    "box": [
+      120.37,
+      403.13,
+      237.69,
+      467.87
+    ],
+    "confidence": 0.9,
+    "reasons": [
+      "PDF 图像块或矢量绘图密集簇（bbox 尺寸 ≥12×12pt）",
+      "图框内含 4 行图内标签文字（归入图区域，不单列正文）"
+    ],
+    "text": "αZXP",
+    "page_width": 603.7789916992188,
+    "page_height": 858.8980102539062
+  },
+  {
+    "audit_id": 32,
+    "page_key": "audit:公开-arxiv_cs_ai_02.pdf#p1",
+    "region_index": 0,
+    "region_id": "audit:公开-arxiv_cs_ai_02.pdf#p1#r0",
+    "predicted_type": "title",
+    "box": [
+      65.85,
+      80.31,
+      546.14,
+      119.86
+    ],
+    "confidence": 0.82,
+    "reasons": [
+      "字号 17.2pt 明显大于正文 10.0pt"
+    ],
+    "text": "Cognitive Zeitgeist: Interactive Framework to map how Toolsimpact Humans",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 33,
+    "page_key": "slice:arxiv_econ_em_01.pdf#p6",
+    "region_index": 30,
+    "region_id": "slice:arxiv_econ_em_01.pdf#p6#r30",
+    "predicted_type": "body",
+    "box": [
+      439.56,
+      652.94,
+      445.02,
+      663.85
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 10.9pt）"
+    ],
+    "text": "1",
+    "page_width": 595.2760009765625,
+    "page_height": 841.8900146484375
+  },
+  {
+    "audit_id": 34,
+    "page_key": "slice:arxiv_cs_lg_02.pdf#p8",
+    "region_index": 15,
+    "region_id": "slice:arxiv_cs_lg_02.pdf#p8#r15",
+    "predicted_type": "body",
+    "box": [
+      306.97,
+      494.32,
+      543.09,
+      624.65
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（10 行，字号约 10.0pt，行间隙 8.9pt 等）"
+    ],
+    "text": "4.4. Generation Quality and End-to-End LatencyWe time each selected configuration on an idle RTX 4090 inone synchronized CUDA event window, from class labelsthrough autoregressive sampling and VAE decoding. Wereport medi",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 35,
+    "page_key": "slice:电子病历规范_西药处方_WS_T_500_4.pdf#p5",
+    "region_index": 0,
+    "region_id": "slice:电子病历规范_西药处方_WS_T_500_4.pdf#p5#r0",
+    "predicted_type": "header",
+    "box": [
+      384.91,
+      9.99,
+      471.06,
+      19.98
+    ],
+    "confidence": 0.92,
+    "reasons": [
+      "顶部首行文本跨页重复（归一化数字后命中 ≥60% 页）"
+    ],
+    "text": "WS/T500.4—2016",
+    "page_width": 480.7799987792969,
+    "page_height": 734.0399780273438
+  },
+  {
+    "audit_id": 36,
+    "page_key": "audit:公开-可信数据空间发展报告.pdf#p1",
+    "region_index": 2,
+    "region_id": "audit:公开-可信数据空间发展报告.pdf#p1#r2",
+    "predicted_type": "title",
+    "box": [
+      59.63,
+      244.89,
+      536.23,
+      342.5
+    ],
+    "confidence": 0.82,
+    "reasons": [
+      "字号 40.7pt 明显大于正文 15.3pt",
+      "字号 42.9pt 明显大于正文 15.3pt"
+    ],
+    "text": "可信数据空间创新发展报告(2025)",
+    "page_width": 595.2999877929688,
+    "page_height": 841.9000244140625
+  },
+  {
+    "audit_id": 37,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p4",
+    "region_index": 18,
+    "region_id": "slice:arxiv_cs_ai_01.pdf#p4#r18",
+    "predicted_type": "body",
+    "box": [
+      107.64,
+      474.83,
+      505.25,
+      495.82
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（2 行，字号约 9.9pt，行间隙 1.0pt 等）"
+    ],
+    "text": "learns from defects at exact transitions, but uses them to calibrate risk for latent-state prediction,whereas DARC predicts only the model output and keeps every native solver update.",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 38,
+    "page_key": "slice:arxiv_cs_lg_02.pdf#p8",
+    "region_index": 12,
+    "region_id": "slice:arxiv_cs_lg_02.pdf#p8#r12",
+    "predicted_type": "body",
+    "box": [
+      74.9,
+      411.31,
+      481.51,
+      457.5
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（4 行，字号约 10.0pt，行间隙 -1.9pt 等）"
+    ],
+    "text": "v3 features with the ImageNet-1k 256 × 256 refer-FID and lower IS than the selected mixture.ence (Dhariwal & Nichol, 2021; Heusel et al., 2017).We evaluate the official diffusion weights in the samepipeline.",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 39,
+    "page_key": "slice:电子病历规范_入院记录_WS_T_500_34.pdf#p6",
+    "region_index": 2,
+    "region_id": "slice:电子病历规范_入院记录_WS_T_500_34.pdf#p6#r2",
+    "predicted_type": "table",
+    "box": [
+      9.84,
+      69.02,
+      470.95,
+      195.36
+    ],
+    "confidence": 0.92,
+    "reasons": [
+      "表格检测框（PyMuPDF find_tables / 框线网格），含文字行 16 行"
+    ],
+    "text": "基数文档构成信息模块0..1家族史章节生命体征章节1..11..1体格检查章节文档体辅助检查章节0..11..1主要健康问题章节治疗计划章节0..1",
+    "page_width": 480.7799987792969,
+    "page_height": 734.0399780273438
+  },
+  {
+    "audit_id": 40,
+    "page_key": "slice:云计算白皮书2024.pdf#p7",
+    "region_index": 18,
+    "region_id": "slice:云计算白皮书2024.pdf#p7#r18",
+    "predicted_type": "body",
+    "box": [
+      89.9,
+      614.08,
+      505.25,
+      628.12
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 14.0pt）"
+    ],
+    "text": "务部报告外国人客户的详细身份信息和人工智能大模型训练活动情",
+    "page_width": 595.3200073242188,
+    "page_height": 807.9600219726562
+  },
+  {
+    "audit_id": 41,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p6",
+    "region_index": 25,
+    "region_id": "slice:arxiv_cs_ai_01.pdf#p6#r25",
+    "predicted_type": "body",
+    "box": [
+      108.0,
+      339.64,
+      505.75,
+      404.62
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（6 行，字号约 10.0pt，行间隙 0.7pt 等）"
+    ],
+    "text": "second measures the full solver-facing forecast defect, with RelRMS defined in the Appendix J.Both are computed before the anchors advance. The βk uses candidates from the old anchors, whiledk scores the saved pre-call f",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 42,
+    "page_key": "slice:可信数据空间发展行动计划征求意见稿.pdf#p3",
+    "region_index": 5,
+    "region_id": "slice:可信数据空间发展行动计划征求意见稿.pdf#p3#r5",
+    "predicted_type": "footer",
+    "box": [
+      294.12,
+      775.11,
+      301.23,
+      793.91
+    ],
+    "confidence": 0.9,
+    "reasons": [
+      "底部页码样式独立行"
+    ],
+    "text": "3",
+    "page_width": 595.2999877929688,
+    "page_height": 841.9000244140625
+  },
+  {
+    "audit_id": 43,
+    "page_key": "audit:西安信息职业大学2026年12月英语四六级考试培训.pdf#p1",
+    "region_index": 2,
+    "region_id": "audit:西安信息职业大学2026年12月英语四六级考试培训.pdf#p1#r2",
+    "predicted_type": "body",
+    "box": [
+      295.56,
+      403.92,
+      438.12,
+      428.04
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 39.6pt）"
+    ],
+    "text": "2026-12-4",
+    "page_width": 720.0,
+    "page_height": 540.0
+  },
+  {
+    "audit_id": 44,
+    "page_key": "slice:电子病历规范_入院记录_WS_T_500_34.pdf#p7",
+    "region_index": 2,
+    "region_id": "slice:电子病历规范_入院记录_WS_T_500_34.pdf#p7#r2",
+    "predicted_type": "table",
+    "box": [
+      9.84,
+      69.02,
+      470.95,
+      705.19
+    ],
+    "confidence": 0.92,
+    "reasons": [
+      "表格检测框（PyMuPDF find_tables / 框线网格），含文字行 107 行"
+    ],
+    "text": "对应的数据元元素名称基数说明与描述标识符文档记录对象或健康保健对象，其中缺省值1..*recordTarget@typeCode= \"RCT\",@ contextControlCode=\"Op\"患者角色,其中缺省值@classCode=\"PAT\"I--patientRole1..1住院号标识，其中缺省值@r0ot=\"2.16.156.10011.1.12\"，| --| --id1..1DE01.00.014.00而具体的编号置于id/@",
+    "page_width": 480.7799987792969,
+    "page_height": 734.0399780273438
+  },
+  {
+    "audit_id": 45,
+    "page_key": "slice:电子病历规范_西药处方_WS_T_500_4.pdf#p5",
+    "region_index": 10,
+    "region_id": "slice:电子病历规范_西药处方_WS_T_500_4.pdf#p5#r10",
+    "predicted_type": "caption",
+    "box": [
+      173.39,
+      420.67,
+      306.83,
+      431.4
+    ],
+    "confidence": 0.86,
+    "reasons": [
+      "匹配图/表编号前缀，位于表格上方 12.9pt 处"
+    ],
+    "text": "表1西药处方文档内容构成",
+    "page_width": 480.7799987792969,
+    "page_height": 734.0399780273438
+  },
+  {
+    "audit_id": 46,
+    "page_key": "audit:每日时政-12.7.pdf#p1",
+    "region_index": 1,
+    "region_id": "audit:每日时政-12.7.pdf#p1#r1",
+    "predicted_type": "title",
+    "box": [
+      184.81,
+      342.5,
+      410.21,
+      376.46
+    ],
+    "confidence": 0.82,
+    "reasons": [
+      "字号 34.0pt 明显大于正文 14.0pt"
+    ],
+    "text": "每日时政-12.07",
+    "page_width": 595.2999877929688,
+    "page_height": 841.9000244140625
+  },
+  {
+    "audit_id": 47,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p6",
+    "region_index": 8,
+    "region_id": "slice:arxiv_cs_ai_01.pdf#p6#r8",
+    "predicted_type": "undetermined",
+    "box": [
+      436.23,
+      237.09,
+      440.47,
+      244.06
+    ],
+    "confidence": 0.4,
+    "reasons": [
+      "孤立单字符碎片，缺少上下文无法判定归属"
+    ],
+    "text": "k",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 48,
+    "page_key": "audit:手机拍照.pdf#p1",
+    "region_index": 7,
+    "region_id": "audit:手机拍照.pdf#p1#r7",
+    "predicted_type": "title",
+    "box": [
+      681.76,
+      1059.52,
+      1048.18,
+      1114.31
+    ],
+    "confidence": 0.82,
+    "reasons": [
+      "字号 54.8pt 明显大于正文 37.1pt"
+    ],
+    "text": "单位：（盖葚件学院",
+    "page_width": 1240.0,
+    "page_height": 1753.0
+  },
+  {
+    "audit_id": 49,
+    "page_key": "slice:公共云发展模式与路径研究.pdf#p11",
+    "region_index": 1,
+    "region_id": "slice:公共云发展模式与路径研究.pdf#p11#r1",
+    "predicted_type": "footer",
+    "box": [
+      281.28,
+      774.91,
+      507.78,
+      787.87
+    ],
+    "confidence": 0.92,
+    "reasons": [
+      "底部末行文本跨页重复（归一化数字后命中 ≥60% 页）"
+    ],
+    "text": "08｜“人工智能+”时代公共云发展模式与路径研究 ",
+    "page_width": 595.0,
+    "page_height": 842.0
+  },
+  {
+    "audit_id": 50,
+    "page_key": "slice:arxiv_econ_em_01.pdf#p6",
+    "region_index": 2,
+    "region_id": "slice:arxiv_econ_em_01.pdf#p6#r2",
+    "predicted_type": "formula",
+    "box": [
+      185.23,
+      244.71,
+      345.45,
+      271.53
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "含等号且数学字体占比 33%、非长句",
+      "同一显示公式/多行公式的相邻碎片合并",
+      "吸收公式邻近 4 处上下标/符号短碎片"
+    ],
+    "text": "γjψjU(x) = ψ00 +∑︂α xααγj",
+    "page_width": 595.2760009765625,
+    "page_height": 841.8900146484375
+  },
+  {
+    "audit_id": 51,
+    "page_key": "slice:arxiv_math_ap_01.pdf#p3",
+    "region_index": 10,
+    "region_id": "slice:arxiv_math_ap_01.pdf#p3#r10",
+    "predicted_type": "formula",
+    "box": [
+      192.61,
+      553.49,
+      302.16,
+      566.36
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "数学字体占比 67% 且含运算符"
+    ],
+    "text": "u(x) = Hλ+,λ−,e(x −z)",
+    "page_width": 595.2760009765625,
+    "page_height": 841.8900146484375
+  },
+  {
+    "audit_id": 52,
+    "page_key": "audit:公开-arxiv_math_ap_01.pdf#p1",
+    "region_index": 4,
+    "region_id": "audit:公开-arxiv_math_ap_01.pdf#p1#r4",
+    "predicted_type": "undetermined",
+    "box": [
+      24.26,
+      209.82,
+      44.26,
+      582.0
+    ],
+    "confidence": 0.35,
+    "reasons": [
+      "页侧竖向长条文本（旋转边注/水印或竖列堆叠框），不作水平正文行"
+    ],
+    "text": "arXiv:2612.17233v1  [math.AP]  10 Dec 2026",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 53,
+    "page_key": "slice:arxiv_cs_lg_02.pdf#p8",
+    "region_index": 1,
+    "region_id": "slice:arxiv_cs_lg_02.pdf#p8#r1",
+    "predicted_type": "caption",
+    "box": [
+      54.94,
+      66.91,
+      541.44,
+      86.16
+    ],
+    "confidence": 0.86,
+    "reasons": [
+      "匹配图/表编号前缀，位于表格上方 22.7pt 处",
+      "向下合并 1 行同左边界连续题注，构成完整图注/表题块"
+    ],
+    "text": "Table 5. Frozen BitDance generators on ImageNet-1k. We report 50k ADM FID and IS at 256 × 256 (seed 42). NLL measuresconditional and unconditional prediction on real ImageNet-100 validation tokens.",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 54,
+    "page_key": "slice:电子病历规范_西药处方_WS_T_500_4.pdf#p5",
+    "region_index": 1,
+    "region_id": "slice:电子病历规范_西药处方_WS_T_500_4.pdf#p5#r1",
+    "predicted_type": "title",
+    "box": [
+      163.5,
+      62.16,
+      317.83,
+      96.93
+    ],
+    "confidence": 0.82,
+    "reasons": [
+      "字号 14.4pt 明显大于正文 10.7pt",
+      "章节编号样式且篇幅短、字号/字重符合标题特征"
+    ],
+    "text": "电子病历共享文档规范第4部分：西药处方",
+    "page_width": 480.7799987792969,
+    "page_height": 734.0399780273438
+  },
+  {
+    "audit_id": 55,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p4",
+    "region_index": 0,
+    "region_id": "slice:arxiv_cs_ai_01.pdf#p4#r0",
+    "predicted_type": "header",
+    "box": [
+      124.54,
+      25.35,
+      148.39,
+      34.32
+    ],
+    "confidence": 0.92,
+    "reasons": [
+      "顶部首行文本跨页重复（归一化数字后命中 ≥60% 页）"
+    ],
+    "text": "DARC",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 56,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p6",
+    "region_index": 36,
+    "region_id": "slice:arxiv_cs_ai_01.pdf#p6#r36",
+    "predicted_type": "formula",
+    "box": [
+      363.18,
+      554.27,
+      475.4,
+      593.92
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "数学字体占比 55% 且含运算符",
+      "命中公式符号与结构规则 looks_like_formula",
+      "吸收公式邻近 1 处上下标/符号短碎片"
+    ],
+    "text": "Ik = 1 + wchrch,k + wq¯qk,1ωk =max(1 −σk, ησ),",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 57,
+    "page_key": "slice:全国数据资源调查报告2024.pdf#p6",
+    "region_index": 8,
+    "region_id": "slice:全国数据资源调查报告2024.pdf#p6#r8",
+    "predicted_type": "list",
+    "box": [
+      68.74,
+      331.46,
+      217.31,
+      360.02
+    ],
+    "confidence": 0.8,
+    "reasons": [
+      "连续列表标记行、左边缘对齐（行首模式：（三）数据要素价值潜…）"
+    ],
+    "text": "（三）数据要素价值潜力持续释放",
+    "page_width": 498.89801025390625,
+    "page_height": 708.6610107421875
+  },
+  {
+    "audit_id": 58,
+    "page_key": "slice:arxiv_econ_em_01.pdf#p7",
+    "region_index": 4,
+    "region_id": "slice:arxiv_econ_em_01.pdf#p7#r4",
+    "predicted_type": "body",
+    "box": [
+      75.26,
+      206.13,
+      519.05,
+      339.12
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（10 行，字号约 10.9pt，行间隙 2.5pt 等）"
+    ],
+    "text": "The algorithm walks M = 0, 1, . . . , J and stops at the first M for which λ({(1), . . . , (M)}) >ψ(M+1)/p(M+1), with ψ(J+1)/p(J+1) ≡0. The enumeration returns the root that a numericalsolution of (7) would find, since F",
+    "page_width": 595.2760009765625,
+    "page_height": 841.8900146484375
+  },
+  {
+    "audit_id": 59,
+    "page_key": "slice:arxiv_econ_em_01.pdf#p6",
+    "region_index": 28,
+    "region_id": "slice:arxiv_econ_em_01.pdf#p6#r28",
+    "predicted_type": "body",
+    "box": [
+      342.81,
+      649.96,
+      354.66,
+      663.7
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 10.9pt）"
+    ],
+    "text": ")︃r",
+    "page_width": 595.2760009765625,
+    "page_height": 841.8900146484375
+  },
+  {
+    "audit_id": 60,
+    "page_key": "audit:利用正射影像立体像对的无人机测图系统.pdf#p2",
+    "region_index": 1,
+    "region_id": "audit:利用正射影像立体像对的无人机测图系统.pdf#p2#r1",
+    "predicted_type": "body",
+    "box": [
+      274.66,
+      64.91,
+      336.9,
+      76.43
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 10.2pt）"
+    ],
+    "text": "地理空间信息",
+    "page_width": 603.7789916992188,
+    "page_height": 858.8980102539062
+  },
+  {
+    "audit_id": 61,
+    "page_key": "audit:公开-病历基础模板_黑龙江.pdf#p1",
+    "region_index": 0,
+    "region_id": "audit:公开-病历基础模板_黑龙江.pdf#p1#r0",
+    "predicted_type": "title",
+    "box": [
+      90.0,
+      79.71,
+      133.98,
+      95.9
+    ],
+    "confidence": 0.82,
+    "reasons": [
+      "字号 15.9pt 明显大于正文 12.0pt"
+    ],
+    "text": "附件2",
+    "page_width": 595.2999877929688,
+    "page_height": 841.9000244140625
+  },
+  {
+    "audit_id": 62,
+    "page_key": "audit:公开-arxiv_cs_ai_02.pdf#p2",
+    "region_index": 15,
+    "region_id": "audit:公开-arxiv_cs_ai_02.pdf#p2#r15",
+    "predicted_type": "body",
+    "box": [
+      329.91,
+      344.16,
+      341.12,
+      353.13
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 9.0pt）"
+    ],
+    "text": "4.1",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 63,
+    "page_key": "slice:公共云发展模式与路径研究.pdf#p12",
+    "region_index": 4,
+    "region_id": "slice:公共云发展模式与路径研究.pdf#p12#r4",
+    "predicted_type": "figure",
+    "box": [
+      90.0,
+      477.6,
+      488.8,
+      709.25
+    ],
+    "confidence": 0.9,
+    "reasons": [
+      "PDF 图像块或矢量绘图密集簇（bbox 尺寸 ≥12×12pt）"
+    ],
+    "text": "",
+    "page_width": 595.0,
+    "page_height": 842.0
+  },
+  {
+    "audit_id": 64,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p6",
+    "region_index": 15,
+    "region_id": "slice:arxiv_cs_ai_01.pdf#p6#r15",
+    "predicted_type": "undetermined",
+    "box": [
+      211.35,
+      280.61,
+      215.59,
+      287.58
+    ],
+    "confidence": 0.4,
+    "reasons": [
+      "孤立单字符碎片，缺少上下文无法判定归属"
+    ],
+    "text": "k",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 65,
+    "page_key": "audit:公开-病历基础模板_黑龙江.pdf#p1",
+    "region_index": 3,
+    "region_id": "audit:公开-病历基础模板_黑龙江.pdf#p1#r3",
+    "predicted_type": "list",
+    "box": [
+      90.0,
+      177.18,
+      506.32,
+      306.3
+    ],
+    "confidence": 0.8,
+    "reasons": [
+      "连续列表标记行、左边缘对齐（行首模式：门（急）诊病历首页.…）"
+    ],
+    "text": "门（急）诊病历首页................................................................................................... 1 初诊病历记录.......................................................................................................",
+    "page_width": 595.2999877929688,
+    "page_height": 841.9000244140625
+  },
+  {
+    "audit_id": 66,
+    "page_key": "slice:可信数据空间发展报告.pdf#p12",
+    "region_index": 0,
+    "region_id": "slice:可信数据空间发展报告.pdf#p12#r0",
+    "predicted_type": "figure",
+    "box": [
+      95.12,
+      80.03,
+      499.77,
+      374.08
+    ],
+    "confidence": 0.9,
+    "reasons": [
+      "PDF 图像块或矢量绘图密集簇（bbox 尺寸 ≥12×12pt）"
+    ],
+    "text": "",
+    "page_width": 595.2999877929688,
+    "page_height": 841.9000244140625
+  },
+  {
+    "audit_id": 67,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p6",
+    "region_index": 5,
+    "region_id": "slice:arxiv_cs_ai_01.pdf#p6#r5",
+    "predicted_type": "body",
+    "box": [
+      107.53,
+      144.0,
+      504.0,
+      217.99
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（5 行，字号约 10.0pt，行间隙 10.5pt 等）"
+    ],
+    "text": "3.3FRESH-ANCHOR CALIBRATION AND DEFECT FEEDBACKQuestion: How can a fresh evaluation assess the current predictor and calibrate the next anchorsegment?When a node k is selected for a fresh evaluation, DARC first saves the",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 68,
+    "page_key": "slice:arxiv_cs_lg_02.pdf#p6",
+    "region_index": 8,
+    "region_id": "slice:arxiv_cs_lg_02.pdf#p6#r8",
+    "predicted_type": "caption",
+    "box": [
+      306.94,
+      297.69,
+      541.59,
+      336.87
+    ],
+    "confidence": 0.86,
+    "reasons": [
+      "匹配图/表编号前缀，位于图片下方 66.8pt 处",
+      "向下合并 3 行同左边界连续题注，构成完整图注/表题块"
+    ],
+    "text": "Table 3. Separation at k = 32. Normalized squared error E forthe construction, rank-65 bound and fitted heads. The gap is thebound minus the construction error. Only full Walsh fits use MonteCarlo evaluation (400k draws)",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 69,
+    "page_key": "slice:病历基础模板_黑龙江.pdf#p9",
+    "region_index": 2,
+    "region_id": "slice:病历基础模板_黑龙江.pdf#p9#r2",
+    "predicted_type": "title",
+    "box": [
+      90.5,
+      100.59,
+      172.54,
+      114.17
+    ],
+    "confidence": 0.82,
+    "reasons": [
+      "章节编号样式且篇幅短、字号/字重符合标题特征"
+    ],
+    "text": "一、患者基本信息",
+    "page_width": 595.2999877929688,
+    "page_height": 841.9000244140625
+  },
+  {
+    "audit_id": 70,
+    "page_key": "audit:利用正射影像立体像对的无人机测图系统.pdf#p1",
+    "region_index": 7,
+    "region_id": "audit:利用正射影像立体像对的无人机测图系统.pdf#p1#r7",
+    "predicted_type": "title",
+    "box": [
+      126.72,
+      128.18,
+      468.55,
+      148.21
+    ],
+    "confidence": 0.82,
+    "reasons": [
+      "字号 18.0pt 明显大于正文 10.2pt"
+    ],
+    "text": "利用正射影像立体像对的无人机测图系统",
+    "page_width": 603.7789916992188,
+    "page_height": 858.8980102539062
+  },
+  {
+    "audit_id": 71,
+    "page_key": "audit:利用正射影像立体像对的无人机测图系统.pdf#p2",
+    "region_index": 10,
+    "region_id": "audit:利用正射影像立体像对的无人机测图系统.pdf#p2#r10",
+    "predicted_type": "undetermined",
+    "box": [
+      469.2,
+      185.22,
+      474.29,
+      196.48
+    ],
+    "confidence": 0.4,
+    "reasons": [
+      "孤立单字符碎片，缺少上下文无法判定归属"
+    ],
+    "text": "d",
+    "page_width": 603.7789916992188,
+    "page_height": 858.8980102539062
+  },
+  {
+    "audit_id": 72,
+    "page_key": "audit:2026-2027-1-交通本科2026101-C语言程序设计 -实践成绩试卷分析.pdf#p2",
+    "region_index": 3,
+    "region_id": "audit:2026-2027-1-交通本科2026101-C语言程序设计 -实践成绩试卷分析.pdf#p2#r3",
+    "predicted_type": "body",
+    "box": [
+      63.39,
+      107.44,
+      144.13,
+      121.25
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 15.0pt）"
+    ],
+    "text": "主讲教师：张卫龙",
+    "page_width": 841.8900146484375,
+    "page_height": 1190.550048828125
+  },
+  {
+    "audit_id": 73,
+    "page_key": "slice:arxiv_cs_lg_02.pdf#p7",
+    "region_index": 5,
+    "region_id": "slice:arxiv_cs_lg_02.pdf#p7#r5",
+    "predicted_type": "body",
+    "box": [
+      57.69,
+      304.46,
+      106.46,
+      312.11
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 9.0pt）"
+    ],
+    "text": "ImageNet-100",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 74,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p5",
+    "region_index": 6,
+    "region_id": "slice:arxiv_cs_ai_01.pdf#p5#r6",
+    "predicted_type": "formula",
+    "box": [
+      493.05,
+      219.44,
+      504.67,
+      229.4
+    ],
+    "confidence": 0.78,
+    "reasons": [
+      "独立公式编号（N）且邻近水平带有公式行"
+    ],
+    "text": "(1)",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 75,
+    "page_key": "audit:公开-数字中国发展报告2024.pdf#p1",
+    "region_index": 0,
+    "region_id": "audit:公开-数字中国发展报告2024.pdf#p1#r0",
+    "predicted_type": "body",
+    "box": [
+      152.24,
+      228.76,
+      440.66,
+      329.77
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（2 行，字号约 38.6pt，行间隙 23.3pt 等）"
+    ],
+    "text": "数字中国发展报告（2024年）",
+    "page_width": 595.2999877929688,
+    "page_height": 841.9000244140625
+  },
+  {
+    "audit_id": 76,
+    "page_key": "slice:全国数据资源调查报告2024.pdf#p6",
+    "region_index": 20,
+    "region_id": "slice:全国数据资源调查报告2024.pdf#p6#r20",
+    "predicted_type": "list",
+    "box": [
+      68.74,
+      530.05,
+      197.19,
+      558.61
+    ],
+    "confidence": 0.8,
+    "reasons": [
+      "连续列表标记行、左边缘对齐（行首模式：（五）企业用数活力逐…）"
+    ],
+    "text": "（五）企业用数活力逐步提升",
+    "page_width": 498.89801025390625,
+    "page_height": 708.6610107421875
+  },
+  {
+    "audit_id": 77,
+    "page_key": "audit:公开-arxiv_cs_ai_02.pdf#p1",
+    "region_index": 14,
+    "region_id": "audit:公开-arxiv_cs_ai_02.pdf#p1#r14",
+    "predicted_type": "figure",
+    "box": [
+      129.46,
+      238.94,
+      482.54,
+      575.7
+    ],
+    "confidence": 0.9,
+    "reasons": [
+      "PDF 图像块或矢量绘图密集簇（bbox 尺寸 ≥12×12pt）"
+    ],
+    "text": "",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 78,
+    "page_key": "slice:电子病历规范_入院记录_WS_T_500_34.pdf#p8",
+    "region_index": 2,
+    "region_id": "slice:电子病历规范_入院记录_WS_T_500_34.pdf#p8#r2",
+    "predicted_type": "table",
+    "box": [
+      9.84,
+      69.02,
+      470.95,
+      691.7
+    ],
+    "confidence": 0.92,
+    "reasons": [
+      "表格检测框（PyMuPDF find_tables / 框线网格），含文字行 87 行"
+    ],
+    "text": "对应的数据元基数说明与描述元素名称标识符informant病史陈述者0..*0..1I--assignedEntity[ --I --id 0..1陈述者与患者的关系代码，其中I--| --code@codeSystem= \"2.16.156.10011.2.3.3.8\",0..1DE02.10.024.00@codeSystemName=\"家庭关系代码表\"I--|--assignedPerson0..1|--|--|--name0..",
+    "page_width": 480.7799987792969,
+    "page_height": 734.0399780273438
+  },
+  {
+    "audit_id": 79,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p5",
+    "region_index": 25,
+    "region_id": "slice:arxiv_cs_ai_01.pdf#p5#r25",
+    "predicted_type": "footer",
+    "box": [
+      303.51,
+      752.19,
+      308.49,
+      762.16
+    ],
+    "confidence": 0.9,
+    "reasons": [
+      "底部页码样式独立行"
+    ],
+    "text": "5",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 80,
+    "page_key": "audit:利用正射影像立体像对的无人机测图系统.pdf#p1",
+    "region_index": 9,
+    "region_id": "audit:利用正射影像立体像对的无人机测图系统.pdf#p1#r9",
+    "predicted_type": "body",
+    "box": [
+      181.84,
+      161.91,
+      392.73,
+      176.42
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 10.2pt）"
+    ],
+    "text": "1，武瑞宏1，张卫龙1，杨远超1，石硕",
+    "page_width": 603.7789916992188,
+    "page_height": 858.8980102539062
+  },
+  {
+    "audit_id": 81,
+    "page_key": "audit:公开-arxiv_cs_lg_01.pdf#p1",
+    "region_index": 13,
+    "region_id": "audit:公开-arxiv_cs_lg_01.pdf#p1#r13",
+    "predicted_type": "figure",
+    "box": [
+      317.25,
+      246.86,
+      560.33,
+      469.63
+    ],
+    "confidence": 0.78,
+    "reasons": [
+      "PDF 图像块或矢量绘图密集簇（bbox 尺寸 ≥12×12pt）",
+      "图框内含 14 行图内标签文字（归入图区域，不单列正文）"
+    ],
+    "text": "Physically implausible!InputGenerationPhysically plausibleInputInterpolationTEACHERKeyframeNo externalsupervision!InputGenerationSTUDENTImproved physical plausibility in video generation!",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 82,
+    "page_key": "slice:电子病历规范_入院记录_WS_T_500_34.pdf#p6",
+    "region_index": 3,
+    "region_id": "slice:电子病历规范_入院记录_WS_T_500_34.pdf#p6#r3",
+    "predicted_type": "body",
+    "box": [
+      8.43,
+      224.58,
+      77.72,
+      235.68
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 10.4pt）"
+    ],
+    "text": "5文档头规范",
+    "page_width": 480.7799987792969,
+    "page_height": 734.0399780273438
+  },
+  {
+    "audit_id": 83,
+    "page_key": "slice:云计算白皮书2024.pdf#p8",
+    "region_index": 14,
+    "region_id": "slice:云计算白皮书2024.pdf#p8#r14",
+    "predicted_type": "body",
+    "box": [
+      117.98,
+      486.25,
+      505.53,
+      500.29
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 14.0pt）"
+    ],
+    "text": "东南亚和中东地区国家发布数字路线图、法案，将投资和发展云",
+    "page_width": 595.3200073242188,
+    "page_height": 807.9600219726562
+  },
+  {
+    "audit_id": 84,
+    "page_key": "audit:公开-可信数据空间发展报告.pdf#p2",
+    "region_index": 0,
+    "region_id": "audit:公开-可信数据空间发展报告.pdf#p2#r0",
+    "predicted_type": "title",
+    "box": [
+      150.13,
+      361.18,
+      446.58,
+      463.89
+    ],
+    "confidence": 0.82,
+    "reasons": [
+      "字号 63.2pt 明显大于正文 18.2pt",
+      "字号 32.3pt 明显大于正文 18.2pt"
+    ],
+    "text": "?T可信数据空间发展联盟",
+    "page_width": 595.2999877929688,
+    "page_height": 841.9000244140625
+  },
+  {
+    "audit_id": 85,
+    "page_key": "slice:可信数据空间发展报告.pdf#p10",
+    "region_index": 3,
+    "region_id": "slice:可信数据空间发展报告.pdf#p10#r3",
+    "predicted_type": "footer",
+    "box": [
+      294.6,
+      778.98,
+      300.6,
+      795.12
+    ],
+    "confidence": 0.9,
+    "reasons": [
+      "底部页码样式独立行"
+    ],
+    "text": "1",
+    "page_width": 595.2999877929688,
+    "page_height": 841.9000244140625
+  },
+  {
+    "audit_id": 86,
+    "page_key": "slice:公共云发展模式与路径研究.pdf#p13",
+    "region_index": 2,
+    "region_id": "slice:公共云发展模式与路径研究.pdf#p13#r2",
+    "predicted_type": "figure",
+    "box": [
+      90.0,
+      407.1,
+      505.3,
+      640.7
+    ],
+    "confidence": 0.9,
+    "reasons": [
+      "PDF 图像块或矢量绘图密集簇（bbox 尺寸 ≥12×12pt）"
+    ],
+    "text": "",
+    "page_width": 595.0,
+    "page_height": 842.0
+  },
+  {
+    "audit_id": 87,
+    "page_key": "slice:电子病历规范_入院记录_WS_T_500_34.pdf#p6",
+    "region_index": 0,
+    "region_id": "slice:电子病历规范_入院记录_WS_T_500_34.pdf#p6#r0",
+    "predicted_type": "header",
+    "box": [
+      10.63,
+      9.99,
+      102.64,
+      19.98
+    ],
+    "confidence": 0.92,
+    "reasons": [
+      "顶部首行文本跨页重复（归一化数字后命中 ≥60% 页）"
+    ],
+    "text": "WS/T500.34—2016",
+    "page_width": 480.7799987792969,
+    "page_height": 734.0399780273438
+  },
+  {
+    "audit_id": 88,
+    "page_key": "audit:公开-arxiv_cs_lg_01.pdf#p1",
+    "region_index": 5,
+    "region_id": "audit:公开-arxiv_cs_lg_01.pdf#p1#r5",
+    "predicted_type": "body",
+    "box": [
+      99.65,
+      197.38,
+      512.35,
+      206.48
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 10.0pt）"
+    ],
+    "text": "{md.zama, david.romero, salman.khan, ivan.laptev, fabio.pizzati}@mbzuai.ac.ae",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 89,
+    "page_key": "slice:arxiv_econ_em_01.pdf#p6",
+    "region_index": 9,
+    "region_id": "slice:arxiv_econ_em_01.pdf#p6#r9",
+    "predicted_type": "formula",
+    "box": [
+      183.94,
+      404.19,
+      343.76,
+      416.88
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "含等号且数学字体占比 36%、非长句",
+      "同一显示公式/多行公式的相邻碎片合并"
+    ],
+    "text": "α = 1 −exp(a),γj = exp(cj),",
+    "page_width": 595.2760009765625,
+    "page_height": 841.8900146484375
+  },
+  {
+    "audit_id": 90,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p4",
+    "region_index": 17,
+    "region_id": "slice:arxiv_cs_ai_01.pdf#p4#r17",
+    "predicted_type": "caption",
+    "box": [
+      107.64,
+      370.18,
+      505.24,
+      446.12
+    ],
+    "confidence": 0.86,
+    "reasons": [
+      "匹配图/表编号前缀，位于图片下方 22.3pt 处",
+      "向下合并 6 行同左边界连续题注，构成完整图注/表题块"
+    ],
+    "text": "FIGURE 3: Overview of DARC. (a) A video world model runs its diffusion transformer Fθ ateach of ∼60 denoising steps, which dominates inference cost. (b) DARC is a training-free plug-in,which either calls Fθ or predicts i",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 91,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p6",
+    "region_index": 34,
+    "region_id": "slice:arxiv_cs_ai_01.pdf#p6#r34",
+    "predicted_type": "formula",
+    "box": [
+      136.6,
+      553.36,
+      274.84,
+      628.48
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "含等号且数学字体占比 50%、非长句",
+      "数学字体占比 85% 且含运算符",
+      "数学字体占比 59% 且含运算符",
+      "吸收公式邻近 5 处上下标/符号短碎片"
+    ],
+    "text": ")︁,˜︁dk = maxj1γk = |tk −tk−1|,Rproj= Rseg + d˜k︁γkIk ωk,k⇐⇒ak = 0k",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 92,
+    "page_key": "audit:每日时政-12.7.pdf#p1",
+    "region_index": 0,
+    "region_id": "audit:每日时政-12.7.pdf#p1#r0",
+    "predicted_type": "figure",
+    "box": [
+      12.6,
+      7.68,
+      132.24,
+      64.8
+    ],
+    "confidence": 0.9,
+    "reasons": [
+      "PDF 图像块或矢量绘图密集簇（bbox 尺寸 ≥12×12pt）",
+      "图框内含 1 行图内标签文字（归入图区域，不单列正文）"
+    ],
+    "text": "粉笔",
+    "page_width": 595.2999877929688,
+    "page_height": 841.9000244140625
+  },
+  {
+    "audit_id": 93,
+    "page_key": "slice:arxiv_math_ap_01.pdf#p1",
+    "region_index": 10,
+    "region_id": "slice:arxiv_math_ap_01.pdf#p1#r10",
+    "predicted_type": "body",
+    "box": [
+      425.43,
+      445.88,
+      450.35,
+      460.19
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 10.9pt）"
+    ],
+    "text": ")︂dx.",
+    "page_width": 595.2760009765625,
+    "page_height": 841.8900146484375
+  },
+  {
+    "audit_id": 94,
+    "page_key": "slice:电子病历规范_西药处方_WS_T_500_4.pdf#p5",
+    "region_index": 14,
+    "region_id": "slice:电子病历规范_西药处方_WS_T_500_4.pdf#p5#r14",
+    "predicted_type": "footer",
+    "box": [
+      31.53,
+      698.15,
+      294.73,
+      708.88
+    ],
+    "confidence": 0.74,
+    "reasons": [
+      "位于页底 698.2pt 边缘带内"
+    ],
+    "text": "文档活动类元素组成及其与数据元的对应关系描述见表2。",
+    "page_width": 480.7799987792969,
+    "page_height": 734.0399780273438
+  },
+  {
+    "audit_id": 95,
+    "page_key": "slice:电子病历规范_西药处方_WS_T_500_4.pdf#p5",
+    "region_index": 11,
+    "region_id": "slice:电子病历规范_西药处方_WS_T_500_4.pdf#p5#r11",
+    "predicted_type": "table",
+    "box": [
+      9.84,
+      444.26,
+      470.95,
+      624.74
+    ],
+    "confidence": 0.92,
+    "reasons": [
+      "表格检测框（PyMuPDF find_tables / 框线网格），含文字行 23 行"
+    ],
+    "text": "基数文档构成信息模块1..1文档活动类信息患者信息1..1创作者信息1..1文档头0..1数据录人者信息1..1文档管理者信息关联活动信息0..*1..1诊断记录章节文档体1..1用药章节费用章节1..1",
+    "page_width": 480.7799987792969,
+    "page_height": 734.0399780273438
+  },
+  {
+    "audit_id": 96,
+    "page_key": "audit:公开-arxiv_cs_ai_02.pdf#p1",
+    "region_index": 16,
+    "region_id": "audit:公开-arxiv_cs_ai_02.pdf#p1#r16",
+    "predicted_type": "caption",
+    "box": [
+      53.8,
+      588.2,
+      559.69,
+      641.0
+    ],
+    "confidence": 0.86,
+    "reasons": [
+      "匹配图/表编号前缀，位于图片下方 12.5pt 处",
+      "向下合并 4 行同左边界连续题注，构成完整图注/表题块"
+    ],
+    "text": "Figure 1: KChart (k-chart.com) – Cognitive chart of tools’ impact on human cognition. In the middle, green area – positive impact (cogni-tive extension) on both memory and attention, with tools like Head-Up Display (HUD)",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 97,
+    "page_key": "slice:arxiv_math_ap_01.pdf#p1",
+    "region_index": 9,
+    "region_id": "slice:arxiv_math_ap_01.pdf#p1#r9",
+    "predicted_type": "body",
+    "box": [
+      387.32,
+      449.27,
+      424.92,
+      462.09
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 10.9pt）"
+    ],
+    "text": "−χ{v<0}",
+    "page_width": 595.2760009765625,
+    "page_height": 841.8900146484375
+  },
+  {
+    "audit_id": 98,
+    "page_key": "audit:电子发票 (4).pdf#p1",
+    "region_index": 7,
+    "region_id": "audit:电子发票 (4).pdf#p1#r7",
+    "predicted_type": "undetermined",
+    "box": [
+      585.24,
+      83.74,
+      594.23,
+      146.74
+    ],
+    "confidence": 0.35,
+    "reasons": [
+      "页侧竖向长条文本（旋转边注/水印或竖列堆叠框），不作水平正文行"
+    ],
+    "text": "下载次数：1   ",
+    "page_width": 595.2755737304688,
+    "page_height": 396.85040283203125
+  },
+  {
+    "audit_id": 99,
+    "page_key": "slice:arxiv_econ_em_01.pdf#p7",
+    "region_index": 5,
+    "region_id": "slice:arxiv_econ_em_01.pdf#p7#r5",
+    "predicted_type": "formula",
+    "box": [
+      238.8,
+      353.0,
+      356.47,
+      368.28
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "命中公式符号与结构规则 looks_like_formula",
+      "吸收公式邻近 1 处上下标/符号短碎片"
+    ],
+    "text": "Vnj = δj + β′Xnj + θ′jzn,",
+    "page_width": 595.2760009765625,
+    "page_height": 841.8900146484375
+  },
+  {
+    "audit_id": 100,
+    "page_key": "slice:云计算白皮书2024.pdf#p9",
+    "region_index": 3,
+    "region_id": "slice:云计算白皮书2024.pdf#p9#r3",
+    "predicted_type": "body",
+    "box": [
+      89.9,
+      142.55,
+      505.62,
+      158.09
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 14.0pt）"
+    ],
+    "text": "速新加坡公共部门对人工智能技术的采用。2023 年4 月，沙特宣布",
+    "page_width": 595.3200073242188,
+    "page_height": 807.9600219726562
+  },
+  {
+    "audit_id": 101,
+    "page_key": "slice:可信数据空间发展行动计划征求意见稿.pdf#p5",
+    "region_index": 7,
+    "region_id": "slice:可信数据空间发展行动计划征求意见稿.pdf#p5#r7",
+    "predicted_type": "footer",
+    "box": [
+      294.12,
+      775.11,
+      301.23,
+      793.91
+    ],
+    "confidence": 0.9,
+    "reasons": [
+      "底部页码样式独立行"
+    ],
+    "text": "5",
+    "page_width": 595.2999877929688,
+    "page_height": 841.9000244140625
+  },
+  {
+    "audit_id": 102,
+    "page_key": "slice:全国数据资源调查报告2024.pdf#p6",
+    "region_index": 4,
+    "region_id": "slice:全国数据资源调查报告2024.pdf#p6#r4",
+    "predicted_type": "list",
+    "box": [
+      68.74,
+      281.46,
+      216.44,
+      310.02
+    ],
+    "confidence": 0.8,
+    "reasons": [
+      "连续列表标记行、左边缘对齐（行首模式：（一）数据资源规模优…）"
+    ],
+    "text": "（一）数据资源规模优势持续扩大",
+    "page_width": 498.89801025390625,
+    "page_height": 708.6610107421875
+  },
+  {
+    "audit_id": 103,
+    "page_key": "slice:可信数据空间发展行动计划征求意见稿.pdf#p5",
+    "region_index": 3,
+    "region_id": "slice:可信数据空间发展行动计划征求意见稿.pdf#p5#r3",
+    "predicted_type": "list",
+    "box": [
+      110.76,
+      374.35,
+      365.76,
+      390.62
+    ],
+    "confidence": 0.8,
+    "reasons": [
+      "连续列表标记行、左边缘对齐（行首模式：（九）制订推广可信数…）"
+    ],
+    "text": "（九）制订推广可信数据空间关键标准",
+    "page_width": 595.2999877929688,
+    "page_height": 841.9000244140625
+  },
+  {
+    "audit_id": 104,
+    "page_key": "slice:病历基础模板_黑龙江.pdf#p10",
+    "region_index": 17,
+    "region_id": "slice:病历基础模板_黑龙江.pdf#p10#r17",
+    "predicted_type": "footer",
+    "box": [
+      264.35,
+      801.88,
+      301.43,
+      812.8
+    ],
+    "confidence": 0.74,
+    "reasons": [
+      "位于页底 801.9pt 边缘带内"
+    ],
+    "text": "第  页",
+    "page_width": 595.0,
+    "page_height": 842.0
+  },
+  {
+    "audit_id": 105,
+    "page_key": "slice:云计算白皮书2024.pdf#p9",
+    "region_index": 0,
+    "region_id": "slice:云计算白皮书2024.pdf#p9#r0",
+    "predicted_type": "header",
+    "box": [
+      247.01,
+      43.58,
+      353.05,
+      53.54
+    ],
+    "confidence": 0.92,
+    "reasons": [
+      "顶部首行文本跨页重复（归一化数字后命中 ≥60% 页）"
+    ],
+    "text": "云计算白皮书（2024 年） ",
+    "page_width": 595.3200073242188,
+    "page_height": 807.9600219726562
+  },
+  {
+    "audit_id": 106,
+    "page_key": "audit:电子发票 (4).pdf#p1",
+    "region_index": 4,
+    "region_id": "audit:电子发票 (4).pdf#p1#r4",
+    "predicted_type": "seal",
+    "box": [
+      253.69,
+      18.98,
+      337.59,
+      82.9
+    ],
+    "confidence": 0.82,
+    "reasons": [
+      "高饱和红章油墨像素团（近圆/椭圆、空心环结构、非实心logo或橙字）"
+    ],
+    "text": "",
+    "page_width": 595.2755737304688,
+    "page_height": 396.85040283203125
+  },
+  {
+    "audit_id": 107,
+    "page_key": "slice:云计算白皮书2024.pdf#p9",
+    "region_index": 10,
+    "region_id": "slice:云计算白皮书2024.pdf#p9#r10",
+    "predicted_type": "body",
+    "box": [
+      89.9,
+      361.43,
+      512.59,
+      375.47
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 14.0pt）"
+    ],
+    "text": "业的云部署进程，加强云产业竞争力，打造云产业永续发展的生态圈。",
+    "page_width": 595.3200073242188,
+    "page_height": 807.9600219726562
+  },
+  {
+    "audit_id": 108,
+    "page_key": "slice:arxiv_econ_em_01.pdf#p6",
+    "region_index": 14,
+    "region_id": "slice:arxiv_econ_em_01.pdf#p6#r14",
+    "predicted_type": "body",
+    "box": [
+      165.32,
+      463.3,
+      219.81,
+      476.84
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 10.9pt）"
+    ],
+    "text": "(︁Vnj + σεnj",
+    "page_width": 595.2760009765625,
+    "page_height": 841.8900146484375
+  },
+  {
+    "audit_id": 109,
+    "page_key": "audit:利用正射影像立体像对的无人机测图系统.pdf#p2",
+    "region_index": 19,
+    "region_id": "audit:利用正射影像立体像对的无人机测图系统.pdf#p2#r19",
+    "predicted_type": "undetermined",
+    "box": [
+      461.72,
+      311.02,
+      465.11,
+      331.61
+    ],
+    "confidence": 0.4,
+    "reasons": [
+      "孤立单字符碎片，缺少上下文无法判定归属"
+    ],
+    "text": ")",
+    "page_width": 603.7789916992188,
+    "page_height": 858.8980102539062
+  },
+  {
+    "audit_id": 110,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p6",
+    "region_index": 39,
+    "region_id": "slice:arxiv_cs_ai_01.pdf#p6#r39",
+    "predicted_type": "formula",
+    "box": [
+      493.05,
+      616.4,
+      504.67,
+      626.36
+    ],
+    "confidence": 0.78,
+    "reasons": [
+      "独立公式编号（N）且邻近水平带有公式行"
+    ],
+    "text": "(4)",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 111,
+    "page_key": "slice:可信数据空间发展报告.pdf#p10",
+    "region_index": 1,
+    "region_id": "slice:可信数据空间发展报告.pdf#p10#r1",
+    "predicted_type": "list",
+    "box": [
+      110.76,
+      471.15,
+      411.83,
+      488.78
+    ],
+    "confidence": 0.8,
+    "reasons": [
+      "连续列表标记行、左边缘对齐（行首模式：（一）全国掀起空间热…）"
+    ],
+    "text": "（一）全国掀起空间热潮，试点培育多点开花",
+    "page_width": 595.2999877929688,
+    "page_height": 841.9000244140625
+  },
+  {
+    "audit_id": 112,
+    "page_key": "slice:电子病历规范_入院记录_WS_T_500_34.pdf#p7",
+    "region_index": 3,
+    "region_id": "slice:电子病历规范_入院记录_WS_T_500_34.pdf#p7#r3",
+    "predicted_type": "footer",
+    "box": [
+      452.0,
+      714.8,
+      458.23,
+      722.57
+    ],
+    "confidence": 0.9,
+    "reasons": [
+      "底部页码样式独立行"
+    ],
+    "text": "3",
+    "page_width": 480.7799987792969,
+    "page_height": 734.0399780273438
+  },
+  {
+    "audit_id": 113,
+    "page_key": "audit:公开-arxiv_cs_ai_02.pdf#p2",
+    "region_index": 18,
+    "region_id": "audit:公开-arxiv_cs_ai_02.pdf#p2#r18",
+    "predicted_type": "body",
+    "box": [
+      365.55,
+      355.12,
+      446.17,
+      364.09
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 9.0pt）"
+    ],
+    "text": "vs. post-use Outcomes",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 114,
+    "page_key": "audit:公开-arxiv_cs_lg_01.pdf#p1",
+    "region_index": 15,
+    "region_id": "audit:公开-arxiv_cs_lg_01.pdf#p1#r15",
+    "predicted_type": "body",
+    "box": [
+      317.25,
+      536.02,
+      553.5,
+      713.41
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（15 行，字号约 10.0pt，行间隙 2.0pt 等）"
+    ],
+    "text": "tween a video diffusion model and a separately pretrainedvideo encoder, and aligns their representations to improvegeneration. While effective, this strategy derives its super-vision from an external encoder. The benefit",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 115,
+    "page_key": "audit:利用正射影像立体像对的无人机测图系统.pdf#p1",
+    "region_index": 5,
+    "region_id": "audit:利用正射影像立体像对的无人机测图系统.pdf#p1#r5",
+    "predicted_type": "header",
+    "box": [
+      482.38,
+      64.84,
+      531.15,
+      76.73
+    ],
+    "confidence": 0.86,
+    "reasons": [
+      "顶部卷期号/ISSN 期刊眉题样式（页顶 12% 内）"
+    ],
+    "text": "Vol.22, No.5",
+    "page_width": 603.7789916992188,
+    "page_height": 858.8980102539062
+  },
+  {
+    "audit_id": 116,
+    "page_key": "slice:全国数据资源调查报告2024.pdf#p6",
+    "region_index": 16,
+    "region_id": "slice:全国数据资源调查报告2024.pdf#p6#r16",
+    "predicted_type": "list",
+    "box": [
+      68.74,
+      480.05,
+      175.61,
+      508.61
+    ],
+    "confidence": 0.8,
+    "reasons": [
+      "连续列表标记行、左边缘对齐（行首模式：（三）智能算力加速布…）"
+    ],
+    "text": "（三）智能算力加速布局",
+    "page_width": 498.89801025390625,
+    "page_height": 708.6610107421875
+  },
+  {
+    "audit_id": 117,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p6",
+    "region_index": 38,
+    "region_id": "slice:arxiv_cs_ai_01.pdf#p6#r38",
+    "predicted_type": "body",
+    "box": [
+      208.77,
+      613.72,
+      334.58,
+      627.62
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 10.0pt）"
+    ],
+    "text": "Rproj< εandk −j1 < m.",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 118,
+    "page_key": "slice:病历基础模板_黑龙江.pdf#p9",
+    "region_index": 19,
+    "region_id": "slice:病历基础模板_黑龙江.pdf#p9#r19",
+    "predicted_type": "body",
+    "box": [
+      89.65,
+      621.77,
+      182.69,
+      633.23
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 12.3pt）"
+    ],
+    "text": "四、用药建议及指导",
+    "page_width": 595.2999877929688,
+    "page_height": 841.9000244140625
+  },
+  {
+    "audit_id": 119,
+    "page_key": "slice:arxiv_math_ap_01.pdf#p2",
+    "region_index": 5,
+    "region_id": "slice:arxiv_math_ap_01.pdf#p2#r5",
+    "predicted_type": "formula",
+    "box": [
+      223.2,
+      437.87,
+      371.58,
+      454.56
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "数学字体占比 68% 且含运算符"
+    ],
+    "text": "Ha,b,e(x) = a(x · e)+ −b(x · e)−",
+    "page_width": 595.2760009765625,
+    "page_height": 841.8900146484375
+  },
+  {
+    "audit_id": 120,
+    "page_key": "audit:利用正射影像立体像对的无人机测图系统.pdf#p1",
+    "region_index": 13,
+    "region_id": "audit:利用正射影像立体像对的无人机测图系统.pdf#p1#r13",
+    "predicted_type": "body",
+    "box": [
+      62.36,
+      205.78,
+      532.91,
+      279.63
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（6 行，字号约 10.2pt，行间隙 3.6pt 等）"
+    ],
+    "text": "摘要：利用无人机影像通过传统立体像对模型测图时需要频繁切换像对，将无人机影像制作为实景三维模型测图时则需频繁平移、缩放和旋转模型，两种方式都存在效率低的问题。正射影像立体像对可将成百上千个立体像对的左右片各自无缝拼接起来，形成覆盖超大范围的立体像对。开发了基于正射影像立体像对的无人机测图系统，作业模式与传统立体像对相似，但避免了像对切换，提高了作业效率。在多个项目中开展了1∶2 000测图实验，该系统平面精度约为0.2 m，高程精度为0",
+    "page_width": 603.7789916992188,
+    "page_height": 858.8980102539062
+  },
+  {
+    "audit_id": 121,
+    "page_key": "audit:公开-arxiv_cs_ai_02.pdf#p2",
+    "region_index": 43,
+    "region_id": "audit:公开-arxiv_cs_ai_02.pdf#p2#r43",
+    "predicted_type": "body",
+    "box": [
+      329.91,
+      420.87,
+      341.12,
+      429.84
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 9.0pt）"
+    ],
+    "text": "5.1",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 122,
+    "page_key": "slice:arxiv_econ_em_01.pdf#p6",
+    "region_index": 5,
+    "region_id": "slice:arxiv_econ_em_01.pdf#p6#r5",
+    "predicted_type": "body",
+    "box": [
+      383.08,
+      244.61,
+      410.05,
+      263.06
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（2 行，字号约 10.9pt，行间隙 -3.5pt 等）"
+    ],
+    "text": "]︃−1,",
+    "page_width": 595.2760009765625,
+    "page_height": 841.8900146484375
+  },
+  {
+    "audit_id": 123,
+    "page_key": "slice:arxiv_econ_em_01.pdf#p5",
+    "region_index": 3,
+    "region_id": "slice:arxiv_econ_em_01.pdf#p5#r3",
+    "predicted_type": "footer",
+    "box": [
+      294.91,
+      786.72,
+      300.37,
+      797.63
+    ],
+    "confidence": 0.9,
+    "reasons": [
+      "底部页码样式独立行"
+    ],
+    "text": "5",
+    "page_width": 595.2760009765625,
+    "page_height": 841.8900146484375
+  },
+  {
+    "audit_id": 124,
+    "page_key": "slice:数字中国发展报告2024.pdf#p3",
+    "region_index": 2,
+    "region_id": "slice:数字中国发展报告2024.pdf#p3#r2",
+    "predicted_type": "footer",
+    "box": [
+      308.16,
+      766.77,
+      315.18,
+      785.67
+    ],
+    "confidence": 0.9,
+    "reasons": [
+      "底部页码样式独立行"
+    ],
+    "text": "1",
+    "page_width": 595.2999877929688,
+    "page_height": 841.9000244140625
+  },
+  {
+    "audit_id": 125,
+    "page_key": "slice:病历基础模板_黑龙江.pdf#p9",
+    "region_index": 18,
+    "region_id": "slice:病历基础模板_黑龙江.pdf#p9#r18",
+    "predicted_type": "table",
+    "box": [
+      88.73,
+      497.27,
+      506.79,
+      616.02
+    ],
+    "confidence": 0.92,
+    "reasons": [
+      "表格检测框（PyMuPDF find_tables / 框线网格），含文字行 5 行"
+    ],
+    "text": "药品名称|商品名规格开始服用时间停止服用时间备注治疗目的用法用量",
+    "page_width": 595.2999877929688,
+    "page_height": 841.9000244140625
+  },
+  {
+    "audit_id": 126,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p5",
+    "region_index": 3,
+    "region_id": "slice:arxiv_cs_ai_01.pdf#p5#r3",
+    "predicted_type": "formula",
+    "box": [
+      236.86,
+      164.83,
+      373.95,
+      236.34
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "数学字体占比 56% 且含运算符",
+      "同一显示公式/多行公式的相邻碎片合并",
+      "吸收公式邻近 2 处上下标/符号短碎片"
+    ],
+    "text": "xdk = πx(sdak = 1,Y˜︁k =Yˆ︁k,ak = 0,(︂sd)︂.sdk+1 = Ψkk, G( Y˜︁k)",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 127,
+    "page_key": "audit:公开-arxiv_cs_lg_01.pdf#p2",
+    "region_index": 2,
+    "region_id": "audit:公开-arxiv_cs_lg_01.pdf#p2#r2",
+    "predicted_type": "body",
+    "box": [
+      66.97,
+      506.79,
+      262.69,
+      516.75
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 10.0pt）"
+    ],
+    "text": "proving physical plausibility in video generation.",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 128,
+    "page_key": "slice:arxiv_econ_em_01.pdf#p7",
+    "region_index": 1,
+    "region_id": "slice:arxiv_econ_em_01.pdf#p7#r1",
+    "predicted_type": "formula",
+    "box": [
+      180.89,
+      171.09,
+      520.02,
+      205.64
+    ],
+    "confidence": 0.78,
+    "reasons": [
+      "数学字体占比 75% 且含运算符",
+      "同一显示公式/多行公式的相邻碎片合并",
+      "吸收公式邻近 2 处上下标/符号短碎片"
+    ],
+    "text": "B + ∑︁(︃λ(S) =p0(ψ0/p0)r + ∑︁.(8)k∈S pkγk(ψk/pk)r",
+    "page_width": 595.2760009765625,
+    "page_height": 841.8900146484375
+  },
+  {
+    "audit_id": 129,
+    "page_key": "audit:公开-arxiv_cs_ai_02.pdf#p2",
+    "region_index": 38,
+    "region_id": "audit:公开-arxiv_cs_ai_02.pdf#p2#r38",
+    "predicted_type": "list",
+    "box": [
+      75.43,
+      667.73,
+      294.04,
+      678.34
+    ],
+    "confidence": 0.8,
+    "reasons": [
+      "连续列表标记行、左边缘对齐（行首模式：• We belie…）"
+    ],
+    "text": "• We believe that this work may offer a clearer understanding of the",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 130,
+    "page_key": "audit:电子发票 (4).pdf#p1",
+    "region_index": 6,
+    "region_id": "audit:电子发票 (4).pdf#p1#r6",
+    "predicted_type": "table",
+    "box": [
+      12.76,
+      85.04,
+      583.26,
+      351.5
+    ],
+    "confidence": 0.92,
+    "reasons": [
+      "表格检测框（PyMuPDF find_tables / 框线网格），含文字行 47 行"
+    ],
+    "text": "购销名称：南京中兴新软件有限责任公司名称：安徽翎美体育用品有限公司买售方方信信9132010068670030XU91340100MA2MRJM503统一社会信用代码/纳税人识别号：统一社会信用代码/纳税人识别号：息息项目名称规格型号单 位数 量单 价金 额税率/征收率税 额*体育用品*羽毛球F9打2179.0713%23.2889.5353982300885¥179.07¥23.28合计¥202.35贰佰零贰圆叁角伍分价税合计（大写）",
+    "page_width": 595.2755737304688,
+    "page_height": 396.85040283203125
+  },
+  {
+    "audit_id": 131,
+    "page_key": "slice:病历基础模板_黑龙江.pdf#p11",
+    "region_index": 2,
+    "region_id": "slice:病历基础模板_黑龙江.pdf#p11#r2",
+    "predicted_type": "body",
+    "box": [
+      74.04,
+      99.54,
+      121.38,
+      110.46
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 10.9pt）"
+    ],
+    "text": "姓名：   ",
+    "page_width": 595.0,
+    "page_height": 842.0
+  },
+  {
+    "audit_id": 132,
+    "page_key": "slice:arxiv_econ_em_01.pdf#p7",
+    "region_index": 6,
+    "region_id": "slice:arxiv_econ_em_01.pdf#p7#r6",
+    "predicted_type": "formula",
+    "box": [
+      506.08,
+      355.31,
+      520.02,
+      366.22
+    ],
+    "confidence": 0.78,
+    "reasons": [
+      "独立公式编号（N）且邻近水平带有公式行"
+    ],
+    "text": "(9)",
+    "page_width": 595.2760009765625,
+    "page_height": 841.8900146484375
+  },
+  {
+    "audit_id": 133,
+    "page_key": "audit:公开-arxiv_cs_lg_01.pdf#p1",
+    "region_index": 0,
+    "region_id": "audit:公开-arxiv_cs_lg_01.pdf#p1#r0",
+    "predicted_type": "figure",
+    "box": [
+      91.39,
+      100.01,
+      114.53,
+      123.14
+    ],
+    "confidence": 0.9,
+    "reasons": [
+      "PDF 图像块或矢量绘图密集簇（bbox 尺寸 ≥12×12pt）"
+    ],
+    "text": "",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 134,
+    "page_key": "slice:arxiv_math_ap_01.pdf#p1",
+    "region_index": 21,
+    "region_id": "slice:arxiv_math_ap_01.pdf#p1#r21",
+    "predicted_type": "body",
+    "box": [
+      310.76,
+      585.89,
+      408.56,
+      600.17
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 10.9pt）"
+    ],
+    "text": "for some Br(z) ⋐D.",
+    "page_width": 595.2760009765625,
+    "page_height": 841.8900146484375
+  },
+  {
+    "audit_id": 135,
+    "page_key": "audit:公开-arxiv_cs_lg_01.pdf#p1",
+    "region_index": 8,
+    "region_id": "audit:公开-arxiv_cs_lg_01.pdf#p1#r8",
+    "predicted_type": "body",
+    "box": [
+      58.5,
+      276.15,
+      294.75,
+      333.94
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（5 行，字号约 10.0pt，行间隙 2.0pt 等）"
+    ],
+    "text": "Video diffusion models can synthesize visually realisticscenes but often struggle to generate physically plausi-ble motion and interactions. Recent approaches addressthis limitation by transferring knowledge from separat",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 136,
+    "page_key": "slice:全国数据资源调查报告2024.pdf#p5",
+    "region_index": 2,
+    "region_id": "slice:全国数据资源调查报告2024.pdf#p5#r2",
+    "predicted_type": "body",
+    "box": [
+      70.87,
+      619.85,
+      209.69,
+      659.56
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（3 行，字号约 10.0pt，行间隙 -8.0pt 等）"
+    ],
+    "text": "4 数据来源于数字中国建设峰会官方网站。5 数据来源于复旦大学数字与移动治理实验室。6 活跃数据指一年中至少被使用1次的数据。",
+    "page_width": 498.89801025390625,
+    "page_height": 708.6610107421875
+  },
+  {
+    "audit_id": 137,
+    "page_key": "slice:arxiv_cs_lg_02.pdf#p8",
+    "region_index": 4,
+    "region_id": "slice:arxiv_cs_lg_02.pdf#p8#r4",
+    "predicted_type": "body",
+    "box": [
+      75.37,
+      355.74,
+      289.44,
+      365.66
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 10.0pt）"
+    ],
+    "text": "ImageNet-1k images against ADM reference statistics",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 138,
+    "page_key": "slice:全国数据资源调查报告2024.pdf#p7",
+    "region_index": 10,
+    "region_id": "slice:全国数据资源调查报告2024.pdf#p7#r10",
+    "predicted_type": "list",
+    "box": [
+      82.2,
+      401.1,
+      240.73,
+      429.66
+    ],
+    "confidence": 0.8,
+    "reasons": [
+      "连续列表标记行、左边缘对齐（行首模式：（三）数据融合应用加…）"
+    ],
+    "text": "（三）数据融合应用加快价值化进程",
+    "page_width": 498.89801025390625,
+    "page_height": 708.6610107421875
+  },
+  {
+    "audit_id": 139,
+    "page_key": "slice:云计算白皮书2024.pdf#p7",
+    "region_index": 6,
+    "region_id": "slice:云计算白皮书2024.pdf#p7#r6",
+    "predicted_type": "body",
+    "box": [
+      89.9,
+      239.18,
+      505.65,
+      254.72
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 14.0pt）"
+    ],
+    "text": "美国不断加强云安全防范。2023 年3 月，美国白宫发布《国家网络安",
+    "page_width": 595.3200073242188,
+    "page_height": 807.9600219726562
+  },
+  {
+    "audit_id": 140,
+    "page_key": "slice:数字中国发展报告2024.pdf#p3",
+    "region_index": 0,
+    "region_id": "slice:数字中国发展报告2024.pdf#p3#r0",
+    "predicted_type": "title",
+    "box": [
+      272.52,
+      103.49,
+      322.69,
+      126.02
+    ],
+    "confidence": 0.82,
+    "reasons": [
+      "字号 20.1pt 明显大于正文 15.0pt"
+    ],
+    "text": "摘要",
+    "page_width": 595.2999877929688,
+    "page_height": 841.9000244140625
+  },
+  {
+    "audit_id": 141,
+    "page_key": "slice:电子病历规范_入院记录_WS_T_500_34.pdf#p6",
+    "region_index": 6,
+    "region_id": "slice:电子病历规范_入院记录_WS_T_500_34.pdf#p6#r6",
+    "predicted_type": "caption",
+    "box": [
+      120.61,
+      300.79,
+      359.62,
+      311.89
+    ],
+    "confidence": 0.86,
+    "reasons": [
+      "匹配图/表编号前缀，位于表格上方 13.0pt 处"
+    ],
+    "text": "表2文档活动类元素组成及其与数据元的对应关系",
+    "page_width": 480.7799987792969,
+    "page_height": 734.0399780273438
+  },
+  {
+    "audit_id": 142,
+    "page_key": "audit:公开-arxiv_cs_ai_02.pdf#p1",
+    "region_index": 10,
+    "region_id": "audit:公开-arxiv_cs_ai_02.pdf#p1#r10",
+    "predicted_type": "body",
+    "box": [
+      150.79,
+      201.66,
+      214.98,
+      211.62
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 10.0pt）"
+    ],
+    "text": "MIT Media Lab",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 143,
+    "page_key": "audit:利用正射影像立体像对的无人机测图系统.pdf#p1",
+    "region_index": 16,
+    "region_id": "audit:利用正射影像立体像对的无人机测图系统.pdf#p1#r16",
+    "predicted_type": "body",
+    "box": [
+      132.08,
+      290.47,
+      463.3,
+      306.42
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 10.2pt）"
+    ],
+    "text": "UAV Mapping System Using Orthoimage Stereo Image Pairs",
+    "page_width": 603.7789916992188,
+    "page_height": 858.8980102539062
+  },
+  {
+    "audit_id": 144,
+    "page_key": "slice:arxiv_cs_lg_02.pdf#p6",
+    "region_index": 2,
+    "region_id": "slice:arxiv_cs_lg_02.pdf#p6#r2",
+    "predicted_type": "caption",
+    "box": [
+      54.89,
+      238.01,
+      543.01,
+      277.09
+    ],
+    "confidence": 0.86,
+    "reasons": [
+      "匹配图/表编号前缀，位于图片下方 7.1pt 处",
+      "向下合并 3 行同左边界连续题注，构成完整图注/表题块"
+    ],
+    "text": "Figure 3. Stability, expressiveness and guidance. (a) Peak gradient norms over 1,500 synthetic training steps. Asterisks mark runswith update clipping. (b) Normalized squared error for 16 coupled pairs at ρ = 0.20. The d",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 145,
+    "page_key": "slice:全国数据资源调查报告2024.pdf#p7",
+    "region_index": 16,
+    "region_id": "slice:全国数据资源调查报告2024.pdf#p7#r16",
+    "predicted_type": "body",
+    "box": [
+      89.57,
+      504.82,
+      145.91,
+      533.38
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 10.0pt）"
+    ],
+    "text": "二、样本分布",
+    "page_width": 498.89801025390625,
+    "page_height": 708.6610107421875
+  },
+  {
+    "audit_id": 146,
+    "page_key": "slice:全国数据资源调查报告2024.pdf#p6",
+    "region_index": 5,
+    "region_id": "slice:全国数据资源调查报告2024.pdf#p6#r5",
+    "predicted_type": "body",
+    "box": [
+      416.93,
+      281.69,
+      428.03,
+      310.25
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 10.0pt）"
+    ],
+    "text": "02",
+    "page_width": 498.89801025390625,
+    "page_height": 708.6610107421875
+  },
+  {
+    "audit_id": 147,
+    "page_key": "slice:公共云发展模式与路径研究.pdf#p12",
+    "region_index": 3,
+    "region_id": "slice:公共云发展模式与路径研究.pdf#p12#r3",
+    "predicted_type": "caption",
+    "box": [
+      167.77,
+      462.77,
+      432.8,
+      473.33
+    ],
+    "confidence": 0.86,
+    "reasons": [
+      "匹配图/表编号前缀，位于图片上方 4.3pt 处"
+    ],
+    "text": "表 1 全球领先基础大模型训练芯片规模及部署方式 ",
+    "page_width": 595.0,
+    "page_height": 842.0
+  },
+  {
+    "audit_id": 148,
+    "page_key": "slice:电子病历规范_西药处方_WS_T_500_4.pdf#p5",
+    "region_index": 6,
+    "region_id": "slice:电子病历规范_西药处方_WS_T_500_4.pdf#p5#r6",
+    "predicted_type": "body",
+    "box": [
+      9.16,
+      303.75,
+      87.98,
+      313.74
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 10.7pt）"
+    ],
+    "text": "3术语和缩略语",
+    "page_width": 480.7799987792969,
+    "page_height": 734.0399780273438
+  },
+  {
+    "audit_id": 149,
+    "page_key": "audit:利用正射影像立体像对的无人机测图系统.pdf#p1",
+    "region_index": 6,
+    "region_id": "audit:利用正射影像立体像对的无人机测图系统.pdf#p1#r6",
+    "predicted_type": "body",
+    "box": [
+      48.19,
+      83.78,
+      547.09,
+      115.23
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（2 行，字号约 10.2pt，行间隙 -8.8pt 等）"
+    ],
+    "text": "引文格式：田生辉,武瑞宏,张卫龙,等. 利用正射影像立体像对的无人机测图系统[J]. 地理空间信息, 2024, 22(5): 77-80. doi:10. 3969/j.issn.1672-4623.2024.05.016",
+    "page_width": 603.7789916992188,
+    "page_height": 858.8980102539062
+  },
+  {
+    "audit_id": 150,
+    "page_key": "audit:公开-arxiv_mistral7b_01.pdf#p1",
+    "region_index": 2,
+    "region_id": "audit:公开-arxiv_mistral7b_01.pdf#p1#r2",
+    "predicted_type": "body",
+    "box": [
+      269.05,
+      201.51,
+      342.95,
+      211.47
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 10.0pt）"
+    ],
+    "text": "William El Sayed",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 151,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p4",
+    "region_index": 3,
+    "region_id": "slice:arxiv_cs_ai_01.pdf#p4#r3",
+    "predicted_type": "figure",
+    "box": [
+      444.25,
+      100.25,
+      501.44,
+      135.17
+    ],
+    "confidence": 0.9,
+    "reasons": [
+      "PDF 图像块或矢量绘图密集簇（bbox 尺寸 ≥12×12pt）"
+    ],
+    "text": "",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 152,
+    "page_key": "audit:公开-arxiv_cs_ai_02.pdf#p2",
+    "region_index": 44,
+    "region_id": "audit:公开-arxiv_cs_ai_02.pdf#p2#r44",
+    "predicted_type": "body",
+    "box": [
+      329.91,
+      431.83,
+      341.12,
+      440.8
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 9.0pt）"
+    ],
+    "text": "5.2",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 153,
+    "page_key": "slice:电子病历规范_入院记录_WS_T_500_34.pdf#p7",
+    "region_index": 0,
+    "region_id": "slice:电子病历规范_入院记录_WS_T_500_34.pdf#p7#r0",
+    "predicted_type": "header",
+    "box": [
+      379.05,
+      9.99,
+      471.43,
+      19.98
+    ],
+    "confidence": 0.92,
+    "reasons": [
+      "顶部首行文本跨页重复（归一化数字后命中 ≥60% 页）"
+    ],
+    "text": "WS/T500.34—2016",
+    "page_width": 480.7799987792969,
+    "page_height": 734.0399780273438
+  },
+  {
+    "audit_id": 154,
+    "page_key": "slice:arxiv_econ_em_01.pdf#p6",
+    "region_index": 6,
+    "region_id": "slice:arxiv_econ_em_01.pdf#p6#r6",
+    "predicted_type": "formula",
+    "box": [
+      506.08,
+      252.15,
+      520.02,
+      263.06
+    ],
+    "confidence": 0.78,
+    "reasons": [
+      "独立公式编号（N）且邻近水平带有公式行"
+    ],
+    "text": "(1)",
+    "page_width": 595.2760009765625,
+    "page_height": 841.8900146484375
+  },
+  {
+    "audit_id": 155,
+    "page_key": "audit:AI系统：原理与架构--911页.pdf#p2",
+    "region_index": 4,
+    "region_id": "audit:AI系统：原理与架构--911页.pdf#p2#r4",
+    "predicted_type": "title",
+    "box": [
+      257.0,
+      134.26,
+      341.42,
+      146.76
+    ],
+    "confidence": 0.82,
+    "reasons": [
+      "粗体短行且在页面中部水平居中（分组小标题样式）"
+    ],
+    "text": "AI 硬件与体系结构 ",
+    "page_width": 595.2760009765625,
+    "page_height": 666.1420288085938
+  },
+  {
+    "audit_id": 156,
+    "page_key": "slice:arxiv_math_ap_01.pdf#p3",
+    "region_index": 17,
+    "region_id": "slice:arxiv_math_ap_01.pdf#p3#r17",
+    "predicted_type": "body",
+    "box": [
+      196.35,
+      752.23,
+      217.76,
+      760.76
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 10.9pt）"
+    ],
+    "text": "Br(z)",
+    "page_width": 595.2760009765625,
+    "page_height": 841.8900146484375
+  },
+  {
+    "audit_id": 157,
+    "page_key": "slice:arxiv_math_ap_01.pdf#p3",
+    "region_index": 15,
+    "region_id": "slice:arxiv_math_ap_01.pdf#p3#r15",
+    "predicted_type": "formula",
+    "box": [
+      198.85,
+      735.53,
+      332.42,
+      751.98
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "数学字体占比 100% 且含运算符",
+      "同一显示公式/多行公式的相邻碎片合并",
+      "吸收公式邻近 1 处上下标/符号短碎片"
+    ],
+    "text": "u± ≥crif z ∈∂C±,sup",
+    "page_width": 595.2760009765625,
+    "page_height": 841.8900146484375
+  },
+  {
+    "audit_id": 158,
+    "page_key": "audit:利用正射影像立体像对的无人机测图系统.pdf#p1",
+    "region_index": 30,
+    "region_id": "audit:利用正射影像立体像对的无人机测图系统.pdf#p1#r30",
+    "predicted_type": "body",
+    "box": [
+      439.05,
+      500.63,
+      552.18,
+      514.67
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 10.2pt）"
+    ],
+    "text": "[6]，且局限于一个像对。",
+    "page_width": 603.7789916992188,
+    "page_height": 858.8980102539062
+  },
+  {
+    "audit_id": 159,
+    "page_key": "slice:病历基础模板_黑龙江.pdf#p9",
+    "region_index": 20,
+    "region_id": "slice:病历基础模板_黑龙江.pdf#p9#r20",
+    "predicted_type": "table",
+    "box": [
+      88.95,
+      635.32,
+      506.51,
+      754.13
+    ],
+    "confidence": 0.92,
+    "reasons": [
+      "表格检测框（PyMuPDF find_tables / 框线网格），含文字行 3 行"
+    ],
+    "text": "药师建议：日期：药师签名：",
+    "page_width": 595.2999877929688,
+    "page_height": 841.9000244140625
+  },
+  {
+    "audit_id": 160,
+    "page_key": "slice:公共云发展模式与路径研究.pdf#p11",
+    "region_index": 0,
+    "region_id": "slice:公共云发展模式与路径研究.pdf#p11#r0",
+    "predicted_type": "header",
+    "box": [
+      202.0,
+      51.23,
+      508.23,
+      66.23
+    ],
+    "confidence": 0.92,
+    "reasons": [
+      "顶部首行文本跨页重复（归一化数字后命中 ≥60% 页）"
+    ],
+    "text": "02｜公共云已成为“人工智能+”时代数智化发展的战略抉择 ",
+    "page_width": 595.0,
+    "page_height": 842.0
+  },
+  {
+    "audit_id": 161,
+    "page_key": "audit:公开-arxiv_cs_lg_01.pdf#p1",
+    "region_index": 14,
+    "region_id": "audit:公开-arxiv_cs_lg_01.pdf#p1#r14",
+    "predicted_type": "caption",
+    "box": [
+      317.25,
+      462.58,
+      553.5,
+      526.42
+    ],
+    "confidence": 0.86,
+    "reasons": [
+      "匹配图/表编号前缀，位于图片下方 0.0pt 处",
+      "向下合并 5 行同左边界连续题注，构成完整图注/表题块"
+    ],
+    "text": "Figure 1. Interpolation as teacher. Video models exhibit limitedphysical plausibility during generation (top). We observe that thesame model produces more physically plausible videos when con-ditioned on keyframes for in",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 162,
+    "page_key": "slice:电子病历规范_西药处方_WS_T_500_4.pdf#p6",
+    "region_index": 2,
+    "region_id": "slice:电子病历规范_西药处方_WS_T_500_4.pdf#p6#r2",
+    "predicted_type": "table",
+    "box": [
+      9.84,
+      69.02,
+      470.95,
+      375.85
+    ],
+    "confidence": 0.92,
+    "reasons": [
+      "表格检测框（PyMuPDF find_tables / 框线网格），含文字行 42 行"
+    ],
+    "text": "基数元素名称说明与描述对应的数据元标识符realmCode1..1地域代码，\"CN”代表中国文档注册模型，缺省值：@r00t=\"2.16.840.1.113883.1.3\"，typeId1..1@extension=\"POCD_MTooo040\"templateld1..1文档模板编号OID,其中@r0ot=\"2.16.156.10011.2.1.1.24\"文档流水号标识，其中@root=\"2.16.156.10011.1.1\"，而具体",
+    "page_width": 480.7799987792969,
+    "page_height": 734.0399780273438
+  },
+  {
+    "audit_id": 163,
+    "page_key": "audit:公开-arxiv_mistral7b_01.pdf#p2",
+    "region_index": 2,
+    "region_id": "audit:公开-arxiv_mistral7b_01.pdf#p2#r2",
+    "predicted_type": "figure",
+    "box": [
+      109.98,
+      234.61,
+      502.03,
+      380.62
+    ],
+    "confidence": 0.9,
+    "reasons": [
+      "PDF 图像块或矢量绘图密集簇（bbox 尺寸 ≥12×12pt）"
+    ],
+    "text": "",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 164,
+    "page_key": "audit:利用正射影像立体像对的无人机测图系统.pdf#p2",
+    "region_index": 13,
+    "region_id": "audit:利用正射影像立体像对的无人机测图系统.pdf#p2#r13",
+    "predicted_type": "body",
+    "box": [
+      525.79,
+      220.23,
+      555.59,
+      238.26
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 10.2pt）"
+    ],
+    "text": "f ，则",
+    "page_width": 603.7789916992188,
+    "page_height": 858.8980102539062
+  },
+  {
+    "audit_id": 165,
+    "page_key": "audit:公开-arxiv_cs_ai_02.pdf#p2",
+    "region_index": 46,
+    "region_id": "audit:公开-arxiv_cs_ai_02.pdf#p2#r46",
+    "predicted_type": "body",
+    "box": [
+      329.91,
+      453.75,
+      345.6,
+      681.9
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（21 行，字号约 9.0pt，行间隙 2.0pt 等）"
+    ],
+    "text": "5.45.55.65.75.866.16.26.36.46.56.66.76.86.96.106.116.126.136.146.15",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 166,
+    "page_key": "audit:电子发票 (4).pdf#p1",
+    "region_index": 0,
+    "region_id": "audit:电子发票 (4).pdf#p1#r0",
+    "predicted_type": "figure",
+    "box": [
+      18.42,
+      17.01,
+      75.12,
+      73.71
+    ],
+    "confidence": 0.9,
+    "reasons": [
+      "PDF 图像块或矢量绘图密集簇（bbox 尺寸 ≥12×12pt）"
+    ],
+    "text": "",
+    "page_width": 595.2755737304688,
+    "page_height": 396.85040283203125
+  },
+  {
+    "audit_id": 167,
+    "page_key": "slice:病历基础模板_黑龙江.pdf#p11",
+    "region_index": 11,
+    "region_id": "slice:病历基础模板_黑龙江.pdf#p11#r11",
+    "predicted_type": "undetermined",
+    "box": [
+      72.0,
+      807.68,
+      78.0,
+      819.68
+    ],
+    "confidence": 0.4,
+    "reasons": [
+      "孤立单字符碎片，缺少上下文无法判定归属"
+    ],
+    "text": "-",
+    "page_width": 595.0,
+    "page_height": 842.0
+  },
+  {
+    "audit_id": 168,
+    "page_key": "slice:arxiv_math_ap_01.pdf#p1",
+    "region_index": 4,
+    "region_id": "slice:arxiv_math_ap_01.pdf#p1#r4",
+    "predicted_type": "undetermined",
+    "box": [
+      24.26,
+      234.76,
+      44.26,
+      606.95
+    ],
+    "confidence": 0.35,
+    "reasons": [
+      "页侧竖向长条文本（旋转边注/水印或竖列堆叠框），不作水平正文行"
+    ],
+    "text": "arXiv:2612.29387v1  [math.AP]  17 Dec 2026",
+    "page_width": 595.2760009765625,
+    "page_height": 841.8900146484375
+  },
+  {
+    "audit_id": 169,
+    "page_key": "slice:可信数据空间发展报告.pdf#p12",
+    "region_index": 1,
+    "region_id": "slice:可信数据空间发展报告.pdf#p12#r1",
+    "predicted_type": "caption",
+    "box": [
+      197.88,
+      384.69,
+      397.45,
+      403.59
+    ],
+    "confidence": 0.86,
+    "reasons": [
+      "匹配图/表编号前缀，位于图片下方 10.6pt 处"
+    ],
+    "text": "图1 可信数据空间重点领域分布",
+    "page_width": 595.2999877929688,
+    "page_height": 841.9000244140625
+  },
+  {
+    "audit_id": 170,
+    "page_key": "slice:云计算白皮书2024.pdf#p9",
+    "region_index": 16,
+    "region_id": "slice:云计算白皮书2024.pdf#p9#r16",
+    "predicted_type": "list",
+    "box": [
+      122.06,
+      550.12,
+      509.65,
+      567.79
+    ],
+    "confidence": 0.8,
+    "reasons": [
+      "连续列表标记行、左边缘对齐（行首模式：（二）云计算市场持续…）"
+    ],
+    "text": "（二）云计算市场持续稳定增长，行业巨头保持领先位置 ",
+    "page_width": 595.3200073242188,
+    "page_height": 807.9600219726562
+  },
+  {
+    "audit_id": 171,
+    "page_key": "audit:公开-arxiv_cs_lg_01.pdf#p2",
+    "region_index": 12,
+    "region_id": "audit:公开-arxiv_cs_lg_01.pdf#p2#r12",
+    "predicted_type": "footer",
+    "box": [
+      303.51,
+      733.33,
+      308.49,
+      743.29
+    ],
+    "confidence": 0.9,
+    "reasons": [
+      "底部页码样式独立行"
+    ],
+    "text": "2",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 172,
+    "page_key": "audit:手机拍照.pdf#p1",
+    "region_index": 5,
+    "region_id": "audit:手机拍照.pdf#p1#r5",
+    "predicted_type": "undetermined",
+    "box": [
+      872.9,
+      975.57,
+      918.7,
+      1014.45
+    ],
+    "confidence": 0.4,
+    "reasons": [
+      "孤立单字符碎片，缺少上下文无法判定归属"
+    ],
+    "text": "北",
+    "page_width": 1240.0,
+    "page_height": 1753.0
+  },
+  {
+    "audit_id": 173,
+    "page_key": "slice:可信数据空间发展报告.pdf#p32",
+    "region_index": 1,
+    "region_id": "slice:可信数据空间发展报告.pdf#p32#r1",
+    "predicted_type": "figure",
+    "box": [
+      88.77,
+      172.73,
+      506.42,
+      418.07
+    ],
+    "confidence": 0.9,
+    "reasons": [
+      "PDF 图像块或矢量绘图密集簇（bbox 尺寸 ≥12×12pt）"
+    ],
+    "text": "",
+    "page_width": 595.2999877929688,
+    "page_height": 841.9000244140625
+  },
+  {
+    "audit_id": 174,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p5",
+    "region_index": 0,
+    "region_id": "slice:arxiv_cs_ai_01.pdf#p5#r0",
+    "predicted_type": "header",
+    "box": [
+      124.54,
+      25.35,
+      148.39,
+      34.32
+    ],
+    "confidence": 0.92,
+    "reasons": [
+      "顶部首行文本跨页重复（归一化数字后命中 ≥60% 页）"
+    ],
+    "text": "DARC",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 175,
+    "page_key": "audit:利用正射影像立体像对的无人机测图系统.pdf#p2",
+    "region_index": 18,
+    "region_id": "audit:利用正射影像立体像对的无人机测图系统.pdf#p2#r18",
+    "predicted_type": "body",
+    "box": [
+      374.72,
+      311.02,
+      524.0,
+      336.96
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 10.2pt）"
+    ],
+    "text": "d ∆d = B(ln d基- ln di = B ´ lnH - Zi",
+    "page_width": 603.7789916992188,
+    "page_height": 858.8980102539062
+  },
+  {
+    "audit_id": 176,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p4",
+    "region_index": 23,
+    "region_id": "slice:arxiv_cs_ai_01.pdf#p4#r23",
+    "predicted_type": "footer",
+    "box": [
+      303.34,
+      752.19,
+      308.32,
+      762.16
+    ],
+    "confidence": 0.9,
+    "reasons": [
+      "底部页码样式独立行"
+    ],
+    "text": "4",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 177,
+    "page_key": "audit:AI系统：原理与架构--911页.pdf#p2",
+    "region_index": 12,
+    "region_id": "audit:AI系统：原理与架构--911页.pdf#p2#r12",
+    "predicted_type": "body",
+    "box": [
+      213.15,
+      378.82,
+      384.65,
+      389.31
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 9.5pt）"
+    ],
+    "text": "金傲群  华为MindSpore 团队  ZOMI 酱 ",
+    "page_width": 595.2760009765625,
+    "page_height": 666.1420288085938
+  },
+  {
+    "audit_id": 178,
+    "page_key": "slice:病历基础模板_黑龙江.pdf#p10",
+    "region_index": 14,
+    "region_id": "slice:病历基础模板_黑龙江.pdf#p10#r14",
+    "predicted_type": "body",
+    "box": [
+      58.63,
+      304.07,
+      152.13,
+      315.07
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 11.0pt）"
+    ],
+    "text": "处置意见：       ",
+    "page_width": 595.0,
+    "page_height": 842.0
+  },
+  {
+    "audit_id": 179,
+    "page_key": "slice:全国数据资源调查报告2024.pdf#p7",
+    "region_index": 0,
+    "region_id": "slice:全国数据资源调查报告2024.pdf#p7#r0",
+    "predicted_type": "list",
+    "box": [
+      82.2,
+      247.6,
+      279.66,
+      276.16
+    ],
+    "confidence": 0.8,
+    "reasons": [
+      "连续列表标记行、左边缘对齐（行首模式：（六）人工智能与数据…）"
+    ],
+    "text": "（六）人工智能与数据资源开发利用互相促进",
+    "page_width": 498.89801025390625,
+    "page_height": 708.6610107421875
+  },
+  {
+    "audit_id": 180,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p6",
+    "region_index": 21,
+    "region_id": "slice:arxiv_cs_ai_01.pdf#p6#r21",
+    "predicted_type": "undetermined",
+    "box": [
+      403.51,
+      303.02,
+      406.28,
+      312.99
+    ],
+    "confidence": 0.4,
+    "reasons": [
+      "孤立单字符碎片，缺少上下文无法判定归属"
+    ],
+    "text": ".",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 181,
+    "page_key": "slice:病历基础模板_黑龙江.pdf#p10",
+    "region_index": 0,
+    "region_id": "slice:病历基础模板_黑龙江.pdf#p10#r0",
+    "predicted_type": "header",
+    "box": [
+      228.7,
+      31.2,
+      336.7,
+      49.2
+    ],
+    "confidence": 0.92,
+    "reasons": [
+      "顶部首行文本跨页重复（归一化数字后命中 ≥60% 页）"
+    ],
+    "text": "医疗机构名称",
+    "page_width": 595.0,
+    "page_height": 842.0
+  },
+  {
+    "audit_id": 182,
+    "page_key": "slice:arxiv_cs_lg_02.pdf#p7",
+    "region_index": 2,
+    "region_id": "slice:arxiv_cs_lg_02.pdf#p7#r2",
+    "predicted_type": "table",
+    "box": [
+      55.44,
+      98.91,
+      541.44,
+      252.21
+    ],
+    "confidence": 0.92,
+    "reasons": [
+      "表格检测框（PyMuPDF find_tables / 框线网格），含文字行 86 行"
+    ],
+    "text": "50% maskFixedTunedTunedHeadNLL ↓FID ↓FID ↓IS ↑TokenizerHeadparamsIndBCE16K28.052566.7730.76557.63±1.40BAR-41.73M—51.6131.11653.67±1.55BAR-81.73M—46.8530.91350.83±1.0036.42Diffusion-208.47M—28.12157.37±1.63BitDance-32ResM",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 183,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p4",
+    "region_index": 8,
+    "region_id": "slice:arxiv_cs_ai_01.pdf#p4#r8",
+    "predicted_type": "body",
+    "box": [
+      179.93,
+      123.09,
+      195.47,
+      132.26
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 9.9pt）"
+    ],
+    "text": "noise",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 184,
+    "page_key": "audit:公开-arxiv_cs_ai_02.pdf#p1",
+    "region_index": 12,
+    "region_id": "audit:公开-arxiv_cs_ai_02.pdf#p1#r12",
+    "predicted_type": "undetermined",
+    "box": [
+      24.26,
+      220.38,
+      44.26,
+      571.44
+    ],
+    "confidence": 0.35,
+    "reasons": [
+      "页侧竖向长条文本（旋转边注/水印或竖列堆叠框），不作水平正文行"
+    ],
+    "text": "arXiv:2612.17326v1  [cs.HC]  10 Dec 2026",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 185,
+    "page_key": "audit:公开-病历基础模板_黑龙江.pdf#p2",
+    "region_index": 10,
+    "region_id": "audit:公开-病历基础模板_黑龙江.pdf#p2#r10",
+    "predicted_type": "list",
+    "box": [
+      90.84,
+      673.36,
+      507.16,
+      770.2
+    ],
+    "confidence": 0.8,
+    "reasons": [
+      "连续列表标记行、左边缘对齐（行首模式：手术同意书.....…）"
+    ],
+    "text": "手术同意书................................................................................................................. 70 麻醉同意书.............................................................................................",
+    "page_width": 595.2999877929688,
+    "page_height": 841.9000244140625
+  },
+  {
+    "audit_id": 186,
+    "page_key": "slice:arxiv_cs_lg_02.pdf#p7",
+    "region_index": 13,
+    "region_id": "slice:arxiv_cs_lg_02.pdf#p7#r13",
+    "predicted_type": "title",
+    "box": [
+      55.44,
+      590.23,
+      248.68,
+      600.19
+    ],
+    "confidence": 0.82,
+    "reasons": [
+      "章节编号样式且篇幅短、字号/字重符合标题特征"
+    ],
+    "text": "4.3. Replacing the Head of a Frozen BitDance",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 187,
+    "page_key": "audit:公开-arxiv_cs_lg_01.pdf#p1",
+    "region_index": 3,
+    "region_id": "audit:公开-arxiv_cs_lg_01.pdf#p1#r3",
+    "predicted_type": "body",
+    "box": [
+      141.62,
+      167.68,
+      470.38,
+      179.63
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 10.0pt）"
+    ],
+    "text": "Mohamed bin Zayed University of Artificial Intelligence (MBZUAI)",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 188,
+    "page_key": "audit:公开-可信数据空间发展报告.pdf#p1",
+    "region_index": 0,
+    "region_id": "audit:公开-可信数据空间发展报告.pdf#p1#r0",
+    "predicted_type": "title",
+    "box": [
+      62.59,
+      61.54,
+      131.52,
+      84.88
+    ],
+    "confidence": 0.82,
+    "reasons": [
+      "字号 23.3pt 明显大于正文 15.3pt"
+    ],
+    "text": "TDSΛ",
+    "page_width": 595.2999877929688,
+    "page_height": 841.9000244140625
+  },
+  {
+    "audit_id": 189,
+    "page_key": "audit:利用正射影像立体像对的无人机测图系统.pdf#p2",
+    "region_index": 14,
+    "region_id": "audit:利用正射影像立体像对的无人机测图系统.pdf#p2#r14",
+    "predicted_type": "body",
+    "box": [
+      317.48,
+      242.83,
+      429.68,
+      254.54
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 10.2pt）"
+    ],
+    "text": "得到物方的视差微分为：",
+    "page_width": 603.7789916992188,
+    "page_height": 858.8980102539062
+  },
+  {
+    "audit_id": 190,
+    "page_key": "audit:2026-2027-1-交通本科2026101-C语言程序设计 -实践成绩试卷分析.pdf#p1",
+    "region_index": 3,
+    "region_id": "audit:2026-2027-1-交通本科2026101-C语言程序设计 -实践成绩试卷分析.pdf#p1#r3",
+    "predicted_type": "table",
+    "box": [
+      59.96,
+      133.72,
+      781.33,
+      988.8
+    ],
+    "confidence": 0.92,
+    "reasons": [
+      "表格检测框（PyMuPDF find_tables / 框线网格），含文字行 66 行"
+    ],
+    "text": "课程名称C语言程序设计班级名称交通本科2026101考试时间2026年11月08日班级人数参考人数97.3%37及格率37最高分平均分88最低分71.10考试方式理论+实践任课老师张卫龙90分以上分数段80-8970-7969-0960分以下成绩人数2051101分布2.7%百分比13.5%54.1%0%29.7%1、对试卷的总体评价从命题符合教学大纲要求范围和教材包括的知识角度，对学生基本理论、基本技能考查程度，试题难易程度及题量等方",
+    "page_width": 841.8900146484375,
+    "page_height": 1190.550048828125
+  },
+  {
+    "audit_id": 191,
+    "page_key": "slice:arxiv_cs_lg_02.pdf#p6",
+    "region_index": 9,
+    "region_id": "slice:arxiv_cs_lg_02.pdf#p6#r9",
+    "predicted_type": "table",
+    "box": [
+      307.44,
+      349.61,
+      541.44,
+      445.3
+    ],
+    "confidence": 0.92,
+    "reasons": [
+      "表格检测框（PyMuPDF find_tables / 框线网格），含文字行 32 行"
+    ],
+    "text": "ρ=0.05ρ=0.10ρ=0.20Model / BoundAnalytic Walsh0.0000090.0005790.040981Rank-65 lower bound0.0004590.0077790.156181Gap 72ρ40.0004500.0072000.115200Walsh M=1, pairs0.0003540.0014910.063565Walsh M=1, full0.0086170.0122230.071",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 192,
+    "page_key": "audit:AI系统：原理与架构--911页.pdf#p2",
+    "region_index": 13,
+    "region_id": "audit:AI系统：原理与架构--911页.pdf#p2#r13",
+    "predicted_type": "title",
+    "box": [
+      264.5,
+      406.63,
+      333.86,
+      419.16
+    ],
+    "confidence": 0.82,
+    "reasons": [
+      "粗体短行且在页面中部水平居中（分组小标题样式）"
+    ],
+    "text": "视频字幕与校对 ",
+    "page_width": 595.2760009765625,
+    "page_height": 666.1420288085938
+  },
+  {
+    "audit_id": 193,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p5",
+    "region_index": 15,
+    "region_id": "slice:arxiv_cs_ai_01.pdf#p5#r15",
+    "predicted_type": "undetermined",
+    "box": [
+      113.15,
+      548.25,
+      117.38,
+      555.23
+    ],
+    "confidence": 0.4,
+    "reasons": [
+      "孤立单字符碎片，缺少上下文无法判定归属"
+    ],
+    "text": "k",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 194,
+    "page_key": "audit:公开-arxiv_cs_ai_02.pdf#p1",
+    "region_index": 11,
+    "region_id": "audit:公开-arxiv_cs_ai_02.pdf#p1#r11",
+    "predicted_type": "body",
+    "box": [
+      397.02,
+      201.66,
+      461.21,
+      211.62
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 10.0pt）"
+    ],
+    "text": "MIT Media Lab",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 195,
+    "page_key": "slice:arxiv_math_ap_01.pdf#p2",
+    "region_index": 10,
+    "region_id": "slice:arxiv_math_ap_01.pdf#p2#r10",
+    "predicted_type": "formula",
+    "box": [
+      205.57,
+      550.17,
+      301.01,
+      562.36
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "数学字体占比 69% 且含运算符"
+    ],
+    "text": "u(x) = Ha,b,e(x −z)",
+    "page_width": 595.2760009765625,
+    "page_height": 841.8900146484375
+  },
+  {
+    "audit_id": 196,
+    "page_key": "slice:arxiv_cs_lg_02.pdf#p6",
+    "region_index": 7,
+    "region_id": "slice:arxiv_cs_lg_02.pdf#p6#r7",
+    "predicted_type": "footer",
+    "box": [
+      295.95,
+      732.41,
+      300.93,
+      742.37
+    ],
+    "confidence": 0.9,
+    "reasons": [
+      "底部页码样式独立行"
+    ],
+    "text": "6",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 197,
+    "page_key": "audit:公开-arxiv_mistral7b_01.pdf#p1",
+    "region_index": 4,
+    "region_id": "audit:公开-arxiv_mistral7b_01.pdf#p1#r4",
+    "predicted_type": "figure",
+    "box": [
+      147.6,
+      218.04,
+      464.4,
+      323.64
+    ],
+    "confidence": 0.9,
+    "reasons": [
+      "PDF 图像块或矢量绘图密集簇（bbox 尺寸 ≥12×12pt）"
+    ],
+    "text": "",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 198,
+    "page_key": "slice:arxiv_econ_em_01.pdf#p7",
+    "region_index": 18,
+    "region_id": "slice:arxiv_econ_em_01.pdf#p7#r18",
+    "predicted_type": "formula",
+    "box": [
+      81.99,
+      621.27,
+      520.03,
+      656.79
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "命中公式符号与结构规则 looks_like_formula",
+      "含等号且数学字体占比 33%、非长句",
+      "同一显示公式/多行公式的相邻碎片合并",
+      "吸收公式邻近 3 处上下标/符号短碎片"
+    ],
+    "text": "(︂∑J︂eWk/σ)︂+ ln M!. (11)pi)︂+ 1∑︂Wi −(M + 1) ln(︂∑︂ln L = −M ln σ +cii∈S+i∈S+k=0",
+    "page_width": 595.2760009765625,
+    "page_height": 841.8900146484375
+  },
+  {
+    "audit_id": 199,
+    "page_key": "slice:arxiv_econ_em_01.pdf#p7",
+    "region_index": 23,
+    "region_id": "slice:arxiv_econ_em_01.pdf#p7#r23",
+    "predicted_type": "body",
+    "box": [
+      76.54,
+      695.43,
+      520.31,
+      762.11
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（5 行，字号约 10.9pt，行间隙 2.6pt 等）"
+    ],
+    "text": "and the budget always binds. Secondly, it is homogeneous of degree zero in prices and budget,since scaling (p0, p, B) by any χ > 0 leaves the budget set unchanged (i.e., the price of thenumeraire is scaled from 1 to χ as",
+    "page_width": 595.2760009765625,
+    "page_height": 841.8900146484375
+  },
+  {
+    "audit_id": 200,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p6",
+    "region_index": 9,
+    "region_id": "slice:arxiv_cs_ai_01.pdf#p6#r9",
+    "predicted_type": "formula",
+    "box": [
+      108.0,
+      242.41,
+      324.08,
+      262.37
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "含等号且数学字体占比 45%、非长句",
+      "同一显示公式/多行公式的相邻碎片合并",
+      "吸收公式邻近 1 处上下标/符号短碎片"
+    ],
+    "text": "= φ(Sk|j0,j1)(r) −h(r)h(r)= φ(Hk|j1)(r), and gk(r)k",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 201,
+    "page_key": "slice:全国数据资源调查报告2024.pdf#p6",
+    "region_index": 10,
+    "region_id": "slice:全国数据资源调查报告2024.pdf#p6#r10",
+    "predicted_type": "title",
+    "box": [
+      76.24,
+      393.99,
+      144.51,
+      428.22
+    ],
+    "confidence": 0.82,
+    "reasons": [
+      "粗体且字号 12.0pt 大于正文"
+    ],
+    "text": "二、调查分析",
+    "page_width": 498.89801025390625,
+    "page_height": 708.6610107421875
+  },
+  {
+    "audit_id": 202,
+    "page_key": "slice:arxiv_econ_em_01.pdf#p7",
+    "region_index": 10,
+    "region_id": "slice:arxiv_econ_em_01.pdf#p7#r10",
+    "predicted_type": "formula",
+    "box": [
+      500.62,
+      443.08,
+      520.02,
+      453.99
+    ],
+    "confidence": 0.78,
+    "reasons": [
+      "独立公式编号（N）且邻近水平带有公式行"
+    ],
+    "text": "(10)",
+    "page_width": 595.2760009765625,
+    "page_height": 841.8900146484375
+  },
+  {
+    "audit_id": 203,
+    "page_key": "slice:电子病历规范_入院记录_WS_T_500_34.pdf#p6",
+    "region_index": 7,
+    "region_id": "slice:电子病历规范_入院记录_WS_T_500_34.pdf#p6#r7",
+    "predicted_type": "table",
+    "box": [
+      9.84,
+      324.91,
+      470.95,
+      640.76
+    ],
+    "confidence": 0.92,
+    "reasons": [
+      "表格检测框（PyMuPDF find_tables / 框线网格），含文字行 43 行"
+    ],
+    "text": "对应的数据元元素名称基数说明与描述标识符realmCode1..1地域代码，\"CN\"代表中国文档注册模型，缺省值：@root=\"2.16.840.1.113883.1.3\"，typeId1..1@extension=\"POCD_MTo00040\"templateId文档模板编号OID,其中@r0ot=\"2.16.156.10011.2.1.1.54\"1..1文档流水号标识，其中@r0ot=\"2.16.156.10011.1.1\"，而具1",
+    "page_width": 480.7799987792969,
+    "page_height": 734.0399780273438
+  },
+  {
+    "audit_id": 204,
+    "page_key": "slice:arxiv_econ_em_01.pdf#p6",
+    "region_index": 23,
+    "region_id": "slice:arxiv_econ_em_01.pdf#p6#r23",
+    "predicted_type": "formula",
+    "box": [
+      236.73,
+      600.15,
+      520.02,
+      612.84
+    ],
+    "confidence": 0.78,
+    "reasons": [
+      "数学字体占比 69% 且含运算符",
+      "同一显示公式/多行公式的相邻碎片合并"
+    ],
+    "text": "ψj ≤λpjif xj = 0.= λpjif xj > 0,(5)",
+    "page_width": 595.2760009765625,
+    "page_height": 841.8900146484375
+  },
+  {
+    "audit_id": 205,
+    "page_key": "slice:arxiv_math_ap_01.pdf#p2",
+    "region_index": 2,
+    "region_id": "slice:arxiv_math_ap_01.pdf#p2#r2",
+    "predicted_type": "figure",
+    "box": [
+      137.48,
+      73.9,
+      457.8,
+      161.21
+    ],
+    "confidence": 0.78,
+    "reasons": [
+      "PDF 图像块或矢量绘图密集簇（bbox 尺寸 ≥12×12pt）",
+      "图框内含 7 行图内标签文字（归入图区域，不单列正文）"
+    ],
+    "text": "C+xn = f+(x′)wzu = 0xn = f−(x′)C−",
+    "page_width": 595.2760009765625,
+    "page_height": 841.8900146484375
+  },
+  {
+    "audit_id": 206,
+    "page_key": "audit:利用正射影像立体像对的无人机测图系统.pdf#p2",
+    "region_index": 29,
+    "region_id": "audit:利用正射影像立体像对的无人机测图系统.pdf#p2#r29",
+    "predicted_type": "caption",
+    "box": [
+      255.6,
+      487.12,
+      356.68,
+      499.3
+    ],
+    "confidence": 0.86,
+    "reasons": [
+      "匹配图/表编号前缀，位于图片下方 18.5pt 处"
+    ],
+    "text": "图1引入视差的3种方式",
+    "page_width": 603.7789916992188,
+    "page_height": 858.8980102539062
+  },
+  {
+    "audit_id": 207,
+    "page_key": "slice:电子病历规范_入院记录_WS_T_500_34.pdf#p6",
+    "region_index": 10,
+    "region_id": "slice:电子病历规范_入院记录_WS_T_500_34.pdf#p6#r10",
+    "predicted_type": "footer",
+    "box": [
+      23.09,
+      715.17,
+      27.49,
+      721.83
+    ],
+    "confidence": 0.9,
+    "reasons": [
+      "底部页码样式独立行"
+    ],
+    "text": "2",
+    "page_width": 480.7799987792969,
+    "page_height": 734.0399780273438
+  },
+  {
+    "audit_id": 208,
+    "page_key": "slice:可信数据空间发展行动计划征求意见稿.pdf#p4",
+    "region_index": 5,
+    "region_id": "slice:可信数据空间发展行动计划征求意见稿.pdf#p4#r5",
+    "predicted_type": "footer",
+    "box": [
+      294.12,
+      775.11,
+      301.23,
+      793.91
+    ],
+    "confidence": 0.9,
+    "reasons": [
+      "底部页码样式独立行"
+    ],
+    "text": "4",
+    "page_width": 595.2999877929688,
+    "page_height": 841.9000244140625
+  },
+  {
+    "audit_id": 209,
+    "page_key": "audit:公开-arxiv_mistral7b_01.pdf#p2",
+    "region_index": 6,
+    "region_id": "audit:公开-arxiv_mistral7b_01.pdf#p2#r6",
+    "predicted_type": "body",
+    "box": [
+      469.89,
+      470.25,
+      492.94,
+      573.96
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（10 行，字号约 9.9pt，行间隙 6.1pt 等）"
+    ],
+    "text": "Value409632128143363284096819232000",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 210,
+    "page_key": "slice:arxiv_cs_lg_02.pdf#p6",
+    "region_index": 0,
+    "region_id": "slice:arxiv_cs_lg_02.pdf#p6#r0",
+    "predicted_type": "header",
+    "box": [
+      257.33,
+      47.23,
+      339.55,
+      56.19
+    ],
+    "confidence": 0.92,
+    "reasons": [
+      "顶部首行文本跨页重复（归一化数字后命中 ≥60% 页）"
+    ],
+    "text": "Inside a Visual Token",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 211,
+    "page_key": "slice:云计算白皮书2024.pdf#p8",
+    "region_index": 15,
+    "region_id": "slice:云计算白皮书2024.pdf#p8#r15",
+    "predicted_type": "body",
+    "box": [
+      89.9,
+      517.0,
+      505.58,
+      532.54
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 14.0pt）"
+    ],
+    "text": "计算作为国家长期战略。2024 年2 月，泰国数字经济与社会部发布",
+    "page_width": 595.3200073242188,
+    "page_height": 807.9600219726562
+  },
+  {
+    "audit_id": 212,
+    "page_key": "audit:公开-arxiv_cs_lg_01.pdf#p1",
+    "region_index": 9,
+    "region_id": "audit:公开-arxiv_cs_lg_01.pdf#p1#r9",
+    "predicted_type": "undetermined",
+    "box": [
+      24.26,
+      220.38,
+      44.26,
+      571.44
+    ],
+    "confidence": 0.35,
+    "reasons": [
+      "页侧竖向长条文本（旋转边注/水印或竖列堆叠框），不作水平正文行"
+    ],
+    "text": "arXiv:2612.17344v1  [cs.CV]  10 Dec 2026",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 213,
+    "page_key": "audit:公开-arxiv_mistral7b_01.pdf#p2",
+    "region_index": 25,
+    "region_id": "audit:公开-arxiv_mistral7b_01.pdf#p2#r25",
+    "predicted_type": "body",
+    "box": [
+      394.81,
+      584.64,
+      503.77,
+      593.61
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 9.9pt）"
+    ],
+    "text": "Table 1: Model architecture.",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 214,
+    "page_key": "audit:公开-arxiv_cs_ai_02.pdf#p1",
+    "region_index": 8,
+    "region_id": "audit:公开-arxiv_cs_ai_02.pdf#p1#r8",
+    "predicted_type": "body",
+    "box": [
+      149.85,
+      188.14,
+      215.91,
+      200.1
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 10.0pt）"
+    ],
+    "text": "Diane Balallo",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 215,
+    "page_key": "audit:公开-arxiv_math_ap_01.pdf#p2",
+    "region_index": 1,
+    "region_id": "audit:公开-arxiv_math_ap_01.pdf#p2#r1",
+    "predicted_type": "header",
+    "box": [
+      252.43,
+      37.09,
+      356.44,
+      45.06
+    ],
+    "confidence": 0.74,
+    "reasons": [
+      "位于页顶 45.1pt 边缘带内且非大字号标题"
+    ],
+    "text": "I. ARKOUDIS AND S. ZOI",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 216,
+    "page_key": "slice:电子病历规范_入院记录_WS_T_500_34.pdf#p8",
+    "region_index": 1,
+    "region_id": "slice:电子病历规范_入院记录_WS_T_500_34.pdf#p8#r1",
+    "predicted_type": "body",
+    "box": [
+      217.75,
+      44.4,
+      262.84,
+      56.98
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 10.4pt）"
+    ],
+    "text": "表3 (续)",
+    "page_width": 480.7799987792969,
+    "page_height": 734.0399780273438
+  },
+  {
+    "audit_id": 217,
+    "page_key": "slice:全国数据资源调查报告2024.pdf#p7",
+    "region_index": 1,
+    "region_id": "slice:全国数据资源调查报告2024.pdf#p7#r1",
+    "predicted_type": "body",
+    "box": [
+      419.13,
+      247.83,
+      430.16,
+      276.39
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 10.0pt）"
+    ],
+    "text": "07",
+    "page_width": 498.89801025390625,
+    "page_height": 708.6610107421875
+  },
+  {
+    "audit_id": 218,
+    "page_key": "slice:arxiv_cs_lg_02.pdf#p7",
+    "region_index": 12,
+    "region_id": "slice:arxiv_cs_lg_02.pdf#p7#r12",
+    "predicted_type": "caption",
+    "box": [
+      54.89,
+      538.04,
+      541.76,
+      567.16
+    ],
+    "confidence": 0.86,
+    "reasons": [
+      "匹配图/表编号前缀，位于图片下方 23.3pt 处",
+      "向下合并 2 行同左边界连续题注，构成完整图注/表题块"
+    ],
+    "text": "Figure 4. Head rankings vary with tokenizer and guidance. (a) ImageNet-100 FID with 5k images, 32 outer steps and separatelytuned settings. BAR and diffusion use controlled implementations. (b) Each bar pairs Walsh M=4 a",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 219,
+    "page_key": "audit:公开-arxiv_mistral7b_01.pdf#p2",
+    "region_index": 18,
+    "region_id": "audit:公开-arxiv_mistral7b_01.pdf#p2#r18",
+    "predicted_type": "body",
+    "box": [
+      406.17,
+      545.5,
+      457.95,
+      554.46
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 9.9pt）"
+    ],
+    "text": "window_size",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 220,
+    "page_key": "audit:AI系统：原理与架构--911页.pdf#p2",
+    "region_index": 17,
+    "region_id": "audit:AI系统：原理与架构--911页.pdf#p2#r17",
+    "predicted_type": "body",
+    "box": [
+      264.55,
+      514.98,
+      333.4,
+      525.47
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 9.5pt）"
+    ],
+    "text": "李兆雅  郝志宏 ",
+    "page_width": 595.2760009765625,
+    "page_height": 666.1420288085938
+  },
+  {
+    "audit_id": 221,
+    "page_key": "audit:利用正射影像立体像对的无人机测图系统.pdf#p2",
+    "region_index": 24,
+    "region_id": "audit:利用正射影像立体像对的无人机测图系统.pdf#p2#r24",
+    "predicted_type": "figure",
+    "box": [
+      247.15,
+      402.41,
+      363.44,
+      468.58
+    ],
+    "confidence": 0.9,
+    "reasons": [
+      "PDF 图像块或矢量绘图密集簇（bbox 尺寸 ≥12×12pt）",
+      "图框内含 5 行图内标签文字（归入图区域，不单列正文）"
+    ],
+    "text": "Z α1α2α3XP",
+    "page_width": 603.7789916992188,
+    "page_height": 858.8980102539062
+  },
+  {
+    "audit_id": 222,
+    "page_key": "slice:arxiv_econ_em_01.pdf#p7",
+    "region_index": 0,
+    "region_id": "slice:arxiv_econ_em_01.pdf#p7#r0",
+    "predicted_type": "body",
+    "box": [
+      76.54,
+      77.2,
+      519.04,
+      157.62
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（6 行，字号约 10.9pt，行间隙 2.5pt 等）"
+    ],
+    "text": "The forecasting algorithm of Pinjari and Bhat (2021) finds λ∗by enumeration, with nonumerical search. It rests on two properties of the MDCEV. Firstly, the price-normalisedbaseline marginal utility ψj/pj of a consumed go",
+    "page_width": 595.2760009765625,
+    "page_height": 841.8900146484375
+  },
+  {
+    "audit_id": 223,
+    "page_key": "audit:公开-arxiv_cs_ai_02.pdf#p2",
+    "region_index": 32,
+    "region_id": "audit:公开-arxiv_cs_ai_02.pdf#p2#r32",
+    "predicted_type": "body",
+    "box": [
+      83.68,
+      570.18,
+      169.52,
+      578.15
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 9.0pt）"
+    ],
+    "text": "tention during the tool use.",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 224,
+    "page_key": "slice:病历基础模板_黑龙江.pdf#p9",
+    "region_index": 16,
+    "region_id": "slice:病历基础模板_黑龙江.pdf#p9#r16",
+    "predicted_type": "table",
+    "box": [
+      88.73,
+      402.22,
+      505.89,
+      473.57
+    ],
+    "confidence": 0.92,
+    "reasons": [
+      "表格检测框（PyMuPDF find_tables / 框线网格），含文字行 11 行"
+    ],
+    "text": "其他检查日期LDL-CHbA1CUAALTASTCHOLGLUCREATRIG",
+    "page_width": 595.2999877929688,
+    "page_height": 841.9000244140625
+  },
+  {
+    "audit_id": 225,
+    "page_key": "slice:云计算白皮书2024.pdf#p7",
+    "region_index": 12,
+    "region_id": "slice:云计算白皮书2024.pdf#p7#r12",
+    "predicted_type": "body",
+    "box": [
+      89.9,
+      426.85,
+      505.74,
+      440.89
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 14.0pt）"
+    ],
+    "text": "将其云智能指南更新为“云安全”指南，并增强网络指标。另一方面，",
+    "page_width": 595.3200073242188,
+    "page_height": 807.9600219726562
+  },
+  {
+    "audit_id": 226,
+    "page_key": "slice:arxiv_cs_lg_02.pdf#p8",
+    "region_index": 2,
+    "region_id": "slice:arxiv_cs_lg_02.pdf#p8#r2",
+    "predicted_type": "table",
+    "box": [
+      55.44,
+      98.91,
+      541.44,
+      303.28
+    ],
+    "confidence": 0.92,
+    "reasons": [
+      "表格检测框（PyMuPDF find_tables / 框线网格），含文字行 110 行"
+    ],
+    "text": "NLL in bits/token ↓CFG50k50kHeadFID ↓IS ↑w/TModelHeadparamscond. / uncond.Diffusion-100 (teacher)22.11M—L3.2/1.001.707294.67±5.501.683Diffusion-2022.11M—L3.2/1.00293.58±4.73IndBCE0.62M27.3165 / 27.4107L5.6/0.903.823309.8",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 227,
+    "page_key": "audit:2026-2027-1-交通本科2026101-C语言程序设计 -实践成绩试卷分析.pdf#p2",
+    "region_index": 5,
+    "region_id": "audit:2026-2027-1-交通本科2026101-C语言程序设计 -实践成绩试卷分析.pdf#p2#r5",
+    "predicted_type": "table",
+    "box": [
+      59.96,
+      126.52,
+      780.73,
+      867.07
+    ],
+    "confidence": 0.92,
+    "reasons": [
+      "表格检测框（PyMuPDF find_tables / 框线网格），含文字行 179 行"
+    ],
+    "text": "序号学号姓名成绩姓名成绩序号学号任思佳显海洋261110122713126111101317312601110109徐梓轩史徐丞琳75322611110132732张芸勃乔博治261111010177332611110133733陈子怡261111010277342611110134谢欣凯744刘沿2611110103王家顺3526111101357450徐思洁26111101048236赖昕彤7562611110137邵奕博李佳雨26",
+    "page_width": 841.8900146484375,
+    "page_height": 1190.550048828125
+  },
+  {
+    "audit_id": 228,
+    "page_key": "slice:电子病历规范_西药处方_WS_T_500_4.pdf#p6",
+    "region_index": 6,
+    "region_id": "slice:电子病历规范_西药处方_WS_T_500_4.pdf#p6#r6",
+    "predicted_type": "table",
+    "box": [
+      9.84,
+      459.69,
+      470.95,
+      694.32
+    ],
+    "confidence": 0.92,
+    "reasons": [
+      "表格检测框（PyMuPDF find_tables / 框线网格），含文字行 30 行"
+    ],
+    "text": "基数元素名称说明与描述对应的数据元标识符文档记录对象或健康保健对象，其中缺省值recordTarget1..*患者角色，其中缺省值@classCode=\"PAT\"I--patientRole1..1门(急)诊号标识，其中缺省值|--|--id1..1@root=\"2.16.156.10011.1.11\"，而具体的编号置于id/@exten-DE01.00.010.00sion 中处方编号，其中@r0ot=\"2.16.156.10011.",
+    "page_width": 480.7799987792969,
+    "page_height": 734.0399780273438
+  },
+  {
+    "audit_id": 229,
+    "page_key": "slice:arxiv_math_ap_01.pdf#p1",
+    "region_index": 0,
+    "region_id": "slice:arxiv_math_ap_01.pdf#p1#r0",
+    "predicted_type": "body",
+    "box": [
+      92.6,
+      107.0,
+      502.68,
+      117.91
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 10.9pt）"
+    ],
+    "text": "TWO-PLANE RIGIDITY AND REGULARITY AT BRANCH POINTS",
+    "page_width": 595.2760009765625,
+    "page_height": 841.8900146484375
+  },
+  {
+    "audit_id": 230,
+    "page_key": "slice:arxiv_math_ap_01.pdf#p2",
+    "region_index": 7,
+    "region_id": "slice:arxiv_math_ap_01.pdf#p2#r7",
+    "predicted_type": "body",
+    "box": [
+      366.18,
+      474.48,
+      403.08,
+      490.97
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 10.9pt）"
+    ],
+    "text": "+ −λp−.",
+    "page_width": 595.2760009765625,
+    "page_height": 841.8900146484375
+  },
+  {
+    "audit_id": 231,
+    "page_key": "audit:每日时政-12.7.pdf#p2",
+    "region_index": 7,
+    "region_id": "audit:每日时政-12.7.pdf#p2#r7",
+    "predicted_type": "footer",
+    "box": [
+      295.44,
+      769.26,
+      299.94,
+      781.36
+    ],
+    "confidence": 0.9,
+    "reasons": [
+      "底部页码样式独立行"
+    ],
+    "text": "1",
+    "page_width": 595.2999877929688,
+    "page_height": 841.9000244140625
+  },
+  {
+    "audit_id": 232,
+    "page_key": "audit:AI系统：原理与架构--911页.pdf#p1",
+    "region_index": 1,
+    "region_id": "audit:AI系统：原理与架构--911页.pdf#p1#r1",
+    "predicted_type": "title",
+    "box": [
+      298.8,
+      225.36,
+      430.92,
+      296.64
+    ],
+    "confidence": 0.82,
+    "reasons": [
+      "字号 71.3pt 明显大于正文 24.8pt"
+    ],
+    "text": "系统",
+    "page_width": 595.2760009765625,
+    "page_height": 666.1420288085938
+  },
+  {
+    "audit_id": 233,
+    "page_key": "audit:公开-arxiv_cs_lg_01.pdf#p1",
+    "region_index": 7,
+    "region_id": "audit:公开-arxiv_cs_lg_01.pdf#p1#r7",
+    "predicted_type": "body",
+    "box": [
+      154.38,
+      250.46,
+      198.87,
+      262.41
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 10.0pt）"
+    ],
+    "text": "Abstract",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 234,
+    "page_key": "slice:病历基础模板_黑龙江.pdf#p10",
+    "region_index": 18,
+    "region_id": "slice:病历基础模板_黑龙江.pdf#p10#r18",
+    "predicted_type": "undetermined",
+    "box": [
+      72.0,
+      807.68,
+      78.0,
+      819.68
+    ],
+    "confidence": 0.4,
+    "reasons": [
+      "孤立单字符碎片，缺少上下文无法判定归属"
+    ],
+    "text": "-",
+    "page_width": 595.0,
+    "page_height": 842.0
+  },
+  {
+    "audit_id": 235,
+    "page_key": "slice:arxiv_math_ap_01.pdf#p1",
+    "region_index": 1,
+    "region_id": "slice:arxiv_math_ap_01.pdf#p1#r1",
+    "predicted_type": "body",
+    "box": [
+      177.5,
+      120.95,
+      418.19,
+      131.88
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 10.9pt）"
+    ],
+    "text": "FOR THE p-BERNOULLI FUNCTIONAL",
+    "page_width": 595.2760009765625,
+    "page_height": 841.8900146484375
+  },
+  {
+    "audit_id": 236,
+    "page_key": "audit:AI系统：原理与架构--911页.pdf#p2",
+    "region_index": 6,
+    "region_id": "audit:AI系统：原理与架构--911页.pdf#p2#r6",
+    "predicted_type": "title",
+    "box": [
+      257.01,
+      194.98,
+      341.43,
+      207.49
+    ],
+    "confidence": 0.82,
+    "reasons": [
+      "粗体短行且在页面中部水平居中（分组小标题样式）"
+    ],
+    "text": "AI 编译与计算架构 ",
+    "page_width": 595.2760009765625,
+    "page_height": 666.1420288085938
+  },
+  {
+    "audit_id": 237,
+    "page_key": "audit:公开-arxiv_mistral7b_01.pdf#p2",
+    "region_index": 7,
+    "region_id": "audit:公开-arxiv_mistral7b_01.pdf#p2#r7",
+    "predicted_type": "body",
+    "box": [
+      108.0,
+      484.99,
+      363.06,
+      494.95
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 9.9pt）"
+    ],
+    "text": "to Llama, it introduces a few changes that we summarize below.",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 238,
+    "page_key": "audit:公开-arxiv_cs_ai_02.pdf#p2",
+    "region_index": 60,
+    "region_id": "audit:公开-arxiv_cs_ai_02.pdf#p2#r60",
+    "predicted_type": "body",
+    "box": [
+      553.72,
+      420.87,
+      558.2,
+      429.84
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 9.0pt）"
+    ],
+    "text": "9",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 239,
+    "page_key": "audit:公开-arxiv_mistral7b_01.pdf#p1",
+    "region_index": 0,
+    "region_id": "audit:公开-arxiv_mistral7b_01.pdf#p1#r0",
+    "predicted_type": "title",
+    "box": [
+      266.55,
+      99.83,
+      345.45,
+      117.05
+    ],
+    "confidence": 0.82,
+    "reasons": [
+      "字号 17.2pt 明显大于正文 10.0pt"
+    ],
+    "text": "Mistral 7B",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 240,
+    "page_key": "slice:公共云发展模式与路径研究.pdf#p13",
+    "region_index": 4,
+    "region_id": "slice:公共云发展模式与路径研究.pdf#p13#r4",
+    "predicted_type": "footer",
+    "box": [
+      281.28,
+      774.91,
+      506.55,
+      787.87
+    ],
+    "confidence": 0.92,
+    "reasons": [
+      "底部末行文本跨页重复（归一化数字后命中 ≥60% 页）"
+    ],
+    "text": "10｜“人工智能+”时代公共云发展模式与路径研究 ",
+    "page_width": 595.0,
+    "page_height": 842.0
+  },
+  {
+    "audit_id": 241,
+    "page_key": "slice:云计算白皮书2024.pdf#p9",
+    "region_index": 18,
+    "region_id": "slice:云计算白皮书2024.pdf#p9#r18",
+    "predicted_type": "body",
+    "box": [
+      89.9,
+      647.83,
+      505.58,
+      663.37
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 14.0pt）"
+    ],
+    "text": "5864 亿美元，增速19.4%。参考过去几年的市场规模数据，可见由疫",
+    "page_width": 595.3200073242188,
+    "page_height": 807.9600219726562
+  },
+  {
+    "audit_id": 242,
+    "page_key": "slice:公共云发展模式与路径研究.pdf#p13",
+    "region_index": 0,
+    "region_id": "slice:公共云发展模式与路径研究.pdf#p13#r0",
+    "predicted_type": "header",
+    "box": [
+      202.0,
+      51.23,
+      508.23,
+      66.23
+    ],
+    "confidence": 0.92,
+    "reasons": [
+      "顶部首行文本跨页重复（归一化数字后命中 ≥60% 页）"
+    ],
+    "text": "02｜公共云已成为“人工智能+”时代数智化发展的战略抉择 ",
+    "page_width": 595.0,
+    "page_height": 842.0
+  },
+  {
+    "audit_id": 243,
+    "page_key": "audit:公开-arxiv_cs_ai_02.pdf#p2",
+    "region_index": 37,
+    "region_id": "audit:公开-arxiv_cs_ai_02.pdf#p2#r37",
+    "predicted_type": "body",
+    "box": [
+      83.68,
+      649.88,
+      294.04,
+      667.82
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（2 行，字号约 9.0pt，行间隙 2.0pt 等）"
+    ],
+    "text": "It is a ratio of relationship and matching between attention andmemory as well as diminishment and augmentation.",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 244,
+    "page_key": "slice:可信数据空间发展报告.pdf#p32",
+    "region_index": 2,
+    "region_id": "slice:可信数据空间发展报告.pdf#p32#r2",
+    "predicted_type": "caption",
+    "box": [
+      194.4,
+      426.09,
+      400.93,
+      444.99
+    ],
+    "confidence": 0.86,
+    "reasons": [
+      "匹配图/表编号前缀，位于图片下方 8.0pt 处"
+    ],
+    "text": "图13 可信数据空间生态协作模式",
+    "page_width": 595.2999877929688,
+    "page_height": 841.9000244140625
+  },
+  {
+    "audit_id": 245,
+    "page_key": "slice:arxiv_econ_em_01.pdf#p6",
+    "region_index": 1,
+    "region_id": "slice:arxiv_econ_em_01.pdf#p6#r1",
+    "predicted_type": "body",
+    "box": [
+      76.14,
+      99.56,
+      520.87,
+      232.42
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（10 行，字号约 10.9pt，行间隙 0.9pt 等）"
+    ],
+    "text": "Consider N observations, indexed by n, each of an individual who allocates a budget Bn > 0among an outside good and J inside goods. The outside good (j = 0) is the numeraire,with price p0 = 1 and consumption x0 > 0, and ",
+    "page_width": 595.2760009765625,
+    "page_height": 841.8900146484375
+  },
+  {
+    "audit_id": 246,
+    "page_key": "audit:手机拍照.pdf#p1",
+    "region_index": 2,
+    "region_id": "audit:手机拍照.pdf#p1#r2",
+    "predicted_type": "body",
+    "box": [
+      215.8,
+      531.09,
+      1134.5,
+      747.58
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（4 行，字号约 37.1pt，行间隙 22.1pt 等）"
+    ],
+    "text": "张卫龙，男，身份证号 370521199009101216，系西北工业大学学校软件工程专业 2013 级学生。 该同志于 2013 年 9 月至2016 年 3 月担任班长职务。特此证明。",
+    "page_width": 1240.0,
+    "page_height": 1753.0
+  },
+  {
+    "audit_id": 247,
+    "page_key": "audit:每日时政-12.7.pdf#p2",
+    "region_index": 0,
+    "region_id": "audit:每日时政-12.7.pdf#p2#r0",
+    "predicted_type": "figure",
+    "box": [
+      7.56,
+      7.68,
+      134.76,
+      68.52
+    ],
+    "confidence": 0.9,
+    "reasons": [
+      "PDF 图像块或矢量绘图密集簇（bbox 尺寸 ≥12×12pt）"
+    ],
+    "text": "",
+    "page_width": 595.2999877929688,
+    "page_height": 841.9000244140625
+  },
+  {
+    "audit_id": 248,
+    "page_key": "slice:云计算白皮书2024.pdf#p7",
+    "region_index": 0,
+    "region_id": "slice:云计算白皮书2024.pdf#p7#r0",
+    "predicted_type": "header",
+    "box": [
+      247.01,
+      43.58,
+      353.05,
+      53.54
+    ],
+    "confidence": 0.92,
+    "reasons": [
+      "顶部首行文本跨页重复（归一化数字后命中 ≥60% 页）"
+    ],
+    "text": "云计算白皮书（2024 年） ",
+    "page_width": 595.3200073242188,
+    "page_height": 807.9600219726562
+  },
+  {
+    "audit_id": 249,
+    "page_key": "slice:云计算白皮书2024.pdf#p8",
+    "region_index": 5,
+    "region_id": "slice:云计算白皮书2024.pdf#p8#r5",
+    "predicted_type": "body",
+    "box": [
+      89.9,
+      204.95,
+      505.77,
+      220.49
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 14.0pt）"
+    ],
+    "text": "2023 年12 月，欧盟委员会批准一项12 亿欧元的国家援助计划“欧",
+    "page_width": 595.3200073242188,
+    "page_height": 807.9600219726562
+  },
+  {
+    "audit_id": 250,
+    "page_key": "audit:2026-2027-1-交通本科2026101-C语言程序设计 -实践成绩试卷分析.pdf#p2",
+    "region_index": 0,
+    "region_id": "audit:2026-2027-1-交通本科2026101-C语言程序设计 -实践成绩试卷分析.pdf#p2#r0",
+    "predicted_type": "title",
+    "box": [
+      353.44,
+      31.21,
+      489.2,
+      51.02
+    ],
+    "confidence": 0.82,
+    "reasons": [
+      "字号 19.8pt 明显大于正文 15.0pt"
+    ],
+    "text": "西安信息职业大学",
+    "page_width": 841.8900146484375,
+    "page_height": 1190.550048828125
+  },
+  {
+    "audit_id": 251,
+    "page_key": "slice:电子病历规范_西药处方_WS_T_500_4.pdf#p6",
+    "region_index": 5,
+    "region_id": "slice:电子病历规范_西药处方_WS_T_500_4.pdf#p6#r5",
+    "predicted_type": "caption",
+    "box": [
+      125.74,
+      435.1,
+      354.12,
+      446.57
+    ],
+    "confidence": 0.86,
+    "reasons": [
+      "匹配图/表编号前缀，位于表格下方 59.2pt 处"
+    ],
+    "text": "表3参与者类元素组成及其与数据元的对应关系",
+    "page_width": 480.7799987792969,
+    "page_height": 734.0399780273438
+  },
+  {
+    "audit_id": 252,
+    "page_key": "audit:公开-arxiv_cs_ai_02.pdf#p2",
+    "region_index": 64,
+    "region_id": "audit:公开-arxiv_cs_ai_02.pdf#p2#r64",
+    "predicted_type": "footer",
+    "box": [
+      549.23,
+      683.89,
+      558.2,
+      703.81
+    ],
+    "confidence": 0.9,
+    "reasons": [
+      "底部页码样式独立行"
+    ],
+    "text": "2020",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 253,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p5",
+    "region_index": 16,
+    "region_id": "slice:arxiv_cs_ai_01.pdf#p5#r16",
+    "predicted_type": "formula",
+    "box": [
+      191.63,
+      608.15,
+      387.94,
+      664.82
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "含等号且数学字体占比 50%、非长句",
+      "同一显示公式/多行公式的相邻碎片合并",
+      "吸收公式邻近 3 处上下标/符号短碎片"
+    ],
+    "text": "α(i)= ρ(i)x,k + (1 −ρ(i)kS(i)k|j0,j1 = Y(i)Hk|j1 = Yj1,)︁.ˆ︁Yk = Hk|j1 + EG(βj1) ⊙",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 254,
+    "page_key": "audit:西安信息职业大学2026年12月英语四六级考试培训.pdf#p2",
+    "region_index": 0,
+    "region_id": "audit:西安信息职业大学2026年12月英语四六级考试培训.pdf#p2#r0",
+    "predicted_type": "title",
+    "box": [
+      67.2,
+      109.6,
+      444.2,
+      228.62
+    ],
+    "confidence": 0.82,
+    "reasons": [
+      "字号 48.0pt 明显大于正文 32.0pt",
+      "章节编号样式且篇幅短、字号/字重符合标题特征"
+    ],
+    "text": "考试时间一、四级考试时间 ",
+    "page_width": 720.0,
+    "page_height": 540.0
+  },
+  {
+    "audit_id": 255,
+    "page_key": "slice:公共云发展模式与路径研究.pdf#p12",
+    "region_index": 1,
+    "region_id": "slice:公共云发展模式与路径研究.pdf#p12#r1",
+    "predicted_type": "title",
+    "box": [
+      90.0,
+      118.55,
+      504.0,
+      168.53
+    ],
+    "confidence": 0.82,
+    "reasons": [
+      "字号 18.0pt 明显大于正文 12.0pt"
+    ],
+    "text": "（一）公共云已成为支撑国际领先大模型的云服务首选 ",
+    "page_width": 595.0,
+    "page_height": 842.0
+  },
+  {
+    "audit_id": 256,
+    "page_key": "slice:云计算白皮书2024.pdf#p8",
+    "region_index": 0,
+    "region_id": "slice:云计算白皮书2024.pdf#p8#r0",
+    "predicted_type": "header",
+    "box": [
+      247.01,
+      43.58,
+      353.05,
+      53.54
+    ],
+    "confidence": 0.92,
+    "reasons": [
+      "顶部首行文本跨页重复（归一化数字后命中 ≥60% 页）"
+    ],
+    "text": "云计算白皮书（2024 年） ",
+    "page_width": 595.3200073242188,
+    "page_height": 807.9600219726562
+  },
+  {
+    "audit_id": 257,
+    "page_key": "slice:全国数据资源调查报告2024.pdf#p7",
+    "region_index": 8,
+    "region_id": "slice:全国数据资源调查报告2024.pdf#p7#r8",
+    "predicted_type": "list",
+    "box": [
+      82.2,
+      376.1,
+      241.08,
+      404.66
+    ],
+    "confidence": 0.8,
+    "reasons": [
+      "连续列表标记行、左边缘对齐（行首模式：（二）数据资源流通利…）"
+    ],
+    "text": "（二）数据资源流通利用进入加速期",
+    "page_width": 498.89801025390625,
+    "page_height": 708.6610107421875
+  },
+  {
+    "audit_id": 258,
+    "page_key": "slice:云计算白皮书2024.pdf#p7",
+    "region_index": 17,
+    "region_id": "slice:云计算白皮书2024.pdf#p7#r17",
+    "predicted_type": "body",
+    "box": [
+      89.9,
+      582.88,
+      505.52,
+      596.92
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 14.0pt）"
+    ],
+    "text": "务商、经销商须核验外国人客户身份信息，并在特定情形下向美国商",
+    "page_width": 595.3200073242188,
+    "page_height": 807.9600219726562
+  },
+  {
+    "audit_id": 259,
+    "page_key": "audit:公开-arxiv_cs_ai_02.pdf#p2",
+    "region_index": 47,
+    "region_id": "audit:公开-arxiv_cs_ai_02.pdf#p2#r47",
+    "predicted_type": "footer",
+    "box": [
+      329.91,
+      683.89,
+      334.39,
+      703.81
+    ],
+    "confidence": 0.9,
+    "reasons": [
+      "底部页码样式独立行"
+    ],
+    "text": "78",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 260,
+    "page_key": "audit:公开-arxiv_cs_ai_02.pdf#p2",
+    "region_index": 21,
+    "region_id": "audit:公开-arxiv_cs_ai_02.pdf#p2#r21",
+    "predicted_type": "body",
+    "box": [
+      329.91,
+      366.08,
+      341.12,
+      375.05
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 9.0pt）"
+    ],
+    "text": "4.2",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 261,
+    "page_key": "slice:arxiv_math_ap_01.pdf#p2",
+    "region_index": 6,
+    "region_id": "slice:arxiv_math_ap_01.pdf#p2#r6",
+    "predicted_type": "formula",
+    "box": [
+      192.21,
+      472.84,
+      370.44,
+      489.4
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "数学字体占比 88% 且含运算符",
+      "同一显示公式/多行公式的相邻碎片合并"
+    ],
+    "text": "ap −bp = λpa ≥λ+,b ≥λ−,",
+    "page_width": 595.2760009765625,
+    "page_height": 841.8900146484375
+  },
+  {
+    "audit_id": 262,
+    "page_key": "audit:公开-arxiv_mistral7b_01.pdf#p1",
+    "region_index": 3,
+    "region_id": "audit:公开-arxiv_mistral7b_01.pdf#p1#r3",
+    "predicted_type": "undetermined",
+    "box": [
+      10.94,
+      214.48,
+      37.62,
+      560.0
+    ],
+    "confidence": 0.35,
+    "reasons": [
+      "页侧竖向长条文本（旋转边注/水印或竖列堆叠框），不作水平正文行"
+    ],
+    "text": "arXiv:2310.06825v1  [cs.CL]  10 Oct 2023",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 263,
+    "page_key": "audit:公开-病历基础模板_黑龙江.pdf#p2",
+    "region_index": 4,
+    "region_id": "audit:公开-病历基础模板_黑龙江.pdf#p2#r4",
+    "predicted_type": "list",
+    "box": [
+      90.84,
+      330.58,
+      507.52,
+      443.68
+    ],
+    "confidence": 0.8,
+    "reasons": [
+      "连续列表标记行、左边缘对齐（行首模式：体温单.......…）"
+    ],
+    "text": "体温单......................................................................................................................... 52 患者护理记录单.....................................................................................",
+    "page_width": 595.2999877929688,
+    "page_height": 841.9000244140625
+  },
+  {
+    "audit_id": 264,
+    "page_key": "slice:arxiv_econ_em_01.pdf#p7",
+    "region_index": 24,
+    "region_id": "slice:arxiv_econ_em_01.pdf#p7#r24",
+    "predicted_type": "footer",
+    "box": [
+      294.91,
+      786.72,
+      300.37,
+      797.63
+    ],
+    "confidence": 0.9,
+    "reasons": [
+      "底部页码样式独立行"
+    ],
+    "text": "7",
+    "page_width": 595.2760009765625,
+    "page_height": 841.8900146484375
+  },
+  {
+    "audit_id": 265,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p6",
+    "region_index": 44,
+    "region_id": "slice:arxiv_cs_ai_01.pdf#p6#r44",
+    "predicted_type": "footer",
+    "box": [
+      303.51,
+      752.19,
+      308.49,
+      762.16
+    ],
+    "confidence": 0.9,
+    "reasons": [
+      "底部页码样式独立行"
+    ],
+    "text": "6",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 266,
+    "page_key": "slice:arxiv_cs_lg_02.pdf#p7",
+    "region_index": 4,
+    "region_id": "slice:arxiv_cs_lg_02.pdf#p7#r4",
+    "predicted_type": "figure",
+    "box": [
+      57.69,
+      290.01,
+      538.75,
+      514.7
+    ],
+    "confidence": 0.78,
+    "reasons": [
+      "PDF 图像块或矢量绘图密集簇（bbox 尺寸 ≥12×12pt）",
+      "图框内含 83 行图内标签文字（归入图区域，不单列正文）"
+    ],
+    "text": "(a) Joint training across tokenizers(b) Matched guidance on frozen generatorsBitDance-32    /    100 epochsLinearWalsh M4 wins 9 of 9Bw = 2.4T = 0.90+1.68427.27Walsh M4Bw = 3.2T = 0.90+0.87527.33Walsh M8Bw = 4.0T = 0.90+",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 267,
+    "page_key": "audit:AI系统：原理与架构--911页.pdf#p2",
+    "region_index": 7,
+    "region_id": "audit:AI系统：原理与架构--911页.pdf#p2#r7",
+    "predicted_type": "body",
+    "box": [
+      207.57,
+      213.01,
+      390.41,
+      253.13
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（3 行，字号约 9.5pt，行间隙 4.3pt 等）"
+    ],
+    "text": "谭  涛  苏统华  史家兴  宋一帆  韩昊知 李  行  武震卿  张  浩  陈庚天 华为CANN 团队  ZOMI 酱 ",
+    "page_width": 595.2760009765625,
+    "page_height": 666.1420288085938
+  },
+  {
+    "audit_id": 268,
+    "page_key": "slice:可信数据空间发展行动计划征求意见稿.pdf#p5",
+    "region_index": 5,
+    "region_id": "slice:可信数据空间发展行动计划征求意见稿.pdf#p5#r5",
+    "predicted_type": "list",
+    "box": [
+      110.76,
+      550.74,
+      365.76,
+      567.02
+    ],
+    "confidence": 0.8,
+    "reasons": [
+      "连续列表标记行、左边缘对齐（行首模式：（十）开展可信数据空…）"
+    ],
+    "text": "（十）开展可信数据空间核心技术攻关",
+    "page_width": 595.2999877929688,
+    "page_height": 841.9000244140625
+  },
+  {
+    "audit_id": 269,
+    "page_key": "slice:电子病历规范_入院记录_WS_T_500_34.pdf#p7",
+    "region_index": 1,
+    "region_id": "slice:电子病历规范_入院记录_WS_T_500_34.pdf#p7#r1",
+    "predicted_type": "caption",
+    "box": [
+      125.37,
+      44.77,
+      354.85,
+      55.87
+    ],
+    "confidence": 0.86,
+    "reasons": [
+      "匹配图/表编号前缀，位于表格上方 13.2pt 处"
+    ],
+    "text": "表3参与者类元素组成及其与数据元的对应关系",
+    "page_width": 480.7799987792969,
+    "page_height": 734.0399780273438
+  },
+  {
+    "audit_id": 270,
+    "page_key": "slice:arxiv_econ_em_01.pdf#p6",
+    "region_index": 13,
+    "region_id": "slice:arxiv_econ_em_01.pdf#p6#r13",
+    "predicted_type": "formula",
+    "box": [
+      117.48,
+      463.3,
+      335.24,
+      476.84
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "含等号且数学字体占比 43%、非长句",
+      "同一显示公式/多行公式的相邻碎片合并",
+      "吸收公式邻近 2 处上下标/符号短碎片"
+    ],
+    "text": ")︁,)︁,ψnj = expψn0 = exp",
+    "page_width": 595.2760009765625,
+    "page_height": 841.8900146484375
+  },
+  {
+    "audit_id": 271,
+    "page_key": "slice:arxiv_econ_em_01.pdf#p6",
+    "region_index": 31,
+    "region_id": "slice:arxiv_econ_em_01.pdf#p6#r31",
+    "predicted_type": "body",
+    "box": [
+      357.82,
+      660.18,
+      384.79,
+      671.23
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 10.9pt）"
+    ],
+    "text": "−1,",
+    "page_width": 595.2760009765625,
+    "page_height": 841.8900146484375
+  },
+  {
+    "audit_id": 272,
+    "page_key": "slice:arxiv_math_ap_01.pdf#p3",
+    "region_index": 3,
+    "region_id": "slice:arxiv_math_ap_01.pdf#p3#r3",
+    "predicted_type": "formula",
+    "box": [
+      250.32,
+      103.26,
+      344.98,
+      117.37
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "数学字体占比 100% 且含运算符",
+      "吸收公式邻近 1 处上下标/符号短碎片"
+    ],
+    "text": "|∇u±| ≤λ±a.e.",
+    "page_width": 595.2760009765625,
+    "page_height": 841.8900146484375
+  },
+  {
+    "audit_id": 273,
+    "page_key": "slice:电子病历规范_入院记录_WS_T_500_34.pdf#p6",
+    "region_index": 1,
+    "region_id": "slice:电子病历规范_入院记录_WS_T_500_34.pdf#p6#r1",
+    "predicted_type": "caption",
+    "box": [
+      218.12,
+      44.4,
+      262.11,
+      55.87
+    ],
+    "confidence": 0.86,
+    "reasons": [
+      "匹配图/表编号前缀，位于表格上方 13.2pt 处"
+    ],
+    "text": "表 1 (续)",
+    "page_width": 480.7799987792969,
+    "page_height": 734.0399780273438
+  },
+  {
+    "audit_id": 274,
+    "page_key": "slice:病历基础模板_黑龙江.pdf#p9",
+    "region_index": 0,
+    "region_id": "slice:病历基础模板_黑龙江.pdf#p9#r0",
+    "predicted_type": "header",
+    "box": [
+      253.32,
+      54.33,
+      342.97,
+      70.03
+    ],
+    "confidence": 0.92,
+    "reasons": [
+      "顶部首行文本跨页重复（归一化数字后命中 ≥60% 页）"
+    ],
+    "text": "医疗机构名称",
+    "page_width": 595.2999877929688,
+    "page_height": 841.9000244140625
+  },
+  {
+    "audit_id": 275,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p4",
+    "region_index": 1,
+    "region_id": "slice:arxiv_cs_ai_01.pdf#p4#r1",
+    "predicted_type": "header",
+    "box": [
+      465.8,
+      25.58,
+      503.79,
+      34.55
+    ],
+    "confidence": 0.74,
+    "reasons": [
+      "位于页顶 34.5pt 边缘带内且非大字号标题"
+    ],
+    "text": "PREPRINT",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 276,
+    "page_key": "slice:全国数据资源调查报告2024.pdf#p7",
+    "region_index": 6,
+    "region_id": "slice:全国数据资源调查报告2024.pdf#p7#r6",
+    "predicted_type": "list",
+    "box": [
+      82.2,
+      351.1,
+      239.47,
+      379.66
+    ],
+    "confidence": 0.8,
+    "reasons": [
+      "连续列表标记行、左边缘对齐（行首模式：（一）数据生产总量将…）"
+    ],
+    "text": "（一）数据生产总量将保持增长态势",
+    "page_width": 498.89801025390625,
+    "page_height": 708.6610107421875
+  },
+  {
+    "audit_id": 277,
+    "page_key": "audit:西安信息职业大学2026年12月英语四六级考试培训.pdf#p2",
+    "region_index": 4,
+    "region_id": "audit:西安信息职业大学2026年12月英语四六级考试培训.pdf#p2#r4",
+    "predicted_type": "footer",
+    "box": [
+      665.25,
+      494.81,
+      670.78,
+      508.37
+    ],
+    "confidence": 0.9,
+    "reasons": [
+      "底部页码样式独立行"
+    ],
+    "text": "2",
+    "page_width": 720.0,
+    "page_height": 540.0
+  },
+  {
+    "audit_id": 278,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p5",
+    "region_index": 1,
+    "region_id": "slice:arxiv_cs_ai_01.pdf#p5#r1",
+    "predicted_type": "header",
+    "box": [
+      465.8,
+      25.58,
+      503.79,
+      34.55
+    ],
+    "confidence": 0.74,
+    "reasons": [
+      "位于页顶 34.5pt 边缘带内且非大字号标题"
+    ],
+    "text": "PREPRINT",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 279,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p4",
+    "region_index": 20,
+    "region_id": "slice:arxiv_cs_ai_01.pdf#p4#r20",
+    "predicted_type": "body",
+    "box": [
+      107.64,
+      547.39,
+      505.25,
+      667.02
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（11 行，字号约 9.9pt，行间隙 1.0pt 等）"
+    ],
+    "text": "Diffusion and flow-based world models generate a sample by repeatedly running a neural modelalong a prescribed numerical trajectory. At each node, the model processes the current spatiotemporallatent and conditioning, an",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 280,
+    "page_key": "audit:利用正射影像立体像对的无人机测图系统.pdf#p1",
+    "region_index": 25,
+    "region_id": "audit:利用正射影像立体像对的无人机测图系统.pdf#p1#r25",
+    "predicted_type": "body",
+    "box": [
+      48.19,
+      601.66,
+      286.3,
+      646.27
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（3 行，字号约 10.2pt，行间隙 4.7pt 等）"
+    ],
+    "text": "等优点，但采集地形图时需要不停平移、缩放、旋转模型，极大地影响了采集效率。通过传统立体像对采集地形图只需平移、缩放，无需旋转，十分快捷",
+    "page_width": 603.7789916992188,
+    "page_height": 858.8980102539062
+  },
+  {
+    "audit_id": 281,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p6",
+    "region_index": 14,
+    "region_id": "slice:arxiv_cs_ai_01.pdf#p6#r14",
+    "predicted_type": "undetermined",
+    "box": [
+      279.39,
+      273.72,
+      283.63,
+      280.69
+    ],
+    "confidence": 0.4,
+    "reasons": [
+      "孤立单字符碎片，缺少上下文无法判定归属"
+    ],
+    "text": "k",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 282,
+    "page_key": "slice:arxiv_econ_em_01.pdf#p6",
+    "region_index": 15,
+    "region_id": "slice:arxiv_econ_em_01.pdf#p6#r15",
+    "predicted_type": "body",
+    "box": [
+      300.62,
+      463.3,
+      326.71,
+      476.2
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 10.9pt）"
+    ],
+    "text": "(︁σεn0",
+    "page_width": 595.2760009765625,
+    "page_height": 841.8900146484375
+  },
+  {
+    "audit_id": 283,
+    "page_key": "slice:全国数据资源调查报告2024.pdf#p6",
+    "region_index": 14,
+    "region_id": "slice:全国数据资源调查报告2024.pdf#p6#r14",
+    "predicted_type": "list",
+    "box": [
+      68.74,
+      455.05,
+      226.82,
+      483.61
+    ],
+    "confidence": 0.8,
+    "reasons": [
+      "连续列表标记行、左边缘对齐（行首模式：（二）数据存储结构和…）"
+    ],
+    "text": "（二）数据存储结构和空间持续优化",
+    "page_width": 498.89801025390625,
+    "page_height": 708.6610107421875
+  },
+  {
+    "audit_id": 284,
+    "page_key": "slice:arxiv_math_ap_01.pdf#p3",
+    "region_index": 7,
+    "region_id": "slice:arxiv_math_ap_01.pdf#p3#r7",
+    "predicted_type": "body",
+    "box": [
+      334.89,
+      177.01,
+      437.64,
+      190.31
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 10.9pt）"
+    ],
+    "text": "A \\ G ⋐W,W ⋐D",
+    "page_width": 595.2760009765625,
+    "page_height": 841.8900146484375
+  },
+  {
+    "audit_id": 285,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p6",
+    "region_index": 0,
+    "region_id": "slice:arxiv_cs_ai_01.pdf#p6#r0",
+    "predicted_type": "header",
+    "box": [
+      124.54,
+      25.35,
+      148.39,
+      34.32
+    ],
+    "confidence": 0.92,
+    "reasons": [
+      "顶部首行文本跨页重复（归一化数字后命中 ≥60% 页）"
+    ],
+    "text": "DARC",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 286,
+    "page_key": "slice:可信数据空间发展行动计划征求意见稿.pdf#p4",
+    "region_index": 3,
+    "region_id": "slice:可信数据空间发展行动计划征求意见稿.pdf#p4#r3",
+    "predicted_type": "list",
+    "box": [
+      110.76,
+      550.74,
+      335.76,
+      567.02
+    ],
+    "confidence": 0.8,
+    "reasons": [
+      "连续列表标记行、左边缘对齐（行首模式：（七）稳慎探索个人可…）"
+    ],
+    "text": "（七）稳慎探索个人可信数据空间",
+    "page_width": 595.2999877929688,
+    "page_height": 841.9000244140625
+  },
+  {
+    "audit_id": 287,
+    "page_key": "slice:云计算白皮书2024.pdf#p9",
+    "region_index": 19,
+    "region_id": "slice:云计算白皮书2024.pdf#p9#r19",
+    "predicted_type": "body",
+    "box": [
+      107.9,
+      714.65,
+      468.19,
+      724.94
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 14.0pt）"
+    ],
+    "text": "1 《Forecast: Public Cloud Services, Worldwide, 2021-2027, 2Q23 Update》Gartner 2024 年4 月 ",
+    "page_width": 595.3200073242188,
+    "page_height": 807.9600219726562
+  },
+  {
+    "audit_id": 288,
+    "page_key": "slice:arxiv_math_ap_01.pdf#p2",
+    "region_index": 3,
+    "region_id": "slice:arxiv_math_ap_01.pdf#p2#r3",
+    "predicted_type": "caption",
+    "box": [
+      109.57,
+      170.96,
+      485.89,
+      223.12
+    ],
+    "confidence": 0.86,
+    "reasons": [
+      "匹配图/表编号前缀，位于图片下方 9.8pt 处",
+      "向下合并 3 行同左边界连续题注，构成完整图注/表题块"
+    ],
+    "text": "Figure 1. A section through two contacts. The upper and lower graphs boundC+ and C−, respectively. Near w the graphs coincide. At z they have a commontangent but separate to the right. Every ball about z contains a part ",
+    "page_width": 595.2760009765625,
+    "page_height": 841.8900146484375
+  },
+  {
+    "audit_id": 289,
+    "page_key": "slice:arxiv_cs_lg_02.pdf#p7",
+    "region_index": 0,
+    "region_id": "slice:arxiv_cs_lg_02.pdf#p7#r0",
+    "predicted_type": "header",
+    "box": [
+      257.33,
+      47.23,
+      339.55,
+      56.19
+    ],
+    "confidence": 0.92,
+    "reasons": [
+      "顶部首行文本跨页重复（归一化数字后命中 ≥60% 页）"
+    ],
+    "text": "Inside a Visual Token",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 290,
+    "page_key": "audit:利用正射影像立体像对的无人机测图系统.pdf#p2",
+    "region_index": 2,
+    "region_id": "audit:利用正射影像立体像对的无人机测图系统.pdf#p2#r2",
+    "predicted_type": "header",
+    "box": [
+      487.01,
+      62.49,
+      546.63,
+      75.69
+    ],
+    "confidence": 0.86,
+    "reasons": [
+      "顶部卷期号/ISSN 期刊眉题样式（页顶 12% 内）"
+    ],
+    "text": "第22卷第5期",
+    "page_width": 603.7789916992188,
+    "page_height": 858.8980102539062
+  },
+  {
+    "audit_id": 291,
+    "page_key": "audit:利用正射影像立体像对的无人机测图系统.pdf#p2",
+    "region_index": 20,
+    "region_id": "audit:利用正射影像立体像对的无人机测图系统.pdf#p2#r20",
+    "predicted_type": "undetermined",
+    "box": [
+      507.83,
+      312.89,
+      515.18,
+      324.16
+    ],
+    "confidence": 0.4,
+    "reasons": [
+      "孤立单字符碎片，缺少上下文无法判定归属"
+    ],
+    "text": "H",
+    "page_width": 603.7789916992188,
+    "page_height": 858.8980102539062
+  },
+  {
+    "audit_id": 292,
+    "page_key": "slice:arxiv_econ_em_01.pdf#p6",
+    "region_index": 0,
+    "region_id": "slice:arxiv_econ_em_01.pdf#p6#r0",
+    "predicted_type": "title",
+    "box": [
+      76.54,
+      78.15,
+      250.95,
+      90.11
+    ],
+    "confidence": 0.82,
+    "reasons": [
+      "章节编号样式且篇幅短、字号/字重符合标题特征"
+    ],
+    "text": "3.1Kuhn-Tucker framework",
+    "page_width": 595.2760009765625,
+    "page_height": 841.8900146484375
+  },
+  {
+    "audit_id": 293,
+    "page_key": "slice:arxiv_cs_lg_02.pdf#p8",
+    "region_index": 5,
+    "region_id": "slice:arxiv_cs_lg_02.pdf#p8#r5",
+    "predicted_type": "body",
+    "box": [
+      307.44,
+      355.63,
+      541.79,
+      365.69
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 10.0pt）"
+    ],
+    "text": "the 5k grid (one seed), Walsh achieves lower FID at every",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 294,
+    "page_key": "slice:arxiv_math_ap_01.pdf#p1",
+    "region_index": 19,
+    "region_id": "slice:arxiv_math_ap_01.pdf#p1#r19",
+    "predicted_type": "body",
+    "box": [
+      73.7,
+      570.64,
+      481.08,
+      583.44
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 10.9pt）"
+    ],
+    "text": "Boundaries are taken relative to D. A point z ∈ΓTP is an interior two-phase point if",
+    "page_width": 595.2760009765625,
+    "page_height": 841.8900146484375
+  },
+  {
+    "audit_id": 295,
+    "page_key": "audit:公开-arxiv_cs_lg_01.pdf#p2",
+    "region_index": 1,
+    "region_id": "audit:公开-arxiv_cs_lg_01.pdf#p2#r1",
+    "predicted_type": "list",
+    "box": [
+      58.5,
+      494.83,
+      294.75,
+      504.79
+    ],
+    "confidence": 0.8,
+    "reasons": [
+      "连续列表标记行、左边缘对齐（行首模式：• We ident…）"
+    ],
+    "text": "• We identify keyframe interpolation as supervision for im-",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 296,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p4",
+    "region_index": 13,
+    "region_id": "slice:arxiv_cs_ai_01.pdf#p4#r13",
+    "predicted_type": "figure",
+    "box": [
+      108.0,
+      161.16,
+      496.16,
+      347.88
+    ],
+    "confidence": 0.78,
+    "reasons": [
+      "PDF 图像块或矢量绘图密集簇（bbox 尺寸 ≥12×12pt）",
+      "图框内含 38 行图内标签文字（归入图区域，不单列正文）"
+    ],
+    "text": "(b) DARC decides when a prediction can replace the call1 Predict2 Measure3 ReanchorC1, Eq. 2C2, Eq. 3C2, Eq. 4bYkdkextend the last twoeach call scores theadd up the exposure,call Fθcalls to step kforecast saved before it",
+    "page_width": 612.0,
+    "page_height": 792.0
+  },
+  {
+    "audit_id": 297,
+    "page_key": "audit:利用正射影像立体像对的无人机测图系统.pdf#p1",
+    "region_index": 33,
+    "region_id": "audit:利用正射影像立体像对的无人机测图系统.pdf#p1#r33",
+    "predicted_type": "undetermined",
+    "box": [
+      308.98,
+      568.76,
+      319.18,
+      580.47
+    ],
+    "confidence": 0.4,
+    "reasons": [
+      "孤立单字符碎片，缺少上下文无法判定归属"
+    ],
+    "text": "景",
+    "page_width": 603.7789916992188,
+    "page_height": 858.8980102539062
+  },
+  {
+    "audit_id": 298,
+    "page_key": "audit:AI系统：原理与架构--911页.pdf#p2",
+    "region_index": 9,
+    "region_id": "audit:AI系统：原理与架构--911页.pdf#p2#r9",
+    "predicted_type": "body",
+    "box": [
+      207.54,
+      288.53,
+      390.39,
+      313.79
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（2 行，字号约 9.5pt，行间隙 4.3pt 等）"
+    ],
+    "text": "谭  涛  苏统华  高鑫淼  何  伟  刘旭斌 杨  璇  徐宏博  栾  少  谢  迎  刘欣楠 ",
+    "page_width": 595.2760009765625,
+    "page_height": 666.1420288085938
+  },
+  {
+    "audit_id": 299,
+    "page_key": "slice:病历基础模板_黑龙江.pdf#p10",
+    "region_index": 5,
+    "region_id": "slice:病历基础模板_黑龙江.pdf#p10#r5",
+    "predicted_type": "body",
+    "box": [
+      58.68,
+      130.76,
+      91.68,
+      141.76
+    ],
+    "confidence": 0.85,
+    "reasons": [
+      "普通正文行聚合（1 行，字号约 11.0pt）"
+    ],
+    "text": "性别：",
+    "page_width": 595.0,
+    "page_height": 842.0
+  }
+]

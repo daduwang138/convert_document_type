@@ -286,13 +286,19 @@ Block = Paragraph | ListBlock | Table | Figure | Formula
 
 @dataclass(frozen=True)
 class Region:
-    """页面上一个带类型的区域；有文字内容的区域带一个块。"""
+    """页面上一个带类型的区域；有文字内容的区域带一个块。
+
+    P1-04 阶段以几何区域与字符行为主（`lines` 按区域内阅读顺序排列，`block`
+    留给 P1-05 起合并生成）；`reasons` 记录几何/规则给出该类型的判定依据。
+    """
 
     type: RegionType
     box: Box
     evidence: Evidence
     confidence: float
     block: Block | None = None
+    reasons: tuple[str, ...] = ()
+    lines: tuple[Line, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -303,6 +309,8 @@ class Page:
     #: 按阅读顺序排列的区域。
     regions: tuple[Region, ...]
     kind: PageKind | None = None
+    #: 版面正文区检测到的最大栏数（无正文或单栏为 1）。
+    columns: int = 1
 
 
 @dataclass(frozen=True)

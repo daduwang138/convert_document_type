@@ -1,0 +1,1047 @@
+{
+  "count": 300,
+  "type_accuracy": 0.75,
+  "position_accuracy": 0.7233,
+  "both_accuracy": 0.6367,
+  "pass_90": false,
+  "per_type": {
+    "body": {
+      "total": 107,
+      "type_ok": 57,
+      "pos_ok": 63
+    },
+    "caption": {
+      "total": 19,
+      "type_ok": 19,
+      "pos_ok": 19
+    },
+    "figure": {
+      "total": 20,
+      "type_ok": 19,
+      "pos_ok": 18
+    },
+    "footer": {
+      "total": 25,
+      "type_ok": 21,
+      "pos_ok": 22
+    },
+    "formula": {
+      "total": 24,
+      "type_ok": 24,
+      "pos_ok": 13
+    },
+    "header": {
+      "total": 22,
+      "type_ok": 21,
+      "pos_ok": 21
+    },
+    "list": {
+      "total": 22,
+      "type_ok": 16,
+      "pos_ok": 13
+    },
+    "seal": {
+      "total": 2,
+      "type_ok": 2,
+      "pos_ok": 2
+    },
+    "table": {
+      "total": 16,
+      "type_ok": 16,
+      "pos_ok": 16
+    },
+    "title": {
+      "total": 25,
+      "type_ok": 22,
+      "pos_ok": 22
+    },
+    "undetermined": {
+      "total": 18,
+      "type_ok": 8,
+      "pos_ok": 8
+    }
+  },
+  "mismatches": [
+    {
+      "audit_id": 0,
+      "region_id": "audit:公开-arxiv_cs_ai_02.pdf#p2#r40",
+      "predicted": "body",
+      "true_type": "list",
+      "position_ok": false,
+      "note": "目录条目序号横向碎片，真值为完整目录行",
+      "text": "4.3"
+    },
+    {
+      "audit_id": 1,
+      "region_id": "slice:arxiv_cs_ai_01.pdf#p6#r23",
+      "predicted": "body",
+      "true_type": "body",
+      "position_ok": false,
+      "note": "正文行左端横向片段，切断视觉行",
+      "text": "Here, the first expression (β(r)"
+    },
+    {
+      "audit_id": 3,
+      "region_id": "slice:arxiv_math_ap_01.pdf#p3#r6",
+      "predicted": "body",
+      "true_type": "formula",
+      "position_ok": false,
+      "note": "公式(1.6)中间条件片段判 body",
+      "text": "if G ⊂A,"
+    },
+    {
+      "audit_id": 7,
+      "region_id": "slice:arxiv_cs_ai_01.pdf#p4#r2",
+      "predicted": "figure",
+      "true_type": "figure",
+      "position_ok": false,
+      "note": "Figure 3 多面板插图的局部碎片，真值为完整多面板图",
+      "text": "(a) A video world model runs its full transformer at every denoising step"
+    },
+    {
+      "audit_id": 9,
+      "region_id": "audit:公开-arxiv_math_ap_01.pdf#p1#r0",
+      "predicted": "body",
+      "true_type": "title",
+      "position_ok": false,
+      "note": "论文主标题三行之一行被单独判 body，真值为完整多行标题块",
+      "text": "INVERSE ELECTROMAGNETIC SCATTERING IN CHIRAL MEDIA:"
+    },
+    {
+      "audit_id": 11,
+      "region_id": "slice:arxiv_cs_ai_01.pdf#p6#r18",
+      "predicted": "formula",
+      "true_type": "formula",
+      "position_ok": false,
+      "note": "公式(3)局部碎片",
+      "text": "dk = mrax"
+    },
+    {
+      "audit_id": 17,
+      "region_id": "slice:arxiv_econ_em_01.pdf#p6#r21",
+      "predicted": "body",
+      "true_type": "formula",
+      "position_ok": false,
+      "note": "公式行左括号片段判 body，框位置仅为公式局部",
+      "text": "(︃xj+ 1ψjγj"
+    },
+    {
+      "audit_id": 18,
+      "region_id": "slice:可信数据空间发展行动计划征求意见稿.pdf#p3#r1",
+      "predicted": "list",
+      "true_type": "title",
+      "position_ok": true,
+      "note": "（四）小节标题判 list",
+      "text": "（四）积极推广企业可信数据空间"
+    },
+    {
+      "audit_id": 19,
+      "region_id": "slice:arxiv_econ_em_01.pdf#p6#r18",
+      "predicted": "body",
+      "true_type": "body",
+      "position_ok": false,
+      "note": "正文框下缘截断末行文字基线（行高仅部分入框）",
+      "text": "where Vnj is the baseline utility of good j (i.e., the systematic part of log ψn"
+    },
+    {
+      "audit_id": 21,
+      "region_id": "slice:云计算白皮书2024.pdf#p7#r3",
+      "predicted": "body",
+      "true_type": "title",
+      "position_ok": false,
+      "note": "小节标题末行折行二字判 body，真值为完整双行小节标题",
+      "text": "重点 "
+    },
+    {
+      "audit_id": 22,
+      "region_id": "audit:利用正射影像立体像对的无人机测图系统.pdf#p2#r28",
+      "predicted": "body",
+      "true_type": "caption",
+      "position_ok": true,
+      "note": "子图题注 c 对数投影法，属题注类",
+      "text": "c 对数投影法"
+    },
+    {
+      "audit_id": 23,
+      "region_id": "slice:arxiv_cs_ai_01.pdf#p4#r11",
+      "predicted": "body",
+      "true_type": "figure",
+      "position_ok": false,
+      "note": "图内流程文字标签落入图外成 body，真值为所属图区域",
+      "text": "next step, repeated N times"
+    },
+    {
+      "audit_id": 29,
+      "region_id": "slice:arxiv_cs_ai_01.pdf#p6#r11",
+      "predicted": "body",
+      "true_type": "formula",
+      "position_ok": false,
+      "note": "公式片段判 body 且框不全",
+      "text": "β(r)= clip[0,1]"
+    },
+    {
+      "audit_id": 30,
+      "region_id": "slice:arxiv_econ_em_01.pdf#p7#r21",
+      "predicted": "body",
+      "true_type": "body",
+      "position_ok": false,
+      "note": "与 #199 框上下重叠并切断中间视觉行",
+      "text": "Marshallian demand, i.e., equation (6) at λ∗, has four properties for any value "
+    },
+    {
+      "audit_id": 33,
+      "region_id": "slice:arxiv_econ_em_01.pdf#p6#r30",
+      "predicted": "body",
+      "true_type": "formula",
+      "position_ok": false,
+      "note": "公式内数字 1 碎片判 body",
+      "text": "1"
+    },
+    {
+      "audit_id": 34,
+      "region_id": "slice:arxiv_cs_lg_02.pdf#p8#r15",
+      "predicted": "body",
+      "true_type": "body",
+      "position_ok": false,
+      "note": "框从 4.4 节标题起并跨多个自然段，混入标题行",
+      "text": "4.4. Generation Quality and End-to-End LatencyWe time each selected configuratio"
+    },
+    {
+      "audit_id": 38,
+      "region_id": "slice:arxiv_cs_lg_02.pdf#p8#r12",
+      "predicted": "body",
+      "true_type": "body",
+      "position_ok": false,
+      "note": "框横跨左右双栏正文，超宽混合多列行",
+      "text": "v3 features with the ImageNet-1k 256 × 256 refer-FID and lower IS than the selec"
+    },
+    {
+      "audit_id": 47,
+      "region_id": "slice:arxiv_cs_ai_01.pdf#p6#r8",
+      "predicted": "undetermined",
+      "true_type": "formula",
+      "position_ok": false,
+      "note": "公式行下标碎片",
+      "text": "k"
+    },
+    {
+      "audit_id": 48,
+      "region_id": "audit:手机拍照.pdf#p1#r7",
+      "predicted": "title",
+      "true_type": "body",
+      "position_ok": true,
+      "note": "落款单位行普通文字误判 title",
+      "text": "单位：（盖葚件学院"
+    },
+    {
+      "audit_id": 49,
+      "region_id": "slice:公共云发展模式与路径研究.pdf#p11#r1",
+      "predicted": "footer",
+      "true_type": "undetermined",
+      "position_ok": false,
+      "note": "章节扉页图底部空白处隐藏文字层误判为页脚，框内无可见对应内容",
+      "text": "08｜“人工智能+”时代公共云发展模式与路径研究 "
+    },
+    {
+      "audit_id": 51,
+      "region_id": "slice:arxiv_math_ap_01.pdf#p3#r10",
+      "predicted": "formula",
+      "true_type": "formula",
+      "position_ok": false,
+      "note": "公式行主体片段，IoU 复核",
+      "text": "u(x) = Hλ+,λ−,e(x −z)"
+    },
+    {
+      "audit_id": 57,
+      "region_id": "slice:全国数据资源调查报告2024.pdf#p6#r8",
+      "predicted": "list",
+      "true_type": "list",
+      "position_ok": false,
+      "note": "目录条目只框标题文字，漏右端引导点与页码",
+      "text": "（三）数据要素价值潜力持续释放"
+    },
+    {
+      "audit_id": 59,
+      "region_id": "slice:arxiv_econ_em_01.pdf#p6#r28",
+      "predicted": "body",
+      "true_type": "formula",
+      "position_ok": false,
+      "note": "公式(6)括号碎片判 body",
+      "text": ")︃r"
+    },
+    {
+      "audit_id": 60,
+      "region_id": "audit:利用正射影像立体像对的无人机测图系统.pdf#p2#r1",
+      "predicted": "body",
+      "true_type": "header",
+      "position_ok": true,
+      "note": "页顶刊名页眉判 body 不符",
+      "text": "地理空间信息"
+    },
+    {
+      "audit_id": 62,
+      "region_id": "audit:公开-arxiv_cs_ai_02.pdf#p2#r15",
+      "predicted": "body",
+      "true_type": "list",
+      "position_ok": false,
+      "note": "目录序号碎片",
+      "text": "4.1"
+    },
+    {
+      "audit_id": 63,
+      "region_id": "slice:公共云发展模式与路径研究.pdf#p12#r4",
+      "predicted": "figure",
+      "true_type": "table",
+      "position_ok": true,
+      "note": "表 1 主表格外框误判 figure，位置与表格基本一致",
+      "text": ""
+    },
+    {
+      "audit_id": 64,
+      "region_id": "slice:arxiv_cs_ai_01.pdf#p6#r15",
+      "predicted": "undetermined",
+      "true_type": "formula",
+      "position_ok": false,
+      "note": "公式下标碎片",
+      "text": "k"
+    },
+    {
+      "audit_id": 67,
+      "region_id": "slice:arxiv_cs_ai_01.pdf#p6#r5",
+      "predicted": "body",
+      "true_type": "body",
+      "position_ok": false,
+      "note": "框混入了节标题 3.3、Question 段和正文首行，非单一语义块",
+      "text": "3.3FRESH-ANCHOR CALIBRATION AND DEFECT FEEDBACKQuestion: How can a fresh evaluat"
+    },
+    {
+      "audit_id": 71,
+      "region_id": "audit:利用正射影像立体像对的无人机测图系统.pdf#p2#r10",
+      "predicted": "undetermined",
+      "true_type": "body",
+      "position_ok": false,
+      "note": "行内公式字母碎片，所属正文行",
+      "text": "d"
+    },
+    {
+      "audit_id": 73,
+      "region_id": "slice:arxiv_cs_lg_02.pdf#p7#r5",
+      "predicted": "body",
+      "true_type": "figure",
+      "position_ok": false,
+      "note": "柱状图内部刻度文字被单独框为 body，真值为所属插图",
+      "text": "ImageNet-100"
+    },
+    {
+      "audit_id": 74,
+      "region_id": "slice:arxiv_cs_ai_01.pdf#p5#r6",
+      "predicted": "formula",
+      "true_type": "formula",
+      "position_ok": false,
+      "note": "公式编号(1)与公式主体分离成独立小框",
+      "text": "(1)"
+    },
+    {
+      "audit_id": 75,
+      "region_id": "audit:公开-数字中国发展报告2024.pdf#p1#r0",
+      "predicted": "body",
+      "true_type": "title",
+      "position_ok": true,
+      "note": "封面大标题数字中国发展报告（2024年），预测 body 类型不符",
+      "text": "数字中国发展报告（2024年）"
+    },
+    {
+      "audit_id": 76,
+      "region_id": "slice:全国数据资源调查报告2024.pdf#p6#r20",
+      "predicted": "list",
+      "true_type": "list",
+      "position_ok": false,
+      "note": "目录条目右端不完整",
+      "text": "（五）企业用数活力逐步提升"
+    },
+    {
+      "audit_id": 82,
+      "region_id": "slice:电子病历规范_入院记录_WS_T_500_34.pdf#p6#r3",
+      "predicted": "body",
+      "true_type": "title",
+      "position_ok": true,
+      "note": "节标题 5 文档头规范误判 body，框位置吻合",
+      "text": "5文档头规范"
+    },
+    {
+      "audit_id": 84,
+      "region_id": "audit:公开-可信数据空间发展报告.pdf#p2#r0",
+      "predicted": "title",
+      "true_type": "figure",
+      "position_ok": true,
+      "note": "页中大面积浅水印 logo 图形，判 title 类型不符但框位置吻合",
+      "text": "?T可信数据空间发展联盟"
+    },
+    {
+      "audit_id": 89,
+      "region_id": "slice:arxiv_econ_em_01.pdf#p6#r9",
+      "predicted": "formula",
+      "true_type": "formula",
+      "position_ok": false,
+      "note": "公式(2)主体框，IoU 复核",
+      "text": "α = 1 −exp(a),γj = exp(cj),"
+    },
+    {
+      "audit_id": 93,
+      "region_id": "slice:arxiv_math_ap_01.pdf#p1#r10",
+      "predicted": "body",
+      "true_type": "formula",
+      "position_ok": false,
+      "note": "公式(1.1)右端 dx 碎片判 body",
+      "text": ")︂dx."
+    },
+    {
+      "audit_id": 94,
+      "region_id": "slice:电子病历规范_西药处方_WS_T_500_4.pdf#p5#r14",
+      "predicted": "footer",
+      "true_type": "body",
+      "position_ok": true,
+      "note": "页底正文说明行误判 footer，框位置吻合",
+      "text": "文档活动类元素组成及其与数据元的对应关系描述见表2。"
+    },
+    {
+      "audit_id": 97,
+      "region_id": "slice:arxiv_math_ap_01.pdf#p1#r9",
+      "predicted": "body",
+      "true_type": "formula",
+      "position_ok": false,
+      "note": "公式项碎片判 body",
+      "text": "−χ{v<0}"
+    },
+    {
+      "audit_id": 102,
+      "region_id": "slice:全国数据资源调查报告2024.pdf#p6#r4",
+      "predicted": "list",
+      "true_type": "list",
+      "position_ok": false,
+      "note": "目录条目右端不完整",
+      "text": "（一）数据资源规模优势持续扩大"
+    },
+    {
+      "audit_id": 103,
+      "region_id": "slice:可信数据空间发展行动计划征求意见稿.pdf#p5#r3",
+      "predicted": "list",
+      "true_type": "title",
+      "position_ok": true,
+      "note": "（九）小节标题判 list",
+      "text": "（九）制订推广可信数据空间关键标准"
+    },
+    {
+      "audit_id": 108,
+      "region_id": "slice:arxiv_econ_em_01.pdf#p6#r14",
+      "predicted": "body",
+      "true_type": "formula",
+      "position_ok": false,
+      "note": "公式(3)左半片段判 body",
+      "text": "(︁Vnj + σεnj"
+    },
+    {
+      "audit_id": 109,
+      "region_id": "audit:利用正射影像立体像对的无人机测图系统.pdf#p2#r19",
+      "predicted": "undetermined",
+      "true_type": "formula",
+      "position_ok": false,
+      "note": "显示公式括号碎片，真值为整条公式(2)",
+      "text": ")"
+    },
+    {
+      "audit_id": 110,
+      "region_id": "slice:arxiv_cs_ai_01.pdf#p6#r39",
+      "predicted": "formula",
+      "true_type": "formula",
+      "position_ok": false,
+      "note": "公式编号(4)独立小框与公式主体分离",
+      "text": "(4)"
+    },
+    {
+      "audit_id": 111,
+      "region_id": "slice:可信数据空间发展报告.pdf#p10#r1",
+      "predicted": "list",
+      "true_type": "title",
+      "position_ok": true,
+      "note": "（一）级加粗小节标题误判 list，框位置准确",
+      "text": "（一）全国掀起空间热潮，试点培育多点开花"
+    },
+    {
+      "audit_id": 113,
+      "region_id": "audit:公开-arxiv_cs_ai_02.pdf#p2#r18",
+      "predicted": "body",
+      "true_type": "list",
+      "position_ok": false,
+      "note": "目录条目折行片段，未含左端序号且非完整条目",
+      "text": "vs. post-use Outcomes"
+    },
+    {
+      "audit_id": 116,
+      "region_id": "slice:全国数据资源调查报告2024.pdf#p6#r16",
+      "predicted": "list",
+      "true_type": "list",
+      "position_ok": false,
+      "note": "目录条目右端不完整",
+      "text": "（三）智能算力加速布局"
+    },
+    {
+      "audit_id": 117,
+      "region_id": "slice:arxiv_cs_ai_01.pdf#p6#r38",
+      "predicted": "body",
+      "true_type": "formula",
+      "position_ok": false,
+      "note": "公式条件行右半片段判 body",
+      "text": "Rproj< εandk −j1 < m."
+    },
+    {
+      "audit_id": 118,
+      "region_id": "slice:病历基础模板_黑龙江.pdf#p9#r19",
+      "predicted": "body",
+      "true_type": "title",
+      "position_ok": true,
+      "note": "四、用药建议及指导 小节标题判 body，框略右切末字，IoU 复核",
+      "text": "四、用药建议及指导"
+    },
+    {
+      "audit_id": 121,
+      "region_id": "audit:公开-arxiv_cs_ai_02.pdf#p2#r43",
+      "predicted": "body",
+      "true_type": "list",
+      "position_ok": false,
+      "note": "目录序号碎片",
+      "text": "5.1"
+    },
+    {
+      "audit_id": 122,
+      "region_id": "slice:arxiv_econ_em_01.pdf#p6#r5",
+      "predicted": "body",
+      "true_type": "formula",
+      "position_ok": false,
+      "note": "公式(1)右括号 -1 项碎片判 body，真值为公式(1)",
+      "text": "]︃−1,"
+    },
+    {
+      "audit_id": 127,
+      "region_id": "audit:公开-arxiv_cs_lg_01.pdf#p2#r2",
+      "predicted": "body",
+      "true_type": "list",
+      "position_ok": true,
+      "note": "bullet 折行续行完整视觉行",
+      "text": "proving physical plausibility in video generation."
+    },
+    {
+      "audit_id": 132,
+      "region_id": "slice:arxiv_econ_em_01.pdf#p7#r6",
+      "predicted": "formula",
+      "true_type": "formula",
+      "position_ok": false,
+      "note": "公式编号(9)独立碎片",
+      "text": "(9)"
+    },
+    {
+      "audit_id": 134,
+      "region_id": "slice:arxiv_math_ap_01.pdf#p1#r21",
+      "predicted": "body",
+      "true_type": "formula",
+      "position_ok": false,
+      "note": "显示公式行右半条件式判 body",
+      "text": "for some Br(z) ⋐D."
+    },
+    {
+      "audit_id": 136,
+      "region_id": "slice:全国数据资源调查报告2024.pdf#p5#r2",
+      "predicted": "body",
+      "true_type": "footer",
+      "position_ok": true,
+      "note": "页底脚注块（3 条脚注）真值 footer，预测 body",
+      "text": "4 数据来源于数字中国建设峰会官方网站。5 数据来源于复旦大学数字与移动治理实验室。6 活跃数据指一年中至少被使用1次的数据。"
+    },
+    {
+      "audit_id": 138,
+      "region_id": "slice:全国数据资源调查报告2024.pdf#p7#r10",
+      "predicted": "list",
+      "true_type": "list",
+      "position_ok": false,
+      "note": "目录条目只框标题文字，漏右端引导点与页码",
+      "text": "（三）数据融合应用加快价值化进程"
+    },
+    {
+      "audit_id": 143,
+      "region_id": "audit:利用正射影像立体像对的无人机测图系统.pdf#p1#r16",
+      "predicted": "body",
+      "true_type": "title",
+      "position_ok": true,
+      "note": "居中加粗英文论文标题，判 body 类型不符",
+      "text": "UAV Mapping System Using Orthoimage Stereo Image Pairs"
+    },
+    {
+      "audit_id": 145,
+      "region_id": "slice:全国数据资源调查报告2024.pdf#p7#r16",
+      "predicted": "body",
+      "true_type": "list",
+      "position_ok": false,
+      "note": "目录附录条目二、样本分布误判 body，且漏右端页码",
+      "text": "二、样本分布"
+    },
+    {
+      "audit_id": 146,
+      "region_id": "slice:全国数据资源调查报告2024.pdf#p6#r5",
+      "predicted": "body",
+      "true_type": "list",
+      "position_ok": false,
+      "note": "目录条目页码 02 单独判 body 碎片",
+      "text": "02"
+    },
+    {
+      "audit_id": 148,
+      "region_id": "slice:电子病历规范_西药处方_WS_T_500_4.pdf#p5#r6",
+      "predicted": "body",
+      "true_type": "title",
+      "position_ok": true,
+      "note": "节标题 3术语和缩略语 误判 body",
+      "text": "3术语和缩略语"
+    },
+    {
+      "audit_id": 151,
+      "region_id": "slice:arxiv_cs_ai_01.pdf#p4#r3",
+      "predicted": "figure",
+      "true_type": "figure",
+      "position_ok": false,
+      "note": "多面板图右端缩略小图碎片，真值为整图",
+      "text": ""
+    },
+    {
+      "audit_id": 152,
+      "region_id": "audit:公开-arxiv_cs_ai_02.pdf#p2#r44",
+      "predicted": "body",
+      "true_type": "list",
+      "position_ok": false,
+      "note": "目录序号碎片",
+      "text": "5.2"
+    },
+    {
+      "audit_id": 154,
+      "region_id": "slice:arxiv_econ_em_01.pdf#p6#r6",
+      "predicted": "formula",
+      "true_type": "formula",
+      "position_ok": false,
+      "note": "公式编号(1)独立小框",
+      "text": "(1)"
+    },
+    {
+      "audit_id": 156,
+      "region_id": "slice:arxiv_math_ap_01.pdf#p3#r17",
+      "predicted": "body",
+      "true_type": "formula",
+      "position_ok": false,
+      "note": "公式 sup 下标碎片判 body",
+      "text": "Br(z)"
+    },
+    {
+      "audit_id": 157,
+      "region_id": "slice:arxiv_math_ap_01.pdf#p3#r15",
+      "predicted": "formula",
+      "true_type": "formula",
+      "position_ok": false,
+      "note": "公式(2.1)行碎片框",
+      "text": "u± ≥crif z ∈∂C±,sup"
+    },
+    {
+      "audit_id": 158,
+      "region_id": "audit:利用正射影像立体像对的无人机测图系统.pdf#p1#r30",
+      "predicted": "body",
+      "true_type": "body",
+      "position_ok": false,
+      "note": "正文行被上标拆分后只框右端片段，横向切断视觉行",
+      "text": "[6]，且局限于一个像对。"
+    },
+    {
+      "audit_id": 160,
+      "region_id": "slice:公共云发展模式与路径研究.pdf#p11#r0",
+      "predicted": "header",
+      "true_type": "figure",
+      "position_ok": false,
+      "note": "框落在扉页背景插图内部（隐藏页眉文字层错位），真值为背景图区域",
+      "text": "02｜公共云已成为“人工智能+”时代数智化发展的战略抉择 "
+    },
+    {
+      "audit_id": 164,
+      "region_id": "audit:利用正射影像立体像对的无人机测图系统.pdf#p2#r13",
+      "predicted": "body",
+      "true_type": "body",
+      "position_ok": false,
+      "note": "正文行末端碎片横向切断视觉行",
+      "text": "f ，则"
+    },
+    {
+      "audit_id": 165,
+      "region_id": "audit:公开-arxiv_cs_ai_02.pdf#p2#r46",
+      "predicted": "body",
+      "true_type": "list",
+      "position_ok": false,
+      "note": "纵向把十几行目录序号切为一窄列，非合法内容块",
+      "text": "5.45.55.65.75.866.16.26.36.46.56.66.76.86.96.106.116.126.136.146.15"
+    },
+    {
+      "audit_id": 170,
+      "region_id": "slice:云计算白皮书2024.pdf#p9#r16",
+      "predicted": "list",
+      "true_type": "title",
+      "position_ok": true,
+      "note": "（二）级加粗小节标题误判 list，框位置准确",
+      "text": "（二）云计算市场持续稳定增长，行业巨头保持领先位置 "
+    },
+    {
+      "audit_id": 172,
+      "region_id": "audit:手机拍照.pdf#p1#r5",
+      "predicted": "undetermined",
+      "true_type": "seal",
+      "position_ok": false,
+      "note": "印章内单字被 OCR 拆成未定小框，真值为整个印章",
+      "text": "北"
+    },
+    {
+      "audit_id": 175,
+      "region_id": "audit:利用正射影像立体像对的无人机测图系统.pdf#p2#r18",
+      "predicted": "body",
+      "true_type": "formula",
+      "position_ok": true,
+      "note": "公式(2)局部碎片判 body 且框不全",
+      "text": "d ∆d = B(ln d基- ln di = B ´ lnH - Zi"
+    },
+    {
+      "audit_id": 179,
+      "region_id": "slice:全国数据资源调查报告2024.pdf#p7#r0",
+      "predicted": "list",
+      "true_type": "list",
+      "position_ok": false,
+      "note": "目录条目右端不完整",
+      "text": "（六）人工智能与数据资源开发利用互相促进"
+    },
+    {
+      "audit_id": 180,
+      "region_id": "slice:arxiv_cs_ai_01.pdf#p6#r21",
+      "predicted": "undetermined",
+      "true_type": "formula",
+      "position_ok": false,
+      "note": "公式句点碎片",
+      "text": "."
+    },
+    {
+      "audit_id": 183,
+      "region_id": "slice:arxiv_cs_ai_01.pdf#p4#r8",
+      "predicted": "body",
+      "true_type": "figure",
+      "position_ok": false,
+      "note": "图内 noise 标签碎片",
+      "text": "noise"
+    },
+    {
+      "audit_id": 186,
+      "region_id": "slice:arxiv_cs_lg_02.pdf#p7#r13",
+      "predicted": "title",
+      "true_type": "title",
+      "position_ok": false,
+      "note": "双行小节标题只框第一行",
+      "text": "4.3. Replacing the Head of a Frozen BitDance"
+    },
+    {
+      "audit_id": 188,
+      "region_id": "audit:公开-可信数据空间发展报告.pdf#p1#r0",
+      "predicted": "title",
+      "true_type": "figure",
+      "position_ok": false,
+      "note": "左上角 TDSA logo 图形，非标题且框缺地球图标",
+      "text": "TDSΛ"
+    },
+    {
+      "audit_id": 193,
+      "region_id": "slice:arxiv_cs_ai_01.pdf#p5#r15",
+      "predicted": "undetermined",
+      "true_type": "body",
+      "position_ok": false,
+      "note": "正文行内下标 k 碎片",
+      "text": "k"
+    },
+    {
+      "audit_id": 195,
+      "region_id": "slice:arxiv_math_ap_01.pdf#p2#r10",
+      "predicted": "formula",
+      "true_type": "formula",
+      "position_ok": false,
+      "note": "公式行缺右端量词部分",
+      "text": "u(x) = Ha,b,e(x −z)"
+    },
+    {
+      "audit_id": 202,
+      "region_id": "slice:arxiv_econ_em_01.pdf#p7#r10",
+      "predicted": "formula",
+      "true_type": "formula",
+      "position_ok": false,
+      "note": "公式编号(10)独立碎片",
+      "text": "(10)"
+    },
+    {
+      "audit_id": 209,
+      "region_id": "audit:公开-arxiv_mistral7b_01.pdf#p2#r6",
+      "predicted": "body",
+      "true_type": "table",
+      "position_ok": false,
+      "note": "无边框参数表的数值列被当正文，真值为整张参数表",
+      "text": "Value409632128143363284096819232000"
+    },
+    {
+      "audit_id": 213,
+      "region_id": "audit:公开-arxiv_mistral7b_01.pdf#p2#r25",
+      "predicted": "body",
+      "true_type": "caption",
+      "position_ok": true,
+      "note": "Table 1 表题在表下方，预测 body 类型不符",
+      "text": "Table 1: Model architecture."
+    },
+    {
+      "audit_id": 216,
+      "region_id": "slice:电子病历规范_入院记录_WS_T_500_34.pdf#p8#r1",
+      "predicted": "body",
+      "true_type": "caption",
+      "position_ok": true,
+      "note": "表3 (续) 表题判 body，框位置吻合",
+      "text": "表3 (续)"
+    },
+    {
+      "audit_id": 217,
+      "region_id": "slice:全国数据资源调查报告2024.pdf#p7#r1",
+      "predicted": "body",
+      "true_type": "list",
+      "position_ok": false,
+      "note": "目录页码 07 单独碎片判 body",
+      "text": "07"
+    },
+    {
+      "audit_id": 219,
+      "region_id": "audit:公开-arxiv_mistral7b_01.pdf#p2#r18",
+      "predicted": "body",
+      "true_type": "table",
+      "position_ok": false,
+      "note": "参数表单行字段名碎片",
+      "text": "window_size"
+    },
+    {
+      "audit_id": 223,
+      "region_id": "audit:公开-arxiv_cs_ai_02.pdf#p2#r32",
+      "predicted": "body",
+      "true_type": "list",
+      "position_ok": true,
+      "note": "bullet 折行续行完整视觉行，语义属列表项",
+      "text": "tention during the tool use."
+    },
+    {
+      "audit_id": 229,
+      "region_id": "slice:arxiv_math_ap_01.pdf#p1#r0",
+      "predicted": "body",
+      "true_type": "title",
+      "position_ok": false,
+      "note": "两行论文标题只框第一行且判 body",
+      "text": "TWO-PLANE RIGIDITY AND REGULARITY AT BRANCH POINTS"
+    },
+    {
+      "audit_id": 230,
+      "region_id": "slice:arxiv_math_ap_01.pdf#p2#r7",
+      "predicted": "body",
+      "true_type": "formula",
+      "position_ok": false,
+      "note": "公式(1.3)右端碎片判 body 且与 #261 重叠切行",
+      "text": "+ −λp−."
+    },
+    {
+      "audit_id": 233,
+      "region_id": "audit:公开-arxiv_cs_lg_01.pdf#p1#r7",
+      "predicted": "body",
+      "true_type": "title",
+      "position_ok": true,
+      "note": "Abstract 为章节小标题，预测 body 类型不符",
+      "text": "Abstract"
+    },
+    {
+      "audit_id": 235,
+      "region_id": "slice:arxiv_math_ap_01.pdf#p1#r1",
+      "predicted": "body",
+      "true_type": "title",
+      "position_ok": false,
+      "note": "标题第二行碎片判 body",
+      "text": "FOR THE p-BERNOULLI FUNCTIONAL"
+    },
+    {
+      "audit_id": 238,
+      "region_id": "audit:公开-arxiv_cs_ai_02.pdf#p2#r60",
+      "predicted": "body",
+      "true_type": "list",
+      "position_ok": false,
+      "note": "目录行尾页码单字碎片，非页脚",
+      "text": "9"
+    },
+    {
+      "audit_id": 243,
+      "region_id": "audit:公开-arxiv_cs_ai_02.pdf#p2#r37",
+      "predicted": "body",
+      "true_type": "list",
+      "position_ok": true,
+      "note": "列表项折行续行完整视觉行",
+      "text": "It is a ratio of relationship and matching between attention andmemory as well a"
+    },
+    {
+      "audit_id": 252,
+      "region_id": "audit:公开-arxiv_cs_ai_02.pdf#p2#r64",
+      "predicted": "footer",
+      "true_type": "list",
+      "position_ok": false,
+      "note": "目录行尾页码 20 碎片，不是页脚",
+      "text": "2020"
+    },
+    {
+      "audit_id": 254,
+      "region_id": "audit:西安信息职业大学2026年12月英语四六级考试培训.pdf#p2#r0",
+      "predicted": "title",
+      "true_type": "title",
+      "position_ok": false,
+      "note": "页面主标题与下方小节标题相隔大段空白被并为一框，类型属标题但位置不对应单一标题",
+      "text": "考试时间一、四级考试时间 "
+    },
+    {
+      "audit_id": 257,
+      "region_id": "slice:全国数据资源调查报告2024.pdf#p7#r8",
+      "predicted": "list",
+      "true_type": "list",
+      "position_ok": false,
+      "note": "目录条目框上缘含上一行底部且漏右端页码",
+      "text": "（二）数据资源流通利用进入加速期"
+    },
+    {
+      "audit_id": 259,
+      "region_id": "audit:公开-arxiv_cs_ai_02.pdf#p2#r47",
+      "predicted": "footer",
+      "true_type": "list",
+      "position_ok": false,
+      "note": "目录左缘序号纵向碎片，不是页脚",
+      "text": "78"
+    },
+    {
+      "audit_id": 260,
+      "region_id": "audit:公开-arxiv_cs_ai_02.pdf#p2#r21",
+      "predicted": "body",
+      "true_type": "list",
+      "position_ok": false,
+      "note": "目录序号碎片",
+      "text": "4.2"
+    },
+    {
+      "audit_id": 268,
+      "region_id": "slice:可信数据空间发展行动计划征求意见稿.pdf#p5#r5",
+      "predicted": "list",
+      "true_type": "title",
+      "position_ok": true,
+      "note": "（十）小节标题判 list",
+      "text": "（十）开展可信数据空间核心技术攻关"
+    },
+    {
+      "audit_id": 270,
+      "region_id": "slice:arxiv_econ_em_01.pdf#p6#r13",
+      "predicted": "formula",
+      "true_type": "formula",
+      "position_ok": false,
+      "note": "公式(3)主体行框，IoU 复核",
+      "text": ")︁,)︁,ψnj = expψn0 = exp"
+    },
+    {
+      "audit_id": 271,
+      "region_id": "slice:arxiv_econ_em_01.pdf#p6#r31",
+      "predicted": "body",
+      "true_type": "formula",
+      "position_ok": false,
+      "note": "公式(6)指数碎片判 body",
+      "text": "−1,"
+    },
+    {
+      "audit_id": 276,
+      "region_id": "slice:全国数据资源调查报告2024.pdf#p7#r6",
+      "predicted": "list",
+      "true_type": "list",
+      "position_ok": false,
+      "note": "目录条目右端不完整",
+      "text": "（一）数据生产总量将保持增长态势"
+    },
+    {
+      "audit_id": 281,
+      "region_id": "slice:arxiv_cs_ai_01.pdf#p6#r14",
+      "predicted": "undetermined",
+      "true_type": "formula",
+      "position_ok": false,
+      "note": "公式下标碎片",
+      "text": "k"
+    },
+    {
+      "audit_id": 282,
+      "region_id": "slice:arxiv_econ_em_01.pdf#p6#r15",
+      "predicted": "body",
+      "true_type": "body",
+      "position_ok": false,
+      "note": "公式(3)项碎片判 body",
+      "text": "(︁σεn0"
+    },
+    {
+      "audit_id": 283,
+      "region_id": "slice:全国数据资源调查报告2024.pdf#p6#r14",
+      "predicted": "list",
+      "true_type": "list",
+      "position_ok": false,
+      "note": "目录条目右端不完整",
+      "text": "（二）数据存储结构和空间持续优化"
+    },
+    {
+      "audit_id": 284,
+      "region_id": "slice:arxiv_math_ap_01.pdf#p3#r7",
+      "predicted": "body",
+      "true_type": "body",
+      "position_ok": false,
+      "note": "公式(1.6)右半条件片段，位置仅覆盖公式行局部",
+      "text": "A \\ G ⋐W,W ⋐D"
+    },
+    {
+      "audit_id": 286,
+      "region_id": "slice:可信数据空间发展行动计划征求意见稿.pdf#p4#r3",
+      "predicted": "list",
+      "true_type": "title",
+      "position_ok": true,
+      "note": "（七）小节标题判 list",
+      "text": "（七）稳慎探索个人可信数据空间"
+    },
+    {
+      "audit_id": 287,
+      "region_id": "slice:云计算白皮书2024.pdf#p9#r19",
+      "predicted": "body",
+      "true_type": "footer",
+      "position_ok": true,
+      "note": "页底分隔线下脚注文献行，真值 footer",
+      "text": "1 《Forecast: Public Cloud Services, Worldwide, 2021-2027, 2Q23 Update》Gartner 20"
+    },
+    {
+      "audit_id": 291,
+      "region_id": "audit:利用正射影像立体像对的无人机测图系统.pdf#p2#r20",
+      "predicted": "undetermined",
+      "true_type": "formula",
+      "position_ok": false,
+      "note": "公式(2)符号碎片",
+      "text": "H"
+    },
+    {
+      "audit_id": 297,
+      "region_id": "audit:利用正射影像立体像对的无人机测图系统.pdf#p1#r33",
+      "predicted": "undetermined",
+      "true_type": "body",
+      "position_ok": false,
+      "note": "正文行中孤立单字碎片，非完整行",
+      "text": "景"
+    }
+  ]
+}

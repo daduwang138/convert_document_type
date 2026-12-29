@@ -746,6 +746,17 @@ PDF 的页眉页脚是**每页各画一遍**的正文文本，pdf2docx 要么每
 - **隔离性**：不改动 `scanned_pdf.py`、OCR 路由与任何现有转换流程；新接口仅新增方法与模块导出，打包由 `convert_tool` 静态导入自动收集，无新增依赖。
 - **实测**：`tests/test_document_ir.py::test_text_layer_and_200dpi_scan_produce_consistent_characters` 用本机 RapidOCR 对原 PDF 与 200 dpi 纯图像扫描版实测：4/4 行文字 100% 匹配，字符左边界最大偏差 **1.12 pt**（阈值 ≤4.0 pt）、基线近似最大偏差 **2.99 pt**（阈值 ≤5.0 pt）、估算字号最大偏差 **1.28 pt**（阈值 ≤3.5 pt）。
 
+### 几何版面区域与多栏阅读顺序（P1-04）
+
+- **入口**：`document_ir/regions.py` 的 `segment_page`（纯数据，不依赖 PyMuPDF 对象）、`extract_page_layout`（单页 PyMuPDF `Page`，支持文本层与传入 OCR 行）、`build_document_layout`（整份 PDF → `DocumentModel`）；`model.py` 的 `Region` 新增 `reasons: tuple[str, ...]` 与 `lines: tuple[Line, ...]`，`Page` 新增 `columns: int = 1`。
+- **区域类型与规则**：覆盖 `title / body / table / figure / caption / header / footer / formula / list / seal / handwriting / undetermined` 12 类（源数据模型共 12 种 `RegionType`）。依据矢量框线表格（PyMuPDF `find_tables`，结合单元格行占比过滤稀疏排版假表）、图像块与矢量图形聚类、印章光栅/矢量证据、字号/字体/粗体/居中几何关系、跨页重复页眉页脚带与正则特征分类；每个区域通过 `reasons` 写明具体判定依据。几何信息不足的窄竖条、孤立小碎片等按约定标 `undetermined`，不强猜语义，留给后续 P3-01 版面模型处理。
+- **阅读顺序**：`document_ir/reading_order.py` 的 `order_boxes` 采用递归 XY-cut：先按显著水平空白带与通栏跨栏元素切分横带，再在横带内按垂直空白列递归切分为任意栏数（支持 2/3/4/5 栏及非对称栏宽），栏内用 `visual_line_groups` 归并同一视觉行（容忍行内短分式/基线微差）后从左到右、从上到下输出 `indices`；`kendall_tau` 计算无并列名次序列的 Kendall τ。
+- **隔离性与依赖**：纯内部 `document_ir` 库能力，供后续 P1-05+ 调用，**未接入现有转换路由，未改变现有转换输出**；能力计数（202 = 177+24+1）与前端 `?v=` 不变。印章光栅/图像聚类辅助使用的 `cv2`、`numpy` 均在函数内延迟导入，缺失时自动降级跳过；循环依赖模块（`source_cache`、`profiler` 等）亦延迟导入。无新增安装依赖、打包范围或前端入口变更。
+- **评测基线与诚实状态**（详见 `docs/baselines/20261229_p104_region_layout.md` 及随附 JSON）：
+  - 阅读顺序 Kendall τ 11 个用例均值 **0.9989**、最低 **0.9875**（≥0.985 达标；旧 `order_blocks` 对照均值 0.7806、最低 0.4420）。真实用例参考序基于人工核对设定的栏带与剔除框构造，非完全独立逐行人工序列，口径边界已在基线报告中写明。
+  - 14 份切片 + 审计样本共 68 页（文本层 52 / OCR 16）抽样 300 个区域，经两轮通用根因修复后由 **AI 逐张看图核对（非用户亲核）**：第 1 轮类型/位置/双达标为 0.75/0.7233/0.6367，第 2 轮为 **0.8567/0.8533/0.79（未达 90%）**。遵循「不反复微调主链路」原则冻结启发式，63 条未达标项已按真实产品缺陷（51）、UND 兜底口径边界（10）、源 PDF 隐藏文字层异常（2）归档入 `20261229_p104_failure_ledger.json`。
+- **评测工具与测试**：`py -3.12 -m tools.eval_regions`（`--summary` / `--sample-in` / `--score` / `--render-dir` / `--tau-out` / `--ocr-cache`）支持抽样、叠加图渲染、核对计分与 Kendall τ 评测；`tests/test_regions_layout.py` 覆盖纯几何区域规则、阅读顺序、序列化往返与 OCR 行抽取链路。
+
 ## 模型级公式识别
 
 项目统一 **Python 3.12**，`pix2tex 0.1.4` 及其依赖（`torch 2.15.0+cpu` / `transformers 5.23.0` / `tokenizers 0.23.3` 等）全部命中 cp312 预编译 wheel，**无需 MSVC、Rust 或独立虚拟环境**。在常规依赖之外再装：

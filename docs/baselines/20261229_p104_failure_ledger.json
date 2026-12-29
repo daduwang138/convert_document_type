@@ -1,0 +1,1502 @@
+[
+  {
+    "audit_id": 2,
+    "page_key": "audit:公开-arxiv_cs_ai_02.pdf#p2",
+    "box": [
+      353.81,
+      267.45,
+      507.76,
+      342.17
+    ],
+    "predicted_type": "body",
+    "true_type": "list",
+    "type_ok": false,
+    "position_ok": true,
+    "true_box": [
+      328,
+      265,
+      558,
+      344
+    ],
+    "iou": 0.6331,
+    "category": "product_defect",
+    "failure_mode": "toc_row_text_missing_pagenum",
+    "rationale": "类型误判（真值 list → 预测 body），位置是否达标：True",
+    "note": "目录 3.1-3.5 标题文字块，漏左序号但 IoU 复核整体位置"
+  },
+  {
+    "audit_id": 8,
+    "page_key": "audit:AI系统：原理与架构--911页.pdf#p2",
+    "box": [
+      520.82,
+      55.21,
+      528.29,
+      65.78
+    ],
+    "predicted_type": "body",
+    "true_type": "header",
+    "type_ok": false,
+    "position_ok": false,
+    "true_box": [
+      519,
+      53,
+      530,
+      68
+    ],
+    "iou": 0.4785,
+    "category": "product_defect",
+    "failure_mode": "header_pagenum_as_body",
+    "rationale": "类型误判（真值 header → 预测 body），位置是否达标：False",
+    "note": "页眉线上方右上角页码 1，真值 header"
+  },
+  {
+    "audit_id": 14,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p6",
+    "box": [
+      211.35,
+      280.61,
+      215.59,
+      287.58
+    ],
+    "predicted_type": "undetermined",
+    "true_type": "formula",
+    "type_ok": false,
+    "position_ok": false,
+    "true_box": [
+      174,
+      274,
+      352,
+      296
+    ],
+    "iou": 0.0075,
+    "category": "undetermined_fallback_boundary",
+    "failure_mode": "und_fallback_vs_fragment_semantics",
+    "rationale": "几何证据不足/窄竖碎条按设计约定标 UNDETERMINED（真值类别无法从局部几何唯一确定），真值按所属语义对象计类型",
+    "note": "公式内下标 k 误判 UND"
+  },
+  {
+    "audit_id": 19,
+    "page_key": "audit:公开-arxiv_mistral7b_01.pdf#p2",
+    "box": [
+      406.17,
+      525.57,
+      439.12,
+      534.54
+    ],
+    "predicted_type": "body",
+    "true_type": "table",
+    "type_ok": false,
+    "position_ok": false,
+    "true_box": [
+      396,
+      466,
+      504,
+      580
+    ],
+    "iou": 0.024,
+    "category": "product_defect",
+    "failure_mode": "borderless_table_cell_as_body",
+    "rationale": "类型误判（真值 table → 预测 body），位置是否达标：False",
+    "note": "无边框参数表单元格字段 n_heads 碎片"
+  },
+  {
+    "audit_id": 20,
+    "page_key": "audit:手机拍照.pdf#p1",
+    "box": [
+      872.9,
+      975.57,
+      918.7,
+      1014.45
+    ],
+    "predicted_type": "undetermined",
+    "true_type": "seal",
+    "type_ok": false,
+    "position_ok": false,
+    "true_box": [
+      840,
+      920,
+      1080,
+      1160
+    ],
+    "iou": 0.0309,
+    "category": "undetermined_fallback_boundary",
+    "failure_mode": "und_fallback_vs_fragment_semantics",
+    "rationale": "几何证据不足/窄竖碎条按设计约定标 UNDETERMINED（真值类别无法从局部几何唯一确定），真值按所属语义对象计类型",
+    "note": "印章文字单字 北 碎片，归属 seal 但局部框"
+  },
+  {
+    "audit_id": 24,
+    "page_key": "audit:利用正射影像立体像对的无人机测图系统.pdf#p2",
+    "box": [
+      374.72,
+      311.02,
+      524.0,
+      336.96
+    ],
+    "predicted_type": "body",
+    "true_type": "formula",
+    "type_ok": false,
+    "position_ok": true,
+    "true_box": [
+      340,
+      309,
+      550,
+      335
+    ],
+    "iou": 0.6223,
+    "category": "product_defect",
+    "failure_mode": "formula_piece_as_body",
+    "rationale": "类型误判（真值 formula → 预测 body），位置是否达标：True",
+    "note": "公式(2)中段碎片误判 body"
+  },
+  {
+    "audit_id": 30,
+    "page_key": "slice:全国数据资源调查报告2024.pdf#p6",
+    "box": [
+      89.36,
+      83.21,
+      175.72,
+      210.97
+    ],
+    "predicted_type": "title",
+    "true_type": "title",
+    "type_ok": true,
+    "position_ok": false,
+    "true_box": [
+      89,
+      83,
+      265,
+      212
+    ],
+    "iou": 0.486,
+    "category": "product_defect",
+    "failure_mode": "title_box_cut_or_merged",
+    "rationale": "类型判对（title），但预测框存在切行、重叠或局部缺失（目录 CONTENTS 标题块框右侧切掉部分 CONTENTS 字母，按 IoU 复核）",
+    "note": "目录 CONTENTS 标题块框右侧切掉部分 CONTENTS 字母，按 IoU 复核"
+  },
+  {
+    "audit_id": 31,
+    "page_key": "slice:公共云发展模式与路径研究.pdf#p11",
+    "box": [
+      281.28,
+      774.91,
+      507.78,
+      787.87
+    ],
+    "predicted_type": "footer",
+    "true_type": "footer",
+    "type_ok": true,
+    "position_ok": false,
+    "true_box": null,
+    "iou": null,
+    "category": "source_pdf_layer_artifact",
+    "failure_mode": "invisible_misplaced_text_layer",
+    "rationale": "源 PDF 扉页隐藏/错位文字层导致页眉页脚文字框落在空白或背景图上（可见页面无对应刊眉/页脚），非版面规则本身误分",
+    "note": "隐藏文字层页脚框落在页底空白处，无可见页脚对应"
+  },
+  {
+    "audit_id": 43,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p6",
+    "box": [
+      308.73,
+      265.54,
+      348.17,
+      285.23
+    ],
+    "predicted_type": "body",
+    "true_type": "formula",
+    "type_ok": false,
+    "position_ok": false,
+    "true_box": [
+      107,
+      264,
+      353,
+      288
+    ],
+    "iou": 0.1315,
+    "category": "product_defect",
+    "failure_mode": "formula_piece_as_body",
+    "rationale": "类型误判（真值 formula → 预测 body），位置是否达标：False",
+    "note": "公式行右段碎片误判 body"
+  },
+  {
+    "audit_id": 44,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p6",
+    "box": [
+      256.01,
+      303.02,
+      292.54,
+      312.99
+    ],
+    "predicted_type": "body",
+    "true_type": "formula",
+    "type_ok": false,
+    "position_ok": false,
+    "true_box": [
+      211,
+      299,
+      399,
+      320
+    ],
+    "iou": 0.0923,
+    "category": "product_defect",
+    "failure_mode": "formula_piece_as_body",
+    "rationale": "类型误判（真值 formula → 预测 body），位置是否达标：False",
+    "note": "公式中 RelRMS 单词碎片误判 body"
+  },
+  {
+    "audit_id": 51,
+    "page_key": "slice:arxiv_econ_em_01.pdf#p7",
+    "box": [
+      76.25,
+      569.34,
+      518.75,
+      585.96
+    ],
+    "predicted_type": "formula",
+    "true_type": "body",
+    "type_ok": false,
+    "position_ok": true,
+    "true_box": [
+      76,
+      568,
+      520,
+      587
+    ],
+    "iou": 0.8718,
+    "category": "product_defect",
+    "failure_mode": "inline_math_body_as_formula",
+    "rationale": "类型误判（真值 body → 预测 formula），位置是否达标：True",
+    "note": "含行内数学符号的正文整行误判 formula，IoU 复核位置"
+  },
+  {
+    "audit_id": 66,
+    "page_key": "slice:云计算白皮书2024.pdf#p7",
+    "box": [
+      89.9,
+      141.44,
+      126.05,
+      159.11
+    ],
+    "predicted_type": "body",
+    "true_type": "title",
+    "type_ok": false,
+    "position_ok": false,
+    "true_box": [
+      121,
+      109,
+      507,
+      160
+    ],
+    "iou": 0.0044,
+    "category": "product_defect",
+    "failure_mode": "title_missed_as_body",
+    "rationale": "类型误判（真值 title → 预测 body），位置是否达标：False",
+    "note": "小节标题第二行折行 重点 单字词判 body"
+  },
+  {
+    "audit_id": 70,
+    "page_key": "audit:公开-可信数据空间发展报告.pdf#p1",
+    "box": [
+      62.59,
+      61.54,
+      131.52,
+      84.88
+    ],
+    "predicted_type": "title",
+    "true_type": "figure",
+    "type_ok": false,
+    "position_ok": true,
+    "true_box": [
+      41,
+      60,
+      134,
+      88
+    ],
+    "iou": 0.6178,
+    "category": "product_defect",
+    "failure_mode": "logo_or_watermark_as_title",
+    "rationale": "类型误判（真值 figure → 预测 title），位置是否达标：True",
+    "note": "左上 TDSA logo 字母碎片误判 title"
+  },
+  {
+    "audit_id": 74,
+    "page_key": "audit:公开-arxiv_cs_ai_02.pdf#p2",
+    "box": [
+      353.81,
+      409.92,
+      394.58,
+      418.88
+    ],
+    "predicted_type": "body",
+    "true_type": "list",
+    "type_ok": false,
+    "position_ok": false,
+    "true_box": [
+      329,
+      407,
+      558,
+      421
+    ],
+    "iou": 0.1139,
+    "category": "product_defect",
+    "failure_mode": "toc_row_text_missing_pagenum",
+    "rationale": "类型误判（真值 list → 预测 body），位置是否达标：False",
+    "note": "目录折行单词 Framework 局部碎片"
+  },
+  {
+    "audit_id": 75,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p4",
+    "box": [
+      108.0,
+      80.46,
+      393.21,
+      124.21
+    ],
+    "predicted_type": "figure",
+    "true_type": "figure",
+    "type_ok": true,
+    "position_ok": false,
+    "true_box": [
+      107,
+      78,
+      504,
+      357
+    ],
+    "iou": 0.1127,
+    "category": "product_defect",
+    "failure_mode": "figure_partial_or_overlap",
+    "rationale": "类型判对（figure），但预测框存在切行、重叠或局部缺失（图3顶部 (a) 标题条局部图块误判独立 figure）",
+    "note": "图3顶部 (a) 标题条局部图块误判独立 figure"
+  },
+  {
+    "audit_id": 76,
+    "page_key": "audit:利用正射影像立体像对的无人机测图系统.pdf#p2",
+    "box": [
+      469.2,
+      185.22,
+      474.29,
+      196.48
+    ],
+    "predicted_type": "undetermined",
+    "true_type": "formula",
+    "type_ok": false,
+    "position_ok": false,
+    "true_box": [
+      452,
+      162,
+      488,
+      202
+    ],
+    "iou": 0.0398,
+    "category": "undetermined_fallback_boundary",
+    "failure_mode": "und_fallback_vs_fragment_semantics",
+    "rationale": "几何证据不足/窄竖碎条按设计约定标 UNDETERMINED（真值类别无法从局部几何唯一确定），真值按所属语义对象计类型",
+    "note": "行内分式分母字母碎片"
+  },
+  {
+    "audit_id": 77,
+    "page_key": "audit:AI系统：原理与架构--911页.pdf#p1",
+    "box": [
+      239.4,
+      309.96,
+      386.28,
+      369.0
+    ],
+    "predicted_type": "body",
+    "true_type": "title",
+    "type_ok": false,
+    "position_ok": false,
+    "true_box": null,
+    "iou": null,
+    "category": "product_defect",
+    "failure_mode": "title_missed_as_body",
+    "rationale": "类型误判（真值 title → 预测 body），位置是否达标：False",
+    "note": "副标题 原理与架构 与下方作者行合并为一框，非单一标题块"
+  },
+  {
+    "audit_id": 80,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p6",
+    "box": [
+      493.06,
+      303.25,
+      504.67,
+      313.22
+    ],
+    "predicted_type": "formula",
+    "true_type": "formula",
+    "type_ok": true,
+    "position_ok": false,
+    "true_box": [
+      211,
+      299,
+      505,
+      320
+    ],
+    "iou": 0.0187,
+    "category": "product_defect",
+    "failure_mode": "formula_fragment_or_tag_split",
+    "rationale": "类型判对（formula），但预测框存在切行、重叠或局部缺失（公式编号 (3) 独立成框未与主体合并）",
+    "note": "公式编号 (3) 独立成框未与主体合并"
+  },
+  {
+    "audit_id": 85,
+    "page_key": "audit:利用正射影像立体像对的无人机测图系统.pdf#p1",
+    "box": [
+      439.05,
+      500.63,
+      552.18,
+      514.67
+    ],
+    "predicted_type": "body",
+    "true_type": "body",
+    "type_ok": true,
+    "position_ok": false,
+    "true_box": [
+      309,
+      500,
+      553,
+      517
+    ],
+    "iou": 0.3829,
+    "category": "product_defect",
+    "failure_mode": "body_overlap_or_line_cut",
+    "rationale": "类型判对（body），但预测框存在切行、重叠或局部缺失（正文行右半碎片且与相邻正文框重叠）",
+    "note": "正文行右半碎片且与相邻正文框重叠"
+  },
+  {
+    "audit_id": 88,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p6",
+    "box": [
+      107.53,
+      164.5,
+      504.0,
+      217.99
+    ],
+    "predicted_type": "body",
+    "true_type": "body",
+    "type_ok": true,
+    "position_ok": false,
+    "true_box": null,
+    "iou": null,
+    "category": "product_defect",
+    "failure_mode": "body_overlap_or_line_cut",
+    "rationale": "类型判对（body），但预测框存在切行、重叠或局部缺失（正文块底边切开下方公式/正文视觉行）",
+    "note": "正文块底边切开下方公式/正文视觉行"
+  },
+  {
+    "audit_id": 94,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p5",
+    "box": [
+      108.0,
+      479.79,
+      173.18,
+      492.53
+    ],
+    "predicted_type": "formula",
+    "true_type": "body",
+    "type_ok": false,
+    "position_ok": false,
+    "true_box": [
+      107,
+      478,
+      505,
+      494
+    ],
+    "iou": 0.1304,
+    "category": "product_defect",
+    "failure_mode": "inline_math_body_as_formula",
+    "rationale": "类型误判（真值 body → 预测 formula），位置是否达标：False",
+    "note": "正文行内数学表达式左段碎片误判 formula"
+  },
+  {
+    "audit_id": 99,
+    "page_key": "slice:公共云发展模式与路径研究.pdf#p11",
+    "box": [
+      202.0,
+      51.23,
+      508.23,
+      66.23
+    ],
+    "predicted_type": "header",
+    "true_type": "header",
+    "type_ok": true,
+    "position_ok": false,
+    "true_box": null,
+    "iou": null,
+    "category": "source_pdf_layer_artifact",
+    "failure_mode": "invisible_misplaced_text_layer",
+    "rationale": "源 PDF 扉页隐藏/错位文字层导致页眉页脚文字框落在空白或背景图上（可见页面无对应刊眉/页脚），非版面规则本身误分",
+    "note": "隐藏文字层页眉框落在背景图上空白带，无可见刊眉对应"
+  },
+  {
+    "audit_id": 108,
+    "page_key": "audit:利用正射影像立体像对的无人机测图系统.pdf#p1",
+    "box": [
+      45.23,
+      767.62,
+      367.93,
+      787.74
+    ],
+    "predicted_type": "footer",
+    "true_type": "footer",
+    "type_ok": true,
+    "position_ok": false,
+    "true_box": null,
+    "iou": null,
+    "category": "product_defect",
+    "failure_mode": "footer_line_cut_or_overlap",
+    "rationale": "类型判对（footer），但预测框存在切行、重叠或局部缺失（页底基金脚注横向截断且与相邻框重叠切行）",
+    "note": "页底基金脚注横向截断且与相邻框重叠切行"
+  },
+  {
+    "audit_id": 114,
+    "page_key": "audit:每日时政-12.7.pdf#p2",
+    "box": [
+      90.0,
+      79.1,
+      505.27,
+      198.95
+    ],
+    "predicted_type": "body",
+    "true_type": "list",
+    "type_ok": false,
+    "position_ok": true,
+    "true_box": [
+      88,
+      78,
+      507,
+      200
+    ],
+    "iou": 0.9736,
+    "category": "product_defect",
+    "failure_mode": "toc_row_text_missing_pagenum",
+    "rationale": "类型误判（真值 list → 预测 body），位置是否达标：True",
+    "note": "时政早报第 1 条编号新闻标题+正文条目块，IoU 复核"
+  },
+  {
+    "audit_id": 115,
+    "page_key": "audit:公开-可信数据空间发展报告.pdf#p2",
+    "box": [
+      153.51,
+      361.18,
+      277.84,
+      424.42
+    ],
+    "predicted_type": "title",
+    "true_type": "figure",
+    "type_ok": false,
+    "position_ok": false,
+    "true_box": [
+      149,
+      355,
+      446,
+      426
+    ],
+    "iou": 0.3729,
+    "category": "product_defect",
+    "failure_mode": "logo_or_watermark_as_title",
+    "rationale": "类型误判（真值 figure → 预测 title），位置是否达标：False",
+    "note": "页中浅水印 logo 左侧局部误判 title"
+  },
+  {
+    "audit_id": 117,
+    "page_key": "audit:每日时政-12.7.pdf#p2",
+    "box": [
+      90.0,
+      230.54,
+      505.2,
+      287.11
+    ],
+    "predicted_type": "body",
+    "true_type": "list",
+    "type_ok": false,
+    "position_ok": true,
+    "true_box": [
+      88,
+      230,
+      507,
+      288
+    ],
+    "iou": 0.9665,
+    "category": "product_defect",
+    "failure_mode": "toc_row_text_missing_pagenum",
+    "rationale": "类型误判（真值 list → 预测 body），位置是否达标：True",
+    "note": "第 2 条编号新闻条目块，IoU 复核"
+  },
+  {
+    "audit_id": 120,
+    "page_key": "slice:全国数据资源调查报告2024.pdf#p7",
+    "box": [
+      419.23,
+      446.77,
+      430.15,
+      475.33
+    ],
+    "predicted_type": "body",
+    "true_type": "list",
+    "type_ok": false,
+    "position_ok": false,
+    "true_box": [
+      88,
+      445,
+      431,
+      474
+    ],
+    "iou": 0.0299,
+    "category": "product_defect",
+    "failure_mode": "toc_row_text_missing_pagenum",
+    "rationale": "类型误判（真值 list → 预测 body），位置是否达标：False",
+    "note": "目录 附录 行页码 10 窄条碎片误判 body"
+  },
+  {
+    "audit_id": 132,
+    "page_key": "audit:公开-arxiv_cs_ai_02.pdf#p2",
+    "box": [
+      365.5,
+      344.16,
+      558.43,
+      364.09
+    ],
+    "predicted_type": "body",
+    "true_type": "list",
+    "type_ok": false,
+    "position_ok": true,
+    "true_box": [
+      328,
+      342,
+      558,
+      366
+    ],
+    "iou": 0.6939,
+    "category": "product_defect",
+    "failure_mode": "toc_row_text_missing_pagenum",
+    "rationale": "类型误判（真值 list → 预测 body），位置是否达标：True",
+    "note": "目录 4.1 条目文字块，IoU 复核"
+  },
+  {
+    "audit_id": 143,
+    "page_key": "slice:arxiv_math_ap_01.pdf#p2",
+    "box": [
+      72.42,
+      239.22,
+      523.3,
+      488.41
+    ],
+    "predicted_type": "body",
+    "true_type": "body",
+    "type_ok": true,
+    "position_ok": false,
+    "true_box": null,
+    "iou": null,
+    "category": "product_defect",
+    "failure_mode": "body_overlap_or_line_cut",
+    "rationale": "类型判对（body），但预测框存在切行、重叠或局部缺失（正文块底部混入 (1.3) 公式行并与相邻框重叠）",
+    "note": "正文块底部混入 (1.3) 公式行并与相邻框重叠"
+  },
+  {
+    "audit_id": 159,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p6",
+    "box": [
+      279.39,
+      273.72,
+      283.63,
+      280.69
+    ],
+    "predicted_type": "undetermined",
+    "true_type": "formula",
+    "type_ok": false,
+    "position_ok": false,
+    "true_box": [
+      174,
+      264,
+      353,
+      288
+    ],
+    "iou": 0.0069,
+    "category": "undetermined_fallback_boundary",
+    "failure_mode": "und_fallback_vs_fragment_semantics",
+    "rationale": "几何证据不足/窄竖碎条按设计约定标 UNDETERMINED（真值类别无法从局部几何唯一确定），真值按所属语义对象计类型",
+    "note": "公式内下标碎片误判 UND"
+  },
+  {
+    "audit_id": 169,
+    "page_key": "audit:公开-arxiv_cs_ai_02.pdf#p2",
+    "box": [
+      83.68,
+      699.7,
+      137.64,
+      707.67
+    ],
+    "predicted_type": "body",
+    "true_type": "list",
+    "type_ok": false,
+    "position_ok": true,
+    "true_box": null,
+    "iou": null,
+    "category": "product_defect",
+    "failure_mode": "toc_row_text_missing_pagenum",
+    "rationale": "类型误判（真值 list → 预测 body），位置是否达标：True",
+    "note": "列表项折行续行完整视觉行"
+  },
+  {
+    "audit_id": 172,
+    "page_key": "audit:公开-arxiv_cs_ai_02.pdf#p2",
+    "box": [
+      553.72,
+      103.07,
+      558.43,
+      342.17
+    ],
+    "predicted_type": "undetermined",
+    "true_type": "list",
+    "type_ok": false,
+    "position_ok": false,
+    "true_box": null,
+    "iou": null,
+    "category": "undetermined_fallback_boundary",
+    "failure_mode": "und_fallback_vs_fragment_semantics",
+    "rationale": "几何证据不足/窄竖碎条按设计约定标 UNDETERMINED（真值类别无法从局部几何唯一确定），真值按所属语义对象计类型",
+    "note": "目录页码纵向窄列碎片，非完整目录行"
+  },
+  {
+    "audit_id": 174,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p5",
+    "box": [
+      113.15,
+      548.25,
+      117.38,
+      555.23
+    ],
+    "predicted_type": "undetermined",
+    "true_type": "body",
+    "type_ok": false,
+    "position_ok": false,
+    "true_box": [
+      108,
+      544,
+      505,
+      560
+    ],
+    "iou": 0.0046,
+    "category": "undetermined_fallback_boundary",
+    "failure_mode": "und_fallback_vs_fragment_semantics",
+    "rationale": "几何证据不足/窄竖碎条按设计约定标 UNDETERMINED（真值类别无法从局部几何唯一确定），真值按所属语义对象计类型",
+    "note": "正文行内下标 k 碎片误判 UND"
+  },
+  {
+    "audit_id": 180,
+    "page_key": "audit:公开-arxiv_cs_ai_02.pdf#p2",
+    "box": [
+      353.81,
+      519.51,
+      483.33,
+      703.81
+    ],
+    "predicted_type": "body",
+    "true_type": "list",
+    "type_ok": false,
+    "position_ok": true,
+    "true_box": [
+      328,
+      518,
+      558,
+      706
+    ],
+    "iou": 0.552,
+    "category": "product_defect",
+    "failure_mode": "toc_row_text_missing_pagenum",
+    "rationale": "类型误判（真值 list → 预测 body），位置是否达标：True",
+    "note": "目录 6.x 条目文字块，IoU 复核"
+  },
+  {
+    "audit_id": 189,
+    "page_key": "audit:利用正射影像立体像对的无人机测图系统.pdf#p2",
+    "box": [
+      391.9,
+      460.19,
+      458.31,
+      489.9
+    ],
+    "predicted_type": "body",
+    "true_type": "figure",
+    "type_ok": false,
+    "position_ok": false,
+    "true_box": null,
+    "iou": null,
+    "category": "product_defect",
+    "failure_mode": "figure_label_in_body",
+    "rationale": "类型误判（真值 figure → 预测 body），位置是否达标：False",
+    "note": "子图标签行混入图内坐标字母 P 且与图框重叠"
+  },
+  {
+    "audit_id": 194,
+    "page_key": "audit:利用正射影像立体像对的无人机测图系统.pdf#p2",
+    "box": [
+      461.72,
+      311.02,
+      465.11,
+      331.61
+    ],
+    "predicted_type": "undetermined",
+    "true_type": "formula",
+    "type_ok": false,
+    "position_ok": false,
+    "true_box": [
+      340,
+      309,
+      550,
+      335
+    ],
+    "iou": 0.0128,
+    "category": "undetermined_fallback_boundary",
+    "failure_mode": "und_fallback_vs_fragment_semantics",
+    "rationale": "几何证据不足/窄竖碎条按设计约定标 UNDETERMINED（真值类别无法从局部几何唯一确定），真值按所属语义对象计类型",
+    "note": "公式右括号竖条碎片误判 UND"
+  },
+  {
+    "audit_id": 195,
+    "page_key": "audit:手机拍照.pdf#p1",
+    "box": [
+      680.0,
+      940.22,
+      1118.65,
+      987.94
+    ],
+    "predicted_type": "title",
+    "true_type": "body",
+    "type_ok": false,
+    "position_ok": true,
+    "true_box": [
+      679,
+      939,
+      1120,
+      989
+    ],
+    "iou": 0.9493,
+    "category": "product_defect",
+    "failure_mode": "signature_or_subtitle_as_title",
+    "rationale": "类型误判（真值 body → 预测 title），位置是否达标：True",
+    "note": "落款职务行正文，IoU 复核"
+  },
+  {
+    "audit_id": 196,
+    "page_key": "audit:利用正射影像立体像对的无人机测图系统.pdf#p1",
+    "box": [
+      308.98,
+      484.18,
+      547.08,
+      514.67
+    ],
+    "predicted_type": "body",
+    "true_type": "body",
+    "type_ok": true,
+    "position_ok": false,
+    "true_box": null,
+    "iou": null,
+    "category": "product_defect",
+    "failure_mode": "body_overlap_or_line_cut",
+    "rationale": "类型判对（body），但预测框存在切行、重叠或局部缺失（正文行块与 #85 重叠并纵向沾边切行）",
+    "note": "正文行块与 #85 重叠并纵向沾边切行"
+  },
+  {
+    "audit_id": 199,
+    "page_key": "slice:arxiv_econ_em_01.pdf#p6",
+    "box": [
+      408.43,
+      660.18,
+      520.02,
+      678.72
+    ],
+    "predicted_type": "formula",
+    "true_type": "formula",
+    "type_ok": true,
+    "position_ok": false,
+    "true_box": [
+      113,
+      651,
+      521,
+      680
+    ],
+    "iou": 0.1749,
+    "category": "product_defect",
+    "failure_mode": "formula_fragment_or_tag_split",
+    "rationale": "类型判对（formula），但预测框存在切行、重叠或局部缺失（公式(6)仅框右半段 r≡... 含编号，左半缺失）",
+    "note": "公式(6)仅框右半段 r≡... 含编号，左半缺失"
+  },
+  {
+    "audit_id": 200,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p6",
+    "box": [
+      388.85,
+      482.46,
+      504.0,
+      495.42
+    ],
+    "predicted_type": "body",
+    "true_type": "body",
+    "type_ok": true,
+    "position_ok": false,
+    "true_box": [
+      108,
+      480,
+      506,
+      497
+    ],
+    "iou": 0.2206,
+    "category": "product_defect",
+    "failure_mode": "body_overlap_or_line_cut",
+    "rationale": "类型判对（body），但预测框存在切行、重叠或局部缺失（正文行右端碎片）",
+    "note": "正文行右端碎片"
+  },
+  {
+    "audit_id": 201,
+    "page_key": "audit:公开-可信数据空间发展报告.pdf#p2",
+    "box": [
+      150.13,
+      431.63,
+      446.58,
+      463.89
+    ],
+    "predicted_type": "title",
+    "true_type": "figure",
+    "type_ok": false,
+    "position_ok": true,
+    "true_box": [
+      150,
+      432,
+      447,
+      465
+    ],
+    "iou": 0.9539,
+    "category": "product_defect",
+    "failure_mode": "logo_or_watermark_as_title",
+    "rationale": "类型误判（真值 figure → 预测 title），位置是否达标：True",
+    "note": "水印中联盟名称文字行属水印 logo 一部分，框位置吻合"
+  },
+  {
+    "audit_id": 204,
+    "page_key": "slice:arxiv_math_ap_01.pdf#p1",
+    "box": [
+      92.6,
+      107.0,
+      502.68,
+      117.91
+    ],
+    "predicted_type": "body",
+    "true_type": "title",
+    "type_ok": false,
+    "position_ok": false,
+    "true_box": [
+      92,
+      104,
+      504,
+      135
+    ],
+    "iou": 0.3503,
+    "category": "product_defect",
+    "failure_mode": "title_missed_as_body",
+    "rationale": "类型误判（真值 title → 预测 body），位置是否达标：False",
+    "note": "论文主标题仅首行判 body，漏第二行且类型错"
+  },
+  {
+    "audit_id": 209,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p6",
+    "box": [
+      212.43,
+      303.02,
+      254.35,
+      318.31
+    ],
+    "predicted_type": "formula",
+    "true_type": "formula",
+    "type_ok": true,
+    "position_ok": false,
+    "true_box": [
+      211,
+      299,
+      399,
+      320
+    ],
+    "iou": 0.1623,
+    "category": "product_defect",
+    "failure_mode": "formula_fragment_or_tag_split",
+    "rationale": "类型判对（formula），但预测框存在切行、重叠或局部缺失（公式(3)左段碎片，类型对位置不全）",
+    "note": "公式(3)左段碎片，类型对位置不全"
+  },
+  {
+    "audit_id": 215,
+    "page_key": "audit:手机拍照.pdf#p1",
+    "box": [
+      681.76,
+      1059.52,
+      1048.18,
+      1114.31
+    ],
+    "predicted_type": "title",
+    "true_type": "body",
+    "type_ok": false,
+    "position_ok": true,
+    "true_box": [
+      681,
+      1065,
+      1116,
+      1100
+    ],
+    "iou": 0.5706,
+    "category": "product_defect",
+    "failure_mode": "signature_or_subtitle_as_title",
+    "rationale": "类型误判（真值 body → 预测 title），位置是否达标：True",
+    "note": "落款单位行正文误判 title，IoU 复核"
+  },
+  {
+    "audit_id": 222,
+    "page_key": "slice:可信数据空间发展报告.pdf#p31",
+    "box": [
+      110.76,
+      89.48,
+      215.76,
+      106.28
+    ],
+    "predicted_type": "body",
+    "true_type": "title",
+    "type_ok": false,
+    "position_ok": true,
+    "true_box": [
+      110,
+      88,
+      218,
+      108
+    ],
+    "iou": 0.8167,
+    "category": "product_defect",
+    "failure_mode": "title_missed_as_body",
+    "rationale": "类型误判（真值 title → 预测 body），位置是否达标：True",
+    "note": "四、生态主体篇 章标题误判 body，框位置吻合"
+  },
+  {
+    "audit_id": 227,
+    "page_key": "slice:arxiv_math_ap_01.pdf#p2",
+    "box": [
+      256.45,
+      50.47,
+      338.83,
+      58.44
+    ],
+    "predicted_type": "body",
+    "true_type": "header",
+    "type_ok": false,
+    "position_ok": true,
+    "true_box": [
+      254,
+      49,
+      341,
+      59
+    ],
+    "iou": 0.7547,
+    "category": "product_defect",
+    "failure_mode": "header_pagenum_as_body",
+    "rationale": "类型误判（真值 header → 预测 body），位置是否达标：True",
+    "note": "页顶作者姓名为 running header，IoU 复核"
+  },
+  {
+    "audit_id": 234,
+    "page_key": "audit:利用正射影像立体像对的无人机测图系统.pdf#p2",
+    "box": [
+      507.83,
+      312.89,
+      515.18,
+      324.16
+    ],
+    "predicted_type": "undetermined",
+    "true_type": "formula",
+    "type_ok": false,
+    "position_ok": false,
+    "true_box": [
+      340,
+      309,
+      550,
+      335
+    ],
+    "iou": 0.0152,
+    "category": "undetermined_fallback_boundary",
+    "failure_mode": "und_fallback_vs_fragment_semantics",
+    "rationale": "几何证据不足/窄竖碎条按设计约定标 UNDETERMINED（真值类别无法从局部几何唯一确定），真值按所属语义对象计类型",
+    "note": "公式分母字母碎片误判 UND"
+  },
+  {
+    "audit_id": 235,
+    "page_key": "slice:arxiv_math_ap_01.pdf#p1",
+    "box": [
+      253.6,
+      324.71,
+      341.68,
+      338.02
+    ],
+    "predicted_type": "body",
+    "true_type": "title",
+    "type_ok": false,
+    "position_ok": true,
+    "true_box": [
+      252,
+      324,
+      344,
+      340
+    ],
+    "iou": 0.7964,
+    "category": "product_defect",
+    "failure_mode": "title_missed_as_body",
+    "rationale": "类型误判（真值 title → 预测 body），位置是否达标：True",
+    "note": "1. Introduction 节标题误判 body，框位置吻合"
+  },
+  {
+    "audit_id": 236,
+    "page_key": "slice:云计算白皮书2024.pdf#p7",
+    "box": [
+      122.06,
+      110.75,
+      505.66,
+      126.71
+    ],
+    "predicted_type": "list",
+    "true_type": "title",
+    "type_ok": false,
+    "position_ok": false,
+    "true_box": [
+      121,
+      109,
+      507,
+      160
+    ],
+    "iou": 0.311,
+    "category": "product_defect",
+    "failure_mode": "folded_subheading_as_list",
+    "rationale": "类型误判（真值 title → 预测 list），位置是否达标：False",
+    "note": "（一）小节标题折行首行判 list 且未含折行 重点"
+  },
+  {
+    "audit_id": 240,
+    "page_key": "audit:每日时政-12.7.pdf#p2",
+    "box": [
+      90.0,
+      431.3,
+      505.21,
+      489.83
+    ],
+    "predicted_type": "body",
+    "true_type": "list",
+    "type_ok": false,
+    "position_ok": true,
+    "true_box": [
+      88,
+      430,
+      507,
+      492
+    ],
+    "iou": 0.9355,
+    "category": "product_defect",
+    "failure_mode": "toc_row_text_missing_pagenum",
+    "rationale": "类型误判（真值 list → 预测 body），位置是否达标：True",
+    "note": "第 4 条编号新闻条目块，IoU 复核"
+  },
+  {
+    "audit_id": 245,
+    "page_key": "audit:公开-病历基础模板_黑龙江.pdf#p2",
+    "box": [
+      90.84,
+      318.7,
+      186.84,
+      330.7
+    ],
+    "predicted_type": "body",
+    "true_type": "title",
+    "type_ok": false,
+    "position_ok": true,
+    "true_box": [
+      90,
+      317,
+      190,
+      333
+    ],
+    "iou": 0.72,
+    "category": "product_defect",
+    "failure_mode": "title_missed_as_body",
+    "rationale": "类型误判（真值 title → 预测 body），位置是否达标：True",
+    "note": "目录分组小标题 四、护理病历模板"
+  },
+  {
+    "audit_id": 246,
+    "page_key": "slice:病历基础模板_黑龙江.pdf#p9",
+    "box": [
+      93.04,
+      389.19,
+      204.26,
+      400.65
+    ],
+    "predicted_type": "body",
+    "true_type": "title",
+    "type_ok": false,
+    "position_ok": true,
+    "true_box": [
+      92,
+      388,
+      205,
+      402
+    ],
+    "iou": 0.8057,
+    "category": "product_defect",
+    "failure_mode": "title_missed_as_body",
+    "rationale": "类型误判（真值 title → 预测 body），位置是否达标：True",
+    "note": "二、重点检查项目及结果 标题误判 body，框吻合"
+  },
+  {
+    "audit_id": 249,
+    "page_key": "audit:利用正射影像立体像对的无人机测图系统.pdf#p1",
+    "box": [
+      478.3,
+      599.32,
+      547.08,
+      613.37
+    ],
+    "predicted_type": "body",
+    "true_type": "body",
+    "type_ok": true,
+    "position_ok": false,
+    "true_box": [
+      310,
+      597,
+      548,
+      615
+    ],
+    "iou": 0.2256,
+    "category": "product_defect",
+    "failure_mode": "body_overlap_or_line_cut",
+    "rationale": "类型判对（body），但预测框存在切行、重叠或局部缺失（正文行右端引文碎片）",
+    "note": "正文行右端引文碎片"
+  },
+  {
+    "audit_id": 250,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p6",
+    "box": [
+      269.47,
+      265.54,
+      318.87,
+      278.34
+    ],
+    "predicted_type": "body",
+    "true_type": "formula",
+    "type_ok": false,
+    "position_ok": false,
+    "true_box": [
+      174,
+      263,
+      353,
+      287
+    ],
+    "iou": 0.1472,
+    "category": "product_defect",
+    "failure_mode": "formula_piece_as_body",
+    "rationale": "类型误判（真值 formula → 预测 body），位置是否达标：False",
+    "note": "公式中段碎片误判 body"
+  },
+  {
+    "audit_id": 257,
+    "page_key": "audit:利用正射影像立体像对的无人机测图系统.pdf#p1",
+    "box": [
+      48.19,
+      754.15,
+      547.08,
+      774.27
+    ],
+    "predicted_type": "footer",
+    "true_type": "footer",
+    "type_ok": true,
+    "position_ok": false,
+    "true_box": null,
+    "iou": null,
+    "category": "product_defect",
+    "failure_mode": "footer_line_cut_or_overlap",
+    "rationale": "类型判对（footer），但预测框存在切行、重叠或局部缺失（页底基金脚注框纵向错位并与 #108 重叠切行）",
+    "note": "页底基金脚注框纵向错位并与 #108 重叠切行"
+  },
+  {
+    "audit_id": 261,
+    "page_key": "slice:病历基础模板_黑龙江.pdf#p11",
+    "box": [
+      291.34,
+      772.24,
+      328.54,
+      783.16
+    ],
+    "predicted_type": "body",
+    "true_type": "footer",
+    "type_ok": false,
+    "position_ok": true,
+    "true_box": [
+      290,
+      771,
+      331,
+      784
+    ],
+    "iou": 0.7621,
+    "category": "product_defect",
+    "failure_mode": "footer_as_body",
+    "rationale": "类型误判（真值 footer → 预测 body），位置是否达标：True",
+    "note": "页底 第 页 页脚文字行"
+  },
+  {
+    "audit_id": 264,
+    "page_key": "audit:利用正射影像立体像对的无人机测图系统.pdf#p2",
+    "box": [
+      313.93,
+      87.75,
+      555.59,
+      173.05
+    ],
+    "predicted_type": "body",
+    "true_type": "body",
+    "type_ok": true,
+    "position_ok": false,
+    "true_box": null,
+    "iou": null,
+    "category": "product_defect",
+    "failure_mode": "body_overlap_or_line_cut",
+    "rationale": "类型判对（body），但预测框存在切行、重叠或局部缺失（正文段底边切断行内分式上下结构）",
+    "note": "正文段底边切断行内分式上下结构"
+  },
+  {
+    "audit_id": 269,
+    "page_key": "slice:arxiv_math_ap_01.pdf#p1",
+    "box": [
+      73.31,
+      605.77,
+      521.8,
+      694.96
+    ],
+    "predicted_type": "body",
+    "true_type": "body",
+    "type_ok": true,
+    "position_ok": false,
+    "true_box": null,
+    "iou": null,
+    "category": "product_defect",
+    "failure_mode": "body_overlap_or_line_cut",
+    "rationale": "类型判对（body），但预测框存在切行、重叠或局部缺失（正文块底部混入 Date/MSC 三行页脚脚注）",
+    "note": "正文块底部混入 Date/MSC 三行页脚脚注"
+  },
+  {
+    "audit_id": 270,
+    "page_key": "slice:arxiv_math_ap_01.pdf#p3",
+    "box": [
+      72.42,
+      123.06,
+      523.63,
+      548.16
+    ],
+    "predicted_type": "body",
+    "true_type": "body",
+    "type_ok": true,
+    "position_ok": false,
+    "true_box": null,
+    "iou": null,
+    "category": "product_defect",
+    "failure_mode": "body_overlap_or_line_cut",
+    "rationale": "类型判对（body），但预测框存在切行、重叠或局部缺失（巨型正文框吞入 (1.6)(1.7)(1.8) 独立公式行并与公式框重叠）",
+    "note": "巨型正文框吞入 (1.6)(1.7)(1.8) 独立公式行并与公式框重叠"
+  },
+  {
+    "audit_id": 278,
+    "page_key": "audit:公开-arxiv_cs_lg_01.pdf#p1",
+    "box": [
+      235.21,
+      323.97,
+      294.75,
+      333.94
+    ],
+    "predicted_type": "body",
+    "true_type": "body",
+    "type_ok": true,
+    "position_ok": false,
+    "true_box": [
+      58,
+      322,
+      295,
+      336
+    ],
+    "iou": 0.1789,
+    "category": "product_defect",
+    "failure_mode": "body_overlap_or_line_cut",
+    "rationale": "类型判对（body），但预测框存在切行、重叠或局部缺失（正文行右端两词横向碎片）",
+    "note": "正文行右端两词横向碎片"
+  },
+  {
+    "audit_id": 279,
+    "page_key": "audit:利用正射影像立体像对的无人机测图系统.pdf#p1",
+    "box": [
+      308.98,
+      568.76,
+      319.18,
+      580.47
+    ],
+    "predicted_type": "undetermined",
+    "true_type": "body",
+    "type_ok": false,
+    "position_ok": false,
+    "true_box": [
+      309,
+      567,
+      548,
+      583
+    ],
+    "iou": 0.0312,
+    "category": "undetermined_fallback_boundary",
+    "failure_mode": "und_fallback_vs_fragment_semantics",
+    "rationale": "几何证据不足/窄竖碎条按设计约定标 UNDETERMINED（真值类别无法从局部几何唯一确定），真值按所属语义对象计类型",
+    "note": "正文折行首字 景 单字碎片误判 UND"
+  },
+  {
+    "audit_id": 291,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p6",
+    "box": [
+      436.23,
+      237.09,
+      440.47,
+      244.06
+    ],
+    "predicted_type": "undetermined",
+    "true_type": "body",
+    "type_ok": false,
+    "position_ok": false,
+    "true_box": [
+      108,
+      233,
+      505,
+      251
+    ],
+    "iou": 0.0041,
+    "category": "undetermined_fallback_boundary",
+    "failure_mode": "und_fallback_vs_fragment_semantics",
+    "rationale": "几何证据不足/窄竖碎条按设计约定标 UNDETERMINED（真值类别无法从局部几何唯一确定），真值按所属语义对象计类型",
+    "note": "正文行内下标 k 碎片误判 UND"
+  },
+  {
+    "audit_id": 294,
+    "page_key": "slice:arxiv_cs_ai_01.pdf#p6",
+    "box": [
+      107.67,
+      419.92,
+      505.75,
+      494.04
+    ],
+    "predicted_type": "body",
+    "true_type": "body",
+    "type_ok": true,
+    "position_ok": false,
+    "true_box": null,
+    "iou": null,
+    "category": "product_defect",
+    "failure_mode": "body_overlap_or_line_cut",
+    "rationale": "类型判对（body），但预测框存在切行、重叠或局部缺失（正文块混入顶部 3.4 节标题行且底部与 #200 重叠）",
+    "note": "正文块混入顶部 3.4 节标题行且底部与 #200 重叠"
+  }
+]

@@ -58,6 +58,7 @@
 
 - 扫描件 → 可搜索 PDF / TXT；支持阶段化 OCR 流水线、版面分析、公式候选识别（标注「需人工校对」）。
 - 表格单元格自动放大与低置信重试，低清框线重建，坐标映射回原始裁剪图。
+- 版面解析内部库（`document_ir`）：已具备逐字 `CharBox`（P1-03）与几何区域划分 + 递归 XY-cut 任意栏数阅读顺序（P1-04，含判定依据 `reasons`），作为后续段落合并/版面理解阶段的底层库提供；**暂未接入现有转换链路**，不改变现有转换输出或能力计数。当前基线：阅读顺序 Kendall τ 均值 0.9989（达标），300 区域 AI 看图核对类型/位置/双达标为 85.67%/85.33%/79.0%（未达 90%，失败台账与复现方式见 `docs/baselines/20261229_p104_region_layout.md` 与 `docs/DESIGN.md`）。
 - Windows 可用内置 OCR（`.[ocr-windows]`）；非 Windows 或用更高精度时安装 `.[ocr-rapid]` 或系统 Tesseract。绿色版默认保留 RapidOCR 与 SLANet+，不打包可选的 TableFormer 权重（默认关闭）。
 
 完整清单见 [docs/CAPABILITY_INVENTORY.md](docs/CAPABILITY_INVENTORY.md) 与 [docs/CONVERSION_MATRIX.md](docs/CONVERSION_MATRIX.md)，实时可用性以 `GET /api/transformations` 为准。
