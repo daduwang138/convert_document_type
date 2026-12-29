@@ -1,0 +1,188 @@
+{
+  "gt_pages": 103,
+  "gt_files": 30,
+  "gt_slice_pages": 7,
+  "gt_slice_files": 5,
+  "split_counts": {
+    "dev": 69,
+    "heldout": 34
+  },
+  "scope_definition": {
+    "ours_region": "primary: group_line_indices on each P1-04 BODY/LIST Region.lines",
+    "ours_page": "secondary: merge_page_paragraphs(layout, merge_cross_region=True) paragraph assignment on the same valid within-region adjacencies",
+    "valid": "cross-filtered vertical adjacencies within same P1-04 region, non-table, non-conflict"
+  },
+  "metrics": {
+    "all": {
+      "ours_region": {
+        "precision": 0.9224,
+        "recall": 0.921,
+        "f1": 0.9217,
+        "tp": 618,
+        "fp": 52,
+        "fn": 53
+      },
+      "ours_page": {
+        "precision": 0.9224,
+        "recall": 0.921,
+        "f1": 0.9217,
+        "tp": 618,
+        "fp": 52,
+        "fn": 53
+      },
+      "legacy_region": {
+        "precision": 0.2957,
+        "recall": 0.5112,
+        "f1": 0.3747,
+        "tp": 343,
+        "fp": 817,
+        "fn": 328
+      },
+      "line_per_para": {
+        "precision": 0.1529,
+        "recall": 1.0,
+        "f1": 0.2652,
+        "tp": 671,
+        "fp": 3718,
+        "fn": 0
+      }
+    },
+    "dev": {
+      "ours_region": {
+        "precision": 0.9071,
+        "recall": 0.9163,
+        "f1": 0.9117,
+        "tp": 449,
+        "fp": 46,
+        "fn": 41
+      },
+      "ours_page": {
+        "precision": 0.9071,
+        "recall": 0.9163,
+        "f1": 0.9117,
+        "tp": 449,
+        "fp": 46,
+        "fn": 41
+      },
+      "legacy_region": {
+        "precision": 0.3795,
+        "recall": 0.5367,
+        "f1": 0.4446,
+        "tp": 263,
+        "fp": 430,
+        "fn": 227
+      },
+      "line_per_para": {
+        "precision": 0.1687,
+        "recall": 1.0,
+        "f1": 0.2887,
+        "tp": 490,
+        "fp": 2414,
+        "fn": 0
+      }
+    },
+    "heldout": {
+      "ours_region": {
+        "precision": 0.9657,
+        "recall": 0.9337,
+        "f1": 0.9494,
+        "tp": 169,
+        "fp": 6,
+        "fn": 12
+      },
+      "ours_page": {
+        "precision": 0.9657,
+        "recall": 0.9337,
+        "f1": 0.9494,
+        "tp": 169,
+        "fp": 6,
+        "fn": 12
+      },
+      "legacy_region": {
+        "precision": 0.1713,
+        "recall": 0.442,
+        "f1": 0.2469,
+        "tp": 80,
+        "fp": 387,
+        "fn": 101
+      },
+      "line_per_para": {
+        "precision": 0.1219,
+        "recall": 1.0,
+        "f1": 0.2173,
+        "tp": 181,
+        "fp": 1304,
+        "fn": 0
+      }
+    },
+    "slice": {
+      "ours_region": {
+        "precision": 0.95,
+        "recall": 0.9048,
+        "f1": 0.9268,
+        "tp": 19,
+        "fp": 1,
+        "fn": 2
+      },
+      "ours_page": {
+        "precision": 0.95,
+        "recall": 0.9048,
+        "f1": 0.9268,
+        "tp": 19,
+        "fp": 1,
+        "fn": 2
+      },
+      "legacy_region": {
+        "precision": 1.0,
+        "recall": 0.5714,
+        "f1": 0.7273,
+        "tp": 12,
+        "fp": 0,
+        "fn": 9
+      },
+      "line_per_para": {
+        "precision": 0.101,
+        "recall": 1.0,
+        "f1": 0.1834,
+        "tp": 21,
+        "fp": 187,
+        "fn": 0
+      }
+    }
+  },
+  "pass_f1_090_all": true,
+  "pass_f1_090_heldout": true,
+  "paragraph_text_newline_count": 0,
+  "compact_char_ratio_vs_source": 0.9982,
+  "docx_forced_break_check": {
+    "docx_path": "E:\\Temp\\p105_paras_v7_audit.docx",
+    "body_paragraphs": 2140,
+    "body_paragraphs_with_forced_break": 0,
+    "forced_break_ratio": 0.0,
+    "pass_lt_010": true
+  },
+  "ai_visual_audit": {
+    "checked_pages": 24,
+    "total_gt_pages": 103,
+    "audit_fraction": 0.233,
+    "page_ok": 21,
+    "page_ok_ratio": 0.875,
+    "note": "AI 看图抽检（非用户亲核）：抽检 24 页，page_ok 通过 21/24（0.875；口径：评分边界准确率≥90% 且评分 GT 切点精确率≥80%）；1036 个评分边界中错 12 个（标签准确率 0.9884，其中 156 个评分 B 错 8 个、B 精确率 0.9487）；彩色 <w:p> 外框与完整视觉段落严格一致 full_span_clean 仅 2/24（0.0833，主因是大量标题/条目/跨段边界未进入评分集 valid）。交叉筛选后的伪真值子集存在选择偏差，不可外推为全部 PDF 无条件精度。",
+    "full_span_clean": 2,
+    "full_span_clean_ratio": 0.0833,
+    "label_summary": {
+      "pages_checked": 24,
+      "page_ok_count": 21,
+      "page_ok_ratio": 0.875,
+      "full_span_clean_count": 2,
+      "full_span_clean_ratio": 0.0833,
+      "zero_error_pages": 18,
+      "total_scored_boundaries": 1036,
+      "total_wrong_scored_boundaries": 12,
+      "overall_scored_label_accuracy": 0.9884,
+      "total_scored_gt_breaks": 156,
+      "total_wrong_break_labels": 8,
+      "overall_scored_b_precision": 0.9487
+    }
+  }
+}

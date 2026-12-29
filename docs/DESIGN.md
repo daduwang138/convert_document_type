@@ -756,6 +756,18 @@ PDF 的页眉页脚是**每页各画一遍**的正文文本，pdf2docx 要么每
   - 阅读顺序 Kendall τ 11 个用例均值 **0.9989**、最低 **0.9875**（≥0.985 达标；旧 `order_blocks` 对照均值 0.7806、最低 0.4420）。真实用例参考序基于人工核对设定的栏带与剔除框构造，非完全独立逐行人工序列，口径边界已在基线报告中写明。
   - 14 份切片 + 审计样本共 68 页（文本层 52 / OCR 16）抽样 300 个区域，经两轮通用根因修复后由 **AI 逐张看图核对（非用户亲核）**：第 1 轮类型/位置/双达标为 0.75/0.7233/0.6367，第 2 轮为 **0.8567/0.8533/0.79（未达 90%）**。遵循「不反复微调主链路」原则冻结启发式，63 条未达标项已按真实产品缺陷（51）、UND 兜底口径边界（10）、源 PDF 隐藏文字层异常（2）归档入 `20261229_p104_failure_ledger.json`。
 - **评测工具与测试**：`py -3.12 -m tools.eval_regions`（`--summary` / `--sample-in` / `--score` / `--render-dir` / `--tau-out` / `--ocr-cache`）支持抽样、叠加图渲染、核对计分与 Kendall τ 评测；`tests/test_regions_layout.py` 覆盖纯几何区域规则、阅读顺序、序列化往返与 OCR 行抽取链路。
+- **图簇合并缺陷修复（P1-05 期间发现并单独提交）**：`_consolidate_figures_by_caption` 原先跨多个 caption 组按初始下标反复 `result.pop(i)`，导致下标漂移（`IndexError` 或误删不相干图框）；已改为固定快照计算分组、`removed_ids`（对象 `id`）一次性重建列表，回归测试 `test_consolidate_figures_by_caption_multi_group_index_shift`。
+
+### 段落合并与伪真值验收（P1-05）
+
+- **入口与模型映射**：`document_ir/paragraphs.py` 提供 5 个公共接口（`group_line_indices` / `group_lines_into_paragraphs` / `lines_to_paragraph` / `merge_page_paragraphs` / `merge_document_paragraphs`），均从 `document_ir/__init__.py` 导出。由于 `Region` 只有一个 `block` 字段，多段正文拆为多个 `Region(type=原类型, block=Paragraph, lines=本段行)`；`Paragraph` 含 `runs` 与 `provenance`，非标题 `level=0`，`HEADING` 暂置 `level=1` 待 P1-06 细化；`FORMULA` 区域用 `Formula(..., display=True)` 保留原行，非文字区域原样保留。段落正文不输出 `\n`/`\r`，合并时处理英文行尾断词连字符与中西文空格，跳过空白行。主规则看字号（含 OCR `size_is_estimated` 容差）/行距基线/左边缘与首行缩进/上行满宽与短行收尾/悬挂列表回左/项目符号与节标题起点（节号后须跟空白，防 `25.0%` 误切），并含保守跨正文区域续接。
+- **隔离性与依赖**：与 P1-03/P1-04 同为纯内部 `document_ir` 库能力，**未接入现有转换路由、未改变现有转换输出**；能力计数（202）与前端 `?v=` 不变；无新增第三方依赖，不涉及打包或安装说明变化。`paragraph_f1(pred_breaks, gt_breaks, valid=None)` 是通用边界 F1 函数，供 P1-07 `eval_structure.py` 复用。
+- **伪真值方案（用户确认替代完整 P1-07）**：未安装 Docling/MinerU，改用本机 Acrobat 导出 Word（69 份）交叉筛选 + AI 看图抽检子集。输入为 P1-04 `Region.lines`（`BODY`/`LIST`）而非 rawdict `raw_line`（raw_line 是字体碎片，试算 F1 仅 0.588）或纯文本流（Acrobat 导出 2698 个 `<w:br>` 全是 `column` 分栏符、无 `page` 换行，双栏纯文本对齐率 0.1–0.2）。全局单调游标对齐后：表格内或内部含 `column` 分栏符的 `<w:p>` 标 `excluded` 只推进游标不投票；C1 合并非句末标点结尾且版式紧邻连续的句中劈段碎片（`tight_cont` / `wide_cont`）；C2 对句末后接 `[n]` 的编号冲突与纯数字刻度标签边界**不评分**；内部边界要求连续字符级覆盖且**必须属于 `gt_breaks` 或 `non_breaks` 明确投票之一**才进 `valid`。最终 103 页 / 30 份文件（切片 7 页 / 5 份），按文件名 md5 `%3==0` 做文件级 dev/heldout 隔离（dev 69 / heldout 34）。
+- **评测结果与诚实边界**（详见 `docs/baselines/20261229_p105_paragraph_merge.md` 及同目录 `20261229_p105_*` JSON）：
+  - `ours_region` 全池 F1 **0.9217**（P 0.9224 / R 0.9210）、heldout **0.9494**、dev **0.9117**、slice **0.9268**（均 ≥0.90 达标）；对照生产 `flow_match._group_lines`（`legacy_region`）全池 F1 仅 0.3747、`line_per_para` 0.2652。写出真实 `.docx` 共 2140 个正文段落，强制换行 `<w:br>` 占比 **0.0%**（<10% 达标），段内换行符 0 个。
+  - **24 页 AI 看图抽检（非用户亲核，占 GT 23.3%）**：评分边界标签准确率 **98.84%**（1024/1036）、评分切点 B 精确率 **94.87%**（148/156），按统一判据（边界准确率 ≥90% 且 B 精确率 ≥80%）`page_ok` **21/24（87.5%）**；3 个未达标页均为参考文献作者/期刊卷期内部假切或正文首行孤立假切。但彩色 `<w:p>` 匹配跨度外框与完整视觉段落严格一致 `full_span_clean` 仅 **2/24（8.33%）**——大量标题、条目、跨表/图注边界因交叉筛选要求双方一致才投票而未进 `valid`，不计入 F1 分母。加上 103 页本身是高一致筛选子集（存在选择偏差），**0.9217 只代表子集内区域相邻边界的切分质量，不能外推为标题切分、图表剔除或全部 PDF 无条件段落精度**。
+  - **评测口径修正与长尾冻结**：v6 同 GT/同预测仅剔除 89 个无投票边界当负样本的错误算法，F1 即由 0.8301 变为 0.8842，证明早期低分主要是口径误差而非模型问题；其余 GT 版本演进（0.757→0.7849→0.8218→0.8301→0.9217）因 GT 与模型同变不做单变量消融归因。v7 达标后冻结主链路，52 FP/53 FN 与 GT 残余噪声（11 条）已按真实产品缺陷/评测口径误差/关闭保留项三分类记入 `20261229_p105_failure_ledger.json`。
+- **评测工具与测试**：`py -3.12 -m tools.eval_paragraphs`（`--build-gt` / `--gt-in` / `--eval` / `--audit-labels` / `--render-dir` / `--docx-out`）构建伪真值、重算指标、渲染叠加图与验收 docx；`tests/test_paragraphs.py` 14 项覆盖段落合并、跨区续接、run 样式合并、docx 强换行验收与伪真值交叉筛选规则。
 
 ## 模型级公式识别
 

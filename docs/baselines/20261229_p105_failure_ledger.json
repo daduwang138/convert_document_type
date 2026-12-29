@@ -1,0 +1,190 @@
+{
+  "project": "P1-05 把文字行合并成段落（document_ir/paragraphs.py）",
+  "date": "2026-12-29",
+  "policy": "遵循「建立固定失败台账、区分真实产品缺陷/评测口径误差/关闭保留项、已达标不为长尾反复微调主链路」原则。主链路 group_line_indices 在 v7 达标后冻结，剩余 FP/FN 与 GT 残余噪声不在本轮继续微调。",
+  "category_definitions": {
+    "product_defect_fixed": "真实产品代码缺陷（已修复并绑定回归测试）",
+    "eval_calibration_error_fixed": "评测或伪真值口径误差（非模型变准，修正评测口径；GT 与模型同变的阶段 F1 不可单独归因）",
+    "residual_closed": "达标后冻结主链路而关闭/保留的长尾项（区分模型残余、GT 残余噪声、上游 P1-04 区域归属与交叉筛选覆盖局限）"
+  },
+  "stage_metrics_reference": {
+    "note": "各版 GT 过滤与合并规则不同、模型规则也在演进，因此不同 GT 版本间的 F1 变化是阶段对照，不是严格单变量消融。唯一同 GT 同预测的单变量对照是 v6 上把 89 个无投票边界从负样本中剔除（0.8301 → 0.8842）。",
+    "stages": [
+      {
+        "stage": "v1 初版 rawdict raw_line 拼接死路",
+        "gt": "raw_line 对齐（已废弃）",
+        "f1": 0.588
+      },
+      {
+        "stage": "v2 基于 P1-04 Region.lines + 早期交叉筛选",
+        "gt": "v2 GT",
+        "f1": 0.757
+      },
+      {
+        "stage": "v3 剔除内部含 column 分栏符的 w:p（同期修复小数节号与脚注回左模型缺陷）",
+        "gt": "v3 GT",
+        "f1": 0.7849,
+        "heldout_f1": 0.801
+      },
+      {
+        "stage": "v5 加 C1 初版碎片合并 + C2 [n] 内部冲突不评分",
+        "gt": "v5 GT",
+        "f1": 0.8218,
+        "heldout_f1": 0.8497
+      },
+      {
+        "stage": "v6 加字符级连续匹配覆盖 + 改进匹配区间",
+        "gt": "v6 GT",
+        "f1": 0.8301,
+        "heldout_f1": 0.8605
+      },
+      {
+        "stage": "v6 同一 GT/预测仅修正 valid 只含明确投票边界",
+        "gt": "v6 GT（valid 修正）",
+        "f1": 0.8842,
+        "precision": 0.9344,
+        "heldout_f1": 0.8978
+      },
+      {
+        "stage": "v7 正式版（C1 加 wide_cont + valid 强制单一明确投票 + 模型冻结规则）",
+        "gt": "v7 GT（103 页/30 文件）",
+        "f1": 0.9217,
+        "precision": 0.9224,
+        "recall": 0.921,
+        "heldout_f1": 0.9494,
+        "dev_f1": 0.9117,
+        "slice_f1": 0.9268
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "P105-M01",
+      "category": "product_defect_fixed",
+      "title": "_SECTION_START_RE 把 25.0% / 7.0% 等小数误判为章节号切断正文段落",
+      "defect_location": "convert_tool/infrastructure/document_ir/paragraphs.py (_SECTION_START_RE)",
+      "root_cause": "多级数字节号分支 r'\\d{1,2}(?:\\.\\d{1,2}){1,2}' 未要求编号后必须有空白，两位小数（整数位 1~2 位、小数位 1~2 位）完全匹配节号模式。",
+      "fix": "最后一支收紧为 r'\\d{1,2}(?:\\.\\d{1,2}){1,2}\\s+\\S'（或等价空白后非空字符要求），编号后必须跟空白。",
+      "repro": "任意 BODY 段落内包含 25.0% 或 7.0% 的行",
+      "regression_test": "tests/test_paragraphs.py::test_decimal_number_not_misread_as_section_heading",
+      "before_after_evidence": "修复前 25.0% 所在行被当成新章节硬切；修复后单测断言不切分。阶段指标 v2(0.757)→v3(0.7849) 同时叠加了 GT 剔除 column 分栏符 w:p 与 P105-M02 修复，不将阶段差单独归因于本正则。",
+      "non_regression": "tests/test_paragraphs.py 14 项全部通过；v7 全池 F1 0.9217 ≥ 0.90。"
+    },
+    {
+      "id": "P105-M02",
+      "category": "product_defect_fixed",
+      "title": "hanging_item_end 把中文首行缩进脚注 [3] 的满宽续行回左误判为悬挂列表结束",
+      "defect_location": "convert_tool/infrastructure/document_ir/paragraphs.py (_body_break)",
+      "root_cause": "原逻辑只要前一行是悬挂条目末尾且当前行回到左边界即切分，把首行缩进 2 字、续行顶格的中文脚注/条目正文误判为悬挂列表结束。",
+      "fix": "删除 _body_break 中的 hanging_item_end 分支并清理一处空 pass 死代码；短条目结束回左仍由 prev_line_short 覆盖。",
+      "repro": "首行缩进 [3] 开头的脚注段，第二行顶格且前一行满宽",
+      "regression_test": "tests/test_paragraphs.py::test_chinese_first_line_indented_footnote_continues_flush_left",
+      "before_after_evidence": "修复前续行被误切；修复后单测断言与首行合并且无换行符。阶段指标说明同 P105-M01。",
+      "non_regression": "tests/test_paragraphs.py 14 项全部通过；列表悬挂单测 test_list_hanging_indent_and_new_bullet_items 保持通过。"
+    },
+    {
+      "id": "P105-M03",
+      "category": "product_defect_fixed",
+      "title": "P1-04 _consolidate_figures_by_caption 跨多个 caption 组 pop 导致下标漂移（IndexError 或误删无关图框）",
+      "defect_location": "convert_tool/infrastructure/document_ir/regions.py (_consolidate_figures_by_caption)",
+      "root_cause": "按初始 result 下标收集 cand_idx 后跨多个 caption 组反复 result.pop(i)，前面 pop 使后续下标偏移。P1-05 构建整页 layout 时会触发崩溃或静默删错区域。",
+      "fix": "每个 caption 组固定 snapshot = list(result)，在快照上算分组，收集 removed_ids(id(...)) 与 added_boxes，一次性重建 result（仅 removed_ids 非空时替换）。",
+      "repro": "单页存在 ≥2 个带图注且各自需要合并多个候选图框的 caption 组（本测试构造合成页）",
+      "regression_test": "tests/test_regions_layout.py::test_consolidate_figures_by_caption_multi_group_index_shift",
+      "before_after_evidence": "回归测试在旧实现下因 pop 漂移失败/删除错误索引，在新实现下通过且保留全部无关区域。",
+      "non_regression": "tests/test_regions_layout.py 与 test_paragraphs.py 合计 40 passed；单独提交该修复以便回溯。"
+    },
+    {
+      "id": "P105-E01",
+      "category": "eval_calibration_error_fixed",
+      "title": "无明确投票的内部边界（既无 break 票也无 nobreak 票）被 paragraph_f1 当作 GT 不切计入分母",
+      "defect_location": "tools/eval_paragraphs.py (extract_page_pseudo_gt 的 valid 构造)",
+      "root_cause": "Acrobat 对齐覆盖率门槛（compact 长度≥50%）之外，部分内部边界没有任何段落票，GT 却默认未出现在 gt_breaks 即视为不切，制造 89 个假负样本边界，拉低模型 Precision。",
+      "fix": "valid 强制满足 k in break_votes or k in nobreak_votes 且不在冲突集内，保证 valid = gt_breaks ∪ non_breaks 且互不重叠。",
+      "repro": "v6 GT 中 89 个两行均被覆盖但无明确投票的边界（用 check_explicit.py 诊断）",
+      "regression_test": "tests/test_paragraphs.py::test_paragraph_f1_metric_and_valid_mask 及 GT 交叉筛选测试",
+      "before_after_evidence": "同一 v6 GT、同一模型预测下：把 89 个无投票边界当负样本时 F1=0.8301、heldout=0.8605；仅改为显式投票后 F1=0.8842（P=0.9344）、heldout=0.8978。证明约 5.4 个百分点提升纯属评测口径修正而非模型变好。"
+    },
+    {
+      "id": "P105-E02",
+      "category": "eval_calibration_error_fixed",
+      "title": "模糊匹配跳过表格/标题块后把中间行整段标 nobreak，制造跨块假不切标签",
+      "defect_location": "tools/eval_paragraphs.py (extract_page_pseudo_gt 连续字符覆盖检查)",
+      "root_cause": "早期仅用行 compact 长度匹配比例判定行被覆盖，SequenceMatcher 跨过非目标块对齐时行级比例达标，边界两侧被误判在同一连续段落内。",
+      "fix": "改为字符级连续覆盖 char_cov，内部边界 k 投 nobreak 必须满足 char_cov[p-1] and char_cov[p]（p=line_start[k+1]）。",
+      "regression_test": "tests/test_paragraphs.py::test_gt_crossfilter_merges_broken_nonterminal_paragraph_fragments",
+      "before_after_evidence": "阶段对照 v5(0.8218)→v6(0.8301)，同期叠加 C1/C2 与匹配区间调整，属阶段联合变化。"
+    },
+    {
+      "id": "P105-E03",
+      "category": "eval_calibration_error_fixed",
+      "title": "Acrobat 导出 w:p 句中劈段（de-/note、数据要/素流通等）与合并独立 [n] 条目造成 GT 标签矛盾",
+      "defect_location": "tools/eval_paragraphs.py (C1 碎片合并、C2 冲突不评分、分栏符 w:p 排除)",
+      "root_cause": "Acrobat 按版式块导出的 <w:p> 不是纯段落语义单位：既会把满宽句中碎片拆成两段 <w:p>，也会把多条独立 [n] 脚注/文献合并成一个 <w:p>；另外 w:tc 或含 column 分栏符的 <w:p> 会把跨栏文本连成一段。",
+      "fix": "1) 非文本框且位于表格内或内部含 w:br type=column 的 w:p 标 excluded（推进游标但不投票）；2) C1 tight_cont/wide_cont 合并非句末标点结尾且版式相邻连续的碎片；3) C2 前一行句末结束且下一行 [n] 开头（修正 _LINE_SENT_END_RE 未转义 ] 的失效正则后生效）标 internal_item_conflicts 不评分；4) 长度≤5 纯数字标签行相邻边界不评分。",
+      "regression_test": "tests/test_paragraphs.py::test_gt_crossfilter_merges_broken_nonterminal_paragraph_fragments；tests/test_paragraphs.py::test_gt_crossfilter_drops_nobreak_on_internal_bracket_items_and_numeric_labels",
+      "before_after_evidence": "阶段 GT 演进：v3 0.7849 → v5 0.8218 → v7 0.9217（GT 本身也在变，不作为单变量消融）。"
+    },
+    {
+      "id": "P105-R01",
+      "category": "residual_closed",
+      "subcategory": "GT 残余噪声（参考文献/作者列表版式断点歧义）",
+      "title": "参考文献条目内部按版式作者行换行处出现少量 GT 假切 B，且条目间边界大量未进入 valid",
+      "repro_samples": [
+        "公开-arxiv_cs_cl_02.pdf p7（audit_pos=5）边界 130/147：把 [30]/[34] 作者姓名列表中间切开（129 个评分标签错 2 个）",
+        "公开-arxiv_cs_cv_01.pdf p14（audit_pos=7）边界 3/82：把 [122] 题名与期刊名、[137] 刊名与 Early access 切开，且全页仅 2 个评分 B 全错（page_ok=False）",
+        "公开-arxiv_math_ph_01.pdf p13（audit_pos=11）边界 9/45：把 [7]/[18] 期刊名与卷期页码行切开，全页仅 2 个评分 B 全错（page_ok=False）"
+      ],
+      "impact": "24 页 AI 看图抽检中 12 个错误评分边界里有 6 个属于此类文献内部假切 B；直接造成 3 页 page_ok=False（pos 7、11，另加 pos 12 的句中引用假切）。参考文献/作者列表的悬挂块边界不计入模型失败或简单正则目标。",
+      "disposition": "关闭主链路微调。后续如需文献条目级结构，应在 P1-06 列表/标题分类或可选离线结构模型中统一处理「悬挂缩进编号条目」语义，而非改动正文段落启发式。"
+    },
+    {
+      "id": "P105-R02",
+      "category": "residual_closed",
+      "subcategory": "GT 残余噪声（Acrobat 把正文首行单独切为 w:p）",
+      "title": "句中引用编号 [11] 或作者名后换行处，Acrobat 将首行单独成段导致 GT 首行孤立假切",
+      "repro_samples": [
+        "公开-arxiv_math_pr_01.pdf p4（audit_pos=12）边界 6、11：6B 切在 Mytnik and Perkins 与 [11] construct 之间；11B 把 More closely related... 首行单独成段（紫色括号 3 仅框住一行），page_ok=False"
+      ],
+      "impact": "该页 23 个评分标签错 2 个（B 精确率 2/4=50%）。C1 的 tight_cont 要求下一行首字符是小写字母/汉字，wide_cont 要求无前缀符号且宽度严格满宽，遇到下一行以 '[' 引用编号开头时未合并。",
+      "disposition": "关闭主链路微调（不在段落规则里针对 '[' 做特例，避免误伤真正的 [1] 文献条目）。"
+    },
+    {
+      "id": "P105-R03",
+      "category": "residual_closed",
+      "subcategory": "GT 残余噪声（Acrobat 合并独立短条目/专利段号边界）",
+      "title": "相邻独立单行短列表项或专利 [00xx] 段被 Acrobat 合并进同一 w:p，产生少量假 N（不切）标签",
+      "repro_samples": [
+        "计算机学科讲师西安信息职业大学小老鼠奖项专利.pdf p2（权利要求书，audit_pos=21）边界 25/27/29：操作时间、操作用户、并发用户数量等单行独立特征项被两两合并标 N（3 个假 N / 36 评分标签，page_ok 仍通过）",
+        "计算机学科讲师西安信息职业大学小老鼠奖项专利.pdf p10（说明书，audit_pos=22）边界 42：假 N 把 [0095] 正文末行与 [0096] 段号行之间标为不切（1 个假 N / 27 评分标签）"
+      ],
+      "impact": "24 页合计 4 个假 N（占 1036 个评分边界的 0.39%，评分不切标签精度 876/880=99.55%）。",
+      "disposition": "关闭。属于 Acrobat 侧对无项目符号短行合并的固有版式误差，主链路不为此下调对满宽段落的合并判据。"
+    },
+    {
+      "id": "P105-R04",
+      "category": "residual_closed",
+      "subcategory": "评测覆盖局限 + 上游 P1-04 区域归属边界（外框合并不直接等于评分错）",
+      "title": "valid 只覆盖高一致边界导致跨标题/跨条目/跨表格外框被串成同一彩色括号，full_span_clean 仅 2/24（8.33%）",
+      "repro_samples": [
+        "公开-arxiv_deepseekmath_01.pdf p6（audit_pos=8）：紫括号 3 外框跨 2.2.1 标题、训练正文段、整张 Table 1、图注、2.2.2 标题直到页底（19/19 评分标签正确，但外框 full_span_clean=False）",
+        "公开-arxiv_deepseekmath_01.pdf p10（audit_pos=9）：红括号 0 外框跨 3. Supervised Fine-Tuning 与 3.1 标题串起多个段（25/25 评分标签正确）",
+        "每周时政演练11.30-12.06.pdf p2（audit_pos=19）：正文→条目标题边界多未评分而标题→正文评分，出现括号外框把标题包进上一段的现象（25/25 评分标签正确）",
+        "公开-全国数据资源调查报告2024.pdf p13（audit_pos=16）：P1-04 把柱状图纵轴刻度数字行归入 BODY Region.lines，且紫括号 4 外框向下包入这些未评分刻度行"
+      ],
+      "impact_and_honest_caveat": "这意味着 F1=0.9217 度量的是「P1-04 BODY/LIST 区域内、且 Acrobat 与 PDF 高一致的 valid 相邻行边界子集」上的切分质量，不能解释为「标题识别、跨标题不串段、表格/图表彻底分离」已达 92%。标题边界两侧不对称评分和 BODY 吞入标题/图表刻度的问题交由 P1-06 与 P1-04 后续版面模型（P3-01）闭环；本轮段落主链路不微调。",
+      "disposition": "保留披露并关闭本轮微调；所有文档与基线报告同时列出 page_ok=21/24 与 full_span_clean=2/24。"
+    },
+    {
+      "id": "P105-R05",
+      "category": "residual_closed",
+      "subcategory": "模型残余 FP/FN（已达标冻结主链路）",
+      "title": "ours_region 在 v7 全池 valid 上残余 52 个 FP 与 53 个 FN",
+      "repro_samples": [
+        "v7 GT（docs/baselines/20261229_p105_pseudo_gt.json）全池 103 页：TP=618, FP=52, FN=53，P=0.9224, R=0.9210, F1=0.9217"
+      ],
+      "impact": "全池已超 0.90 目标（0.9217），heldout 0.9494；52 FP/53 FN 分散在复杂缩进、多栏间距、粗体引导行等长尾情形，继续加正则易引入新的过拟合。",
+      "disposition": "按用户既定收敛约定冻结主链路，后续以 P1-06 标题/列表属性与 P1-07 正式多源伪真值评测检验。"
+    }
+  ]
+}

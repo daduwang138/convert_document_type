@@ -33,6 +33,13 @@ from .model import (
     model_from_dict,
     model_to_dict,
 )
+from .paragraphs import (
+    group_line_indices,
+    group_lines_into_paragraphs,
+    lines_to_paragraph,
+    merge_document_paragraphs,
+    merge_page_paragraphs,
+)
 from .reading_order import (
     kendall_tau,
     max_columns_in_bands,
@@ -71,11 +78,16 @@ __all__ = [
     "chars_from_rawdict",
     "build_document_layout",
     "extract_page_layout",
+    "group_line_indices",
+    "group_lines_into_paragraphs",
     "kendall_tau",
+    "lines_to_paragraph",
     "max_columns_in_bands",
+    "merge_document_paragraphs",
+    "merge_page_paragraphs",
     "order_boxes",
-    "visual_line_groups",
     "segment_page",
+    "visual_line_groups",
     "model_from_dict",
     "model_to_dict",
 ]
