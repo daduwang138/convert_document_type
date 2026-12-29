@@ -509,8 +509,11 @@ def _consolidate_figures_by_caption(
     ]
     result = list(figures)
     for cap in caps:
+        # 固定本轮候选快照：合并按原下标计算，但删除/追加在整轮结束后统一重建，
+        # 避免多组顺序 pop 导致后续组下标漂移（越界或误删不相干图框）。
+        snapshot = list(result)
         cand_idx = []
-        for idx, f in enumerate(result):
+        for idx, f in enumerate(snapshot):
             above_gap = cap.box.y0 - f.y1
             if not (-12.0 <= above_gap <= 95.0):
                 continue
@@ -522,28 +525,32 @@ def _consolidate_figures_by_caption(
         if len(cand_idx) < 2:
             continue
         # 按底部 y 接近或簇间纵向间距 <=45pt 连成组（避免把相隔很远的上下两个独立图并在一起）。
-        cand_idx.sort(key=lambda i: result[i].y0)
+        cand_idx.sort(key=lambda i: snapshot[i].y0)
         groups: list[list[int]] = [[cand_idx[0]]]
         for i in cand_idx[1:]:
-            last_box = result[groups[-1][-1]]
-            cur_box = result[i]
+            last_box = snapshot[groups[-1][-1]]
+            cur_box = snapshot[i]
             gx = max(0.0, max(last_box.x0, cur_box.x0) - min(last_box.x1, cur_box.x1))
-            gy = max(0.0, cur_box.y0 - max(b.y1 for b in (result[j] for j in groups[-1])))
+            gy = max(0.0, cur_box.y0 - max(snapshot[j].y1 for j in groups[-1]))
             if gy <= 45.0 and gx <= 70.0:
                 groups[-1].append(i)
             else:
                 groups.append([i])
+        removed_ids: set[int] = set()
+        added_boxes: list[Box] = []
         for g in groups:
             if len(g) < 2:
                 continue
-            ubox = _union_all([result[i] for i in g])
+            ubox = _union_all([snapshot[i] for i in g])
             assert ubox is not None
             # 仅当合并组整体仍位于该图注上方合理距离内才合并。
             if cap.box.y0 - ubox.y1 > 95.0:
                 continue
-            for i in reversed(g):
-                result.pop(i)
-            result.append(ubox)
+            for i in g:
+                removed_ids.add(id(snapshot[i]))
+            added_boxes.append(ubox)
+        if removed_ids:
+            result = [b for b in snapshot if id(b) not in removed_ids] + added_boxes
     return sorted(result, key=lambda b: (round(b.y0, 1), b.x0))
 
 

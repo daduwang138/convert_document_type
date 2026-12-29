@@ -505,3 +505,30 @@ def test_score_labels_threshold_and_missing_labels():
 
     with pytest.raises(ValueError, match="缺少"):
         score_labels(sample, labels_90[:-1])
+
+
+def test_consolidate_figures_by_caption_multi_group_index_shift() -> None:
+    """回归：两个合并组夹一个非候选框时按快照一次性重建，旧 pop(i) 会越界或误删无关框。"""
+    from convert_tool.infrastructure.document_ir.regions import (
+        _consolidate_figures_by_caption,
+        _TypedLine,
+    )
+
+    cap_box = Box(0, 700, 600, 712)
+    m = _TypedLine(
+        line=None, box=cap_box, text="图1 综合示意图", size=10.0, bold=False, math_ratio=0.0
+    )
+    # cand_idx 排序后为 [0,1]（组1）与 [3,4]（组2），索引 2 是不进入 cand_idx 的无关框 U。
+    u_box = Box(280, 20, 330, 40)
+    figs = [
+        Box(10, 607, 60, 617),
+        Box(10, 619, 60, 629),
+        u_box,
+        Box(500, 690, 560, 700),
+        Box(500, 702, 560, 712),
+    ]
+    out = _consolidate_figures_by_caption(figs, [m], 10.0)
+    assert u_box in out
+    assert Box(10, 607, 60, 629) in out
+    assert Box(500, 690, 560, 712) in out
+    assert len(out) == 3
