@@ -1,0 +1,3244 @@
+{
+  "main90_text": {
+    "heading": {
+      "n_gt": 106,
+      "n_pred": 114,
+      "strict": {
+        "tp": 103,
+        "fp": 11,
+        "fn": 3,
+        "precision": 0.9035,
+        "recall": 0.9717,
+        "f1": 0.9364
+      },
+      "role": {
+        "tp": 103,
+        "fp": 11,
+        "fn": 3,
+        "precision": 0.9035,
+        "recall": 0.9717,
+        "f1": 0.9364
+      },
+      "lvl_strict_all_gt": 0.9434,
+      "lvl_strict_tp": 0.9709,
+      "lvl_role_tp": 0.9709,
+      "detail": {
+        "fp": [
+          {
+            "pos": 12,
+            "text": "第13 章 CANN&Ascend C 计算架构",
+            "level": 3,
+            "lines": [
+              1
+            ]
+          },
+          {
+            "pos": 20,
+            "text": "ATLAS: Agentic ASR Tuning for Research Labor Scaling",
+            "level": 1,
+            "lines": [
+              0,
+              1
+            ]
+          },
+          {
+            "pos": 33,
+            "text": "手术安全核查表",
+            "level": 1,
+            "lines": [
+              1
+            ]
+          },
+          {
+            "pos": 34,
+            "text": "麻醉术后访视记录",
+            "level": 1,
+            "lines": [
+              1
+            ]
+          },
+          {
+            "pos": 37,
+            "text": "允许考生离开考场，特别是合并考场，一",
+            "level": 1,
+            "lines": [
+              9
+            ]
+          },
+          {
+            "pos": 52,
+            "text": "IAM",
+            "level": 1,
+            "lines": [
+              32
+            ]
+          },
+          {
+            "pos": 68,
+            "text": "入院记录",
+            "level": 1,
+            "lines": [
+              1
+            ]
+          },
+          {
+            "pos": 69,
+            "text": "出院记录",
+            "level": 1,
+            "lines": [
+              1
+            ]
+          },
+          {
+            "pos": 70,
+            "text": "电子发票(普通发票)",
+            "level": 1,
+            "lines": [
+              1
+            ]
+          },
+          {
+            "pos": 71,
+            "text": "电子发票(普通发票)",
+            "level": 1,
+            "lines": [
+              1
+            ]
+          },
+          {
+            "pos": 80,
+            "text": "1: boundary",
+            "level": 2,
+            "lines": [
+              75,
+              78
+            ]
+          }
+        ],
+        "missed": [
+          {
+            "pos": 6,
+            "level": 2,
+            "lines": [
+              "５．２　VNWH-."
+            ],
+            "line_idxs": [
+              44
+            ]
+          },
+          {
+            "pos": 10,
+            "level": 1,
+            "lines": [
+              "03｜我国公共云发展态势和面临的问题"
+            ],
+            "line_idxs": [
+              0
+            ]
+          },
+          {
+            "pos": 23,
+            "level": 3,
+            "lines": [
+              "Exploration and Analysis of Reinforcement Learning"
+            ],
+            "line_idxs": [
+              24
+            ]
+          }
+        ],
+        "wrong_level": [
+          {
+            "pos": 54,
+            "gt": 3,
+            "pred": 2,
+            "text": "Two-Stage Training"
+          },
+          {
+            "pos": 54,
+            "gt": 3,
+            "pred": 2,
+            "text": "One-Stage Training"
+          },
+          {
+            "pos": 74,
+            "gt": 1,
+            "pred": 2,
+            "text": "Acknowledgment"
+          }
+        ]
+      }
+    },
+    "list_item": {
+      "n_gt": 210,
+      "n_pred": 210,
+      "strict": {
+        "tp": 192,
+        "fp": 18,
+        "fn": 18,
+        "precision": 0.9143,
+        "recall": 0.9143,
+        "f1": 0.9143
+      },
+      "role": {
+        "tp": 200,
+        "fp": 10,
+        "fn": 10,
+        "precision": 0.9524,
+        "recall": 0.9524,
+        "f1": 0.9524
+      },
+      "lvl_strict_all_gt": 0.9143,
+      "lvl_strict_tp": 1.0,
+      "lvl_role_tp": 1.0,
+      "detail": {
+        "strict_fp": [
+          {
+            "pos": 5,
+            "nlines": 1,
+            "text": "———^５１]U： Q©CD §¨QN³´CD；",
+            "lines": [
+              14
+            ]
+          },
+          {
+            "pos": 12,
+            "nlines": 1,
+            "text": "● 使用TBuf 时可以不需要重复进行申请释放内存操作。",
+            "lines": [
+              24
+            ]
+          },
+          {
+            "pos": 16,
+            "nlines": 1,
+            "text": "• Opus 5.5 wrote the least code (2,178 lines) and fine-tuned",
+            "lines": [
+              64
+            ]
+          },
+          {
+            "pos": 17,
+            "nlines": 1,
+            "text": "– Michelangelo Buonarroti",
+            "lines": [
+              30
+            ]
+          },
+          {
+            "pos": 19,
+            "nlines": 5,
+            "text": "• We show, in two model families, that thinking collapse dep",
+            "lines": [
+              30,
+              31,
+              32,
+              33,
+              34
+            ]
+          },
+          {
+            "pos": 19,
+            "nlines": 7,
+            "text": "• We introduce a synthetic task that separately controls the",
+            "lines": [
+              37,
+              38,
+              39,
+              40,
+              41,
+              42,
+              43
+            ]
+          },
+          {
+            "pos": 19,
+            "nlines": 1,
+            "text": "• The OPSD teacher need not generate the answer: it can atte",
+            "lines": [
+              46
+            ]
+          },
+          {
+            "pos": 34,
+            "nlines": 1,
+            "text": "□异常",
+            "lines": [
+              12
+            ]
+          },
+          {
+            "pos": 34,
+            "nlines": 1,
+            "text": "□异常",
+            "lines": [
+              14
+            ]
+          },
+          {
+            "pos": 36,
+            "nlines": 2,
+            "text": "• 14.有权制止除佩带规定标志以外的任何人进入考场，有权制止未经主考允许的任何人在考场内照相、录像。",
+            "lines": [
+              3,
+              4
+            ]
+          },
+          {
+            "pos": 37,
+            "nlines": 1,
+            "text": "• 注意：考试结束监考教师清点试卷时，不",
+            "lines": [
+              8
+            ]
+          },
+          {
+            "pos": 42,
+            "nlines": 1,
+            "text": "(19); 78 concern the model or algorithm and 65 data, environ",
+            "lines": [
+              102
+            ]
+          },
+          {
+            "pos": 59,
+            "nlines": 2,
+            "text": "2. If QN spans the full current column space and the refit",
+            "lines": [
+              73,
+              75
+            ]
+          },
+          {
+            "pos": 72,
+            "nlines": 3,
+            "text": "（6）接下来要计算y对v 0的导数值和y对v的导数值，因为v 0和1",
+            "lines": [
+              33,
+              34,
+              35
+            ]
+          },
+          {
+            "pos": 72,
+            "nlines": 2,
+            "text": "（7）计算v0",
+            "lines": [
+              37,
+              39
+            ]
+          },
+          {
+            "pos": 87,
+            "nlines": 1,
+            "text": "3.（单选）2026 年12 月9 日至10 日，中央经济工作会议在北京举行。会议指出，要实",
+            "lines": [
+              2
+            ]
+          },
+          {
+            "pos": 87,
+            "nlines": 1,
+            "text": "4.（多选）2026 年12 月9 日至10 日，中央经济工作会议在北京举行。会议认为，做好",
+            "lines": [
+              9
+            ]
+          },
+          {
+            "pos": 87,
+            "nlines": 2,
+            "text": "5.（单选）2026 年12 月9 日至10 日，中央经济工作会议在北京举行。会议指出，要扎实推进经济社会绿色低碳转型。",
+            "lines": [
+              16,
+              17
+            ]
+          }
+        ],
+        "strict_fn": [
+          {
+            "pos": 5,
+            "nlines": 1,
+            "lines": [
+              "———^５２]U： ¤À；"
+            ],
+            "line_idxs": [
+              15
+            ]
+          },
+          {
+            "pos": 5,
+            "nlines": 1,
+            "lines": [
+              "———^５３]U：¥¼。"
+            ],
+            "line_idxs": [
+              16
+            ]
+          },
+          {
+            "pos": 5,
+            "nlines": 1,
+            "lines": [
+              "———^４０]U： Q©CD　±²QN³´CD；"
+            ],
+            "line_idxs": [
+              3
+            ]
+          },
+          {
+            "pos": 12,
+            "nlines": 2,
+            "lines": [
+              "● 使用TBuf 时可以不需要重复进行申请释放内存操作。",
+              "一个使用TBuf 数据结构的样例展示如下所示："
+            ],
+            "line_idxs": [
+              24,
+              25
+            ]
+          },
+          {
+            "pos": 16,
+            "nlines": 6,
+            "lines": [
+              "• Opus 5.5 wrote the least code (2,178 lines) and fine-tuned all weights from the student in every kit.",
+              "Every session. Figure 31 gives each of the 24 sessions in one cell. Each agent’s way of training recurred"
+            ],
+            "line_idxs": [
+              64,
+              65,
+              66,
+              67,
+              68,
+              69
+            ]
+          },
+          {
+            "pos": 18,
+            "nlines": 1,
+            "lines": [
+              "• Reflection coeﬀicient: Γ = (z −1)/(z + 1) How far is the point from"
+            ],
+            "line_idxs": [
+              76
+            ]
+          },
+          {
+            "pos": 19,
+            "nlines": 7,
+            "lines": [
+              "• We show, in two model families, that thinking collapse depends on task difficulty, not on",
+              "the training domain: it grows with the difficulty of the test task and transfers out of domain"
+            ],
+            "line_idxs": [
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36
+            ]
+          },
+          {
+            "pos": 19,
+            "nlines": 9,
+            "lines": [
+              "• We introduce a synthetic task that separately controls the length of c and its information",
+              "density, i.e. how much c simplifies the search for the correct answer (§4). Information"
+            ],
+            "line_idxs": [
+              37,
+              38,
+              39,
+              40,
+              41,
+              42,
+              43,
+              44,
+              45
+            ]
+          },
+          {
+            "pos": 19,
+            "nlines": 5,
+            "lines": [
+              "• The OPSD teacher need not generate the answer: it can attend back to it in its context.",
+              "We show that the student learns this procedure too, and call this procedural automatisa-"
+            ],
+            "line_idxs": [
+              46,
+              47,
+              48,
+              49,
+              50
+            ]
+          },
+          {
+            "pos": 36,
+            "nlines": 1,
+            "lines": [
+              "• 14.有权制止除佩带规定标志以外的任何人进入考场，有权"
+            ],
+            "line_idxs": [
+              3
+            ]
+          },
+          {
+            "pos": 37,
+            "nlines": 4,
+            "lines": [
+              "• 注意：考试结束监考教师清点试卷时，不",
+              "允许考生离开考场，特别是合并考场，一"
+            ],
+            "line_idxs": [
+              8,
+              9,
+              10,
+              11
+            ]
+          },
+          {
+            "pos": 72,
+            "nlines": 1,
+            "lines": [
+              "（6）接下来要计算y对v 0的导数值和y对v的导数值，因为v 0和1"
+            ],
+            "line_idxs": [
+              33
+            ]
+          },
+          {
+            "pos": 72,
+            "nlines": 1,
+            "lines": [
+              "（7）计算v0"
+            ],
+            "line_idxs": [
+              39
+            ]
+          },
+          {
+            "pos": 87,
+            "nlines": 2,
+            "lines": [
+              "3.（单选）2026 年12 月9 日至10 日，中央经济工作会议在北京举行。会议指出，要实",
+              "）的财政政策。"
+            ],
+            "line_idxs": [
+              2,
+              4
+            ]
+          },
+          {
+            "pos": 87,
+            "nlines": 2,
+            "lines": [
+              "4.（多选）2026 年12 月9 日至10 日，中央经济工作会议在北京举行。会议认为，做好",
+              "明年经济工作，要把握好几个重大问题。包括以下（"
+            ],
+            "line_idxs": [
+              9,
+              10
+            ]
+          },
+          {
+            "pos": 87,
+            "nlines": 4,
+            "lines": [
+              "5.（单选）2026 年12 月9 日至10 日，中央经济工作会议在北京举行。会议指出，要扎",
+              "实推进经济社会绿色低碳转型。稳步落实碳排放双控制度，引导高载能产业向（"
+            ],
+            "line_idxs": [
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          {
+            "pos": 88,
+            "nlines": 4,
+            "lines": [
+              "4. “取得专业学历学位相关情况”的“毕（肄、结）业时间",
+              "及学制”栏，应将非选择项目划去；“学历”请依据毕业证书载明"
+            ],
+            "line_idxs": [
+              11,
+              12,
+              13,
+              14
+            ]
+          },
+          {
+            "pos": 88,
+            "nlines": 2,
+            "lines": [
+              "5. “任现职以来发表的论文、著作(教材、译著)情况”栏，",
+              "请按照核心期刊发表论文、著(译)作、普通期刊发表论文顺序填写；"
+            ],
+            "line_idxs": [
+              15,
+              16
+            ]
+          }
+        ],
+        "span_mismatches": [
+          {
+            "pos": 19,
+            "gt": [
+              "• We introduce a synthetic task that separately controls the length of c and its information",
+              "density, i.e. how much c simplifies the search for the correct answer (§4). Information"
+            ],
+            "pred": "• We introduce a synthetic task that separately co",
+            "only_pred": [],
+            "only_gt": [
+              "Rollouts, most strongly ",
+              "ing collapse (Prediction"
+            ]
+          },
+          {
+            "pos": 19,
+            "gt": [
+              "• We show, in two model families, that thinking collapse depends on task difficulty, not on",
+              "the training domain: it grows with the difficulty of the test task and transfers out of domain"
+            ],
+            "pred": "• We show, in two model families, that thinking co",
+            "only_pred": [],
+            "only_gt": [
+              "it does not: OPSD has mo",
+              "compute no longer helps "
+            ]
+          },
+          {
+            "pos": 12,
+            "gt": [
+              "● 使用TBuf 时可以不需要重复进行申请释放内存操作。",
+              "一个使用TBuf 数据结构的样例展示如下所示："
+            ],
+            "pred": "● 使用TBuf 时可以不需要重复进行申请释放内存操作。",
+            "only_pred": [],
+            "only_gt": [
+              "一个使用TBuf 数据结构的样例展示如下所示："
+            ]
+          },
+          {
+            "pos": 36,
+            "gt": [
+              "• 14.有权制止除佩带规定标志以外的任何人进入考场，有权"
+            ],
+            "pred": "• 14.有权制止除佩带规定标志以外的任何人进入考场，有权制止未经主考允许的任何人在考场内照相、录像",
+            "only_pred": [
+              "制止未经主考允许的任何人在考场内照相、录像。"
+            ],
+            "only_gt": []
+          },
+          {
+            "pos": 72,
+            "gt": [
+              "（7）计算v0"
+            ],
+            "pred": "（7）计算v0",
+            "only_pred": [
+              "v3cosv0"
+            ],
+            "only_gt": []
+          },
+          {
+            "pos": 87,
+            "gt": [
+              "3.（单选）2026 年12 月9 日至10 日，中央经济工作会议在北京举行。会议指出，要实",
+              "）的财政政策。"
+            ],
+            "pred": "3.（单选）2026 年12 月9 日至10 日，中央经济工作会议在北京举行。会议指出，要实",
+            "only_pred": [],
+            "only_gt": [
+              "）的财政政策。"
+            ]
+          },
+          {
+            "pos": 87,
+            "gt": [
+              "4.（多选）2026 年12 月9 日至10 日，中央经济工作会议在北京举行。会议认为，做好",
+              "明年经济工作，要把握好几个重大问题。包括以下（"
+            ],
+            "pred": "4.（多选）2026 年12 月9 日至10 日，中央经济工作会议在北京举行。会议认为，做好",
+            "only_pred": [],
+            "only_gt": [
+              "明年经济工作，要把握好几个重大问题。包括以下（"
+            ]
+          },
+          {
+            "pos": 87,
+            "gt": [
+              "5.（单选）2026 年12 月9 日至10 日，中央经济工作会议在北京举行。会议指出，要扎",
+              "实推进经济社会绿色低碳转型。稳步落实碳排放双控制度，引导高载能产业向（"
+            ],
+            "pred": "5.（单选）2026 年12 月9 日至10 日，中央经济工作会议在北京举行。会议指出，要扎实推进经",
+            "only_pred": [],
+            "only_gt": [
+              "）有序",
+              "转移。"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "extra40_text": {
+    "heading": {
+      "n_gt": 136,
+      "n_pred": 133,
+      "strict": {
+        "tp": 122,
+        "fp": 11,
+        "fn": 14,
+        "precision": 0.9173,
+        "recall": 0.8971,
+        "f1": 0.9071
+      },
+      "role": {
+        "tp": 123,
+        "fp": 10,
+        "fn": 13,
+        "precision": 0.9248,
+        "recall": 0.9044,
+        "f1": 0.9145
+      },
+      "lvl_strict_all_gt": 0.875,
+      "lvl_strict_tp": 0.9754,
+      "lvl_role_tp": 0.9756,
+      "detail": {
+        "fp": [
+          {
+            "pos": 1002,
+            "text": "第2 章 AI 计算体系",
+            "level": 1,
+            "lines": [
+              0
+            ]
+          },
+          {
+            "pos": 1003,
+            "text": "Neurorights",
+            "level": 3,
+            "lines": [
+              85
+            ]
+          },
+          {
+            "pos": 1013,
+            "text": "第1 章 AI 系统概述",
+            "level": 1,
+            "lines": [
+              0
+            ]
+          },
+          {
+            "pos": 1021,
+            "text": "地理空间信息",
+            "level": 1,
+            "lines": [
+              84
+            ]
+          },
+          {
+            "pos": 1021,
+            "text": "利用正射影像立体像对的无人机测图系统",
+            "level": 1,
+            "lines": [
+              45
+            ]
+          },
+          {
+            "pos": 1024,
+            "text": "“深化改革启新程”之上海篇",
+            "level": 1,
+            "lines": [
+              153
+            ]
+          },
+          {
+            "pos": 1024,
+            "text": "“深化改革启新程”之山东篇",
+            "level": 1,
+            "lines": [
+              195
+            ]
+          },
+          {
+            "pos": 1024,
+            "text": "“深化改革启新程”之浙江篇",
+            "level": 1,
+            "lines": [
+              341
+            ]
+          },
+          {
+            "pos": 1031,
+            "text": "国家统计局",
+            "level": 1,
+            "lines": [
+              370
+            ]
+          },
+          {
+            "pos": 1037,
+            "text": "在新起",
+            "level": 1,
+            "lines": [
+              230,
+              231,
+              232
+            ]
+          },
+          {
+            "pos": 1037,
+            "text": "上接续推进统计改革发展",
+            "level": 1,
+            "lines": [
+              203,
+              234,
+              235,
+              236,
+              237,
+              238,
+              239,
+              240,
+              241,
+              242,
+              243,
+              244
+            ]
+          }
+        ],
+        "missed": [
+          {
+            "pos": 1023,
+            "level": 1,
+            "lines": [
+              "K Construction and Preparation of Large-Scale Viral Assemblies"
+            ],
+            "line_idxs": [
+              107
+            ]
+          },
+          {
+            "pos": 1025,
+            "level": 1,
+            "lines": [
+              "A. Implementation Details"
+            ],
+            "line_idxs": [
+              120
+            ]
+          },
+          {
+            "pos": 1025,
+            "level": 2,
+            "lines": [
+              "A.1. Settings and extraction"
+            ],
+            "line_idxs": [
+              121
+            ]
+          },
+          {
+            "pos": 1031,
+            "level": 2,
+            "lines": [
+              "国家统计局深入学习宣传贯彻党的二十届四中全会精神，认真研",
+              "究编制“十五五”时期统计改革发展规划"
+            ],
+            "line_idxs": [
+              0,
+              1
+            ]
+          },
+          {
+            "pos": 1031,
+            "level": 2,
+            "lines": [
+              "统计部门扎实开展深入贯彻中央八项规定精神学习教育，以作风",
+              "建设新成效推进统计现代化事业行稳致远"
+            ],
+            "line_idxs": [
+              10,
+              11
+            ]
+          },
+          {
+            "pos": 1031,
+            "level": 2,
+            "lines": [
+              "国家统计局严格贯彻执行新修改统计法，全面推进统计工作法",
+              "治化"
+            ],
+            "line_idxs": [
+              19,
+              20
+            ]
+          },
+          {
+            "pos": 1031,
+            "level": 2,
+            "lines": [
+              "国家统计局深入开展诚信诚实统计职业道德教育活动，以学习",
+              "成效切实推动统计事业长远健康发展"
+            ],
+            "line_idxs": [
+              31,
+              32
+            ]
+          },
+          {
+            "pos": 1031,
+            "level": 2,
+            "lines": [
+              "国家统计局党组认真严肃抓好二十届中央第三轮巡视整改，及",
+              "时通报中央巡视整改进展情况"
+            ],
+            "line_idxs": [
+              41,
+              42
+            ]
+          },
+          {
+            "pos": 1031,
+            "level": 2,
+            "lines": [
+              "积极筹备第四次全国农业普查，为把脉农情，加快农业农村现",
+              "代化，扎实推进乡村全面振兴提供坚强统计保障"
+            ],
+            "line_idxs": [
+              50,
+              51
+            ]
+          },
+          {
+            "pos": 1031,
+            "level": 2,
+            "lines": [
+              "统计信息化建设迈上新台阶，“统计云”工程圆满建成并试运",
+              "行，智慧统计建设前期工作扎实推进"
+            ],
+            "line_idxs": [
+              72,
+              73
+            ]
+          },
+          {
+            "pos": 1031,
+            "level": 2,
+            "lines": [
+              "国家统计局向有关地区和部门反馈2024 年常规统计督察意",
+              "见，扎实开展2025年常规统计督察"
+            ],
+            "line_idxs": [
+              87,
+              88
+            ]
+          },
+          {
+            "pos": 1031,
+            "level": 2,
+            "lines": [
+              "扎实开展2025年全国1%人口抽样调查，助力人口高质量发展"
+            ],
+            "line_idxs": [
+              98
+            ]
+          },
+          {
+            "pos": 1037,
+            "level": 1,
+            "lines": [
+              "在",
+              "新",
+              "起",
+              "点",
+              "上",
+              "接",
+              "续",
+              "推",
+              "进",
+              "统",
+              "计",
+              "改",
+              "革",
+              "发",
+              "展"
+            ],
+            "line_idxs": [
+              230,
+              231,
+              232,
+              233,
+              234,
+              235,
+              236,
+              237,
+              238,
+              239,
+              240,
+              241,
+              242,
+              243,
+              244
+            ]
+          },
+          {
+            "pos": 1037,
+            "level": 2,
+            "lines": [
+              "今年春运全社会跨区域人员流动量预计将达95亿人次"
+            ],
+            "line_idxs": [
+              257
+            ]
+          }
+        ],
+        "wrong_level": [
+          {
+            "pos": 1013,
+            "gt": 4,
+            "pred": 1,
+            "text": "1. CV 领域应用"
+          },
+          {
+            "pos": 1031,
+            "gt": 2,
+            "pred": 1,
+            "text": "第十六届中国统计开放日在江西瑞金成功举办"
+          },
+          {
+            "pos": 1037,
+            "gt": 2,
+            "pred": 1,
+            "text": "全国春节文化和旅游消费月期间发放消费补贴超3.6亿元"
+          }
+        ]
+      }
+    },
+    "list_item": {
+      "n_gt": 9,
+      "n_pred": 12,
+      "strict": {
+        "tp": 9,
+        "fp": 3,
+        "fn": 0,
+        "precision": 0.75,
+        "recall": 1.0,
+        "f1": 0.8571
+      },
+      "role": {
+        "tp": 9,
+        "fp": 3,
+        "fn": 0,
+        "precision": 0.75,
+        "recall": 1.0,
+        "f1": 0.8571
+      },
+      "lvl_strict_all_gt": 1.0,
+      "lvl_strict_tp": 1.0,
+      "lvl_role_tp": 1.0,
+      "detail": {
+        "strict_fp": [
+          {
+            "pos": 1031,
+            "nlines": 2,
+            "text": "6 积极筹备第四次全国农业普查，为把脉农情，加快农业农村现",
+            "lines": [
+              50,
+              377
+            ]
+          },
+          {
+            "pos": 1031,
+            "nlines": 2,
+            "text": "3 国家统计局严格贯彻执行新修改统计法，全面推进统计工作法",
+            "lines": [
+              19,
+              374
+            ]
+          },
+          {
+            "pos": 1031,
+            "nlines": 2,
+            "text": "4 国家统计局深入开展诚信诚实统计职业道德教育活动，以学习",
+            "lines": [
+              31,
+              375
+            ]
+          }
+        ],
+        "strict_fn": [],
+        "span_mismatches": []
+      }
+    }
+  },
+  "combined_text": {
+    "heading": {
+      "n_gt": 242,
+      "n_pred": 247,
+      "strict": {
+        "tp": 225,
+        "fp": 22,
+        "fn": 17,
+        "precision": 0.9109,
+        "recall": 0.9298,
+        "f1": 0.9202
+      },
+      "role": {
+        "tp": 226,
+        "fp": 21,
+        "fn": 16,
+        "precision": 0.915,
+        "recall": 0.9339,
+        "f1": 0.9243
+      },
+      "lvl_strict_all_gt": 0.905,
+      "lvl_strict_tp": 0.9733,
+      "lvl_role_tp": 0.9735,
+      "detail": {
+        "fp": [
+          {
+            "pos": 12,
+            "text": "第13 章 CANN&Ascend C 计算架构",
+            "level": 3,
+            "lines": [
+              1
+            ]
+          },
+          {
+            "pos": 20,
+            "text": "ATLAS: Agentic ASR Tuning for Research Labor Scaling",
+            "level": 1,
+            "lines": [
+              0,
+              1
+            ]
+          },
+          {
+            "pos": 33,
+            "text": "手术安全核查表",
+            "level": 1,
+            "lines": [
+              1
+            ]
+          },
+          {
+            "pos": 34,
+            "text": "麻醉术后访视记录",
+            "level": 1,
+            "lines": [
+              1
+            ]
+          },
+          {
+            "pos": 37,
+            "text": "允许考生离开考场，特别是合并考场，一",
+            "level": 1,
+            "lines": [
+              9
+            ]
+          },
+          {
+            "pos": 52,
+            "text": "IAM",
+            "level": 1,
+            "lines": [
+              32
+            ]
+          },
+          {
+            "pos": 68,
+            "text": "入院记录",
+            "level": 1,
+            "lines": [
+              1
+            ]
+          },
+          {
+            "pos": 69,
+            "text": "出院记录",
+            "level": 1,
+            "lines": [
+              1
+            ]
+          },
+          {
+            "pos": 70,
+            "text": "电子发票(普通发票)",
+            "level": 1,
+            "lines": [
+              1
+            ]
+          },
+          {
+            "pos": 71,
+            "text": "电子发票(普通发票)",
+            "level": 1,
+            "lines": [
+              1
+            ]
+          },
+          {
+            "pos": 80,
+            "text": "1: boundary",
+            "level": 2,
+            "lines": [
+              75,
+              78
+            ]
+          },
+          {
+            "pos": 1002,
+            "text": "第2 章 AI 计算体系",
+            "level": 1,
+            "lines": [
+              0
+            ]
+          },
+          {
+            "pos": 1003,
+            "text": "Neurorights",
+            "level": 3,
+            "lines": [
+              85
+            ]
+          },
+          {
+            "pos": 1013,
+            "text": "第1 章 AI 系统概述",
+            "level": 1,
+            "lines": [
+              0
+            ]
+          },
+          {
+            "pos": 1021,
+            "text": "地理空间信息",
+            "level": 1,
+            "lines": [
+              84
+            ]
+          },
+          {
+            "pos": 1021,
+            "text": "利用正射影像立体像对的无人机测图系统",
+            "level": 1,
+            "lines": [
+              45
+            ]
+          },
+          {
+            "pos": 1024,
+            "text": "“深化改革启新程”之上海篇",
+            "level": 1,
+            "lines": [
+              153
+            ]
+          },
+          {
+            "pos": 1024,
+            "text": "“深化改革启新程”之山东篇",
+            "level": 1,
+            "lines": [
+              195
+            ]
+          },
+          {
+            "pos": 1024,
+            "text": "“深化改革启新程”之浙江篇",
+            "level": 1,
+            "lines": [
+              341
+            ]
+          },
+          {
+            "pos": 1031,
+            "text": "国家统计局",
+            "level": 1,
+            "lines": [
+              370
+            ]
+          },
+          {
+            "pos": 1037,
+            "text": "在新起",
+            "level": 1,
+            "lines": [
+              230,
+              231,
+              232
+            ]
+          },
+          {
+            "pos": 1037,
+            "text": "上接续推进统计改革发展",
+            "level": 1,
+            "lines": [
+              203,
+              234,
+              235,
+              236,
+              237,
+              238,
+              239,
+              240,
+              241,
+              242,
+              243,
+              244
+            ]
+          }
+        ],
+        "missed": [
+          {
+            "pos": 6,
+            "level": 2,
+            "lines": [
+              "５．２　VNWH-."
+            ],
+            "line_idxs": [
+              44
+            ]
+          },
+          {
+            "pos": 10,
+            "level": 1,
+            "lines": [
+              "03｜我国公共云发展态势和面临的问题"
+            ],
+            "line_idxs": [
+              0
+            ]
+          },
+          {
+            "pos": 23,
+            "level": 3,
+            "lines": [
+              "Exploration and Analysis of Reinforcement Learning"
+            ],
+            "line_idxs": [
+              24
+            ]
+          },
+          {
+            "pos": 1023,
+            "level": 1,
+            "lines": [
+              "K Construction and Preparation of Large-Scale Viral Assemblies"
+            ],
+            "line_idxs": [
+              107
+            ]
+          },
+          {
+            "pos": 1025,
+            "level": 1,
+            "lines": [
+              "A. Implementation Details"
+            ],
+            "line_idxs": [
+              120
+            ]
+          },
+          {
+            "pos": 1025,
+            "level": 2,
+            "lines": [
+              "A.1. Settings and extraction"
+            ],
+            "line_idxs": [
+              121
+            ]
+          },
+          {
+            "pos": 1031,
+            "level": 2,
+            "lines": [
+              "国家统计局深入学习宣传贯彻党的二十届四中全会精神，认真研",
+              "究编制“十五五”时期统计改革发展规划"
+            ],
+            "line_idxs": [
+              0,
+              1
+            ]
+          },
+          {
+            "pos": 1031,
+            "level": 2,
+            "lines": [
+              "统计部门扎实开展深入贯彻中央八项规定精神学习教育，以作风",
+              "建设新成效推进统计现代化事业行稳致远"
+            ],
+            "line_idxs": [
+              10,
+              11
+            ]
+          },
+          {
+            "pos": 1031,
+            "level": 2,
+            "lines": [
+              "国家统计局严格贯彻执行新修改统计法，全面推进统计工作法",
+              "治化"
+            ],
+            "line_idxs": [
+              19,
+              20
+            ]
+          },
+          {
+            "pos": 1031,
+            "level": 2,
+            "lines": [
+              "国家统计局深入开展诚信诚实统计职业道德教育活动，以学习",
+              "成效切实推动统计事业长远健康发展"
+            ],
+            "line_idxs": [
+              31,
+              32
+            ]
+          },
+          {
+            "pos": 1031,
+            "level": 2,
+            "lines": [
+              "国家统计局党组认真严肃抓好二十届中央第三轮巡视整改，及",
+              "时通报中央巡视整改进展情况"
+            ],
+            "line_idxs": [
+              41,
+              42
+            ]
+          },
+          {
+            "pos": 1031,
+            "level": 2,
+            "lines": [
+              "积极筹备第四次全国农业普查，为把脉农情，加快农业农村现",
+              "代化，扎实推进乡村全面振兴提供坚强统计保障"
+            ],
+            "line_idxs": [
+              50,
+              51
+            ]
+          },
+          {
+            "pos": 1031,
+            "level": 2,
+            "lines": [
+              "统计信息化建设迈上新台阶，“统计云”工程圆满建成并试运",
+              "行，智慧统计建设前期工作扎实推进"
+            ],
+            "line_idxs": [
+              72,
+              73
+            ]
+          },
+          {
+            "pos": 1031,
+            "level": 2,
+            "lines": [
+              "国家统计局向有关地区和部门反馈2024 年常规统计督察意",
+              "见，扎实开展2025年常规统计督察"
+            ],
+            "line_idxs": [
+              87,
+              88
+            ]
+          },
+          {
+            "pos": 1031,
+            "level": 2,
+            "lines": [
+              "扎实开展2025年全国1%人口抽样调查，助力人口高质量发展"
+            ],
+            "line_idxs": [
+              98
+            ]
+          },
+          {
+            "pos": 1037,
+            "level": 1,
+            "lines": [
+              "在",
+              "新",
+              "起",
+              "点",
+              "上",
+              "接",
+              "续",
+              "推",
+              "进",
+              "统",
+              "计",
+              "改",
+              "革",
+              "发",
+              "展"
+            ],
+            "line_idxs": [
+              230,
+              231,
+              232,
+              233,
+              234,
+              235,
+              236,
+              237,
+              238,
+              239,
+              240,
+              241,
+              242,
+              243,
+              244
+            ]
+          },
+          {
+            "pos": 1037,
+            "level": 2,
+            "lines": [
+              "今年春运全社会跨区域人员流动量预计将达95亿人次"
+            ],
+            "line_idxs": [
+              257
+            ]
+          }
+        ],
+        "wrong_level": [
+          {
+            "pos": 54,
+            "gt": 3,
+            "pred": 2,
+            "text": "Two-Stage Training"
+          },
+          {
+            "pos": 54,
+            "gt": 3,
+            "pred": 2,
+            "text": "One-Stage Training"
+          },
+          {
+            "pos": 74,
+            "gt": 1,
+            "pred": 2,
+            "text": "Acknowledgment"
+          },
+          {
+            "pos": 1013,
+            "gt": 4,
+            "pred": 1,
+            "text": "1. CV 领域应用"
+          },
+          {
+            "pos": 1031,
+            "gt": 2,
+            "pred": 1,
+            "text": "第十六届中国统计开放日在江西瑞金成功举办"
+          },
+          {
+            "pos": 1037,
+            "gt": 2,
+            "pred": 1,
+            "text": "全国春节文化和旅游消费月期间发放消费补贴超3.6亿元"
+          }
+        ]
+      }
+    },
+    "list_item": {
+      "n_gt": 219,
+      "n_pred": 222,
+      "strict": {
+        "tp": 201,
+        "fp": 21,
+        "fn": 18,
+        "precision": 0.9054,
+        "recall": 0.9178,
+        "f1": 0.9116
+      },
+      "role": {
+        "tp": 209,
+        "fp": 13,
+        "fn": 10,
+        "precision": 0.9414,
+        "recall": 0.9543,
+        "f1": 0.9478
+      },
+      "lvl_strict_all_gt": 0.9178,
+      "lvl_strict_tp": 1.0,
+      "lvl_role_tp": 1.0,
+      "detail": {
+        "strict_fp": [
+          {
+            "pos": 5,
+            "nlines": 1,
+            "text": "———^５１]U： Q©CD §¨QN³´CD；",
+            "lines": [
+              14
+            ]
+          },
+          {
+            "pos": 12,
+            "nlines": 1,
+            "text": "● 使用TBuf 时可以不需要重复进行申请释放内存操作。",
+            "lines": [
+              24
+            ]
+          },
+          {
+            "pos": 16,
+            "nlines": 1,
+            "text": "• Opus 5.5 wrote the least code (2,178 lines) and fine-tuned",
+            "lines": [
+              64
+            ]
+          },
+          {
+            "pos": 17,
+            "nlines": 1,
+            "text": "– Michelangelo Buonarroti",
+            "lines": [
+              30
+            ]
+          },
+          {
+            "pos": 19,
+            "nlines": 5,
+            "text": "• We show, in two model families, that thinking collapse dep",
+            "lines": [
+              30,
+              31,
+              32,
+              33,
+              34
+            ]
+          },
+          {
+            "pos": 19,
+            "nlines": 7,
+            "text": "• We introduce a synthetic task that separately controls the",
+            "lines": [
+              37,
+              38,
+              39,
+              40,
+              41,
+              42,
+              43
+            ]
+          },
+          {
+            "pos": 19,
+            "nlines": 1,
+            "text": "• The OPSD teacher need not generate the answer: it can atte",
+            "lines": [
+              46
+            ]
+          },
+          {
+            "pos": 34,
+            "nlines": 1,
+            "text": "□异常",
+            "lines": [
+              12
+            ]
+          },
+          {
+            "pos": 34,
+            "nlines": 1,
+            "text": "□异常",
+            "lines": [
+              14
+            ]
+          },
+          {
+            "pos": 36,
+            "nlines": 2,
+            "text": "• 14.有权制止除佩带规定标志以外的任何人进入考场，有权制止未经主考允许的任何人在考场内照相、录像。",
+            "lines": [
+              3,
+              4
+            ]
+          },
+          {
+            "pos": 37,
+            "nlines": 1,
+            "text": "• 注意：考试结束监考教师清点试卷时，不",
+            "lines": [
+              8
+            ]
+          },
+          {
+            "pos": 42,
+            "nlines": 1,
+            "text": "(19); 78 concern the model or algorithm and 65 data, environ",
+            "lines": [
+              102
+            ]
+          },
+          {
+            "pos": 59,
+            "nlines": 2,
+            "text": "2. If QN spans the full current column space and the refit",
+            "lines": [
+              73,
+              75
+            ]
+          },
+          {
+            "pos": 72,
+            "nlines": 3,
+            "text": "（6）接下来要计算y对v 0的导数值和y对v的导数值，因为v 0和1",
+            "lines": [
+              33,
+              34,
+              35
+            ]
+          },
+          {
+            "pos": 72,
+            "nlines": 2,
+            "text": "（7）计算v0",
+            "lines": [
+              37,
+              39
+            ]
+          },
+          {
+            "pos": 87,
+            "nlines": 1,
+            "text": "3.（单选）2026 年12 月9 日至10 日，中央经济工作会议在北京举行。会议指出，要实",
+            "lines": [
+              2
+            ]
+          },
+          {
+            "pos": 87,
+            "nlines": 1,
+            "text": "4.（多选）2026 年12 月9 日至10 日，中央经济工作会议在北京举行。会议认为，做好",
+            "lines": [
+              9
+            ]
+          },
+          {
+            "pos": 87,
+            "nlines": 2,
+            "text": "5.（单选）2026 年12 月9 日至10 日，中央经济工作会议在北京举行。会议指出，要扎实推进经济社会绿色低碳转型。",
+            "lines": [
+              16,
+              17
+            ]
+          },
+          {
+            "pos": 1031,
+            "nlines": 2,
+            "text": "6 积极筹备第四次全国农业普查，为把脉农情，加快农业农村现",
+            "lines": [
+              50,
+              377
+            ]
+          },
+          {
+            "pos": 1031,
+            "nlines": 2,
+            "text": "3 国家统计局严格贯彻执行新修改统计法，全面推进统计工作法",
+            "lines": [
+              19,
+              374
+            ]
+          },
+          {
+            "pos": 1031,
+            "nlines": 2,
+            "text": "4 国家统计局深入开展诚信诚实统计职业道德教育活动，以学习",
+            "lines": [
+              31,
+              375
+            ]
+          }
+        ],
+        "strict_fn": [
+          {
+            "pos": 5,
+            "nlines": 1,
+            "lines": [
+              "———^５２]U： ¤À；"
+            ],
+            "line_idxs": [
+              15
+            ]
+          },
+          {
+            "pos": 5,
+            "nlines": 1,
+            "lines": [
+              "———^５３]U：¥¼。"
+            ],
+            "line_idxs": [
+              16
+            ]
+          },
+          {
+            "pos": 5,
+            "nlines": 1,
+            "lines": [
+              "———^４０]U： Q©CD　±²QN³´CD；"
+            ],
+            "line_idxs": [
+              3
+            ]
+          },
+          {
+            "pos": 12,
+            "nlines": 2,
+            "lines": [
+              "● 使用TBuf 时可以不需要重复进行申请释放内存操作。",
+              "一个使用TBuf 数据结构的样例展示如下所示："
+            ],
+            "line_idxs": [
+              24,
+              25
+            ]
+          },
+          {
+            "pos": 16,
+            "nlines": 6,
+            "lines": [
+              "• Opus 5.5 wrote the least code (2,178 lines) and fine-tuned all weights from the student in every kit.",
+              "Every session. Figure 31 gives each of the 24 sessions in one cell. Each agent’s way of training recurred"
+            ],
+            "line_idxs": [
+              64,
+              65,
+              66,
+              67,
+              68,
+              69
+            ]
+          },
+          {
+            "pos": 18,
+            "nlines": 1,
+            "lines": [
+              "• Reflection coeﬀicient: Γ = (z −1)/(z + 1) How far is the point from"
+            ],
+            "line_idxs": [
+              76
+            ]
+          },
+          {
+            "pos": 19,
+            "nlines": 7,
+            "lines": [
+              "• We show, in two model families, that thinking collapse depends on task difficulty, not on",
+              "the training domain: it grows with the difficulty of the test task and transfers out of domain"
+            ],
+            "line_idxs": [
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36
+            ]
+          },
+          {
+            "pos": 19,
+            "nlines": 9,
+            "lines": [
+              "• We introduce a synthetic task that separately controls the length of c and its information",
+              "density, i.e. how much c simplifies the search for the correct answer (§4). Information"
+            ],
+            "line_idxs": [
+              37,
+              38,
+              39,
+              40,
+              41,
+              42,
+              43,
+              44,
+              45
+            ]
+          },
+          {
+            "pos": 19,
+            "nlines": 5,
+            "lines": [
+              "• The OPSD teacher need not generate the answer: it can attend back to it in its context.",
+              "We show that the student learns this procedure too, and call this procedural automatisa-"
+            ],
+            "line_idxs": [
+              46,
+              47,
+              48,
+              49,
+              50
+            ]
+          },
+          {
+            "pos": 36,
+            "nlines": 1,
+            "lines": [
+              "• 14.有权制止除佩带规定标志以外的任何人进入考场，有权"
+            ],
+            "line_idxs": [
+              3
+            ]
+          },
+          {
+            "pos": 37,
+            "nlines": 4,
+            "lines": [
+              "• 注意：考试结束监考教师清点试卷时，不",
+              "允许考生离开考场，特别是合并考场，一"
+            ],
+            "line_idxs": [
+              8,
+              9,
+              10,
+              11
+            ]
+          },
+          {
+            "pos": 72,
+            "nlines": 1,
+            "lines": [
+              "（6）接下来要计算y对v 0的导数值和y对v的导数值，因为v 0和1"
+            ],
+            "line_idxs": [
+              33
+            ]
+          },
+          {
+            "pos": 72,
+            "nlines": 1,
+            "lines": [
+              "（7）计算v0"
+            ],
+            "line_idxs": [
+              39
+            ]
+          },
+          {
+            "pos": 87,
+            "nlines": 2,
+            "lines": [
+              "3.（单选）2026 年12 月9 日至10 日，中央经济工作会议在北京举行。会议指出，要实",
+              "）的财政政策。"
+            ],
+            "line_idxs": [
+              2,
+              4
+            ]
+          },
+          {
+            "pos": 87,
+            "nlines": 2,
+            "lines": [
+              "4.（多选）2026 年12 月9 日至10 日，中央经济工作会议在北京举行。会议认为，做好",
+              "明年经济工作，要把握好几个重大问题。包括以下（"
+            ],
+            "line_idxs": [
+              9,
+              10
+            ]
+          },
+          {
+            "pos": 87,
+            "nlines": 4,
+            "lines": [
+              "5.（单选）2026 年12 月9 日至10 日，中央经济工作会议在北京举行。会议指出，要扎",
+              "实推进经济社会绿色低碳转型。稳步落实碳排放双控制度，引导高载能产业向（"
+            ],
+            "line_idxs": [
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          {
+            "pos": 88,
+            "nlines": 4,
+            "lines": [
+              "4. “取得专业学历学位相关情况”的“毕（肄、结）业时间",
+              "及学制”栏，应将非选择项目划去；“学历”请依据毕业证书载明"
+            ],
+            "line_idxs": [
+              11,
+              12,
+              13,
+              14
+            ]
+          },
+          {
+            "pos": 88,
+            "nlines": 2,
+            "lines": [
+              "5. “任现职以来发表的论文、著作(教材、译著)情况”栏，",
+              "请按照核心期刊发表论文、著(译)作、普通期刊发表论文顺序填写；"
+            ],
+            "line_idxs": [
+              15,
+              16
+            ]
+          }
+        ],
+        "span_mismatches": [
+          {
+            "pos": 19,
+            "gt": [
+              "• We introduce a synthetic task that separately controls the length of c and its information",
+              "density, i.e. how much c simplifies the search for the correct answer (§4). Information"
+            ],
+            "pred": "• We introduce a synthetic task that separately co",
+            "only_pred": [],
+            "only_gt": [
+              "Rollouts, most strongly ",
+              "ing collapse (Prediction"
+            ]
+          },
+          {
+            "pos": 19,
+            "gt": [
+              "• We show, in two model families, that thinking collapse depends on task difficulty, not on",
+              "the training domain: it grows with the difficulty of the test task and transfers out of domain"
+            ],
+            "pred": "• We show, in two model families, that thinking co",
+            "only_pred": [],
+            "only_gt": [
+              "it does not: OPSD has mo",
+              "compute no longer helps "
+            ]
+          },
+          {
+            "pos": 12,
+            "gt": [
+              "● 使用TBuf 时可以不需要重复进行申请释放内存操作。",
+              "一个使用TBuf 数据结构的样例展示如下所示："
+            ],
+            "pred": "● 使用TBuf 时可以不需要重复进行申请释放内存操作。",
+            "only_pred": [],
+            "only_gt": [
+              "一个使用TBuf 数据结构的样例展示如下所示："
+            ]
+          },
+          {
+            "pos": 36,
+            "gt": [
+              "• 14.有权制止除佩带规定标志以外的任何人进入考场，有权"
+            ],
+            "pred": "• 14.有权制止除佩带规定标志以外的任何人进入考场，有权制止未经主考允许的任何人在考场内照相、录像",
+            "only_pred": [
+              "制止未经主考允许的任何人在考场内照相、录像。"
+            ],
+            "only_gt": []
+          },
+          {
+            "pos": 72,
+            "gt": [
+              "（7）计算v0"
+            ],
+            "pred": "（7）计算v0",
+            "only_pred": [
+              "v3cosv0"
+            ],
+            "only_gt": []
+          },
+          {
+            "pos": 87,
+            "gt": [
+              "3.（单选）2026 年12 月9 日至10 日，中央经济工作会议在北京举行。会议指出，要实",
+              "）的财政政策。"
+            ],
+            "pred": "3.（单选）2026 年12 月9 日至10 日，中央经济工作会议在北京举行。会议指出，要实",
+            "only_pred": [],
+            "only_gt": [
+              "）的财政政策。"
+            ]
+          },
+          {
+            "pos": 87,
+            "gt": [
+              "4.（多选）2026 年12 月9 日至10 日，中央经济工作会议在北京举行。会议认为，做好",
+              "明年经济工作，要把握好几个重大问题。包括以下（"
+            ],
+            "pred": "4.（多选）2026 年12 月9 日至10 日，中央经济工作会议在北京举行。会议认为，做好",
+            "only_pred": [],
+            "only_gt": [
+              "明年经济工作，要把握好几个重大问题。包括以下（"
+            ]
+          },
+          {
+            "pos": 87,
+            "gt": [
+              "5.（单选）2026 年12 月9 日至10 日，中央经济工作会议在北京举行。会议指出，要扎",
+              "实推进经济社会绿色低碳转型。稳步落实碳排放双控制度，引导高载能产业向（"
+            ],
+            "pred": "5.（单选）2026 年12 月9 日至10 日，中央经济工作会议在北京举行。会议指出，要扎实推进经",
+            "only_pred": [],
+            "only_gt": [
+              "）有序",
+              "转移。"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "combined_all": {
+    "heading": {
+      "n_gt": 243,
+      "n_pred": 247,
+      "strict": {
+        "tp": 225,
+        "fp": 22,
+        "fn": 18,
+        "precision": 0.9109,
+        "recall": 0.9259,
+        "f1": 0.9184
+      },
+      "role": {
+        "tp": 226,
+        "fp": 21,
+        "fn": 17,
+        "precision": 0.915,
+        "recall": 0.93,
+        "f1": 0.9224
+      },
+      "lvl_strict_all_gt": 0.9012,
+      "lvl_strict_tp": 0.9733,
+      "lvl_role_tp": 0.9735,
+      "detail": {
+        "fp": [
+          {
+            "pos": 12,
+            "text": "第13 章 CANN&Ascend C 计算架构",
+            "level": 3,
+            "lines": [
+              1
+            ]
+          },
+          {
+            "pos": 20,
+            "text": "ATLAS: Agentic ASR Tuning for Research Labor Scaling",
+            "level": 1,
+            "lines": [
+              0,
+              1
+            ]
+          },
+          {
+            "pos": 33,
+            "text": "手术安全核查表",
+            "level": 1,
+            "lines": [
+              1
+            ]
+          },
+          {
+            "pos": 34,
+            "text": "麻醉术后访视记录",
+            "level": 1,
+            "lines": [
+              1
+            ]
+          },
+          {
+            "pos": 37,
+            "text": "允许考生离开考场，特别是合并考场，一",
+            "level": 1,
+            "lines": [
+              9
+            ]
+          },
+          {
+            "pos": 52,
+            "text": "IAM",
+            "level": 1,
+            "lines": [
+              32
+            ]
+          },
+          {
+            "pos": 68,
+            "text": "入院记录",
+            "level": 1,
+            "lines": [
+              1
+            ]
+          },
+          {
+            "pos": 69,
+            "text": "出院记录",
+            "level": 1,
+            "lines": [
+              1
+            ]
+          },
+          {
+            "pos": 70,
+            "text": "电子发票(普通发票)",
+            "level": 1,
+            "lines": [
+              1
+            ]
+          },
+          {
+            "pos": 71,
+            "text": "电子发票(普通发票)",
+            "level": 1,
+            "lines": [
+              1
+            ]
+          },
+          {
+            "pos": 80,
+            "text": "1: boundary",
+            "level": 2,
+            "lines": [
+              75,
+              78
+            ]
+          },
+          {
+            "pos": 1002,
+            "text": "第2 章 AI 计算体系",
+            "level": 1,
+            "lines": [
+              0
+            ]
+          },
+          {
+            "pos": 1003,
+            "text": "Neurorights",
+            "level": 3,
+            "lines": [
+              85
+            ]
+          },
+          {
+            "pos": 1013,
+            "text": "第1 章 AI 系统概述",
+            "level": 1,
+            "lines": [
+              0
+            ]
+          },
+          {
+            "pos": 1021,
+            "text": "地理空间信息",
+            "level": 1,
+            "lines": [
+              84
+            ]
+          },
+          {
+            "pos": 1021,
+            "text": "利用正射影像立体像对的无人机测图系统",
+            "level": 1,
+            "lines": [
+              45
+            ]
+          },
+          {
+            "pos": 1024,
+            "text": "“深化改革启新程”之上海篇",
+            "level": 1,
+            "lines": [
+              153
+            ]
+          },
+          {
+            "pos": 1024,
+            "text": "“深化改革启新程”之山东篇",
+            "level": 1,
+            "lines": [
+              195
+            ]
+          },
+          {
+            "pos": 1024,
+            "text": "“深化改革启新程”之浙江篇",
+            "level": 1,
+            "lines": [
+              341
+            ]
+          },
+          {
+            "pos": 1031,
+            "text": "国家统计局",
+            "level": 1,
+            "lines": [
+              370
+            ]
+          },
+          {
+            "pos": 1037,
+            "text": "在新起",
+            "level": 1,
+            "lines": [
+              230,
+              231,
+              232
+            ]
+          },
+          {
+            "pos": 1037,
+            "text": "上接续推进统计改革发展",
+            "level": 1,
+            "lines": [
+              203,
+              234,
+              235,
+              236,
+              237,
+              238,
+              239,
+              240,
+              241,
+              242,
+              243,
+              244
+            ]
+          }
+        ],
+        "missed": [
+          {
+            "pos": 6,
+            "level": 2,
+            "lines": [
+              "５．２　VNWH-."
+            ],
+            "line_idxs": [
+              44
+            ]
+          },
+          {
+            "pos": 10,
+            "level": 1,
+            "lines": [
+              "03｜我国公共云发展态势和面临的问题"
+            ],
+            "line_idxs": [
+              0
+            ]
+          },
+          {
+            "pos": 23,
+            "level": 3,
+            "lines": [
+              "Exploration and Analysis of Reinforcement Learning"
+            ],
+            "line_idxs": [
+              24
+            ]
+          },
+          {
+            "pos": 38,
+            "level": 1,
+            "lines": [
+              "部 分 规 定 提 示"
+            ],
+            "line_idxs": [
+              49
+            ]
+          },
+          {
+            "pos": 1023,
+            "level": 1,
+            "lines": [
+              "K Construction and Preparation of Large-Scale Viral Assemblies"
+            ],
+            "line_idxs": [
+              107
+            ]
+          },
+          {
+            "pos": 1025,
+            "level": 1,
+            "lines": [
+              "A. Implementation Details"
+            ],
+            "line_idxs": [
+              120
+            ]
+          },
+          {
+            "pos": 1025,
+            "level": 2,
+            "lines": [
+              "A.1. Settings and extraction"
+            ],
+            "line_idxs": [
+              121
+            ]
+          },
+          {
+            "pos": 1031,
+            "level": 2,
+            "lines": [
+              "国家统计局深入学习宣传贯彻党的二十届四中全会精神，认真研",
+              "究编制“十五五”时期统计改革发展规划"
+            ],
+            "line_idxs": [
+              0,
+              1
+            ]
+          },
+          {
+            "pos": 1031,
+            "level": 2,
+            "lines": [
+              "统计部门扎实开展深入贯彻中央八项规定精神学习教育，以作风",
+              "建设新成效推进统计现代化事业行稳致远"
+            ],
+            "line_idxs": [
+              10,
+              11
+            ]
+          },
+          {
+            "pos": 1031,
+            "level": 2,
+            "lines": [
+              "国家统计局严格贯彻执行新修改统计法，全面推进统计工作法",
+              "治化"
+            ],
+            "line_idxs": [
+              19,
+              20
+            ]
+          },
+          {
+            "pos": 1031,
+            "level": 2,
+            "lines": [
+              "国家统计局深入开展诚信诚实统计职业道德教育活动，以学习",
+              "成效切实推动统计事业长远健康发展"
+            ],
+            "line_idxs": [
+              31,
+              32
+            ]
+          },
+          {
+            "pos": 1031,
+            "level": 2,
+            "lines": [
+              "国家统计局党组认真严肃抓好二十届中央第三轮巡视整改，及",
+              "时通报中央巡视整改进展情况"
+            ],
+            "line_idxs": [
+              41,
+              42
+            ]
+          },
+          {
+            "pos": 1031,
+            "level": 2,
+            "lines": [
+              "积极筹备第四次全国农业普查，为把脉农情，加快农业农村现",
+              "代化，扎实推进乡村全面振兴提供坚强统计保障"
+            ],
+            "line_idxs": [
+              50,
+              51
+            ]
+          },
+          {
+            "pos": 1031,
+            "level": 2,
+            "lines": [
+              "统计信息化建设迈上新台阶，“统计云”工程圆满建成并试运",
+              "行，智慧统计建设前期工作扎实推进"
+            ],
+            "line_idxs": [
+              72,
+              73
+            ]
+          },
+          {
+            "pos": 1031,
+            "level": 2,
+            "lines": [
+              "国家统计局向有关地区和部门反馈2024 年常规统计督察意",
+              "见，扎实开展2025年常规统计督察"
+            ],
+            "line_idxs": [
+              87,
+              88
+            ]
+          },
+          {
+            "pos": 1031,
+            "level": 2,
+            "lines": [
+              "扎实开展2025年全国1%人口抽样调查，助力人口高质量发展"
+            ],
+            "line_idxs": [
+              98
+            ]
+          },
+          {
+            "pos": 1037,
+            "level": 1,
+            "lines": [
+              "在",
+              "新",
+              "起",
+              "点",
+              "上",
+              "接",
+              "续",
+              "推",
+              "进",
+              "统",
+              "计",
+              "改",
+              "革",
+              "发",
+              "展"
+            ],
+            "line_idxs": [
+              230,
+              231,
+              232,
+              233,
+              234,
+              235,
+              236,
+              237,
+              238,
+              239,
+              240,
+              241,
+              242,
+              243,
+              244
+            ]
+          },
+          {
+            "pos": 1037,
+            "level": 2,
+            "lines": [
+              "今年春运全社会跨区域人员流动量预计将达95亿人次"
+            ],
+            "line_idxs": [
+              257
+            ]
+          }
+        ],
+        "wrong_level": [
+          {
+            "pos": 54,
+            "gt": 3,
+            "pred": 2,
+            "text": "Two-Stage Training"
+          },
+          {
+            "pos": 54,
+            "gt": 3,
+            "pred": 2,
+            "text": "One-Stage Training"
+          },
+          {
+            "pos": 74,
+            "gt": 1,
+            "pred": 2,
+            "text": "Acknowledgment"
+          },
+          {
+            "pos": 1013,
+            "gt": 4,
+            "pred": 1,
+            "text": "1. CV 领域应用"
+          },
+          {
+            "pos": 1031,
+            "gt": 2,
+            "pred": 1,
+            "text": "第十六届中国统计开放日在江西瑞金成功举办"
+          },
+          {
+            "pos": 1037,
+            "gt": 2,
+            "pred": 1,
+            "text": "全国春节文化和旅游消费月期间发放消费补贴超3.6亿元"
+          }
+        ]
+      }
+    },
+    "list_item": {
+      "n_gt": 228,
+      "n_pred": 222,
+      "strict": {
+        "tp": 201,
+        "fp": 21,
+        "fn": 27,
+        "precision": 0.9054,
+        "recall": 0.8816,
+        "f1": 0.8933
+      },
+      "role": {
+        "tp": 209,
+        "fp": 13,
+        "fn": 19,
+        "precision": 0.9414,
+        "recall": 0.9167,
+        "f1": 0.9289
+      },
+      "lvl_strict_all_gt": 0.8816,
+      "lvl_strict_tp": 1.0,
+      "lvl_role_tp": 1.0,
+      "detail": {
+        "strict_fp": [
+          {
+            "pos": 5,
+            "nlines": 1,
+            "text": "———^５１]U： Q©CD §¨QN³´CD；",
+            "lines": [
+              14
+            ]
+          },
+          {
+            "pos": 12,
+            "nlines": 1,
+            "text": "● 使用TBuf 时可以不需要重复进行申请释放内存操作。",
+            "lines": [
+              24
+            ]
+          },
+          {
+            "pos": 16,
+            "nlines": 1,
+            "text": "• Opus 5.5 wrote the least code (2,178 lines) and fine-tuned",
+            "lines": [
+              64
+            ]
+          },
+          {
+            "pos": 17,
+            "nlines": 1,
+            "text": "– Michelangelo Buonarroti",
+            "lines": [
+              30
+            ]
+          },
+          {
+            "pos": 19,
+            "nlines": 5,
+            "text": "• We show, in two model families, that thinking collapse dep",
+            "lines": [
+              30,
+              31,
+              32,
+              33,
+              34
+            ]
+          },
+          {
+            "pos": 19,
+            "nlines": 7,
+            "text": "• We introduce a synthetic task that separately controls the",
+            "lines": [
+              37,
+              38,
+              39,
+              40,
+              41,
+              42,
+              43
+            ]
+          },
+          {
+            "pos": 19,
+            "nlines": 1,
+            "text": "• The OPSD teacher need not generate the answer: it can atte",
+            "lines": [
+              46
+            ]
+          },
+          {
+            "pos": 34,
+            "nlines": 1,
+            "text": "□异常",
+            "lines": [
+              12
+            ]
+          },
+          {
+            "pos": 34,
+            "nlines": 1,
+            "text": "□异常",
+            "lines": [
+              14
+            ]
+          },
+          {
+            "pos": 36,
+            "nlines": 2,
+            "text": "• 14.有权制止除佩带规定标志以外的任何人进入考场，有权制止未经主考允许的任何人在考场内照相、录像。",
+            "lines": [
+              3,
+              4
+            ]
+          },
+          {
+            "pos": 37,
+            "nlines": 1,
+            "text": "• 注意：考试结束监考教师清点试卷时，不",
+            "lines": [
+              8
+            ]
+          },
+          {
+            "pos": 42,
+            "nlines": 1,
+            "text": "(19); 78 concern the model or algorithm and 65 data, environ",
+            "lines": [
+              102
+            ]
+          },
+          {
+            "pos": 59,
+            "nlines": 2,
+            "text": "2. If QN spans the full current column space and the refit",
+            "lines": [
+              73,
+              75
+            ]
+          },
+          {
+            "pos": 72,
+            "nlines": 3,
+            "text": "（6）接下来要计算y对v 0的导数值和y对v的导数值，因为v 0和1",
+            "lines": [
+              33,
+              34,
+              35
+            ]
+          },
+          {
+            "pos": 72,
+            "nlines": 2,
+            "text": "（7）计算v0",
+            "lines": [
+              37,
+              39
+            ]
+          },
+          {
+            "pos": 87,
+            "nlines": 1,
+            "text": "3.（单选）2026 年12 月9 日至10 日，中央经济工作会议在北京举行。会议指出，要实",
+            "lines": [
+              2
+            ]
+          },
+          {
+            "pos": 87,
+            "nlines": 1,
+            "text": "4.（多选）2026 年12 月9 日至10 日，中央经济工作会议在北京举行。会议认为，做好",
+            "lines": [
+              9
+            ]
+          },
+          {
+            "pos": 87,
+            "nlines": 2,
+            "text": "5.（单选）2026 年12 月9 日至10 日，中央经济工作会议在北京举行。会议指出，要扎实推进经济社会绿色低碳转型。",
+            "lines": [
+              16,
+              17
+            ]
+          },
+          {
+            "pos": 1031,
+            "nlines": 2,
+            "text": "6 积极筹备第四次全国农业普查，为把脉农情，加快农业农村现",
+            "lines": [
+              50,
+              377
+            ]
+          },
+          {
+            "pos": 1031,
+            "nlines": 2,
+            "text": "3 国家统计局严格贯彻执行新修改统计法，全面推进统计工作法",
+            "lines": [
+              19,
+              374
+            ]
+          },
+          {
+            "pos": 1031,
+            "nlines": 2,
+            "text": "4 国家统计局深入开展诚信诚实统计职业道德教育活动，以学习",
+            "lines": [
+              31,
+              375
+            ]
+          }
+        ],
+        "strict_fn": [
+          {
+            "pos": 5,
+            "nlines": 1,
+            "lines": [
+              "———^５２]U： ¤À；"
+            ],
+            "line_idxs": [
+              15
+            ]
+          },
+          {
+            "pos": 5,
+            "nlines": 1,
+            "lines": [
+              "———^５３]U：¥¼。"
+            ],
+            "line_idxs": [
+              16
+            ]
+          },
+          {
+            "pos": 5,
+            "nlines": 1,
+            "lines": [
+              "———^４０]U： Q©CD　±²QN³´CD；"
+            ],
+            "line_idxs": [
+              3
+            ]
+          },
+          {
+            "pos": 12,
+            "nlines": 2,
+            "lines": [
+              "● 使用TBuf 时可以不需要重复进行申请释放内存操作。",
+              "一个使用TBuf 数据结构的样例展示如下所示："
+            ],
+            "line_idxs": [
+              24,
+              25
+            ]
+          },
+          {
+            "pos": 16,
+            "nlines": 6,
+            "lines": [
+              "• Opus 5.5 wrote the least code (2,178 lines) and fine-tuned all weights from the student in every kit.",
+              "Every session. Figure 31 gives each of the 24 sessions in one cell. Each agent’s way of training recurred"
+            ],
+            "line_idxs": [
+              64,
+              65,
+              66,
+              67,
+              68,
+              69
+            ]
+          },
+          {
+            "pos": 18,
+            "nlines": 1,
+            "lines": [
+              "• Reflection coeﬀicient: Γ = (z −1)/(z + 1) How far is the point from"
+            ],
+            "line_idxs": [
+              76
+            ]
+          },
+          {
+            "pos": 19,
+            "nlines": 7,
+            "lines": [
+              "• We show, in two model families, that thinking collapse depends on task difficulty, not on",
+              "the training domain: it grows with the difficulty of the test task and transfers out of domain"
+            ],
+            "line_idxs": [
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36
+            ]
+          },
+          {
+            "pos": 19,
+            "nlines": 9,
+            "lines": [
+              "• We introduce a synthetic task that separately controls the length of c and its information",
+              "density, i.e. how much c simplifies the search for the correct answer (§4). Information"
+            ],
+            "line_idxs": [
+              37,
+              38,
+              39,
+              40,
+              41,
+              42,
+              43,
+              44,
+              45
+            ]
+          },
+          {
+            "pos": 19,
+            "nlines": 5,
+            "lines": [
+              "• The OPSD teacher need not generate the answer: it can attend back to it in its context.",
+              "We show that the student learns this procedure too, and call this procedural automatisa-"
+            ],
+            "line_idxs": [
+              46,
+              47,
+              48,
+              49,
+              50
+            ]
+          },
+          {
+            "pos": 36,
+            "nlines": 1,
+            "lines": [
+              "• 14.有权制止除佩带规定标志以外的任何人进入考场，有权"
+            ],
+            "line_idxs": [
+              3
+            ]
+          },
+          {
+            "pos": 37,
+            "nlines": 4,
+            "lines": [
+              "• 注意：考试结束监考教师清点试卷时，不",
+              "允许考生离开考场，特别是合并考场，一"
+            ],
+            "line_idxs": [
+              8,
+              9,
+              10,
+              11
+            ]
+          },
+          {
+            "pos": 38,
+            "nlines": 3,
+            "lines": [
+              "注 意 事 项",
+              "1.在考试开始前30 分钟，凭准考证和居民身份证（临时居民身份证）进入考场，对号入座，并将准考证、身份证放在桌面上。考生只允许带一张准考证入场，"
+            ],
+            "line_idxs": [
+              27,
+              28,
+              29
+            ]
+          },
+          {
+            "pos": 38,
+            "nlines": 4,
+            "lines": [
+              "2.考试开始15 分钟后，考生一律禁止进入考场；考试期间，不得提前交卷、退场。",
+              "3.考生应严格按照规定携带文具（笔试地点省份另有规定的，以当地要求为准），开考后考生不得传递任何物品。"
+            ],
+            "line_idxs": [
+              30,
+              31,
+              32,
+              33
+            ]
+          },
+          {
+            "pos": 38,
+            "nlines": 2,
+            "lines": [
+              "眼镜的考生，只能佩戴普通光学眼镜参加考试，在进场时须配合考试工作人员进行专项查验。",
+              "5.考试采取闭卷方式，需用2B 铅笔、黑色签字笔和橡皮擦。开始答题前，考生务必核对试卷是否与准考证上考试科目一致，并认真阅读试卷和答题卡上的说"
+            ],
+            "line_idxs": [
+              34,
+              35
+            ]
+          },
+          {
+            "pos": 38,
+            "nlines": 3,
+            "lines": [
+              "6.公共科目答题卡印制在试卷封底内页，考生答题前请沿裁切线先行撕下，并在配套答题卡上作答，卷卡不一将影响考试成绩；专业科目开始答题前，考生必",
+              "须认真核对试卷上的科目代码，确认与准考证上的专业科目代码一致，应答试卷与所答试卷专业不一致的将影响考试成绩。"
+            ],
+            "line_idxs": [
+              37,
+              38,
+              39
+            ]
+          },
+          {
+            "pos": 38,
+            "nlines": 2,
+            "lines": [
+              "8.考生在考场内必须保持安静，禁止吸烟，严禁交头接耳，不得窥视他人试卷、答题卡及其他答题材料，或为他人窥视提供便利。严禁抄袭。考试期间，考生",
+              "未经监考人员允许不得离开座位。"
+            ],
+            "line_idxs": [
+              40,
+              41
+            ]
+          },
+          {
+            "pos": 38,
+            "nlines": 3,
+            "lines": [
+              "9.考试结束铃响，考生应立即停止答卷并举起右手，将试卷和答题卡分别反面向上放在桌面上，不得再有任何填涂答题卡和试卷的动作，否则按违纪处理。试",
+              "卷和答题卡等材料经监考人员清点无误后，方可离开考场。不得将试卷、答题卡和草稿纸带出考场，否则按违纪处理。"
+            ],
+            "line_idxs": [
+              42,
+              43,
+              44
+            ]
+          },
+          {
+            "pos": 38,
+            "nlines": 3,
+            "lines": [
+              "11.必须遵守考场规则，报考人员有义务妥善保护好自己的考试试卷和答题信息、不被他人抄袭。若有答卷雷同，对双方均给予该科目考试成绩无效的处理。",
+              "12.若有违纪违规行为，将参照《事业单位公开招聘违纪违规行为处理规定》进行处理。"
+            ],
+            "line_idxs": [
+              45,
+              46,
+              47
+            ]
+          },
+          {
+            "pos": 38,
+            "nlines": 3,
+            "lines": [
+              "2.在阅卷过程中发现报考人员之间同一科目作答内容雷同，并经阅卷专家组确认的，给予其当次该科目考试成绩无效的处理。报考人员之间同一科目作答内容",
+              "雷同，并有其他相关证据证明其违纪违规行为成立的，将视具体情形给予当次全部科目考试成绩无效并记入军队文职人员公开招考诚信档案库五年或者给予当次全"
+            ],
+            "line_idxs": [
+              51,
+              52,
+              53
+            ]
+          },
+          {
+            "pos": 38,
+            "nlines": 4,
+            "lines": [
+              "3.《刑法修正案（九）》在第二百八十四条规定：“在法律规定的国家考试中，组织作弊的，处三年以下有期徒刑或者拘役，并处或者单处罚金；情节严重的，",
+              "处三年以上七年以下有期徒刑，并处罚金”、“为他人实施前款犯罪提供作弊器材或者其他帮助的，依照前款的规定处罚”、“为实施考试作弊行为，向他人非法"
+            ],
+            "line_idxs": [
+              54,
+              55,
+              56,
+              57
+            ]
+          },
+          {
+            "pos": 72,
+            "nlines": 1,
+            "lines": [
+              "（6）接下来要计算y对v 0的导数值和y对v的导数值，因为v 0和1"
+            ],
+            "line_idxs": [
+              33
+            ]
+          },
+          {
+            "pos": 72,
+            "nlines": 1,
+            "lines": [
+              "（7）计算v0"
+            ],
+            "line_idxs": [
+              39
+            ]
+          },
+          {
+            "pos": 87,
+            "nlines": 2,
+            "lines": [
+              "3.（单选）2026 年12 月9 日至10 日，中央经济工作会议在北京举行。会议指出，要实",
+              "）的财政政策。"
+            ],
+            "line_idxs": [
+              2,
+              4
+            ]
+          },
+          {
+            "pos": 87,
+            "nlines": 2,
+            "lines": [
+              "4.（多选）2026 年12 月9 日至10 日，中央经济工作会议在北京举行。会议认为，做好",
+              "明年经济工作，要把握好几个重大问题。包括以下（"
+            ],
+            "line_idxs": [
+              9,
+              10
+            ]
+          },
+          {
+            "pos": 87,
+            "nlines": 4,
+            "lines": [
+              "5.（单选）2026 年12 月9 日至10 日，中央经济工作会议在北京举行。会议指出，要扎",
+              "实推进经济社会绿色低碳转型。稳步落实碳排放双控制度，引导高载能产业向（"
+            ],
+            "line_idxs": [
+              16,
+              17,
+              18,
+              19
+            ]
+          },
+          {
+            "pos": 88,
+            "nlines": 4,
+            "lines": [
+              "4. “取得专业学历学位相关情况”的“毕（肄、结）业时间",
+              "及学制”栏，应将非选择项目划去；“学历”请依据毕业证书载明"
+            ],
+            "line_idxs": [
+              11,
+              12,
+              13,
+              14
+            ]
+          },
+          {
+            "pos": 88,
+            "nlines": 2,
+            "lines": [
+              "5. “任现职以来发表的论文、著作(教材、译著)情况”栏，",
+              "请按照核心期刊发表论文、著(译)作、普通期刊发表论文顺序填写；"
+            ],
+            "line_idxs": [
+              15,
+              16
+            ]
+          }
+        ],
+        "span_mismatches": [
+          {
+            "pos": 19,
+            "gt": [
+              "• We introduce a synthetic task that separately controls the length of c and its information",
+              "density, i.e. how much c simplifies the search for the correct answer (§4). Information"
+            ],
+            "pred": "• We introduce a synthetic task that separately co",
+            "only_pred": [],
+            "only_gt": [
+              "Rollouts, most strongly ",
+              "ing collapse (Prediction"
+            ]
+          },
+          {
+            "pos": 19,
+            "gt": [
+              "• We show, in two model families, that thinking collapse depends on task difficulty, not on",
+              "the training domain: it grows with the difficulty of the test task and transfers out of domain"
+            ],
+            "pred": "• We show, in two model families, that thinking co",
+            "only_pred": [],
+            "only_gt": [
+              "it does not: OPSD has mo",
+              "compute no longer helps "
+            ]
+          },
+          {
+            "pos": 12,
+            "gt": [
+              "● 使用TBuf 时可以不需要重复进行申请释放内存操作。",
+              "一个使用TBuf 数据结构的样例展示如下所示："
+            ],
+            "pred": "● 使用TBuf 时可以不需要重复进行申请释放内存操作。",
+            "only_pred": [],
+            "only_gt": [
+              "一个使用TBuf 数据结构的样例展示如下所示："
+            ]
+          },
+          {
+            "pos": 36,
+            "gt": [
+              "• 14.有权制止除佩带规定标志以外的任何人进入考场，有权"
+            ],
+            "pred": "• 14.有权制止除佩带规定标志以外的任何人进入考场，有权制止未经主考允许的任何人在考场内照相、录像",
+            "only_pred": [
+              "制止未经主考允许的任何人在考场内照相、录像。"
+            ],
+            "only_gt": []
+          },
+          {
+            "pos": 72,
+            "gt": [
+              "（7）计算v0"
+            ],
+            "pred": "（7）计算v0",
+            "only_pred": [
+              "v3cosv0"
+            ],
+            "only_gt": []
+          },
+          {
+            "pos": 87,
+            "gt": [
+              "3.（单选）2026 年12 月9 日至10 日，中央经济工作会议在北京举行。会议指出，要实",
+              "）的财政政策。"
+            ],
+            "pred": "3.（单选）2026 年12 月9 日至10 日，中央经济工作会议在北京举行。会议指出，要实",
+            "only_pred": [],
+            "only_gt": [
+              "）的财政政策。"
+            ]
+          },
+          {
+            "pos": 87,
+            "gt": [
+              "4.（多选）2026 年12 月9 日至10 日，中央经济工作会议在北京举行。会议认为，做好",
+              "明年经济工作，要把握好几个重大问题。包括以下（"
+            ],
+            "pred": "4.（多选）2026 年12 月9 日至10 日，中央经济工作会议在北京举行。会议认为，做好",
+            "only_pred": [],
+            "only_gt": [
+              "明年经济工作，要把握好几个重大问题。包括以下（"
+            ]
+          },
+          {
+            "pos": 87,
+            "gt": [
+              "5.（单选）2026 年12 月9 日至10 日，中央经济工作会议在北京举行。会议指出，要扎",
+              "实推进经济社会绿色低碳转型。稳步落实碳排放双控制度，引导高载能产业向（"
+            ],
+            "pred": "5.（单选）2026 年12 月9 日至10 日，中央经济工作会议在北京举行。会议指出，要扎实推进经",
+            "only_pred": [],
+            "only_gt": [
+              "）有序",
+              "转移。"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "meta": {
+    "code_sha1": "7d3604a1d3b7120eafb1c1a3114585802537a0d8",
+    "gt_path": "docs\\baselines\\20261230_p106_combined_gt.json",
+    "page_count": 130
+  }
+}

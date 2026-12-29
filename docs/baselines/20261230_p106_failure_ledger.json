@@ -1,0 +1,1190 @@
+{
+  "version": "2026-12-30",
+  "scope": "combined_text（130 页文本域：主 90 页冻结 GT + 补充 40 页 AI 看图核对 GT；GT 标题 242、列表 219）",
+  "categories_def": {
+    "product_defect": "真实产品缺陷（角色误判、层级偏差或上游行分组/页眉去重缺口；绑定页码与行号，留待结构性方案解决）",
+    "eval_calibration": "评测口径/行集粒度差异（严格口径仍如实计分不豁免，同时报告角色口径对照）",
+    "residual_closed": "按用户“达标后不为长尾反复微调主链路/固定口径保留”规则关闭的边界或源数据乱码项"
+  },
+  "protocol_caveats": [
+    "核对方式：主 90 页与补充 40 页 GT 均由 AI 逐页看图核对，非用户本人逐页复核（此前交互确认超时按默认推进）。",
+    "抽样方式：非无偏随机样本——主 90 页分层抽样 + 补充 40 页中 S1 书签密集 20 页与 S2 短粗体/大字号特征密集 20 页（富集了标题密集版式，并含报纸版面与纯图表页；pos 1035 与 1036 为不同路径但内容相同的页面）。",
+    "GT 变更纪律：主 90 页 GT 全程冻结未动；补充 40 页在批次 1 做过一次报刊页层级自洽修订（纳入文章主标题与新闻卡片标题，v1 备份保留在本地 E:\\Temp），自批次 2 结束起 GT 完全冻结（GT H=242, L=219），批次 3~5 指标提升均来自模型侧修改。",
+    "补充集动因：主 90 页 GT 标题仅 106 个（<200 验收样本量门槛），补充后文本域 GT 标题 242、列表 219（均 ≥200）。"
+  ],
+  "metrics_reference": {
+    "combined_text_heading_strict": {
+      "tp": 225,
+      "fp": 22,
+      "fn": 17,
+      "precision": 0.9109,
+      "recall": 0.9298,
+      "f1": 0.9202
+    },
+    "combined_text_heading_lvl_strict_all_gt": 0.905,
+    "combined_text_list_strict": {
+      "tp": 201,
+      "fp": 21,
+      "fn": 18,
+      "precision": 0.9054,
+      "recall": 0.9178,
+      "f1": 0.9116
+    },
+    "combined_text_list_role": {
+      "tp": 209,
+      "fp": 13,
+      "fn": 10,
+      "precision": 0.9414,
+      "recall": 0.9543,
+      "f1": 0.9478
+    }
+  },
+  "coverage_check": {
+    "expected_totals": {
+      "heading_fp": 22,
+      "heading_fn": 17,
+      "heading_wrong_level": 6,
+      "list_strict_fp": 21,
+      "list_strict_fn": 18
+    },
+    "covered_totals": {
+      "heading_fp": 22,
+      "heading_fn": 17,
+      "heading_wrong_level": 6,
+      "list_strict_fp": 21,
+      "list_strict_fn": 18
+    },
+    "all_exact_covered_once": true,
+    "error_ref_total_by_category": {
+      "product_defect": 38,
+      "eval_calibration": 19,
+      "residual_closed": 27
+    },
+    "entry_error_ref_total_by_category": {
+      "product_defect": 39,
+      "eval_calibration": 18,
+      "residual_closed": 27
+    }
+  },
+  "entries": [
+    {
+      "id": "P106-PD-01",
+      "category": "product_defect",
+      "group": "竖排标题被拆为重叠横向块并混入非标题行",
+      "basis": "pos 1037 竖排 15 字标题 GT 行集 [230..244]，模型输出重叠的两块 [230,231,232] 与 [203,234..244]，行集合切分与竖排阅读顺序均错误。",
+      "action": "上游行分组/竖排块结构缺口，需结构化块识别或保留原版式处理；不做针对该页字符的正则修补。",
+      "counts": {
+        "heading_fp": 2,
+        "heading_fn": 1,
+        "heading_wrong_level": 0,
+        "list_strict_fp": 0,
+        "list_strict_fn": 0
+      },
+      "sample_count": 3,
+      "samples": [
+        {
+          "side": "heading_fp",
+          "pos": 1037,
+          "page": 1,
+          "lines": [
+            230,
+            231,
+            232
+          ],
+          "text": "在新起",
+          "pred_level": 1
+        },
+        {
+          "side": "heading_fp",
+          "pos": 1037,
+          "page": 1,
+          "lines": [
+            203,
+            234,
+            235,
+            236,
+            237,
+            238,
+            239,
+            240,
+            241,
+            242,
+            243,
+            244
+          ],
+          "text": "上接续推进统计改革发展",
+          "pred_level": 1
+        },
+        {
+          "side": "heading_fn",
+          "pos": 1037,
+          "page": 1,
+          "lines": [
+            230,
+            231,
+            232,
+            233,
+            234,
+            235,
+            236,
+            237,
+            238,
+            239,
+            240,
+            241,
+            242,
+            243,
+            244
+          ],
+          "text": "在 / 新 / 起 / 点 / 上 / 接 / 续 / 推 / 进 / 统 / 计 / 改 / 革 / 发 / 展",
+          "gt_level": 1
+        }
+      ]
+    },
+    {
+      "id": "P106-PD-02",
+      "category": "product_defect",
+      "group": "章名页眉行（与正文标题重复或单章内频次低）被误提为标题",
+      "basis": "pos 12 行[1]“第13章 CANN…”为页眉（页码[0]=499 在上），整本书跨页 13 章名出现频次低于 running_texts 阈值未被滤掉；pos 1002 行[0]、pos 1013 行[0] 与页内正文章标题（行[2]）完全同名，系页眉重复副本被重复判为标题。",
+      "action": "重复页眉文本在页面顶部重复出现时，可基于页内重复文本去重或标题带位置通用改进；当前记入真实缺陷台账。",
+      "counts": {
+        "heading_fp": 3,
+        "heading_fn": 0,
+        "heading_wrong_level": 0,
+        "list_strict_fp": 0,
+        "list_strict_fn": 0
+      },
+      "sample_count": 3,
+      "samples": [
+        {
+          "side": "heading_fp",
+          "pos": 12,
+          "page": 508,
+          "lines": [
+            1
+          ],
+          "text": "第13 章 CANN&Ascend C 计算架构",
+          "pred_level": 3
+        },
+        {
+          "side": "heading_fp",
+          "pos": 1002,
+          "page": 47,
+          "lines": [
+            0
+          ],
+          "text": "第2 章 AI 计算体系",
+          "pred_level": 1
+        },
+        {
+          "side": "heading_fp",
+          "pos": 1013,
+          "page": 12,
+          "lines": [
+            0
+          ],
+          "text": "第1 章 AI 系统概述",
+          "pred_level": 1
+        }
+      ]
+    },
+    {
+      "id": "P106-PD-03",
+      "category": "product_defect",
+      "group": "列表折行尾段被误提为标题并截断列表项",
+      "basis": "pos 37 一条四行考试注意项（GT L[8..11]）第二行 [9]“允许考生离开考场，特别是合并考场，一”被链式组合成 H1，导致列表首行 [8] 孤立成列表 strict FP、整项 [8..11] 严格 FN。",
+      "action": "折行尾行无标点、句子不完整时被短粗体/独立行组合误判；属真实角色链组合缺陷，登记备查。",
+      "counts": {
+        "heading_fp": 1,
+        "heading_fn": 0,
+        "heading_wrong_level": 0,
+        "list_strict_fp": 1,
+        "list_strict_fn": 1
+      },
+      "sample_count": 3,
+      "samples": [
+        {
+          "side": "heading_fp",
+          "pos": 37,
+          "page": 43,
+          "lines": [
+            9
+          ],
+          "text": "允许考生离开考场，特别是合并考场，一",
+          "pred_level": 1
+        },
+        {
+          "side": "list_strict_fp",
+          "pos": 37,
+          "page": 43,
+          "lines": [
+            8
+          ],
+          "text": "• 注意：考试结束监考教师清点试卷时，不"
+        },
+        {
+          "side": "list_strict_fn",
+          "pos": 37,
+          "page": 43,
+          "lines": [
+            8,
+            9,
+            10,
+            11
+          ],
+          "text": "• 注意：考试结束监考教师清点试卷时，不 / 允许考生离开考场，特别是合并考场，一"
+        }
+      ]
+    },
+    {
+      "id": "P106-PD-04",
+      "category": "product_defect",
+      "group": "图形数字徽章卡片标题的行集合并块与多栏首行误判",
+      "basis": "pos 1031 三栏新闻卡片左侧红底白字数字徽章与标题首行被上游 P1-04 合为一个 Line，首行又因三栏水平对齐命中 multi_cell_table_row（mk 非 cn_dunhao 不豁免）判正文；本条收录该页未严格配中的 9 个 GT H2 及 1 个层级偏误（检出为 H1 而非 GT H2）。",
+      "action": "上游行分组与跨栏表格行规则的结构性耦合；通用放开已验证伤主集精度，作为已登记缺口留待上游行框/徽章分离方案解决。",
+      "counts": {
+        "heading_fp": 0,
+        "heading_fn": 9,
+        "heading_wrong_level": 1,
+        "list_strict_fp": 0,
+        "list_strict_fn": 0
+      },
+      "sample_count": 10,
+      "samples": [
+        {
+          "side": "heading_fn",
+          "pos": 1031,
+          "page": 1,
+          "lines": [
+            0,
+            1
+          ],
+          "text": "国家统计局深入学习宣传贯彻党的二十届四中全会精神，认真研 / 究编制“十五五”时期统计改革发展规划",
+          "gt_level": 2
+        },
+        {
+          "side": "heading_fn",
+          "pos": 1031,
+          "page": 1,
+          "lines": [
+            10,
+            11
+          ],
+          "text": "统计部门扎实开展深入贯彻中央八项规定精神学习教育，以作风 / 建设新成效推进统计现代化事业行稳致远",
+          "gt_level": 2
+        },
+        {
+          "side": "heading_fn",
+          "pos": 1031,
+          "page": 1,
+          "lines": [
+            19,
+            20
+          ],
+          "text": "国家统计局严格贯彻执行新修改统计法，全面推进统计工作法 / 治化",
+          "gt_level": 2
+        },
+        {
+          "side": "heading_fn",
+          "pos": 1031,
+          "page": 1,
+          "lines": [
+            31,
+            32
+          ],
+          "text": "国家统计局深入开展诚信诚实统计职业道德教育活动，以学习 / 成效切实推动统计事业长远健康发展",
+          "gt_level": 2
+        },
+        {
+          "side": "heading_fn",
+          "pos": 1031,
+          "page": 1,
+          "lines": [
+            41,
+            42
+          ],
+          "text": "国家统计局党组认真严肃抓好二十届中央第三轮巡视整改，及 / 时通报中央巡视整改进展情况",
+          "gt_level": 2
+        },
+        {
+          "side": "heading_fn",
+          "pos": 1031,
+          "page": 1,
+          "lines": [
+            50,
+            51
+          ],
+          "text": "积极筹备第四次全国农业普查，为把脉农情，加快农业农村现 / 代化，扎实推进乡村全面振兴提供坚强统计保障",
+          "gt_level": 2
+        },
+        {
+          "side": "heading_fn",
+          "pos": 1031,
+          "page": 1,
+          "lines": [
+            72,
+            73
+          ],
+          "text": "统计信息化建设迈上新台阶，“统计云”工程圆满建成并试运 / 行，智慧统计建设前期工作扎实推进",
+          "gt_level": 2
+        },
+        {
+          "side": "heading_fn",
+          "pos": 1031,
+          "page": 1,
+          "lines": [
+            87,
+            88
+          ],
+          "text": "国家统计局向有关地区和部门反馈2024 年常规统计督察意 / 见，扎实开展2025年常规统计督察",
+          "gt_level": 2
+        },
+        {
+          "side": "heading_fn",
+          "pos": 1031,
+          "page": 1,
+          "lines": [
+            98
+          ],
+          "text": "扎实开展2025年全国1%人口抽样调查，助力人口高质量发展",
+          "gt_level": 2
+        },
+        {
+          "side": "heading_wrong_level",
+          "pos": 1031,
+          "page": 1,
+          "text": "第十六届中国统计开放日在江西瑞金成功举办",
+          "gt_level": 2,
+          "pred_level": 1
+        }
+      ]
+    },
+    {
+      "id": "P106-PD-05",
+      "category": "product_defect",
+      "group": "徽章数字并入标题行后被误判为列表项",
+      "basis": "pos 1031 卡片首行与徽章数字合成“6 积极筹备…”等裸数字+空格开头行，被 arabic_space 列表规则判为列表（行集含游离的徽章行下标 374/375/377），与 GT 列表不匹配。",
+      "action": "随上游徽章行分离后续优化；当前严格计入误差。",
+      "counts": {
+        "heading_fp": 0,
+        "heading_fn": 0,
+        "heading_wrong_level": 0,
+        "list_strict_fp": 3,
+        "list_strict_fn": 0
+      },
+      "sample_count": 3,
+      "samples": [
+        {
+          "side": "list_strict_fp",
+          "pos": 1031,
+          "page": 1,
+          "lines": [
+            50,
+            377
+          ],
+          "text": "6 积极筹备第四次全国农业普查，为把脉农情，加快农业农村现"
+        },
+        {
+          "side": "list_strict_fp",
+          "pos": 1031,
+          "page": 1,
+          "lines": [
+            19,
+            374
+          ],
+          "text": "3 国家统计局严格贯彻执行新修改统计法，全面推进统计工作法"
+        },
+        {
+          "side": "list_strict_fp",
+          "pos": 1031,
+          "page": 1,
+          "lines": [
+            31,
+            375
+          ],
+          "text": "4 国家统计局深入开展诚信诚实统计职业道德教育活动，以学习"
+        }
+      ]
+    },
+    {
+      "id": "P106-PD-06",
+      "category": "product_defect",
+      "group": "标题层级推断偏差（检出位置对但层级偏 1~2 级）",
+      "basis": "包括 Two-Stage/One-Stage Training GT L3 判 L2、Acknowledgment GT L1 判 L2、四级标题“1. CV 领域应用”GT L4 判 L1、报刊短新闻标题 GT L2 判 L1。加上 PD-04 中卡片 1 项共 6 项层级错误已计入 lvl_strict_all_gt 分母（当前 0.9050 达标）。",
+      "action": "层级依赖字号阶梯与编号体系上下文，少数无编号英文子标题/跨版式新闻标题层级存在边界；冻结层级规则不再单点调整。",
+      "counts": {
+        "heading_fp": 0,
+        "heading_fn": 0,
+        "heading_wrong_level": 5,
+        "list_strict_fp": 0,
+        "list_strict_fn": 0
+      },
+      "sample_count": 5,
+      "samples": [
+        {
+          "side": "heading_wrong_level",
+          "pos": 54,
+          "page": 16,
+          "text": "Two-Stage Training",
+          "gt_level": 3,
+          "pred_level": 2
+        },
+        {
+          "side": "heading_wrong_level",
+          "pos": 54,
+          "page": 16,
+          "text": "One-Stage Training",
+          "gt_level": 3,
+          "pred_level": 2
+        },
+        {
+          "side": "heading_wrong_level",
+          "pos": 74,
+          "page": 6,
+          "text": "Acknowledgment",
+          "gt_level": 1,
+          "pred_level": 2
+        },
+        {
+          "side": "heading_wrong_level",
+          "pos": 1013,
+          "page": 12,
+          "text": "1. CV 领域应用",
+          "gt_level": 4,
+          "pred_level": 1
+        },
+        {
+          "side": "heading_wrong_level",
+          "pos": 1037,
+          "page": 1,
+          "text": "全国春节文化和旅游消费月期间发放消费补贴超3.6亿元",
+          "gt_level": 2,
+          "pred_level": 1
+        }
+      ]
+    },
+    {
+      "id": "P106-EC-01",
+      "category": "eval_calibration",
+      "group": "列表角色已配对但续行行集跨度与 GT 不一致（严格口径同时产生 FP 与 FN）",
+      "basis": "模型已判为 LIST_ITEM（角色 F1=0.9478 vs 严格 F1=0.9116），但因首尾折行/跨行公式或项目后冒号引导句（如 pos 12“一个使用TBuf…样例如下”被 GT 并入、pos 87 题干填空括号“）的财政政策。”）是否属于同一列表项的行集边界差异，导致行集合非完全相等。按冻结规则不豁免、仍如实计入严格指标。",
+      "action": "统一在 P1-07 用段落/列表块级匹配口径复核；现阶段严格与角色双口径并列报告。",
+      "counts": {
+        "heading_fp": 0,
+        "heading_fn": 0,
+        "heading_wrong_level": 0,
+        "list_strict_fp": 8,
+        "list_strict_fn": 10
+      },
+      "sample_count": 18,
+      "samples": [
+        {
+          "side": "list_strict_fp",
+          "pos": 19,
+          "page": 2,
+          "lines": [
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43
+          ],
+          "text": "• We introduce a synthetic task that separately controls the"
+        },
+        {
+          "side": "list_strict_fp",
+          "pos": 19,
+          "page": 2,
+          "lines": [
+            30,
+            31,
+            32,
+            33,
+            34
+          ],
+          "text": "• We show, in two model families, that thinking collapse dep"
+        },
+        {
+          "side": "list_strict_fp",
+          "pos": 12,
+          "page": 508,
+          "lines": [
+            24
+          ],
+          "text": "● 使用TBuf 时可以不需要重复进行申请释放内存操作。"
+        },
+        {
+          "side": "list_strict_fp",
+          "pos": 36,
+          "page": 9,
+          "lines": [
+            3,
+            4
+          ],
+          "text": "• 14.有权制止除佩带规定标志以外的任何人进入考场，有权制止未经主考允许的任何人在考场内照相、录像。"
+        },
+        {
+          "side": "list_strict_fp",
+          "pos": 72,
+          "page": 773,
+          "lines": [
+            37,
+            39
+          ],
+          "text": "（7）计算v0"
+        },
+        {
+          "side": "list_strict_fp",
+          "pos": 87,
+          "page": 4,
+          "lines": [
+            2
+          ],
+          "text": "3.（单选）2026 年12 月9 日至10 日，中央经济工作会议在北京举行。会议指出，要实"
+        },
+        {
+          "side": "list_strict_fp",
+          "pos": 87,
+          "page": 4,
+          "lines": [
+            9
+          ],
+          "text": "4.（多选）2026 年12 月9 日至10 日，中央经济工作会议在北京举行。会议认为，做好"
+        },
+        {
+          "side": "list_strict_fp",
+          "pos": 87,
+          "page": 4,
+          "lines": [
+            16,
+            17
+          ],
+          "text": "5.（单选）2026 年12 月9 日至10 日，中央经济工作会议在北京举行。会议指出，要扎实推进经济社会绿色低碳转型。"
+        },
+        {
+          "side": "list_strict_fn",
+          "pos": 19,
+          "page": 2,
+          "lines": [
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            45
+          ],
+          "text": "• We introduce a synthetic task that separately controls the length of c and its"
+        },
+        {
+          "side": "list_strict_fn",
+          "pos": 19,
+          "page": 2,
+          "lines": [
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36
+          ],
+          "text": "• We show, in two model families, that thinking collapse depends on task difficu"
+        },
+        {
+          "side": "list_strict_fn",
+          "pos": 12,
+          "page": 508,
+          "lines": [
+            24,
+            25
+          ],
+          "text": "● 使用TBuf 时可以不需要重复进行申请释放内存操作。 / 一个使用TBuf 数据结构的样例展示如下所示："
+        },
+        {
+          "side": "list_strict_fn",
+          "pos": 36,
+          "page": 9,
+          "lines": [
+            3
+          ],
+          "text": "• 14.有权制止除佩带规定标志以外的任何人进入考场，有权"
+        },
+        {
+          "side": "list_strict_fn",
+          "pos": 72,
+          "page": 773,
+          "lines": [
+            39
+          ],
+          "text": "（7）计算v0"
+        },
+        {
+          "side": "list_strict_fn",
+          "pos": 87,
+          "page": 4,
+          "lines": [
+            2,
+            4
+          ],
+          "text": "3.（单选）2026 年12 月9 日至10 日，中央经济工作会议在北京举行。会议指出，要实 / ）的财政政策。"
+        },
+        {
+          "side": "list_strict_fn",
+          "pos": 87,
+          "page": 4,
+          "lines": [
+            9,
+            10
+          ],
+          "text": "4.（多选）2026 年12 月9 日至10 日，中央经济工作会议在北京举行。会议认为，做好 / 明年经济工作，要把握好几个重大问题。包括以下（"
+        },
+        {
+          "side": "list_strict_fn",
+          "pos": 87,
+          "page": 4,
+          "lines": [
+            16,
+            17,
+            18,
+            19
+          ],
+          "text": "5.（单选）2026 年12 月9 日至10 日，中央经济工作会议在北京举行。会议指出，要扎 / 实推进经济社会绿色低碳转型。稳步落实碳排放双控制度，引导高载能"
+        },
+        {
+          "side": "list_strict_fn",
+          "pos": 72,
+          "page": 773,
+          "lines": [
+            33
+          ],
+          "text": "（6）接下来要计算y对v 0的导数值和y对v的导数值，因为v 0和1"
+        },
+        {
+          "side": "list_strict_fn",
+          "pos": 88,
+          "page": 2,
+          "lines": [
+            15,
+            16
+          ],
+          "text": "5. “任现职以来发表的论文、著作(教材、译著)情况”栏， / 请按照核心期刊发表论文、著(译)作、普通期刊发表论文顺序填写；"
+        }
+      ]
+    },
+    {
+      "id": "P106-PD-07",
+      "category": "product_defect",
+      "group": "其他非列表行误判为列表项（角色误报）",
+      "basis": "与 GT 列表无显著行交集的列表误报，包括复选框“□异常”（pos 34）、人名短横线“– Michelangelo Buonarroti”（pos 17）、参考文献/题号编号混排与正文续行（如 pos 42、pos 72 数学推导编号）等。",
+      "action": "每个样本均附页码与行下标可复现；按规则达标后不再为长尾逐项加正则。",
+      "counts": {
+        "heading_fp": 0,
+        "heading_fn": 0,
+        "heading_wrong_level": 0,
+        "list_strict_fp": 8,
+        "list_strict_fn": 0
+      },
+      "sample_count": 8,
+      "samples": [
+        {
+          "side": "list_strict_fp",
+          "pos": 16,
+          "page": 29,
+          "lines": [
+            64
+          ],
+          "text": "• Opus 5.5 wrote the least code (2,178 lines) and fine-tuned"
+        },
+        {
+          "side": "list_strict_fp",
+          "pos": 17,
+          "page": 3,
+          "lines": [
+            30
+          ],
+          "text": "– Michelangelo Buonarroti"
+        },
+        {
+          "side": "list_strict_fp",
+          "pos": 19,
+          "page": 2,
+          "lines": [
+            46
+          ],
+          "text": "• The OPSD teacher need not generate the answer: it can atte"
+        },
+        {
+          "side": "list_strict_fp",
+          "pos": 34,
+          "page": 41,
+          "lines": [
+            12
+          ],
+          "text": "□异常"
+        },
+        {
+          "side": "list_strict_fp",
+          "pos": 34,
+          "page": 41,
+          "lines": [
+            14
+          ],
+          "text": "□异常"
+        },
+        {
+          "side": "list_strict_fp",
+          "pos": 42,
+          "page": 5,
+          "lines": [
+            102
+          ],
+          "text": "(19); 78 concern the model or algorithm and 65 data, environ"
+        },
+        {
+          "side": "list_strict_fp",
+          "pos": 59,
+          "page": 45,
+          "lines": [
+            73,
+            75
+          ],
+          "text": "2. If QN spans the full current column space and the refit"
+        },
+        {
+          "side": "list_strict_fp",
+          "pos": 72,
+          "page": 773,
+          "lines": [
+            33,
+            34,
+            35
+          ],
+          "text": "（6）接下来要计算y对v 0的导数值和y对v的导数值，因为v 0和1"
+        }
+      ]
+    },
+    {
+      "id": "P106-PD-08",
+      "category": "product_defect",
+      "group": "纯列表角色漏召（未被任何列表预测配对覆盖）",
+      "basis": "排除折行跨度配对、pos 5 乱码行与 pos 37 列表链截断后，剩余未配对的 GT 列表项（如 pos 88 表单填写说明编号段落，行首为多行折行的“4. / 5. 填写规则”，模型判为正文）。",
+      "action": "属真实列表角色召回缺口；已绑定页码与行下标，当前列表严格 F1=0.9116、角色 F1=0.9478 达标，不为长尾改阈值。",
+      "counts": {
+        "heading_fp": 0,
+        "heading_fn": 0,
+        "heading_wrong_level": 0,
+        "list_strict_fp": 0,
+        "list_strict_fn": 4
+      },
+      "sample_count": 4,
+      "samples": [
+        {
+          "side": "list_strict_fn",
+          "pos": 16,
+          "page": 29,
+          "lines": [
+            64,
+            65,
+            66,
+            67,
+            68,
+            69
+          ],
+          "text": "• Opus 5.5 wrote the least code (2,178 lines) and fine-tuned all weights from th"
+        },
+        {
+          "side": "list_strict_fn",
+          "pos": 18,
+          "page": 9,
+          "lines": [
+            76
+          ],
+          "text": "• Reflection coeﬀicient: Γ = (z −1)/(z + 1) How far is the point from"
+        },
+        {
+          "side": "list_strict_fn",
+          "pos": 19,
+          "page": 2,
+          "lines": [
+            46,
+            47,
+            48,
+            49,
+            50
+          ],
+          "text": "• The OPSD teacher need not generate the answer: it can attend back to it in its"
+        },
+        {
+          "side": "list_strict_fn",
+          "pos": 88,
+          "page": 2,
+          "lines": [
+            11,
+            12,
+            13,
+            14
+          ],
+          "text": "4. “取得专业学历学位相关情况”的“毕（肄、结）业时间 / 及学制”栏，应将非选择项目划去；“学历”请依据毕业证书载明"
+        }
+      ]
+    },
+    {
+      "id": "P106-RC-01",
+      "category": "residual_closed",
+      "group": "源 PDF 文本层 CMap 乱码行导致的破折号列表双向误差",
+      "basis": "pos 5 多行（GT 行 [3]、[15]、[16]）文本为“———^５２]U：…”乱码字符，GT 依原视觉标为破折号列表，模型对部分乱码行判列表、部分不判，产生 1 个 strict FP 与 3 个 strict FN。",
+      "action": "源文件字体编码损坏，文本规则不可泛化；冻结 GT 原样保留计入分母，关闭该项。",
+      "counts": {
+        "heading_fp": 0,
+        "heading_fn": 0,
+        "heading_wrong_level": 0,
+        "list_strict_fp": 1,
+        "list_strict_fn": 3
+      },
+      "sample_count": 4,
+      "samples": [
+        {
+          "side": "list_strict_fp",
+          "pos": 5,
+          "page": 4,
+          "lines": [
+            14
+          ],
+          "text": "———^５１]U： Q©CD §¨QN³´CD；"
+        },
+        {
+          "side": "list_strict_fn",
+          "pos": 5,
+          "page": 4,
+          "lines": [
+            15
+          ],
+          "text": "———^５２]U： ¤À；"
+        },
+        {
+          "side": "list_strict_fn",
+          "pos": 5,
+          "page": 4,
+          "lines": [
+            16
+          ],
+          "text": "———^５３]U：¥¼。"
+        },
+        {
+          "side": "list_strict_fn",
+          "pos": 5,
+          "page": 4,
+          "lines": [
+            3
+          ],
+          "text": "———^４０]U： Q©CD　±²QN³´CD；"
+        }
+      ]
+    },
+    {
+      "id": "P106-RC-02",
+      "category": "residual_closed",
+      "group": "文档大题名/医疗表单票据抬头/页眉刊名与章节标题的口径边界",
+      "basis": "GT 惯例不把表单票据抬头（手术安全核查表、麻醉术后访视记录、入院记录、出院记录、电子发票）、页眉处论文题名或刊名/报告名（ATLAS、地理空间信息、利用正射影像立体像对的无人机测图系统）计为章节标题，模型按粗体大字号判为 H1。",
+      "action": "属“文档标题 vs 章节标题”语义口径边界；关闭不改主链路，避免放宽通用粗体大字号规则伤主集 F1。",
+      "counts": {
+        "heading_fp": 9,
+        "heading_fn": 0,
+        "heading_wrong_level": 0,
+        "list_strict_fp": 0,
+        "list_strict_fn": 0
+      },
+      "sample_count": 9,
+      "samples": [
+        {
+          "side": "heading_fp",
+          "pos": 33,
+          "page": 37,
+          "lines": [
+            1
+          ],
+          "text": "手术安全核查表",
+          "pred_level": 1
+        },
+        {
+          "side": "heading_fp",
+          "pos": 34,
+          "page": 41,
+          "lines": [
+            1
+          ],
+          "text": "麻醉术后访视记录",
+          "pred_level": 1
+        },
+        {
+          "side": "heading_fp",
+          "pos": 68,
+          "page": 14,
+          "lines": [
+            1
+          ],
+          "text": "入院记录",
+          "pred_level": 1
+        },
+        {
+          "side": "heading_fp",
+          "pos": 69,
+          "page": 49,
+          "lines": [
+            1
+          ],
+          "text": "出院记录",
+          "pred_level": 1
+        },
+        {
+          "side": "heading_fp",
+          "pos": 70,
+          "page": 1,
+          "lines": [
+            1
+          ],
+          "text": "电子发票(普通发票)",
+          "pred_level": 1
+        },
+        {
+          "side": "heading_fp",
+          "pos": 71,
+          "page": 1,
+          "lines": [
+            1
+          ],
+          "text": "电子发票(普通发票)",
+          "pred_level": 1
+        },
+        {
+          "side": "heading_fp",
+          "pos": 20,
+          "page": 1,
+          "lines": [
+            0,
+            1
+          ],
+          "text": "ATLAS: Agentic ASR Tuning for Research Labor Scaling",
+          "pred_level": 1
+        },
+        {
+          "side": "heading_fp",
+          "pos": 1021,
+          "page": 1,
+          "lines": [
+            84
+          ],
+          "text": "地理空间信息",
+          "pred_level": 1
+        },
+        {
+          "side": "heading_fp",
+          "pos": 1021,
+          "page": 1,
+          "lines": [
+            45
+          ],
+          "text": "利用正射影像立体像对的无人机测图系统",
+          "pred_level": 1
+        }
+      ]
+    },
+    {
+      "id": "P106-RC-03",
+      "category": "residual_closed",
+      "group": "报刊系列栏眉/报眉刊名/短粗体术语标签等弱标题边界 FP",
+      "basis": "剩余弱标题边界 FP 共 7 项：报纸系列栏眉“深化改革启新程”之上海/山东/浙江篇（pos 1024）、报眉社名“国家统计局”（pos 1031）、短粗体术语标签 Neurorights（pos 1003）、正文缩写 IAM（pos 52）、图例标签“1: boundary”（pos 80）。",
+      "action": "样本少且各自版式语义特殊，为消除它们加专属正则属于单点过拟合；按用户规则保守关闭并登记。",
+      "counts": {
+        "heading_fp": 7,
+        "heading_fn": 0,
+        "heading_wrong_level": 0,
+        "list_strict_fp": 0,
+        "list_strict_fn": 0
+      },
+      "sample_count": 7,
+      "samples": [
+        {
+          "side": "heading_fp",
+          "pos": 52,
+          "page": 47,
+          "lines": [
+            32
+          ],
+          "text": "IAM",
+          "pred_level": 1
+        },
+        {
+          "side": "heading_fp",
+          "pos": 80,
+          "page": 46,
+          "lines": [
+            75,
+            78
+          ],
+          "text": "1: boundary",
+          "pred_level": 2
+        },
+        {
+          "side": "heading_fp",
+          "pos": 1003,
+          "page": 20,
+          "lines": [
+            85
+          ],
+          "text": "Neurorights",
+          "pred_level": 3
+        },
+        {
+          "side": "heading_fp",
+          "pos": 1024,
+          "page": 1,
+          "lines": [
+            153
+          ],
+          "text": "“深化改革启新程”之上海篇",
+          "pred_level": 1
+        },
+        {
+          "side": "heading_fp",
+          "pos": 1024,
+          "page": 1,
+          "lines": [
+            195
+          ],
+          "text": "“深化改革启新程”之山东篇",
+          "pred_level": 1
+        },
+        {
+          "side": "heading_fp",
+          "pos": 1024,
+          "page": 1,
+          "lines": [
+            341
+          ],
+          "text": "“深化改革启新程”之浙江篇",
+          "pred_level": 1
+        },
+        {
+          "side": "heading_fp",
+          "pos": 1031,
+          "page": 1,
+          "lines": [
+            370
+          ],
+          "text": "国家统计局",
+          "pred_level": 1
+        }
+      ]
+    },
+    {
+      "id": "P106-RC-04",
+      "category": "residual_closed",
+      "group": "半页目录半页正文页的整页目录保护代价",
+      "basis": "pos 1025 左栏为 Contents 目录，右栏 A. Implementation Details / A.1. Settings and extraction 为真实小节标题；整页 is_toc_page 一刀切保护导致其漏召 2 个 H。",
+      "action": "已实测为 TITLE 区域加豁免会让主 90 目录页“第一篇/附录”等新增 5 个 FP，为保护主集指标明确保留此权衡。",
+      "counts": {
+        "heading_fp": 0,
+        "heading_fn": 2,
+        "heading_wrong_level": 0,
+        "list_strict_fp": 0,
+        "list_strict_fn": 0
+      },
+      "sample_count": 2,
+      "samples": [
+        {
+          "side": "heading_fn",
+          "pos": 1025,
+          "page": 16,
+          "lines": [
+            120
+          ],
+          "text": "A. Implementation Details",
+          "gt_level": 1
+        },
+        {
+          "side": "heading_fn",
+          "pos": 1025,
+          "page": 16,
+          "lines": [
+            121
+          ],
+          "text": "A.1. Settings and extraction",
+          "gt_level": 2
+        }
+      ]
+    },
+    {
+      "id": "P106-RC-05",
+      "category": "residual_closed",
+      "group": "特殊分隔符/全角乱码/跨栏无编号标题漏召长尾",
+      "basis": "包括 pos 6 全角乱码“５．２ VNWH-.”（PDF 抽取字符编码异常）、pos 10“03｜…”竖线分隔、pos 23 英文无编号标题折行首行未并全、pos 1023 超过 32 字长的粗体英文标题、pos 1037 侧栏独立短标题（与竖排标题同页干扰）。",
+      "action": "均已定位页码与行下标；继续加形态正则边际收益低且有回归风险，按达标冻结原则关闭。",
+      "counts": {
+        "heading_fp": 0,
+        "heading_fn": 5,
+        "heading_wrong_level": 0,
+        "list_strict_fp": 0,
+        "list_strict_fn": 0
+      },
+      "sample_count": 5,
+      "samples": [
+        {
+          "side": "heading_fn",
+          "pos": 6,
+          "page": 6,
+          "lines": [
+            44
+          ],
+          "text": "５．２　VNWH-.",
+          "gt_level": 2
+        },
+        {
+          "side": "heading_fn",
+          "pos": 10,
+          "page": 18,
+          "lines": [
+            0
+          ],
+          "text": "03｜我国公共云发展态势和面临的问题",
+          "gt_level": 1
+        },
+        {
+          "side": "heading_fn",
+          "pos": 23,
+          "page": 3,
+          "lines": [
+            24
+          ],
+          "text": "Exploration and Analysis of Reinforcement Learning",
+          "gt_level": 3
+        },
+        {
+          "side": "heading_fn",
+          "pos": 1023,
+          "page": 50,
+          "lines": [
+            107
+          ],
+          "text": "K Construction and Preparation of Large-Scale Viral Assemblies",
+          "gt_level": 1
+        },
+        {
+          "side": "heading_fn",
+          "pos": 1037,
+          "page": 1,
+          "lines": [
+            257
+          ],
+          "text": "今年春运全社会跨区域人员流动量预计将达95亿人次",
+          "gt_level": 2
+        }
+      ]
+    }
+  ]
+}
