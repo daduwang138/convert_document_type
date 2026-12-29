@@ -6,7 +6,12 @@ from pathlib import Path
 from typing import Protocol
 
 from convert_tool.domain.exceptions import TaskCancelledError
-from convert_tool.domain.value_objects import ConversionKey, ImageExportOptions, LayoutMode
+from convert_tool.domain.value_objects import (
+    ArtifactInfo,
+    ConversionKey,
+    ImageExportOptions,
+    LayoutMode,
+)
 
 # 多帧图片转 PDF 必须全部帧同时驻留内存（PIL save_all 的约束），
 # 转换器与文档操作共用同一上限。
@@ -26,6 +31,13 @@ class ConversionContext:
     # 进度上报：转换器在页级循环里调用，参数为 0–100 的完成百分比。
     # 由应用层注入（写库节流在应用层做），转换器只管如实上报。
     report_progress: Callable[[int], None] | None = None
+    # 产物形态上报（目前仅 PDF → Word）：转换完成、产物定稿后调用一次。
+    report_artifact: Callable[[ArtifactInfo], None] | None = None
+
+    def publish_artifact(self, info: ArtifactInfo) -> None:
+        """上报最终产物形态摘要；未接入回调时为空操作，不影响转换结果。"""
+        if self.report_artifact is not None:
+            self.report_artifact(info)
 
     def abort_if_requested(self) -> None:
         if self.should_abort is not None and self.should_abort():

@@ -5,6 +5,7 @@ from typing import BinaryIO, Protocol, TypeVar, runtime_checkable
 
 from .entities import ConversionTask
 from .value_objects import (
+    ArtifactInfo,
     BlobRef,
     Capability,
     ConversionKey,
@@ -31,6 +32,7 @@ class ConversionRunner(Protocol):
         self,
         task: ConversionTask,
         on_progress: Callable[[int], None] | None = None,
+        on_artifact: Callable[[ArtifactInfo], None] | None = None,
     ) -> Document: ...
 
 

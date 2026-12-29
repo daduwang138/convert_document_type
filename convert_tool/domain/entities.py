@@ -6,6 +6,7 @@ from datetime import datetime
 
 from .exceptions import DomainError, InvalidTaskStateError
 from .value_objects import (
+    ArtifactInfo,
     Document,
     FileFormat,
     ImageExportOptions,
@@ -50,6 +51,8 @@ class ConversionTask:
     inputs: tuple[Document, ...] = ()
     # 任务类型：普通转换 / 文档操作 / OCR 流水线（决定续传分派）
     kind: TaskKind = TaskKind.CONVERSION
+    # 产物形态摘要（目前仅 PDF → Word 上报）；None 表示尚未完成或不适用
+    artifact_info: ArtifactInfo | None = None
 
     @classmethod
     def create(
@@ -97,11 +100,17 @@ class ConversionTask:
         self.progress = max(self.progress, min(99, int(percent)))
         self._touch(now)
 
-    def complete(self, result: Document, now: datetime) -> None:
+    def complete(
+        self,
+        result: Document,
+        now: datetime,
+        artifact: ArtifactInfo | None = None,
+    ) -> None:
         self._ensure(TaskStatus.RUNNING, "标记完成")
         self.status = TaskStatus.COMPLETED
         self.progress = 100
         self.result = result
+        self.artifact_info = artifact
         self._touch(now)
 
     def _converge(
@@ -220,6 +229,7 @@ class ConversionTask:
         self.status = TaskStatus.PENDING
         self.progress = 0
         self.result = None
+        self.artifact_info = None
         self.error = None
         self.error_code = None
         self.cancel_requested = False

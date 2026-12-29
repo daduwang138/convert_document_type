@@ -141,6 +141,38 @@ const interaction = {};
     status: 'failed', progress: 42, created_at: '2026-01-08T10:30:00+00:00',
     error_code: 'boom', error: '炸了', stages: [{ status: 'completed' }], resumable: true,
   }, 7);
+
+  // 产物形态展示：自动落版保留原版式给提示；显式 fixed 不提示；可编辑页数漂移如实显示。
+  const artifactSeeds = [
+    { id: 'a-fixed', source_name: 'auto-fixed.pdf', source_format: 'pdf', target_format: 'docx',
+      status: 'completed', progress: 100, created_at: '2026-02-01T10:00:00',
+      layout: 'flow', artifact_kind: 'fixed', textbox_ratio: 1.0, table_count: 0,
+      page_count_match: true, source_pages: 1, output_pages: 1 },
+    { id: 'a-reflow', source_name: 'flow.pdf', source_format: 'pdf', target_format: 'docx',
+      status: 'completed', progress: 100, created_at: '2026-02-01T11:00:00',
+      layout: 'flow', artifact_kind: 'reflow', textbox_ratio: 0, table_count: 2,
+      page_count_match: false, source_pages: 3, output_pages: 5 },
+    { id: 'a-explicit-fixed', source_name: 'explicit-fixed.pdf', source_format: 'pdf', target_format: 'docx',
+      status: 'completed', progress: 100, created_at: '2026-02-01T12:00:00',
+      layout: 'fixed', artifact_kind: 'fixed', textbox_ratio: 1.0, table_count: 0,
+      page_count_match: true, source_pages: 1, output_pages: 1 },
+  ];
+  for (const item of artifactSeeds) state.tasks.set(item.id, item);
+  state.taskFilter = 'all';
+  state.taskPage = 1;
+  renderTasks();
+  interaction.artifactRows = {};
+  for (const item of artifactSeeds) {
+    const row = document.querySelector(`#task-list .task[data-task-id="${item.id}"]`);
+    interaction.artifactRows[item.id] = row ? {
+      text: row.querySelector('.task-notes').textContent,
+      tag: row.querySelector('.artifact-tag')?.textContent || '',
+      hint: row.querySelector('.artifact-hint')?.textContent || '',
+    } : null;
+  }
+  interaction.artifactLabels = ['reflow', 'mixed', 'fixed', 'raster'].map(
+    (kind) => window.ConvertCore.artifactView({ artifact_kind: kind }).label
+  );
   interaction.pollDelays = [0, 1, 2, 3, 4, 10].map((n) => window.ConvertCore.pollDelay(n));
   interaction.maxPollFailures = window.ConvertCore.MAX_POLL_FAILURES;
 
@@ -505,6 +537,22 @@ def test_task_view_model_is_shared_between_frontends(rendered):
     assert vm["selectable"] is True
     assert vm["cancelable"] is False
     assert vm["resumable"] is True
+
+
+def test_task_list_shows_artifact_form_and_fallback_hint(rendered):
+    interaction = rendered["interaction"]
+    assert interaction["artifactLabels"] == ["可编辑", "部分定位", "保留原版式", "整页图片"]
+    auto_fixed = interaction["artifactRows"]["a-fixed"]
+    assert auto_fixed is not None and auto_fixed["tag"] == "保留原版式"
+    assert "文本框 100%" in auto_fixed["text"]
+    assert "自动" in auto_fixed["hint"] and "回退" in auto_fixed["hint"]
+    flow = interaction["artifactRows"]["a-reflow"]
+    assert flow is not None and flow["tag"] == "可编辑"
+    assert "页数不一致" in flow["text"] and "3" in flow["text"] and "5" in flow["text"]
+    assert flow["hint"] == ""
+    explicit_fixed = interaction["artifactRows"]["a-explicit-fixed"]
+    assert explicit_fixed is not None and explicit_fixed["tag"] == "保留原版式"
+    assert explicit_fixed["hint"] == ""
 
 
 def test_polling_backoff_sequence(rendered):

@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from convert_tool.domain.exceptions import ConversionError
+from convert_tool.domain.ports import OcrEngine
 from convert_tool.domain.value_objects import (
     CoordinateSpace,
     Document,
@@ -18,6 +19,7 @@ from convert_tool.domain.value_objects import (
     OcrPage,
     OcrStatus,
 )
+from convert_tool.infrastructure.document_ir import CharBox, chars_from_ocr_page
 from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 from convert_tool.infrastructure.resources import process_resources
 
@@ -48,6 +50,16 @@ def resolve_source(document: Document | Path, storage=None) -> Path:
     if storage is None:
         raise ConversionError("OCR 引擎缺少存储解析器")
     return storage.path_of(document)
+
+
+def recognize_chars(
+    engine: OcrEngine,
+    document: Document,
+    on_page: Callable[[int, int], None] | None = None,
+) -> tuple[tuple[CharBox, ...], ...]:
+    """调用 OCR 引擎并返回逐页统一字符单元（P1-03 新接口；不改变现有转换流程）。"""
+    pages = engine.recognize(document, on_page=on_page)
+    return tuple(chars_from_ocr_page(page) for page in pages)
 
 
 def iter_render_pages(document: Document | Path, storage=None, zoom: float | None = None):

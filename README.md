@@ -26,7 +26,7 @@
 - **格式转换（177 条）**：覆盖图片、PDF、Office、表格数据、文本、Markdown、HTML、邮件、EPUB、漫画等 **33 种源格式 → 24 种目标格式**。
 - **文档操作（24 项）**：合并、拆分、旋转、裁剪、页码、水印、压缩、加密、脱敏、表单、批注、差异比较、字段抽取、发票台账、分类归档，以及改字/删字/换图等块级编辑。
 - **OCR 与版面分析**：扫描件转可搜索 PDF / TXT、版面分析、阶段化 OCR 流水线；引擎按 **RapidOCR > Tesseract > Windows OCR** 自动选择，拍照件支持透视与弯曲矫正，表格小字自适应放大，漏识别行可按证据补回。
-- **PDF→Word 页数与版面双守护**：支持「可编辑 / 保留原版式」。自动模式先完成版面修复，再核验页数与版面：达标保留可编辑结果，仍不达标才回退固定版式（页数严格一致）；≥800 页直接走固定版式，固定版式仍失败则整页原图落版。显式选择「可编辑」时不做页数回退，页数可能多于源文件。固定版式与流式均支持公式转 OMML、跨页表头回填、多级表头与浮动图注归位。
+- **PDF→Word 页数与版面双守护**：支持「可编辑 / 保留原版式」。自动模式先完成版面修复，再核验页数与版面：达标保留可编辑结果，仍不达标才回退固定版式（页数严格一致）；≥800 页直接走固定版式，固定版式仍失败则整页原图落版。显式选择「可编辑」（`layout=flow`）时不做页数回退，页数可能多于源文件（单页高密度多栏保护除外）。固定版式与流式均支持公式转 OMML、跨页表头回填、多级表头与浮动图注归位。任务列表直接展示 PDF→Word 的**产物形态**（可编辑 / 部分定位 / 保留原版式 / 整页图片）、文本框占比、表格数与页数一致性（显式 `flow` 不额外启动 Office 数页数，未测得页数时如实显示「页数未核验」）；未选保留原版式却得到文本框定位或整页图片时给出自动落版/回退提示。
 - **绿色免安装版**：只保留绿色免安装版，目标电脑无需 Python；复制目录或 zip 后双击 exe 即可使用。
 
 ## 支持范围
@@ -146,8 +146,8 @@ convert-tool batch a.pdf b.pdf --template rules.json -o out
 | GET | `/api/health` | 健康检查与任务计数（仓储级状态统计） |
 | GET | `/api/metrics` | Prometheus 指标 |
 | GET | `/api/transformations` | 统一能力表（Web / CLI 唯一数据源） |
-| POST | `/api/conversions` | 多文件转换；可传 `target_format`、`password`、`layout=flow\|fixed`，默认自动做页数与版面回退 |
-| GET | `/api/tasks` | 批量查询进度（`?ids=a,b`、`limit`、`X-Total-Count`） |
+| POST | `/api/conversions` | 多文件转换；可传 `target_format`、`password`、`layout=flow\|fixed`；省略 `layout` 为自动模式（做页数与版面回退），显式 `flow` 不做页数回退 |
+| GET | `/api/tasks` | 批量查询进度（`?ids=a,b`、`limit`、`X-Total-Count`）；PDF→Word 任务含 `artifact_kind` / `textbox_ratio` / `table_count` / `page_count_match` / `source_pages` / `output_pages` / `layout` |
 | GET | `/api/tasks/{task_id}/result` | 下载结果 |
 | POST | `/api/tasks/{task_id}/cancel` | 协作式取消 |
 | POST | `/api/tasks/{task_id}/resume` | 断点续传（转换 / 文档操作 / OCR 流水线） |

@@ -242,6 +242,64 @@ def test_conversion_journey_tab_isolation_and_download(
     assert page.locator("#task-list .task").count() == 0
 
 
+def test_pdf_artifact_form_visible_and_restored_after_reload(
+    page: Page, live_server: str, tmp_path: Path
+) -> None:
+    """P1-01：真实上传 PDF 转 Word，任务列表显示产物形态并在刷新后保留。"""
+    pymupdf = pytest.importorskip("pymupdf")
+    two_col = tmp_path / "single_multicolumn.pdf"
+    plain = tmp_path / "plain_flow.pdf"
+    for target, dense in ((two_col, True), (plain, False)):
+        document = pymupdf.open()
+        try:
+            p = document.new_page(width=595, height=842)
+            if dense:
+                for index in range(60):
+                    y = 30 + index * 12
+                    p.insert_text((30, y), f"Left line {index}")
+                    p.insert_text((340, y), f"Right line {index}")
+            else:
+                p.insert_text((72, 100), "Plain editable body text for reflow check", fontsize=12)
+            document.save(str(target))
+        finally:
+            document.close()
+
+    _open_app(page, live_server)
+    page.set_input_files("#file-input", [str(two_col), str(plain)])
+    page.locator('#target-gallery .target-card[data-target="docx"]').click()
+    page.locator('input[name="layout-mode"][value="flow"]').check()
+    page.locator("#convert-btn:not([disabled])").click()
+
+    for name in ("single_multicolumn.pdf", "plain_flow.pdf"):
+        row = page.locator("#task-list .task").filter(has_text=name).first
+        row.wait_for(timeout=_FORMAT_WAIT_MS)
+        row.locator(".badge.completed").wait_for(timeout=_FORMAT_WAIT_MS)
+
+    fixed_row = page.locator("#task-list .task").filter(has_text="single_multicolumn.pdf").first
+    fixed_tag = fixed_row.locator(".artifact-tag")
+    assert fixed_tag.inner_text() == "保留原版式"
+    hint = fixed_row.locator(".artifact-hint").inner_text()
+    assert "保留原版式" in hint and "回退" in hint
+
+    flow_row = page.locator("#task-list .task").filter(has_text="plain_flow.pdf").first
+    assert flow_row.locator(".artifact-tag").inner_text() == "可编辑"
+
+    # 接口契约：不新增端点，现有 /api/tasks 直接返回产物形态字段。
+    fixed_id = fixed_row.get_attribute("data-task-id") or ""
+    payload = page.request.get(f"{live_server}/api/tasks?ids={fixed_id}").json()
+    assert len(payload) == 1
+    item = payload[0]
+    assert item["artifact_kind"] == "fixed"
+    assert item["textbox_ratio"] == 1.0
+    assert item["table_count"] == 0
+    assert "page_count_match" in item
+
+    page.reload(wait_until="domcontentloaded")
+    restored = page.locator("#task-list .task").filter(has_text="single_multicolumn.pdf").first
+    restored.locator(".badge.completed").wait_for(timeout=_FORMAT_WAIT_MS)
+    assert restored.locator(".artifact-tag").inner_text() == "保留原版式"
+
+
 def test_operation_journey_tab_isolation_and_download(
     page: Page, live_server: str, tmp_path: Path
 ) -> None:

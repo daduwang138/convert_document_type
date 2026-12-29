@@ -43,12 +43,12 @@ def test_frontend_waits_for_service_before_loading():
     assert "location.protocol === 'file:'" in app
     # 静态资源版本号必须随脚本更新递增。
     assert "app.js?v=56" in html
-    assert "core.js?v=10" in html
+    assert "core.js?v=11" in html
     # app.js 已按视图拆分为多个经典脚本，必须按顺序在入口前全部加载。
     modules = (
         "app-core.js?v=2",
         "app-convert.js?v=1",
-        "app-tasks.js?v=2",
+        "app-tasks.js?v=3",
         "app-operations.js?v=2",
         "app-capabilities.js?v=1",
     )
@@ -67,7 +67,7 @@ def test_theme_toggle_and_dark_variables_are_wired():
 
     assert 'id="theme-toggle"' in html
     assert 'name="color-scheme" content="light dark"' in html
-    assert "style.css?v=57" in html
+    assert "style.css?v=58" in html
     assert "localStorage.getItem('convert_theme')" in html
     assert ':root[data-theme="dark"]' in style
     assert "function initTheme()" in app

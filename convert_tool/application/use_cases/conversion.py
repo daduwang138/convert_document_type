@@ -21,6 +21,7 @@ from convert_tool.domain.ports import (
 )
 from convert_tool.domain.services import ConversionPolicy
 from convert_tool.domain.value_objects import (
+    ArtifactInfo,
     ConversionKey,
     Document,
     FileFormat,
@@ -142,9 +143,9 @@ class ExecuteConversionUseCase:
             # 20–95 的任务进度区间，并按百分比变化节流写库（大文件页数多，
             # 每页一次写库会拖慢转换）。
             progress = _ProgressState(expected=expected)
-            result = self._run_with_progress(task, self._progress_sink(task, progress))
+            result, artifact = self._run_with_progress(task, self._progress_sink(task, progress))
             expected = progress.expected if progress.expected is not None else expected
-            task.complete(result, self._clock())
+            task.complete(result, self._clock(), artifact=artifact)
             self._save(task, expected)
         except Exception as error:
             self._mark_failed(task_id, error)
@@ -207,15 +208,21 @@ class ExecuteConversionUseCase:
 
     def _run_with_progress(
         self, task: ConversionTask, on_progress: Callable[[int], None]
-    ) -> Document:
-        """调用执行器；执行器未实现进度回调时退化为普通调用。
+    ) -> tuple[Document, ArtifactInfo | None]:
+        """调用执行器并收集产物形态；未实现回调的旧执行器退化为普通调用。
 
-        进度是展示信息，不应成为执行器实现的硬性要求（旧实现/自定义实现仍可用）。
+        进度与产物摘要都是展示信息，不应成为执行器实现的硬性要求；产物摘要取
+        最后一次上报值，在任务完成时一次性随结果写入任务记录。
         """
         run = self._runner.run
+        reported: list[ArtifactInfo] = []
+        kwargs: dict[str, Callable[..., None]] = {}
         if accepts_keyword(run, "on_progress"):
-            return run(task, on_progress=on_progress)
-        return run(task)
+            kwargs["on_progress"] = on_progress
+        if accepts_keyword(run, "on_artifact"):
+            kwargs["on_artifact"] = reported.append
+        result = run(task, **kwargs) if kwargs else run(task)
+        return result, reported[-1] if reported else None
 
     def _progress_sink(self, task: ConversionTask, state: _ProgressState) -> Callable[[int], None]:
         """构造进度回调：把转换器的完成度写进任务（节流 + CAS 冲突重取）。

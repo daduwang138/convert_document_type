@@ -12,6 +12,7 @@ from convert_tool.domain.exceptions import (
     TaskCancelledError,
 )
 from convert_tool.domain.value_objects import (
+    ArtifactInfo,
     BlobRef,
     ConversionKey,
     Document,
@@ -38,7 +39,10 @@ class LocalConversionRunner:
         self._probe = cancellation_probe
 
     def run(
-        self, task: ConversionTask, on_progress: Callable[[int], None] | None = None
+        self,
+        task: ConversionTask,
+        on_progress: Callable[[int], None] | None = None,
+        on_artifact: Callable[[ArtifactInfo], None] | None = None,
     ) -> Document:
         key = ConversionKey(task.source.format, task.target_format)
         converter = self._registry.resolve(key)
@@ -50,6 +54,7 @@ class LocalConversionRunner:
             target_path=self._storage.path_of_ref(allocated),
             should_abort=(lambda: probe(task.id)) if probe is not None else None,
             report_progress=on_progress,
+            report_artifact=on_artifact,
             layout=task.layout,
             image_options=task.image_options,
         )

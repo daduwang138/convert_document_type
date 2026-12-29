@@ -138,6 +138,7 @@ def _fallback_fixed(
     counter: PageCounter,
     *,
     reason: str = "流式结果页数不一致",
+    on_pages: Callable[[int | None], None] | None = None,
 ) -> bool:
     from .pdf_fixed_layout import build_fixed_layout
 
@@ -175,6 +176,8 @@ def _fallback_fixed(
             )
             return False
         _swap_in(temp, target_docx)
+        if on_pages is not None:
+            on_pages(fixed_pages)
         logger.info(
             "页数守护：%s，已改用固定版式（定位式可编辑文本）保留原格式，共 %d 页；"
             "文本框公式转 OMML %d 处",
@@ -224,6 +227,7 @@ def _fallback_low_quality_flow(
     counter: PageCounter,
     *,
     rendered_pdf: Path | None = None,
+    on_rendered: Callable[[int | None], None] | None = None,
 ) -> str | None:
     """页数一致但行级版面严重错位时，保守回退固定版式。"""
     from .layout_quality import assess_docx_layout
@@ -254,9 +258,12 @@ def _fallback_low_quality_flow(
         source_pages,
         counter,
         reason="流式结果页数一致但版面错位明显",
+        on_pages=on_rendered,
     ):
         return "fixed"
     if _fallback_raster(source_pdf, target_docx, source_pages):
+        if on_rendered is not None:
+            on_rendered(source_pages)
         return "raster"
     return None
 
@@ -270,6 +277,7 @@ def enforce_page_count(
     fixed_already: bool = False,
     quality_gate: bool = False,
     allow_degrade: bool = True,
+    on_rendered: Callable[[int | None], None] | None = None,
 ) -> str:
     """核验并强制 Word 页数与源 PDF 一致。
 
@@ -301,6 +309,7 @@ def enforce_page_count(
                     fixed_already=False,
                     allow_degrade=allow_degrade,
                     rendered_pdf=shared,
+                    on_rendered=on_rendered,
                 )
     return _judge_page_count(
         source_pdf,
@@ -311,6 +320,7 @@ def enforce_page_count(
         quality_gate=quality_gate,
         fixed_already=fixed_already,
         allow_degrade=allow_degrade,
+        on_rendered=on_rendered,
     )
 
 
@@ -325,14 +335,22 @@ def _judge_page_count(
     fixed_already: bool,
     allow_degrade: bool = True,
     rendered_pdf: Path | None = None,
+    on_rendered: Callable[[int | None], None] | None = None,
 ) -> str:
+    if on_rendered is not None:
+        on_rendered(rendered)
     if rendered is None:
         logger.info("未检测到可用的 Office/WPS/LibreOffice，跳过 Word 页数核验")
         return "unverified"
     if rendered == source_pages:
         if quality_gate and not fixed_already:
             fallback_status = _fallback_low_quality_flow(
-                source_pdf, target_docx, source_pages, probe, rendered_pdf=rendered_pdf
+                source_pdf,
+                target_docx,
+                source_pages,
+                probe,
+                rendered_pdf=rendered_pdf,
+                on_rendered=on_rendered,
             )
             if fallback_status is not None:
                 return fallback_status
@@ -351,8 +369,12 @@ def _judge_page_count(
         source_pages,
         rendered,
     )
-    if not fixed_already and _fallback_fixed(source_pdf, target_docx, source_pages, probe):
+    if not fixed_already and _fallback_fixed(
+        source_pdf, target_docx, source_pages, probe, on_pages=on_rendered
+    ):
         return "fixed"
     if _fallback_raster(source_pdf, target_docx, source_pages):
+        if on_rendered is not None:
+            on_rendered(source_pages)
         return "raster"
     return "kept"

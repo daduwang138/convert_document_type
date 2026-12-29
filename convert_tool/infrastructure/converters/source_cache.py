@@ -24,6 +24,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
+from convert_tool.infrastructure.document_ir import CharBox, chars_from_rawdict
 from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
 #: 缓存的解析结果总字节上限。超过后不再缓存新页面（大文档退化为现解析）。
@@ -93,6 +94,10 @@ class SourceTextCache:
         if self._document is None:
             self._document = load_pymupdf().open(str(self._path))
         return self
+
+    def page_chars(self, index: int) -> tuple[CharBox, ...]:
+        """第 index 页的统一字符单元（文本层精确字符框与基线；仅供 IR 后续步骤使用）。"""
+        return chars_from_rawdict(self.page_rawdict(index))
 
     def close(self) -> None:
         document, self._document = self._document, None

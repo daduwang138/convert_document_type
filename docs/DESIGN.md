@@ -729,6 +729,23 @@ PDF 的页眉页脚是**每页各画一遍**的正文文本，pdf2docx 要么每
 
 **明确不做**（仍保留）：DWG/CAD（需私有引擎）、音视频（需 ffmpeg）、PST（Outlook 私有复合格式）、MOBI/AZW3（Kindle 私有 + DRM）、CAJ/XMind（私有）、LaTeX→PDF（需完整 TeX 发行版）、带 DRM 电子书（法律风险）。这些做「业界第一」也不现实，引入重依赖会拖累维护。
 
+### PDF → Word 产物形态上报与任务展示（P1-01）
+
+- **口径**：产物形态分四种：`reflow`（可编辑，正文无文本框）、`mixed`（部分定位）、`fixed`（保留原版式，有文字段落全在文本框内）、`raster`（整页图片）。同时记录 `textbox_ratio`（文本框内有文字段落 ÷ 全部有文字段落，无文字段落时为 `None`）、`table_count`、`page_count_match`、`source_pages`、`output_pages`。
+- **统计实现**：`infrastructure/converters/docx_structure.py` 流式解析 `word/document.xml`，`tools/eval_docx_structure.py` 直接复用同一 `inspect_docx`，生产口径与基线口径不会分叉。
+- **上报链路**：`PdfToDocxConverter.convert` 在 `_run_plan` / `_finish` 全部结束、产物定稿后统计一次，通过 `ConversionContext.report_artifact` → `LocalConversionRunner.run(..., on_artifact=...)` 回调上报；`ExecuteConversionUseCase` 在 `task.complete(..., artifact=info)` 时随结果一次性写入任务记录（CAS 提交，不产生额外版本竞争）。转换器不存任务级成员状态，并发任务互不污染。
+- **页数核验成本**：`output_pages` 优先复用页数守护 / 页数计数器已经测出的页数（守护测到回退稿页数时通过 `on_rendered` 回调同步更新最终值），**绝不**为上报字段额外调用 `docx_page_counter` 或启动 Office。显式 `layout=flow` 不触发页数守护，`output_pages` / `page_count_match` 为 `None`（前端显示「页数未核验」）。非 PDF→Word 任务字段为 `None`。
+- **接口与前端**：`GET /api/tasks` 的 `TaskSnapshot` 新增 `artifact_kind`、`textbox_ratio`、`table_count`、`page_count_match`、`source_pages`、`output_pages`、`layout`；未新增路由。`core.js` 纯函数 `artifactView` 计算标签、摘要与回退提示，`app-tasks.js` 在「备注」列渲染徽标、摘要与提示。`layout !== 'fixed'` 而产物为 `fixed` / `raster` 时给出提示（覆盖自动模式页数回退和单页高密度多栏保护落版）。
+
+### 统一字符单元 CharBox（P1-03，供 P1-04 使用）
+
+- **定义**：`CharBox`（`document_ir/model.py`）包含文字 `text`、外框 `box`、基线起点 `origin`、来源 `source`、字体 `font`、字号 `size`、颜色 `color`、置信度 `confidence` 与 `size_is_estimated` 标志。坐标统一为 PDF 点（左上角原点）。
+- **文本层入口**：`document_ir/chars.py` 的 `chars_from_rawdict` 直接读取 PyMuPDF `rawdict` 的逐字 `bbox` / `origin` 与 span 的字体、字号、颜色；`SourceTextCache.page_chars(index)` 提供缓存友好的逐页访问（保留空格字符，基线精确，`size_is_estimated=False`，`confidence=1.0`）。
+- **OCR 入口**：`chars_from_ocr_line` / `chars_from_ocr_lines` / `chars_from_ocr_page` 与 `ocr/engines.py` 的 `recognize_chars(engine, document, on_page=None)` 返回逐页 `CharBox` 元组。现有 OCR 引擎产出的是**行级** `OcrLine`（行框 + 置信度），没有逐字框、字体、字号：实现按字宽权重（全角 1.0、半角 0.55、空格 0.35、表意空格 1.0）在行框内横向切分字符框；坐标先经 `OcrGeometry.to_pdf_point` 归一；基线取行框下沿近似（`origin.y = box.y1`），字号取字符框（行框）在 PDF 点下的高度估算并标 `size_is_estimated=True`，`font` / `color` 置 `None`，置信度沿用行置信度。
+- **边界与诚实标注**：OCR 引擎可能省略或合并空格、个别字可能识别错（例如中英混排窄字距样本曾出现漏空格），转换器如实保留 `OcrLine.text`，不回填原文伪造识别结果；因此「同源 PDF 与其 200 dpi 扫描件一致」验收使用无内部空格的干净中文/数字行做精确文本与坐标比对，空格保留行为由独立单元测试覆盖。需要阅读顺序时由调用方（P1-04）传入排序后的行序列，P1-03 不重复实现阅读顺序排序。
+- **隔离性**：不改动 `scanned_pdf.py`、OCR 路由与任何现有转换流程；新接口仅新增方法与模块导出，打包由 `convert_tool` 静态导入自动收集，无新增依赖。
+- **实测**：`tests/test_document_ir.py::test_text_layer_and_200dpi_scan_produce_consistent_characters` 用本机 RapidOCR 对原 PDF 与 200 dpi 纯图像扫描版实测：4/4 行文字 100% 匹配，字符左边界最大偏差 **1.12 pt**（阈值 ≤4.0 pt）、基线近似最大偏差 **2.99 pt**（阈值 ≤5.0 pt）、估算字号最大偏差 **1.28 pt**（阈值 ≤3.5 pt）。
+
 ## 模型级公式识别
 
 项目统一 **Python 3.12**，`pix2tex 0.1.4` 及其依赖（`torch 2.15.0+cpu` / `transformers 5.23.0` / `tokenizers 0.23.3` 等）全部命中 cp312 预编译 wheel，**无需 MSVC、Rust 或独立虚拟环境**。在常规依赖之外再装：

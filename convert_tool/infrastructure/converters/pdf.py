@@ -475,8 +475,10 @@ class PdfToDocxConverter:
             plan = decide(facts, ir)
             logger.info("PDF→DOCX 计划：%s（%s）", plan.route.value, plan.reason)
 
-            outcome, engine = self._run_plan(context, ir, plan, source_pages)
-            self._finish(context, ir, outcome, engine, source_pages)
+            metrics: dict[str, int | None] = {}
+            outcome, engine = self._run_plan(context, ir, plan, source_pages, metrics=metrics)
+            self._finish(context, ir, outcome, engine, source_pages, metrics=metrics)
+            self._report_artifact(context, source_pages, metrics)
 
     def _finish(
         self,
@@ -485,6 +487,8 @@ class PdfToDocxConverter:
         outcome: str,
         engine: EngineKind,
         source_pages: int,
+        *,
+        metrics: dict[str, int | None] | None = None,
     ) -> None:
         """保真链与页数/版面守护；入口事实已在缓存内采集完毕。
 
@@ -535,6 +539,8 @@ class PdfToDocxConverter:
 
                 counter = rendered_docx_page_count
             draft_pages = counter(context.target_path)
+            if metrics is not None:
+                metrics["output_pages"] = draft_pages
             if draft_pages is None or draft_pages == source_pages:
                 # 初稿页数一致（或本机无法核验）：按原顺序跑完整条保真链。
                 results = chain.run(fidelity)
@@ -542,11 +548,14 @@ class PdfToDocxConverter:
             else:
                 results = chain.run(fidelity, include_deferred=False)
                 # 修复后先过页数与版面质量门：达标才值得花时间做公式识别。
-                status = self._enforce_page_count(context, source_pages, quality_gate=True)
+                status = self._enforce_page_count(
+                    context, source_pages, quality_gate=True, metrics=metrics
+                )
                 if status in {"fixed", "raster"}:
                     context.progress(99)
                     return
                 pre_ocr = _snapshot(context.target_path) if status == "matched" else None
+                pre_ocr_pages: int | None = source_pages if pre_ocr is not None else None
                 if pre_ocr is not None:
                     logger.info(
                         "初稿 %d 页与源 PDF 的 %d 页不一致，保真链修复后已达标，保留可编辑结果",
@@ -557,14 +566,18 @@ class PdfToDocxConverter:
                     results += chain.run_deferred(fidelity)
                     if pre_ocr is None:
                         # 没能留下副本：按原规则以页数为准。
-                        self._enforce_page_count(context, source_pages)
+                        self._enforce_page_count(context, source_pages, metrics=metrics)
                     else:
                         # 推迟的公式识别排在源行锁定之后，识别出的公式段落可能不再适配分页。
                         # 页数被改变时退回识别前已达标的可编辑稿，不退回文本框。
                         pages = counter(context.target_path)
+                        if metrics is not None:
+                            metrics["output_pages"] = pages
                         if pages is not None and pages != source_pages:
                             _restore(pre_ocr, context.target_path)
                             logger.info("公式识别改变了分页，已退回公式识别前的可编辑结果")
+                            if metrics is not None:
+                                metrics["output_pages"] = pre_ocr_pages
                 finally:
                     if pre_ocr is not None:
                         pre_ocr.unlink(missing_ok=True)
@@ -574,11 +587,13 @@ class PdfToDocxConverter:
             logger.info("保真链改写：%s", changed)
         if fixed_start:
             # 固定版式结果在保真链后再核验一次。
-            self._enforce_page_count(context, source_pages, fixed_already=True)
+            self._enforce_page_count(context, source_pages, fixed_already=True, metrics=metrics)
         elif verified:
             # 最终保真链可能改变行距/断行；即使页数仍一致，也要在默认自动模式下
             # 做一次保守版面质量门。用户显式选择流式时尊重其可编辑优先选择。
-            status = self._enforce_page_count(context, source_pages, quality_gate=True)
+            status = self._enforce_page_count(
+                context, source_pages, quality_gate=True, metrics=metrics
+            )
             if status in {"fixed", "raster"}:
                 context.progress(99)
 
@@ -613,6 +628,8 @@ class PdfToDocxConverter:
         ir: DocumentIR | None,
         plan: DocxPlan,
         source_pages: int,
+        *,
+        metrics: dict[str, int | None] | None = None,
     ) -> tuple[str, EngineKind]:
         """按计划执行一条路线；返回（_PLAN_* 结果, 实际引擎类型）。"""
         from .fidelity import EngineKind
@@ -628,7 +645,9 @@ class PdfToDocxConverter:
             self._scanned_fallback.convert(context)
             if context.target_path.exists():
                 # OCR 已经给出可编辑结果：即使页数略超也保留编辑能力，不许再覆盖成整页图片。
-                self._enforce_page_count(context, source_pages, allow_degrade=False)
+                self._enforce_page_count(
+                    context, source_pages, allow_degrade=False, metrics=metrics
+                )
             return _PLAN_DONE, engine
 
         if plan.route is Route.FIXED:
@@ -643,7 +662,7 @@ class PdfToDocxConverter:
                 progress=context.progress,
                 should_abort=context.should_abort,
             )
-            self._enforce_page_count(context, source_pages, fixed_already=True)
+            self._enforce_page_count(context, source_pages, fixed_already=True, metrics=metrics)
             context.progress(99)
             return _PLAN_DONE, engine
 
@@ -668,6 +687,11 @@ class PdfToDocxConverter:
                 source_pages,
                 self._docx_page_counter or rendered_docx_page_count,
                 reason=plan.reason,
+                on_pages=(
+                    (lambda pages: metrics.__setitem__("output_pages", pages))
+                    if metrics is not None
+                    else None
+                ),
             ):
                 context.progress(99)
                 return _PLAN_DONE, engine
@@ -698,8 +722,13 @@ class PdfToDocxConverter:
         fixed_already: bool = False,
         quality_gate: bool = False,
         allow_degrade: bool = True,
+        metrics: dict[str, int | None] | None = None,
     ) -> str:
         from .page_guard import enforce_page_count
+
+        def record_rendered(rendered: int | None) -> None:
+            if metrics is not None:
+                metrics["output_pages"] = rendered
 
         return enforce_page_count(
             context.source_path,
@@ -709,7 +738,28 @@ class PdfToDocxConverter:
             fixed_already=fixed_already,
             quality_gate=quality_gate,
             allow_degrade=allow_degrade,
+            on_rendered=record_rendered if metrics is not None else None,
         )
+
+    def _report_artifact(
+        self,
+        context: ConversionContext,
+        source_pages: int,
+        metrics: dict[str, int | None],
+    ) -> None:
+        """产物定稿后上报形态摘要；页数复用守护已测结果，不为上报额外调用计数器/Office。"""
+        from .docx_structure import artifact_info_from_docx
+
+        try:
+            info = artifact_info_from_docx(
+                context.target_path,
+                source_pages=source_pages,
+                output_pages=metrics.get("output_pages"),
+            )
+            if info is not None:
+                context.publish_artifact(info)
+        except Exception:  # 展示信息绝不能反过来让已成功的转换失败
+            logger.warning("统计 PDF→Word 产物形态失败", exc_info=True)
 
     def _use_fixed_layout(self, context: ConversionContext | None = None) -> bool:
         """是否走「保留原始版式」引擎。

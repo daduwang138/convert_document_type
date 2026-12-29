@@ -16,11 +16,16 @@ import subprocess
 import sys
 import tempfile
 import time
-import zipfile
 from collections import Counter
 from datetime import date
 from pathlib import Path
-from xml.etree.ElementTree import iterparse
+
+from convert_tool.infrastructure.converters.docx_structure import (
+    classify as classify,
+)
+from convert_tool.infrastructure.converters.docx_structure import (
+    inspect_docx as inspect_docx,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "tools" / "public_corpus.json"
@@ -29,9 +34,6 @@ BASELINE_JSON = ROOT / "docs" / "baselines" / "docx_structure.json"
 BASELINE_MD = ROOT / "docs" / "baselines" / "docx_structure.md"
 DEFAULT_MAX_PAGES = 20
 DEFAULT_TIMEOUT_SEC = 300
-
-_W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
-_M = "{http://schemas.openxmlformats.org/officeDocument/2006/math}"
 
 #: 产物形态：正文全部可重排 / 部分定位 / 文字全部在文本框里 / 只有图片 / 没有文字。
 OUTPUT_KINDS = ("reflow", "mixed", "fixed", "raster", "empty")
@@ -42,110 +44,6 @@ KIND_LABELS = {
     "raster": "整页图片",
     "empty": "无文字",
 }
-
-
-def inspect_docx(path: Path) -> dict:
-    """流式解析 document.xml 统计产物结构；大文档也不会把整份 XML 读进内存。
-
-    表格单元格里的段落算作正文：它们随表格一起重新排版。只统计有文字的段落，
-    保留原版式每页留的 1 磅占位空段不计入。
-    """
-    counts = {
-        "body_paragraphs": 0,
-        "textbox_paragraphs": 0,
-        "textboxes": 0,
-        "tables": 0,
-        "table_rows": 0,
-        "list_items": 0,
-        "omml": 0,
-        "chars": 0,
-    }
-    styles: Counter[str] = Counter()
-    # 每个尚未闭合的段落记录两项：是否有文字、是否为列表项。
-    paragraph_flags: list[list[bool]] = []
-    textbox_depth = 0
-    depth = 0
-
-    with zipfile.ZipFile(path) as archive:
-        images = sum(1 for name in archive.namelist() if name.startswith("word/media/"))
-        with archive.open("word/document.xml") as stream:
-            for event, elem in iterparse(stream, events=("start", "end")):
-                tag = elem.tag
-                if event == "start":
-                    depth += 1
-                    if tag == _W + "txbxContent":
-                        counts["textboxes"] += 1
-                        textbox_depth += 1
-                    elif tag == _W + "p":
-                        paragraph_flags.append([False, False])
-                    elif tag == _W + "tbl":
-                        counts["tables"] += 1
-                    elif tag == _W + "tr":
-                        counts["table_rows"] += 1
-                    elif tag == _W + "pStyle":
-                        name = elem.get(_W + "val", "")
-                        styles[name] += 1
-                        # 列表可以只靠段落样式实现，段落里不一定带编号属性。
-                        if name.startswith("List") and paragraph_flags:
-                            paragraph_flags[-1][1] = True
-                    elif tag == _W + "numPr":
-                        if paragraph_flags:
-                            paragraph_flags[-1][1] = True
-                    elif tag == _M + "oMath":
-                        counts["omml"] += 1
-                    continue
-
-                if tag in (_W + "t", _M + "t"):
-                    value = elem.text or ""
-                    if value.strip():
-                        counts["chars"] += len(value)
-                        if paragraph_flags:
-                            paragraph_flags[-1][0] = True
-                elif tag == _W + "txbxContent":
-                    textbox_depth -= 1
-                elif tag == _W + "p" and paragraph_flags:
-                    has_text, is_list = paragraph_flags.pop()
-                    if has_text:
-                        key = "textbox_paragraphs" if textbox_depth else "body_paragraphs"
-                        counts[key] += 1
-                    if is_list:
-                        counts["list_items"] += 1
-                depth -= 1
-                # 只保留 body 的直接子节点之前的部分：段落和表格处理完立即释放，
-                # 否则近千页文档的 XML 会整体留在内存里。
-                if depth == 2:
-                    elem.clear()
-
-    text_paragraphs = counts["body_paragraphs"] + counts["textbox_paragraphs"]
-    heading_paragraphs = sum(
-        number
-        for name, number in styles.items()
-        if name.lower().startswith("heading") or name.startswith("标题")
-    )
-    result = dict(counts)
-    result.update(
-        {
-            "images": images,
-            "styles": dict(sorted(styles.items())),
-            "heading_paragraphs": heading_paragraphs,
-            "editable_ratio": (
-                counts["body_paragraphs"] / text_paragraphs if text_paragraphs else None
-            ),
-            "kind": classify(counts, images),
-        }
-    )
-    return result
-
-
-def classify(counts: dict, images: int = 0) -> str:
-    """按文字所在的位置判断产物形态。"""
-    if counts["chars"] == 0:
-        return "raster" if images else "empty"
-    if counts["textboxes"] == 0:
-        return "reflow"
-    if counts["body_paragraphs"] == 0:
-        return "fixed"
-    return "mixed"
 
 
 def summarize(samples: dict[str, dict]) -> dict:

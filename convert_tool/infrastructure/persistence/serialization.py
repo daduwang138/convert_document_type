@@ -9,6 +9,7 @@ from datetime import datetime
 
 from convert_tool.domain.entities import ConversionTask
 from convert_tool.domain.value_objects import (
+    ArtifactInfo,
     Document,
     FileFormat,
     ImageExportOptions,
@@ -82,6 +83,7 @@ def task_to_dict(task: ConversionTask) -> dict:
         "operation_params": dict(task.operation_params),
         "inputs": [document_to_dict(item) for item in task.inputs],
         "kind": task.kind.value,
+        "artifact_info": task.artifact_info.to_dict() if task.artifact_info else None,
     }
 
 
@@ -115,4 +117,5 @@ def task_from_dict(data: dict) -> ConversionTask:
         operation_params=dict(data.get("operation_params") or {}),
         inputs=tuple(document_from_dict(item) for item in data.get("inputs", [])),
         kind=kind,
+        artifact_info=ArtifactInfo.from_dict(data.get("artifact_info")),
     )

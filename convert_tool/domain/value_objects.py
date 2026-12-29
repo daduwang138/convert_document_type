@@ -265,6 +265,57 @@ class ImageExportOptions:
         return cls(**values)  # type: ignore[arg-type]
 
 
+ARTIFACT_KINDS = ("reflow", "mixed", "fixed", "raster")
+
+
+@dataclass(frozen=True)
+class ArtifactInfo:
+    """PDF → Word 产物形态与结构摘要（由转换器上报，随任务持久化并返回给前端）。
+
+    kind 取值：reflow（可编辑/无文本框）、mixed（部分定位）、fixed（保留原版式/文字在文本框内）、
+    raster（整页图片）。textbox_ratio 为文本框内有文字段落占全部有文字段落的比例；
+    page_count_match 为 None 表示未核验页数（例如显式可编辑模式不额外启动 Office 数页数）。
+    """
+
+    kind: str
+    textbox_ratio: float | None = None
+    table_count: int | None = None
+    page_count_match: bool | None = None
+    source_pages: int | None = None
+    output_pages: int | None = None
+
+    def __post_init__(self) -> None:
+        if self.kind not in ARTIFACT_KINDS:
+            raise ValueError(f"未知的产物形态: {self.kind!r}")
+        if self.textbox_ratio is not None and not 0.0 <= self.textbox_ratio <= 1.0:
+            raise ValueError(f"文本框占比必须在 0–1 之间: {self.textbox_ratio}")
+        if self.table_count is not None and self.table_count < 0:
+            raise ValueError(f"表格数量不能为负: {self.table_count}")
+
+    def to_dict(self) -> dict[str, object]:
+        return {
+            "kind": self.kind,
+            "textbox_ratio": self.textbox_ratio,
+            "table_count": self.table_count,
+            "page_count_match": self.page_count_match,
+            "source_pages": self.source_pages,
+            "output_pages": self.output_pages,
+        }
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, object] | None) -> ArtifactInfo | None:
+        if not data or data.get("kind") not in ARTIFACT_KINDS:
+            return None
+        return cls(
+            kind=str(data["kind"]),
+            textbox_ratio=data.get("textbox_ratio"),  # type: ignore[arg-type]
+            table_count=data.get("table_count"),  # type: ignore[arg-type]
+            page_count_match=data.get("page_count_match"),  # type: ignore[arg-type]
+            source_pages=data.get("source_pages"),  # type: ignore[arg-type]
+            output_pages=data.get("output_pages"),  # type: ignore[arg-type]
+        )
+
+
 class TaskStatus(str, Enum):
     PENDING = "pending"
     RUNNING = "running"

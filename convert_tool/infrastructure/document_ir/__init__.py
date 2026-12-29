@@ -1,5 +1,11 @@
 """语义文档模型：描述文档结构，供各目标格式的渲染器共用。"""
 
+from .chars import (
+    chars_from_ocr_line,
+    chars_from_ocr_lines,
+    chars_from_ocr_page,
+    chars_from_rawdict,
+)
 from .model import (
     Align,
     Block,
@@ -52,6 +58,10 @@ __all__ = [
     "Run",
     "Source",
     "Table",
+    "chars_from_ocr_line",
+    "chars_from_ocr_lines",
+    "chars_from_ocr_page",
+    "chars_from_rawdict",
     "model_from_dict",
     "model_to_dict",
 ]

@@ -137,9 +137,23 @@ function renderTasks() {
     progressCell.append(progress, el('span', 'pct', view.progressText));
     row.appendChild(progressCell);
 
-    // 列 6：阶段 / 取消请求 / 错误；一行放不下靠 title 看全文
-    const notes = el('div', `task-notes${view.hasError ? ' failed' : ''}`, view.notes);
-    notes.title = view.notes;
+    // 列 6：产物形态 / 自动回退提示 / 阶段与错误
+    const notes = el('div', 'task-notes');
+    if (view.artifactText) {
+      const formLine = el('div', 'artifact-line');
+      formLine.appendChild(el('span', `artifact-tag ${view.artifactKind}`, view.artifactText));
+      formLine.appendChild(el('span', 'artifact-meta', view.artifactMeta));
+      notes.appendChild(formLine);
+      if (view.artifactHint) {
+        notes.appendChild(el('div', 'artifact-hint', view.artifactHint));
+      }
+    }
+    if (!view.artifactText || view.notes !== '—') {
+      notes.appendChild(el('div', `note-line${view.hasError ? ' failed' : ''}`, view.notes));
+    }
+    notes.title = [view.artifactMeta, view.artifactHint, view.notes !== '—' ? view.notes : '']
+      .filter(Boolean)
+      .join('\n');
     row.appendChild(notes);
 
     // 列 7：操作

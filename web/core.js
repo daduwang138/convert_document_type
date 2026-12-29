@@ -8,6 +8,13 @@
 
   const QUALITY_TEXT = { lossless: '无损', high: '高保真', best_effort: '尽力还原' };
 
+  const ARTIFACT_KIND_TEXT = {
+    reflow: '可编辑',
+    mixed: '部分定位',
+    fixed: '保留原版式',
+    raster: '整页图片',
+  };
+
   const KIND_LABEL = {
     conversion: '格式转换',
     operation: '文档操作',
@@ -211,11 +218,45 @@
     return { short: `${pad(date.getHours())}:${pad(date.getMinutes())}`, full: date.toLocaleString() };
   }
 
+  /** 产物形态文案与说明：只在纯逻辑内核计算，DOM 层只负责挂载。 */
+  function artifactView(task) {
+    const kind = task && task.artifact_kind ? String(task.artifact_kind) : '';
+    const label = ARTIFACT_KIND_TEXT[kind] || '';
+    if (!label) return { kind: '', label: '', meta: '', hint: '' };
+    const metaParts = [];
+    if (task.textbox_ratio !== null && task.textbox_ratio !== undefined) {
+      metaParts.push(`文本框 ${Math.round(Number(task.textbox_ratio) * 100)}%`);
+    }
+    if (task.table_count !== null && task.table_count !== undefined) {
+      metaParts.push(`表格 ${task.table_count}`);
+    }
+    if (task.page_count_match === true) {
+      metaParts.push(task.source_pages ? `页数一致(${task.source_pages}页)` : '页数一致');
+    } else if (task.page_count_match === false) {
+      const pair = task.source_pages != null && task.output_pages != null
+        ? `：源 ${task.source_pages} / 出 ${task.output_pages} 页` : '';
+      metaParts.push(`页数不一致${pair}`);
+    } else {
+      metaParts.push('页数未核验');
+    }
+    // 用户没选「保留原版式」却拿到固定/整页图产物时给出明确提示（含自动模式页数回退）。
+    let hint = '';
+    if (task.layout !== 'fixed' && kind === 'fixed') {
+      hint = '未选保留原版式，产物自动落版/回退为文本框定位：文字可改但不随段落重排（页数或版面守护、单页多栏保护均可能触发）。';
+    } else if (task.layout !== 'fixed' && kind === 'raster') {
+      hint = '未选保留原版式，产物自动回退为整页图片：文字不可直接编辑。';
+    }
+    return { kind, label, meta: metaParts.join(' · '), hint };
+  }
+
   /** 任务行视图模型：文案、编号、进度、备注只在这里算一次，两端只管渲染。 */
   function taskViewModel(task, number) {
     const terminal = isTerminal(task);
     const progress = Number(task.progress) || 0;
     const time = taskTime(task.created_at);
+    const artifact = task.status === 'completed' ? artifactView(task) : {
+      kind: '', label: '', meta: '', hint: '',
+    };
     const notes = [];
     if (task.current_stage) notes.push(`阶段：${task.current_stage}`);
     if (task.stages && task.stages.length) {
@@ -243,6 +284,10 @@
         ? 'done'
         : (task.status === 'failed' || task.status === 'expired') ? 'fail' : '',
       notes: notes.join(' · ') || '—',
+      artifactKind: artifact.kind,
+      artifactText: artifact.label,
+      artifactMeta: artifact.meta,
+      artifactHint: artifact.hint,
       hasError: Boolean(task.error),
       terminal,
       selectable: terminal,
@@ -254,6 +299,7 @@
 
   global.ConvertCore = {
     QUALITY_TEXT,
+    ARTIFACT_KIND_TEXT,
     KIND_LABEL,
     STATUS_TEXT,
     TASK_PAGE_SIZE,
@@ -277,6 +323,7 @@
     newestFirst,
     taskTime,
     taskViewModel,
+    artifactView,
     taskScope,
     tasksForScope,
     filteredTasks,

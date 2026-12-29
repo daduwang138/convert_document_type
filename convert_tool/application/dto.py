@@ -77,9 +77,19 @@ class TaskSnapshot:
     operation: str | None = None
     # 任务类型：conversion / operation / ocr_pipeline（续传按此分派）。
     kind: str = "conversion"
+    # 产物形态摘要：reflow / mixed / fixed / raster；非 PDF→Word 或未完成为 None。
+    artifact_kind: str | None = None
+    textbox_ratio: float | None = None
+    table_count: int | None = None
+    page_count_match: bool | None = None
+    source_pages: int | None = None
+    output_pages: int | None = None
+    # 用户提交的落版方式（flow / fixed / None 自动）；用于前端区分显式固定版式与自动落版。
+    layout: str | None = None
 
     @classmethod
     def from_task(cls, task: ConversionTask) -> TaskSnapshot:
+        artifact = task.artifact_info
         return cls(
             id=task.id,
             source_name=task.source.name,
@@ -107,6 +117,13 @@ class TaskSnapshot:
             error_code=task.error_code,
             operation=task.operation.value if task.operation else None,
             kind=task.kind.value,
+            artifact_kind=artifact.kind if artifact else None,
+            textbox_ratio=artifact.textbox_ratio if artifact else None,
+            table_count=artifact.table_count if artifact else None,
+            page_count_match=artifact.page_count_match if artifact else None,
+            source_pages=artifact.source_pages if artifact else None,
+            output_pages=artifact.output_pages if artifact else None,
+            layout=task.layout.value if task.layout else None,
         )
 
 

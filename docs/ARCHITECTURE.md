@@ -375,7 +375,7 @@ GET /api/transformations  ← 合并 conversion + operation + ocr
 | POST | `/api/ocr/analyze` | 版面分析 |
 | POST | `/api/ocr` | 扫描件 → 可搜索 PDF 或 TXT（同步） |
 | POST | `/api/operations` | 文档操作：提交时校验参数，非法 400；成功返回 `task_ids` |
-| GET | `/api/tasks` | 批量任务查询 |
+| GET | `/api/tasks` | 批量任务查询；响应含 PDF→Word 产物形态摘要字段（`artifact_kind` 等） |
 | GET | `/api/tasks/{task_id}/result` | 结果下载 |
 | POST | `/api/tasks/{task_id}/cancel` | 协作式取消 |
 | POST | `/api/tasks/{task_id}/resume` | 断点续传（转换 / 文档操作 / OCR 流水线） |
