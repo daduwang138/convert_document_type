@@ -18,6 +18,8 @@ from convert_tool.infrastructure.document_ir.model import (
 )
 from convert_tool.infrastructure.document_ir.page_tables import (
     PageTable,
+    _candidate_bands,
+    _Chunk,
     detect_page_tables,
     replace_with_page_tables,
 )
@@ -126,3 +128,25 @@ def test_replace_with_page_tables_removes_table_lines_and_keeps_caption() -> Non
     assert result[1].type is RegionType.TABLE
     assert result[1].block is table
     assert len(result[1].lines) == 2
+
+
+def test_candidate_bands_strip_same_height_prose_column() -> None:
+    """双栏论文中与右栏表格同高的左栏正文行应被剔除，不混进表带。"""
+    chunks: list[_Chunk] = []
+    for row_index in range(5):
+        y0 = 100 + row_index * 22
+        # 左栏正文：每行一条 24 字长句
+        chunks.append(_Chunk("本" * 24, 20, y0, 250, y0 + 10))
+        # 右栏 3 列表格：每行 3 个短单元格
+        for col in range(3):
+            x0 = 320 + col * 70
+            chunks.append(_Chunk(f"v{row_index}{col}", x0, y0, x0 + 30, y0 + 10))
+    rows = []
+    for row_index in range(5):
+        y = 100 + row_index * 22
+        rows.append([chunk for chunk in chunks if chunk.y0 == y])
+    bands = _candidate_bands(rows)
+    assert len(bands) == 1
+    kept = [chunk for row in bands[0] for chunk in row]
+    assert all(chunk.x0 >= 300 for chunk in kept)
+    assert len(kept) == 15

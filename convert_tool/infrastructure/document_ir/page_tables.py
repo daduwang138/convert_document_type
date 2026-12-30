@@ -188,6 +188,84 @@ def _table_row_like(row: Sequence[_Chunk]) -> bool:
     return statistics.median(lengths) <= MAX_CELL_MEDIAN_CHARS
 
 
+def _band_is_table(band: Sequence[Sequence[_Chunk]]) -> bool:
+    if len(band) < MIN_BAND_ROWS:
+        return False
+    chunks = [chunk for row in band for chunk in row]
+    if len(chunks) < MIN_BAND_CELLS:
+        return False
+    lengths = [len(c.text.strip()) for c in chunks if c.text.strip()]
+    if not lengths or max(lengths) > MAX_CELL_CHARS:
+        return False
+    columns = _estimated_columns(chunks)
+    if columns < 2:
+        return False
+    if len(chunks) / max(len(band) * columns, 1) < MIN_BAND_FILL_RATIO:
+        return False
+    if (
+        sum(1 for value in lengths if value > LONG_CELL_CHARS) / len(lengths)
+        > MAX_LONG_CELL_FRACTION
+    ):
+        return False
+    if columns < 3 and statistics.median(lengths) > TWO_COLUMN_MEDIAN_CHARS:
+        return False
+    return True
+
+
+def _is_prose_column(chunks: Sequence[_Chunk]) -> bool:
+    """判断一个水平分区是否只是正文栏（长句占比过半）。"""
+    lengths = [len(c.text.strip()) for c in chunks if c.text.strip()]
+    if len(lengths) < 4:
+        return False
+    return sum(1 for value in lengths if value > LONG_CELL_CHARS) / len(lengths) > 0.5
+
+
+def _strip_prose_columns(band: list[list[_Chunk]]) -> list[list[_Chunk]]:
+    """去掉与右侧表格处于同一水平行的双栏正文碎片。
+
+    双栏论文里表格常只占右栏，左栏正文的长句和表格行同高，会被行聚类混进
+    同一表带；按表带内的纵向空白把它们分侧，若某侧是长句正文栏就整侧剔除。
+    """
+    chunks = [chunk for row in band for chunk in row]
+    if not chunks:
+        return band
+    intervals = sorted((chunk.x0, chunk.x1) for chunk in chunks)
+    merged: list[list[float]] = [[intervals[0][0], intervals[0][1]]]
+    for start, end in intervals[1:]:
+        if start <= merged[-1][1] + 1e-6:
+            merged[-1][1] = max(merged[-1][1], end)
+        else:
+            merged.append([start, end])
+    band_width = max(c.x1 for c in chunks) - min(c.x0 for c in chunks)
+    if band_width <= 0:
+        return band
+    min_gap = max(8.0, band_width * 0.03)
+    edges = [
+        (left, right)
+        for left, right in zip(merged, merged[1:], strict=False)
+        if right[0] - left[1] >= min_gap
+    ]
+    if not edges:
+        return band
+    left_edge, right_edge = max(edges, key=lambda pair: pair[1][0] - pair[0][1])
+    gap_start, gap_end = left_edge[1], right_edge[0]
+    left = [c for c in chunks if c.x1 <= gap_start + 1e-6]
+    right = [c for c in chunks if c.x0 >= gap_end - 1e-6]
+    if not left or not right:
+        return band
+    kept: list[_Chunk] = []
+    dropped = False
+    for side in (left, right):
+        if _is_prose_column(side):
+            dropped = True
+        else:
+            kept.extend(side)
+    if not dropped or not kept:
+        return band
+    rebuilt = _cluster_rows(kept)
+    return [row for row in rebuilt if _table_row_like(row)]
+
+
 def _candidate_bands(rows: Sequence[Sequence[_Chunk]]) -> list[list[list[_Chunk]]]:
     bands: list[list[list[_Chunk]]] = []
     current: list[list[_Chunk]] = []
@@ -210,27 +288,11 @@ def _candidate_bands(rows: Sequence[Sequence[_Chunk]]) -> list[list[list[_Chunk]
         bands.append(current)
     accepted: list[list[list[_Chunk]]] = []
     for band in bands:
-        if len(band) < MIN_BAND_ROWS:
-            continue
-        chunks = [chunk for row in band for chunk in row]
-        if len(chunks) < MIN_BAND_CELLS:
-            continue
-        lengths = [len(c.text.strip()) for c in chunks if c.text.strip()]
-        if not lengths or max(lengths) > MAX_CELL_CHARS:
-            continue
-        columns = _estimated_columns(chunks)
-        if columns < 2:
-            continue
-        if len(chunks) / max(len(band) * columns, 1) < MIN_BAND_FILL_RATIO:
-            continue
-        if (
-            sum(1 for value in lengths if value > LONG_CELL_CHARS) / len(lengths)
-            > MAX_LONG_CELL_FRACTION
-        ):
-            continue
-        if columns < 3 and statistics.median(lengths) > TWO_COLUMN_MEDIAN_CHARS:
-            continue
-        accepted.append(band)
+        stripped = _strip_prose_columns(band)
+        if stripped is not band and stripped and _band_is_table(stripped):
+            accepted.append(stripped)
+        elif _band_is_table(band):
+            accepted.append(band)
     return accepted
 
 
