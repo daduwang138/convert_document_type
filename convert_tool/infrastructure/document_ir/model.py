@@ -245,6 +245,9 @@ class Table:
     provenance: Provenance
     header_rows: int = 0
     caption: Paragraph | None = None
+    #: 各列宽度与各行高度（PDF 点）；模型未记录几何时为空元组，由渲染器兜底估算。
+    column_widths: tuple[float, ...] = ()
+    row_heights: tuple[float, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -374,7 +377,11 @@ def _from_plain(hint: Any, value: Any) -> Any:
     if isinstance(hint, type) and is_dataclass(hint):
         hints = get_type_hints(hint)
         return hint(
-            **{item.name: _from_plain(hints[item.name], value[item.name]) for item in fields(hint)}
+            **{
+                item.name: _from_plain(hints[item.name], value[item.name])
+                for item in fields(hint)
+                if item.name in value
+            }
         )
     return value
 

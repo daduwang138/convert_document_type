@@ -1,0 +1,226 @@
+[
+  {
+    "id": 1,
+    "label": "数字中国发展报告2024.pdf",
+    "pages": "3-5",
+    "pages_source": 68,
+    "seconds": 0.98,
+    "headings": 1,
+    "heading_levels": [
+      "Heading 1"
+    ],
+    "heading_samples": [
+      "摘要"
+    ],
+    "list_items": 0,
+    "tables": 0,
+    "table_header_rows": 0,
+    "table_merges": 0,
+    "table_cols": 0,
+    "table_rows": 0,
+    "captions": 0,
+    "inline_shapes": 0,
+    "header": false,
+    "footer": true,
+    "body_paragraphs": 9,
+    "model_blocks": 9,
+    "docx_bytes": 41202
+  },
+  {
+    "id": 2,
+    "label": "可信数据空间发展报告.pdf",
+    "pages": "10-12",
+    "pages_source": 61,
+    "seconds": 0.68,
+    "headings": 4,
+    "heading_levels": [
+      "Heading 1",
+      "Heading 2"
+    ],
+    "heading_samples": [
+      "一、总体篇",
+      "（一）全国掀起空间热潮，试点培育多点开花",
+      "（二）应用覆盖千行百业，国计民生成为热点"
+    ],
+    "list_items": 1,
+    "tables": 0,
+    "table_header_rows": 0,
+    "table_merges": 0,
+    "table_cols": 0,
+    "table_rows": 0,
+    "captions": 1,
+    "inline_shapes": 1,
+    "header": false,
+    "footer": true,
+    "body_paragraphs": 11,
+    "model_blocks": 11,
+    "docx_bytes": 120590
+  },
+  {
+    "id": 3,
+    "label": "云计算白皮书2024.pdf",
+    "pages": "7-9",
+    "pages_source": 61,
+    "seconds": 0.68,
+    "headings": 3,
+    "heading_levels": [
+      "Heading 1",
+      "Heading 2"
+    ],
+    "heading_samples": [
+      "一、全球云计算发展概述",
+      "（一）各国持续深化云计算战略，安全和智能化成发展",
+      "（二）云计算市场持续稳定增长，行业巨头保持领先位"
+    ],
+    "list_items": 0,
+    "tables": 0,
+    "table_header_rows": 0,
+    "table_merges": 0,
+    "table_cols": 0,
+    "table_rows": 0,
+    "captions": 0,
+    "inline_shapes": 0,
+    "header": true,
+    "footer": true,
+    "body_paragraphs": 10,
+    "model_blocks": 10,
+    "docx_bytes": 41047
+  },
+  {
+    "id": 4,
+    "label": "可信数据空间发展报告.pdf",
+    "pages": "31-33",
+    "pages_source": 61,
+    "seconds": 0.67,
+    "headings": 3,
+    "heading_levels": [
+      "Heading 1",
+      "Heading 2"
+    ],
+    "heading_samples": [
+      "四、生态主体篇",
+      "（一）可信运营主体引领，探索差异化协作模式",
+      "（二）生态体系加速形成，多元主体共筑繁荣市场"
+    ],
+    "list_items": 0,
+    "tables": 0,
+    "table_header_rows": 0,
+    "table_merges": 0,
+    "table_cols": 0,
+    "table_rows": 0,
+    "captions": 1,
+    "inline_shapes": 1,
+    "header": false,
+    "footer": true,
+    "body_paragraphs": 8,
+    "model_blocks": 8,
+    "docx_bytes": 94102
+  },
+  {
+    "id": 5,
+    "label": "全国数据资源调查报告2024.pdf",
+    "pages": "5-7",
+    "pages_source": 20,
+    "seconds": 0.37,
+    "headings": 1,
+    "heading_levels": [
+      "Heading 1"
+    ],
+    "heading_samples": [
+      "目录"
+    ],
+    "list_items": 0,
+    "tables": 0,
+    "table_header_rows": 0,
+    "table_merges": 0,
+    "table_cols": 0,
+    "table_rows": 0,
+    "captions": 0,
+    "inline_shapes": 0,
+    "header": false,
+    "footer": true,
+    "body_paragraphs": 28,
+    "model_blocks": 28,
+    "docx_bytes": 39823
+  },
+  {
+    "id": 6,
+    "label": "公共云发展模式与路径研究.pdf",
+    "pages": "11-13",
+    "pages_source": 38,
+    "seconds": 5.81,
+    "headings": 1,
+    "heading_levels": [
+      "Heading 2"
+    ],
+    "heading_samples": [
+      "（一）公共云已成为支撑国际领先大模型的云服务首选"
+    ],
+    "list_items": 0,
+    "tables": 0,
+    "table_header_rows": 0,
+    "table_merges": 0,
+    "table_cols": 0,
+    "table_rows": 0,
+    "captions": 1,
+    "inline_shapes": 1,
+    "header": true,
+    "footer": true,
+    "body_paragraphs": 4,
+    "model_blocks": 5,
+    "docx_bytes": 174306
+  },
+  {
+    "id": 7,
+    "label": "电子病历规范_入院记录_WS_T_500_34.pdf",
+    "pages": "6-8",
+    "pages_source": 61,
+    "seconds": 1.08,
+    "headings": 0,
+    "heading_levels": [],
+    "heading_samples": [],
+    "list_items": 0,
+    "tables": 4,
+    "table_header_rows": 0,
+    "table_merges": 0,
+    "table_cols": 15,
+    "table_rows": 73,
+    "captions": 0,
+    "inline_shapes": 0,
+    "header": true,
+    "footer": true,
+    "body_paragraphs": 7,
+    "model_blocks": 11,
+    "docx_bytes": 40809
+  },
+  {
+    "id": 8,
+    "label": "可信数据空间发展行动计划征求意见稿.pdf",
+    "pages": "3-5",
+    "pages_source": 14,
+    "seconds": 0.65,
+    "headings": 9,
+    "heading_levels": [
+      "Heading 1",
+      "Heading 2"
+    ],
+    "heading_samples": [
+      "三、开展可信数据空间培育推广行动",
+      "（四）积极推广企业可信数据空间",
+      "（五）重点培育行业可信数据空间"
+    ],
+    "list_items": 0,
+    "tables": 0,
+    "table_header_rows": 0,
+    "table_merges": 0,
+    "table_cols": 0,
+    "table_rows": 0,
+    "captions": 0,
+    "inline_shapes": 0,
+    "header": false,
+    "footer": true,
+    "body_paragraphs": 19,
+    "model_blocks": 19,
+    "docx_bytes": 40418
+  }
+]

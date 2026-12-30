@@ -809,6 +809,17 @@ PDF 的页眉页脚是**每页各画一遍**的正文文本，pdf2docx 要么每
 - **默认切换结论（已切默认 `model`，2026-12-30）**：新链路指标全面高于旧链路，已设为默认（`Settings`/`ConverterOptions`/两转换器构造器默认 `model`，`CONVERT_PDF_MARKUP_ENGINE=classic` 回退旧实现）。切默认前复现的两类回退已修复且不改 P1-04/P1-06 冻结口径：① 稀疏双栏/宽栏沟页面（如两端对齐短标签双栏），模型路径对文本行 ≤20 的稀疏短页启用 relaxed 栏沟/跨栏判定，`tests/test_reading_order.py::test_pdf_to_markdown_uses_column_order`、`tests/test_pdf_html.py::test_semantic_mode_builds_paragraphs_not_character_soup` 恢复正确分栏与标题层级；② 仅 1 行大字号 + 少量正文行的稀疏短页，模型路径的稀疏短页大字号主标题守卫输出 `<h1>`。代价是单份耗时合计约旧链路 2.7–3.7 倍（6 进程并行），按精度优先接受。
 - **隔离性与依赖**：`document_ir/render/` 与 `assemble.py` 只读模型或源 PDF，无新增第三方依赖（复用 PyMuPDF），能力计数（202）与前端 `?v=` 不变；`OcrHtmlFallback` 只挂在既有 PDF → HTML 语义模式的扫描件兜底上，`build_converter_registry` 新增可选参数 `scanned_html_fallback`。测试：`tests/test_p108_render.py` 20 项（渲染结构/转义、md 与 html 解析一致性、`table_grid`、无框表重建、`_table_from_raw` 合并跨度、`_fill_tables` IoU 配对与回退、题注归属、model 引擎端到端、无文本层兜底/报错、`OcrHtmlFallback`、settings 校验与 from_env、工厂装配），`tests/test_settings_validation.py` 增加 `pdf_markup_engine` 非法值拦截。
 
+### 可重排 Word 渲染（P2-01，进行中）
+
+- **模块与入口**：`document_ir/render/docx_reflow.py`（纯库，不解析 PDF、不改产物 XML）：`render_docx(model) -> bytes`、`write_docx(model, path)`。只读 `DocumentModel`，把结构写成 Word 原生对象：
+  - 标题：`Paragraph.role=HEADING` / `RegionType.TITLE` → 内置 `Heading 1–3` 样式（`level` 截到 1–3），python-docx 默认模板自带 outlineLvl，导航窗格与自动目录可用；
+  - 列表：`LIST_ITEM` / `RegionType.LIST` / `ListBlock` → `w:numbering` 多级编号（6 级），有序/无序各建一个 `abstractNum`（decimal `%1.`/`%1.%2.`…；bullet `•○▪`），每个有序/无序连续组新建 `w:num` 并 `startOverride=1` 重新编号，正文由 `_items.split_list_marker` 去标记；
+  - 表格：复用 `_items.table_grid` 规整网格 → `Table Grid` 样式，逐主单元格按跨度 `merge`（`gridSpan`/`vMerge`），`header_rows` 写 `w:tblHeader`，`column_widths` 写 `tblGrid/gridCol` 与单元格宽度（固定布局 `tblLayout=fixed`），`row_heights` 写 `trHeight`（`atLeast`）；模型列宽/行高由 `assemble._table_from_raw`（PyMuPDF 表首行单元格 bbox / 行 bbox）与 `table_from_region_lines`（列区间中点切分 + 行包围盒高度）填充，新增 `Table.column_widths`/`Table.row_heights`（默认空元组，旧 JSON 缺字段可还原）；缺失时渲染器按内容长度/表框宽度估算；表题用 `Caption` 样式放表前；
+  - 页眉页脚：从 `RegionType.HEADER/FOOTER` 收集去重文本写入 `section.header/footer`，正文遍历跳过这两类与 `SEAL`；
+  - 图表公式：`Figure` 支持 data URI 或本地路径图片嵌入（宽度取图框宽并受版心宽约束）、`Caption` 样式图注按 `caption.above` 放上下；`Formula` 有 `latex` 时用 `converters/omml.py::latex_to_omml` 写可编辑 OMML（居中），否则保留原文可编辑文本；
+  - 文字与版面：run 字体经 `converters/pdf_font_map.map_font` 映射（同时设 `w:eastAsia`）、字号/粗体/斜体/颜色（0xRRGGBB）、段落对齐/首行缩进/段前距/固定行距（模型 `line_spacing` 为基线间距，写成固定磅值）；页面宽高、页边距按首页尺寸与内容包围盒估算；Normal 样式取首个文字 run 的字体字号。
+- **测试与 8 份切片验收**：`tests/test_p201_docx_reflow.py` 9 项（标题样式与 run 格式、多级编号/列表组重编号、`ListBlock`、表格样式/合并/表头/列宽/行高/题注、页眉页脚不混入正文、图片与题注、OMML 与回退、`Table` 几何字段往返与旧 JSON 兼容、嵌套目录写出）。按 3.2 节保真链后页数一致的 8 份切片做初步验收（`docs/baselines/20261231_p201_reflow_slices.{md,json}`）：8/8 成功生成并可被 python-docx 重开，总耗时 10.9 s；单测确认的 7 项写法均已落到真实 docx。**仍未完成**：#7 入院记录 0 标题、#5 仅“目录”标题（P1-06 标题识别不足），#5 审计 2 表本路径 0 表、#7 的 4 张表 `header_rows=0` 无合并（表结构留 P2-03），尚未建立 docx 输出对 P1-07 伪真值的评测口径（验收 2 未算）；`assemble_document_model` 尚未做跨区域段落合并（模型块数少于审计正文段落数）。本模块为纯库，**未接入默认 PDF → Word 转换链路**，能力计数（202）与前端 `?v=` 不变。
+
 ## 模型级公式识别
 
 项目统一 **Python 3.12**，`pix2tex 0.1.4` 及其依赖（`torch 2.15.0+cpu` / `transformers 5.23.0` / `tokenizers 0.23.3` 等）全部命中 cp312 预编译 wheel，**无需 MSVC、Rust 或独立虚拟环境**。在常规依赖之外再装：

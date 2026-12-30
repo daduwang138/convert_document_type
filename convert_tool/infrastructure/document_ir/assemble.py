@@ -63,6 +63,26 @@ def _overlap_ratio(box: Box, other: Box) -> float:
     return _intersection_area(box, other) / smaller
 
 
+def _raw_bbox_size(bbox: Any) -> tuple[float, float] | None:
+    """兼容 PyMuPDF 的 4 元组 bbox 与测试替身里的 `Box` 对象。"""
+    if bbox is None:
+        return None
+    if hasattr(bbox, "x0") and hasattr(bbox, "x1") and hasattr(bbox, "y0") and hasattr(bbox, "y1"):
+        return (
+            max(float(bbox.x1) - float(bbox.x0), 1.0),
+            max(float(bbox.y1) - float(bbox.y0), 1.0),
+        )
+    try:
+        if len(bbox) >= 4:
+            return (
+                max(float(bbox[2]) - float(bbox[0]), 1.0),
+                max(float(bbox[3]) - float(bbox[1]), 1.0),
+            )
+    except TypeError:
+        return None
+    return None
+
+
 def _table_from_raw(
     table: Any, box: Box, provenance_evidence: Evidence, provenance_confidence: float
 ) -> Table | None:
@@ -128,6 +148,23 @@ def _table_from_raw(
             )
     if not cells:
         return None
+    column_widths: list[float] = []
+    first_cells = getattr(raw_rows[0], "cells", None) if raw_rows else None
+    if first_cells is not None and len(first_cells) >= n_cols:
+        for c in range(n_cols):
+            size = _raw_bbox_size(first_cells[c])
+            if size is not None:
+                column_widths.append(size[0])
+    if len(column_widths) != n_cols or sum(column_widths) <= 0:
+        column_widths = [max(box.width, 1.0) / n_cols] * n_cols
+    else:
+        scale = max(box.width, 1.0) / sum(column_widths)
+        column_widths = [w * scale for w in column_widths]
+    row_heights: list[float] = []
+    for r in range(n_rows):
+        bbox = getattr(raw_rows[r], "bbox", None) if r < len(raw_rows) else None
+        size = _raw_bbox_size(bbox)
+        row_heights.append(size[1] if size is not None else max(box.height, 1.0) / n_rows)
     return Table(
         rows=n_rows,
         cols=n_cols,
@@ -140,6 +177,8 @@ def _table_from_raw(
             confidence=provenance_confidence,
         ),
         header_rows=header_rows,
+        column_widths=tuple(column_widths),
+        row_heights=tuple(row_heights),
     )
 
 
@@ -263,6 +302,20 @@ def table_from_region_lines(region: Region, page_index: int) -> Table | None:
     for row_index, text in spanning:
         cells.append(Cell(text=text, row=row_index, col=0, row_span=1, col_span=n_cols))
     cells.sort(key=lambda cell: (cell.row, cell.col))
+    ordered_columns = [columns[index] for index in order]
+    box = region.box
+    boundaries = [box.x0]
+    for left_col, right_col in zip(ordered_columns, ordered_columns[1:], strict=False):
+        boundaries.append((left_col[1] + right_col[0]) / 2)
+    boundaries.append(box.x1)
+    column_widths = tuple(max(boundaries[i + 1] - boundaries[i], 1.0) for i in range(n_cols))
+    row_heights = tuple(
+        max(
+            max(b.y1 for b, _ in row) - min(b.y0 for b, _ in row),
+            1.0,
+        )
+        for row in rows
+    )
     return Table(
         rows=n_rows,
         cols=n_cols,
@@ -275,6 +328,8 @@ def table_from_region_lines(region: Region, page_index: int) -> Table | None:
             confidence=region.confidence,
         ),
         header_rows=0,
+        column_widths=column_widths,
+        row_heights=row_heights,
     )
 
 
