@@ -155,18 +155,18 @@ class PdfToMarkdownConverter:
     """PDF → Markdown。
 
     `engine` 选择结构判定与渲染路径：
-    - ``classic``（默认，暂未切默认）：按字号比例判标题、`find_tables` 出表；
-    - ``model``：由 `document_ir` 语义文档模型（版面 + 标题/列表 + 表格/图片/图注）
+    - ``model``（默认）：由 `document_ir` 语义文档模型（版面 + 标题/列表 + 表格/图片/图注）
       经 `document_ir.render.markdown` 渲染（P1-08 对比 4/4 项达标，见
-      `docs/baselines/20261231_p108_render_compare.md`；`CONVERT_PDF_MARKUP_ENGINE=model`
-      启用，暂缓切默认的原因见该报告「默认切换结论」）。
+      `docs/baselines/20261231_p108_render_compare.md`）；
+    - ``classic``：旧链路，按字号比例判标题、`find_tables` 出表（`CONVERT_PDF_MARKUP_ENGINE=classic`
+      可切回）。
     """
 
     def __init__(
-        self, scanned_fallback: ScannedPdfFallback | None = None, engine: str = "classic"
+        self, scanned_fallback: ScannedPdfFallback | None = None, engine: str = "model"
     ) -> None:
         self._scanned_fallback = scanned_fallback
-        self._engine = "model" if str(engine).strip().lower() == "model" else "classic"
+        self._engine = "classic" if str(engine).strip().lower() == "classic" else "model"
 
     @guard_pdf
     def convert(self, context: ConversionContext) -> None:

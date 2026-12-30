@@ -22,7 +22,7 @@
 | PDF 转 JPEG 2000 | `PdfToImageConverter`（`jp2_lossless=True` 默认无损，多页 ZIP 带 `_jp2` 后缀） |
 | PDF 转 TIFF | `PdfToImageConverter`（多页 TIFF，上限 50 页） |
 | Word / Excel / PPT 转图片 | `OfficeToImageConverter`（先排版 PDF 再逐页渲染；docx 有内置兜底，xlsx/pptx 需 WPS / Office / LibreOffice） |
-| PDF 转 HTML | `PdfToHtmlConverter`（语义模式：段落/标题/列表/真表格；扫描件/稀薄/乱码文本层自动 OCR；`CONVERT_PDF_MARKUP_ENGINE=model` 可选语义文档模型渲染；`CONVERT_PDF_HTML_MODE=fixed` 切绝对定位保真） |
+| PDF 转 HTML | `PdfToHtmlConverter`（语义模式：段落/标题/列表/真表格，默认文档模型渲染；扫描件/稀薄/乱码文本层自动 OCR；`CONVERT_PDF_MARKUP_ENGINE=classic` 回退旧链路；`CONVERT_PDF_HTML_MODE=fixed` 切绝对定位保真） |
 | Excel 转 HTML | `SpreadsheetToHtmlConverter`（合并单元格/列宽行高/字体填充边框/多 sheet 导航） |
 | Markdown 转 JSON / LaTeX | `MarkdownToJsonConverter`（AST + 源码行号）/ `MarkdownToLatexConverter`（`.tex`，中文自动 ctexart） |
 | Word 转 PDF | `LibreOfficeConverter`（docx → pdf） |

@@ -95,7 +95,7 @@ class ConverterOptions:
     jpeg_quality: int = 90
     jp2_lossless: bool = True
     pdf_html_mode: str = "semantic"
-    pdf_markup_engine: str = "classic"
+    pdf_markup_engine: str = "model"
     spreadsheet_xml_mode: str = "spreadsheetml"
     max_pptx_pages: int = 2000
     max_docx_pages: int = 1500

@@ -130,7 +130,8 @@ def test_pdf_to_markdown_single_column_unchanged(tmp_path):
     PdfToMarkdownConverter().convert(ConversionContext(key, pdf, out))
 
     rendered = [line for line in out.read_text(encoding="utf-8").splitlines() if line.strip()]
-    assert rendered == ["LINE-1", "LINE-2", "LINE-3", "LINE-4"]
+    # 默认走语义文档模型渲染：4 行连续正文合并成一个段落，顺序保持不变。
+    assert rendered == ["LINE-1 LINE-2 LINE-3 LINE-4"]
 
 
 def test_looks_multi_column_with_spanning_bridge():

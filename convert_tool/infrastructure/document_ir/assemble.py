@@ -467,12 +467,14 @@ def assemble_document_model(
     from ..converters.pdf_images import page_image_elements
 
     path = Path(pdf_path)
-    layout = build_document_layout(path, ocr_pages=ocr_pages)
+    layout = build_document_layout(path, ocr_pages=ocr_pages, relaxed_columns=True)
     pymupdf = load_pymupdf()
     document = pymupdf.open(str(path))
     try:
         toc = raw_toc if raw_toc is not None else (document.get_toc(simple=False) or ())
-        model = classify_document_headings_lists(layout, raw_toc=outline_items_from_toc(toc))
+        model = classify_document_headings_lists(
+            layout, raw_toc=outline_items_from_toc(toc), relaxed_sparse_title=True
+        )
         pages: list[Page] = []
         for page in model.pages:
             source = Source.OCR if (ocr_pages and page.index in ocr_pages) else Source.TEXT_LAYER

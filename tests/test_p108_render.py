@@ -598,15 +598,19 @@ def test_model_engine_without_text_layer_raises_or_delegates_to_fallback(tmp_pat
 
 
 def test_pdf_markup_engine_setting_validates_and_reads_env(monkeypatch, tmp_path):
-    assert Settings(Path("s"), Path("w")).pdf_markup_engine == "classic"
-    assert Settings(Path("s"), Path("w"), pdf_markup_engine=" MODEL ").pdf_markup_engine == "model"
+    assert Settings(Path("s"), Path("w")).pdf_markup_engine == "model"
+    assert (
+        Settings(Path("s"), Path("w"), pdf_markup_engine=" CLASSIC ").pdf_markup_engine == "classic"
+    )
     with pytest.raises(ValueError, match="pdf_markup_engine"):
         Settings(Path("s"), Path("w"), pdf_markup_engine="markdown")
 
-    monkeypatch.setenv("CONVERT_PDF_MARKUP_ENGINE", "model")
+    monkeypatch.delenv("CONVERT_PDF_MARKUP_ENGINE", raising=False)
     monkeypatch.setenv("CONVERT_STORAGE_DIR", str(tmp_path / "storage"))
     monkeypatch.setenv("CONVERT_WEB_DIR", str(tmp_path / "web"))
     assert Settings.from_env().pdf_markup_engine == "model"
+    monkeypatch.setenv("CONVERT_PDF_MARKUP_ENGINE", "classic")
+    assert Settings.from_env().pdf_markup_engine == "classic"
 
 
 class _StubOcr:
@@ -691,16 +695,16 @@ def test_factory_wires_pdf_markup_engine_into_markdown_and_html():
         # 注册表返回的是带来源检查的外层包装，真正的转换器在 `_inner`。
         return getattr(converter, "_inner", converter)
 
-    classic = build_converter_registry()
-    assert inner(classic.resolve(md_key))._engine == "classic"
-    assert inner(classic.resolve(html_key))._engine == "classic"
+    default = build_converter_registry()
+    assert inner(default.resolve(md_key))._engine == "model"
+    assert inner(default.resolve(html_key))._engine == "model"
 
-    # 默认仍是 classic；显式选 model（如 CONVERT_PDF_MARKUP_ENGINE=model）时两条链路一起切。
-    model = build_converter_registry(options=ConverterOptions(pdf_markup_engine="model"))
-    markdown = inner(model.resolve(md_key))
-    html = inner(model.resolve(html_key))
-    assert isinstance(markdown, PdfToMarkdownConverter) and markdown._engine == "model"
-    assert isinstance(html, PdfToHtmlConverter) and html._engine == "model"
+    # 默认 model（语义文档模型渲染）；显式 classic（如 CONVERT_PDF_MARKUP_ENGINE=classic）时两条链路一起切回旧实现。
+    classic = build_converter_registry(options=ConverterOptions(pdf_markup_engine="classic"))
+    markdown = inner(classic.resolve(md_key))
+    html = inner(classic.resolve(html_key))
+    assert isinstance(markdown, PdfToMarkdownConverter) and markdown._engine == "classic"
+    assert isinstance(html, PdfToHtmlConverter) and html._engine == "classic"
 
     fallback_sentinel = object()
     with_fallback = build_converter_registry(scanned_html_fallback=fallback_sentinel)  # type: ignore[arg-type]

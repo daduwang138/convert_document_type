@@ -209,7 +209,7 @@ def test_semantic_and_fixed_html_include_embedded_images(tmp_path):
     PdfToHtmlConverter("fixed").convert(_context(pdf, fixed, "pdf", "html"))
 
     semantic_html = semantic.read_text(encoding="utf-8")
-    assert '<figure class="pdf-image"><img src="data:image/png;base64,' in semantic_html
+    assert '<figure class="pdf-figure"><img src="data:image/png;base64,' in semantic_html
     assert "图片页标题" in semantic_html and "正文说明文字" in semantic_html
     fixed_html = fixed.read_text(encoding="utf-8")
     assert 'class="pdf-image-fixed" src="data:image/png;base64,' in fixed_html

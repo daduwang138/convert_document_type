@@ -11,7 +11,7 @@
  ],
  "gt": "docs/baselines/20261230_p107_structure_gt.json",
  "gt_sha256": "a5e3e815786fde33077244f6e4428beda24c2f25e57e5d96e8643c20f8255732",
- "seconds": 718.3,
+ "seconds": 718.2,
  "summary": {
   "classic_md": {
    "overall": {
@@ -96,7 +96,7 @@
    "clips": 111,
    "clips_error": 0,
    "errors": [],
-   "seconds_sum": 534.9,
+   "seconds_sum": 538.8,
    "per_clip": [
     {
      "id": "public/arxiv_cs_ai_01",
@@ -106,7 +106,7 @@
      "paragraph_f1": 0.0952,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 1.924
+     "seconds": 1.8
     },
     {
      "id": "public/arxiv_cs_ai_02",
@@ -116,7 +116,7 @@
      "paragraph_f1": 0.2266,
      "table_cell_f1": 0.3168,
      "table_cell_cer": 0.901,
-     "seconds": 21.611
+     "seconds": 21.619
     },
     {
      "id": "public/arxiv_cs_ai_05",
@@ -126,7 +126,7 @@
      "paragraph_f1": 0.2331,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 2.417
+     "seconds": 2.32
     },
     {
      "id": "public/arxiv_cs_ai_06",
@@ -136,7 +136,7 @@
      "paragraph_f1": 0.2846,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 10.152
+     "seconds": 10.104
     },
     {
      "id": "public/arxiv_cs_ai_07",
@@ -146,7 +146,7 @@
      "paragraph_f1": 0.0496,
      "table_cell_f1": 0.3636,
      "table_cell_cer": 0.7632,
-     "seconds": 2.639
+     "seconds": 2.531
     },
     {
      "id": "public/arxiv_cs_ai_08",
@@ -156,7 +156,7 @@
      "paragraph_f1": 0.2135,
      "table_cell_f1": 0.3062,
      "table_cell_cer": 0.9436,
-     "seconds": 3.955
+     "seconds": 3.9
     },
     {
      "id": "public/arxiv_cs_cl_01",
@@ -166,7 +166,7 @@
      "paragraph_f1": 0.1448,
      "table_cell_f1": 0.0403,
      "table_cell_cer": 0.9987,
-     "seconds": 3.896
+     "seconds": 3.817
     },
     {
      "id": "public/arxiv_cs_cl_02",
@@ -176,7 +176,7 @@
      "paragraph_f1": 0.0408,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 1.531
+     "seconds": 1.557
     },
     {
      "id": "public/arxiv_cs_cl_05",
@@ -186,7 +186,7 @@
      "paragraph_f1": 0.1047,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 1.91
+     "seconds": 1.946
     },
     {
      "id": "public/arxiv_cs_cl_06",
@@ -196,7 +196,7 @@
      "paragraph_f1": 0.1535,
      "table_cell_f1": 0.9945,
      "table_cell_cer": 0.021,
-     "seconds": 3.03
+     "seconds": 3.098
     },
     {
      "id": "public/arxiv_cs_cl_07",
@@ -206,7 +206,7 @@
      "paragraph_f1": 0.1463,
      "table_cell_f1": 0.0328,
      "table_cell_cer": 0.9882,
-     "seconds": 2.013
+     "seconds": 2.029
     },
     {
      "id": "public/arxiv_cs_cl_08",
@@ -216,7 +216,7 @@
      "paragraph_f1": 0.2295,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 1.923
+     "seconds": 2.028
     },
     {
      "id": "public/arxiv_cs_cr_05",
@@ -226,7 +226,7 @@
      "paragraph_f1": 0.2637,
      "table_cell_f1": 0.0247,
      "table_cell_cer": 0.9796,
-     "seconds": 1.759
+     "seconds": 1.7
     },
     {
      "id": "public/arxiv_cs_cr_06",
@@ -236,7 +236,7 @@
      "paragraph_f1": 0.0685,
      "table_cell_f1": 0.0482,
      "table_cell_cer": 0.9975,
-     "seconds": 3.11
+     "seconds": 3.137
     },
     {
      "id": "public/arxiv_cs_cr_07",
@@ -246,7 +246,7 @@
      "paragraph_f1": 0.087,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 2.721
+     "seconds": 2.714
     },
     {
      "id": "public/arxiv_cs_cr_08",
@@ -256,7 +256,7 @@
      "paragraph_f1": 0.1219,
      "table_cell_f1": 0.1481,
      "table_cell_cer": 0.9786,
-     "seconds": 3.871
+     "seconds": 3.789
     },
     {
      "id": "public/arxiv_cs_cv_01",
@@ -266,7 +266,7 @@
      "paragraph_f1": 0.1459,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 3.488
+     "seconds": 3.544
     },
     {
      "id": "public/arxiv_cs_cv_02",
@@ -276,7 +276,7 @@
      "paragraph_f1": 0.1118,
      "table_cell_f1": 0.0478,
      "table_cell_cer": 0.9969,
-     "seconds": 2.403
+     "seconds": 2.44
     },
     {
      "id": "public/arxiv_cs_cv_05",
@@ -286,7 +286,7 @@
      "paragraph_f1": 0.1128,
      "table_cell_f1": 0.1106,
      "table_cell_cer": 0.9864,
-     "seconds": 3.232
+     "seconds": 3.219
     },
     {
      "id": "public/arxiv_cs_cv_06",
@@ -296,7 +296,7 @@
      "paragraph_f1": 0.2114,
      "table_cell_f1": 0.3922,
      "table_cell_cer": 0.9155,
-     "seconds": 2.479
+     "seconds": 2.461
     },
     {
      "id": "public/arxiv_cs_cv_07",
@@ -306,7 +306,7 @@
      "paragraph_f1": 0.1417,
      "table_cell_f1": 0.1652,
      "table_cell_cer": 0.9662,
-     "seconds": 2.045
+     "seconds": 2.084
     },
     {
      "id": "public/arxiv_cs_cv_08",
@@ -316,7 +316,7 @@
      "paragraph_f1": 0.4135,
      "table_cell_f1": 0.535,
      "table_cell_cer": 0.8354,
-     "seconds": 7.575
+     "seconds": 7.494
     },
     {
      "id": "public/arxiv_cs_db_05",
@@ -326,7 +326,7 @@
      "paragraph_f1": 0.1325,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 1.027
+     "seconds": 1.039
     },
     {
      "id": "public/arxiv_cs_db_06",
@@ -336,7 +336,7 @@
      "paragraph_f1": 0.1361,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 1.003
+     "seconds": 1.036
     },
     {
      "id": "public/arxiv_cs_db_07",
@@ -346,7 +346,7 @@
      "paragraph_f1": 0.3467,
      "table_cell_f1": 0.0,
      "table_cell_cer": 0.0,
-     "seconds": 1.422
+     "seconds": 1.403
     },
     {
      "id": "public/arxiv_cs_db_08",
@@ -356,7 +356,7 @@
      "paragraph_f1": 0.1474,
      "table_cell_f1": 0.0,
      "table_cell_cer": 0.0,
-     "seconds": 2.693
+     "seconds": 2.658
     },
     {
      "id": "public/arxiv_cs_dc_05",
@@ -366,7 +366,7 @@
      "paragraph_f1": 0.196,
      "table_cell_f1": 0.1867,
      "table_cell_cer": 0.9657,
-     "seconds": 2.767
+     "seconds": 2.801
     },
     {
      "id": "public/arxiv_cs_dc_06",
@@ -376,7 +376,7 @@
      "paragraph_f1": 0.2195,
      "table_cell_f1": 0.0335,
      "table_cell_cer": 0.9962,
-     "seconds": 3.247
+     "seconds": 3.333
     },
     {
      "id": "public/arxiv_cs_dc_07",
@@ -386,7 +386,7 @@
      "paragraph_f1": 0.2807,
      "table_cell_f1": 0.0509,
      "table_cell_cer": 1.0005,
-     "seconds": 3.365
+     "seconds": 3.493
     },
     {
      "id": "public/arxiv_cs_dc_08",
@@ -396,7 +396,7 @@
      "paragraph_f1": 0.1339,
      "table_cell_f1": 0.4687,
      "table_cell_cer": 0.9218,
-     "seconds": 3.658
+     "seconds": 3.53
     },
     {
      "id": "public/arxiv_cs_ds_05",
@@ -406,7 +406,7 @@
      "paragraph_f1": 0.3826,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 1.512
+     "seconds": 1.469
     },
     {
      "id": "public/arxiv_cs_ds_06",
@@ -416,7 +416,7 @@
      "paragraph_f1": 0.2245,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 1.751
+     "seconds": 1.723
     },
     {
      "id": "public/arxiv_cs_ds_07",
@@ -426,7 +426,7 @@
      "paragraph_f1": 0.2222,
      "table_cell_f1": 0.0,
      "table_cell_cer": 0.0,
-     "seconds": 1.381
+     "seconds": 1.42
     },
     {
      "id": "public/arxiv_cs_ds_08",
@@ -436,7 +436,7 @@
      "paragraph_f1": 0.1286,
      "table_cell_f1": 0.0,
      "table_cell_cer": 0.0,
-     "seconds": 1.538
+     "seconds": 1.455
     },
     {
      "id": "public/arxiv_cs_hc_05",
@@ -446,7 +446,7 @@
      "paragraph_f1": 0.1018,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 2.031
+     "seconds": 2.015
     },
     {
      "id": "public/arxiv_cs_hc_06",
@@ -456,7 +456,7 @@
      "paragraph_f1": 0.2523,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 2.465
+     "seconds": 2.419
     },
     {
      "id": "public/arxiv_cs_hc_07",
@@ -466,7 +466,7 @@
      "paragraph_f1": 0.0351,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 2.049
+     "seconds": 1.948
     },
     {
      "id": "public/arxiv_cs_hc_08",
@@ -476,7 +476,7 @@
      "paragraph_f1": 0.1808,
      "table_cell_f1": 0.0,
      "table_cell_cer": 0.0,
-     "seconds": 1.884
+     "seconds": 1.792
     },
     {
      "id": "public/arxiv_cs_ir_05",
@@ -486,7 +486,7 @@
      "paragraph_f1": 0.2347,
      "table_cell_f1": 0.0,
      "table_cell_cer": 0.0,
-     "seconds": 1.305
+     "seconds": 1.284
     },
     {
      "id": "public/arxiv_cs_ir_06",
@@ -496,7 +496,7 @@
      "paragraph_f1": 0.1468,
      "table_cell_f1": 0.2,
      "table_cell_cer": 1.0227,
-     "seconds": 2.162
+     "seconds": 2.154
     },
     {
      "id": "public/arxiv_cs_ir_07",
@@ -506,7 +506,7 @@
      "paragraph_f1": 0.1918,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 1.973
+     "seconds": 1.935
     },
     {
      "id": "public/arxiv_cs_ir_08",
@@ -516,7 +516,7 @@
      "paragraph_f1": 0.1212,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 1.394
+     "seconds": 1.385
     },
     {
      "id": "public/arxiv_cs_lg_01",
@@ -526,7 +526,7 @@
      "paragraph_f1": 0.1029,
      "table_cell_f1": 0.7099,
      "table_cell_cer": 0.4954,
-     "seconds": 1.834
+     "seconds": 1.792
     },
     {
      "id": "public/arxiv_cs_lg_02",
@@ -536,7 +536,7 @@
      "paragraph_f1": 0.2326,
      "table_cell_f1": 0.0402,
      "table_cell_cer": 0.9826,
-     "seconds": 1.882
+     "seconds": 1.914
     },
     {
      "id": "public/arxiv_cs_lg_05",
@@ -546,7 +546,7 @@
      "paragraph_f1": 0.0857,
      "table_cell_f1": 0.0342,
      "table_cell_cer": 0.9952,
-     "seconds": 1.757
+     "seconds": 1.704
     },
     {
      "id": "public/arxiv_cs_lg_06",
@@ -556,7 +556,7 @@
      "paragraph_f1": 0.3065,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 1.533
+     "seconds": 1.522
     },
     {
      "id": "public/arxiv_cs_lg_07",
@@ -566,7 +566,7 @@
      "paragraph_f1": 0.2667,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 1.432
+     "seconds": 1.408
     },
     {
      "id": "public/arxiv_cs_lg_08",
@@ -576,7 +576,7 @@
      "paragraph_f1": 0.0332,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 2.017
+     "seconds": 2.004
     },
     {
      "id": "public/arxiv_cs_ro_05",
@@ -586,7 +586,7 @@
      "paragraph_f1": 0.246,
      "table_cell_f1": 0.0,
      "table_cell_cer": 0.0,
-     "seconds": 3.3
+     "seconds": 3.182
     },
     {
      "id": "public/arxiv_cs_ro_06",
@@ -596,7 +596,7 @@
      "paragraph_f1": 0.1169,
      "table_cell_f1": 0.6306,
      "table_cell_cer": 0.9577,
-     "seconds": 3.721
+     "seconds": 3.623
     },
     {
      "id": "public/arxiv_cs_ro_07",
@@ -606,7 +606,7 @@
      "paragraph_f1": 0.2267,
      "table_cell_f1": 0.5128,
      "table_cell_cer": 0.936,
-     "seconds": 2.529
+     "seconds": 2.445
     },
     {
      "id": "public/arxiv_cs_ro_08",
@@ -616,7 +616,7 @@
      "paragraph_f1": 0.2587,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 4.594
+     "seconds": 4.527
     },
     {
      "id": "public/arxiv_cs_se_05",
@@ -626,7 +626,7 @@
      "paragraph_f1": 0.1584,
      "table_cell_f1": 0.6136,
      "table_cell_cer": 0.4696,
-     "seconds": 2.449
+     "seconds": 2.375
     },
     {
      "id": "public/arxiv_cs_se_06",
@@ -636,7 +636,7 @@
      "paragraph_f1": 0.376,
      "table_cell_f1": 0.8571,
      "table_cell_cer": 0.139,
-     "seconds": 1.93
+     "seconds": 1.856
     },
     {
      "id": "public/arxiv_cs_se_07",
@@ -646,7 +646,7 @@
      "paragraph_f1": 0.1066,
      "table_cell_f1": 0.0333,
      "table_cell_cer": 0.9961,
-     "seconds": 4.444
+     "seconds": 4.312
     },
     {
      "id": "public/arxiv_cs_se_08",
@@ -656,7 +656,7 @@
      "paragraph_f1": 0.1181,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0386,
-     "seconds": 5.416
+     "seconds": 5.394
     },
     {
      "id": "public/arxiv_econ_em_01",
@@ -666,7 +666,7 @@
      "paragraph_f1": 0.1311,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 1.659
+     "seconds": 1.623
     },
     {
      "id": "public/arxiv_econ_em_05",
@@ -676,7 +676,7 @@
      "paragraph_f1": 0.1695,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 0.618
+     "seconds": 0.633
     },
     {
      "id": "public/arxiv_econ_em_06",
@@ -686,7 +686,7 @@
      "paragraph_f1": 0.1081,
      "table_cell_f1": 0.0315,
      "table_cell_cer": 0.9968,
-     "seconds": 1.141
+     "seconds": 1.216
     },
     {
      "id": "public/arxiv_econ_em_07",
@@ -696,7 +696,7 @@
      "paragraph_f1": 0.16,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 0.88
+     "seconds": 0.92
     },
     {
      "id": "public/arxiv_econ_em_08",
@@ -706,7 +706,7 @@
      "paragraph_f1": 0.08,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 1.472
+     "seconds": 1.52
     },
     {
      "id": "public/arxiv_eess_sp_05",
@@ -716,7 +716,7 @@
      "paragraph_f1": 0.2056,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 3.673
+     "seconds": 3.825
     },
     {
      "id": "public/arxiv_eess_sp_06",
@@ -726,7 +726,7 @@
      "paragraph_f1": 0.06,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 1.322
+     "seconds": 1.349
     },
     {
      "id": "public/arxiv_eess_sp_07",
@@ -736,7 +736,7 @@
      "paragraph_f1": 0.2143,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 11.944
+     "seconds": 12.23
     },
     {
      "id": "public/arxiv_eess_sp_08",
@@ -746,7 +746,7 @@
      "paragraph_f1": 0.1557,
      "table_cell_f1": 0.0,
      "table_cell_cer": 0.0,
-     "seconds": 2.455
+     "seconds": 2.571
     },
     {
      "id": "public/arxiv_math-ph_05",
@@ -756,7 +756,7 @@
      "paragraph_f1": 0.2951,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 1.126
+     "seconds": 1.117
     },
     {
      "id": "public/arxiv_math-ph_06",
@@ -766,7 +766,7 @@
      "paragraph_f1": 0.3372,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 2.09
+     "seconds": 2.079
     },
     {
      "id": "public/arxiv_math-ph_07",
@@ -776,7 +776,7 @@
      "paragraph_f1": 0.5455,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 1.286
+     "seconds": 1.263
     },
     {
      "id": "public/arxiv_math-ph_08",
@@ -786,7 +786,7 @@
      "paragraph_f1": 0.1677,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 1.481
+     "seconds": 1.509
     },
     {
      "id": "public/arxiv_math_ap_01",
@@ -796,7 +796,7 @@
      "paragraph_f1": 0.3014,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 1.403
+     "seconds": 1.408
     },
     {
      "id": "public/arxiv_math_ap_05",
@@ -806,7 +806,7 @@
      "paragraph_f1": 0.0952,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 0.423
+     "seconds": 0.434
     },
     {
      "id": "public/arxiv_math_ap_06",
@@ -816,7 +816,7 @@
      "paragraph_f1": 0.3265,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 0.827
+     "seconds": 0.884
     },
     {
      "id": "public/arxiv_math_ap_07",
@@ -826,7 +826,7 @@
      "paragraph_f1": 0.4276,
      "table_cell_f1": 0.0,
      "table_cell_cer": 0.0,
-     "seconds": 1.025
+     "seconds": 1.052
     },
     {
      "id": "public/arxiv_math_ap_08",
@@ -836,7 +836,7 @@
      "paragraph_f1": 0.4828,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 0.604
+     "seconds": 0.643
     },
     {
      "id": "public/arxiv_math_na_01",
@@ -846,7 +846,7 @@
      "paragraph_f1": 0.1163,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 1.552
+     "seconds": 1.57
     },
     {
      "id": "public/arxiv_math_na_05",
@@ -856,7 +856,7 @@
      "paragraph_f1": 0.2667,
      "table_cell_f1": 0.1538,
      "table_cell_cer": 0.9832,
-     "seconds": 1.566
+     "seconds": 1.655
     },
     {
      "id": "public/arxiv_math_na_06",
@@ -866,7 +866,7 @@
      "paragraph_f1": 0.0,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 1.208
+     "seconds": 1.263
     },
     {
      "id": "public/arxiv_math_na_07",
@@ -876,7 +876,7 @@
      "paragraph_f1": 0.1714,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 1.579
+     "seconds": 1.602
     },
     {
      "id": "public/arxiv_math_na_08",
@@ -886,7 +886,7 @@
      "paragraph_f1": 0.1951,
      "table_cell_f1": 0.0,
      "table_cell_cer": 0.0,
-     "seconds": 0.774
+     "seconds": 0.759
     },
     {
      "id": "public/arxiv_math_ph_01",
@@ -896,7 +896,7 @@
      "paragraph_f1": 0.1398,
      "table_cell_f1": 0.0,
      "table_cell_cer": 0.0,
-     "seconds": 3.127
+     "seconds": 3.185
     },
     {
      "id": "public/arxiv_math_pr_01",
@@ -906,7 +906,7 @@
      "paragraph_f1": 0.2917,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 1.114
+     "seconds": 1.122
     },
     {
      "id": "public/arxiv_math_pr_05",
@@ -916,7 +916,7 @@
      "paragraph_f1": 0.3193,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 3.61
+     "seconds": 3.64
     },
     {
      "id": "public/arxiv_math_pr_06",
@@ -926,7 +926,7 @@
      "paragraph_f1": 0.2931,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 1.538
+     "seconds": 1.579
     },
     {
      "id": "public/arxiv_math_pr_07",
@@ -936,7 +936,7 @@
      "paragraph_f1": 0.3462,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 1.187
+     "seconds": 1.204
     },
     {
      "id": "public/arxiv_math_pr_08",
@@ -946,7 +946,7 @@
      "paragraph_f1": 0.3462,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 0.913
+     "seconds": 0.997
     },
     {
      "id": "public/arxiv_math_st_01",
@@ -956,7 +956,7 @@
      "paragraph_f1": 0.0968,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 1.113
+     "seconds": 1.158
     },
     {
      "id": "public/arxiv_math_st_05",
@@ -966,7 +966,7 @@
      "paragraph_f1": 0.1758,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 1.585
+     "seconds": 1.547
     },
     {
      "id": "public/arxiv_math_st_06",
@@ -976,7 +976,7 @@
      "paragraph_f1": 0.3019,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 1.347
+     "seconds": 1.376
     },
     {
      "id": "public/arxiv_math_st_07",
@@ -986,7 +986,7 @@
      "paragraph_f1": 0.0235,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 0.944
+     "seconds": 0.934
     },
     {
      "id": "public/arxiv_math_st_08",
@@ -1006,7 +1006,7 @@
      "paragraph_f1": 0.1127,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 0.909
+     "seconds": 0.954
     },
     {
      "id": "public/arxiv_stat_me_06",
@@ -1016,7 +1016,7 @@
      "paragraph_f1": 0.1228,
      "table_cell_f1": 0.0308,
      "table_cell_cer": 0.9951,
-     "seconds": 2.21
+     "seconds": 2.189
     },
     {
      "id": "public/arxiv_stat_me_07",
@@ -1026,7 +1026,7 @@
      "paragraph_f1": 0.1867,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 0.918
+     "seconds": 0.812
     },
     {
      "id": "public/arxiv_stat_me_08",
@@ -1036,7 +1036,7 @@
      "paragraph_f1": 0.0833,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 3.112
+     "seconds": 3.103
     },
     {
      "id": "public/云计算白皮书2024",
@@ -1046,7 +1046,7 @@
      "paragraph_f1": 0.6667,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 0.48
+     "seconds": 0.432
     },
     {
      "id": "public/全国数据资源调查报告2024",
@@ -1056,7 +1056,7 @@
      "paragraph_f1": 0.6667,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 0.368
+     "seconds": 0.348
     },
     {
      "id": "public/公共云发展模式与路径研究",
@@ -1066,7 +1066,7 @@
      "paragraph_f1": 0.0,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 0.529
+     "seconds": 0.53
     },
     {
      "id": "public/可信数据空间发展报告",
@@ -1076,7 +1076,7 @@
      "paragraph_f1": 0.0698,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 0.539
+     "seconds": 0.552
     },
     {
      "id": "public/可信数据空间发展行动计划征求意见稿",
@@ -1086,7 +1086,7 @@
      "paragraph_f1": 0.2414,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 0.253
+     "seconds": 0.266
     },
     {
      "id": "public/妇女发展纲要统计监测报告2024",
@@ -1106,7 +1106,7 @@
      "paragraph_f1": 0.0,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 13.896
+     "seconds": 14.083
     },
     {
      "id": "public/护照样图",
@@ -1116,7 +1116,7 @@
      "paragraph_f1": 0.0,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 26.563
+     "seconds": 28.417
     },
     {
      "id": "public/数字中国发展报告2024",
@@ -1126,7 +1126,7 @@
      "paragraph_f1": 0.0851,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 0.654
+     "seconds": 0.732
     },
     {
      "id": "public/机动车行驶证样本",
@@ -1136,7 +1136,7 @@
      "paragraph_f1": 0.0,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 15.873
+     "seconds": 16.868
     },
     {
      "id": "public/电子病历规范_入院记录_WS_T_500_34",
@@ -1146,7 +1146,7 @@
      "paragraph_f1": 0.0,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 116.573
+     "seconds": 120.168
     },
     {
      "id": "public/电子病历规范_西药处方_WS_T_500_4",
@@ -1156,7 +1156,7 @@
      "paragraph_f1": 0.0,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 97.809
+     "seconds": 96.006
     },
     {
      "id": "public/病历基础模板_黑龙江",
@@ -1166,7 +1166,7 @@
      "paragraph_f1": 1.0,
      "table_cell_f1": 0.8824,
      "table_cell_cer": 0.0,
-     "seconds": 9.476
+     "seconds": 8.733
     },
     {
      "id": "public/统计公报75周年",
@@ -1176,7 +1176,7 @@
      "paragraph_f1": 0.1538,
      "table_cell_f1": 0.1245,
      "table_cell_cer": 0.9363,
-     "seconds": 7.82
+     "seconds": 8.232
     },
     {
      "id": "public/统计工作会议报道",
@@ -1186,7 +1186,7 @@
      "paragraph_f1": 0.0597,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 3.664
+     "seconds": 3.5
     },
     {
      "id": "public/统计指标解释2023",
@@ -1196,7 +1196,7 @@
      "paragraph_f1": 0.6087,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 0.243
+     "seconds": 0.229
     },
     {
      "id": "public/统计服务成效回顾2025",
@@ -1206,7 +1206,7 @@
      "paragraph_f1": 0.1081,
      "table_cell_f1": 0.0,
      "table_cell_cer": 0.0,
-     "seconds": 3.716
+     "seconds": 3.57
     }
    ]
   },
@@ -1293,7 +1293,7 @@
    "clips": 111,
    "clips_error": 0,
    "errors": [],
-   "seconds_sum": 386.9,
+   "seconds_sum": 392.6,
    "per_clip": [
     {
      "id": "public/arxiv_cs_ai_01",
@@ -1303,7 +1303,7 @@
      "paragraph_f1": 0.3333,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 1.697
+     "seconds": 1.643
     },
     {
      "id": "public/arxiv_cs_ai_02",
@@ -1313,7 +1313,7 @@
      "paragraph_f1": 0.0,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 21.32
+     "seconds": 21.14
     },
     {
      "id": "public/arxiv_cs_ai_05",
@@ -1323,7 +1323,7 @@
      "paragraph_f1": 0.4444,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 2.185
+     "seconds": 2.126
     },
     {
      "id": "public/arxiv_cs_ai_06",
@@ -1333,7 +1333,7 @@
      "paragraph_f1": 0.8395,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 9.958
+     "seconds": 10.116
     },
     {
      "id": "public/arxiv_cs_ai_07",
@@ -1343,7 +1343,7 @@
      "paragraph_f1": 0.5,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 2.393
+     "seconds": 2.379
     },
     {
      "id": "public/arxiv_cs_ai_08",
@@ -1353,7 +1353,7 @@
      "paragraph_f1": 0.125,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 3.86
+     "seconds": 3.898
     },
     {
      "id": "public/arxiv_cs_cl_01",
@@ -1363,7 +1363,7 @@
      "paragraph_f1": 0.5079,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 3.824
+     "seconds": 3.768
     },
     {
      "id": "public/arxiv_cs_cl_02",
@@ -1373,7 +1373,7 @@
      "paragraph_f1": 0.1667,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 1.573
+     "seconds": 1.628
     },
     {
      "id": "public/arxiv_cs_cl_05",
@@ -1383,7 +1383,7 @@
      "paragraph_f1": 0.625,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 1.898
+     "seconds": 1.951
     },
     {
      "id": "public/arxiv_cs_cl_06",
@@ -1393,7 +1393,7 @@
      "paragraph_f1": 0.3934,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 3.105
+     "seconds": 3.01
     },
     {
      "id": "public/arxiv_cs_cl_07",
@@ -1403,7 +1403,7 @@
      "paragraph_f1": 0.4375,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 1.994
+     "seconds": 2.027
     },
     {
      "id": "public/arxiv_cs_cl_08",
@@ -1413,7 +1413,7 @@
      "paragraph_f1": 0.5714,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 1.948
+     "seconds": 2.089
     },
     {
      "id": "public/arxiv_cs_cr_05",
@@ -1423,7 +1423,7 @@
      "paragraph_f1": 0.6154,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 1.755
+     "seconds": 1.748
     },
     {
      "id": "public/arxiv_cs_cr_06",
@@ -1433,7 +1433,7 @@
      "paragraph_f1": 0.0,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 3.193
+     "seconds": 3.179
     },
     {
      "id": "public/arxiv_cs_cr_07",
@@ -1443,7 +1443,7 @@
      "paragraph_f1": 0.1429,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 2.803
+     "seconds": 2.696
     },
     {
      "id": "public/arxiv_cs_cr_08",
@@ -1453,7 +1453,7 @@
      "paragraph_f1": 0.6531,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 3.738
+     "seconds": 3.703
     },
     {
      "id": "public/arxiv_cs_cv_01",
@@ -1463,7 +1463,7 @@
      "paragraph_f1": 0.381,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 3.526
+     "seconds": 3.507
     },
     {
      "id": "public/arxiv_cs_cv_02",
@@ -1473,7 +1473,7 @@
      "paragraph_f1": 0.08,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 2.411
+     "seconds": 2.403
     },
     {
      "id": "public/arxiv_cs_cv_05",
@@ -1483,7 +1483,7 @@
      "paragraph_f1": 0.0444,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 3.264
+     "seconds": 3.184
     },
     {
      "id": "public/arxiv_cs_cv_06",
@@ -1493,7 +1493,7 @@
      "paragraph_f1": 0.1165,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 2.725
+     "seconds": 2.648
     },
     {
      "id": "public/arxiv_cs_cv_07",
@@ -1503,7 +1503,7 @@
      "paragraph_f1": 0.5517,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 2.085
+     "seconds": 2.088
     },
     {
      "id": "public/arxiv_cs_cv_08",
@@ -1513,7 +1513,7 @@
      "paragraph_f1": 0.3288,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 7.329
+     "seconds": 6.957
     },
     {
      "id": "public/arxiv_cs_db_05",
@@ -1523,7 +1523,7 @@
      "paragraph_f1": 0.5106,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 1.03
+     "seconds": 1.018
     },
     {
      "id": "public/arxiv_cs_db_06",
@@ -1533,7 +1533,7 @@
      "paragraph_f1": 0.4878,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 0.979
+     "seconds": 0.994
     },
     {
      "id": "public/arxiv_cs_db_07",
@@ -1543,7 +1543,7 @@
      "paragraph_f1": 0.7027,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 1.421
+     "seconds": 1.399
     },
     {
      "id": "public/arxiv_cs_db_08",
@@ -1553,7 +1553,7 @@
      "paragraph_f1": 0.2778,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 2.566
+     "seconds": 2.756
     },
     {
      "id": "public/arxiv_cs_dc_05",
@@ -1563,7 +1563,7 @@
      "paragraph_f1": 0.6165,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 2.709
+     "seconds": 2.786
     },
     {
      "id": "public/arxiv_cs_dc_06",
@@ -1573,7 +1573,7 @@
      "paragraph_f1": 0.3111,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 3.218
+     "seconds": 3.223
     },
     {
      "id": "public/arxiv_cs_dc_07",
@@ -1583,7 +1583,7 @@
      "paragraph_f1": 0.4058,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 3.442
+     "seconds": 3.289
     },
     {
      "id": "public/arxiv_cs_dc_08",
@@ -1593,7 +1593,7 @@
      "paragraph_f1": 0.3226,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 3.522
+     "seconds": 3.508
     },
     {
      "id": "public/arxiv_cs_ds_05",
@@ -1603,7 +1603,7 @@
      "paragraph_f1": 0.8172,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 1.44
+     "seconds": 1.439
     },
     {
      "id": "public/arxiv_cs_ds_06",
@@ -1613,7 +1613,7 @@
      "paragraph_f1": 0.6286,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 1.736
+     "seconds": 1.72
     },
     {
      "id": "public/arxiv_cs_ds_07",
@@ -1623,7 +1623,7 @@
      "paragraph_f1": 0.4776,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 1.424
+     "seconds": 1.426
     },
     {
      "id": "public/arxiv_cs_ds_08",
@@ -1633,7 +1633,7 @@
      "paragraph_f1": 0.4706,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 1.494
+     "seconds": 1.502
     },
     {
      "id": "public/arxiv_cs_hc_05",
@@ -1643,7 +1643,7 @@
      "paragraph_f1": 0.5385,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 2.047
+     "seconds": 2.117
     },
     {
      "id": "public/arxiv_cs_hc_06",
@@ -1653,7 +1653,7 @@
      "paragraph_f1": 0.2769,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 2.45
+     "seconds": 2.414
     },
     {
      "id": "public/arxiv_cs_hc_07",
@@ -1663,7 +1663,7 @@
      "paragraph_f1": 0.1429,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 2.033
+     "seconds": 2.023
     },
     {
      "id": "public/arxiv_cs_hc_08",
@@ -1673,7 +1673,7 @@
      "paragraph_f1": 0.4211,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 1.831
+     "seconds": 1.772
     },
     {
      "id": "public/arxiv_cs_ir_05",
@@ -1683,7 +1683,7 @@
      "paragraph_f1": 0.1867,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 1.222
+     "seconds": 1.249
     },
     {
      "id": "public/arxiv_cs_ir_06",
@@ -1693,7 +1693,7 @@
      "paragraph_f1": 0.0263,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 2.168
+     "seconds": 2.124
     },
     {
      "id": "public/arxiv_cs_ir_07",
@@ -1703,7 +1703,7 @@
      "paragraph_f1": 0.4444,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 1.901
+     "seconds": 1.821
     },
     {
      "id": "public/arxiv_cs_ir_08",
@@ -1713,7 +1713,7 @@
      "paragraph_f1": 0.2353,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 1.425
+     "seconds": 1.397
     },
     {
      "id": "public/arxiv_cs_lg_01",
@@ -1723,7 +1723,7 @@
      "paragraph_f1": 0.6364,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 1.768
+     "seconds": 1.808
     },
     {
      "id": "public/arxiv_cs_lg_02",
@@ -1733,7 +1733,7 @@
      "paragraph_f1": 0.24,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 1.886
+     "seconds": 1.814
     },
     {
      "id": "public/arxiv_cs_lg_05",
@@ -1743,7 +1743,7 @@
      "paragraph_f1": 0.3684,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 1.814
+     "seconds": 1.652
     },
     {
      "id": "public/arxiv_cs_lg_06",
@@ -1753,7 +1753,7 @@
      "paragraph_f1": 0.5846,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 1.541
+     "seconds": 1.504
     },
     {
      "id": "public/arxiv_cs_lg_07",
@@ -1763,7 +1763,7 @@
      "paragraph_f1": 0.6923,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 1.435
+     "seconds": 1.408
     },
     {
      "id": "public/arxiv_cs_lg_08",
@@ -1773,7 +1773,7 @@
      "paragraph_f1": 0.2667,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 2.113
+     "seconds": 2.017
     },
     {
      "id": "public/arxiv_cs_ro_05",
@@ -1783,7 +1783,7 @@
      "paragraph_f1": 0.1961,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 3.244
+     "seconds": 3.223
     },
     {
      "id": "public/arxiv_cs_ro_06",
@@ -1793,7 +1793,7 @@
      "paragraph_f1": 0.4615,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 3.777
+     "seconds": 3.753
     },
     {
      "id": "public/arxiv_cs_ro_07",
@@ -1803,7 +1803,7 @@
      "paragraph_f1": 0.5926,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 2.557
+     "seconds": 2.565
     },
     {
      "id": "public/arxiv_cs_ro_08",
@@ -1813,7 +1813,7 @@
      "paragraph_f1": 0.1692,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 4.494
+     "seconds": 4.352
     },
     {
      "id": "public/arxiv_cs_se_05",
@@ -1823,7 +1823,7 @@
      "paragraph_f1": 0.8205,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 2.419
+     "seconds": 2.328
     },
     {
      "id": "public/arxiv_cs_se_06",
@@ -1833,7 +1833,7 @@
      "paragraph_f1": 0.2,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 1.894
+     "seconds": 1.84
     },
     {
      "id": "public/arxiv_cs_se_07",
@@ -1843,7 +1843,7 @@
      "paragraph_f1": 0.4444,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 4.394
+     "seconds": 4.293
     },
     {
      "id": "public/arxiv_cs_se_08",
@@ -1853,7 +1853,7 @@
      "paragraph_f1": 0.6316,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 5.465
+     "seconds": 5.278
     },
     {
      "id": "public/arxiv_econ_em_01",
@@ -1863,7 +1863,7 @@
      "paragraph_f1": 0.6486,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 1.72
+     "seconds": 1.653
     },
     {
      "id": "public/arxiv_econ_em_05",
@@ -1873,7 +1873,7 @@
      "paragraph_f1": 0.7692,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 0.594
+     "seconds": 0.616
     },
     {
      "id": "public/arxiv_econ_em_06",
@@ -1883,7 +1883,7 @@
      "paragraph_f1": 0.3704,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 1.127
+     "seconds": 1.249
     },
     {
      "id": "public/arxiv_econ_em_07",
@@ -1893,7 +1893,7 @@
      "paragraph_f1": 0.0,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 0.876
+     "seconds": 0.934
     },
     {
      "id": "public/arxiv_econ_em_08",
@@ -1903,7 +1903,7 @@
      "paragraph_f1": 0.5455,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 1.387
+     "seconds": 1.481
     },
     {
      "id": "public/arxiv_eess_sp_05",
@@ -1913,7 +1913,7 @@
      "paragraph_f1": 0.0235,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 3.799
+     "seconds": 3.807
     },
     {
      "id": "public/arxiv_eess_sp_06",
@@ -1923,7 +1923,7 @@
      "paragraph_f1": 0.0482,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 1.228
+     "seconds": 1.291
     },
     {
      "id": "public/arxiv_eess_sp_07",
@@ -1933,7 +1933,7 @@
      "paragraph_f1": 0.4286,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 12.186
+     "seconds": 12.073
     },
     {
      "id": "public/arxiv_eess_sp_08",
@@ -1943,7 +1943,7 @@
      "paragraph_f1": 0.1951,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 2.452
+     "seconds": 2.612
     },
     {
      "id": "public/arxiv_math-ph_05",
@@ -1953,7 +1953,7 @@
      "paragraph_f1": 0.4848,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 1.109
+     "seconds": 1.108
     },
     {
      "id": "public/arxiv_math-ph_06",
@@ -1963,7 +1963,7 @@
      "paragraph_f1": 0.5321,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 2.132
+     "seconds": 2.119
     },
     {
      "id": "public/arxiv_math-ph_07",
@@ -1973,7 +1973,7 @@
      "paragraph_f1": 0.2564,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 1.291
+     "seconds": 1.324
     },
     {
      "id": "public/arxiv_math-ph_08",
@@ -1983,7 +1983,7 @@
      "paragraph_f1": 0.5556,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 1.525
+     "seconds": 1.514
     },
     {
      "id": "public/arxiv_math_ap_01",
@@ -1993,7 +1993,7 @@
      "paragraph_f1": 0.2333,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 1.4
+     "seconds": 1.357
     },
     {
      "id": "public/arxiv_math_ap_05",
@@ -2003,7 +2003,7 @@
      "paragraph_f1": 0.1667,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 0.433
+     "seconds": 0.426
     },
     {
      "id": "public/arxiv_math_ap_06",
@@ -2013,7 +2013,7 @@
      "paragraph_f1": 0.5385,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 0.793
+     "seconds": 0.836
     },
     {
      "id": "public/arxiv_math_ap_07",
@@ -2023,7 +2023,7 @@
      "paragraph_f1": 0.2338,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 1.031
+     "seconds": 1.068
     },
     {
      "id": "public/arxiv_math_ap_08",
@@ -2033,7 +2033,7 @@
      "paragraph_f1": 0.5581,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 0.575
+     "seconds": 0.614
     },
     {
      "id": "public/arxiv_math_na_01",
@@ -2043,7 +2043,7 @@
      "paragraph_f1": 0.3529,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 1.513
+     "seconds": 1.586
     },
     {
      "id": "public/arxiv_math_na_05",
@@ -2053,7 +2053,7 @@
      "paragraph_f1": 0.4,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 1.662
+     "seconds": 1.645
     },
     {
      "id": "public/arxiv_math_na_06",
@@ -2063,7 +2063,7 @@
      "paragraph_f1": 0.0,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 1.172
+     "seconds": 1.251
     },
     {
      "id": "public/arxiv_math_na_07",
@@ -2073,7 +2073,7 @@
      "paragraph_f1": 0.3333,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 1.599
+     "seconds": 1.602
     },
     {
      "id": "public/arxiv_math_na_08",
@@ -2083,7 +2083,7 @@
      "paragraph_f1": 0.4706,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 0.737
+     "seconds": 0.738
     },
     {
      "id": "public/arxiv_math_ph_01",
@@ -2093,7 +2093,7 @@
      "paragraph_f1": 0.08,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 3.12
+     "seconds": 3.106
     },
     {
      "id": "public/arxiv_math_pr_01",
@@ -2103,7 +2103,7 @@
      "paragraph_f1": 0.4,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 1.069
+     "seconds": 1.101
     },
     {
      "id": "public/arxiv_math_pr_05",
@@ -2113,7 +2113,7 @@
      "paragraph_f1": 0.5625,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 4.404
+     "seconds": 4.562
     },
     {
      "id": "public/arxiv_math_pr_06",
@@ -2123,7 +2123,7 @@
      "paragraph_f1": 0.0714,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 1.462
+     "seconds": 1.527
     },
     {
      "id": "public/arxiv_math_pr_07",
@@ -2133,7 +2133,7 @@
      "paragraph_f1": 0.1951,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 1.116
+     "seconds": 1.206
     },
     {
      "id": "public/arxiv_math_pr_08",
@@ -2143,7 +2143,7 @@
      "paragraph_f1": 0.3333,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 0.986
+     "seconds": 1.002
     },
     {
      "id": "public/arxiv_math_st_01",
@@ -2153,7 +2153,7 @@
      "paragraph_f1": 0.381,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 1.126
+     "seconds": 1.157
     },
     {
      "id": "public/arxiv_math_st_05",
@@ -2163,7 +2163,7 @@
      "paragraph_f1": 0.4848,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 1.533
+     "seconds": 1.466
     },
     {
      "id": "public/arxiv_math_st_06",
@@ -2173,7 +2173,7 @@
      "paragraph_f1": 0.64,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 1.398
+     "seconds": 1.37
     },
     {
      "id": "public/arxiv_math_st_07",
@@ -2193,7 +2193,7 @@
      "paragraph_f1": 0.0,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 0.599
+     "seconds": 0.609
     },
     {
      "id": "public/arxiv_stat_me_05",
@@ -2203,7 +2203,7 @@
      "paragraph_f1": 0.7273,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 0.977
+     "seconds": 0.904
     },
     {
      "id": "public/arxiv_stat_me_06",
@@ -2213,7 +2213,7 @@
      "paragraph_f1": 0.3636,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 2.219
+     "seconds": 2.186
     },
     {
      "id": "public/arxiv_stat_me_07",
@@ -2223,7 +2223,7 @@
      "paragraph_f1": 0.7368,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 0.857
+     "seconds": 0.895
     },
     {
      "id": "public/arxiv_stat_me_08",
@@ -2233,7 +2233,7 @@
      "paragraph_f1": 0.08,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 3.12
+     "seconds": 3.096
     },
     {
      "id": "public/云计算白皮书2024",
@@ -2243,7 +2243,7 @@
      "paragraph_f1": 0.6667,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 0.459
+     "seconds": 0.456
     },
     {
      "id": "public/全国数据资源调查报告2024",
@@ -2253,7 +2253,7 @@
      "paragraph_f1": 0.6667,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 0.341
+     "seconds": 0.339
     },
     {
      "id": "public/公共云发展模式与路径研究",
@@ -2263,7 +2263,7 @@
      "paragraph_f1": 0.0,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 0.533
+     "seconds": 0.55
     },
     {
      "id": "public/可信数据空间发展报告",
@@ -2273,7 +2273,7 @@
      "paragraph_f1": 0.0769,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 0.529
+     "seconds": 0.532
     },
     {
      "id": "public/可信数据空间发展行动计划征求意见稿",
@@ -2283,7 +2283,7 @@
      "paragraph_f1": 0.2435,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 0.247
+     "seconds": 0.25
     },
     {
      "id": "public/妇女发展纲要统计监测报告2024",
@@ -2293,7 +2293,7 @@
      "paragraph_f1": 0.0,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 0.907
+     "seconds": 0.898
     },
     {
      "id": "public/居民身份证样证",
@@ -2303,7 +2303,7 @@
      "paragraph_f1": 0.0,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 12.621
+     "seconds": 12.966
     },
     {
      "id": "public/护照样图",
@@ -2313,7 +2313,7 @@
      "paragraph_f1": 0.0,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 23.107
+     "seconds": 24.552
     },
     {
      "id": "public/数字中国发展报告2024",
@@ -2323,7 +2323,7 @@
      "paragraph_f1": 0.0851,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 0.463
+     "seconds": 0.54
     },
     {
      "id": "public/机动车行驶证样本",
@@ -2333,7 +2333,7 @@
      "paragraph_f1": 0.0,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 8.248
+     "seconds": 9.165
     },
     {
      "id": "public/电子病历规范_入院记录_WS_T_500_34",
@@ -2343,7 +2343,7 @@
      "paragraph_f1": 0.0,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 48.337
+     "seconds": 49.9
     },
     {
      "id": "public/电子病历规范_西药处方_WS_T_500_4",
@@ -2353,7 +2353,7 @@
      "paragraph_f1": 0.0,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 35.699
+     "seconds": 38.497
     },
     {
      "id": "public/病历基础模板_黑龙江",
@@ -2363,7 +2363,7 @@
      "paragraph_f1": 0.125,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 7.591
+     "seconds": 6.798
     },
     {
      "id": "public/统计公报75周年",
@@ -2373,7 +2373,7 @@
      "paragraph_f1": 1.0,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 6.316
+     "seconds": 6.708
     },
     {
      "id": "public/统计工作会议报道",
@@ -2383,7 +2383,7 @@
      "paragraph_f1": 0.1333,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 3.63
+     "seconds": 3.102
     },
     {
      "id": "public/统计指标解释2023",
@@ -2393,7 +2393,7 @@
      "paragraph_f1": 0.2222,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 0.204
+     "seconds": 0.223
     },
     {
      "id": "public/统计服务成效回顾2025",
@@ -2403,25 +2403,25 @@
      "paragraph_f1": 0.1379,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 2.978
+     "seconds": 3.466
     }
    ]
   },
   "model_md": {
    "overall": {
     "heading": {
-     "precision": 0.9169,
-     "recall": 0.6952,
-     "f1": 0.7908,
-     "tp": 739,
+     "precision": 0.9171,
+     "recall": 0.6971,
+     "f1": 0.7921,
+     "tp": 741,
      "fp": 67,
-     "fn": 324,
+     "fn": 322,
      "gt_count": 1063,
-     "pred_count": 806,
+     "pred_count": 808,
      "level_gt_lines": 420,
-     "heading_hits": 283,
-     "level_acc": 0.419,
-     "level_acc_on_hit": 0.6219
+     "heading_hits": 285,
+     "level_acc": 0.4238,
+     "level_acc_on_hit": 0.6246
     },
     "list": {
      "precision": 0.6501,
@@ -2434,24 +2434,24 @@
      "pred_count": 763
     },
     "body": {
-     "precision": 0.8946,
+     "precision": 0.8947,
      "recall": 0.9835,
      "f1": 0.937,
-     "tp": 19171,
-     "fp": 2258,
+     "tp": 19169,
+     "fp": 2256,
      "fn": 321,
-     "gt_count": 19492,
-     "pred_count": 21429
+     "gt_count": 19490,
+     "pred_count": 21425
     },
     "paragraph": {
-     "precision": 0.873,
+     "precision": 0.8727,
      "recall": 0.9498,
-     "f1": 0.9098,
+     "f1": 0.9096,
      "tp": 2193,
-     "fp": 319,
+     "fp": 320,
      "fn": 116,
      "gt_count": 2309,
-     "pred_count": 2512,
+     "pred_count": 2513,
      "valid_boundaries": 17697
     },
     "reading_order": {
@@ -2478,19 +2478,19 @@
      "clips_with_cells": 61,
      "gt_pages": 814,
      "gt_lines": 43229,
-     "aligned_lines": 43017,
-     "line_alignment_rate": 0.995096,
-     "page_alignment_rate": 0.9754,
-     "gt_role_lines": 22998
+     "aligned_lines": 43012,
+     "line_alignment_rate": 0.99498,
+     "page_alignment_rate": 0.973,
+     "gt_role_lines": 22996
     },
-    "char_recall": 0.9957,
+    "char_recall": 0.9956,
     "char_gt": 1828205,
-    "char_match": 1820336
+    "char_match": 1820196
    },
    "clips": 111,
    "clips_error": 0,
    "errors": [],
-   "seconds_sum": 1362.9,
+   "seconds_sum": 1372.4,
    "per_clip": [
     {
      "id": "public/arxiv_cs_ai_01",
@@ -2500,7 +2500,7 @@
      "paragraph_f1": 1.0,
      "table_cell_f1": 0.9635,
      "table_cell_cer": 0.0646,
-     "seconds": 10.344
+     "seconds": 10.198
     },
     {
      "id": "public/arxiv_cs_ai_02",
@@ -2510,7 +2510,7 @@
      "paragraph_f1": 0.9851,
      "table_cell_f1": 0.8023,
      "table_cell_cer": 0.0099,
-     "seconds": 42.506
+     "seconds": 42.767
     },
     {
      "id": "public/arxiv_cs_ai_05",
@@ -2520,7 +2520,7 @@
      "paragraph_f1": 0.9505,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 11.859
+     "seconds": 12.249
     },
     {
      "id": "public/arxiv_cs_ai_06",
@@ -2530,7 +2530,7 @@
      "paragraph_f1": 0.9903,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 18.232
+     "seconds": 18.342
     },
     {
      "id": "public/arxiv_cs_ai_07",
@@ -2540,7 +2540,7 @@
      "paragraph_f1": 0.9474,
      "table_cell_f1": 0.3636,
      "table_cell_cer": 0.7632,
-     "seconds": 12.197
+     "seconds": 12.201
     },
     {
      "id": "public/arxiv_cs_ai_08",
@@ -2550,7 +2550,7 @@
      "paragraph_f1": 0.95,
      "table_cell_f1": 0.4053,
      "table_cell_cer": 0.6939,
-     "seconds": 12.283
+     "seconds": 12.649
     },
     {
      "id": "public/arxiv_cs_cl_01",
@@ -2560,7 +2560,7 @@
      "paragraph_f1": 0.9508,
      "table_cell_f1": 0.2797,
      "table_cell_cer": 0.7081,
-     "seconds": 19.08
+     "seconds": 18.824
     },
     {
      "id": "public/arxiv_cs_cl_02",
@@ -2570,7 +2570,7 @@
      "paragraph_f1": 0.6667,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 14.919
+     "seconds": 15.253
     },
     {
      "id": "public/arxiv_cs_cl_05",
@@ -2580,7 +2580,7 @@
      "paragraph_f1": 1.0,
      "table_cell_f1": 0.69,
      "table_cell_cer": 0.6713,
-     "seconds": 10.026
+     "seconds": 9.861
     },
     {
      "id": "public/arxiv_cs_cl_06",
@@ -2590,7 +2590,7 @@
      "paragraph_f1": 0.9487,
      "table_cell_f1": 0.9945,
      "table_cell_cer": 0.021,
-     "seconds": 14.605
+     "seconds": 14.566
     },
     {
      "id": "public/arxiv_cs_cl_07",
@@ -2600,7 +2600,7 @@
      "paragraph_f1": 0.8293,
      "table_cell_f1": 0.6444,
      "table_cell_cer": 0.8719,
-     "seconds": 10.111
+     "seconds": 10.159
     },
     {
      "id": "public/arxiv_cs_cl_08",
@@ -2610,7 +2610,7 @@
      "paragraph_f1": 0.931,
      "table_cell_f1": 0.8795,
      "table_cell_cer": 0.1263,
-     "seconds": 10.141
+     "seconds": 9.998
     },
     {
      "id": "public/arxiv_cs_cr_05",
@@ -2620,7 +2620,7 @@
      "paragraph_f1": 0.9836,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0448,
-     "seconds": 9.949
+     "seconds": 9.977
     },
     {
      "id": "public/arxiv_cs_cr_06",
@@ -2630,7 +2630,7 @@
      "paragraph_f1": 0.6897,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 18.629
+     "seconds": 18.303
     },
     {
      "id": "public/arxiv_cs_cr_07",
@@ -2640,7 +2640,7 @@
      "paragraph_f1": 0.9714,
      "table_cell_f1": 0.2891,
      "table_cell_cer": 0.9213,
-     "seconds": 16.179
+     "seconds": 15.934
     },
     {
      "id": "public/arxiv_cs_cr_08",
@@ -2650,7 +2650,7 @@
      "paragraph_f1": 0.9474,
      "table_cell_f1": 0.5444,
      "table_cell_cer": 0.6844,
-     "seconds": 19.392
+     "seconds": 19.425
     },
     {
      "id": "public/arxiv_cs_cv_01",
@@ -2660,7 +2660,7 @@
      "paragraph_f1": 0.9804,
      "table_cell_f1": 0.9045,
      "table_cell_cer": 0.1114,
-     "seconds": 14.876
+     "seconds": 15.096
     },
     {
      "id": "public/arxiv_cs_cv_02",
@@ -2670,7 +2670,7 @@
      "paragraph_f1": 0.8293,
      "table_cell_f1": 0.7888,
      "table_cell_cer": 0.635,
-     "seconds": 13.764
+     "seconds": 13.868
     },
     {
      "id": "public/arxiv_cs_cv_05",
@@ -2680,7 +2680,7 @@
      "paragraph_f1": 0.9744,
      "table_cell_f1": 0.6904,
      "table_cell_cer": 0.6324,
-     "seconds": 15.11
+     "seconds": 15.079
     },
     {
      "id": "public/arxiv_cs_cv_06",
@@ -2690,7 +2690,7 @@
      "paragraph_f1": 0.9333,
      "table_cell_f1": 0.8596,
      "table_cell_cer": 0.1267,
-     "seconds": 12.157
+     "seconds": 12.135
     },
     {
      "id": "public/arxiv_cs_cv_07",
@@ -2700,7 +2700,7 @@
      "paragraph_f1": 1.0,
      "table_cell_f1": 0.9209,
      "table_cell_cer": 0.45,
-     "seconds": 10.751
+     "seconds": 10.82
     },
     {
      "id": "public/arxiv_cs_cv_08",
@@ -2710,7 +2710,7 @@
      "paragraph_f1": 0.9299,
      "table_cell_f1": 0.535,
      "table_cell_cer": 0.8354,
-     "seconds": 22.979
+     "seconds": 22.973
     },
     {
      "id": "public/arxiv_cs_db_05",
@@ -2720,7 +2720,7 @@
      "paragraph_f1": 0.6842,
      "table_cell_f1": 0.3188,
      "table_cell_cer": 1.0241,
-     "seconds": 6.5
+     "seconds": 6.447
     },
     {
      "id": "public/arxiv_cs_db_06",
@@ -2730,7 +2730,7 @@
      "paragraph_f1": 0.8889,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 5.788
+     "seconds": 5.714
     },
     {
      "id": "public/arxiv_cs_db_07",
@@ -2740,7 +2740,7 @@
      "paragraph_f1": 0.9111,
      "table_cell_f1": 0.0,
      "table_cell_cer": 0.0,
-     "seconds": 7.782
+     "seconds": 7.871
     },
     {
      "id": "public/arxiv_cs_db_08",
@@ -2750,7 +2750,7 @@
      "paragraph_f1": 0.9091,
      "table_cell_f1": 0.0,
      "table_cell_cer": 0.0,
-     "seconds": 13.941
+     "seconds": 13.96
     },
     {
      "id": "public/arxiv_cs_dc_05",
@@ -2760,7 +2760,7 @@
      "paragraph_f1": 0.9615,
      "table_cell_f1": 0.2264,
      "table_cell_cer": 0.96,
-     "seconds": 16.15
+     "seconds": 16.009
     },
     {
      "id": "public/arxiv_cs_dc_06",
@@ -2770,7 +2770,7 @@
      "paragraph_f1": 0.9153,
      "table_cell_f1": 0.7697,
      "table_cell_cer": 0.5999,
-     "seconds": 23.78
+     "seconds": 23.369
     },
     {
      "id": "public/arxiv_cs_dc_07",
@@ -2780,7 +2780,7 @@
      "paragraph_f1": 0.8649,
      "table_cell_f1": 0.8938,
      "table_cell_cer": 0.7376,
-     "seconds": 15.565
+     "seconds": 15.362
     },
     {
      "id": "public/arxiv_cs_dc_08",
@@ -2790,7 +2790,7 @@
      "paragraph_f1": 0.9143,
      "table_cell_f1": 0.2381,
      "table_cell_cer": 1.0056,
-     "seconds": 19.372
+     "seconds": 19.228
     },
     {
      "id": "public/arxiv_cs_ds_05",
@@ -2800,7 +2800,7 @@
      "paragraph_f1": 0.9623,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 7.811
+     "seconds": 8.018
     },
     {
      "id": "public/arxiv_cs_ds_06",
@@ -2810,7 +2810,7 @@
      "paragraph_f1": 0.9149,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 8.879
+     "seconds": 9.07
     },
     {
      "id": "public/arxiv_cs_ds_07",
@@ -2820,7 +2820,7 @@
      "paragraph_f1": 0.9663,
      "table_cell_f1": 0.0,
      "table_cell_cer": 0.0,
-     "seconds": 7.266
+     "seconds": 7.246
     },
     {
      "id": "public/arxiv_cs_ds_08",
@@ -2830,7 +2830,7 @@
      "paragraph_f1": 0.9189,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 9.277
+     "seconds": 9.125
     },
     {
      "id": "public/arxiv_cs_hc_05",
@@ -2840,7 +2840,7 @@
      "paragraph_f1": 0.8649,
      "table_cell_f1": 0.2206,
      "table_cell_cer": 0.9096,
-     "seconds": 14.995
+     "seconds": 14.729
     },
     {
      "id": "public/arxiv_cs_hc_06",
@@ -2850,7 +2850,7 @@
      "paragraph_f1": 0.8506,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 10.175
+     "seconds": 10.256
     },
     {
      "id": "public/arxiv_cs_hc_07",
@@ -2860,7 +2860,7 @@
      "paragraph_f1": 0.9167,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 9.946
+     "seconds": 9.791
     },
     {
      "id": "public/arxiv_cs_hc_08",
@@ -2870,7 +2870,7 @@
      "paragraph_f1": 0.7869,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 9.702
+     "seconds": 9.6
     },
     {
      "id": "public/arxiv_cs_ir_05",
@@ -2880,7 +2880,7 @@
      "paragraph_f1": 0.9722,
      "table_cell_f1": 0.0,
      "table_cell_cer": 0.0,
-     "seconds": 7.516
+     "seconds": 7.359
     },
     {
      "id": "public/arxiv_cs_ir_06",
@@ -2890,7 +2890,7 @@
      "paragraph_f1": 0.9091,
      "table_cell_f1": 0.3899,
      "table_cell_cer": 0.962,
-     "seconds": 12.551
+     "seconds": 12.245
     },
     {
      "id": "public/arxiv_cs_ir_07",
@@ -2900,7 +2900,7 @@
      "paragraph_f1": 0.8,
      "table_cell_f1": 0.9821,
      "table_cell_cer": 0.1562,
-     "seconds": 11.21
+     "seconds": 10.893
     },
     {
      "id": "public/arxiv_cs_ir_08",
@@ -2910,7 +2910,7 @@
      "paragraph_f1": 0.9302,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 9.849
+     "seconds": 9.63
     },
     {
      "id": "public/arxiv_cs_lg_01",
@@ -2920,7 +2920,7 @@
      "paragraph_f1": 0.8,
      "table_cell_f1": 0.7263,
      "table_cell_cer": 0.3305,
-     "seconds": 10.023
+     "seconds": 9.965
     },
     {
      "id": "public/arxiv_cs_lg_02",
@@ -2930,7 +2930,7 @@
      "paragraph_f1": 0.9412,
      "table_cell_f1": 0.9463,
      "table_cell_cer": 0.263,
-     "seconds": 12.839
+     "seconds": 12.549
     },
     {
      "id": "public/arxiv_cs_lg_05",
@@ -2940,7 +2940,7 @@
      "paragraph_f1": 0.92,
      "table_cell_f1": 0.6484,
      "table_cell_cer": 0.7437,
-     "seconds": 9.591
+     "seconds": 9.393
     },
     {
      "id": "public/arxiv_cs_lg_06",
@@ -2950,7 +2950,7 @@
      "paragraph_f1": 0.9057,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 8.308
+     "seconds": 8.108
     },
     {
      "id": "public/arxiv_cs_lg_07",
@@ -2960,7 +2960,7 @@
      "paragraph_f1": 0.9367,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 8.426
+     "seconds": 8.139
     },
     {
      "id": "public/arxiv_cs_lg_08",
@@ -2970,7 +2970,7 @@
      "paragraph_f1": 0.9286,
      "table_cell_f1": 0.7538,
      "table_cell_cer": 0.5213,
-     "seconds": 11.158
+     "seconds": 11.096
     },
     {
      "id": "public/arxiv_cs_ro_05",
@@ -2980,7 +2980,7 @@
      "paragraph_f1": 0.8667,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 12.573
+     "seconds": 12.576
     },
     {
      "id": "public/arxiv_cs_ro_06",
@@ -2990,7 +2990,7 @@
      "paragraph_f1": 0.9167,
      "table_cell_f1": 0.6542,
      "table_cell_cer": 0.9577,
-     "seconds": 13.517
+     "seconds": 13.528
     },
     {
      "id": "public/arxiv_cs_ro_07",
@@ -3000,7 +3000,7 @@
      "paragraph_f1": 0.8986,
      "table_cell_f1": 0.6437,
      "table_cell_cer": 0.7449,
-     "seconds": 12.164
+     "seconds": 11.554
     },
     {
      "id": "public/arxiv_cs_ro_08",
@@ -3010,7 +3010,7 @@
      "paragraph_f1": 0.85,
      "table_cell_f1": 0.7361,
      "table_cell_cer": 0.579,
-     "seconds": 17.979
+     "seconds": 17.824
     },
     {
      "id": "public/arxiv_cs_se_05",
@@ -3020,7 +3020,7 @@
      "paragraph_f1": 0.8571,
      "table_cell_f1": 0.6857,
      "table_cell_cer": 0.2873,
-     "seconds": 12.754
+     "seconds": 12.511
     },
     {
      "id": "public/arxiv_cs_se_06",
@@ -3030,7 +3030,7 @@
      "paragraph_f1": 0.98,
      "table_cell_f1": 0.8571,
      "table_cell_cer": 0.139,
-     "seconds": 9.062
+     "seconds": 8.842
     },
     {
      "id": "public/arxiv_cs_se_07",
@@ -3040,7 +3040,7 @@
      "paragraph_f1": 0.8889,
      "table_cell_f1": 0.7887,
      "table_cell_cer": 0.4902,
-     "seconds": 21.804
+     "seconds": 22.707
     },
     {
      "id": "public/arxiv_cs_se_08",
@@ -3050,7 +3050,7 @@
      "paragraph_f1": 0.7816,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0386,
-     "seconds": 9.898
+     "seconds": 10.066
     },
     {
      "id": "public/arxiv_econ_em_01",
@@ -3060,7 +3060,7 @@
      "paragraph_f1": 0.8936,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 10.251
+     "seconds": 10.22
     },
     {
      "id": "public/arxiv_econ_em_05",
@@ -3070,7 +3070,7 @@
      "paragraph_f1": 0.9333,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 6.12
+     "seconds": 6.48
     },
     {
      "id": "public/arxiv_econ_em_06",
@@ -3080,7 +3080,7 @@
      "paragraph_f1": 0.8333,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 6.589
+     "seconds": 6.768
     },
     {
      "id": "public/arxiv_econ_em_07",
@@ -3090,7 +3090,7 @@
      "paragraph_f1": 0.7778,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 6.484
+     "seconds": 6.681
     },
     {
      "id": "public/arxiv_econ_em_08",
@@ -3100,7 +3100,7 @@
      "paragraph_f1": 0.9091,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 8.152
+     "seconds": 8.558
     },
     {
      "id": "public/arxiv_eess_sp_05",
@@ -3110,7 +3110,7 @@
      "paragraph_f1": 0.9512,
      "table_cell_f1": 0.7388,
      "table_cell_cer": 0.6076,
-     "seconds": 18.996
+     "seconds": 19.629
     },
     {
      "id": "public/arxiv_eess_sp_06",
@@ -3120,7 +3120,7 @@
      "paragraph_f1": 1.0,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 7.046
+     "seconds": 7.363
     },
     {
      "id": "public/arxiv_eess_sp_07",
@@ -3130,7 +3130,7 @@
      "paragraph_f1": 0.9545,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 25.389
+     "seconds": 25.541
     },
     {
      "id": "public/arxiv_eess_sp_08",
@@ -3140,7 +3140,7 @@
      "paragraph_f1": 0.8889,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 13.841
+     "seconds": 14.304
     },
     {
      "id": "public/arxiv_math-ph_05",
@@ -3150,7 +3150,7 @@
      "paragraph_f1": 0.9302,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 7.026
+     "seconds": 7.088
     },
     {
      "id": "public/arxiv_math-ph_06",
@@ -3160,7 +3160,7 @@
      "paragraph_f1": 0.8861,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 13.587
+     "seconds": 13.897
     },
     {
      "id": "public/arxiv_math-ph_07",
@@ -3170,7 +3170,7 @@
      "paragraph_f1": 0.9388,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 12.02
+     "seconds": 12.029
     },
     {
      "id": "public/arxiv_math-ph_08",
@@ -3180,7 +3180,7 @@
      "paragraph_f1": 0.92,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 9.146
+     "seconds": 9.045
     },
     {
      "id": "public/arxiv_math_ap_01",
@@ -3190,7 +3190,7 @@
      "paragraph_f1": 0.9714,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 8.104
+     "seconds": 8.464
     },
     {
      "id": "public/arxiv_math_ap_05",
@@ -3200,7 +3200,7 @@
      "paragraph_f1": 0.6667,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 5.074
+     "seconds": 5.157
     },
     {
      "id": "public/arxiv_math_ap_06",
@@ -3210,7 +3210,7 @@
      "paragraph_f1": 0.88,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 6.817
+     "seconds": 6.869
     },
     {
      "id": "public/arxiv_math_ap_07",
@@ -3220,7 +3220,7 @@
      "paragraph_f1": 0.9639,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 8.543
+     "seconds": 8.57
     },
     {
      "id": "public/arxiv_math_ap_08",
@@ -3230,7 +3230,7 @@
      "paragraph_f1": 0.9474,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 4.602
+     "seconds": 4.556
     },
     {
      "id": "public/arxiv_math_na_01",
@@ -3240,7 +3240,7 @@
      "paragraph_f1": 0.9697,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 6.158
+     "seconds": 6.153
     },
     {
      "id": "public/arxiv_math_na_05",
@@ -3250,7 +3250,7 @@
      "paragraph_f1": 0.8571,
      "table_cell_f1": 0.8125,
      "table_cell_cer": 0.1347,
-     "seconds": 9.114
+     "seconds": 9.071
     },
     {
      "id": "public/arxiv_math_na_06",
@@ -3260,7 +3260,7 @@
      "paragraph_f1": 0.2857,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 7.62
+     "seconds": 7.762
     },
     {
      "id": "public/arxiv_math_na_07",
@@ -3270,7 +3270,7 @@
      "paragraph_f1": 0.7619,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 8.196
+     "seconds": 8.24
     },
     {
      "id": "public/arxiv_math_na_08",
@@ -3280,17 +3280,17 @@
      "paragraph_f1": 0.88,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 5.621
+     "seconds": 5.749
     },
     {
      "id": "public/arxiv_math_ph_01",
-     "char_recall": 0.9962,
+     "char_recall": 0.9907,
      "heading_f1": 0.0,
      "list_f1": 0.0,
-     "paragraph_f1": 0.963,
+     "paragraph_f1": 0.8966,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 15.915
+     "seconds": 16.143
     },
     {
      "id": "public/arxiv_math_pr_01",
@@ -3300,7 +3300,7 @@
      "paragraph_f1": 0.8947,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 7.541
+     "seconds": 7.616
     },
     {
      "id": "public/arxiv_math_pr_05",
@@ -3310,7 +3310,7 @@
      "paragraph_f1": 0.8387,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 16.006
+     "seconds": 16.173
     },
     {
      "id": "public/arxiv_math_pr_06",
@@ -3320,7 +3320,7 @@
      "paragraph_f1": 0.9744,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 9.108
+     "seconds": 9.344
     },
     {
      "id": "public/arxiv_math_pr_07",
@@ -3330,7 +3330,7 @@
      "paragraph_f1": 0.9398,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 7.551
+     "seconds": 7.699
     },
     {
      "id": "public/arxiv_math_pr_08",
@@ -3340,7 +3340,7 @@
      "paragraph_f1": 0.8571,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 6.168
+     "seconds": 6.327
     },
     {
      "id": "public/arxiv_math_st_01",
@@ -3350,7 +3350,7 @@
      "paragraph_f1": 0.8235,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 7.438
+     "seconds": 7.301
     },
     {
      "id": "public/arxiv_math_st_05",
@@ -3360,7 +3360,7 @@
      "paragraph_f1": 0.76,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 9.877
+     "seconds": 9.585
     },
     {
      "id": "public/arxiv_math_st_06",
@@ -3370,7 +3370,7 @@
      "paragraph_f1": 0.9,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 8.241
+     "seconds": 8.371
     },
     {
      "id": "public/arxiv_math_st_07",
@@ -3380,7 +3380,7 @@
      "paragraph_f1": 0.9231,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 5.435
+     "seconds": 5.237
     },
     {
      "id": "public/arxiv_math_st_08",
@@ -3390,7 +3390,7 @@
      "paragraph_f1": 0.8571,
      "table_cell_f1": 0.1509,
      "table_cell_cer": 0.9207,
-     "seconds": 5.609
+     "seconds": 5.547
     },
     {
      "id": "public/arxiv_stat_me_05",
@@ -3400,7 +3400,7 @@
      "paragraph_f1": 0.8889,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 5.85
+     "seconds": 5.92
     },
     {
      "id": "public/arxiv_stat_me_06",
@@ -3410,7 +3410,7 @@
      "paragraph_f1": 0.8462,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 10.478
+     "seconds": 10.463
     },
     {
      "id": "public/arxiv_stat_me_07",
@@ -3420,7 +3420,7 @@
      "paragraph_f1": 0.9091,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 6.287
+     "seconds": 6.005
     },
     {
      "id": "public/arxiv_stat_me_08",
@@ -3430,7 +3430,7 @@
      "paragraph_f1": 1.0,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 24.667
+     "seconds": 26.979
     },
     {
      "id": "public/云计算白皮书2024",
@@ -3440,17 +3440,17 @@
      "paragraph_f1": 0.6667,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 2.098
+     "seconds": 2.197
     },
     {
      "id": "public/全国数据资源调查报告2024",
      "char_recall": 0.9963,
-     "heading_f1": 0.6667,
+     "heading_f1": 1.0,
      "list_f1": 0.0,
      "paragraph_f1": 0.0,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 2.036
+     "seconds": 2.093
     },
     {
      "id": "public/公共云发展模式与路径研究",
@@ -3460,7 +3460,7 @@
      "paragraph_f1": 0.0,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 11.63
+     "seconds": 9.94
     },
     {
      "id": "public/可信数据空间发展报告",
@@ -3470,7 +3470,7 @@
      "paragraph_f1": 0.6667,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 6.219
+     "seconds": 6.022
     },
     {
      "id": "public/可信数据空间发展行动计划征求意见稿",
@@ -3480,7 +3480,7 @@
      "paragraph_f1": 0.9697,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 1.747
+     "seconds": 1.63
     },
     {
      "id": "public/妇女发展纲要统计监测报告2024",
@@ -3490,7 +3490,7 @@
      "paragraph_f1": 0.0,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 12.87
+     "seconds": 13.599
     },
     {
      "id": "public/居民身份证样证",
@@ -3500,7 +3500,7 @@
      "paragraph_f1": 0.0,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 18.742
+     "seconds": 21.705
     },
     {
      "id": "public/护照样图",
@@ -3510,17 +3510,17 @@
      "paragraph_f1": 0.0,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 23.151
+     "seconds": 22.301
     },
     {
      "id": "public/数字中国发展报告2024",
      "char_recall": 1.0,
-     "heading_f1": 0.875,
+     "heading_f1": 0.9412,
      "list_f1": 0.0,
-     "paragraph_f1": 0.9091,
+     "paragraph_f1": 1.0,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 4.451
+     "seconds": 4.481
     },
     {
      "id": "public/机动车行驶证样本",
@@ -3530,7 +3530,7 @@
      "paragraph_f1": 0.0,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 12.187
+     "seconds": 11.055
     },
     {
      "id": "public/电子病历规范_入院记录_WS_T_500_34",
@@ -3540,7 +3540,7 @@
      "paragraph_f1": 0.0,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 47.812
+     "seconds": 46.838
     },
     {
      "id": "public/电子病历规范_西药处方_WS_T_500_4",
@@ -3550,17 +3550,17 @@
      "paragraph_f1": 0.0,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 40.549
+     "seconds": 38.211
     },
     {
      "id": "public/病历基础模板_黑龙江",
-     "char_recall": 1.0,
+     "char_recall": 0.9964,
      "heading_f1": 0.0,
      "list_f1": 0.0,
      "paragraph_f1": 0.5946,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 15.39
+     "seconds": 27.23
     },
     {
      "id": "public/统计公报75周年",
@@ -3570,7 +3570,7 @@
      "paragraph_f1": 1.0,
      "table_cell_f1": 0.1281,
      "table_cell_cer": 0.9353,
-     "seconds": 28.81
+     "seconds": 27.798
     },
     {
      "id": "public/统计工作会议报道",
@@ -3580,7 +3580,7 @@
      "paragraph_f1": 1.0,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 16.432
+     "seconds": 16.301
     },
     {
      "id": "public/统计指标解释2023",
@@ -3590,7 +3590,7 @@
      "paragraph_f1": 1.0,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 3.049
+     "seconds": 2.056
     },
     {
      "id": "public/统计服务成效回顾2025",
@@ -3600,25 +3600,25 @@
      "paragraph_f1": 1.0,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 16.834
+     "seconds": 16.625
     }
    ]
   },
   "model_html": {
    "overall": {
     "heading": {
-     "precision": 0.9169,
-     "recall": 0.6952,
-     "f1": 0.7908,
-     "tp": 739,
+     "precision": 0.9171,
+     "recall": 0.6971,
+     "f1": 0.7921,
+     "tp": 741,
      "fp": 67,
-     "fn": 324,
+     "fn": 322,
      "gt_count": 1063,
-     "pred_count": 806,
+     "pred_count": 808,
      "level_gt_lines": 420,
-     "heading_hits": 283,
-     "level_acc": 0.419,
-     "level_acc_on_hit": 0.6219
+     "heading_hits": 285,
+     "level_acc": 0.4238,
+     "level_acc_on_hit": 0.6246
     },
     "list": {
      "precision": 0.6482,
@@ -3631,24 +3631,24 @@
      "pred_count": 759
     },
     "body": {
-     "precision": 0.8945,
+     "precision": 0.8946,
      "recall": 0.9834,
-     "f1": 0.9368,
-     "tp": 19168,
-     "fp": 2261,
+     "f1": 0.9369,
+     "tp": 19166,
+     "fp": 2259,
      "fn": 324,
-     "gt_count": 19492,
-     "pred_count": 21429
+     "gt_count": 19490,
+     "pred_count": 21425
     },
     "paragraph": {
-     "precision": 0.8725,
+     "precision": 0.8722,
      "recall": 0.9497,
-     "f1": 0.9095,
+     "f1": 0.9093,
      "tp": 2190,
-     "fp": 320,
+     "fp": 321,
      "fn": 116,
      "gt_count": 2306,
-     "pred_count": 2510,
+     "pred_count": 2511,
      "valid_boundaries": 17691
     },
     "reading_order": {
@@ -3675,19 +3675,19 @@
      "clips_with_cells": 61,
      "gt_pages": 814,
      "gt_lines": 43229,
-     "aligned_lines": 43015,
-     "line_alignment_rate": 0.99505,
-     "page_alignment_rate": 0.9754,
-     "gt_role_lines": 22997
+     "aligned_lines": 43010,
+     "line_alignment_rate": 0.994934,
+     "page_alignment_rate": 0.973,
+     "gt_role_lines": 22995
     },
-    "char_recall": 0.9956,
+    "char_recall": 0.9955,
     "char_gt": 1828205,
-    "char_match": 1820174
+    "char_match": 1820034
    },
    "clips": 111,
    "clips_error": 0,
    "errors": [],
-   "seconds_sum": 1454.0,
+   "seconds_sum": 1468.9,
    "per_clip": [
     {
      "id": "public/arxiv_cs_ai_01",
@@ -3697,7 +3697,7 @@
      "paragraph_f1": 1.0,
      "table_cell_f1": 0.9635,
      "table_cell_cer": 0.0646,
-     "seconds": 10.162
+     "seconds": 10.291
     },
     {
      "id": "public/arxiv_cs_ai_02",
@@ -3707,7 +3707,7 @@
      "paragraph_f1": 0.9851,
      "table_cell_f1": 0.8023,
      "table_cell_cer": 0.0099,
-     "seconds": 43.643
+     "seconds": 42.627
     },
     {
      "id": "public/arxiv_cs_ai_05",
@@ -3717,7 +3717,7 @@
      "paragraph_f1": 0.9505,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 11.979
+     "seconds": 12.004
     },
     {
      "id": "public/arxiv_cs_ai_06",
@@ -3727,7 +3727,7 @@
      "paragraph_f1": 0.9903,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 18.283
+     "seconds": 18.241
     },
     {
      "id": "public/arxiv_cs_ai_07",
@@ -3737,7 +3737,7 @@
      "paragraph_f1": 0.9474,
      "table_cell_f1": 0.3636,
      "table_cell_cer": 0.7632,
-     "seconds": 12.077
+     "seconds": 12.022
     },
     {
      "id": "public/arxiv_cs_ai_08",
@@ -3747,7 +3747,7 @@
      "paragraph_f1": 0.95,
      "table_cell_f1": 0.4053,
      "table_cell_cer": 0.6939,
-     "seconds": 12.286
+     "seconds": 12.49
     },
     {
      "id": "public/arxiv_cs_cl_01",
@@ -3757,7 +3757,7 @@
      "paragraph_f1": 0.9508,
      "table_cell_f1": 0.2797,
      "table_cell_cer": 0.7081,
-     "seconds": 19.377
+     "seconds": 19.469
     },
     {
      "id": "public/arxiv_cs_cl_02",
@@ -3767,7 +3767,7 @@
      "paragraph_f1": 0.6667,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 14.717
+     "seconds": 15.167
     },
     {
      "id": "public/arxiv_cs_cl_05",
@@ -3777,7 +3777,7 @@
      "paragraph_f1": 1.0,
      "table_cell_f1": 0.69,
      "table_cell_cer": 0.6713,
-     "seconds": 10.302
+     "seconds": 10.124
     },
     {
      "id": "public/arxiv_cs_cl_06",
@@ -3787,7 +3787,7 @@
      "paragraph_f1": 0.9459,
      "table_cell_f1": 0.9945,
      "table_cell_cer": 0.021,
-     "seconds": 14.792
+     "seconds": 14.828
     },
     {
      "id": "public/arxiv_cs_cl_07",
@@ -3797,7 +3797,7 @@
      "paragraph_f1": 0.8293,
      "table_cell_f1": 0.6444,
      "table_cell_cer": 0.8719,
-     "seconds": 10.489
+     "seconds": 10.333
     },
     {
      "id": "public/arxiv_cs_cl_08",
@@ -3807,7 +3807,7 @@
      "paragraph_f1": 0.931,
      "table_cell_f1": 0.8795,
      "table_cell_cer": 0.1263,
-     "seconds": 10.513
+     "seconds": 10.291
     },
     {
      "id": "public/arxiv_cs_cr_05",
@@ -3817,7 +3817,7 @@
      "paragraph_f1": 0.9836,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0448,
-     "seconds": 10.307
+     "seconds": 10.41
     },
     {
      "id": "public/arxiv_cs_cr_06",
@@ -3827,7 +3827,7 @@
      "paragraph_f1": 0.6897,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 18.675
+     "seconds": 18.65
     },
     {
      "id": "public/arxiv_cs_cr_07",
@@ -3837,7 +3837,7 @@
      "paragraph_f1": 0.9714,
      "table_cell_f1": 0.2891,
      "table_cell_cer": 0.9213,
-     "seconds": 16.415
+     "seconds": 16.22
     },
     {
      "id": "public/arxiv_cs_cr_08",
@@ -3847,7 +3847,7 @@
      "paragraph_f1": 0.9474,
      "table_cell_f1": 0.5444,
      "table_cell_cer": 0.6844,
-     "seconds": 19.51
+     "seconds": 19.177
     },
     {
      "id": "public/arxiv_cs_cv_01",
@@ -3857,7 +3857,7 @@
      "paragraph_f1": 0.9804,
      "table_cell_f1": 0.9045,
      "table_cell_cer": 0.1114,
-     "seconds": 15.441
+     "seconds": 15.352
     },
     {
      "id": "public/arxiv_cs_cv_02",
@@ -3867,7 +3867,7 @@
      "paragraph_f1": 0.8293,
      "table_cell_f1": 0.7888,
      "table_cell_cer": 0.635,
-     "seconds": 14.081
+     "seconds": 13.918
     },
     {
      "id": "public/arxiv_cs_cv_05",
@@ -3877,7 +3877,7 @@
      "paragraph_f1": 0.9744,
      "table_cell_f1": 0.6904,
      "table_cell_cer": 0.6324,
-     "seconds": 15.407
+     "seconds": 15.244
     },
     {
      "id": "public/arxiv_cs_cv_06",
@@ -3887,7 +3887,7 @@
      "paragraph_f1": 0.9333,
      "table_cell_f1": 0.8596,
      "table_cell_cer": 0.1267,
-     "seconds": 12.518
+     "seconds": 12.419
     },
     {
      "id": "public/arxiv_cs_cv_07",
@@ -3897,7 +3897,7 @@
      "paragraph_f1": 1.0,
      "table_cell_f1": 0.9209,
      "table_cell_cer": 0.45,
-     "seconds": 10.92
+     "seconds": 10.775
     },
     {
      "id": "public/arxiv_cs_cv_08",
@@ -3907,7 +3907,7 @@
      "paragraph_f1": 0.929,
      "table_cell_f1": 0.535,
      "table_cell_cer": 0.8354,
-     "seconds": 23.586
+     "seconds": 23.95
     },
     {
      "id": "public/arxiv_cs_db_05",
@@ -3917,7 +3917,7 @@
      "paragraph_f1": 0.6842,
      "table_cell_f1": 0.3188,
      "table_cell_cer": 1.0241,
-     "seconds": 6.764
+     "seconds": 6.544
     },
     {
      "id": "public/arxiv_cs_db_06",
@@ -3927,7 +3927,7 @@
      "paragraph_f1": 0.8889,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 5.774
+     "seconds": 5.734
     },
     {
      "id": "public/arxiv_cs_db_07",
@@ -3937,7 +3937,7 @@
      "paragraph_f1": 0.9111,
      "table_cell_f1": 0.0,
      "table_cell_cer": 0.0,
-     "seconds": 7.843
+     "seconds": 7.628
     },
     {
      "id": "public/arxiv_cs_db_08",
@@ -3947,7 +3947,7 @@
      "paragraph_f1": 0.9091,
      "table_cell_f1": 0.0,
      "table_cell_cer": 0.0,
-     "seconds": 14.106
+     "seconds": 14.209
     },
     {
      "id": "public/arxiv_cs_dc_05",
@@ -3957,7 +3957,7 @@
      "paragraph_f1": 0.9615,
      "table_cell_f1": 0.2264,
      "table_cell_cer": 0.96,
-     "seconds": 16.549
+     "seconds": 16.479
     },
     {
      "id": "public/arxiv_cs_dc_06",
@@ -3967,7 +3967,7 @@
      "paragraph_f1": 0.9153,
      "table_cell_f1": 0.7697,
      "table_cell_cer": 0.5999,
-     "seconds": 24.35
+     "seconds": 24.294
     },
     {
      "id": "public/arxiv_cs_dc_07",
@@ -3977,7 +3977,7 @@
      "paragraph_f1": 0.8649,
      "table_cell_f1": 0.8938,
      "table_cell_cer": 0.7376,
-     "seconds": 16.059
+     "seconds": 15.639
     },
     {
      "id": "public/arxiv_cs_dc_08",
@@ -3987,7 +3987,7 @@
      "paragraph_f1": 0.9143,
      "table_cell_f1": 0.2381,
      "table_cell_cer": 1.0056,
-     "seconds": 19.952
+     "seconds": 19.731
     },
     {
      "id": "public/arxiv_cs_ds_05",
@@ -3997,7 +3997,7 @@
      "paragraph_f1": 0.9623,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 7.913
+     "seconds": 7.911
     },
     {
      "id": "public/arxiv_cs_ds_06",
@@ -4007,7 +4007,7 @@
      "paragraph_f1": 0.9149,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 8.982
+     "seconds": 9.062
     },
     {
      "id": "public/arxiv_cs_ds_07",
@@ -4017,7 +4017,7 @@
      "paragraph_f1": 0.9663,
      "table_cell_f1": 0.0,
      "table_cell_cer": 0.0,
-     "seconds": 7.415
+     "seconds": 7.294
     },
     {
      "id": "public/arxiv_cs_ds_08",
@@ -4027,7 +4027,7 @@
      "paragraph_f1": 0.9189,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 9.266
+     "seconds": 9.301
     },
     {
      "id": "public/arxiv_cs_hc_05",
@@ -4037,7 +4037,7 @@
      "paragraph_f1": 0.8649,
      "table_cell_f1": 0.2206,
      "table_cell_cer": 0.9096,
-     "seconds": 15.192
+     "seconds": 15.425
     },
     {
      "id": "public/arxiv_cs_hc_06",
@@ -4047,7 +4047,7 @@
      "paragraph_f1": 0.8506,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 10.343
+     "seconds": 10.28
     },
     {
      "id": "public/arxiv_cs_hc_07",
@@ -4057,7 +4057,7 @@
      "paragraph_f1": 0.9167,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 10.13
+     "seconds": 10.01
     },
     {
      "id": "public/arxiv_cs_hc_08",
@@ -4067,7 +4067,7 @@
      "paragraph_f1": 0.7869,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 9.777
+     "seconds": 9.623
     },
     {
      "id": "public/arxiv_cs_ir_05",
@@ -4077,7 +4077,7 @@
      "paragraph_f1": 0.9722,
      "table_cell_f1": 0.0,
      "table_cell_cer": 0.0,
-     "seconds": 7.855
+     "seconds": 7.732
     },
     {
      "id": "public/arxiv_cs_ir_06",
@@ -4087,7 +4087,7 @@
      "paragraph_f1": 0.9091,
      "table_cell_f1": 0.3899,
      "table_cell_cer": 0.962,
-     "seconds": 13.024
+     "seconds": 12.45
     },
     {
      "id": "public/arxiv_cs_ir_07",
@@ -4097,7 +4097,7 @@
      "paragraph_f1": 0.8,
      "table_cell_f1": 0.9821,
      "table_cell_cer": 0.1562,
-     "seconds": 11.342
+     "seconds": 11.075
     },
     {
      "id": "public/arxiv_cs_ir_08",
@@ -4107,7 +4107,7 @@
      "paragraph_f1": 0.9302,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 9.683
+     "seconds": 9.678
     },
     {
      "id": "public/arxiv_cs_lg_01",
@@ -4117,7 +4117,7 @@
      "paragraph_f1": 0.7692,
      "table_cell_f1": 0.7263,
      "table_cell_cer": 0.3305,
-     "seconds": 10.185
+     "seconds": 10.297
     },
     {
      "id": "public/arxiv_cs_lg_02",
@@ -4127,7 +4127,7 @@
      "paragraph_f1": 0.9412,
      "table_cell_f1": 0.9463,
      "table_cell_cer": 0.263,
-     "seconds": 13.109
+     "seconds": 13.191
     },
     {
      "id": "public/arxiv_cs_lg_05",
@@ -4137,7 +4137,7 @@
      "paragraph_f1": 0.92,
      "table_cell_f1": 0.6484,
      "table_cell_cer": 0.7437,
-     "seconds": 9.941
+     "seconds": 9.571
     },
     {
      "id": "public/arxiv_cs_lg_06",
@@ -4147,7 +4147,7 @@
      "paragraph_f1": 0.9057,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 8.538
+     "seconds": 8.03
     },
     {
      "id": "public/arxiv_cs_lg_07",
@@ -4157,7 +4157,7 @@
      "paragraph_f1": 0.9367,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 8.52
+     "seconds": 8.434
     },
     {
      "id": "public/arxiv_cs_lg_08",
@@ -4167,7 +4167,7 @@
      "paragraph_f1": 0.9286,
      "table_cell_f1": 0.7538,
      "table_cell_cer": 0.5213,
-     "seconds": 11.351
+     "seconds": 11.05
     },
     {
      "id": "public/arxiv_cs_ro_05",
@@ -4177,7 +4177,7 @@
      "paragraph_f1": 0.8696,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 12.544
+     "seconds": 12.476
     },
     {
      "id": "public/arxiv_cs_ro_06",
@@ -4187,7 +4187,7 @@
      "paragraph_f1": 0.9167,
      "table_cell_f1": 0.6542,
      "table_cell_cer": 0.9577,
-     "seconds": 13.777
+     "seconds": 13.712
     },
     {
      "id": "public/arxiv_cs_ro_07",
@@ -4197,7 +4197,7 @@
      "paragraph_f1": 0.8986,
      "table_cell_f1": 0.6437,
      "table_cell_cer": 0.7449,
-     "seconds": 12.397
+     "seconds": 12.119
     },
     {
      "id": "public/arxiv_cs_ro_08",
@@ -4207,7 +4207,7 @@
      "paragraph_f1": 0.85,
      "table_cell_f1": 0.7361,
      "table_cell_cer": 0.579,
-     "seconds": 18.385
+     "seconds": 18.567
     },
     {
      "id": "public/arxiv_cs_se_05",
@@ -4217,7 +4217,7 @@
      "paragraph_f1": 0.8571,
      "table_cell_f1": 0.6857,
      "table_cell_cer": 0.2873,
-     "seconds": 13.085
+     "seconds": 12.794
     },
     {
      "id": "public/arxiv_cs_se_06",
@@ -4227,7 +4227,7 @@
      "paragraph_f1": 0.98,
      "table_cell_f1": 0.8571,
      "table_cell_cer": 0.139,
-     "seconds": 9.338
+     "seconds": 9.261
     },
     {
      "id": "public/arxiv_cs_se_07",
@@ -4237,7 +4237,7 @@
      "paragraph_f1": 0.8889,
      "table_cell_f1": 0.7887,
      "table_cell_cer": 0.4902,
-     "seconds": 22.125
+     "seconds": 23.299
     },
     {
      "id": "public/arxiv_cs_se_08",
@@ -4247,7 +4247,7 @@
      "paragraph_f1": 0.7816,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0386,
-     "seconds": 9.975
+     "seconds": 10.407
     },
     {
      "id": "public/arxiv_econ_em_01",
@@ -4257,7 +4257,7 @@
      "paragraph_f1": 0.8936,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 10.121
+     "seconds": 10.596
     },
     {
      "id": "public/arxiv_econ_em_05",
@@ -4267,7 +4267,7 @@
      "paragraph_f1": 0.9333,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 6.283
+     "seconds": 6.44
     },
     {
      "id": "public/arxiv_econ_em_06",
@@ -4277,7 +4277,7 @@
      "paragraph_f1": 0.8333,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 6.403
+     "seconds": 6.811
     },
     {
      "id": "public/arxiv_econ_em_07",
@@ -4287,7 +4287,7 @@
      "paragraph_f1": 0.7778,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 6.596
+     "seconds": 6.83
     },
     {
      "id": "public/arxiv_econ_em_08",
@@ -4297,7 +4297,7 @@
      "paragraph_f1": 0.9091,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 8.356
+     "seconds": 8.738
     },
     {
      "id": "public/arxiv_eess_sp_05",
@@ -4307,7 +4307,7 @@
      "paragraph_f1": 0.9512,
      "table_cell_f1": 0.7388,
      "table_cell_cer": 0.6076,
-     "seconds": 19.293
+     "seconds": 19.527
     },
     {
      "id": "public/arxiv_eess_sp_06",
@@ -4317,7 +4317,7 @@
      "paragraph_f1": 1.0,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 7.256
+     "seconds": 7.465
     },
     {
      "id": "public/arxiv_eess_sp_07",
@@ -4327,7 +4327,7 @@
      "paragraph_f1": 0.9545,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 25.35
+     "seconds": 25.809
     },
     {
      "id": "public/arxiv_eess_sp_08",
@@ -4337,7 +4337,7 @@
      "paragraph_f1": 0.8889,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 14.065
+     "seconds": 13.946
     },
     {
      "id": "public/arxiv_math-ph_05",
@@ -4347,7 +4347,7 @@
      "paragraph_f1": 0.9302,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 6.948
+     "seconds": 6.971
     },
     {
      "id": "public/arxiv_math-ph_06",
@@ -4357,7 +4357,7 @@
      "paragraph_f1": 0.8861,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 13.817
+     "seconds": 13.933
     },
     {
      "id": "public/arxiv_math-ph_07",
@@ -4367,7 +4367,7 @@
      "paragraph_f1": 0.9388,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 11.907
+     "seconds": 12.406
     },
     {
      "id": "public/arxiv_math-ph_08",
@@ -4377,7 +4377,7 @@
      "paragraph_f1": 0.92,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 9.127
+     "seconds": 9.241
     },
     {
      "id": "public/arxiv_math_ap_01",
@@ -4387,7 +4387,7 @@
      "paragraph_f1": 0.9714,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 8.37
+     "seconds": 8.625
     },
     {
      "id": "public/arxiv_math_ap_05",
@@ -4397,7 +4397,7 @@
      "paragraph_f1": 0.6667,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 5.12
+     "seconds": 5.061
     },
     {
      "id": "public/arxiv_math_ap_06",
@@ -4407,7 +4407,7 @@
      "paragraph_f1": 0.88,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 6.77
+     "seconds": 6.833
     },
     {
      "id": "public/arxiv_math_ap_07",
@@ -4417,7 +4417,7 @@
      "paragraph_f1": 0.9639,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 8.429
+     "seconds": 8.577
     },
     {
      "id": "public/arxiv_math_ap_08",
@@ -4427,7 +4427,7 @@
      "paragraph_f1": 0.9474,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 4.71
+     "seconds": 4.663
     },
     {
      "id": "public/arxiv_math_na_01",
@@ -4437,7 +4437,7 @@
      "paragraph_f1": 0.9697,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 6.305
+     "seconds": 6.37
     },
     {
      "id": "public/arxiv_math_na_05",
@@ -4447,7 +4447,7 @@
      "paragraph_f1": 0.8571,
      "table_cell_f1": 0.8125,
      "table_cell_cer": 0.1347,
-     "seconds": 9.449
+     "seconds": 9.388
     },
     {
      "id": "public/arxiv_math_na_06",
@@ -4457,7 +4457,7 @@
      "paragraph_f1": 0.2857,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 7.683
+     "seconds": 7.696
     },
     {
      "id": "public/arxiv_math_na_07",
@@ -4467,7 +4467,7 @@
      "paragraph_f1": 0.7619,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 8.28
+     "seconds": 8.26
     },
     {
      "id": "public/arxiv_math_na_08",
@@ -4477,17 +4477,17 @@
      "paragraph_f1": 0.88,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 5.836
+     "seconds": 5.664
     },
     {
      "id": "public/arxiv_math_ph_01",
-     "char_recall": 0.9962,
+     "char_recall": 0.9907,
      "heading_f1": 0.0,
      "list_f1": 0.0,
-     "paragraph_f1": 0.963,
+     "paragraph_f1": 0.8966,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 16.312
+     "seconds": 16.174
     },
     {
      "id": "public/arxiv_math_pr_01",
@@ -4497,7 +4497,7 @@
      "paragraph_f1": 0.8947,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 7.798
+     "seconds": 7.646
     },
     {
      "id": "public/arxiv_math_pr_05",
@@ -4507,7 +4507,7 @@
      "paragraph_f1": 0.8387,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 16.221
+     "seconds": 16.285
     },
     {
      "id": "public/arxiv_math_pr_06",
@@ -4517,7 +4517,7 @@
      "paragraph_f1": 0.9744,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 9.212
+     "seconds": 9.1
     },
     {
      "id": "public/arxiv_math_pr_07",
@@ -4527,7 +4527,7 @@
      "paragraph_f1": 0.9398,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 7.651
+     "seconds": 7.693
     },
     {
      "id": "public/arxiv_math_pr_08",
@@ -4537,7 +4537,7 @@
      "paragraph_f1": 0.8571,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 6.294
+     "seconds": 6.313
     },
     {
      "id": "public/arxiv_math_st_01",
@@ -4547,7 +4547,7 @@
      "paragraph_f1": 0.8235,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 7.398
+     "seconds": 7.436
     },
     {
      "id": "public/arxiv_math_st_05",
@@ -4557,7 +4557,7 @@
      "paragraph_f1": 0.76,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 10.059
+     "seconds": 9.858
     },
     {
      "id": "public/arxiv_math_st_06",
@@ -4567,7 +4567,7 @@
      "paragraph_f1": 0.9,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 8.507
+     "seconds": 8.496
     },
     {
      "id": "public/arxiv_math_st_07",
@@ -4577,7 +4577,7 @@
      "paragraph_f1": 0.9231,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 5.561
+     "seconds": 5.502
     },
     {
      "id": "public/arxiv_math_st_08",
@@ -4587,7 +4587,7 @@
      "paragraph_f1": 0.8571,
      "table_cell_f1": 0.1509,
      "table_cell_cer": 0.9207,
-     "seconds": 5.848
+     "seconds": 5.78
     },
     {
      "id": "public/arxiv_stat_me_05",
@@ -4597,7 +4597,7 @@
      "paragraph_f1": 0.8889,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 6.072
+     "seconds": 5.996
     },
     {
      "id": "public/arxiv_stat_me_06",
@@ -4607,7 +4607,7 @@
      "paragraph_f1": 0.8462,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 14.343
+     "seconds": 14.079
     },
     {
      "id": "public/arxiv_stat_me_07",
@@ -4617,7 +4617,7 @@
      "paragraph_f1": 0.9091,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 6.603
+     "seconds": 6.47
     },
     {
      "id": "public/arxiv_stat_me_08",
@@ -4627,7 +4627,7 @@
      "paragraph_f1": 1.0,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 83.167
+     "seconds": 85.074
     },
     {
      "id": "public/云计算白皮书2024",
@@ -4637,17 +4637,17 @@
      "paragraph_f1": 0.6667,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 2.316
+     "seconds": 2.338
     },
     {
      "id": "public/全国数据资源调查报告2024",
      "char_recall": 0.9963,
-     "heading_f1": 0.6667,
+     "heading_f1": 1.0,
      "list_f1": 0.0,
      "paragraph_f1": 0.0,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 2.163
+     "seconds": 2.152
     },
     {
      "id": "public/公共云发展模式与路径研究",
@@ -4657,7 +4657,7 @@
      "paragraph_f1": 0.0,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 30.055
+     "seconds": 22.872
     },
     {
      "id": "public/可信数据空间发展报告",
@@ -4667,7 +4667,7 @@
      "paragraph_f1": 0.6667,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 9.658
+     "seconds": 9.343
     },
     {
      "id": "public/可信数据空间发展行动计划征求意见稿",
@@ -4677,7 +4677,7 @@
      "paragraph_f1": 0.9697,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 1.838
+     "seconds": 1.685
     },
     {
      "id": "public/妇女发展纲要统计监测报告2024",
@@ -4687,7 +4687,7 @@
      "paragraph_f1": 0.0,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 29.667
+     "seconds": 32.63
     },
     {
      "id": "public/居民身份证样证",
@@ -4697,7 +4697,7 @@
      "paragraph_f1": 0.0,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 31.53
+     "seconds": 30.134
     },
     {
      "id": "public/护照样图",
@@ -4707,17 +4707,17 @@
      "paragraph_f1": 0.0,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 16.611
+     "seconds": 16.165
     },
     {
      "id": "public/数字中国发展报告2024",
      "char_recall": 1.0,
-     "heading_f1": 0.875,
+     "heading_f1": 0.9412,
      "list_f1": 0.0,
-     "paragraph_f1": 0.9091,
+     "paragraph_f1": 1.0,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 5.731
+     "seconds": 5.897
     },
     {
      "id": "public/机动车行驶证样本",
@@ -4727,7 +4727,7 @@
      "paragraph_f1": 0.0,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 12.265
+     "seconds": 12.559
     },
     {
      "id": "public/电子病历规范_入院记录_WS_T_500_34",
@@ -4737,7 +4737,7 @@
      "paragraph_f1": 0.0,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 23.917
+     "seconds": 30.792
     },
     {
      "id": "public/电子病历规范_西药处方_WS_T_500_4",
@@ -4747,17 +4747,17 @@
      "paragraph_f1": 0.0,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 37.866
+     "seconds": 39.465
     },
     {
      "id": "public/病历基础模板_黑龙江",
-     "char_recall": 1.0,
+     "char_recall": 0.9964,
      "heading_f1": 0.0,
      "list_f1": 0.0,
      "paragraph_f1": 0.5946,
      "table_cell_f1": 0.0,
      "table_cell_cer": 1.0,
-     "seconds": 10.768
+     "seconds": 20.127
     },
     {
      "id": "public/统计公报75周年",
@@ -4767,7 +4767,7 @@
      "paragraph_f1": 1.0,
      "table_cell_f1": 0.1281,
      "table_cell_cer": 0.9353,
-     "seconds": 24.145
+     "seconds": 24.423
     },
     {
      "id": "public/统计工作会议报道",
@@ -4777,7 +4777,7 @@
      "paragraph_f1": 1.0,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 15.963
+     "seconds": 16.568
     },
     {
      "id": "public/统计指标解释2023",
@@ -4787,7 +4787,7 @@
      "paragraph_f1": 1.0,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 2.051
+     "seconds": 2.258
     },
     {
      "id": "public/统计服务成效回顾2025",
@@ -4797,7 +4797,7 @@
      "paragraph_f1": 1.0,
      "table_cell_f1": 1.0,
      "table_cell_cer": 0.0,
-     "seconds": 18.869
+     "seconds": 20.44
     }
    ]
   }

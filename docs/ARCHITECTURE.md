@@ -270,7 +270,7 @@ GET /api/transformations  ← 合并 conversion + operation + ocr
 | heic/heif → xlsx（表格截图） | `ImageTableToXlsxConverter`（同上） | `converters/image_table.py`、`tables/image_table.py` | 运行时 OCR + openpyxl + pillow-heif | ✓ |
 | pdf → png（单页 PNG / 多页自动 ZIP） / tiff / jpg / jp2 | `PdfToImageConverter`（`_encode_page`：PNG 直取、JPEG quality=90 无抽样、JP2 默认无损） | `converters/pdf.py` | PyMuPDF+PIL | ✓ |
 | pdf → txt | `PdfToTextConverter` | `converters/pdf.py` | PyMuPDF | ✓ |
-| pdf → md（标题/列表/表格） | `PdfToMarkdownConverter`（`CONVERT_PDF_MARKUP_ENGINE=model` 可切语义文档模型渲染） | `converters/pdf_markdown.py` | PyMuPDF | ✓ |
+| pdf → md（标题/列表/表格，默认文档模型渲染；`CONVERT_PDF_MARKUP_ENGINE=classic` 回退旧链路） | `PdfToMarkdownConverter` | `converters/pdf_markdown.py` | PyMuPDF | ✓ |
 | pdf → xlsx（表格） | `PdfToXlsxConverter` | `converters/table.py` | PyMuPDF+openpyxl | ✓ |
 | pdf → docx（扫描件自动 OCR 回退） | `PdfToDocxConverter`（`_collect_facts` → `fidelity/decision.py::decide` 纯函数定路线 → `_run_plan` 执行；>30 页按页切片多进程并行 → `merge_docx` zip 级合并 → `FidelityChain` 一次加载/一次落盘） | `converters/pdf.py`、`converters/docx_chunks.py`、`converters/fidelity/decision.py`、`converters/fidelity/chain.py`、`converters/docx_session.py` | pdf2docx | ✗（未装 extra） |
 | pdf → pptx（扫描件自动 OCR 回退） | `PdfToPptxConverter` | `converters/pdf_pptx.py` | python-pptx | ✓ |
@@ -306,7 +306,7 @@ GET /api/transformations  ← 合并 conversion + operation + ocr
 | md → json（AST，带源码行号） | `MarkdownToJsonConverter` | `converters/markdown_ast.py` | stdlib | ✓ |
 | md → latex（`.tex`，中文自动 ctexart） | `MarkdownToLatexConverter` | `converters/markdown_ast.py` | stdlib | ✓ |
 | xlsx → html（合并单元格/样式/多 sheet） | `SpreadsheetToHtmlConverter` | `converters/spreadsheet_html.py` | openpyxl | ✓ |
-| pdf → html（语义 / 保真双模式；`CONVERT_PDF_MARKUP_ENGINE=model` 可切语义文档模型渲染） | `PdfToHtmlConverter`（`CONVERT_PDF_HTML_MODE`） | `converters/pdf_html.py` | PyMuPDF | ✓ |
+| pdf → html（语义 / 保真双模式；语义模式默认文档模型渲染，`CONVERT_PDF_MARKUP_ENGINE=classic` 回退旧链路） | `PdfToHtmlConverter`（`CONVERT_PDF_HTML_MODE`） | `converters/pdf_html.py` | PyMuPDF | ✓ |
 | 混合合并（Word/PPT/Excel/图片/PDF → PDF） | `merge_documents` | `operations/merge.py` | PyMuPDF + 套件 | ✓ |
 | 多图合成一张（网格/纵向/横向） | `image_collage` | `operations/merge.py` | Pillow | ✓ |
 

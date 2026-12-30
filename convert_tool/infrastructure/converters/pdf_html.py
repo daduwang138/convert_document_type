@@ -527,8 +527,9 @@ def _fixed_html(path: Path, context: ConversionContext) -> str:
 
 
 class PdfToHtmlConverter:
-    """PDF → HTML。`mode` 为 semantic / fixed；semantic 下 `engine=model` 时改由
-    语义文档模型经 `document_ir.render.html` 渲染（fixed 绝对定位模式不受影响）。
+    """PDF → HTML。`mode` 为 semantic / fixed；semantic 下 `engine=model`（默认）时改由
+    语义文档模型经 `document_ir.render.html` 渲染，`engine=classic` 为旧语义链路
+    （fixed 绝对定位模式不受 engine 影响）。
 
     语义模式与 PDF → Markdown 同口径判定文本层：命中扫描件/稀薄文本层/乱码文本层
     时交给 `scanned_fallback`（OCR → 语义 HTML），未提供则报「没有文本层」，
@@ -538,11 +539,11 @@ class PdfToHtmlConverter:
     def __init__(
         self,
         mode: str = "semantic",
-        engine: str = "classic",
+        engine: str = "model",
         scanned_fallback: ScannedPdfFallback | None = None,
     ) -> None:
         self._mode = "fixed" if str(mode).strip().lower() == "fixed" else "semantic"
-        self._engine = "model" if str(engine).strip().lower() == "model" else "classic"
+        self._engine = "classic" if str(engine).strip().lower() == "classic" else "model"
         self._scanned_fallback = scanned_fallback
 
     @guard_pdf

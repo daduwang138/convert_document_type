@@ -1121,13 +1121,15 @@ def segment_page(
     repeated_bands: Mapping[str, str] | None = None,
     kind: PageKind | None = None,
     unlabeled_figure_boxes: Sequence[Box] = (),
+    relaxed_columns: bool = False,
 ) -> Page:
     """纯几何 + 规则把一页的文字行与非文字框组装成带类型、按阅读顺序排列的 `Page`。
 
     参数中的 `lines` 使用 P1-03 的统一字符单元（文本层精确字符或 OCR 字符单元均可），
     因此本函数不依赖 PyMuPDF 对象，可用纯数据单测或离线审计直接调用。
     `vector_figure_boxes` 为矢量绘图密集簇外框；`unlabeled_figure_boxes` 用于几何证据不足
-    的图形区域（标为 `UNDETERMINED`）。
+    的图形区域（标为 `UNDETERMINED`）。`relaxed_columns=True` 放宽稀疏双栏页面（短栏正文、
+    宽栏沟、居中短标题）的栏沟/跨栏判定，仅供语义模型渲染链路使用，默认保持 P1-04 冻结口径。
     """
     repeated = repeated_bands or {}
     # 同一基线上因字体切换被 PDF 拆开的碎片（如页码 '第'/'7'/'页'、全大写标题分段）先按几何距离拼回逻辑行；
@@ -1135,6 +1137,8 @@ def segment_page(
     raw_tables = _merge_boxes(table_boxes, gap_x=2.0, gap_y=2.0)
     lines, toc_row_boxes = _assemble_toc_rows(lines, raw_tables, height, width)
     lines = _merge_baseline_fragments(lines, raw_tables)
+    # 放宽栏沟判定只针对真正的稀疏短页（文本行很少），避免影响常规多栏/密集正文页的既有排序
+    relaxed_sparse = relaxed_columns and len(lines) <= 20
     metrics = [m for m in (_line_metrics(line) for line in lines) if m is not None]
     if not metrics and not (image_boxes or vector_figure_boxes or table_boxes or seal_boxes):
         return Page(index=index, width=width, height=height, regions=(), kind=kind, columns=1)
@@ -1611,7 +1615,7 @@ def segment_page(
         current_group = []
         list_mode = False
 
-    pending_sorted = _column_aware_line_order(body_candidates)
+    pending_sorted = _column_aware_line_order(body_candidates, relaxed=relaxed_sparse)
     for item in pending_sorted:
         is_list, _why_list = _is_list_line(item)
         if not current_group:
@@ -1673,7 +1677,12 @@ def segment_page(
     merged_regions = [*merged_regions, *toc_regions]
     non_seal = [r for r in merged_regions if r.type is not RegionType.SEAL]
     seal_regions = [r for r in merged_regions if r.type is RegionType.SEAL]
-    order = order_boxes([r.box for r in non_seal], page_width=width, page_height=height)
+    order = order_boxes(
+        [r.box for r in non_seal],
+        page_width=width,
+        page_height=height,
+        relaxed=relaxed_sparse,
+    )
     ordered_non_seal = [non_seal[i] for i in order]
 
     # 印章插入到与其位置最接近的阅读顺序位置（不影响正文文本相对顺序）。
@@ -1693,7 +1702,7 @@ def segment_page(
         for line in r.lines
         if line.box is not None
     ]
-    columns = max_columns_in_bands(body_line_boxes)
+    columns = max_columns_in_bands(body_line_boxes, relaxed=relaxed_sparse)
     return Page(
         index=index,
         width=width,
@@ -1704,10 +1713,12 @@ def segment_page(
     )
 
 
-def _column_aware_line_order(items: Sequence[_TypedLine]) -> list[_TypedLine]:
+def _column_aware_line_order(
+    items: Sequence[_TypedLine], *, relaxed: bool = False
+) -> list[_TypedLine]:
     if not items:
         return []
-    ordered_indices = order_boxes([it.box for it in items], page_width=None)
+    ordered_indices = order_boxes([it.box for it in items], page_width=None, relaxed=relaxed)
     # 对行级排序结果按相邻同列段做温和稳定化：order_boxes 已处理多栏与跨栏标题。
     return [items[i] for i in ordered_indices]
 
@@ -2407,6 +2418,7 @@ def extract_page_layout(
     repeated_bands: Mapping[str, str] | None = None,
     page_kind: PageKind | None = None,
     prepared_lines: Sequence[Line] | None = None,
+    relaxed_columns: bool = False,
 ) -> Page:
     """从 PyMuPDF 页面对象提取几何特征并调用 `segment_page`（供单页或整份调用）。"""
     width = float(page.rect.width)
@@ -2460,6 +2472,7 @@ def extract_page_layout(
         seal_boxes=seal_boxes,
         repeated_bands=repeated_bands,
         kind=page_kind,
+        relaxed_columns=relaxed_columns,
     )
 
 
@@ -2468,6 +2481,7 @@ def build_document_layout(
     *,
     ocr_pages: Mapping[int, OcrPage] | None = None,
     sample_limit: int | None = None,
+    relaxed_columns: bool = False,
 ) -> DocumentModel:
     """对整份 PDF 做几何版面分区与阅读顺序，返回 `DocumentModel`。
 
@@ -2523,6 +2537,7 @@ def build_document_layout(
                 repeated_bands=repeated,
                 page_kind=kinds.get(i),
                 prepared_lines=raw_line_cache[i],
+                relaxed_columns=relaxed_columns,
             )
             pages.append(page_layout)
         return DocumentModel(pages=tuple(pages), source_name=pdf_path.name)

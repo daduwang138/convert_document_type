@@ -79,8 +79,12 @@ def _local_empty(occ: set[tuple[int, int]], gx: int, gy0: int, gy1: int) -> bool
     return sum(1 for gy in range(gy0, gy1) if (gx, gy) not in occ) >= 0.78 * n_rows
 
 
-def _column_dividers(boxes: Sequence[Box]) -> list[float]:
-    """用局部纵向重叠区间内的覆盖低谷检测当前框集合的纵向栏沟，返回 N-1 个分界 x。"""
+def _column_dividers(boxes: Sequence[Box], *, relaxed: bool = False) -> list[float]:
+    """用局部纵向重叠区间内的覆盖低谷检测当前框集合的纵向栏沟，返回 N-1 个分界 x。
+
+    `relaxed=True` 放宽稀疏页面（很短的双栏正文、很宽的栏沟、居中的短标题）的栏沟判定；
+    默认保持 P1-04 冻结口径，避免改变 P1-07 伪真值行池顺序。
+    """
     if len(boxes) < 6:
         return []
     left = min(b.x0 for b in boxes)
@@ -95,7 +99,10 @@ def _column_dividers(boxes: Sequence[Box]) -> list[float]:
     pool = [b for b in boxes if b.width <= span_w * 0.62]
     if len(pool) < 6:
         return []
-    min_local_h = max(55.0, _median_line_height(pool) * 5.5)
+    if relaxed:
+        min_local_h = max(24.0, _median_line_height(pool) * 3.5)
+    else:
+        min_local_h = max(55.0, _median_line_height(pool) * 5.5)
 
     nbx = int(span_w) + 1
     nby = max(1, int(span_h / _ROW_H) + 1)
@@ -118,8 +125,13 @@ def _column_dividers(boxes: Sequence[Box]) -> list[float]:
         x = left + sx
         if any(abs(x - u) < 20.0 for u in used_x):
             continue
-        ln = [b for b in pool if x - 55.0 <= b.x1 <= x + 2.0 and (b.x0 + b.x1) / 2 < x]
-        rn = [b for b in pool if x - 2.0 <= b.x0 <= x + 55.0 and (b.x0 + b.x1) / 2 >= x]
+        if relaxed:
+            reach = max(55.0, span_w * 0.5)
+            ln = [b for b in pool if (b.x0 + b.x1) / 2 < x and b.x1 >= x - reach]
+            rn = [b for b in pool if (b.x0 + b.x1) / 2 >= x and b.x0 <= x + reach]
+        else:
+            ln = [b for b in pool if x - 55.0 <= b.x1 <= x + 2.0 and (b.x0 + b.x1) / 2 < x]
+            rn = [b for b in pool if x - 2.0 <= b.x0 <= x + 55.0 and (b.x0 + b.x1) / 2 >= x]
         if len(ln) < 3 or len(rn) < 3:
             continue
         ly0 = max(min(b.y0 for b in ln), min(b.y0 for b in rn))
@@ -139,7 +151,9 @@ def _column_dividers(boxes: Sequence[Box]) -> list[float]:
         while g_r < nbx and _local_empty(occ, g_r, gy0, gy1):
             g_r += 1
         gw = g_r - g_l
-        if gw < 5 or gw > span_w * 0.35:
+        # 稀疏双栏（两栏各自很短、栏沟很宽）页面可占文本跨度的大部分；默认口径保持 35% 上限。
+        cap_ratio = 0.80 if relaxed else 0.35
+        if gw < 5 or gw > span_w * cap_ratio:
             continue
         gcx = left + (g_l + g_r) / 2
         if any(abs(gcx - u) < 25.0 for u in used_x):
@@ -175,9 +189,16 @@ def _column_dividers(boxes: Sequence[Box]) -> list[float]:
     return clean[: _MAX_COLUMNS - 1]
 
 
-def _is_spanning(box: Box, dividers: Sequence[float], margin: float) -> bool:
-    """框是否明显跨过栏分界并向两侧栏内各延伸至少 margin（排除栏边轻微出头）。"""
-    return any(box.x0 < d - margin and box.x1 > d + margin for d in dividers)
+def _is_spanning(
+    box: Box, dividers: Sequence[float], margin: float, *, relaxed: bool = False
+) -> bool:
+    """框是否明显跨过栏分界并向两侧栏内各延伸至少 margin（排除栏边轻微出头）。
+
+    `relaxed=True` 时栏分界位于空白栏沟中央，只需越过栏沟中心很小容差即算跨栏/居中元素，
+    用于稀疏双栏页面上居中的短标题（它常只比栏沟中心多出几个点）。
+    """
+    tol = max(2.0, margin * 0.4) if relaxed else margin
+    return any(box.x0 < d - tol and box.x1 > d + tol for d in dividers)
 
 
 def visual_line_groups(
@@ -256,15 +277,17 @@ def _peel_margin_labels(
     return _visual_sort(top, boxes), mid, _visual_sort(bottom, boxes)
 
 
-def _xy_cut(indices: list[int], boxes: Sequence[Box]) -> list[int]:
+def _xy_cut(indices: list[int], boxes: Sequence[Box], *, relaxed: bool = False) -> list[int]:
     if len(indices) <= 1:
         return list(indices)
     bs = [boxes[i] for i in indices]
     span_w = max(b.x1 for b in bs) - min(b.x0 for b in bs)
-    divs = _column_dividers(bs)
+    divs = _column_dividers(bs, relaxed=relaxed)
     margin = max(10.0, min(20.0, span_w * 0.035))
 
-    spanning = [i for i in indices if divs and _is_spanning(boxes[i], divs, margin)]
+    spanning = [
+        i for i in indices if divs and _is_spanning(boxes[i], divs, margin, relaxed=relaxed)
+    ]
     if spanning and divs:
         sp_sorted = sorted(spanning, key=lambda i: (boxes[i].y0, boxes[i].x0))
         seps: list[_Separator] = []
@@ -301,9 +324,9 @@ def _xy_cut(indices: list[int], boxes: Sequence[Box]) -> list[int]:
 
         out: list[int] = []
         for s in range(len(seps)):
-            out.extend(_xy_cut(bands[s], boxes))
+            out.extend(_xy_cut(bands[s], boxes, relaxed=relaxed))
             out.extend(_visual_sort(seps[s].members, boxes))
-        out.extend(_xy_cut(bands[-1], boxes))
+        out.extend(_xy_cut(bands[-1], boxes, relaxed=relaxed))
         return out
 
     if divs:
@@ -316,7 +339,7 @@ def _xy_cut(indices: list[int], boxes: Sequence[Box]) -> list[int]:
         out = list(top)
         for g in groups:
             if g:
-                out.extend(_xy_cut(g, boxes))
+                out.extend(_xy_cut(g, boxes, relaxed=relaxed))
         out.extend(bottom)
         return out
 
@@ -327,6 +350,8 @@ def order_boxes(
     boxes: Sequence[Box],
     page_width: float | None = None,
     page_height: float | None = None,
+    *,
+    relaxed: bool = False,
 ) -> tuple[int, ...]:
     """按递归横纵切分（任意栏数）返回输入框的阅读顺序（原始下标元组）。"""
     if not boxes:
@@ -334,7 +359,7 @@ def order_boxes(
     if len(boxes) == 1:
         return (0,)
     _ = (page_width, page_height)
-    ordered = _xy_cut(list(range(len(boxes))), boxes)
+    ordered = _xy_cut(list(range(len(boxes))), boxes, relaxed=relaxed)
     # 防御性去重并补齐，保证输出是 0..n-1 的一个排列。
     seen: set[int] = set()
     clean: list[int] = []
@@ -348,9 +373,9 @@ def order_boxes(
     return tuple(clean)
 
 
-def max_columns_in_bands(boxes: Sequence[Box]) -> int:
+def max_columns_in_bands(boxes: Sequence[Box], *, relaxed: bool = False) -> int:
     """估算页面正文区域的最大栏数（供 `Page.columns` 元数据使用）。"""
     if len(boxes) < 6:
         return 1
-    dividers = _column_dividers(list(boxes))
+    dividers = _column_dividers(list(boxes), relaxed=relaxed)
     return max(1, min(_MAX_COLUMNS, len(dividers) + 1))

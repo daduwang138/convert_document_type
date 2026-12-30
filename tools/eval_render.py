@@ -2,10 +2,10 @@
 
 对照四路产物（都直接走仓库里的转换器类写真实文件，再由文本解析器读回）：
 
-- ``classic_md``：现有 `PdfToMarkdownConverter`（字号比例判标题、`find_tables` 出表）；
-- ``classic_html``：现有 `PdfToHtmlConverter(mode="semantic")`；
-- ``model_md``：`PdfToMarkdownConverter(engine="model")`（语义文档模型 → `render_markdown`）；
-- ``model_html``：`PdfToHtmlConverter(mode="semantic", engine="model")`（同模型 → `render_html`）。
+- ``classic_md``：旧 `PdfToMarkdownConverter(engine="classic")`（字号比例判标题、`find_tables` 出表）；
+- ``classic_html``：旧 `PdfToHtmlConverter(mode="semantic", engine="classic")`；
+- ``model_md``：默认 `PdfToMarkdownConverter(engine="model")`（语义文档模型 → `render_markdown`）；
+- ``model_html``：默认 `PdfToHtmlConverter(mode="semantic", engine="model")`（同模型 → `render_html`）。
 
 评分口径与 P1-07（`tools/eval_structure.py`）对齐：同一份切片、同一份三方共识伪真值
 `docs/baselines/20261230_p107_structure_gt.json`，每页把渲染产物解析成
@@ -695,31 +695,27 @@ def build_report(payload: dict[str, Any], elapsed: float, workers: int) -> str:
     lines.append("## 默认切换结论（2026-12-30）")
     lines.append("")
     lines.append(
-        "- **暂不切默认**：`CONVERT_PDF_MARKUP_ENGINE` 默认仍 `classic`，`model` 作为可选引擎"
-        "（设 `CONVERT_PDF_MARKUP_ENGINE=model` 启用，PDF → Markdown 与 PDF → 语义 HTML 同步切换）。"
+        "- **已切默认 `model`**：`Settings` / `ConverterOptions` / `PdfToMarkdownConverter` / "
+        "`PdfToHtmlConverter` 默认引擎均为 `model`（PDF → Markdown 与 PDF → 语义 HTML 同步走语义文档模型渲染）；"
+        '设 `CONVERT_PDF_MARKUP_ENGINE=classic` 可整链回退旧实现，`PdfToHtmlConverter(mode="fixed")` 不受影响。'
     )
     lines.append(
-        "- 新链路 111 份公开语料 4/4 项达标且 0 失败（见上表），但切默认前实测存在两类回退，"
-        "均在仓库既有合成用例上复现："
+        "- 新链路 111 份公开语料 4/4 项达标且 0 失败（见上表）。切默认前复现的两类回退已修复："
     )
     lines.append(
-        "  1. **稀疏双栏/宽栏沟页面阅读顺序**：P1-04 `reading_order._column_dividers` 把"
-        "「栏沟宽度 > 文本跨度 35%」的栏沟当异常丢弃，两端对齐的短标签双栏"
-        "（`tests/test_reading_order.py::test_pdf_to_markdown_uses_column_order`、"
-        "`tests/test_pdf_html.py::test_semantic_mode_builds_paragraphs_not_character_soup`）"
-        "被拆成视觉行交错输出（LEFT-1、RIGHT-1、LEFT-2…）；旧 `order_blocks.detect_columns` 能正确分栏。"
+        "  1. **稀疏双栏/宽栏沟页面阅读顺序**：`assemble_document_model` 对文本行 ≤20 的稀疏短页启用 "
+        "relaxed 栏沟/跨栏判定（允许宽栏沟、3 行级纵向重叠、居中短标题跨过栏沟中心），"
+        "`reading_order.order_boxes(..., relaxed=True)` 经 `regions.segment_page/build_document_layout` "
+        "透传；常规页面仍走 P1-04 冻结口径。"
     )
     lines.append(
-        "  2. **稀疏短页标题层级**：仅 1 行大字号 + 少量正文行时，P1-06 标题分类不判 `HEADING`，"
-        "旧语义 HTML 按字号输出了 `<h1>`，新链路输出 `<p>`。"
+        "  2. **稀疏短页标题层级**：稀疏短页上字号 ≥ 正文 1.6 倍的无编号短行（含全大写）在 "
+        "`classify_document_headings_lists(..., relaxed_sparse_title=True)` 下按标题处理；"
+        "仅在 `assemble_document_model` 启用，常规页面与 P1-06/P1-07 结构评测口径不变。"
     )
     lines.append(
-        "- 代价：新链路单份耗时合计约 2.5–3.8 倍于旧链路（Markdown 1362.9 s vs 534.9 s，"
-        "HTML 1454.0 s vs 386.9 s，6 进程并行）。"
-    )
-    lines.append(
-        "- 后续路线：先修 P1-04 宽栏沟/整页两栏判定与 P1-06 稀疏页标题守卫，再按同口径对比复验，"
-        "两项回退消除后切默认；期间可用环境变量灰度启用 `model`。"
+        "- 代价：新链路单份耗时合计约 2.7–3.7 倍于旧链路（见上表）；按「精度优先、效率可适当降低」接受，"
+        "后续如需提速再优化模型装配（缓存、并行）而非回退质量。"
     )
     for variant in payload["variants"]:
         errors = summary[variant]["errors"]

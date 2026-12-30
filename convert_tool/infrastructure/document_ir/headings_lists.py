@@ -195,6 +195,8 @@ class StructureContext:
     toc_lookup: Mapping[str, TocEntry] = field(default_factory=dict)
     heading_sizes: tuple[tuple[float, int], ...] = ()  # (中位字号, 层级) 按字号从大到小
     running_texts: frozenset[str] = frozenset()
+    # 稀疏短页的大字号主标题守卫（语义模型渲染链路启用；P1-06/P1-07 冻结口径默认关闭）
+    relaxed_sparse_title: bool = False
 
     def __post_init__(self) -> None:
         if not self.toc_lookup and self.toc_entries:
@@ -1410,12 +1412,27 @@ def _classify_single_line(
     if (
         oi is None
         and mk.kind == "none"
+        and not (context.relaxed_sparse_title and big and size >= context.body_size * 1.6)
         and not any(c.islower() for c in text if c.isascii() and c.isalpha())
         and sum(1 for c in text if c.isascii() and c.isalpha()) >= 8
         and len([w for w in text.split() if any(c.isalpha() for c in w)]) >= 2
     ):
         h_score -= 3.0
         reasons.append("all_caps_banner_without_number")
+    if (
+        context.relaxed_sparse_title
+        and big
+        and oi is None
+        and mk.kind == "none"
+        and size >= context.body_size * 1.6
+        and clen <= 28
+        and not ends_sent
+        and not ends_colon
+        and not ends_clause
+    ):
+        # 稀疏短页的大字号主标题（字号 ≥ 正文 1.6 倍）：无编号/非粗体/全大写也按标题处理
+        h_score += 1.2
+        reasons.append("big_short_title")
 
     if o_lvl is not None:
         if ends_sent and clen > 40 and not big and not bold:
@@ -2159,6 +2176,12 @@ def classify_page_headings_lists(page: Page, *, context: StructureContext) -> Pa
         2.5, context.body_size * 0.22
     ):
         local_ctx = replace(context, body_size=float(median(page_szs)))
+    if local_ctx.relaxed_sparse_title:
+        page_text_line_count = sum(
+            len(reg.lines) for reg in page.regions if reg.type in _TEXT_REGION_TYPES
+        )
+        if page_text_line_count > 20:
+            local_ctx = replace(local_ctx, relaxed_sparse_title=False)
 
     chains = _build_text_chains(page, local_ctx)
     drafts_by_origin: dict[int, list[_BlockDraft]] = {}
@@ -2344,6 +2367,7 @@ def classify_document_headings_lists(
     *,
     raw_toc: Sequence[Any] = (),
     toc_entries: Sequence[TocEntry] | None = None,
+    relaxed_sparse_title: bool = False,
 ) -> DocumentModel:
     """在整篇文档范围建立标题字号阶梯与大纲/目录上下文后写入段落标题级别与列表层级。
 
@@ -2351,6 +2375,7 @@ def classify_document_headings_lists(
         model: 已做版面分析（如 ``build_document_layout``）的文档模型。
         raw_toc: PyMuPDF ``doc.get_toc(simple=False)`` 结果，或 ``OutlineItem`` 序列。
         toc_entries: 可选外部目录条目；缺省时自动识别文档内目录页行。
+        relaxed_sparse_title: 启用稀疏短页大字号主标题守卫（语义模型渲染链路使用）。
     """
 
     outline_items: list[OutlineItem] = []
@@ -2360,6 +2385,8 @@ def classify_document_headings_lists(
         else:
             outline_items.extend(outline_items_from_toc([row]))
     context = build_structure_context(model.pages, outline=outline_items, toc_entries=toc_entries)
+    if relaxed_sparse_title:
+        context = replace(context, relaxed_sparse_title=True)
     new_pages = tuple(classify_page_headings_lists(p, context=context) for p in model.pages)
     return replace(model, pages=new_pages)
 
