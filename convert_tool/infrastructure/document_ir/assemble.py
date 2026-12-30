@@ -620,12 +620,17 @@ def assemble_document_model(
                         for region in regions
                         if region.type is RegionType.TABLE and region.block is not None
                     ]
+                    # 图内标签（坐标轴刻度、图例、子图时间标记）会被模型误判成小表；
+                    # 版面已判为 FIGURE 的区域不参与页面级表格发现。
+                    figure_boxes = [
+                        region.box for region in regions if region.type is RegionType.FIGURE
+                    ]
                     discoveries = detect_page_tables(
                         page_obj,
                         page.width,
                         page.height,
                         page.index,
-                        exclude_boxes=existing_tables,
+                        exclude_boxes=[*existing_tables, *figure_boxes],
                     )
                     regions = replace_with_page_tables(regions, discoveries)
             if include_images and any(

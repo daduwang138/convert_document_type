@@ -89,6 +89,18 @@ def test_detect_page_tables_rejects_single_column_prose(tmp_path: Path) -> None:
         document.close()
 
 
+def test_detect_page_tables_respects_exclude_boxes(tmp_path: Path) -> None:
+    """图内标签/已有表格区域与候选表带重叠时应跳过，避免坐标轴刻度被当成表格。"""
+    path = tmp_path / "excluded.pdf"
+    _grid_pdf(path)
+    document = pymupdf.open(path)
+    try:
+        found = detect_page_tables(document[0], 400, 300, 0, exclude_boxes=[Box(30, 55, 350, 180)])
+    finally:
+        document.close()
+    assert found == []
+
+
 def test_replace_with_page_tables_removes_table_lines_and_keeps_caption() -> None:
     caption = _line("Table 1: demo", 40, 40, 200, 55)
     first = _line("Name Value Score", 40, 70, 280, 85)
