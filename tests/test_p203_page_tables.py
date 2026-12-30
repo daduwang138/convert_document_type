@@ -150,3 +150,65 @@ def test_candidate_bands_strip_same_height_prose_column() -> None:
     kept = [chunk for row in bands[0] for chunk in row]
     assert all(chunk.x0 >= 300 for chunk in kept)
     assert len(kept) == 15
+
+
+def _chart_pdf(path: Path) -> None:
+    document = pymupdf.open()
+    page = document.new_page(width=400, height=300)
+    rows = [
+        ["Name", "Value", "Score"],
+        ["Alpha", "0.98", "High"],
+        ["Beta", "0.87", "Low"],
+        ["Gamma", "0.75", "Mid"],
+    ]
+    for r, row in enumerate(rows):
+        for c, text in enumerate(row):
+            page.insert_text((40 + c * 110, 80 + r * 25), text, fontsize=10)
+    for index in range(10):
+        page.draw_rect(
+            pymupdf.Rect(42 + index * 30, 90, 52 + index * 30, 150),
+            color=(0.1 + index * 0.07, 0.3, 0.7),
+            fill=(0.1 + index * 0.07, 0.3, 0.7),
+            width=0.5,
+        )
+    document.save(path)
+    document.close()
+
+
+def test_detect_page_tables_rejects_colored_bar_chart(tmp_path: Path) -> None:
+    """多色窄条柱状图即使文本排成网格，也不能当作表格输出。"""
+    path = tmp_path / "chart.pdf"
+    _chart_pdf(path)
+    document = pymupdf.open(path)
+    try:
+        assert detect_page_tables(document[0], 400, 300, 0) == []
+    finally:
+        document.close()
+
+
+def test_raw_tables_skip_chart_graphics() -> None:
+    import types
+
+    from convert_tool.infrastructure.document_ir.assemble import _raw_tables
+
+    class _Table:
+        bbox = (0.0, 0.0, 200.0, 120.0)
+
+        def extract(self) -> list[list[str]]:
+            return [[f"c{row}{col}" for col in range(4)] for row in range(5)]
+
+    class _Page:
+        def find_tables(self) -> object:
+            return types.SimpleNamespace(tables=[_Table()])
+
+        def get_drawings(self) -> list[dict[str, object]]:
+            return [
+                {
+                    "rect": pymupdf.Rect(10 + index * 15, 20, 20 + index * 15, 100),
+                    "fill": (0.1 * index, 0.4, 0.8),
+                    "color": (0.1 * index, 0.4, 0.8),
+                }
+                for index in range(10)
+            ]
+
+    assert _raw_tables(_Page()) == []

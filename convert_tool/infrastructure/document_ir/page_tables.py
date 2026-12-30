@@ -44,6 +44,12 @@ MAX_LONG_CELL_FRACTION = 0.2
 # 页面级表带至少 3 行、6 格。
 MIN_BAND_ROWS = 3
 MIN_BAND_CELLS = 6
+# 矢量柱状图/条形图里大量窄条是“填充+描边+多色”矩形；表格很少同时满足。
+# 超过 80 个文字单元的大网格更可能是热力图/结果矩阵，保守放行。
+CHART_SHAPE_MIN = 8
+CHART_SHAPE_RATIO = 0.45
+CHART_COLOR_MIN = 4
+CHART_MAX_TEXT_UNITS = 80
 
 
 @dataclass(frozen=True)
@@ -69,6 +75,45 @@ class _Chunk:
     @property
     def center_y(self) -> float:
         return (self.y0 + self.y1) / 2
+
+
+def is_chart_like_table(page_obj: Any, box: Box, *, text_units: int) -> bool:
+    """表格包围盒内是否塞满多色窄条（矢量柱状图的柱体）。
+
+    PyMuPDF ``find_tables`` 和页面级表带都可能把柱状图/条形图连同坐标轴标签
+    当成表格；柱体是“填充+描边”的窄矩形且颜色多样，表格的底纹/框线不同时
+    带描边和多色。``text_units`` 是该区域里的文字块/单元格数量，用于要求柱体
+    数量相对文字足够多，避免误伤带少量彩条的正常表格。
+    """
+    if text_units <= 0 or box.width <= 0:
+        return False
+    # 大文字密度的矩阵（热力图/数据网格）即使有彩条也先保留。
+    if text_units > CHART_MAX_TEXT_UNITS:
+        return False
+    try:
+        drawings = page_obj.get_drawings()
+    except Exception:
+        return False
+    shapes: list[Any] = []
+    for drawing in drawings or ():
+        rect = drawing.get("rect")
+        if rect is None:
+            continue
+        if rect.x1 <= box.x0 or rect.x0 >= box.x1 or rect.y1 <= box.y0 or rect.y0 >= box.y1:
+            continue
+        fill = drawing.get("fill")
+        color = drawing.get("color")
+        if fill is None or color is None:
+            continue
+        if rect.width >= box.width * 0.15:
+            continue
+        shapes.append(drawing)
+    if len(shapes) < CHART_SHAPE_MIN:
+        return False
+    if len(shapes) / text_units < CHART_SHAPE_RATIO:
+        return False
+    colors = {tuple(round(float(c), 2) for c in drawing["fill"]) for drawing in shapes}
+    return len(colors) >= CHART_COLOR_MIN
 
 
 @dataclass(frozen=True)
@@ -375,6 +420,11 @@ def detect_page_tables(
         if box.width < max(40.0, page_width * 0.15) or box.height < 12.0:
             continue
         if any(_overlaps_existing(box, other) for other in exclude_boxes):
+            continue
+        # 跨越整页宽度的表带常把左右两栏的图+表拼在一起，整带丢弃会误伤真表。
+        if box.width <= page_width * 0.75 and is_chart_like_table(
+            page_obj, box, text_units=len(band_chunks)
+        ):
             continue
         if rendered is None:
             try:

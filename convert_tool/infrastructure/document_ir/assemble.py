@@ -252,7 +252,23 @@ def _raw_tables(page: Any) -> list[tuple[Box, Any]]:
         bbox = getattr(table, "bbox", None)
         if not bbox or len(bbox) != 4:
             continue
-        result.append((Box(*(float(v) for v in bbox)), table))
+        box = Box(*(float(v) for v in bbox))
+        from .page_tables import is_chart_like_table
+
+        # 先按图形特征粗筛，避免对每个正常表格都提前 extract()。
+        if not is_chart_like_table(page, box, text_units=1):
+            result.append((box, table))
+            continue
+        try:
+            rows = table.extract()
+        except Exception:
+            rows = ()
+        nonempty = sum(
+            1 for row in rows for value in row if value is not None and str(value).strip()
+        )
+        if is_chart_like_table(page, box, text_units=nonempty):
+            continue
+        result.append((box, table))
     return result
 
 
