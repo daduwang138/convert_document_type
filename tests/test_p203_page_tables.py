@@ -1,0 +1,116 @@
+"""P2-03 页面级无框线/三线表发现（page_tables）的回归测试。"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pymupdf
+
+from convert_tool.infrastructure.document_ir.model import (
+    Box,
+    CharBox,
+    Evidence,
+    Line,
+    Region,
+    RegionType,
+    Source,
+    Table,
+)
+from convert_tool.infrastructure.document_ir.page_tables import (
+    PageTable,
+    detect_page_tables,
+    replace_with_page_tables,
+)
+
+
+def _grid_pdf(path: Path) -> None:
+    document = pymupdf.open()
+    page = document.new_page(width=400, height=300)
+    rows = [
+        ["Name", "Value", "Score"],
+        ["Alpha", "0.98", "High"],
+        ["Beta", "0.87", "Low"],
+        ["Gamma", "0.75", "Mid"],
+    ]
+    for r, row in enumerate(rows):
+        for c, text in enumerate(row):
+            page.insert_text((40 + c * 110, 80 + r * 25), text, fontsize=10)
+    document.save(path)
+    document.close()
+
+
+def _line(text: str, x0: float, y0: float, x1: float, y1: float) -> Region:
+    chars = tuple(
+        CharBox(text=ch, box=Box(x0, y0, x1, y1), origin=(x0, y1), source=Source.TEXT_LAYER)
+        for ch in text
+    )
+    line = Line(chars=chars)
+    box = Box(x0, y0, x1, y1)
+    return Region(
+        type=RegionType.BODY,
+        box=box,
+        evidence=Evidence.RULE,
+        confidence=0.9,
+        lines=(line,),
+    )
+
+
+def test_detect_page_tables_finds_borderless_grid(tmp_path: Path) -> None:
+    path = tmp_path / "grid.pdf"
+    _grid_pdf(path)
+    document = pymupdf.open(path)
+    try:
+        found = detect_page_tables(document[0], 400, 300, 0)
+    finally:
+        document.close()
+    assert len(found) == 1
+    table = found[0].table
+    assert (table.rows, table.cols) == (4, 3)
+    texts = {cell.text for cell in table.cells}
+    assert {"Name", "Value", "Score", "Alpha", "0.98", "Gamma", "Mid"} <= texts
+
+
+def test_detect_page_tables_rejects_single_column_prose(tmp_path: Path) -> None:
+    path = tmp_path / "prose.pdf"
+    document = pymupdf.open()
+    page = document.new_page(width=400, height=300)
+    for index in range(6):
+        page.insert_text(
+            (30, 60 + index * 18),
+            "This is a normal paragraph line that should never be treated as a table row.",
+            fontsize=9,
+        )
+    document.save(path)
+    document.close()
+    document = pymupdf.open(path)
+    try:
+        assert detect_page_tables(document[0], 400, 300, 0) == []
+    finally:
+        document.close()
+
+
+def test_replace_with_page_tables_removes_table_lines_and_keeps_caption() -> None:
+    caption = _line("Table 1: demo", 40, 40, 200, 55)
+    first = _line("Name Value Score", 40, 70, 280, 85)
+    second = _line("Alpha 0.98 High", 40, 95, 260, 110)
+    from convert_tool.infrastructure.document_ir.model import Cell, Provenance
+
+    table = Table(
+        rows=2,
+        cols=3,
+        cells=(Cell("Name", 0, 0), Cell("Alpha", 1, 0)),
+        provenance=Provenance(
+            page=0,
+            box=Box(40, 70, 280, 110),
+            source=Source.TEXT_LAYER,
+            evidence=Evidence.MODEL,
+            confidence=0.9,
+        ),
+    )
+    discovery = PageTable(table=table, box=Box(40, 70, 280, 110), score=0.9)
+    result = replace_with_page_tables([caption, first, second], [discovery])
+    assert len(result) == 2
+    assert result[0].block is None  # 表题保留
+    assert result[1].type is RegionType.TABLE
+    assert result[1].block is table
+    assert len(result[1].lines) == 2

@@ -510,17 +510,31 @@ def _decode(session, inputs: np.ndarray, size: tuple[int, int]):
     return spans, boxes, score
 
 
-def structure_from_image_bytes(image_bytes: bytes, cells: list) -> TableStructure | None:
-    """页面图 + 文本块 → 结构化表格；不像表格、模型缺失或置信度低时返回 None。"""
+def structure_from_image_bytes(
+    image_bytes: bytes,
+    cells: list,
+    *,
+    band_box: tuple[float, float, float, float] | None = None,
+) -> TableStructure | None:
+    """页面图 + 文本块 → 结构化表格；不像表格、模型缺失或置信度低时返回 None。
+
+    传入 ``band_box`` 时跳过内置 ``table_band`` 启发式，直接按调用方给定的表带裁剪与
+    匹配（PDF 文本层分块后的表格行数/块数可能超过图片 OCR 的保守上限）。
+    """
     if not is_enabled():
         return None
     session = _session()
     if session is None:
         return None
-    band = table_band(cells)
-    if band is None:
-        return None
-    band_box, band_cells = band
+    if band_box is None:
+        band = table_band(cells)
+        if band is None:
+            return None
+        band_box, band_cells = band
+    else:
+        band_cells = list(cells)
+        if len(band_cells) < MIN_CELLS:
+            return None
     try:
         from PIL import Image
     except ImportError:  # pragma: no cover - Pillow 是必装依赖

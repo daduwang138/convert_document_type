@@ -1,0 +1,427 @@
+"""数字 PDF 页面的无框线/三线表发现与结构模型重建（P2-03）。
+
+`assemble_document_model` 原先只处理版面已判为 TABLE 的区域：纯文本层的三线表
+（booktabs）和只有排版间距的报告表常被版面拆成一行一个 BODY/FOOTER 区域，
+`find_tables()` 也没有竖线可找，最终输出 0 张表。这里按页面原始 words 几何
+重新分块、聚合表格行带，再交给 ``learned_table`` 的 SLANet+ 结构模型还原
+行列与合并区；只替换完全落在表带内的版面区域，避免重复输出文字。
+"""
+
+from __future__ import annotations
+
+import statistics
+from collections.abc import Sequence
+from dataclasses import dataclass
+from typing import Any
+
+from ..pymupdf_compat import load_pymupdf
+from ..tables.image_table import CellText
+from ..tables.learned_table import is_enabled, structure_from_image_bytes
+from .model import Box, Cell, Evidence, Line, Provenance, Region, RegionType, Source, Table
+
+# 与扫描表格链路相同的 200 dpi（2.777... 倍），保证模型看到与训练接近的字号。
+PAGE_RENDER_ZOOM = 2.7777777777777777
+# 行内两个词横向间隔超过该倍数（中位字高）就拆成两个候选单元格。
+CELL_GAP_RATIO = 1.15
+MIN_CELL_GAP = 5.0
+# 行聚类：垂直重叠至少占较矮块高度的该比例，或中心差不超过中位行高的该比例。
+ROW_OVERLAP_RATIO = 0.35
+ROW_CENTER_RATIO = 0.55
+# 相邻表格行之间最大允许的基线距离（中位行高倍数），超过就断成两个表带。
+BAND_GAP_RATIO = 3.2
+# 表格行判定：一行的文本块数量与非空文本中位长度上限（排除双栏正文长句）。
+MIN_ROW_CHUNKS = 2
+MAX_CELL_MEDIAN_CHARS = 16
+# 单个文本块长度上限：正文/公式碎片即使中位数短，混入长句也不当作表格。
+MAX_CELL_CHARS = 32
+# 两列表格（病历表单/键值表）要求单元格更短，避免把双栏正文当表。
+TWO_COLUMN_MEDIAN_CHARS = 12
+# 表带内文本块对“行×估算列”的填充率下限；图形标签/公式碎片通常很稀疏。
+MIN_BAND_FILL_RATIO = 0.35
+# 长文本细胞占比上限：表格以短标签/数值为主，正文灌入的假表带长句占比高。
+LONG_CELL_CHARS = 14
+MAX_LONG_CELL_FRACTION = 0.2
+# 页面级表带至少 3 行、6 格。
+MIN_BAND_ROWS = 3
+MIN_BAND_CELLS = 6
+
+
+@dataclass(frozen=True)
+class _Chunk:
+    text: str
+    x0: float
+    y0: float
+    x1: float
+    y1: float
+
+    @property
+    def width(self) -> float:
+        return self.x1 - self.x0
+
+    @property
+    def height(self) -> float:
+        return max(self.y1 - self.y0, 1.0)
+
+    @property
+    def center_x(self) -> float:
+        return (self.x0 + self.x1) / 2
+
+    @property
+    def center_y(self) -> float:
+        return (self.y0 + self.y1) / 2
+
+
+@dataclass(frozen=True)
+class PageTable:
+    table: Table
+    box: Box
+    score: float
+
+
+def _join_words(parts: Sequence[str]) -> str:
+    text = ""
+    for part in parts:
+        part = part.strip()
+        if not part:
+            continue
+        if text and text[-1].isascii() and part[0].isascii():
+            text += " "
+        text += part
+    return text
+
+
+def _page_chunks(page_obj: Any) -> list[_Chunk]:
+    try:
+        words = page_obj.get_text("words", sort=False)
+    except Exception:
+        return []
+    if not words:
+        return []
+    heights = [float(w[3]) - float(w[1]) for w in words if w[4].strip()]
+    if not heights:
+        return []
+    median_height = statistics.median(heights)
+    threshold = max(MIN_CELL_GAP, median_height * CELL_GAP_RATIO)
+    by_line: dict[tuple[Any, Any], list[tuple[float, float, float, float, str]]] = {}
+    for word in words:
+        try:
+            x0, y0, x1, y1, text, block_no, line_no = (
+                float(word[0]),
+                float(word[1]),
+                float(word[2]),
+                float(word[3]),
+                str(word[4]),
+                word[5],
+                word[6],
+            )
+        except (IndexError, TypeError, ValueError):
+            continue
+        if not text.strip():
+            continue
+        by_line.setdefault((block_no, line_no), []).append((x0, y0, x1, y1, text))
+    chunks: list[_Chunk] = []
+    for line_words in by_line.values():
+        ordered = sorted(line_words, key=lambda item: item[0])
+        group = [ordered[0]]
+        for word in ordered[1:]:
+            gap = word[0] - max(item[2] for item in group)
+            if gap > threshold:
+                chunks.append(_make_chunk(group))
+                group = [word]
+            else:
+                group.append(word)
+        chunks.append(_make_chunk(group))
+    return chunks
+
+
+def _make_chunk(words: Sequence[tuple[float, float, float, float, str]]) -> _Chunk:
+    return _Chunk(
+        text=_join_words([item[4] for item in words]),
+        x0=min(item[0] for item in words),
+        y0=min(item[1] for item in words),
+        x1=max(item[2] for item in words),
+        y1=max(item[3] for item in words),
+    )
+
+
+def _cluster_rows(chunks: Sequence[_Chunk]) -> list[list[_Chunk]]:
+    ordered = sorted(chunks, key=lambda c: (c.center_y, c.x0))
+    rows: list[list[_Chunk]] = []
+    spans: list[tuple[float, float]] = []
+    for chunk in ordered:
+        if rows:
+            y0, y1 = spans[-1]
+            overlap = min(chunk.y1, y1) - max(chunk.y0, y0)
+            shorter = max(1e-6, min(chunk.height, y1 - y0))
+            if overlap / shorter >= ROW_OVERLAP_RATIO:
+                rows[-1].append(chunk)
+                spans[-1] = (min(y0, chunk.y0), max(y1, chunk.y1))
+                continue
+        rows.append([chunk])
+        spans.append((chunk.y0, chunk.y1))
+    return rows
+
+
+def _estimated_columns(chunks: Sequence[_Chunk]) -> int:
+    if not chunks:
+        return 0
+    width = max(c.x1 for c in chunks) - min(c.x0 for c in chunks)
+    tolerance = max(4.0, width * 0.025)
+    centers = sorted(c.center_x for c in chunks)
+    columns = 1
+    last = centers[0]
+    for value in centers[1:]:
+        if value - last > tolerance:
+            columns += 1
+        last = value
+    return columns
+
+
+def _table_row_like(row: Sequence[_Chunk]) -> bool:
+    if len(row) < MIN_ROW_CHUNKS:
+        return False
+    lengths = [len(c.text.strip()) for c in row if c.text.strip()]
+    if not lengths:
+        return False
+    if max(lengths) > MAX_CELL_CHARS * 2:
+        return False
+    return statistics.median(lengths) <= MAX_CELL_MEDIAN_CHARS
+
+
+def _candidate_bands(rows: Sequence[Sequence[_Chunk]]) -> list[list[list[_Chunk]]]:
+    bands: list[list[list[_Chunk]]] = []
+    current: list[list[_Chunk]] = []
+    centers: list[float] = []
+    for row in rows:
+        if _table_row_like(row):
+            center = statistics.median(c.center_y for c in row)
+            if current and center - centers[-1] > BAND_GAP_RATIO * max(
+                statistics.median(c.height for c in row), 6.0
+            ):
+                bands.append(current)
+                current, centers = [], []
+            current.append(list(row))
+            centers.append(center)
+        else:
+            if current:
+                bands.append(current)
+                current, centers = [], []
+    if current:
+        bands.append(current)
+    accepted: list[list[list[_Chunk]]] = []
+    for band in bands:
+        if len(band) < MIN_BAND_ROWS:
+            continue
+        chunks = [chunk for row in band for chunk in row]
+        if len(chunks) < MIN_BAND_CELLS:
+            continue
+        lengths = [len(c.text.strip()) for c in chunks if c.text.strip()]
+        if not lengths or max(lengths) > MAX_CELL_CHARS:
+            continue
+        columns = _estimated_columns(chunks)
+        if columns < 2:
+            continue
+        if len(chunks) / max(len(band) * columns, 1) < MIN_BAND_FILL_RATIO:
+            continue
+        if (
+            sum(1 for value in lengths if value > LONG_CELL_CHARS) / len(lengths)
+            > MAX_LONG_CELL_FRACTION
+        ):
+            continue
+        if columns < 3 and statistics.median(lengths) > TWO_COLUMN_MEDIAN_CHARS:
+            continue
+        accepted.append(band)
+    return accepted
+
+
+def _table_from_structure(structure: Any, box: Box, page_index: int) -> Table | None:
+    values = structure.values
+    if not values:
+        return None
+    n_rows = len(values)
+    n_cols = max((len(row) for row in values), default=0)
+    if n_rows < 2 or n_cols < 2:
+        return None
+    spans: dict[tuple[int, int], tuple[int, int, int, int]] = {}
+    for r0, c0, r1, c1 in structure.merges:
+        if 0 <= r0 <= r1 < n_rows and 0 <= c0 <= c1 < n_cols:
+            spans[(r0, c0)] = (r0, c0, r1, c1)
+    cells: list[Cell] = []
+    for r, row in enumerate(values):
+        for c in range(min(len(row), n_cols)):
+            text = str(row[c] or "").strip()
+            if not text:
+                continue
+            _r0, _c0, r1, c1 = spans.get((r, c), (r, c, r, c))
+            cells.append(
+                Cell(
+                    text=text,
+                    row=r,
+                    col=c,
+                    row_span=r1 - r + 1,
+                    col_span=c1 - c + 1,
+                    is_header=r == 0,
+                )
+            )
+    if not cells:
+        return None
+    return Table(
+        rows=n_rows,
+        cols=n_cols,
+        cells=tuple(cells),
+        provenance=Provenance(
+            page=page_index,
+            box=box,
+            source=Source.TEXT_LAYER,
+            evidence=Evidence.MODEL,
+            confidence=float(getattr(structure, "score", 0.0)),
+        ),
+        header_rows=1,
+        column_widths=tuple(max(box.width, 1.0) / n_cols for _ in range(n_cols)),
+        row_heights=tuple(max(box.height, 1.0) / n_rows for _ in range(n_rows)),
+    )
+
+
+def detect_page_tables(
+    page_obj: Any,
+    page_width: float,
+    page_height: float,
+    page_index: int,
+    *,
+    exclude_boxes: Sequence[Box] = (),
+) -> list[PageTable]:
+    """在文本层页面上发现版面未判为 TABLE 的无框线/三线表并重建结构。"""
+    if not is_enabled() or page_obj is None:
+        return []
+    chunks = _page_chunks(page_obj)
+    if len(chunks) < MIN_BAND_CELLS:
+        return []
+    rows = _cluster_rows(chunks)
+    bands = _candidate_bands(rows)
+    if not bands:
+        return []
+    pymupdf = load_pymupdf()
+    discoveries: list[PageTable] = []
+    rendered: bytes | None = None
+    for band in bands:
+        band_chunks = [chunk for row in band for chunk in row]
+        x0 = min(c.x0 for c in band_chunks)
+        y0 = min(c.y0 for c in band_chunks)
+        x1 = max(c.x1 for c in band_chunks)
+        y1 = max(c.y1 for c in band_chunks)
+        box = Box(max(x0, 0.0), max(y0, 0.0), min(x1, page_width), min(y1, page_height))
+        if box.width < max(40.0, page_width * 0.15) or box.height < 12.0:
+            continue
+        if any(_overlaps_existing(box, other) for other in exclude_boxes):
+            continue
+        if rendered is None:
+            try:
+                pixmap = page_obj.get_pixmap(
+                    matrix=pymupdf.Matrix(PAGE_RENDER_ZOOM, PAGE_RENDER_ZOOM), alpha=False
+                )
+                rendered = pixmap.tobytes("png")
+            except Exception:
+                return []
+        cells = [
+            CellText(
+                chunk.text,
+                (
+                    chunk.x0 * PAGE_RENDER_ZOOM,
+                    chunk.y0 * PAGE_RENDER_ZOOM,
+                    chunk.x1 * PAGE_RENDER_ZOOM,
+                    chunk.y1 * PAGE_RENDER_ZOOM,
+                ),
+            )
+            for chunk in band_chunks
+        ]
+        pixel_band = (
+            box.x0 * PAGE_RENDER_ZOOM,
+            box.y0 * PAGE_RENDER_ZOOM,
+            box.x1 * PAGE_RENDER_ZOOM,
+            box.y1 * PAGE_RENDER_ZOOM,
+        )
+        try:
+            structure = structure_from_image_bytes(rendered, cells, band_box=pixel_band)
+        except Exception:
+            structure = None
+        if structure is None:
+            continue
+        table = _table_from_structure(structure, box, page_index)
+        if table is not None:
+            discoveries.append(PageTable(table=table, box=box, score=float(structure.score)))
+    return discoveries
+
+
+def _overlaps_existing(box: Box, other: Box) -> bool:
+    intersection_w = max(0.0, min(box.x1, other.x1) - max(box.x0, other.x0))
+    intersection_h = max(0.0, min(box.y1, other.y1) - max(box.y0, other.y0))
+    intersection = intersection_w * intersection_h
+    smaller = max(min(box.width * box.height, other.width * other.height), 1e-6)
+    return intersection / smaller >= 0.3
+
+
+def _line_box(line: Line) -> Box | None:
+    if line.box is None:
+        return None
+    return Box(
+        min(line.box.x0, line.box.x1),
+        min(line.box.y0, line.box.y1),
+        max(line.box.x0, line.box.x1),
+        max(line.box.y0, line.box.y1),
+    )
+
+
+def _inside(box: Box, outer: Box, tolerance: float = 1.5) -> bool:
+    center_x = (box.x0 + box.x1) / 2
+    center_y = (box.y0 + box.y1) / 2
+    return (
+        outer.x0 - tolerance <= center_x <= outer.x1 + tolerance
+        and outer.y0 - tolerance <= center_y <= outer.y1 + tolerance
+    )
+
+
+def replace_with_page_tables(
+    regions: Sequence[Region], discoveries: Sequence[PageTable]
+) -> list[Region]:
+    """把完全落在模型表带内的版面区域替换为单个 TABLE 区域。"""
+    if not discoveries:
+        return list(regions)
+    result = list(regions)
+    for discovery in sorted(discoveries, key=lambda item: item.box.y0, reverse=True):
+        box = discovery.box
+        affected: list[int] = []
+        lines: list[Line] = []
+        for index, region in enumerate(result):
+            if region.type is RegionType.TABLE and region.block is not None:
+                continue
+            region_lines = [line for line in region.lines if line.text.strip()]
+            if not region_lines:
+                continue
+            boxes = [entry for line in region_lines if (entry := _line_box(line)) is not None]
+            if len(boxes) != len(region_lines):
+                continue
+            if all(_inside(entry, box) for entry in boxes):
+                affected.append(index)
+                lines.extend(region_lines)
+        if affected:
+            insert_at = min(affected)
+            result = [region for index, region in enumerate(result) if index not in set(affected)]
+        else:
+            center_y = (box.y0 + box.y1) / 2
+            insert_at = len(result)
+            for index, region in enumerate(result):
+                center = (region.box.y0 + region.box.y1) / 2
+                if center > center_y:
+                    insert_at = index
+                    break
+        table_region = Region(
+            type=RegionType.TABLE,
+            box=box,
+            evidence=Evidence.MODEL,
+            confidence=discovery.score,
+            block=discovery.table,
+            reasons=("page_table_model",),
+            lines=tuple(lines),
+        )
+        result.insert(insert_at, table_region)
+    return result

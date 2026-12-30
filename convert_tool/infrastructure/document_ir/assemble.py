@@ -555,6 +555,28 @@ def assemble_document_model(
                     regions = _fill_tables(regions, (), page.index)
                 elif page_obj is not None:
                     regions = _fill_tables(regions, _raw_tables(page_obj), page.index)
+            if source is not Source.OCR:
+                if page_obj is None:
+                    try:
+                        page_obj = document[page.index]
+                    except Exception:
+                        page_obj = None
+                if page_obj is not None:
+                    from .page_tables import detect_page_tables, replace_with_page_tables
+
+                    existing_tables = [
+                        region.box
+                        for region in regions
+                        if region.type is RegionType.TABLE and region.block is not None
+                    ]
+                    discoveries = detect_page_tables(
+                        page_obj,
+                        page.width,
+                        page.height,
+                        page.index,
+                        exclude_boxes=existing_tables,
+                    )
+                    regions = replace_with_page_tables(regions, discoveries)
             if include_images and any(
                 region.type is RegionType.FIGURE and region.block is None for region in regions
             ):
