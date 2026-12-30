@@ -252,6 +252,14 @@ def _is_list_start(text: str) -> bool:
     return bool(_ITEM_START_RE.match(text)) or bool(_SECTION_START_RE.match(text))
 
 
+def _is_monospace_font(name: str) -> bool:
+    """等宽字体（代码/JSON/终端文本块），行内硬换行常被版面误当成段落结尾。"""
+    return any(
+        token in name
+        for token in ("mono", "courier", "consola", "menlo", "nimbusmon", "cmtt", "typewriter")
+    )
+
+
 def _body_break(prev: _LineInfo, curr: _LineInfo, ctx: _GroupContext) -> tuple[bool, str]:
     """正文/列表/脚注行之间是否切段，并返回简短原因供单测/诊断。"""
 
@@ -265,6 +273,14 @@ def _body_break(prev: _LineInfo, curr: _LineInfo, ctx: _GroupContext) -> tuple[b
     )
     if gap < pitch * min_ratio:
         return True, "line_gap_too_small"
+    mono_block = (
+        prev.font_base == curr.font_base
+        and bool(prev.font_base)
+        and _is_monospace_font(prev.font_base)
+        and gap <= pitch * 2.4
+    )
+    if mono_block:
+        return False, "monospace_block_continuation"
     gap_break_ratio = 1.85
     if _is_list_start(prev.text) or _is_list_start(curr.text):
         gap_break_ratio = 1.65
@@ -291,9 +307,15 @@ def _body_break(prev: _LineInfo, curr: _LineInfo, ctx: _GroupContext) -> tuple[b
         cjk_switch = (prev.text and _is_cjk_char(prev.text[-1])) or (
             curr.text and _is_cjk_char(curr.text[0])
         )
+        # 同一左缘的连续行（如参考文献悬挂缩进的续表行）或带编号/方括号标记的条目
+        # 因斜体/字体子集切换而断开，是字体差异不是新段：交给后续缩进/标记规则判断。
+        same_left_edge = abs(curr.x0 - prev.x0) <= max(3.0, ctx.body_size * 0.35)
+        marker_edge = _is_list_start(prev.text) or _is_list_start(curr.text)
         if (
             not cjk_switch
             and size_diff <= est_tol
+            and not same_left_edge
+            and not marker_edge
             and (
                 _indent_delta(curr, ctx) > max(5.0, ctx.body_size * 0.6)
                 or _is_short_line(prev, ctx)

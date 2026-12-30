@@ -80,6 +80,10 @@ _RE_ARABIC_PAREN = re.compile(r"^[（(]\d{1,2}[)）]\s*")
 # 罗马数字 1~15（不含 C/L/D/M，避免 C. Cost 等单字母小节编号被当成罗马数字 C=100）
 _RE_ROMAN = re.compile(r"^(?:XIII|XIV|XV|XII|XI|VIII|VII|VI|IX|IV|III|II|X|V|I)[.．、]\s+(?=\S)")
 _RE_ALPHA = re.compile(r"^([A-Z])[.．、]\s*(?=[A-Za-z\u4e00-\u9fff])")
+# 作者姓名续行（参考文献常见）：行首“X.”后跟“姓氏, Y. 名字”格式，如
+# “Z. Hatfield-Dodds, D. Hernandez”“A. Elkahky, Z. Ni”“N. Schiefer, and J. Kaplan”。
+# 这类行不是字母编号列表项，误判会拆碎参考文献段落。
+_RE_AUTHOR_CONTINUATION = re.compile(r"^[A-Z][^\s,;]{1,40}\s*,\s*(?:and\s+)?[A-Z]\.")
 _RE_ALPHA_DOTTED = re.compile(
     r"^([A-Z](?:[.．]\d{1,2}){1,3})[.．]?(?=$|[ \u3000]|[\u4e00-\u9fff]|[A-Z])"
 )
@@ -595,7 +599,10 @@ def _parse_marker(text: str) -> _Marker:
         return _Marker("roman_num", t[m.end() :], dot_depth=1, ordered=True)
     m = _RE_ALPHA.match(t)
     if m:
-        return _Marker("alpha_num", t[m.end() :], dot_depth=1, ordered=True)
+        label = t[m.end() :]
+        if _RE_AUTHOR_CONTINUATION.match(label):
+            return _Marker("none", t)
+        return _Marker("alpha_num", label, dot_depth=1, ordered=True)
     m = _RE_ARABIC_SPACE1.match(t)
     if m and not m.group(1).startswith(("19", "20")):
         rest = t[m.end() :].lstrip()

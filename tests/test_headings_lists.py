@@ -347,6 +347,34 @@ def test_ieee_roman_alpha_numbering_levels() -> None:
     assert _find_para(page, "C. Cost").level == 2
 
 
+def test_author_initial_reference_lines_are_not_lettered_list_items() -> None:
+    lines = [
+        _make_line(
+            "[18] Y. Bai, A. Jones, K. Ndousse, A. Askell, A. Chen, N. DasSarma, D. Drain",
+            50,
+            100,
+            520,
+            size=11,
+        ),
+        _make_line(
+            "Z. Hatfield-Dodds, D. Hernandez, T. Hume, S. Johnston, S. Kravec, L. Lovitt",
+            50,
+            114,
+            520,
+            size=11,
+        ),
+        _make_line(
+            "C. Olsson, D. Amodei, T. Brown, J. Clark, S. McCandlish", 50, 128, 520, size=11
+        ),
+    ]
+    page = _page(lines)
+    out = classify_page_headings_lists(page, context=build_structure_context([page]))
+    for para in out.regions:
+        block = para.block
+        if isinstance(block, Paragraph) and ("Hatfield" in block.text or "Olsson" in block.text):
+            assert block.role is not ParagraphRole.LIST_ITEM
+
+
 def test_wingdings_symbol_bullets_are_list_items() -> None:
     lines = [
         _make_line("\uf0b7  第一项 Wingdings 圆点要点说明", 50, 100, 300, size=11),

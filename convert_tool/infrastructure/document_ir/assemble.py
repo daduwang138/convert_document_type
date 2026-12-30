@@ -549,7 +549,11 @@ def assemble_document_model(
                     page_obj = document[page.index]
                 except Exception:
                     page_obj = None
-                if page_obj is not None:
+                if source is Source.OCR:
+                    # OCR 页的文本层可能是乱码（字体编码缺失/错映射）；几何取 PyMuPDF 表格，
+                    # 文字一律用版面区域里的 OCR 行重建，避免表格单元格回填成乱码。
+                    regions = _fill_tables(regions, (), page.index)
+                elif page_obj is not None:
                     regions = _fill_tables(regions, _raw_tables(page_obj), page.index)
             if include_images and any(
                 region.type is RegionType.FIGURE and region.block is None for region in regions

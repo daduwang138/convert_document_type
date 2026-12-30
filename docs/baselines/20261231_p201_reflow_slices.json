@@ -192,7 +192,23 @@
     "body_paragraphs": 7,
     "model_blocks": 11,
     "docx_bytes": 40809,
-    "table_merge_note": "1 个跨 6 行合并格，6 个 vMerge 标记；2 张表首行为表头（PyMuPDF header.external=False），框外独立表头 2 张不标表头"
+    "table_merge_note": "1 个跨 6 行合并格，6 个 vMerge 标记；2 张表首行为表头（PyMuPDF header.external=False），框外独立表头 2 张不标表头",
+    "ocr_probe": {
+      "input": "RapidOcrEngine 3 页 OCR 结果作为 ocr_pages 传入 assemble_document_model",
+      "headings": 2,
+      "heading_samples": [
+        "5.1 文档活动类规范",
+        "5.2 参与者类规范"
+      ],
+      "tables": 4,
+      "table_grids": [
+        "8x4",
+        "20x6",
+        "45x7",
+        "39x7"
+      ],
+      "note": "OCR 页表格文字由版面 OCR 行重建，不再回填 PyMuPDF 乱码文本层；无框线聚类导致行列数偏大"
+    }
   },
   {
     "id": 8,

@@ -747,3 +747,48 @@ def test_factory_wires_pdf_markup_engine_into_markdown_and_html():
     fallback_sentinel = object()
     with_fallback = build_converter_registry(scanned_html_fallback=fallback_sentinel)  # type: ignore[arg-type]
     assert inner(with_fallback.resolve(html_key))._scanned_fallback is fallback_sentinel
+
+
+def test_ocr_page_tables_use_ocr_region_text_instead_of_garbled_text_layer(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """OCR 页的表格文字取自版面 OCR 行，而不是可能乱码的 PyMuPDF 文本层。"""
+    from convert_tool.infrastructure.document_ir import assemble as assemble_module
+    from convert_tool.infrastructure.document_ir.model import Page, PageKind
+
+    pdf = tmp_path / "garbled.pdf"
+    document = pymupdf.open()
+    page = document.new_page(width=600, height=300)
+    for row in range(2):
+        for col in range(2):
+            rect = pymupdf.Rect(50 + col * 250, 100 + row * 40, 300 + col * 250, 140 + row * 40)
+            page.draw_rect(rect, color=(0, 0, 0), width=1)
+            page.insert_text((rect.x0 + 6, rect.y0 + 24), f"GARBLED{row}{col}", fontsize=12)
+    document.save(pdf)
+    document.close()
+    layout = DocumentModel(
+        pages=(
+            Page(
+                0,
+                600,
+                300,
+                (
+                    _region(
+                        RegionType.TABLE,
+                        None,
+                        box=Box(50, 100, 550, 200),
+                        lines=_grid_region().lines,
+                    ),
+                ),
+                kind=PageKind.BODY,
+            ),
+        )
+    )
+    monkeypatch.setattr(assemble_module, "build_document_layout", lambda *a, **k: layout)
+    model = assemble_module.assemble_document_model(
+        pdf, ocr_pages={0: object()}, include_images=False
+    )
+    table = next(block for block in model.iter_blocks() if isinstance(block, Table))
+    texts = {cell.text for cell in table.cells}
+    assert {"指标", "数值", "准确率", "0.98", "召回率", "0.99"} <= texts
+    assert not any("GARBLED" in text for text in texts)

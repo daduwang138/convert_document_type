@@ -390,3 +390,35 @@ def test_paragraph_f1_metric_and_valid_mask() -> None:
     assert m2["tp"] == 1 and m2["fp"] == 0 and m2["fn"] == 1
     assert m2["precision"] == 1.0 and m2["recall"] == 0.5
     assert abs(m2["f1"] - 2 / 3) < 0.001
+
+
+def test_reference_hanging_continuation_with_font_switch_stays_one_paragraph() -> None:
+    # 参考文献首行方括号编号、续行悬挂缩进；续行换斜体字（字体族变化）不应拆段。
+    lines = [
+        _make_line(
+            "[1] A. Author, Some long title of the reference continues here",
+            50,
+            100,
+            450,
+            baseline=112,
+        ),
+        _make_line(
+            "Journal of Testing, 2024.",
+            70,
+            116,
+            230,
+            baseline=128,
+            font="TimesNewRomanPS-ItalicMT",
+        ),
+    ]
+    assert group_line_indices(lines, role=ParagraphRole.BODY) == [[0, 1]]
+
+
+def test_monospace_code_block_lines_stay_one_paragraph() -> None:
+    # 等宽字体的代码/JSON 块中，短行与缩进变化是硬换行，不按正文短行切段。
+    lines = [
+        _make_line("algorithm {", 70, 100, 180, baseline=112, font="LiberationMono"),
+        _make_line("let x = inputs.span / 2;", 70, 114, 230, baseline=126, font="LiberationMono"),
+        _make_line("rib.span = inputs.span;", 70, 128, 200, baseline=140, font="LiberationMono"),
+    ]
+    assert group_line_indices(lines, role=ParagraphRole.BODY) == [[0, 1, 2]]
