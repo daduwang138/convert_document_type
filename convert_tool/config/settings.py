@@ -15,6 +15,8 @@ _PRIVATE_HOSTS = frozenset({"localhost", "metadata", "metadata.google.internal",
 MAX_CONCURRENT_BATCHES_CAP = 5
 TASK_STORES = ("sqlite", "json")
 PDF_HTML_MODES = ("semantic", "fixed")
+# PDF → Markdown / 语义 HTML 的结构引擎：classic（默认，旧规则）/ model（语义文档模型渲染，可选）
+PDF_MARKUP_ENGINES = ("classic", "model")
 SPREADSHEET_XML_MODES = ("spreadsheetml", "structure")
 OCR_BACKENDS = ("auto", "rapid", "tesseract", "windows")
 
@@ -141,6 +143,8 @@ class Settings:
     image_jp2_lossless: bool = True
     # PDF → HTML 的落版方式：semantic（语义化，可编辑可检索）/ fixed（绝对定位，接近原版式）
     pdf_html_mode: str = "semantic"
+    # PDF → Markdown / 语义 HTML 的结构引擎：classic / model（见 P1-08 对比报告）
+    pdf_markup_engine: str = "classic"
     # Excel → XML 的形态：spreadsheetml（Excel 2003 XML，双击可开）/ structure（结构化树）
     spreadsheet_xml_mode: str = "spreadsheetml"
     # None 表示未显式指定，由 __post_init__ 按 CPU 核数推导；避免默认值在
@@ -192,6 +196,7 @@ class Settings:
         # 落版模式拼错时不能静默按默认分支执行：用户以为切了模式，实际产物没变。
         for name, allowed in (
             ("pdf_html_mode", PDF_HTML_MODES),
+            ("pdf_markup_engine", PDF_MARKUP_ENGINES),
             ("spreadsheet_xml_mode", SPREADSHEET_XML_MODES),
             ("ocr_backend", OCR_BACKENDS),
         ):
@@ -236,6 +241,7 @@ class Settings:
             image_jp2_lossless=os.getenv("CONVERT_IMAGE_JP2_LOSSLESS", "1").strip().lower()
             not in ("0", "false", "no", "off"),
             pdf_html_mode=os.getenv("CONVERT_PDF_HTML_MODE", "semantic").strip().lower(),
+            pdf_markup_engine=os.getenv("CONVERT_PDF_MARKUP_ENGINE", "classic").strip().lower(),
             spreadsheet_xml_mode=os.getenv("CONVERT_SPREADSHEET_XML_MODE", "spreadsheetml")
             .strip()
             .lower(),

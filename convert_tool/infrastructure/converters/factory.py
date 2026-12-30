@@ -95,6 +95,7 @@ class ConverterOptions:
     jpeg_quality: int = 90
     jp2_lossless: bool = True
     pdf_html_mode: str = "semantic"
+    pdf_markup_engine: str = "classic"
     spreadsheet_xml_mode: str = "spreadsheetml"
     max_pptx_pages: int = 2000
     max_docx_pages: int = 1500
@@ -173,12 +174,14 @@ class _RegistryEnv:
     scanned_pptx_fallback: ScannedPdfFallback | None
     scanned_text_fallback: ScannedPdfFallback | None
     scanned_markdown_fallback: ScannedPdfFallback | None
+    scanned_html_fallback: ScannedPdfFallback | None
     office_pdf_prober: Callable[[str], Prober]
     render_zoom: float
     max_image_pages: int
     jpeg_quality: int
     jp2_lossless: bool
     pdf_html_mode: str
+    pdf_markup_engine: str
     spreadsheet_xml_mode: str
     max_pptx_pages: int
     max_docx_pages: int
@@ -336,6 +339,7 @@ def _register_pdf_converters(env: _RegistryEnv) -> None:
     pymupdf = env.pymupdf
     pdf_table = env.pdf_table
     pdf_html_mode = env.pdf_html_mode
+    pdf_markup_engine = env.pdf_markup_engine
     pdf2docx = env.pdf2docx
     pptx = env.pptx
     render_zoom = env.render_zoom
@@ -436,7 +440,7 @@ def _register_pdf_converters(env: _RegistryEnv) -> None:
     register(
         ("pdf",),
         "md",
-        PdfToMarkdownConverter(scanned_markdown_fallback),
+        PdfToMarkdownConverter(scanned_markdown_fallback, pdf_markup_engine),
         Quality.BEST_EFFORT,
         "PDF → Markdown（保留标题/列表/表格与内嵌图片；扫描件自动 OCR）",
         prober=pymupdf,
@@ -452,7 +456,7 @@ def _register_pdf_converters(env: _RegistryEnv) -> None:
     register(
         ("pdf",),
         "html",
-        PdfToHtmlConverter(pdf_html_mode),
+        PdfToHtmlConverter(pdf_html_mode, pdf_markup_engine, env.scanned_html_fallback),
         Quality.HIGH,
         "PDF → HTML（语义模式：段落/标题/列表/真表格/内嵌图片，可选中可检索；"
         "CONVERT_PDF_HTML_MODE=fixed 切绝对定位保真模式）",
@@ -895,6 +899,7 @@ def build_converter_registry(
     scanned_pptx_fallback: ScannedPdfFallback | None = None,
     scanned_text_fallback: ScannedPdfFallback | None = None,
     scanned_markdown_fallback: ScannedPdfFallback | None = None,
+    scanned_html_fallback: ScannedPdfFallback | None = None,
     ocr_engine=None,
 ) -> ConverterRegistry:
     opts = options or ConverterOptions()
@@ -903,6 +908,7 @@ def build_converter_registry(
     jpeg_quality = opts.jpeg_quality
     jp2_lossless = opts.jp2_lossless
     pdf_html_mode = opts.pdf_html_mode
+    pdf_markup_engine = opts.pdf_markup_engine
     spreadsheet_xml_mode = opts.spreadsheet_xml_mode
     max_pptx_pages = opts.max_pptx_pages
     max_docx_pages = opts.max_docx_pages
@@ -1022,12 +1028,14 @@ def build_converter_registry(
         scanned_pptx_fallback=scanned_pptx_fallback,
         scanned_text_fallback=scanned_text_fallback,
         scanned_markdown_fallback=scanned_markdown_fallback,
+        scanned_html_fallback=scanned_html_fallback,
         office_pdf_prober=office_pdf_prober,
         render_zoom=render_zoom,
         max_image_pages=max_image_pages,
         jpeg_quality=jpeg_quality,
         jp2_lossless=jp2_lossless,
         pdf_html_mode=pdf_html_mode,
+        pdf_markup_engine=pdf_markup_engine,
         spreadsheet_xml_mode=spreadsheet_xml_mode,
         max_pptx_pages=max_pptx_pages,
         max_docx_pages=max_docx_pages,

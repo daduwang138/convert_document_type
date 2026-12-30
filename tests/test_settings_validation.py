@@ -26,6 +26,7 @@ def test_task_store_is_normalised_before_validation():
     ("field", "valid"),
     [
         ("pdf_html_mode", "fixed"),
+        ("pdf_markup_engine", "model"),
         ("spreadsheet_xml_mode", "structure"),
     ],
 )

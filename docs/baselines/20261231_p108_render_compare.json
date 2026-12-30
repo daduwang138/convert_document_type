@@ -1,0 +1,4805 @@
+{
+ "schema": "render_compare/v1",
+ "generated": "2026-12-30",
+ "corpus": "public",
+ "clips_total": 111,
+ "variants": [
+  "classic_md",
+  "classic_html",
+  "model_md",
+  "model_html"
+ ],
+ "gt": "docs/baselines/20261230_p107_structure_gt.json",
+ "gt_sha256": "a5e3e815786fde33077244f6e4428beda24c2f25e57e5d96e8643c20f8255732",
+ "seconds": 718.3,
+ "summary": {
+  "classic_md": {
+   "overall": {
+    "heading": {
+     "precision": 0.3106,
+     "recall": 0.5097,
+     "f1": 0.386,
+     "tp": 341,
+     "fp": 757,
+     "fn": 328,
+     "gt_count": 669,
+     "pred_count": 1098,
+     "level_gt_lines": 277,
+     "heading_hits": 213,
+     "level_acc": 0.4079,
+     "level_acc_on_hit": 0.5305
+    },
+    "list": {
+     "precision": 0.8146,
+     "recall": 0.0762,
+     "f1": 0.1393,
+     "tp": 167,
+     "fp": 38,
+     "fn": 2026,
+     "gt_count": 2193,
+     "pred_count": 205
+    },
+    "body": {
+     "precision": 0.8796,
+     "recall": 0.9606,
+     "f1": 0.9184,
+     "tp": 16259,
+     "fp": 2225,
+     "fn": 666,
+     "gt_count": 16925,
+     "pred_count": 18484
+    },
+    "paragraph": {
+     "precision": 0.1037,
+     "recall": 0.9907,
+     "f1": 0.1877,
+     "tp": 1597,
+     "fp": 13810,
+     "fn": 15,
+     "gt_count": 1612,
+     "pred_count": 15407,
+     "valid_boundaries": 15426
+    },
+    "reading_order": {
+     "pairs": 331111,
+     "concordant": 331111,
+     "discordant": 0,
+     "concordance": 1.0,
+     "kendall_tau": 1.0
+    },
+    "table_cell": {
+     "precision": 0.7016,
+     "recall": 0.1262,
+     "f1": 0.2139,
+     "cer": 0.9149,
+     "tp": 1119,
+     "gt_cells": 8870,
+     "pred_cells": 1595,
+     "chars": 69761
+    },
+    "coverage": {
+     "clips": 111,
+     "clips_with_role": 108,
+     "clips_with_order": 106,
+     "clips_with_cells": 61,
+     "gt_pages": 814,
+     "gt_lines": 43229,
+     "aligned_lines": 29564,
+     "line_alignment_rate": 0.683893,
+     "page_alignment_rate": 0.1646,
+     "gt_role_lines": 19787
+    },
+    "char_recall": 0.8696,
+    "char_gt": 1828205,
+    "char_match": 1589738
+   },
+   "clips": 111,
+   "clips_error": 0,
+   "errors": [],
+   "seconds_sum": 534.9,
+   "per_clip": [
+    {
+     "id": "public/arxiv_cs_ai_01",
+     "char_recall": 0.8942,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.0952,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 1.924
+    },
+    {
+     "id": "public/arxiv_cs_ai_02",
+     "char_recall": 0.8502,
+     "heading_f1": 0.7273,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.2266,
+     "table_cell_f1": 0.3168,
+     "table_cell_cer": 0.901,
+     "seconds": 21.611
+    },
+    {
+     "id": "public/arxiv_cs_ai_05",
+     "char_recall": 0.875,
+     "heading_f1": 0.3333,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.2331,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 2.417
+    },
+    {
+     "id": "public/arxiv_cs_ai_06",
+     "char_recall": 0.922,
+     "heading_f1": 0.6667,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.2846,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 10.152
+    },
+    {
+     "id": "public/arxiv_cs_ai_07",
+     "char_recall": 0.9058,
+     "heading_f1": 1.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.0496,
+     "table_cell_f1": 0.3636,
+     "table_cell_cer": 0.7632,
+     "seconds": 2.639
+    },
+    {
+     "id": "public/arxiv_cs_ai_08",
+     "char_recall": 0.9396,
+     "heading_f1": 1.0,
+     "list_f1": 0.1724,
+     "paragraph_f1": 0.2135,
+     "table_cell_f1": 0.3062,
+     "table_cell_cer": 0.9436,
+     "seconds": 3.955
+    },
+    {
+     "id": "public/arxiv_cs_cl_01",
+     "char_recall": 0.7979,
+     "heading_f1": 0.1333,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.1448,
+     "table_cell_f1": 0.0403,
+     "table_cell_cer": 0.9987,
+     "seconds": 3.896
+    },
+    {
+     "id": "public/arxiv_cs_cl_02",
+     "char_recall": 0.8884,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.0408,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 1.531
+    },
+    {
+     "id": "public/arxiv_cs_cl_05",
+     "char_recall": 0.8739,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.1047,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 1.91
+    },
+    {
+     "id": "public/arxiv_cs_cl_06",
+     "char_recall": 0.9465,
+     "heading_f1": 0.1538,
+     "list_f1": 0.2917,
+     "paragraph_f1": 0.1535,
+     "table_cell_f1": 0.9945,
+     "table_cell_cer": 0.021,
+     "seconds": 3.03
+    },
+    {
+     "id": "public/arxiv_cs_cl_07",
+     "char_recall": 0.8762,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.1463,
+     "table_cell_f1": 0.0328,
+     "table_cell_cer": 0.9882,
+     "seconds": 2.013
+    },
+    {
+     "id": "public/arxiv_cs_cl_08",
+     "char_recall": 0.9461,
+     "heading_f1": 1.0,
+     "list_f1": 0.1455,
+     "paragraph_f1": 0.2295,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 1.923
+    },
+    {
+     "id": "public/arxiv_cs_cr_05",
+     "char_recall": 0.9408,
+     "heading_f1": 1.0,
+     "list_f1": 0.5714,
+     "paragraph_f1": 0.2637,
+     "table_cell_f1": 0.0247,
+     "table_cell_cer": 0.9796,
+     "seconds": 1.759
+    },
+    {
+     "id": "public/arxiv_cs_cr_06",
+     "char_recall": 0.9138,
+     "heading_f1": 0.4,
+     "list_f1": 0.0471,
+     "paragraph_f1": 0.0685,
+     "table_cell_f1": 0.0482,
+     "table_cell_cer": 0.9975,
+     "seconds": 3.11
+    },
+    {
+     "id": "public/arxiv_cs_cr_07",
+     "char_recall": 0.878,
+     "heading_f1": 0.4,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.087,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 2.721
+    },
+    {
+     "id": "public/arxiv_cs_cr_08",
+     "char_recall": 0.8887,
+     "heading_f1": 0.6667,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.1219,
+     "table_cell_f1": 0.1481,
+     "table_cell_cer": 0.9786,
+     "seconds": 3.871
+    },
+    {
+     "id": "public/arxiv_cs_cv_01",
+     "char_recall": 0.8216,
+     "heading_f1": 0.5,
+     "list_f1": 0.1429,
+     "paragraph_f1": 0.1459,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 3.488
+    },
+    {
+     "id": "public/arxiv_cs_cv_02",
+     "char_recall": 0.8757,
+     "heading_f1": 0.9655,
+     "list_f1": 0.069,
+     "paragraph_f1": 0.1118,
+     "table_cell_f1": 0.0478,
+     "table_cell_cer": 0.9969,
+     "seconds": 2.403
+    },
+    {
+     "id": "public/arxiv_cs_cv_05",
+     "char_recall": 0.916,
+     "heading_f1": 0.64,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.1128,
+     "table_cell_f1": 0.1106,
+     "table_cell_cer": 0.9864,
+     "seconds": 3.232
+    },
+    {
+     "id": "public/arxiv_cs_cv_06",
+     "char_recall": 0.8624,
+     "heading_f1": 0.0488,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.2114,
+     "table_cell_f1": 0.3922,
+     "table_cell_cer": 0.9155,
+     "seconds": 2.479
+    },
+    {
+     "id": "public/arxiv_cs_cv_07",
+     "char_recall": 0.9318,
+     "heading_f1": 0.5,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.1417,
+     "table_cell_f1": 0.1652,
+     "table_cell_cer": 0.9662,
+     "seconds": 2.045
+    },
+    {
+     "id": "public/arxiv_cs_cv_08",
+     "char_recall": 0.8542,
+     "heading_f1": 0.067,
+     "list_f1": 0.3386,
+     "paragraph_f1": 0.4135,
+     "table_cell_f1": 0.535,
+     "table_cell_cer": 0.8354,
+     "seconds": 7.575
+    },
+    {
+     "id": "public/arxiv_cs_db_05",
+     "char_recall": 0.8891,
+     "heading_f1": 0.4444,
+     "list_f1": 0.5067,
+     "paragraph_f1": 0.1325,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 1.027
+    },
+    {
+     "id": "public/arxiv_cs_db_06",
+     "char_recall": 0.9146,
+     "heading_f1": 0.7692,
+     "list_f1": 0.1333,
+     "paragraph_f1": 0.1361,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 1.003
+    },
+    {
+     "id": "public/arxiv_cs_db_07",
+     "char_recall": 0.9018,
+     "heading_f1": 1.0,
+     "list_f1": 0.2162,
+     "paragraph_f1": 0.3467,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 0.0,
+     "seconds": 1.422
+    },
+    {
+     "id": "public/arxiv_cs_db_08",
+     "char_recall": 0.969,
+     "heading_f1": 0.2667,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.1474,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 0.0,
+     "seconds": 2.693
+    },
+    {
+     "id": "public/arxiv_cs_dc_05",
+     "char_recall": 0.9295,
+     "heading_f1": 0.9756,
+     "list_f1": 0.0351,
+     "paragraph_f1": 0.196,
+     "table_cell_f1": 0.1867,
+     "table_cell_cer": 0.9657,
+     "seconds": 2.767
+    },
+    {
+     "id": "public/arxiv_cs_dc_06",
+     "char_recall": 0.8137,
+     "heading_f1": 0.3636,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.2195,
+     "table_cell_f1": 0.0335,
+     "table_cell_cer": 0.9962,
+     "seconds": 3.247
+    },
+    {
+     "id": "public/arxiv_cs_dc_07",
+     "char_recall": 0.7382,
+     "heading_f1": 0.9231,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.2807,
+     "table_cell_f1": 0.0509,
+     "table_cell_cer": 1.0005,
+     "seconds": 3.365
+    },
+    {
+     "id": "public/arxiv_cs_dc_08",
+     "char_recall": 0.8362,
+     "heading_f1": 1.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.1339,
+     "table_cell_f1": 0.4687,
+     "table_cell_cer": 0.9218,
+     "seconds": 3.658
+    },
+    {
+     "id": "public/arxiv_cs_ds_05",
+     "char_recall": 0.9183,
+     "heading_f1": 0.4,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.3826,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 1.512
+    },
+    {
+     "id": "public/arxiv_cs_ds_06",
+     "char_recall": 0.9272,
+     "heading_f1": 0.8,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.2245,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 1.751
+    },
+    {
+     "id": "public/arxiv_cs_ds_07",
+     "char_recall": 0.9102,
+     "heading_f1": 1.0,
+     "list_f1": 0.4444,
+     "paragraph_f1": 0.2222,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 0.0,
+     "seconds": 1.381
+    },
+    {
+     "id": "public/arxiv_cs_ds_08",
+     "char_recall": 0.9089,
+     "heading_f1": 0.7273,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.1286,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 0.0,
+     "seconds": 1.538
+    },
+    {
+     "id": "public/arxiv_cs_hc_05",
+     "char_recall": 0.7356,
+     "heading_f1": 0.25,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.1018,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 2.031
+    },
+    {
+     "id": "public/arxiv_cs_hc_06",
+     "char_recall": 0.993,
+     "heading_f1": 0.2222,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.2523,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 2.465
+    },
+    {
+     "id": "public/arxiv_cs_hc_07",
+     "char_recall": 0.9336,
+     "heading_f1": 0.6667,
+     "list_f1": 0.0645,
+     "paragraph_f1": 0.0351,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 2.049
+    },
+    {
+     "id": "public/arxiv_cs_hc_08",
+     "char_recall": 0.8836,
+     "heading_f1": 0.4,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.1808,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 0.0,
+     "seconds": 1.884
+    },
+    {
+     "id": "public/arxiv_cs_ir_05",
+     "char_recall": 0.9158,
+     "heading_f1": 0.1429,
+     "list_f1": 0.4706,
+     "paragraph_f1": 0.2347,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 0.0,
+     "seconds": 1.305
+    },
+    {
+     "id": "public/arxiv_cs_ir_06",
+     "char_recall": 0.6858,
+     "heading_f1": 0.186,
+     "list_f1": 0.0625,
+     "paragraph_f1": 0.1468,
+     "table_cell_f1": 0.2,
+     "table_cell_cer": 1.0227,
+     "seconds": 2.162
+    },
+    {
+     "id": "public/arxiv_cs_ir_07",
+     "char_recall": 0.9404,
+     "heading_f1": 0.7273,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.1918,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 1.973
+    },
+    {
+     "id": "public/arxiv_cs_ir_08",
+     "char_recall": 0.8776,
+     "heading_f1": 0.8,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.1212,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 1.394
+    },
+    {
+     "id": "public/arxiv_cs_lg_01",
+     "char_recall": 0.8389,
+     "heading_f1": 0.8889,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.1029,
+     "table_cell_f1": 0.7099,
+     "table_cell_cer": 0.4954,
+     "seconds": 1.834
+    },
+    {
+     "id": "public/arxiv_cs_lg_02",
+     "char_recall": 0.819,
+     "heading_f1": 0.18,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.2326,
+     "table_cell_f1": 0.0402,
+     "table_cell_cer": 0.9826,
+     "seconds": 1.882
+    },
+    {
+     "id": "public/arxiv_cs_lg_05",
+     "char_recall": 0.9401,
+     "heading_f1": 0.8,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.0857,
+     "table_cell_f1": 0.0342,
+     "table_cell_cer": 0.9952,
+     "seconds": 1.757
+    },
+    {
+     "id": "public/arxiv_cs_lg_06",
+     "char_recall": 0.8779,
+     "heading_f1": 1.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.3065,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 1.533
+    },
+    {
+     "id": "public/arxiv_cs_lg_07",
+     "char_recall": 0.8841,
+     "heading_f1": 1.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.2667,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 1.432
+    },
+    {
+     "id": "public/arxiv_cs_lg_08",
+     "char_recall": 0.909,
+     "heading_f1": 0.4,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.0332,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 2.017
+    },
+    {
+     "id": "public/arxiv_cs_ro_05",
+     "char_recall": 0.9516,
+     "heading_f1": 0.0942,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.246,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 0.0,
+     "seconds": 3.3
+    },
+    {
+     "id": "public/arxiv_cs_ro_06",
+     "char_recall": 0.8843,
+     "heading_f1": 0.6667,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.1169,
+     "table_cell_f1": 0.6306,
+     "table_cell_cer": 0.9577,
+     "seconds": 3.721
+    },
+    {
+     "id": "public/arxiv_cs_ro_07",
+     "char_recall": 0.8574,
+     "heading_f1": 0.5,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.2267,
+     "table_cell_f1": 0.5128,
+     "table_cell_cer": 0.936,
+     "seconds": 2.529
+    },
+    {
+     "id": "public/arxiv_cs_ro_08",
+     "char_recall": 0.921,
+     "heading_f1": 0.2,
+     "list_f1": 0.0938,
+     "paragraph_f1": 0.2587,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 4.594
+    },
+    {
+     "id": "public/arxiv_cs_se_05",
+     "char_recall": 0.927,
+     "heading_f1": 0.6667,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.1584,
+     "table_cell_f1": 0.6136,
+     "table_cell_cer": 0.4696,
+     "seconds": 2.449
+    },
+    {
+     "id": "public/arxiv_cs_se_06",
+     "char_recall": 0.946,
+     "heading_f1": 0.3077,
+     "list_f1": 0.5909,
+     "paragraph_f1": 0.376,
+     "table_cell_f1": 0.8571,
+     "table_cell_cer": 0.139,
+     "seconds": 1.93
+    },
+    {
+     "id": "public/arxiv_cs_se_07",
+     "char_recall": 0.8857,
+     "heading_f1": 0.2,
+     "list_f1": 0.1351,
+     "paragraph_f1": 0.1066,
+     "table_cell_f1": 0.0333,
+     "table_cell_cer": 0.9961,
+     "seconds": 4.444
+    },
+    {
+     "id": "public/arxiv_cs_se_08",
+     "char_recall": 0.9634,
+     "heading_f1": 0.4,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.1181,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0386,
+     "seconds": 5.416
+    },
+    {
+     "id": "public/arxiv_econ_em_01",
+     "char_recall": 0.8695,
+     "heading_f1": 0.8,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.1311,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 1.659
+    },
+    {
+     "id": "public/arxiv_econ_em_05",
+     "char_recall": 0.8818,
+     "heading_f1": 0.6667,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.1695,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 0.618
+    },
+    {
+     "id": "public/arxiv_econ_em_06",
+     "char_recall": 0.9007,
+     "heading_f1": 0.6154,
+     "list_f1": 0.8,
+     "paragraph_f1": 0.1081,
+     "table_cell_f1": 0.0315,
+     "table_cell_cer": 0.9968,
+     "seconds": 1.141
+    },
+    {
+     "id": "public/arxiv_econ_em_07",
+     "char_recall": 0.7617,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.16,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 0.88
+    },
+    {
+     "id": "public/arxiv_econ_em_08",
+     "char_recall": 0.7369,
+     "heading_f1": 0.8,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.08,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 1.472
+    },
+    {
+     "id": "public/arxiv_eess_sp_05",
+     "char_recall": 0.8751,
+     "heading_f1": 0.7,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.2056,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 3.673
+    },
+    {
+     "id": "public/arxiv_eess_sp_06",
+     "char_recall": 0.9604,
+     "heading_f1": 0.5,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.06,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 1.322
+    },
+    {
+     "id": "public/arxiv_eess_sp_07",
+     "char_recall": 0.8648,
+     "heading_f1": 0.0,
+     "list_f1": 0.5,
+     "paragraph_f1": 0.2143,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 11.944
+    },
+    {
+     "id": "public/arxiv_eess_sp_08",
+     "char_recall": 0.7863,
+     "heading_f1": 0.3636,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.1557,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 0.0,
+     "seconds": 2.455
+    },
+    {
+     "id": "public/arxiv_math-ph_05",
+     "char_recall": 0.8137,
+     "heading_f1": 1.0,
+     "list_f1": 0.3333,
+     "paragraph_f1": 0.2951,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 1.126
+    },
+    {
+     "id": "public/arxiv_math-ph_06",
+     "char_recall": 0.884,
+     "heading_f1": 0.8889,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.3372,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 2.09
+    },
+    {
+     "id": "public/arxiv_math-ph_07",
+     "char_recall": 0.7715,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.5455,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 1.286
+    },
+    {
+     "id": "public/arxiv_math-ph_08",
+     "char_recall": 0.9136,
+     "heading_f1": 0.6667,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.1677,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 1.481
+    },
+    {
+     "id": "public/arxiv_math_ap_01",
+     "char_recall": 0.9049,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.3014,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 1.403
+    },
+    {
+     "id": "public/arxiv_math_ap_05",
+     "char_recall": 0.814,
+     "heading_f1": 0.6667,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.0952,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 0.423
+    },
+    {
+     "id": "public/arxiv_math_ap_06",
+     "char_recall": 0.8298,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.3265,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 0.827
+    },
+    {
+     "id": "public/arxiv_math_ap_07",
+     "char_recall": 0.8681,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.4276,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 0.0,
+     "seconds": 1.025
+    },
+    {
+     "id": "public/arxiv_math_ap_08",
+     "char_recall": 0.8335,
+     "heading_f1": 1.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.4828,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 0.604
+    },
+    {
+     "id": "public/arxiv_math_na_01",
+     "char_recall": 0.8813,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.1163,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 1.552
+    },
+    {
+     "id": "public/arxiv_math_na_05",
+     "char_recall": 0.8285,
+     "heading_f1": 1.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.2667,
+     "table_cell_f1": 0.1538,
+     "table_cell_cer": 0.9832,
+     "seconds": 1.566
+    },
+    {
+     "id": "public/arxiv_math_na_06",
+     "char_recall": 0.8994,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.0,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 1.208
+    },
+    {
+     "id": "public/arxiv_math_na_07",
+     "char_recall": 0.8508,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.1714,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 1.579
+    },
+    {
+     "id": "public/arxiv_math_na_08",
+     "char_recall": 0.7819,
+     "heading_f1": 0.6667,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.1951,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 0.0,
+     "seconds": 0.774
+    },
+    {
+     "id": "public/arxiv_math_ph_01",
+     "char_recall": 0.7555,
+     "heading_f1": 0.5,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.1398,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 0.0,
+     "seconds": 3.127
+    },
+    {
+     "id": "public/arxiv_math_pr_01",
+     "char_recall": 0.7881,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.2917,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 1.114
+    },
+    {
+     "id": "public/arxiv_math_pr_05",
+     "char_recall": 0.8992,
+     "heading_f1": 1.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.3193,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 3.61
+    },
+    {
+     "id": "public/arxiv_math_pr_06",
+     "char_recall": 0.8926,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.2931,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 1.538
+    },
+    {
+     "id": "public/arxiv_math_pr_07",
+     "char_recall": 0.8932,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.3462,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 1.187
+    },
+    {
+     "id": "public/arxiv_math_pr_08",
+     "char_recall": 0.8216,
+     "heading_f1": 0.0,
+     "list_f1": 0.1333,
+     "paragraph_f1": 0.3462,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 0.913
+    },
+    {
+     "id": "public/arxiv_math_st_01",
+     "char_recall": 0.8962,
+     "heading_f1": 1.0,
+     "list_f1": 0.3636,
+     "paragraph_f1": 0.0968,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 1.113
+    },
+    {
+     "id": "public/arxiv_math_st_05",
+     "char_recall": 0.8147,
+     "heading_f1": 1.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.1758,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 1.585
+    },
+    {
+     "id": "public/arxiv_math_st_06",
+     "char_recall": 0.789,
+     "heading_f1": 0.5714,
+     "list_f1": 0.6364,
+     "paragraph_f1": 0.3019,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 1.347
+    },
+    {
+     "id": "public/arxiv_math_st_07",
+     "char_recall": 0.9172,
+     "heading_f1": 1.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.0235,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 0.944
+    },
+    {
+     "id": "public/arxiv_math_st_08",
+     "char_recall": 0.7665,
+     "heading_f1": 1.0,
+     "list_f1": 0.6667,
+     "paragraph_f1": 0.069,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 0.639
+    },
+    {
+     "id": "public/arxiv_stat_me_05",
+     "char_recall": 0.8538,
+     "heading_f1": 0.6667,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.1127,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 0.909
+    },
+    {
+     "id": "public/arxiv_stat_me_06",
+     "char_recall": 0.877,
+     "heading_f1": 0.3636,
+     "list_f1": 1.0,
+     "paragraph_f1": 0.1228,
+     "table_cell_f1": 0.0308,
+     "table_cell_cer": 0.9951,
+     "seconds": 2.21
+    },
+    {
+     "id": "public/arxiv_stat_me_07",
+     "char_recall": 0.8878,
+     "heading_f1": 0.7273,
+     "list_f1": 0.2222,
+     "paragraph_f1": 0.1867,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 0.918
+    },
+    {
+     "id": "public/arxiv_stat_me_08",
+     "char_recall": 0.8168,
+     "heading_f1": 0.25,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.0833,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 3.112
+    },
+    {
+     "id": "public/云计算白皮书2024",
+     "char_recall": 0.9665,
+     "heading_f1": 0.5,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.6667,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 0.48
+    },
+    {
+     "id": "public/全国数据资源调查报告2024",
+     "char_recall": 0.904,
+     "heading_f1": 1.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.6667,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 0.368
+    },
+    {
+     "id": "public/公共云发展模式与路径研究",
+     "char_recall": 0.9577,
+     "heading_f1": 0.8889,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.0,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 0.529
+    },
+    {
+     "id": "public/可信数据空间发展报告",
+     "char_recall": 1.0,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.0698,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 0.539
+    },
+    {
+     "id": "public/可信数据空间发展行动计划征求意见稿",
+     "char_recall": 0.9766,
+     "heading_f1": 1.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.2414,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 0.253
+    },
+    {
+     "id": "public/妇女发展纲要统计监测报告2024",
+     "char_recall": 0.4726,
+     "heading_f1": 1.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.0,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 0.914
+    },
+    {
+     "id": "public/居民身份证样证",
+     "char_recall": 0.0,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.0,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 13.896
+    },
+    {
+     "id": "public/护照样图",
+     "char_recall": 1.0,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.0,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 26.563
+    },
+    {
+     "id": "public/数字中国发展报告2024",
+     "char_recall": 0.9917,
+     "heading_f1": 0.4615,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.0851,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 0.654
+    },
+    {
+     "id": "public/机动车行驶证样本",
+     "char_recall": 1.0,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.0,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 15.873
+    },
+    {
+     "id": "public/电子病历规范_入院记录_WS_T_500_34",
+     "char_recall": 0.1906,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.0,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 116.573
+    },
+    {
+     "id": "public/电子病历规范_西药处方_WS_T_500_4",
+     "char_recall": 0.1326,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.0,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 97.809
+    },
+    {
+     "id": "public/病历基础模板_黑龙江",
+     "char_recall": 0.9508,
+     "heading_f1": 1.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 1.0,
+     "table_cell_f1": 0.8824,
+     "table_cell_cer": 0.0,
+     "seconds": 9.476
+    },
+    {
+     "id": "public/统计公报75周年",
+     "char_recall": 0.5371,
+     "heading_f1": 1.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.1538,
+     "table_cell_f1": 0.1245,
+     "table_cell_cer": 0.9363,
+     "seconds": 7.82
+    },
+    {
+     "id": "public/统计工作会议报道",
+     "char_recall": 0.41,
+     "heading_f1": 0.2857,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.0597,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 3.664
+    },
+    {
+     "id": "public/统计指标解释2023",
+     "char_recall": 0.9382,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.6087,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 0.243
+    },
+    {
+     "id": "public/统计服务成效回顾2025",
+     "char_recall": 0.2473,
+     "heading_f1": 0.2857,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.1081,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 0.0,
+     "seconds": 3.716
+    }
+   ]
+  },
+  "classic_html": {
+   "overall": {
+    "heading": {
+     "precision": 0.2735,
+     "recall": 0.5126,
+     "f1": 0.3567,
+     "tp": 346,
+     "fp": 919,
+     "fn": 329,
+     "gt_count": 675,
+     "pred_count": 1265,
+     "level_gt_lines": 278,
+     "heading_hits": 214,
+     "level_acc": 0.4065,
+     "level_acc_on_hit": 0.528
+    },
+    "list": {
+     "precision": 0.9383,
+     "recall": 0.0344,
+     "f1": 0.0663,
+     "tp": 76,
+     "fp": 5,
+     "fn": 2134,
+     "gt_count": 2210,
+     "pred_count": 81
+    },
+    "body": {
+     "precision": 0.8727,
+     "recall": 0.9525,
+     "f1": 0.9108,
+     "tp": 16022,
+     "fp": 2338,
+     "fn": 799,
+     "gt_count": 16821,
+     "pred_count": 18360
+    },
+    "paragraph": {
+     "precision": 0.2533,
+     "recall": 0.5535,
+     "f1": 0.3476,
+     "tp": 890,
+     "fp": 2623,
+     "fn": 718,
+     "gt_count": 1608,
+     "pred_count": 3513,
+     "valid_boundaries": 15317
+    },
+    "reading_order": {
+     "pairs": 332232,
+     "concordant": 332232,
+     "discordant": 0,
+     "concordance": 1.0,
+     "kendall_tau": 1.0
+    },
+    "table_cell": {
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "cer": 1.0,
+     "tp": 0,
+     "gt_cells": 8870,
+     "pred_cells": 0,
+     "chars": 69761
+    },
+    "coverage": {
+     "clips": 111,
+     "clips_with_role": 108,
+     "clips_with_order": 106,
+     "clips_with_cells": 61,
+     "gt_pages": 814,
+     "gt_lines": 43229,
+     "aligned_lines": 29538,
+     "line_alignment_rate": 0.683291,
+     "page_alignment_rate": 0.1781,
+     "gt_role_lines": 19706
+    },
+    "char_recall": 0.8618,
+    "char_gt": 1828205,
+    "char_match": 1575586
+   },
+   "clips": 111,
+   "clips_error": 0,
+   "errors": [],
+   "seconds_sum": 386.9,
+   "per_clip": [
+    {
+     "id": "public/arxiv_cs_ai_01",
+     "char_recall": 0.8936,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.3333,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 1.697
+    },
+    {
+     "id": "public/arxiv_cs_ai_02",
+     "char_recall": 0.8514,
+     "heading_f1": 0.7273,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.0,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 21.32
+    },
+    {
+     "id": "public/arxiv_cs_ai_05",
+     "char_recall": 0.8721,
+     "heading_f1": 0.4,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.4444,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 2.185
+    },
+    {
+     "id": "public/arxiv_cs_ai_06",
+     "char_recall": 0.9229,
+     "heading_f1": 0.6667,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.8395,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 9.958
+    },
+    {
+     "id": "public/arxiv_cs_ai_07",
+     "char_recall": 0.8947,
+     "heading_f1": 0.3077,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.5,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 2.393
+    },
+    {
+     "id": "public/arxiv_cs_ai_08",
+     "char_recall": 0.9399,
+     "heading_f1": 1.0,
+     "list_f1": 0.1724,
+     "paragraph_f1": 0.125,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 3.86
+    },
+    {
+     "id": "public/arxiv_cs_cl_01",
+     "char_recall": 0.8029,
+     "heading_f1": 0.1333,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.5079,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 3.824
+    },
+    {
+     "id": "public/arxiv_cs_cl_02",
+     "char_recall": 0.884,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.1667,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 1.573
+    },
+    {
+     "id": "public/arxiv_cs_cl_05",
+     "char_recall": 0.8743,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.625,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 1.898
+    },
+    {
+     "id": "public/arxiv_cs_cl_06",
+     "char_recall": 0.9491,
+     "heading_f1": 0.1538,
+     "list_f1": 0.1905,
+     "paragraph_f1": 0.3934,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 3.105
+    },
+    {
+     "id": "public/arxiv_cs_cl_07",
+     "char_recall": 0.8762,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.4375,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 1.994
+    },
+    {
+     "id": "public/arxiv_cs_cl_08",
+     "char_recall": 0.9453,
+     "heading_f1": 1.0,
+     "list_f1": 0.1455,
+     "paragraph_f1": 0.5714,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 1.948
+    },
+    {
+     "id": "public/arxiv_cs_cr_05",
+     "char_recall": 0.8975,
+     "heading_f1": 1.0,
+     "list_f1": 0.5714,
+     "paragraph_f1": 0.6154,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 1.755
+    },
+    {
+     "id": "public/arxiv_cs_cr_06",
+     "char_recall": 0.9113,
+     "heading_f1": 0.4,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.0,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 3.193
+    },
+    {
+     "id": "public/arxiv_cs_cr_07",
+     "char_recall": 0.8781,
+     "heading_f1": 0.4,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.1429,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 2.803
+    },
+    {
+     "id": "public/arxiv_cs_cr_08",
+     "char_recall": 0.8791,
+     "heading_f1": 0.3256,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.6531,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 3.738
+    },
+    {
+     "id": "public/arxiv_cs_cv_01",
+     "char_recall": 0.8241,
+     "heading_f1": 0.5,
+     "list_f1": 0.1379,
+     "paragraph_f1": 0.381,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 3.526
+    },
+    {
+     "id": "public/arxiv_cs_cv_02",
+     "char_recall": 0.8713,
+     "heading_f1": 0.7368,
+     "list_f1": 0.069,
+     "paragraph_f1": 0.08,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 2.411
+    },
+    {
+     "id": "public/arxiv_cs_cv_05",
+     "char_recall": 0.9186,
+     "heading_f1": 0.64,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.0444,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 3.264
+    },
+    {
+     "id": "public/arxiv_cs_cv_06",
+     "char_recall": 0.8624,
+     "heading_f1": 0.0488,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.1165,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 2.725
+    },
+    {
+     "id": "public/arxiv_cs_cv_07",
+     "char_recall": 0.9324,
+     "heading_f1": 0.5,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.5517,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 2.085
+    },
+    {
+     "id": "public/arxiv_cs_cv_08",
+     "char_recall": 0.8572,
+     "heading_f1": 0.0667,
+     "list_f1": 0.1724,
+     "paragraph_f1": 0.3288,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 7.329
+    },
+    {
+     "id": "public/arxiv_cs_db_05",
+     "char_recall": 0.8921,
+     "heading_f1": 0.4444,
+     "list_f1": 0.303,
+     "paragraph_f1": 0.5106,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 1.03
+    },
+    {
+     "id": "public/arxiv_cs_db_06",
+     "char_recall": 0.9152,
+     "heading_f1": 0.7059,
+     "list_f1": 0.1333,
+     "paragraph_f1": 0.4878,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 0.979
+    },
+    {
+     "id": "public/arxiv_cs_db_07",
+     "char_recall": 0.9057,
+     "heading_f1": 1.0,
+     "list_f1": 0.1159,
+     "paragraph_f1": 0.7027,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 1.421
+    },
+    {
+     "id": "public/arxiv_cs_db_08",
+     "char_recall": 0.9693,
+     "heading_f1": 0.2667,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.2778,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 2.566
+    },
+    {
+     "id": "public/arxiv_cs_dc_05",
+     "char_recall": 0.9319,
+     "heading_f1": 0.9,
+     "list_f1": 0.0667,
+     "paragraph_f1": 0.6165,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 2.709
+    },
+    {
+     "id": "public/arxiv_cs_dc_06",
+     "char_recall": 0.8161,
+     "heading_f1": 0.3636,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.3111,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 3.218
+    },
+    {
+     "id": "public/arxiv_cs_dc_07",
+     "char_recall": 0.7385,
+     "heading_f1": 0.9231,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.4058,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 3.442
+    },
+    {
+     "id": "public/arxiv_cs_dc_08",
+     "char_recall": 0.8367,
+     "heading_f1": 1.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.3226,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 3.522
+    },
+    {
+     "id": "public/arxiv_cs_ds_05",
+     "char_recall": 0.9209,
+     "heading_f1": 0.4,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.8172,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 1.44
+    },
+    {
+     "id": "public/arxiv_cs_ds_06",
+     "char_recall": 0.9308,
+     "heading_f1": 0.8,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.6286,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 1.736
+    },
+    {
+     "id": "public/arxiv_cs_ds_07",
+     "char_recall": 0.9101,
+     "heading_f1": 1.0,
+     "list_f1": 0.4444,
+     "paragraph_f1": 0.4776,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 1.424
+    },
+    {
+     "id": "public/arxiv_cs_ds_08",
+     "char_recall": 0.9112,
+     "heading_f1": 0.7273,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.4706,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 1.494
+    },
+    {
+     "id": "public/arxiv_cs_hc_05",
+     "char_recall": 0.7359,
+     "heading_f1": 0.25,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.5385,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 2.047
+    },
+    {
+     "id": "public/arxiv_cs_hc_06",
+     "char_recall": 0.993,
+     "heading_f1": 0.2222,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.2769,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 2.45
+    },
+    {
+     "id": "public/arxiv_cs_hc_07",
+     "char_recall": 0.9339,
+     "heading_f1": 0.6667,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.1429,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 2.033
+    },
+    {
+     "id": "public/arxiv_cs_hc_08",
+     "char_recall": 0.8825,
+     "heading_f1": 0.4,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.4211,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 1.831
+    },
+    {
+     "id": "public/arxiv_cs_ir_05",
+     "char_recall": 0.9194,
+     "heading_f1": 0.1429,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.1867,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 1.222
+    },
+    {
+     "id": "public/arxiv_cs_ir_06",
+     "char_recall": 0.6858,
+     "heading_f1": 0.1839,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.0263,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 2.168
+    },
+    {
+     "id": "public/arxiv_cs_ir_07",
+     "char_recall": 0.9422,
+     "heading_f1": 0.7273,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.4444,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 1.901
+    },
+    {
+     "id": "public/arxiv_cs_ir_08",
+     "char_recall": 0.8698,
+     "heading_f1": 0.5185,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.2353,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 1.425
+    },
+    {
+     "id": "public/arxiv_cs_lg_01",
+     "char_recall": 0.835,
+     "heading_f1": 0.4706,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.6364,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 1.768
+    },
+    {
+     "id": "public/arxiv_cs_lg_02",
+     "char_recall": 0.8199,
+     "heading_f1": 0.18,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.24,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 1.886
+    },
+    {
+     "id": "public/arxiv_cs_lg_05",
+     "char_recall": 0.9411,
+     "heading_f1": 0.8,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.3684,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 1.814
+    },
+    {
+     "id": "public/arxiv_cs_lg_06",
+     "char_recall": 0.8804,
+     "heading_f1": 1.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.5846,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 1.541
+    },
+    {
+     "id": "public/arxiv_cs_lg_07",
+     "char_recall": 0.8844,
+     "heading_f1": 1.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.6923,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 1.435
+    },
+    {
+     "id": "public/arxiv_cs_lg_08",
+     "char_recall": 0.9059,
+     "heading_f1": 0.4,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.2667,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 2.113
+    },
+    {
+     "id": "public/arxiv_cs_ro_05",
+     "char_recall": 0.9539,
+     "heading_f1": 0.0942,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.1961,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 3.244
+    },
+    {
+     "id": "public/arxiv_cs_ro_06",
+     "char_recall": 0.8754,
+     "heading_f1": 0.3,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.4615,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 3.777
+    },
+    {
+     "id": "public/arxiv_cs_ro_07",
+     "char_recall": 0.8587,
+     "heading_f1": 0.5,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.5926,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 2.557
+    },
+    {
+     "id": "public/arxiv_cs_ro_08",
+     "char_recall": 0.9217,
+     "heading_f1": 0.1818,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.1692,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 4.494
+    },
+    {
+     "id": "public/arxiv_cs_se_05",
+     "char_recall": 0.9281,
+     "heading_f1": 0.6667,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.8205,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 2.419
+    },
+    {
+     "id": "public/arxiv_cs_se_06",
+     "char_recall": 0.9469,
+     "heading_f1": 0.3077,
+     "list_f1": 0.1765,
+     "paragraph_f1": 0.2,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 1.894
+    },
+    {
+     "id": "public/arxiv_cs_se_07",
+     "char_recall": 0.8839,
+     "heading_f1": 0.2,
+     "list_f1": 0.1224,
+     "paragraph_f1": 0.4444,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 4.394
+    },
+    {
+     "id": "public/arxiv_cs_se_08",
+     "char_recall": 0.9634,
+     "heading_f1": 0.4,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.6316,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 5.465
+    },
+    {
+     "id": "public/arxiv_econ_em_01",
+     "char_recall": 0.8715,
+     "heading_f1": 0.8,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.6486,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 1.72
+    },
+    {
+     "id": "public/arxiv_econ_em_05",
+     "char_recall": 0.879,
+     "heading_f1": 0.6667,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.7692,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 0.594
+    },
+    {
+     "id": "public/arxiv_econ_em_06",
+     "char_recall": 0.901,
+     "heading_f1": 0.6154,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.3704,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 1.127
+    },
+    {
+     "id": "public/arxiv_econ_em_07",
+     "char_recall": 0.762,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.0,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 0.876
+    },
+    {
+     "id": "public/arxiv_econ_em_08",
+     "char_recall": 0.7374,
+     "heading_f1": 0.8,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.5455,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 1.387
+    },
+    {
+     "id": "public/arxiv_eess_sp_05",
+     "char_recall": 0.8767,
+     "heading_f1": 0.7,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.0235,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 3.799
+    },
+    {
+     "id": "public/arxiv_eess_sp_06",
+     "char_recall": 0.9515,
+     "heading_f1": 0.1905,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.0482,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 1.228
+    },
+    {
+     "id": "public/arxiv_eess_sp_07",
+     "char_recall": 0.8627,
+     "heading_f1": 0.1,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.4286,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 12.186
+    },
+    {
+     "id": "public/arxiv_eess_sp_08",
+     "char_recall": 0.7747,
+     "heading_f1": 0.3636,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.1951,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 2.452
+    },
+    {
+     "id": "public/arxiv_math-ph_05",
+     "char_recall": 0.8143,
+     "heading_f1": 1.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.4848,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 1.109
+    },
+    {
+     "id": "public/arxiv_math-ph_06",
+     "char_recall": 0.8828,
+     "heading_f1": 0.8889,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.5321,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 2.132
+    },
+    {
+     "id": "public/arxiv_math-ph_07",
+     "char_recall": 0.7753,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.2564,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 1.291
+    },
+    {
+     "id": "public/arxiv_math-ph_08",
+     "char_recall": 0.857,
+     "heading_f1": 0.2222,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.5556,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 1.525
+    },
+    {
+     "id": "public/arxiv_math_ap_01",
+     "char_recall": 0.9049,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.2333,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 1.4
+    },
+    {
+     "id": "public/arxiv_math_ap_05",
+     "char_recall": 0.8142,
+     "heading_f1": 0.6667,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.1667,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 0.433
+    },
+    {
+     "id": "public/arxiv_math_ap_06",
+     "char_recall": 0.8305,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.5385,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 0.793
+    },
+    {
+     "id": "public/arxiv_math_ap_07",
+     "char_recall": 0.8683,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.2338,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 1.031
+    },
+    {
+     "id": "public/arxiv_math_ap_08",
+     "char_recall": 0.8318,
+     "heading_f1": 1.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.5581,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 0.575
+    },
+    {
+     "id": "public/arxiv_math_na_01",
+     "char_recall": 0.8822,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.3529,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 1.513
+    },
+    {
+     "id": "public/arxiv_math_na_05",
+     "char_recall": 0.8183,
+     "heading_f1": 1.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.4,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 1.662
+    },
+    {
+     "id": "public/arxiv_math_na_06",
+     "char_recall": 0.8955,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.0,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 1.172
+    },
+    {
+     "id": "public/arxiv_math_na_07",
+     "char_recall": 0.8507,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.3333,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 1.599
+    },
+    {
+     "id": "public/arxiv_math_na_08",
+     "char_recall": 0.7832,
+     "heading_f1": 0.6667,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.4706,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 0.737
+    },
+    {
+     "id": "public/arxiv_math_ph_01",
+     "char_recall": 0.7043,
+     "heading_f1": 0.1429,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.08,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 3.12
+    },
+    {
+     "id": "public/arxiv_math_pr_01",
+     "char_recall": 0.771,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.4,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 1.069
+    },
+    {
+     "id": "public/arxiv_math_pr_05",
+     "char_recall": 0.5669,
+     "heading_f1": 0.6667,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.5625,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 4.404
+    },
+    {
+     "id": "public/arxiv_math_pr_06",
+     "char_recall": 0.8803,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.0714,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 1.462
+    },
+    {
+     "id": "public/arxiv_math_pr_07",
+     "char_recall": 0.8935,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.1951,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 1.116
+    },
+    {
+     "id": "public/arxiv_math_pr_08",
+     "char_recall": 0.8218,
+     "heading_f1": 0.0,
+     "list_f1": 0.1333,
+     "paragraph_f1": 0.3333,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 0.986
+    },
+    {
+     "id": "public/arxiv_math_st_01",
+     "char_recall": 0.8987,
+     "heading_f1": 1.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.381,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 1.126
+    },
+    {
+     "id": "public/arxiv_math_st_05",
+     "char_recall": 0.8157,
+     "heading_f1": 1.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.4848,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 1.533
+    },
+    {
+     "id": "public/arxiv_math_st_06",
+     "char_recall": 0.7912,
+     "heading_f1": 0.5,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.64,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 1.398
+    },
+    {
+     "id": "public/arxiv_math_st_07",
+     "char_recall": 0.9172,
+     "heading_f1": 1.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.0435,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 0.879
+    },
+    {
+     "id": "public/arxiv_math_st_08",
+     "char_recall": 0.7665,
+     "heading_f1": 1.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.0,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 0.599
+    },
+    {
+     "id": "public/arxiv_stat_me_05",
+     "char_recall": 0.8538,
+     "heading_f1": 0.6667,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.7273,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 0.977
+    },
+    {
+     "id": "public/arxiv_stat_me_06",
+     "char_recall": 0.8805,
+     "heading_f1": 0.3636,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.3636,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 2.219
+    },
+    {
+     "id": "public/arxiv_stat_me_07",
+     "char_recall": 0.8901,
+     "heading_f1": 0.7273,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.7368,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 0.857
+    },
+    {
+     "id": "public/arxiv_stat_me_08",
+     "char_recall": 0.8138,
+     "heading_f1": 0.25,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.08,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 3.12
+    },
+    {
+     "id": "public/云计算白皮书2024",
+     "char_recall": 0.9665,
+     "heading_f1": 0.5,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.6667,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 0.459
+    },
+    {
+     "id": "public/全国数据资源调查报告2024",
+     "char_recall": 0.904,
+     "heading_f1": 1.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.6667,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 0.341
+    },
+    {
+     "id": "public/公共云发展模式与路径研究",
+     "char_recall": 0.9577,
+     "heading_f1": 0.8889,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.0,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 0.533
+    },
+    {
+     "id": "public/可信数据空间发展报告",
+     "char_recall": 1.0,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.0769,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 0.529
+    },
+    {
+     "id": "public/可信数据空间发展行动计划征求意见稿",
+     "char_recall": 0.9766,
+     "heading_f1": 1.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.2435,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 0.247
+    },
+    {
+     "id": "public/妇女发展纲要统计监测报告2024",
+     "char_recall": 0.5171,
+     "heading_f1": 0.8,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.0,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 0.907
+    },
+    {
+     "id": "public/居民身份证样证",
+     "char_recall": 0.0,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.0,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 12.621
+    },
+    {
+     "id": "public/护照样图",
+     "char_recall": 1.0,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.0,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 23.107
+    },
+    {
+     "id": "public/数字中国发展报告2024",
+     "char_recall": 0.9917,
+     "heading_f1": 0.4615,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.0851,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 0.463
+    },
+    {
+     "id": "public/机动车行驶证样本",
+     "char_recall": 1.0,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.0,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 8.248
+    },
+    {
+     "id": "public/电子病历规范_入院记录_WS_T_500_34",
+     "char_recall": 0.1906,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.0,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 48.337
+    },
+    {
+     "id": "public/电子病历规范_西药处方_WS_T_500_4",
+     "char_recall": 0.1326,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.0,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 35.699
+    },
+    {
+     "id": "public/病历基础模板_黑龙江",
+     "char_recall": 0.953,
+     "heading_f1": 1.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.125,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 7.591
+    },
+    {
+     "id": "public/统计公报75周年",
+     "char_recall": 0.5954,
+     "heading_f1": 0.6667,
+     "list_f1": 0.0,
+     "paragraph_f1": 1.0,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 6.316
+    },
+    {
+     "id": "public/统计工作会议报道",
+     "char_recall": 0.3848,
+     "heading_f1": 0.4,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.1333,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 3.63
+    },
+    {
+     "id": "public/统计指标解释2023",
+     "char_recall": 0.9591,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.2222,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 0.204
+    },
+    {
+     "id": "public/统计服务成效回顾2025",
+     "char_recall": 0.2491,
+     "heading_f1": 0.3333,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.1379,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 2.978
+    }
+   ]
+  },
+  "model_md": {
+   "overall": {
+    "heading": {
+     "precision": 0.9169,
+     "recall": 0.6952,
+     "f1": 0.7908,
+     "tp": 739,
+     "fp": 67,
+     "fn": 324,
+     "gt_count": 1063,
+     "pred_count": 806,
+     "level_gt_lines": 420,
+     "heading_hits": 283,
+     "level_acc": 0.419,
+     "level_acc_on_hit": 0.6219
+    },
+    "list": {
+     "precision": 0.6501,
+     "recall": 0.203,
+     "f1": 0.3094,
+     "tp": 496,
+     "fp": 267,
+     "fn": 1947,
+     "gt_count": 2443,
+     "pred_count": 763
+    },
+    "body": {
+     "precision": 0.8946,
+     "recall": 0.9835,
+     "f1": 0.937,
+     "tp": 19171,
+     "fp": 2258,
+     "fn": 321,
+     "gt_count": 19492,
+     "pred_count": 21429
+    },
+    "paragraph": {
+     "precision": 0.873,
+     "recall": 0.9498,
+     "f1": 0.9098,
+     "tp": 2193,
+     "fp": 319,
+     "fn": 116,
+     "gt_count": 2309,
+     "pred_count": 2512,
+     "valid_boundaries": 17697
+    },
+    "reading_order": {
+     "pairs": 415479,
+     "concordant": 415479,
+     "discordant": 0,
+     "concordance": 1.0,
+     "kendall_tau": 1.0
+    },
+    "table_cell": {
+     "precision": 0.6817,
+     "recall": 0.5229,
+     "f1": 0.5918,
+     "cer": 0.6309,
+     "tp": 4638,
+     "gt_cells": 8870,
+     "pred_cells": 6804,
+     "chars": 69761
+    },
+    "coverage": {
+     "clips": 111,
+     "clips_with_role": 108,
+     "clips_with_order": 106,
+     "clips_with_cells": 61,
+     "gt_pages": 814,
+     "gt_lines": 43229,
+     "aligned_lines": 43017,
+     "line_alignment_rate": 0.995096,
+     "page_alignment_rate": 0.9754,
+     "gt_role_lines": 22998
+    },
+    "char_recall": 0.9957,
+    "char_gt": 1828205,
+    "char_match": 1820336
+   },
+   "clips": 111,
+   "clips_error": 0,
+   "errors": [],
+   "seconds_sum": 1362.9,
+   "per_clip": [
+    {
+     "id": "public/arxiv_cs_ai_01",
+     "char_recall": 0.9997,
+     "heading_f1": 0.6667,
+     "list_f1": 0.0,
+     "paragraph_f1": 1.0,
+     "table_cell_f1": 0.9635,
+     "table_cell_cer": 0.0646,
+     "seconds": 10.344
+    },
+    {
+     "id": "public/arxiv_cs_ai_02",
+     "char_recall": 0.998,
+     "heading_f1": 0.8,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9851,
+     "table_cell_f1": 0.8023,
+     "table_cell_cer": 0.0099,
+     "seconds": 42.506
+    },
+    {
+     "id": "public/arxiv_cs_ai_05",
+     "char_recall": 0.9999,
+     "heading_f1": 0.4615,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9505,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 11.859
+    },
+    {
+     "id": "public/arxiv_cs_ai_06",
+     "char_recall": 0.9979,
+     "heading_f1": 0.4,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9903,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 18.232
+    },
+    {
+     "id": "public/arxiv_cs_ai_07",
+     "char_recall": 0.9998,
+     "heading_f1": 1.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9474,
+     "table_cell_f1": 0.3636,
+     "table_cell_cer": 0.7632,
+     "seconds": 12.197
+    },
+    {
+     "id": "public/arxiv_cs_ai_08",
+     "char_recall": 0.9995,
+     "heading_f1": 0.9167,
+     "list_f1": 0.4225,
+     "paragraph_f1": 0.95,
+     "table_cell_f1": 0.4053,
+     "table_cell_cer": 0.6939,
+     "seconds": 12.283
+    },
+    {
+     "id": "public/arxiv_cs_cl_01",
+     "char_recall": 0.9954,
+     "heading_f1": 0.9655,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9508,
+     "table_cell_f1": 0.2797,
+     "table_cell_cer": 0.7081,
+     "seconds": 19.08
+    },
+    {
+     "id": "public/arxiv_cs_cl_02",
+     "char_recall": 0.9997,
+     "heading_f1": 0.7692,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.6667,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 14.919
+    },
+    {
+     "id": "public/arxiv_cs_cl_05",
+     "char_recall": 0.9994,
+     "heading_f1": 0.9167,
+     "list_f1": 0.0,
+     "paragraph_f1": 1.0,
+     "table_cell_f1": 0.69,
+     "table_cell_cer": 0.6713,
+     "seconds": 10.026
+    },
+    {
+     "id": "public/arxiv_cs_cl_06",
+     "char_recall": 0.9936,
+     "heading_f1": 0.9697,
+     "list_f1": 0.9189,
+     "paragraph_f1": 0.9487,
+     "table_cell_f1": 0.9945,
+     "table_cell_cer": 0.021,
+     "seconds": 14.605
+    },
+    {
+     "id": "public/arxiv_cs_cl_07",
+     "char_recall": 0.9991,
+     "heading_f1": 0.7143,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.8293,
+     "table_cell_f1": 0.6444,
+     "table_cell_cer": 0.8719,
+     "seconds": 10.111
+    },
+    {
+     "id": "public/arxiv_cs_cl_08",
+     "char_recall": 0.9995,
+     "heading_f1": 0.9565,
+     "list_f1": 0.2222,
+     "paragraph_f1": 0.931,
+     "table_cell_f1": 0.8795,
+     "table_cell_cer": 0.1263,
+     "seconds": 10.141
+    },
+    {
+     "id": "public/arxiv_cs_cr_05",
+     "char_recall": 0.9995,
+     "heading_f1": 0.2,
+     "list_f1": 0.8,
+     "paragraph_f1": 0.9836,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0448,
+     "seconds": 9.949
+    },
+    {
+     "id": "public/arxiv_cs_cr_06",
+     "char_recall": 0.9962,
+     "heading_f1": 0.9756,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.6897,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 18.629
+    },
+    {
+     "id": "public/arxiv_cs_cr_07",
+     "char_recall": 0.9957,
+     "heading_f1": 0.7568,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9714,
+     "table_cell_f1": 0.2891,
+     "table_cell_cer": 0.9213,
+     "seconds": 16.179
+    },
+    {
+     "id": "public/arxiv_cs_cr_08",
+     "char_recall": 0.998,
+     "heading_f1": 1.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9474,
+     "table_cell_f1": 0.5444,
+     "table_cell_cer": 0.6844,
+     "seconds": 19.392
+    },
+    {
+     "id": "public/arxiv_cs_cv_01",
+     "char_recall": 0.9971,
+     "heading_f1": 0.9677,
+     "list_f1": 0.4423,
+     "paragraph_f1": 0.9804,
+     "table_cell_f1": 0.9045,
+     "table_cell_cer": 0.1114,
+     "seconds": 14.876
+    },
+    {
+     "id": "public/arxiv_cs_cv_02",
+     "char_recall": 0.997,
+     "heading_f1": 0.7143,
+     "list_f1": 0.069,
+     "paragraph_f1": 0.8293,
+     "table_cell_f1": 0.7888,
+     "table_cell_cer": 0.635,
+     "seconds": 13.764
+    },
+    {
+     "id": "public/arxiv_cs_cv_05",
+     "char_recall": 0.995,
+     "heading_f1": 0.9091,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9744,
+     "table_cell_f1": 0.6904,
+     "table_cell_cer": 0.6324,
+     "seconds": 15.11
+    },
+    {
+     "id": "public/arxiv_cs_cv_06",
+     "char_recall": 1.0,
+     "heading_f1": 0.9444,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9333,
+     "table_cell_f1": 0.8596,
+     "table_cell_cer": 0.1267,
+     "seconds": 12.157
+    },
+    {
+     "id": "public/arxiv_cs_cv_07",
+     "char_recall": 0.998,
+     "heading_f1": 0.8,
+     "list_f1": 0.0,
+     "paragraph_f1": 1.0,
+     "table_cell_f1": 0.9209,
+     "table_cell_cer": 0.45,
+     "seconds": 10.751
+    },
+    {
+     "id": "public/arxiv_cs_cv_08",
+     "char_recall": 0.9967,
+     "heading_f1": 0.72,
+     "list_f1": 0.513,
+     "paragraph_f1": 0.9299,
+     "table_cell_f1": 0.535,
+     "table_cell_cer": 0.8354,
+     "seconds": 22.979
+    },
+    {
+     "id": "public/arxiv_cs_db_05",
+     "char_recall": 0.9972,
+     "heading_f1": 0.8125,
+     "list_f1": 1.0,
+     "paragraph_f1": 0.6842,
+     "table_cell_f1": 0.3188,
+     "table_cell_cer": 1.0241,
+     "seconds": 6.5
+    },
+    {
+     "id": "public/arxiv_cs_db_06",
+     "char_recall": 0.9983,
+     "heading_f1": 0.875,
+     "list_f1": 0.0952,
+     "paragraph_f1": 0.8889,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 5.788
+    },
+    {
+     "id": "public/arxiv_cs_db_07",
+     "char_recall": 0.9977,
+     "heading_f1": 0.6667,
+     "list_f1": 0.4912,
+     "paragraph_f1": 0.9111,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 0.0,
+     "seconds": 7.782
+    },
+    {
+     "id": "public/arxiv_cs_db_08",
+     "char_recall": 0.9987,
+     "heading_f1": 0.7826,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9091,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 0.0,
+     "seconds": 13.941
+    },
+    {
+     "id": "public/arxiv_cs_dc_05",
+     "char_recall": 0.9953,
+     "heading_f1": 1.0,
+     "list_f1": 0.0615,
+     "paragraph_f1": 0.9615,
+     "table_cell_f1": 0.2264,
+     "table_cell_cer": 0.96,
+     "seconds": 16.15
+    },
+    {
+     "id": "public/arxiv_cs_dc_06",
+     "char_recall": 0.9983,
+     "heading_f1": 0.8182,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9153,
+     "table_cell_f1": 0.7697,
+     "table_cell_cer": 0.5999,
+     "seconds": 23.78
+    },
+    {
+     "id": "public/arxiv_cs_dc_07",
+     "char_recall": 0.9991,
+     "heading_f1": 0.381,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.8649,
+     "table_cell_f1": 0.8938,
+     "table_cell_cer": 0.7376,
+     "seconds": 15.565
+    },
+    {
+     "id": "public/arxiv_cs_dc_08",
+     "char_recall": 0.996,
+     "heading_f1": 0.9697,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9143,
+     "table_cell_f1": 0.2381,
+     "table_cell_cer": 1.0056,
+     "seconds": 19.372
+    },
+    {
+     "id": "public/arxiv_cs_ds_05",
+     "char_recall": 0.9995,
+     "heading_f1": 1.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9623,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 7.811
+    },
+    {
+     "id": "public/arxiv_cs_ds_06",
+     "char_recall": 0.9989,
+     "heading_f1": 0.96,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9149,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 8.879
+    },
+    {
+     "id": "public/arxiv_cs_ds_07",
+     "char_recall": 0.9986,
+     "heading_f1": 0.8333,
+     "list_f1": 0.4,
+     "paragraph_f1": 0.9663,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 0.0,
+     "seconds": 7.266
+    },
+    {
+     "id": "public/arxiv_cs_ds_08",
+     "char_recall": 0.9995,
+     "heading_f1": 0.7778,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9189,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 9.277
+    },
+    {
+     "id": "public/arxiv_cs_hc_05",
+     "char_recall": 0.9961,
+     "heading_f1": 0.7407,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.8649,
+     "table_cell_f1": 0.2206,
+     "table_cell_cer": 0.9096,
+     "seconds": 14.995
+    },
+    {
+     "id": "public/arxiv_cs_hc_06",
+     "char_recall": 0.9962,
+     "heading_f1": 0.72,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.8506,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 10.175
+    },
+    {
+     "id": "public/arxiv_cs_hc_07",
+     "char_recall": 0.9983,
+     "heading_f1": 0.8696,
+     "list_f1": 0.1579,
+     "paragraph_f1": 0.9167,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 9.946
+    },
+    {
+     "id": "public/arxiv_cs_hc_08",
+     "char_recall": 0.9996,
+     "heading_f1": 0.8667,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.7869,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 9.702
+    },
+    {
+     "id": "public/arxiv_cs_ir_05",
+     "char_recall": 0.9956,
+     "heading_f1": 0.963,
+     "list_f1": 1.0,
+     "paragraph_f1": 0.9722,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 0.0,
+     "seconds": 7.516
+    },
+    {
+     "id": "public/arxiv_cs_ir_06",
+     "char_recall": 0.9965,
+     "heading_f1": 0.6667,
+     "list_f1": 0.2319,
+     "paragraph_f1": 0.9091,
+     "table_cell_f1": 0.3899,
+     "table_cell_cer": 0.962,
+     "seconds": 12.551
+    },
+    {
+     "id": "public/arxiv_cs_ir_07",
+     "char_recall": 0.9986,
+     "heading_f1": 0.625,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.8,
+     "table_cell_f1": 0.9821,
+     "table_cell_cer": 0.1562,
+     "seconds": 11.21
+    },
+    {
+     "id": "public/arxiv_cs_ir_08",
+     "char_recall": 0.9997,
+     "heading_f1": 0.8148,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9302,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 9.849
+    },
+    {
+     "id": "public/arxiv_cs_lg_01",
+     "char_recall": 0.9985,
+     "heading_f1": 0.963,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.8,
+     "table_cell_f1": 0.7263,
+     "table_cell_cer": 0.3305,
+     "seconds": 10.023
+    },
+    {
+     "id": "public/arxiv_cs_lg_02",
+     "char_recall": 0.9973,
+     "heading_f1": 0.9091,
+     "list_f1": 0.7059,
+     "paragraph_f1": 0.9412,
+     "table_cell_f1": 0.9463,
+     "table_cell_cer": 0.263,
+     "seconds": 12.839
+    },
+    {
+     "id": "public/arxiv_cs_lg_05",
+     "char_recall": 0.9993,
+     "heading_f1": 0.7,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.92,
+     "table_cell_f1": 0.6484,
+     "table_cell_cer": 0.7437,
+     "seconds": 9.591
+    },
+    {
+     "id": "public/arxiv_cs_lg_06",
+     "char_recall": 0.9989,
+     "heading_f1": 0.8571,
+     "list_f1": 0.3729,
+     "paragraph_f1": 0.9057,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 8.308
+    },
+    {
+     "id": "public/arxiv_cs_lg_07",
+     "char_recall": 0.9992,
+     "heading_f1": 0.9333,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9367,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 8.426
+    },
+    {
+     "id": "public/arxiv_cs_lg_08",
+     "char_recall": 0.9984,
+     "heading_f1": 0.5556,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9286,
+     "table_cell_f1": 0.7538,
+     "table_cell_cer": 0.5213,
+     "seconds": 11.158
+    },
+    {
+     "id": "public/arxiv_cs_ro_05",
+     "char_recall": 0.9954,
+     "heading_f1": 0.7778,
+     "list_f1": 0.0837,
+     "paragraph_f1": 0.8667,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 12.573
+    },
+    {
+     "id": "public/arxiv_cs_ro_06",
+     "char_recall": 0.9997,
+     "heading_f1": 0.7143,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9167,
+     "table_cell_f1": 0.6542,
+     "table_cell_cer": 0.9577,
+     "seconds": 13.517
+    },
+    {
+     "id": "public/arxiv_cs_ro_07",
+     "char_recall": 0.9984,
+     "heading_f1": 0.9375,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.8986,
+     "table_cell_f1": 0.6437,
+     "table_cell_cer": 0.7449,
+     "seconds": 12.164
+    },
+    {
+     "id": "public/arxiv_cs_ro_08",
+     "char_recall": 0.9991,
+     "heading_f1": 0.5517,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.85,
+     "table_cell_f1": 0.7361,
+     "table_cell_cer": 0.579,
+     "seconds": 17.979
+    },
+    {
+     "id": "public/arxiv_cs_se_05",
+     "char_recall": 0.9974,
+     "heading_f1": 1.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.8571,
+     "table_cell_f1": 0.6857,
+     "table_cell_cer": 0.2873,
+     "seconds": 12.754
+    },
+    {
+     "id": "public/arxiv_cs_se_06",
+     "char_recall": 0.9987,
+     "heading_f1": 0.5263,
+     "list_f1": 0.3243,
+     "paragraph_f1": 0.98,
+     "table_cell_f1": 0.8571,
+     "table_cell_cer": 0.139,
+     "seconds": 9.062
+    },
+    {
+     "id": "public/arxiv_cs_se_07",
+     "char_recall": 0.9987,
+     "heading_f1": 0.7429,
+     "list_f1": 0.4468,
+     "paragraph_f1": 0.8889,
+     "table_cell_f1": 0.7887,
+     "table_cell_cer": 0.4902,
+     "seconds": 21.804
+    },
+    {
+     "id": "public/arxiv_cs_se_08",
+     "char_recall": 0.9998,
+     "heading_f1": 0.8148,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.7816,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0386,
+     "seconds": 9.898
+    },
+    {
+     "id": "public/arxiv_econ_em_01",
+     "char_recall": 0.9975,
+     "heading_f1": 0.8,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.8936,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 10.251
+    },
+    {
+     "id": "public/arxiv_econ_em_05",
+     "char_recall": 0.9991,
+     "heading_f1": 0.8,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9333,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 6.12
+    },
+    {
+     "id": "public/arxiv_econ_em_06",
+     "char_recall": 0.9993,
+     "heading_f1": 0.7619,
+     "list_f1": 1.0,
+     "paragraph_f1": 0.8333,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 6.589
+    },
+    {
+     "id": "public/arxiv_econ_em_07",
+     "char_recall": 0.9989,
+     "heading_f1": 0.5,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.7778,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 6.484
+    },
+    {
+     "id": "public/arxiv_econ_em_08",
+     "char_recall": 0.9999,
+     "heading_f1": 0.9524,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9091,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 8.152
+    },
+    {
+     "id": "public/arxiv_eess_sp_05",
+     "char_recall": 0.9978,
+     "heading_f1": 0.9655,
+     "list_f1": 0.5789,
+     "paragraph_f1": 0.9512,
+     "table_cell_f1": 0.7388,
+     "table_cell_cer": 0.6076,
+     "seconds": 18.996
+    },
+    {
+     "id": "public/arxiv_eess_sp_06",
+     "char_recall": 0.9996,
+     "heading_f1": 0.8571,
+     "list_f1": 0.0,
+     "paragraph_f1": 1.0,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 7.046
+    },
+    {
+     "id": "public/arxiv_eess_sp_07",
+     "char_recall": 0.9955,
+     "heading_f1": 0.9091,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9545,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 25.389
+    },
+    {
+     "id": "public/arxiv_eess_sp_08",
+     "char_recall": 0.9978,
+     "heading_f1": 0.6667,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.8889,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 13.841
+    },
+    {
+     "id": "public/arxiv_math-ph_05",
+     "char_recall": 0.9993,
+     "heading_f1": 0.3333,
+     "list_f1": 0.2,
+     "paragraph_f1": 0.9302,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 7.026
+    },
+    {
+     "id": "public/arxiv_math-ph_06",
+     "char_recall": 0.9998,
+     "heading_f1": 0.7692,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.8861,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 13.587
+    },
+    {
+     "id": "public/arxiv_math-ph_07",
+     "char_recall": 0.9985,
+     "heading_f1": 0.2222,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9388,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 12.02
+    },
+    {
+     "id": "public/arxiv_math-ph_08",
+     "char_recall": 0.9997,
+     "heading_f1": 0.4615,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.92,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 9.146
+    },
+    {
+     "id": "public/arxiv_math_ap_01",
+     "char_recall": 0.9999,
+     "heading_f1": 0.5714,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9714,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 8.104
+    },
+    {
+     "id": "public/arxiv_math_ap_05",
+     "char_recall": 0.9962,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.6667,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 5.074
+    },
+    {
+     "id": "public/arxiv_math_ap_06",
+     "char_recall": 0.9995,
+     "heading_f1": 0.5,
+     "list_f1": 0.2222,
+     "paragraph_f1": 0.88,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 6.817
+    },
+    {
+     "id": "public/arxiv_math_ap_07",
+     "char_recall": 0.9996,
+     "heading_f1": 0.2,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9639,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 8.543
+    },
+    {
+     "id": "public/arxiv_math_ap_08",
+     "char_recall": 1.0,
+     "heading_f1": 0.75,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9474,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 4.602
+    },
+    {
+     "id": "public/arxiv_math_na_01",
+     "char_recall": 0.9996,
+     "heading_f1": 0.8235,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9697,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 6.158
+    },
+    {
+     "id": "public/arxiv_math_na_05",
+     "char_recall": 0.9991,
+     "heading_f1": 0.75,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.8571,
+     "table_cell_f1": 0.8125,
+     "table_cell_cer": 0.1347,
+     "seconds": 9.114
+    },
+    {
+     "id": "public/arxiv_math_na_06",
+     "char_recall": 0.9984,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.2857,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 7.62
+    },
+    {
+     "id": "public/arxiv_math_na_07",
+     "char_recall": 0.998,
+     "heading_f1": 0.5,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.7619,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 8.196
+    },
+    {
+     "id": "public/arxiv_math_na_08",
+     "char_recall": 0.9991,
+     "heading_f1": 0.8182,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.88,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 5.621
+    },
+    {
+     "id": "public/arxiv_math_ph_01",
+     "char_recall": 0.9962,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.963,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 15.915
+    },
+    {
+     "id": "public/arxiv_math_pr_01",
+     "char_recall": 0.9988,
+     "heading_f1": 0.2857,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.8947,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 7.541
+    },
+    {
+     "id": "public/arxiv_math_pr_05",
+     "char_recall": 0.9994,
+     "heading_f1": 0.9412,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.8387,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 16.006
+    },
+    {
+     "id": "public/arxiv_math_pr_06",
+     "char_recall": 0.9995,
+     "heading_f1": 0.3333,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9744,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 9.108
+    },
+    {
+     "id": "public/arxiv_math_pr_07",
+     "char_recall": 0.9989,
+     "heading_f1": 0.4,
+     "list_f1": 0.1695,
+     "paragraph_f1": 0.9398,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 7.551
+    },
+    {
+     "id": "public/arxiv_math_pr_08",
+     "char_recall": 0.9985,
+     "heading_f1": 0.7692,
+     "list_f1": 0.5714,
+     "paragraph_f1": 0.8571,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 6.168
+    },
+    {
+     "id": "public/arxiv_math_st_01",
+     "char_recall": 0.9988,
+     "heading_f1": 0.6667,
+     "list_f1": 0.4762,
+     "paragraph_f1": 0.8235,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 7.438
+    },
+    {
+     "id": "public/arxiv_math_st_05",
+     "char_recall": 0.9999,
+     "heading_f1": 0.75,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.76,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 9.877
+    },
+    {
+     "id": "public/arxiv_math_st_06",
+     "char_recall": 0.998,
+     "heading_f1": 0.5455,
+     "list_f1": 0.75,
+     "paragraph_f1": 0.9,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 8.241
+    },
+    {
+     "id": "public/arxiv_math_st_07",
+     "char_recall": 0.9982,
+     "heading_f1": 0.8235,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9231,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 5.435
+    },
+    {
+     "id": "public/arxiv_math_st_08",
+     "char_recall": 0.9992,
+     "heading_f1": 0.2667,
+     "list_f1": 1.0,
+     "paragraph_f1": 0.8571,
+     "table_cell_f1": 0.1509,
+     "table_cell_cer": 0.9207,
+     "seconds": 5.609
+    },
+    {
+     "id": "public/arxiv_stat_me_05",
+     "char_recall": 0.9999,
+     "heading_f1": 0.8182,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.8889,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 5.85
+    },
+    {
+     "id": "public/arxiv_stat_me_06",
+     "char_recall": 0.9992,
+     "heading_f1": 0.9524,
+     "list_f1": 0.2,
+     "paragraph_f1": 0.8462,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 10.478
+    },
+    {
+     "id": "public/arxiv_stat_me_07",
+     "char_recall": 0.998,
+     "heading_f1": 0.9474,
+     "list_f1": 0.6,
+     "paragraph_f1": 0.9091,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 6.287
+    },
+    {
+     "id": "public/arxiv_stat_me_08",
+     "char_recall": 0.9969,
+     "heading_f1": 0.6154,
+     "list_f1": 0.0,
+     "paragraph_f1": 1.0,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 24.667
+    },
+    {
+     "id": "public/云计算白皮书2024",
+     "char_recall": 1.0,
+     "heading_f1": 0.7143,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.6667,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 2.098
+    },
+    {
+     "id": "public/全国数据资源调查报告2024",
+     "char_recall": 0.9963,
+     "heading_f1": 0.6667,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.0,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 2.036
+    },
+    {
+     "id": "public/公共云发展模式与路径研究",
+     "char_recall": 1.0,
+     "heading_f1": 1.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.0,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 11.63
+    },
+    {
+     "id": "public/可信数据空间发展报告",
+     "char_recall": 1.0,
+     "heading_f1": 0.75,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.6667,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 6.219
+    },
+    {
+     "id": "public/可信数据空间发展行动计划征求意见稿",
+     "char_recall": 0.9911,
+     "heading_f1": 0.125,
+     "list_f1": 0.9867,
+     "paragraph_f1": 0.9697,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 1.747
+    },
+    {
+     "id": "public/妇女发展纲要统计监测报告2024",
+     "char_recall": 1.0,
+     "heading_f1": 0.8,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.0,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 12.87
+    },
+    {
+     "id": "public/居民身份证样证",
+     "char_recall": 0.0,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.0,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 18.742
+    },
+    {
+     "id": "public/护照样图",
+     "char_recall": 1.0,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.0,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 23.151
+    },
+    {
+     "id": "public/数字中国发展报告2024",
+     "char_recall": 1.0,
+     "heading_f1": 0.875,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9091,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 4.451
+    },
+    {
+     "id": "public/机动车行驶证样本",
+     "char_recall": 1.0,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.0,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 12.187
+    },
+    {
+     "id": "public/电子病历规范_入院记录_WS_T_500_34",
+     "char_recall": 0.1906,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.0,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 47.812
+    },
+    {
+     "id": "public/电子病历规范_西药处方_WS_T_500_4",
+     "char_recall": 0.1326,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.0,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 40.549
+    },
+    {
+     "id": "public/病历基础模板_黑龙江",
+     "char_recall": 1.0,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.5946,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 15.39
+    },
+    {
+     "id": "public/统计公报75周年",
+     "char_recall": 1.0,
+     "heading_f1": 1.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 1.0,
+     "table_cell_f1": 0.1281,
+     "table_cell_cer": 0.9353,
+     "seconds": 28.81
+    },
+    {
+     "id": "public/统计工作会议报道",
+     "char_recall": 1.0,
+     "heading_f1": 0.7273,
+     "list_f1": 0.0,
+     "paragraph_f1": 1.0,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 16.432
+    },
+    {
+     "id": "public/统计指标解释2023",
+     "char_recall": 1.0,
+     "heading_f1": 1.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 1.0,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 3.049
+    },
+    {
+     "id": "public/统计服务成效回顾2025",
+     "char_recall": 1.0,
+     "heading_f1": 0.7368,
+     "list_f1": 0.0,
+     "paragraph_f1": 1.0,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 16.834
+    }
+   ]
+  },
+  "model_html": {
+   "overall": {
+    "heading": {
+     "precision": 0.9169,
+     "recall": 0.6952,
+     "f1": 0.7908,
+     "tp": 739,
+     "fp": 67,
+     "fn": 324,
+     "gt_count": 1063,
+     "pred_count": 806,
+     "level_gt_lines": 420,
+     "heading_hits": 283,
+     "level_acc": 0.419,
+     "level_acc_on_hit": 0.6219
+    },
+    "list": {
+     "precision": 0.6482,
+     "recall": 0.2015,
+     "f1": 0.3074,
+     "tp": 492,
+     "fp": 267,
+     "fn": 1950,
+     "gt_count": 2442,
+     "pred_count": 759
+    },
+    "body": {
+     "precision": 0.8945,
+     "recall": 0.9834,
+     "f1": 0.9368,
+     "tp": 19168,
+     "fp": 2261,
+     "fn": 324,
+     "gt_count": 19492,
+     "pred_count": 21429
+    },
+    "paragraph": {
+     "precision": 0.8725,
+     "recall": 0.9497,
+     "f1": 0.9095,
+     "tp": 2190,
+     "fp": 320,
+     "fn": 116,
+     "gt_count": 2306,
+     "pred_count": 2510,
+     "valid_boundaries": 17691
+    },
+    "reading_order": {
+     "pairs": 415500,
+     "concordant": 415500,
+     "discordant": 0,
+     "concordance": 1.0,
+     "kendall_tau": 1.0
+    },
+    "table_cell": {
+     "precision": 0.6817,
+     "recall": 0.5229,
+     "f1": 0.5918,
+     "cer": 0.6309,
+     "tp": 4638,
+     "gt_cells": 8870,
+     "pred_cells": 6804,
+     "chars": 69761
+    },
+    "coverage": {
+     "clips": 111,
+     "clips_with_role": 108,
+     "clips_with_order": 106,
+     "clips_with_cells": 61,
+     "gt_pages": 814,
+     "gt_lines": 43229,
+     "aligned_lines": 43015,
+     "line_alignment_rate": 0.99505,
+     "page_alignment_rate": 0.9754,
+     "gt_role_lines": 22997
+    },
+    "char_recall": 0.9956,
+    "char_gt": 1828205,
+    "char_match": 1820174
+   },
+   "clips": 111,
+   "clips_error": 0,
+   "errors": [],
+   "seconds_sum": 1454.0,
+   "per_clip": [
+    {
+     "id": "public/arxiv_cs_ai_01",
+     "char_recall": 0.9997,
+     "heading_f1": 0.6667,
+     "list_f1": 0.0,
+     "paragraph_f1": 1.0,
+     "table_cell_f1": 0.9635,
+     "table_cell_cer": 0.0646,
+     "seconds": 10.162
+    },
+    {
+     "id": "public/arxiv_cs_ai_02",
+     "char_recall": 0.998,
+     "heading_f1": 0.8,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9851,
+     "table_cell_f1": 0.8023,
+     "table_cell_cer": 0.0099,
+     "seconds": 43.643
+    },
+    {
+     "id": "public/arxiv_cs_ai_05",
+     "char_recall": 0.9999,
+     "heading_f1": 0.4615,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9505,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 11.979
+    },
+    {
+     "id": "public/arxiv_cs_ai_06",
+     "char_recall": 0.9979,
+     "heading_f1": 0.4,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9903,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 18.283
+    },
+    {
+     "id": "public/arxiv_cs_ai_07",
+     "char_recall": 0.9998,
+     "heading_f1": 1.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9474,
+     "table_cell_f1": 0.3636,
+     "table_cell_cer": 0.7632,
+     "seconds": 12.077
+    },
+    {
+     "id": "public/arxiv_cs_ai_08",
+     "char_recall": 0.9995,
+     "heading_f1": 0.9167,
+     "list_f1": 0.4225,
+     "paragraph_f1": 0.95,
+     "table_cell_f1": 0.4053,
+     "table_cell_cer": 0.6939,
+     "seconds": 12.286
+    },
+    {
+     "id": "public/arxiv_cs_cl_01",
+     "char_recall": 0.9954,
+     "heading_f1": 0.9655,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9508,
+     "table_cell_f1": 0.2797,
+     "table_cell_cer": 0.7081,
+     "seconds": 19.377
+    },
+    {
+     "id": "public/arxiv_cs_cl_02",
+     "char_recall": 0.9997,
+     "heading_f1": 0.7692,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.6667,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 14.717
+    },
+    {
+     "id": "public/arxiv_cs_cl_05",
+     "char_recall": 0.9994,
+     "heading_f1": 0.9167,
+     "list_f1": 0.0,
+     "paragraph_f1": 1.0,
+     "table_cell_f1": 0.69,
+     "table_cell_cer": 0.6713,
+     "seconds": 10.302
+    },
+    {
+     "id": "public/arxiv_cs_cl_06",
+     "char_recall": 0.9903,
+     "heading_f1": 0.9697,
+     "list_f1": 0.9118,
+     "paragraph_f1": 0.9459,
+     "table_cell_f1": 0.9945,
+     "table_cell_cer": 0.021,
+     "seconds": 14.792
+    },
+    {
+     "id": "public/arxiv_cs_cl_07",
+     "char_recall": 0.9991,
+     "heading_f1": 0.7143,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.8293,
+     "table_cell_f1": 0.6444,
+     "table_cell_cer": 0.8719,
+     "seconds": 10.489
+    },
+    {
+     "id": "public/arxiv_cs_cl_08",
+     "char_recall": 0.9995,
+     "heading_f1": 0.9565,
+     "list_f1": 0.2222,
+     "paragraph_f1": 0.931,
+     "table_cell_f1": 0.8795,
+     "table_cell_cer": 0.1263,
+     "seconds": 10.513
+    },
+    {
+     "id": "public/arxiv_cs_cr_05",
+     "char_recall": 0.9995,
+     "heading_f1": 0.2,
+     "list_f1": 0.8,
+     "paragraph_f1": 0.9836,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0448,
+     "seconds": 10.307
+    },
+    {
+     "id": "public/arxiv_cs_cr_06",
+     "char_recall": 0.9962,
+     "heading_f1": 0.9756,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.6897,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 18.675
+    },
+    {
+     "id": "public/arxiv_cs_cr_07",
+     "char_recall": 0.9957,
+     "heading_f1": 0.7568,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9714,
+     "table_cell_f1": 0.2891,
+     "table_cell_cer": 0.9213,
+     "seconds": 16.415
+    },
+    {
+     "id": "public/arxiv_cs_cr_08",
+     "char_recall": 0.998,
+     "heading_f1": 1.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9474,
+     "table_cell_f1": 0.5444,
+     "table_cell_cer": 0.6844,
+     "seconds": 19.51
+    },
+    {
+     "id": "public/arxiv_cs_cv_01",
+     "char_recall": 0.9971,
+     "heading_f1": 0.9677,
+     "list_f1": 0.4423,
+     "paragraph_f1": 0.9804,
+     "table_cell_f1": 0.9045,
+     "table_cell_cer": 0.1114,
+     "seconds": 15.441
+    },
+    {
+     "id": "public/arxiv_cs_cv_02",
+     "char_recall": 0.997,
+     "heading_f1": 0.7143,
+     "list_f1": 0.069,
+     "paragraph_f1": 0.8293,
+     "table_cell_f1": 0.7888,
+     "table_cell_cer": 0.635,
+     "seconds": 14.081
+    },
+    {
+     "id": "public/arxiv_cs_cv_05",
+     "char_recall": 0.995,
+     "heading_f1": 0.9091,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9744,
+     "table_cell_f1": 0.6904,
+     "table_cell_cer": 0.6324,
+     "seconds": 15.407
+    },
+    {
+     "id": "public/arxiv_cs_cv_06",
+     "char_recall": 1.0,
+     "heading_f1": 0.9444,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9333,
+     "table_cell_f1": 0.8596,
+     "table_cell_cer": 0.1267,
+     "seconds": 12.518
+    },
+    {
+     "id": "public/arxiv_cs_cv_07",
+     "char_recall": 0.998,
+     "heading_f1": 0.8,
+     "list_f1": 0.0,
+     "paragraph_f1": 1.0,
+     "table_cell_f1": 0.9209,
+     "table_cell_cer": 0.45,
+     "seconds": 10.92
+    },
+    {
+     "id": "public/arxiv_cs_cv_08",
+     "char_recall": 0.9962,
+     "heading_f1": 0.72,
+     "list_f1": 0.5066,
+     "paragraph_f1": 0.929,
+     "table_cell_f1": 0.535,
+     "table_cell_cer": 0.8354,
+     "seconds": 23.586
+    },
+    {
+     "id": "public/arxiv_cs_db_05",
+     "char_recall": 0.9972,
+     "heading_f1": 0.8125,
+     "list_f1": 1.0,
+     "paragraph_f1": 0.6842,
+     "table_cell_f1": 0.3188,
+     "table_cell_cer": 1.0241,
+     "seconds": 6.764
+    },
+    {
+     "id": "public/arxiv_cs_db_06",
+     "char_recall": 0.9983,
+     "heading_f1": 0.875,
+     "list_f1": 0.0952,
+     "paragraph_f1": 0.8889,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 5.774
+    },
+    {
+     "id": "public/arxiv_cs_db_07",
+     "char_recall": 0.9977,
+     "heading_f1": 0.6667,
+     "list_f1": 0.4912,
+     "paragraph_f1": 0.9111,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 0.0,
+     "seconds": 7.843
+    },
+    {
+     "id": "public/arxiv_cs_db_08",
+     "char_recall": 0.9987,
+     "heading_f1": 0.7826,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9091,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 0.0,
+     "seconds": 14.106
+    },
+    {
+     "id": "public/arxiv_cs_dc_05",
+     "char_recall": 0.9953,
+     "heading_f1": 1.0,
+     "list_f1": 0.0615,
+     "paragraph_f1": 0.9615,
+     "table_cell_f1": 0.2264,
+     "table_cell_cer": 0.96,
+     "seconds": 16.549
+    },
+    {
+     "id": "public/arxiv_cs_dc_06",
+     "char_recall": 0.9983,
+     "heading_f1": 0.8182,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9153,
+     "table_cell_f1": 0.7697,
+     "table_cell_cer": 0.5999,
+     "seconds": 24.35
+    },
+    {
+     "id": "public/arxiv_cs_dc_07",
+     "char_recall": 0.9991,
+     "heading_f1": 0.381,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.8649,
+     "table_cell_f1": 0.8938,
+     "table_cell_cer": 0.7376,
+     "seconds": 16.059
+    },
+    {
+     "id": "public/arxiv_cs_dc_08",
+     "char_recall": 0.996,
+     "heading_f1": 0.9697,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9143,
+     "table_cell_f1": 0.2381,
+     "table_cell_cer": 1.0056,
+     "seconds": 19.952
+    },
+    {
+     "id": "public/arxiv_cs_ds_05",
+     "char_recall": 0.9995,
+     "heading_f1": 1.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9623,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 7.913
+    },
+    {
+     "id": "public/arxiv_cs_ds_06",
+     "char_recall": 0.9993,
+     "heading_f1": 0.96,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9149,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 8.982
+    },
+    {
+     "id": "public/arxiv_cs_ds_07",
+     "char_recall": 0.9986,
+     "heading_f1": 0.8333,
+     "list_f1": 0.4,
+     "paragraph_f1": 0.9663,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 0.0,
+     "seconds": 7.415
+    },
+    {
+     "id": "public/arxiv_cs_ds_08",
+     "char_recall": 0.9995,
+     "heading_f1": 0.7778,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9189,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 9.266
+    },
+    {
+     "id": "public/arxiv_cs_hc_05",
+     "char_recall": 0.9961,
+     "heading_f1": 0.7407,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.8649,
+     "table_cell_f1": 0.2206,
+     "table_cell_cer": 0.9096,
+     "seconds": 15.192
+    },
+    {
+     "id": "public/arxiv_cs_hc_06",
+     "char_recall": 0.9962,
+     "heading_f1": 0.72,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.8506,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 10.343
+    },
+    {
+     "id": "public/arxiv_cs_hc_07",
+     "char_recall": 0.9983,
+     "heading_f1": 0.8696,
+     "list_f1": 0.1579,
+     "paragraph_f1": 0.9167,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 10.13
+    },
+    {
+     "id": "public/arxiv_cs_hc_08",
+     "char_recall": 0.9996,
+     "heading_f1": 0.8667,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.7869,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 9.777
+    },
+    {
+     "id": "public/arxiv_cs_ir_05",
+     "char_recall": 0.9956,
+     "heading_f1": 0.963,
+     "list_f1": 1.0,
+     "paragraph_f1": 0.9722,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 0.0,
+     "seconds": 7.855
+    },
+    {
+     "id": "public/arxiv_cs_ir_06",
+     "char_recall": 0.9965,
+     "heading_f1": 0.6667,
+     "list_f1": 0.2319,
+     "paragraph_f1": 0.9091,
+     "table_cell_f1": 0.3899,
+     "table_cell_cer": 0.962,
+     "seconds": 13.024
+    },
+    {
+     "id": "public/arxiv_cs_ir_07",
+     "char_recall": 0.9986,
+     "heading_f1": 0.625,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.8,
+     "table_cell_f1": 0.9821,
+     "table_cell_cer": 0.1562,
+     "seconds": 11.342
+    },
+    {
+     "id": "public/arxiv_cs_ir_08",
+     "char_recall": 0.9997,
+     "heading_f1": 0.8148,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9302,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 9.683
+    },
+    {
+     "id": "public/arxiv_cs_lg_01",
+     "char_recall": 0.9935,
+     "heading_f1": 0.963,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.7692,
+     "table_cell_f1": 0.7263,
+     "table_cell_cer": 0.3305,
+     "seconds": 10.185
+    },
+    {
+     "id": "public/arxiv_cs_lg_02",
+     "char_recall": 0.9973,
+     "heading_f1": 0.9091,
+     "list_f1": 0.7059,
+     "paragraph_f1": 0.9412,
+     "table_cell_f1": 0.9463,
+     "table_cell_cer": 0.263,
+     "seconds": 13.109
+    },
+    {
+     "id": "public/arxiv_cs_lg_05",
+     "char_recall": 0.9993,
+     "heading_f1": 0.7,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.92,
+     "table_cell_f1": 0.6484,
+     "table_cell_cer": 0.7437,
+     "seconds": 9.941
+    },
+    {
+     "id": "public/arxiv_cs_lg_06",
+     "char_recall": 0.9989,
+     "heading_f1": 0.8571,
+     "list_f1": 0.3729,
+     "paragraph_f1": 0.9057,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 8.538
+    },
+    {
+     "id": "public/arxiv_cs_lg_07",
+     "char_recall": 0.9992,
+     "heading_f1": 0.9333,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9367,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 8.52
+    },
+    {
+     "id": "public/arxiv_cs_lg_08",
+     "char_recall": 0.9984,
+     "heading_f1": 0.5556,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9286,
+     "table_cell_f1": 0.7538,
+     "table_cell_cer": 0.5213,
+     "seconds": 11.351
+    },
+    {
+     "id": "public/arxiv_cs_ro_05",
+     "char_recall": 0.996,
+     "heading_f1": 0.7778,
+     "list_f1": 0.0829,
+     "paragraph_f1": 0.8696,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 12.544
+    },
+    {
+     "id": "public/arxiv_cs_ro_06",
+     "char_recall": 0.9997,
+     "heading_f1": 0.7143,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9167,
+     "table_cell_f1": 0.6542,
+     "table_cell_cer": 0.9577,
+     "seconds": 13.777
+    },
+    {
+     "id": "public/arxiv_cs_ro_07",
+     "char_recall": 0.9984,
+     "heading_f1": 0.9375,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.8986,
+     "table_cell_f1": 0.6437,
+     "table_cell_cer": 0.7449,
+     "seconds": 12.397
+    },
+    {
+     "id": "public/arxiv_cs_ro_08",
+     "char_recall": 0.9991,
+     "heading_f1": 0.5517,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.85,
+     "table_cell_f1": 0.7361,
+     "table_cell_cer": 0.579,
+     "seconds": 18.385
+    },
+    {
+     "id": "public/arxiv_cs_se_05",
+     "char_recall": 0.9974,
+     "heading_f1": 1.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.8571,
+     "table_cell_f1": 0.6857,
+     "table_cell_cer": 0.2873,
+     "seconds": 13.085
+    },
+    {
+     "id": "public/arxiv_cs_se_06",
+     "char_recall": 0.9987,
+     "heading_f1": 0.5263,
+     "list_f1": 0.3243,
+     "paragraph_f1": 0.98,
+     "table_cell_f1": 0.8571,
+     "table_cell_cer": 0.139,
+     "seconds": 9.338
+    },
+    {
+     "id": "public/arxiv_cs_se_07",
+     "char_recall": 0.9987,
+     "heading_f1": 0.7429,
+     "list_f1": 0.4468,
+     "paragraph_f1": 0.8889,
+     "table_cell_f1": 0.7887,
+     "table_cell_cer": 0.4902,
+     "seconds": 22.125
+    },
+    {
+     "id": "public/arxiv_cs_se_08",
+     "char_recall": 0.9998,
+     "heading_f1": 0.8148,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.7816,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0386,
+     "seconds": 9.975
+    },
+    {
+     "id": "public/arxiv_econ_em_01",
+     "char_recall": 0.9975,
+     "heading_f1": 0.8,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.8936,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 10.121
+    },
+    {
+     "id": "public/arxiv_econ_em_05",
+     "char_recall": 0.9991,
+     "heading_f1": 0.8,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9333,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 6.283
+    },
+    {
+     "id": "public/arxiv_econ_em_06",
+     "char_recall": 0.9993,
+     "heading_f1": 0.7619,
+     "list_f1": 1.0,
+     "paragraph_f1": 0.8333,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 6.403
+    },
+    {
+     "id": "public/arxiv_econ_em_07",
+     "char_recall": 0.9989,
+     "heading_f1": 0.5,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.7778,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 6.596
+    },
+    {
+     "id": "public/arxiv_econ_em_08",
+     "char_recall": 0.9999,
+     "heading_f1": 0.9524,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9091,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 8.356
+    },
+    {
+     "id": "public/arxiv_eess_sp_05",
+     "char_recall": 0.9978,
+     "heading_f1": 0.9655,
+     "list_f1": 0.5789,
+     "paragraph_f1": 0.9512,
+     "table_cell_f1": 0.7388,
+     "table_cell_cer": 0.6076,
+     "seconds": 19.293
+    },
+    {
+     "id": "public/arxiv_eess_sp_06",
+     "char_recall": 0.9996,
+     "heading_f1": 0.8571,
+     "list_f1": 0.0,
+     "paragraph_f1": 1.0,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 7.256
+    },
+    {
+     "id": "public/arxiv_eess_sp_07",
+     "char_recall": 0.9955,
+     "heading_f1": 0.9091,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9545,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 25.35
+    },
+    {
+     "id": "public/arxiv_eess_sp_08",
+     "char_recall": 0.9978,
+     "heading_f1": 0.6667,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.8889,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 14.065
+    },
+    {
+     "id": "public/arxiv_math-ph_05",
+     "char_recall": 0.9993,
+     "heading_f1": 0.3333,
+     "list_f1": 0.2,
+     "paragraph_f1": 0.9302,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 6.948
+    },
+    {
+     "id": "public/arxiv_math-ph_06",
+     "char_recall": 0.9998,
+     "heading_f1": 0.7692,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.8861,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 13.817
+    },
+    {
+     "id": "public/arxiv_math-ph_07",
+     "char_recall": 0.9985,
+     "heading_f1": 0.2222,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9388,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 11.907
+    },
+    {
+     "id": "public/arxiv_math-ph_08",
+     "char_recall": 0.9997,
+     "heading_f1": 0.4615,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.92,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 9.127
+    },
+    {
+     "id": "public/arxiv_math_ap_01",
+     "char_recall": 0.9999,
+     "heading_f1": 0.5714,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9714,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 8.37
+    },
+    {
+     "id": "public/arxiv_math_ap_05",
+     "char_recall": 0.9962,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.6667,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 5.12
+    },
+    {
+     "id": "public/arxiv_math_ap_06",
+     "char_recall": 0.9995,
+     "heading_f1": 0.5,
+     "list_f1": 0.2222,
+     "paragraph_f1": 0.88,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 6.77
+    },
+    {
+     "id": "public/arxiv_math_ap_07",
+     "char_recall": 0.9996,
+     "heading_f1": 0.2,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9639,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 8.429
+    },
+    {
+     "id": "public/arxiv_math_ap_08",
+     "char_recall": 1.0,
+     "heading_f1": 0.75,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9474,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 4.71
+    },
+    {
+     "id": "public/arxiv_math_na_01",
+     "char_recall": 0.9996,
+     "heading_f1": 0.8235,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9697,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 6.305
+    },
+    {
+     "id": "public/arxiv_math_na_05",
+     "char_recall": 0.9991,
+     "heading_f1": 0.75,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.8571,
+     "table_cell_f1": 0.8125,
+     "table_cell_cer": 0.1347,
+     "seconds": 9.449
+    },
+    {
+     "id": "public/arxiv_math_na_06",
+     "char_recall": 0.9984,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.2857,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 7.683
+    },
+    {
+     "id": "public/arxiv_math_na_07",
+     "char_recall": 0.998,
+     "heading_f1": 0.5,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.7619,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 8.28
+    },
+    {
+     "id": "public/arxiv_math_na_08",
+     "char_recall": 0.9991,
+     "heading_f1": 0.8182,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.88,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 5.836
+    },
+    {
+     "id": "public/arxiv_math_ph_01",
+     "char_recall": 0.9962,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.963,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 16.312
+    },
+    {
+     "id": "public/arxiv_math_pr_01",
+     "char_recall": 0.9988,
+     "heading_f1": 0.2857,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.8947,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 7.798
+    },
+    {
+     "id": "public/arxiv_math_pr_05",
+     "char_recall": 0.9994,
+     "heading_f1": 0.9412,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.8387,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 16.221
+    },
+    {
+     "id": "public/arxiv_math_pr_06",
+     "char_recall": 0.9995,
+     "heading_f1": 0.3333,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9744,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 9.212
+    },
+    {
+     "id": "public/arxiv_math_pr_07",
+     "char_recall": 0.9989,
+     "heading_f1": 0.4,
+     "list_f1": 0.1695,
+     "paragraph_f1": 0.9398,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 7.651
+    },
+    {
+     "id": "public/arxiv_math_pr_08",
+     "char_recall": 0.9985,
+     "heading_f1": 0.7692,
+     "list_f1": 0.5714,
+     "paragraph_f1": 0.8571,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 6.294
+    },
+    {
+     "id": "public/arxiv_math_st_01",
+     "char_recall": 0.9988,
+     "heading_f1": 0.6667,
+     "list_f1": 0.4762,
+     "paragraph_f1": 0.8235,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 7.398
+    },
+    {
+     "id": "public/arxiv_math_st_05",
+     "char_recall": 0.9999,
+     "heading_f1": 0.75,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.76,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 10.059
+    },
+    {
+     "id": "public/arxiv_math_st_06",
+     "char_recall": 0.998,
+     "heading_f1": 0.5455,
+     "list_f1": 0.75,
+     "paragraph_f1": 0.9,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 8.507
+    },
+    {
+     "id": "public/arxiv_math_st_07",
+     "char_recall": 0.9982,
+     "heading_f1": 0.8235,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9231,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 5.561
+    },
+    {
+     "id": "public/arxiv_math_st_08",
+     "char_recall": 0.9992,
+     "heading_f1": 0.2667,
+     "list_f1": 1.0,
+     "paragraph_f1": 0.8571,
+     "table_cell_f1": 0.1509,
+     "table_cell_cer": 0.9207,
+     "seconds": 5.848
+    },
+    {
+     "id": "public/arxiv_stat_me_05",
+     "char_recall": 0.9999,
+     "heading_f1": 0.8182,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.8889,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 6.072
+    },
+    {
+     "id": "public/arxiv_stat_me_06",
+     "char_recall": 0.9992,
+     "heading_f1": 0.9524,
+     "list_f1": 0.2,
+     "paragraph_f1": 0.8462,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 14.343
+    },
+    {
+     "id": "public/arxiv_stat_me_07",
+     "char_recall": 0.998,
+     "heading_f1": 0.9474,
+     "list_f1": 0.6,
+     "paragraph_f1": 0.9091,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 6.603
+    },
+    {
+     "id": "public/arxiv_stat_me_08",
+     "char_recall": 0.9969,
+     "heading_f1": 0.6154,
+     "list_f1": 0.0,
+     "paragraph_f1": 1.0,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 83.167
+    },
+    {
+     "id": "public/云计算白皮书2024",
+     "char_recall": 1.0,
+     "heading_f1": 0.7143,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.6667,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 2.316
+    },
+    {
+     "id": "public/全国数据资源调查报告2024",
+     "char_recall": 0.9963,
+     "heading_f1": 0.6667,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.0,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 2.163
+    },
+    {
+     "id": "public/公共云发展模式与路径研究",
+     "char_recall": 1.0,
+     "heading_f1": 1.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.0,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 30.055
+    },
+    {
+     "id": "public/可信数据空间发展报告",
+     "char_recall": 1.0,
+     "heading_f1": 0.75,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.6667,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 9.658
+    },
+    {
+     "id": "public/可信数据空间发展行动计划征求意见稿",
+     "char_recall": 0.9911,
+     "heading_f1": 0.125,
+     "list_f1": 0.9867,
+     "paragraph_f1": 0.9697,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 1.838
+    },
+    {
+     "id": "public/妇女发展纲要统计监测报告2024",
+     "char_recall": 1.0,
+     "heading_f1": 0.8,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.0,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 29.667
+    },
+    {
+     "id": "public/居民身份证样证",
+     "char_recall": 0.0,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.0,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 31.53
+    },
+    {
+     "id": "public/护照样图",
+     "char_recall": 1.0,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.0,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 16.611
+    },
+    {
+     "id": "public/数字中国发展报告2024",
+     "char_recall": 1.0,
+     "heading_f1": 0.875,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.9091,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 5.731
+    },
+    {
+     "id": "public/机动车行驶证样本",
+     "char_recall": 1.0,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.0,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 12.265
+    },
+    {
+     "id": "public/电子病历规范_入院记录_WS_T_500_34",
+     "char_recall": 0.1906,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.0,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 23.917
+    },
+    {
+     "id": "public/电子病历规范_西药处方_WS_T_500_4",
+     "char_recall": 0.1326,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.0,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 37.866
+    },
+    {
+     "id": "public/病历基础模板_黑龙江",
+     "char_recall": 1.0,
+     "heading_f1": 0.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 0.5946,
+     "table_cell_f1": 0.0,
+     "table_cell_cer": 1.0,
+     "seconds": 10.768
+    },
+    {
+     "id": "public/统计公报75周年",
+     "char_recall": 1.0,
+     "heading_f1": 1.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 1.0,
+     "table_cell_f1": 0.1281,
+     "table_cell_cer": 0.9353,
+     "seconds": 24.145
+    },
+    {
+     "id": "public/统计工作会议报道",
+     "char_recall": 1.0,
+     "heading_f1": 0.7273,
+     "list_f1": 0.0,
+     "paragraph_f1": 1.0,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 15.963
+    },
+    {
+     "id": "public/统计指标解释2023",
+     "char_recall": 1.0,
+     "heading_f1": 1.0,
+     "list_f1": 0.0,
+     "paragraph_f1": 1.0,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 2.051
+    },
+    {
+     "id": "public/统计服务成效回顾2025",
+     "char_recall": 1.0,
+     "heading_f1": 0.7368,
+     "list_f1": 0.0,
+     "paragraph_f1": 1.0,
+     "table_cell_f1": 1.0,
+     "table_cell_cer": 0.0,
+     "seconds": 18.869
+    }
+   ]
+  }
+ }
+}

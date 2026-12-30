@@ -1,0 +1,505 @@
+"""把版面模型（P1-04 区域/阅读顺序 + P1-06 标题/列表）补齐为可渲染的语义文档模型。
+
+`build_document_layout` 只产出几何区域与源行，`classify_document_headings_lists`
+只给文字区域写入段落块（标题/列表/正文）。渲染器还需要三类块对象：
+
+- 表格：`RegionType.TABLE` 区域对应 `Table`（网格、单元格、表头行数）；
+- 图片：`RegionType.FIGURE` 区域对应 `Figure`（内嵌位图引用 data URI）；
+- 图注/表注：`RegionType.CAPTION` 区域就近挂到表格/图片对象上，挂不上的保留为
+  `Paragraph(role=CAPTION)`；公式区域写成 `Formula`。
+
+本模块负责补齐这些块；渲染器仍然只读 `DocumentModel`、不接触 PDF。
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from dataclasses import replace
+from pathlib import Path
+from typing import Any
+
+from ..pymupdf_compat import load_pymupdf
+from .headings_lists import classify_document_headings_lists, outline_items_from_toc
+from .model import (
+    Box,
+    Caption,
+    Cell,
+    DocumentModel,
+    Evidence,
+    Figure,
+    Formula,
+    Page,
+    ParagraphRole,
+    Provenance,
+    Region,
+    RegionType,
+    Source,
+    Table,
+)
+from .paragraphs import lines_to_paragraph
+from .regions import build_document_layout
+
+# 图注与图表对象的距离上限（pt）：再远就不认为是同一个对象的题注。
+_CAPTION_MAX_GAP = 36.0
+# 题注与对象水平方向的最小重叠比例（相对两者中较窄的一个）。
+_CAPTION_MIN_X_OVERLAP = 0.2
+
+
+def _box_area(box: Box) -> float:
+    return max(0.0, box.width) * max(0.0, box.height)
+
+
+def _intersection_area(box: Box, other: Box) -> float:
+    width = min(box.x1, other.x1) - max(box.x0, other.x0)
+    height = min(box.y1, other.y1) - max(box.y0, other.y0)
+    return max(0.0, width) * max(0.0, height)
+
+
+def _overlap_ratio(box: Box, other: Box) -> float:
+    """交集面积 / 较小矩形面积（0~1），用于把检测框与版面区域配对。"""
+    smaller = min(_box_area(box), _box_area(other))
+    if smaller <= 0:
+        return 0.0
+    return _intersection_area(box, other) / smaller
+
+
+def _table_from_raw(
+    table: Any, box: Box, provenance_evidence: Evidence, provenance_confidence: float
+) -> Table | None:
+    """把 PyMuPDF `find_tables()` 的表格对象转成模型 `Table`（含合并单元格跨度）。"""
+    try:
+        extracted = table.extract() or []
+    except Exception:
+        return None
+    if not extracted:
+        return None
+    raw_rows = getattr(table, "rows", None) or []
+    n_rows = len(extracted)
+    n_cols = max((len(row) for row in extracted), default=0)
+    if n_rows <= 0 or n_cols <= 0:
+        return None
+    header_rows = int(getattr(table, "header_rows", 0) or 0)
+
+    def cell_boxes(row_index: int) -> Sequence[Any] | None:
+        if row_index < len(raw_rows):
+            boxes = getattr(raw_rows[row_index], "cells", None)
+            if boxes is not None:
+                return boxes
+        return None
+
+    def is_covered(row_index: int, col_index: int) -> bool:
+        row = extracted[row_index] if row_index < n_rows else ()
+        if col_index < len(row):
+            return not (row[col_index] or "").strip()
+        return True
+
+    cells: list[Cell] = []
+    for r, row in enumerate(extracted):
+        raw = cell_boxes(r)
+        for c, value in enumerate(row):
+            text = (value or "").strip()
+            if not text:
+                continue
+            row_span = 1
+            col_span = 1
+            if raw is not None and c < len(raw) and raw[c] is not None:
+                bbox = raw[c]
+                while c + col_span < n_cols and c + col_span < len(raw):
+                    if is_covered(r, c + col_span) and raw[c + col_span] == bbox:
+                        col_span += 1
+                    else:
+                        break
+                rr = r + 1
+                while rr < n_rows:
+                    below = cell_boxes(rr)
+                    if below is None or c >= len(below) or below[c] != bbox:
+                        break
+                    row_span += 1
+                    rr += 1
+            cells.append(
+                Cell(
+                    text=text,
+                    row=r,
+                    col=c,
+                    row_span=row_span,
+                    col_span=col_span,
+                    is_header=r < header_rows,
+                )
+            )
+    if not cells:
+        return None
+    return Table(
+        rows=n_rows,
+        cols=n_cols,
+        cells=tuple(cells),
+        provenance=Provenance(
+            page=0,
+            box=box,
+            source=Source.TEXT_LAYER,
+            evidence=provenance_evidence,
+            confidence=provenance_confidence,
+        ),
+        header_rows=header_rows,
+    )
+
+
+def _raw_tables(page: Any) -> list[tuple[Box, Any]]:
+    try:
+        tables = page.find_tables().tables
+    except Exception:
+        return []
+    result: list[tuple[Box, Any]] = []
+    for table in tables:
+        bbox = getattr(table, "bbox", None)
+        if not bbox or len(bbox) != 4:
+            continue
+        result.append((Box(*(float(v) for v in bbox)), table))
+    return result
+
+
+def _iou(box: Box, other: Box) -> float:
+    union = _box_area(box) + _box_area(other) - _intersection_area(box, other)
+    if union <= 0:
+        return 0.0
+    return _intersection_area(box, other) / union
+
+
+def _box_of_line(line: Any) -> Box | None:
+    box = line.box
+    if box is None:
+        return None
+    return Box(min(box.x0, box.x1), min(box.y0, box.y1), max(box.x0, box.x1), max(box.y0, box.y1))
+
+
+def _cluster_rows(fragments: Sequence[tuple[Box, str]]) -> list[list[tuple[Box, str]]]:
+    """按纵向重叠把文字片段聚成表格行（同一行的片段基线相近、上下有重叠）。"""
+    ordered = sorted(fragments, key=lambda pair: ((pair[0].y0 + pair[0].y1) / 2, pair[0].x0))
+    rows: list[list[tuple[Box, str]]] = []
+    row_span: list[tuple[float, float]] = []
+    for box, text in ordered:
+        if rows:
+            y0, y1 = row_span[-1]
+            overlap = min(box.y1, y1) - max(box.y0, y0)
+            shorter = max(1e-6, min(box.height, y1 - y0))
+            if overlap / shorter >= 0.5:
+                rows[-1].append((box, text))
+                row_span[-1] = (min(y0, box.y0), max(y1, box.y1))
+                continue
+        rows.append([(box, text)])
+        row_span.append((box.y0, box.y1))
+    return rows
+
+
+def table_from_region_lines(region: Region, page_index: int) -> Table | None:
+    """无框线表格（三线表等）的网格重建：`find_tables` 漏检、但版面判为表格的区域。
+
+    - 行：按纵向重叠把文字行聚成行（同一行的多个单元格是同一基线上的多个行片段）；
+    - 列：逐行把片段配到已有列（横向重叠 ≥ 片段宽一半，或中心落在已有列中心附近），
+      配不上就新开一列；同一行两个片段绝不并进同一格；
+    - 超过区域宽一半的整行文字（表内说明/脚注）按跨列单元格放在首列；
+    - 有效网格要求 ≥2 行且 ≥2 列，否则返回 None（键值型无框表单仍按段落输出）。
+    """
+    fragments: list[tuple[Box, str]] = []
+    for line in region.lines:
+        box = _box_of_line(line)
+        text = line.text.strip()
+        if box is None or not text:
+            continue
+        fragments.append((box, text))
+    if len(fragments) < 4:
+        return None
+    rows = _cluster_rows(fragments)
+    if len(rows) < 2:
+        return None
+    region_width = max(region.box.width, 1.0)
+    # 每个列槽记录 [min_x0, max_x1]；初始为空，逐行在线匹配。
+    columns: list[list[float]] = []
+    assignments: list[tuple[int, int, str, int, int]] = []  # (row, col, text, row_span, col_span)
+    spanning: list[tuple[int, str]] = []
+    for row_index, row in enumerate(rows):
+        used: set[int] = set()
+        for box, text in sorted(row, key=lambda pair: pair[0].x0):
+            if box.width > 0.5 * region_width:
+                spanning.append((row_index, text))
+                continue
+            best = -1
+            best_score = 0.0
+            for col_index, (col_x0, col_x1) in enumerate(columns):
+                if col_index in used:
+                    continue
+                overlap = min(box.x1, col_x1) - max(box.x0, col_x0)
+                if overlap <= 0:
+                    continue
+                ratio = overlap / max(box.width, 1e-6)
+                col_center = (col_x0 + col_x1) / 2
+                center = (box.x0 + box.x1) / 2
+                near_center = abs(center - col_center) <= max(4.0, 0.25 * (col_x1 - col_x0))
+                if ratio >= 0.5 or near_center:
+                    score = ratio + (0.01 if near_center else 0.0)
+                    if score > best_score:
+                        best_score, best = score, col_index
+            if best < 0:
+                columns.append([box.x0, box.x1])
+                best = len(columns) - 1
+            else:
+                columns[best][0] = min(columns[best][0], box.x0)
+                columns[best][1] = max(columns[best][1], box.x1)
+            used.add(best)
+            assignments.append((row_index, best, text, 1, 1))
+    n_rows = len(rows)
+    n_cols = len(columns)
+    if n_cols < 2:
+        return None
+    # 按列中心从左到右重排列表头索引，保证 Markdown/HTML 的列序与阅读顺序一致。
+    order = sorted(range(n_cols), key=lambda index: (columns[index][0] + columns[index][1]) / 2)
+    remap = {old: new for new, old in enumerate(order)}
+    cells: list[Cell] = []
+    for row_index, col_index, text, row_span, col_span in assignments:
+        cells.append(
+            Cell(
+                text=text, row=row_index, col=remap[col_index], row_span=row_span, col_span=col_span
+            )
+        )
+    for row_index, text in spanning:
+        cells.append(Cell(text=text, row=row_index, col=0, row_span=1, col_span=n_cols))
+    cells.sort(key=lambda cell: (cell.row, cell.col))
+    return Table(
+        rows=n_rows,
+        cols=n_cols,
+        cells=tuple(cells),
+        provenance=Provenance(
+            page=page_index,
+            box=region.box,
+            source=Source.TEXT_LAYER,
+            evidence=region.evidence,
+            confidence=region.confidence,
+        ),
+        header_rows=0,
+    )
+
+
+def _fill_tables(
+    regions: Sequence[Region], raw_tables: Sequence[tuple[Box, Any]], page_index: int
+) -> list[Region]:
+    used: set[int] = set()
+    out: list[Region] = []
+    for region in regions:
+        if region.type is not RegionType.TABLE or region.block is not None:
+            out.append(region)
+            continue
+        best_index = -1
+        best_ratio = 0.0
+        for index, (box, _table) in enumerate(raw_tables):
+            if index in used:
+                continue
+            ratio = _iou(region.box, box)
+            if ratio > best_ratio:
+                best_ratio, best_index = ratio, index
+        block: Table | None = None
+        if best_index >= 0 and best_ratio >= 0.5:
+            box, raw = raw_tables[best_index]
+            block = _table_from_raw(raw, box, region.evidence, region.confidence)
+            if block is not None:
+                used.add(best_index)
+                block = replace(block, provenance=replace(block.provenance, page=page_index))
+        if block is None:
+            # find_tables 漏检（三线表等无竖线表格）：用版面区域里的源行几何重建网格。
+            block = table_from_region_lines(region, page_index)
+        out.append(replace(region, block=block) if block is not None else region)
+    return out
+
+
+def _fill_figures(
+    regions: Sequence[Region],
+    images: Sequence[dict[str, Any]],
+    page_index: int,
+    source: Source,
+) -> list[Region]:
+    """把落在图区域内的内嵌位图逐一变成 `Figure` 块；同一区域多张图各占一个区域。"""
+    assigned: set[int] = set()
+    out: list[Region] = []
+    for region in regions:
+        if region.type is not RegionType.FIGURE or region.block is not None:
+            out.append(region)
+            continue
+        matched: list[tuple[Box, dict[str, Any]]] = []
+        for index, element in enumerate(images):
+            if index in assigned:
+                continue
+            try:
+                x0, y0, x1, y1 = (float(value) for value in element["bbox"])
+            except (KeyError, TypeError, ValueError):
+                continue
+            box = Box(min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1))
+            center_x = (box.x0 + box.x1) / 2
+            center_y = (box.y0 + box.y1) / 2
+            inside = (
+                region.box.x0 - 2.0 <= center_x <= region.box.x1 + 2.0
+                and region.box.y0 - 2.0 <= center_y <= region.box.y1 + 2.0
+            )
+            if inside or _overlap_ratio(box, region.box) >= 0.5:
+                matched.append((box, element))
+                assigned.add(index)
+        if not matched:
+            out.append(region)
+            continue
+        matched.sort(key=lambda pair: (pair[0].y0, pair[0].x0))
+        for box, element in matched:
+            image = element.get("image") or {}
+            src = image.get("src")
+            if not src:
+                continue
+            figure = Figure(
+                image_ref=str(src),
+                provenance=Provenance(
+                    page=page_index,
+                    box=box,
+                    source=source,
+                    evidence=region.evidence,
+                    confidence=region.confidence,
+                ),
+            )
+            out.append(
+                Region(
+                    type=RegionType.FIGURE,
+                    box=region.box,
+                    evidence=region.evidence,
+                    confidence=region.confidence,
+                    block=figure,
+                    reasons=region.reasons,
+                    lines=region.lines,
+                )
+            )
+    return out
+
+
+def _attach_captions(regions: list[Region], page_index: int, source: Source) -> list[Region]:
+    """把独立成区的题注就近挂到表格/图片块上；挂不上的变成题注段落。"""
+    result = list(regions)
+    consumed: set[int] = set()
+    for index, region in enumerate(regions):
+        if region.type is not RegionType.CAPTION:
+            continue
+        text = " ".join(line.text.strip() for line in region.lines if line.text.strip()).strip()
+        if not text:
+            consumed.add(index)
+            continue
+        best_target = -1
+        best_gap = _CAPTION_MAX_GAP + 1.0
+        best_above = True
+        for target_index, target in enumerate(result):
+            if target_index == index or target_index in consumed:
+                continue
+            if not isinstance(target.block, (Table, Figure)):
+                continue
+            if target.block.caption is not None:
+                continue
+            overlap = min(region.box.x1, target.box.x1) - max(region.box.x0, target.box.x0)
+            narrower = min(region.box.width, target.box.width)
+            if narrower <= 0 or overlap / narrower < _CAPTION_MIN_X_OVERLAP:
+                continue
+            gap_above = target.box.y0 - region.box.y1
+            gap_below = region.box.y0 - target.box.y1
+            if -2.0 <= gap_above <= _CAPTION_MAX_GAP and gap_above < best_gap:
+                best_gap, best_target, best_above = gap_above, target_index, True
+            elif -2.0 <= gap_below <= _CAPTION_MAX_GAP and gap_below < best_gap:
+                best_gap, best_target, best_above = gap_below, target_index, False
+        if best_target < 0:
+            paragraph = lines_to_paragraph(
+                list(region.lines), page=page_index, role=ParagraphRole.CAPTION
+            )
+            result[index] = replace(
+                region,
+                block=replace(paragraph, provenance=replace(paragraph.provenance, source=source)),
+            )
+            continue
+        target = result[best_target]
+        if isinstance(target.block, Table):
+            paragraph = lines_to_paragraph(
+                list(region.lines), page=page_index, role=ParagraphRole.CAPTION
+            )
+            titled = replace(target.block, caption=paragraph)
+            result[best_target] = replace(target, block=titled)
+        elif isinstance(target.block, Figure):
+            captioned = replace(target.block, caption=Caption(text=text, above=best_above))
+            result[best_target] = replace(target, block=captioned)
+        consumed.add(index)
+    return [region for position, region in enumerate(result) if position not in consumed]
+
+
+def _fill_formulas(regions: Sequence[Region], page_index: int, source: Source) -> list[Region]:
+    out: list[Region] = []
+    for region in regions:
+        if region.type is not RegionType.FORMULA or region.block is not None or not region.lines:
+            out.append(region)
+            continue
+        text = "\n".join(line.text.strip() for line in region.lines if line.text.strip())
+        if not text:
+            out.append(region)
+            continue
+        out.append(
+            replace(
+                region,
+                block=Formula(
+                    text=text,
+                    provenance=Provenance(
+                        page=page_index,
+                        box=region.box,
+                        source=source,
+                        evidence=region.evidence,
+                        confidence=region.confidence,
+                    ),
+                    display=True,
+                ),
+            )
+        )
+    return out
+
+
+def assemble_document_model(
+    pdf_path: str | Path,
+    *,
+    ocr_pages: Mapping[int, Any] | None = None,
+    raw_toc: Sequence[Any] | None = None,
+    include_images: bool = True,
+) -> DocumentModel:
+    """把整份 PDF 组装成语义文档模型（版面 → 标题/列表 → 表格/图片/题注/公式块）。"""
+    from ..converters.pdf_images import page_image_elements
+
+    path = Path(pdf_path)
+    layout = build_document_layout(path, ocr_pages=ocr_pages)
+    pymupdf = load_pymupdf()
+    document = pymupdf.open(str(path))
+    try:
+        toc = raw_toc if raw_toc is not None else (document.get_toc(simple=False) or ())
+        model = classify_document_headings_lists(layout, raw_toc=outline_items_from_toc(toc))
+        pages: list[Page] = []
+        for page in model.pages:
+            source = Source.OCR if (ocr_pages and page.index in ocr_pages) else Source.TEXT_LAYER
+            regions = list(page.regions)
+            page_obj: Any = None
+            if any(region.type is RegionType.TABLE for region in regions):
+                try:
+                    page_obj = document[page.index]
+                except Exception:
+                    page_obj = None
+                if page_obj is not None:
+                    regions = _fill_tables(regions, _raw_tables(page_obj), page.index)
+            if include_images and any(
+                region.type is RegionType.FIGURE and region.block is None for region in regions
+            ):
+                if page_obj is None:
+                    try:
+                        page_obj = document[page.index]
+                    except Exception:
+                        page_obj = None
+                if page_obj is not None:
+                    regions = _fill_figures(
+                        regions, page_image_elements(page_obj), page.index, source
+                    )
+            regions = _fill_formulas(regions, page.index, source)
+            regions = _attach_captions(regions, page.index, source)
+            pages.append(replace(page, regions=tuple(regions)))
+        return replace(model, pages=tuple(pages))
+    finally:
+        document.close()

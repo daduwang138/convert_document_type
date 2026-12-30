@@ -18,10 +18,11 @@ from typing import Any
 
 from convert_tool.domain.exceptions import ConversionError
 
-from .contracts import ConversionContext
+from .contracts import ConversionContext, ScannedPdfFallback
 from .input_guard import guard_pdf
 from .pdf_font_map import map_font
 from .pdf_images import page_image_elements
+from .text_layer import has_usable_text_layer
 
 logger = logging.getLogger(__name__)
 
@@ -38,6 +39,16 @@ def _pymupdf():
     import pymupdf
 
     return pymupdf
+
+
+def _html_document(title: str, sections: list[str], css: str | None = None) -> str:
+    style = css if css is not None else _SEMANTIC_CSS
+    return (
+        '<!doctype html>\n<html lang="zh-CN"><head><meta charset="utf-8">\n'
+        f"<title>{escape(title)}</title>\n<style>{style}</style></head>\n<body>\n"
+        + "\n".join(sections)
+        + "\n</body></html>\n"
+    )
 
 
 def _semantic_html(path: Path, context: ConversionContext) -> str:
@@ -76,13 +87,7 @@ def _semantic_html(path: Path, context: ConversionContext) -> str:
         raise ConversionError(
             "该 PDF 没有文本层（疑似扫描件）；请先做 OCR，或改用「PDF → 图片」导出"
         )
-    title = escape(path.stem)
-    return (
-        '<!doctype html>\n<html lang="zh-CN"><head><meta charset="utf-8">\n'
-        f"<title>{title}</title>\n<style>{_SEMANTIC_CSS}</style></head>\n<body>\n"
-        + "\n".join(sections)
-        + "\n</body></html>\n"
-    )
+    return _html_document(path.stem, sections)
 
 
 _SEMANTIC_CSS = """
@@ -522,13 +527,80 @@ def _fixed_html(path: Path, context: ConversionContext) -> str:
 
 
 class PdfToHtmlConverter:
-    def __init__(self, mode: str = "semantic") -> None:
+    """PDF → HTML。`mode` 为 semantic / fixed；semantic 下 `engine=model` 时改由
+    语义文档模型经 `document_ir.render.html` 渲染（fixed 绝对定位模式不受影响）。
+
+    语义模式与 PDF → Markdown 同口径判定文本层：命中扫描件/稀薄文本层/乱码文本层
+    时交给 `scanned_fallback`（OCR → 语义 HTML），未提供则报「没有文本层」，
+    不再把几个水印字或乱码当正文渲染成「看似成功」的产物。
+    """
+
+    def __init__(
+        self,
+        mode: str = "semantic",
+        engine: str = "classic",
+        scanned_fallback: ScannedPdfFallback | None = None,
+    ) -> None:
         self._mode = "fixed" if str(mode).strip().lower() == "fixed" else "semantic"
+        self._engine = "model" if str(engine).strip().lower() == "model" else "classic"
+        self._scanned_fallback = scanned_fallback
 
     @guard_pdf
     def convert(self, context: ConversionContext) -> None:
         context.abort_if_requested()
-        renderer = _fixed_html if self._mode == "fixed" else _semantic_html
-        html = renderer(context.source_path, context)
+        if self._mode == "fixed":
+            html = _fixed_html(context.source_path, context)
+        else:
+            if not _semantic_text_usable(context.source_path):
+                if self._scanned_fallback is not None:
+                    self._scanned_fallback.convert(context)
+                    return
+                raise ConversionError(
+                    "该 PDF 没有文本层（疑似扫描件）；请先做 OCR，或改用「PDF → 图片」导出"
+                )
+            renderer = _model_html if self._engine == "model" else _semantic_html
+            html = renderer(context.source_path, context)
         context.abort_if_requested()
         context.target_path.write_text(html, encoding="utf-8")
+
+
+def _semantic_text_usable(path: Path) -> bool:
+    """加密/零页错误优先抛出；其余按 `has_usable_text_layer` 判定文本层是否可用。"""
+    from .pdf import _ensure_decryptable
+
+    pymupdf = _pymupdf()
+    document = pymupdf.open(path)
+    try:
+        _ensure_decryptable(document)
+        if document.page_count == 0:
+            raise ConversionError("PDF 中没有可导出的页面")
+    finally:
+        document.close()
+    return has_usable_text_layer(path)
+
+
+def _model_html(path: Path, context: ConversionContext) -> str:
+    """语义文档模型渲染（P1-08）：标题/列表/表格/图片/图注来自同一份 `DocumentModel`。"""
+    from convert_tool.infrastructure.document_ir.assemble import assemble_document_model
+    from convert_tool.infrastructure.document_ir.render import render_html
+
+    from .pdf import _ensure_decryptable
+    from .text_layer import has_usable_text_layer
+
+    pymupdf = _pymupdf()
+    document = pymupdf.open(path)
+    try:
+        _ensure_decryptable(document)
+        if document.page_count == 0:
+            raise ConversionError("PDF 中没有可导出的页面")
+    finally:
+        document.close()
+    if not has_usable_text_layer(path):
+        raise ConversionError(
+            "该 PDF 没有文本层（疑似扫描件）；请先做 OCR，或改用「PDF → 图片」导出"
+        )
+    context.abort_if_requested()
+    model = assemble_document_model(path)
+    context.abort_if_requested()
+    context.progress(100)
+    return render_html(model, title=path.stem)

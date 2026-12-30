@@ -186,6 +186,52 @@ class OcrTextFallback:
         context.target_path.write_text(text, encoding="utf-8")
 
 
+class OcrHtmlFallback:
+    """扫描件 → 语义 HTML：OCR 文本按页写成 `<section class="page"><p>…</p></section>`。
+
+    与 `PdfToHtmlConverter("semantic")` 的骨架、CSS 一致（OCR 没有字号信息，不猜
+    标题层级，每个识别行按阅读顺序一个 `<p>`），供无可用文本层的 PDF 兜底。
+    """
+
+    def __init__(self, engine: OcrEngine, storage: LocalFileStorage) -> None:
+        self._engine = engine
+        self._storage = storage
+
+    def convert(self, context: ConversionContext) -> None:
+        from html import escape
+
+        from convert_tool.domain.exceptions import ConversionError
+
+        from .pdf_html import _html_document
+
+        pages = recognize_pages(
+            context,
+            self._engine,
+            self._storage,
+            on_page=lambda done, total: context.progress(done * 100 / total if total else 100),
+        )
+        sections: list[str] = []
+        any_text = False
+        for index, page in enumerate(pages):
+            lines = [
+                f"<p>{escape(box.text.strip())}</p>"
+                for box in ordered_page_boxes(page)
+                if box.text.strip()
+            ]
+            if lines:
+                any_text = True
+            sections.append(
+                f'<section class="page" data-page="{index + 1}">\n'
+                + "\n".join(lines)
+                + "\n</section>"
+            )
+        if not any_text:
+            raise ConversionError("OCR 未识别出任何文本（图片可能过小或模糊）")
+        context.target_path.write_text(
+            _html_document(context.source_path.stem, sections), encoding="utf-8"
+        )
+
+
 class OcrEditablePptxFallback:
     """扫描件 → 可编辑 PPT：OCR 文本按页写成一页一张幻灯片的文本框。"""
 

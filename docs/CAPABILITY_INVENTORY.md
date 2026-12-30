@@ -32,8 +32,8 @@
 | 目标 | 还原度 | 实现 | 实测保真 |
 |---|---|---|---|
 | PDF → Word | **尽力还原** | `PdfToDocxConverter`（pdf2docx + 自研后处理，流式/固定双模式 + 页数守护） | 字符级召回 0.9995（52 份文本层）；36 主基线 flow 行位置 **0.9800** / 严格对齐 **0.9794**、fixed **0.9806 / 0.9813**；111 扩展 flow **0.9752 / 0.9685**、fixed **0.9756 / 0.9712**，页匹配均 1.0000；复杂长尾按台账保留原版式 |
-| PDF → Markdown | 尽力还原 | `PdfToMarkdownConverter`（标题/列表/表格 + 栏级阅读顺序；内嵌图片以 data URI 按阅读顺序输出 `![PDF 图像](...)`） | 字符级召回 0.9992 |
-| PDF → HTML | 高保真 | `PdfToHtmlConverter`：默认语义模式（按几何把同栏同字号相邻行并成段落，表格是真 `<table>`，内嵌图片输出 `<figure class="pdf-image"><img src="data:...">`）；`CONVERT_PDF_HTML_MODE=fixed` 切绝对定位保真模式（带字体/字号/颜色/`@page` 页尺寸，图片按原坐标绝对定位）；内嵌图片引用底图 + SMask 合成，data URI 自包含 | 段落级可读、可选中可检索、图片不丢失 |
+| PDF → Markdown | 尽力还原 | `PdfToMarkdownConverter`（标题/列表/表格 + 栏级阅读顺序；内嵌图片以 data URI 按阅读顺序输出 `![PDF 图像](...)`）；`CONVERT_PDF_MARKUP_ENGINE=model` 可选走语义文档模型渲染（P1-08，见 `docs/baselines/20261231_p108_render_compare.md`） | 字符级召回 0.9992 |
+| PDF → HTML | 高保真 | `PdfToHtmlConverter`：默认语义模式（段落/标题/列表/真表格，表格是真 `<table>`）；扫描件/稀薄文本层/乱码文本层自动 OCR（`OcrHtmlFallback`，与 PDF → Markdown 同口径判定文本层），无兜底时报「没有文本层」；`CONVERT_PDF_MARKUP_ENGINE=model` 可选语义文档模型渲染；`CONVERT_PDF_HTML_MODE=fixed` 切绝对定位保真模式（带字体/字号/颜色/`@page` 页尺寸，图片按原坐标绝对定位）；内嵌图片引用底图 + SMask 合成，data URI 自包含 | 段落级可读、可选中可检索、图片不丢失 |
 | PDF → XML | 高保真 | `PdfToXmlConverter`：`<pdf><page><heading/paragraph/list/table/image>` 带 pt 坐标，与 PDF → HTML 共用 `page_semantic_blocks` 块判定；图片节点含原始像素宽高与 data URI | 结构可被 XSLT/脚本直接消费 |
 | PDF → RTF | 尽力还原 | 优先 `pdf→docx` 后由 Word 另存 RTF（版式保真）；无套件时内置 RTF 1.9 写出器，仅保留文本并在头部标注 `degraded=text-only` | 有套件时版式随 Word；兜底路径文本完整 |
 | PDF → 纯文本 | 高保真 | 逐页块级提取后按空间阅读顺序重排（双栏/乱序内容流），保留块内换行；外部对照见 `docs/COMPETITIVE_BENCHMARK.md` | 字符级召回 1.0000 |

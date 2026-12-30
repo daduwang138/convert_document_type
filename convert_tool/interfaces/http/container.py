@@ -54,6 +54,7 @@ from convert_tool.infrastructure.converters.registry import ConverterRegistry
 from convert_tool.infrastructure.converters.scanned_pdf import (
     OcrEditableDocxFallback,
     OcrEditablePptxFallback,
+    OcrHtmlFallback,
     OcrTextFallback,
 )
 from convert_tool.infrastructure.converters.scanned_table import (
@@ -181,6 +182,7 @@ class Container:
         scanned_pptx_fallback = OcrEditablePptxFallback(ocr_engine, storage)
         scanned_text_fallback = OcrTextFallback(ocr_engine, storage)
         scanned_markdown_fallback = OcrTextFallback(ocr_engine, storage, markdown=True)
+        scanned_html_fallback = OcrHtmlFallback(ocr_engine, storage)
         registry = build_converter_registry(
             settings.libreoffice_path,
             options=ConverterOptions(
@@ -189,6 +191,7 @@ class Container:
                 jpeg_quality=settings.image_jpeg_quality,
                 jp2_lossless=settings.image_jp2_lossless,
                 pdf_html_mode=settings.pdf_html_mode,
+                pdf_markup_engine=settings.pdf_markup_engine,
                 spreadsheet_xml_mode=settings.spreadsheet_xml_mode,
                 max_pptx_pages=settings.max_pptx_pages,
                 max_docx_pages=settings.max_docx_pages,
@@ -198,6 +201,7 @@ class Container:
             scanned_pptx_fallback=scanned_pptx_fallback,
             scanned_text_fallback=scanned_text_fallback,
             scanned_markdown_fallback=scanned_markdown_fallback,
+            scanned_html_fallback=scanned_html_fallback,
             ocr_engine=ocr_engine,
         )
         # Office 预热会拉起子进程，属于运行期副作用，统一放在 start()。

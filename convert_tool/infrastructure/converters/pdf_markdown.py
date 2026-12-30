@@ -152,11 +152,27 @@ def _merge_list_items(parts: list[str]) -> list[str]:
 
 
 class PdfToMarkdownConverter:
-    def __init__(self, scanned_fallback: ScannedPdfFallback | None = None) -> None:
+    """PDF → Markdown。
+
+    `engine` 选择结构判定与渲染路径：
+    - ``classic``（默认，暂未切默认）：按字号比例判标题、`find_tables` 出表；
+    - ``model``：由 `document_ir` 语义文档模型（版面 + 标题/列表 + 表格/图片/图注）
+      经 `document_ir.render.markdown` 渲染（P1-08 对比 4/4 项达标，见
+      `docs/baselines/20261231_p108_render_compare.md`；`CONVERT_PDF_MARKUP_ENGINE=model`
+      启用，暂缓切默认的原因见该报告「默认切换结论」）。
+    """
+
+    def __init__(
+        self, scanned_fallback: ScannedPdfFallback | None = None, engine: str = "classic"
+    ) -> None:
         self._scanned_fallback = scanned_fallback
+        self._engine = "model" if str(engine).strip().lower() == "model" else "classic"
 
     @guard_pdf
     def convert(self, context: ConversionContext) -> None:
+        if self._engine == "model":
+            self._convert_model(context)
+            return
         pymupdf = _pymupdf()
         document = pymupdf.open(context.source_path)
         try:
@@ -182,3 +198,30 @@ class PdfToMarkdownConverter:
                 "该 PDF 没有文本层（疑似扫描件，或整页图片只剩零星几个字）；请先进行 OCR 或改用图片导出"
             )
         context.target_path.write_text("\n\n---\n\n".join(pages), encoding="utf-8")
+
+    def _convert_model(self, context: ConversionContext) -> None:
+        from convert_tool.infrastructure.document_ir.assemble import assemble_document_model
+        from convert_tool.infrastructure.document_ir.render import render_markdown
+
+        pymupdf = _pymupdf()
+        document = pymupdf.open(context.source_path)
+        try:
+            from .pdf import _ensure_decryptable
+
+            _ensure_decryptable(document)
+            if document.page_count == 0:
+                raise ConversionError("PDF 中没有可导出的页面")
+        finally:
+            document.close()
+        if not has_usable_text_layer(context.source_path):
+            if self._scanned_fallback is not None:
+                self._scanned_fallback.convert(context)
+                return
+            raise ConversionError(
+                "该 PDF 没有文本层（疑似扫描件，或整页图片只剩零星几个字）；请先进行 OCR 或改用图片导出"
+            )
+        context.abort_if_requested()
+        model = assemble_document_model(context.source_path)
+        context.abort_if_requested()
+        context.target_path.write_text(render_markdown(model), encoding="utf-8")
+        context.progress(100)
