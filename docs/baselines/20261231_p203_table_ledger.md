@@ -32,7 +32,7 @@
 
 结论：
 1. 已确认 GT 漏表的 #75/#111/#107/#43 合计 1,557 格（占多余预测 46%）；#173/#36/#174/#37 合计 702 格（21%）为乱码文本层且 GT 只覆盖代码标识；即使产品完全正确，当前伪真值下 F1 也无法达到 0.95。
-2. 已看图确认 #125/#112/#11/#80 同样为真实表格、GT 覆盖不全（四份合计再贡献 522 格多余预测）；下一步需先修订 GT 覆盖口径（或明确保留当前伪真值仅作内部对照），再评估真实产品缺陷（#129 紧列距表带、#74/#90 大表部分漏行、并排双表结构）；不继续用全局阈值微调追逐由 GT 漏表造成的精确率缺口。
+2. 已看图确认 #125/#112/#11/#80 同样为真实表格、GT 覆盖不全（四份合计再贡献 522 格多余预测）；下一步需先修订 GT 覆盖口径（或明确保留当前伪真值仅作内部对照），再评估真实产品缺陷（#129 紧列距表带、#74/#90 大表部分漏行、并排双表结构）；不继续用全局阈值微调追逐由 GT 漏表造成的精确率缺口。并排双表拆带已分别以间隔阈值 4%/10% 试跑（p203l/p203m）均因误拆其他真表回退。
 
 ## 已修复（本轮，绑定样本与回归）
 
@@ -41,6 +41,7 @@
 | 压行表体 | #39 `local/公开-统计公报75周年` p0、#176 `public/统计公报75周年` p0（镜像 2 份） | PyMuPDF `find_tables()` 只识别表头横线，把整段表体压成一行，4 列单元格内用 `\n` 堆叠 9/10/29 行；docx 表只有 2 行×4 列 | `assemble._expand_packed_rows`：原表 ≤3 行且某行所有非空单元格均含换行、各列换行行数完全一致时，按行号拆回多行（不一致不拆） | 单份 tp 18→225（GT 225），pred 56→278；全量 F1 0.7208→0.7414，召回 0.8177→0.8588 | `tests/test_p108_render.py::test_table_from_raw_splits_packed_multiline_body_rows`（含等行/不等行两支） |
 | 图内标签误检 | #117 `public/arxiv_cs_ro_05` p0/p7 等 | 坐标轴时间标签、图例、子图标记被 SLANet+ 当作小表；版面已把图框标为 FIGURE 且注明“图内标签文字归入图区域” | `assemble_document_model` 把 `RegionType.FIGURE` 的包围盒并入 `page_tables.detect_page_tables(exclude_boxes=...)`，与已有表格区域同一重叠阈值（较小面积重叠 ≥0.3） | #117 图内标签误检 pred 56→0；全量 F1 0.7414→0.7468、精确率 0.6523→0.6630 | `tests/test_p203_page_tables.py::test_detect_page_tables_respects_exclude_boxes` |
 | 双栏同高正文混入表带 | #43 `local/利用正射影像立体像对的无人机测图系统` p3 表 1/2/3 | 表格只占右栏，左栏正文长句与表格行同高，行聚类把整段正文拼成表格左列（10×2 表含“3 无人机测图系统…”整段正文） | `page_tables._strip_prose_columns`：候选表带内按纵向空白分侧，若某侧 >14 字长句占比过半则判为正文栏并整侧剔除，重建行后只保留表格行再走原过滤 | doc43 输出变为 3 张表，正文/公式不再灌入；全量 F1 0.7468→**0.7512**、召回 0.8547→**0.8657**、精确率 0.6630→0.6635、CER 0.3767→0.3703（tp +121，pred +172） | `tests/test_p203_page_tables.py::test_candidate_bands_strip_same_height_prose_column` |
+| 题注区域排除 | 全量 168 份回归 | 图注长句按词块聚类时可能排成多行多列，被页面级表发现再次送入结构模型 | `assemble._table_exclude_boxes` 将已有表格、FIGURE 与 CAPTION 区域统一作为 `detect_page_tables` 的排除框 | 全量 168 份输出与 p203h 一致（F1 0.7507、CER 0.3701）；本语料未触发命中，属防回归护栏 | `tests/test_p203_page_tables.py::test_table_exclude_boxes_include_captions_and_figures` |
 | 矢量柱状图误检 | #10 `local/公开-arxiv_cs_cl_01` p6/p7 柱状图与三组柱状图；#8 `local/公开-arxiv_cs_ai_01` p0 底部信息图；#84 `public/arxiv_cs_cr_08` p4 图例；#95 `public/arxiv_cs_dc_05` p3 架构图 | 柱体是“填充+描边”的多色窄矩形，PyMuPDF `find_tables` 与页面级表带都把柱状图/图例识别成 3×17、7×6 等多张表；#10 输出 T1–T6 大量图例/刻度碎片 | `page_tables.is_chart_like_table`：统计与包围盒相交、`fill` 与 `color` 均非空且宽 < 包围盒宽 15% 的矩形，要求形状 ≥8、形状数/文字单元数 ≥0.45、去重填充色 ≥4；文字单元 >80 的热力图/大矩阵保守放行；页面级表带跨页宽 >75% 的混合带不整带丢弃。`detect_page_tables` 与 `assemble._raw_tables` 均调用（raw 先做无文字单元粗筛，避免对正常表提前 `extract()`） | #10 p6/p7 柱状图假表清零；#8 p0/p7 信息图与图内小表被剔除；全量 F1 0.7512→0.7507（精确率 0.6635→0.6628、召回率 0.8657→0.8656、CER 0.3703→0.3701），8/8 项仍达标；#8/#95 轻微回落来自伪 GT 含图内文字与合并图表带被拆分，属口径影响而非真表丢失 | `tests/test_p203_page_tables.py::test_detect_page_tables_rejects_colored_bar_chart`、`test_raw_tables_skip_chart_graphics` |
 
 ## 评测口径 / 伪真值漏表（不按单文件压制产品输出）

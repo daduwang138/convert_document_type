@@ -272,6 +272,22 @@ def _raw_tables(page: Any) -> list[tuple[Box, Any]]:
     return result
 
 
+def _table_exclude_boxes(regions: Sequence[Region]) -> tuple[Box, ...]:
+    """页面级表格发现需避开的版面区域：已有表格、图、题注。"""
+    excluded: list[Box] = []
+    for region in regions:
+        if region.type is RegionType.TABLE and region.block is not None:
+            excluded.append(region.box)
+        elif region.type in (
+            RegionType.FIGURE,
+            RegionType.CAPTION,
+        ):
+            # 图内标签（坐标轴刻度、图例、子图时间标记）和图注长句在按词块
+            # 聚类时也可能排成多行多列，不能再次当作表格输入结构模型。
+            excluded.append(region.box)
+    return tuple(excluded)
+
+
 def _iou(box: Box, other: Box) -> float:
     union = _box_area(box) + _box_area(other) - _intersection_area(box, other)
     if union <= 0:
@@ -631,22 +647,12 @@ def assemble_document_model(
                 if page_obj is not None:
                     from .page_tables import detect_page_tables, replace_with_page_tables
 
-                    existing_tables = [
-                        region.box
-                        for region in regions
-                        if region.type is RegionType.TABLE and region.block is not None
-                    ]
-                    # 图内标签（坐标轴刻度、图例、子图时间标记）会被模型误判成小表；
-                    # 版面已判为 FIGURE 的区域不参与页面级表格发现。
-                    figure_boxes = [
-                        region.box for region in regions if region.type is RegionType.FIGURE
-                    ]
                     discoveries = detect_page_tables(
                         page_obj,
                         page.width,
                         page.height,
                         page.index,
-                        exclude_boxes=[*existing_tables, *figure_boxes],
+                        exclude_boxes=list(_table_exclude_boxes(regions)),
                     )
                     regions = replace_with_page_tables(regions, discoveries)
             if include_images and any(

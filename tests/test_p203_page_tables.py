@@ -212,3 +212,38 @@ def test_raw_tables_skip_chart_graphics() -> None:
             ]
 
     assert _raw_tables(_Page()) == []
+
+
+def test_table_exclude_boxes_include_captions_and_figures() -> None:
+    """图注/图内文字不能在页面级表格发现中再次被当作表格输入结构模型。"""
+    from convert_tool.infrastructure.document_ir.assemble import _table_exclude_boxes
+
+    regions = [
+        Region(
+            type=RegionType.CAPTION,
+            box=Box(10, 20, 300, 50),
+            evidence=Evidence.RULE,
+            confidence=0.86,
+        ),
+        Region(
+            type=RegionType.FIGURE,
+            box=Box(0, 60, 320, 200),
+            evidence=Evidence.RULE,
+            confidence=0.9,
+        ),
+        Region(
+            type=RegionType.TABLE,
+            box=Box(30, 210, 350, 280),
+            evidence=Evidence.RULE,
+            confidence=0.9,
+            block=object(),  # type: ignore[arg-type]
+        ),
+        Region(
+            type=RegionType.TABLE,
+            box=Box(30, 290, 350, 340),
+            evidence=Evidence.RULE,
+            confidence=0.9,
+        ),
+    ]
+    boxes = _table_exclude_boxes(regions)
+    assert [box.y0 for box in boxes] == [20, 60, 210]
