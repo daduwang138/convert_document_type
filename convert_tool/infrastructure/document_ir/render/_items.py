@@ -103,15 +103,29 @@ def table_grid(table: Table) -> TableGrid | None:
         return None
     grid: dict[tuple[int, int], Cell] = {}
     covered: set[tuple[int, int]] = set()
-    for cell in table.cells:
+    occupied: set[tuple[int, int]] = set()
+    for cell in sorted(table.cells, key=lambda item: (int(item.row), int(item.col))):
         row, col = int(cell.row), int(cell.col)
-        if not (0 <= row < rows and 0 <= col < cols) or (row, col) in covered:
+        if not (0 <= row < rows and 0 <= col < cols) or (row, col) in occupied:
             continue
         row_span = min(max(int(cell.row_span), 1), rows - row)
         col_span = min(max(int(cell.col_span), 1), cols - col)
+        # PyMuPDF 跨度识别在少数表上会产出相互重叠的矩形（如某行的跨列格横穿前面
+        # 单元格的跨行区）。Word 的合并必须是非重叠矩形，这里按锚点收缩跨度到
+        # 最大无冲突矩形，保证 Markdown/HTML/Word 三路网格一致且可渲染。
+        while (row_span > 1 or col_span > 1) and any(
+            (row + dr, col + dc) in occupied
+            for dr in range(row_span)
+            for dc in range(col_span)
+        ):
+            if col_span > 1:
+                col_span -= 1
+            else:
+                row_span -= 1
         grid[(row, col)] = replace(cell, row=row, col=col, row_span=row_span, col_span=col_span)
         for dr in range(row_span):
             for dc in range(col_span):
+                occupied.add((row + dr, col + dc))
                 if dr or dc:
                     covered.add((row + dr, col + dc))
     if not grid:

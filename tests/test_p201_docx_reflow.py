@@ -359,9 +359,109 @@ def test_table_geometry_fields_roundtrip_and_backward_compatible_dict():
     assert legacy_table.row_heights == ()
 
 
+def test_render_docx_overlapping_spans_are_shrunk_to_valid_rectangle():
+    table = Table(
+        rows=3,
+        cols=3,
+        cells=(
+            Cell("纵向跨行", 0, 1, row_span=3),
+            Cell("横行文字", 1, 0, col_span=3),
+            Cell("右上", 0, 2),
+            Cell("右下", 2, 2),
+        ),
+        provenance=_prov(Box(0, 0, 120, 60)),
+    )
+    doc = _open_bytes(render_docx(_model([_region(RegionType.TABLE, table, Box(0, 0, 120, 60))])))
+    xml = doc.tables[0]._tbl.xml
+    assert "纵向跨行" in xml and "横行文字" in xml and "右上" in xml
+    # 不再产生重叠合并导致 python-docx InvalidSpanError，且纵向跨行合并保留。
+    assert "vMerge" in xml
+
+
+def test_render_docx_strips_illegal_xml_control_characters():
+    bad_body = _para("正文\x00含控制\x0b字符\x1f")
+    table = Table(
+        rows=1,
+        cols=1,
+        cells=(Cell("表\x0c格\x00内容", 0, 0),),
+        provenance=_prov(Box(0, 0, 100, 20)),
+    )
+    model = _model(
+        [
+            _region(RegionType.BODY, bad_body),
+            _region(RegionType.TABLE, table, Box(0, 0, 100, 20)),
+        ]
+    )
+    doc = _open_bytes(render_docx(model))
+    assert doc.paragraphs[0].text == "正文含控制字符"
+    assert doc.tables[0].cell(0, 0).text == "表格内容"
+
+
 def test_write_docx_creates_parent_directory(tmp_path: Path):
     target = tmp_path / "nested" / "out.docx"
     model = _model([_region(RegionType.BODY, _para("hello"))])
     result = write_docx(model, target)
     assert result == target
     assert target.is_file() and zipfile.is_zipfile(target)
+
+
+def test_docx_evaluator_reads_roles_and_scores_continuous_stream(tmp_path: Path):
+    from tools.eval_docx_reflow import parse_docx, score_docx_stream
+
+    heading = _para("1 概述", role=ParagraphRole.HEADING, level=1, box=Box(72, 60, 300, 80))
+    body1 = _para("第一段第一行", box=Box(72, 100, 400, 112))
+    body2 = _para("第一段第二行", box=Box(72, 114, 400, 126))
+    item = _para("1. 列表项", role=ParagraphRole.LIST_ITEM, list_level=0)
+    table = Table(
+        rows=2,
+        cols=2,
+        cells=(
+            Cell("项目名称", 0, 0, is_header=True),
+            Cell("数量统计", 0, 1, is_header=True),
+            Cell("第一项内容", 1, 0),
+            Cell("第二项内容", 1, 1),
+        ),
+        provenance=_prov(Box(72, 200, 300, 240)),
+        header_rows=1,
+    )
+    model = _model(
+        [
+            _region(RegionType.TITLE, heading),
+            _region(RegionType.BODY, body1),
+            _region(RegionType.BODY, body2),
+            _region(RegionType.LIST, item),
+            _region(RegionType.TABLE, table, Box(72, 200, 300, 240)),
+        ]
+    )
+    path = write_docx(model, tmp_path / "stream.docx")
+    units, cells, stats = parse_docx(path)
+    assert [(u["role"], u["level"]) for u in units] == [
+        ("heading", 1),
+        ("body", 0),
+        ("body", 0),
+        ("list", 0),
+    ]
+    assert cells == ["项目名称", "数量统计", "第一项内容", "第二项内容"]
+    assert stats["all_editable"] is True
+
+    gt = {
+        "pages": [
+            {
+                "page": 0,
+                "lines": ["1 概述", "第一段第一行", "第一段第二行", "1 列表项"],
+                "roles": ["heading", "body", "body", "list"],
+                "levels": [1, 0, 0, 0],
+                "para_valid": [0, 1, 2],
+                "para_break": [0, 2],
+                "order_valid": [[1, 2]],
+                "order_discordant": [],
+            }
+        ],
+        "table_cells": ["项目名称", "数量统计", "第一项内容", "第二项内容"],
+    }
+    result = score_docx_stream(gt, units, cells)
+    assert result["confusion"] == {"heading>heading": 1, "body>body": 2, "list>list": 1}
+    # 模型把两行正文存成两个 Paragraph 块，写出后是两个 Word 段落；第二行处 GT 说不断段 → 1 个误断段。
+    assert result["para_tp"] == 2 and result["para_fp"] == 1 and result["para_fn"] == 0
+    assert result["order_conc"] == 1 and result["order_valid"] == 1
+    assert result["cell_gt"] == 4 and result["cell_tp"] == 4

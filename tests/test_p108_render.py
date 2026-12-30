@@ -446,6 +446,44 @@ def test_table_from_raw_marks_merged_span_and_header_rows():
     assert _table_from_raw(_FakeRawTable([], []), Box(0, 0, 1, 1), Evidence.RULE, 0.5) is None
 
 
+class _FakeRawHeader:
+    def __init__(self, *, external: bool) -> None:
+        self.external = external
+
+
+def test_table_from_raw_reads_pymupdf_header_and_none_continuation_cells():
+    """PyMuPDF 1.28：无 header_rows 字段；合并续格 bbox 为 None。"""
+    top = Box(0, 0, 80, 10)
+    raw = _FakeRawTable(
+        extracted=[["编号", "内容", "备注"], ["1", "同一格", None], [None, "下一行", "末列"]],
+        boxes=[
+            [top, top, top],
+            [top, Box(0, 10, 40, 20), None],
+            [None, Box(0, 20, 40, 30), Box(40, 20, 80, 30)],
+        ],
+    )
+    raw.header = _FakeRawHeader(external=False)
+    table = _table_from_raw(raw, Box(0, 0, 80, 30), Evidence.EMBEDDED, 0.95)
+    assert table is not None
+    assert table.header_rows == 1
+    assert table.rows == 3 and table.cols == 3
+    mapped = {(cell.row, cell.col): cell for cell in table.cells}
+    assert mapped[(0, 0)].row_span == 1 and mapped[(0, 0)].col_span == 1
+    assert mapped[(1, 1)].col_span == 2
+    assert mapped[(1, 0)].row_span == 2
+    assert mapped[(2, 1)].text == "下一行" and mapped[(2, 2)].text == "末列"
+    assert mapped[(0, 0)].is_header is True
+    assert mapped[(1, 1)].is_header is False
+
+    external = _FakeRawTable(
+        extracted=[["列一", "列二"], ["a", "b"]],
+        boxes=[[top, top], [box := Box(0, 10, 40, 20), box]],
+    )
+    external.header = _FakeRawHeader(external=True)
+    parsed = _table_from_raw(external, Box(0, 0, 80, 20), Evidence.EMBEDDED, 0.95)
+    assert parsed is not None and parsed.header_rows == 0
+
+
 def test_fill_tables_prefers_iou_match_and_falls_back_to_region_lines():
     region = _grid_region()
     far_raw = _FakeRawTable(

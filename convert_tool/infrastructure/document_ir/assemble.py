@@ -99,6 +99,13 @@ def _table_from_raw(
     if n_rows <= 0 or n_cols <= 0:
         return None
     header_rows = int(getattr(table, "header_rows", 0) or 0)
+    if header_rows <= 0 and n_rows >= 2:
+        # PyMuPDF 1.28 的 Table 没有 header_rows 字段，表头在 ``table.header``：
+        # ``external=False`` 表示首行即表头（表头行在表格框内）；``external=True`` 是框外
+        # 独立表头行，不属于 rows，不能算作重复表头。
+        header = getattr(table, "header", None)
+        if header is not None and getattr(header, "external", True) is False:
+            header_rows = 1
 
     def cell_boxes(row_index: int) -> Sequence[Any] | None:
         if row_index < len(raw_rows):
@@ -125,14 +132,16 @@ def _table_from_raw(
             if raw is not None and c < len(raw) and raw[c] is not None:
                 bbox = raw[c]
                 while c + col_span < n_cols and c + col_span < len(raw):
-                    if is_covered(r, c + col_span) and raw[c + col_span] == bbox:
+                    if is_covered(r, c + col_span) and raw[c + col_span] in (bbox, None):
                         col_span += 1
                     else:
                         break
                 rr = r + 1
                 while rr < n_rows:
+                    if not is_covered(rr, c):
+                        break
                     below = cell_boxes(rr)
-                    if below is None or c >= len(below) or below[c] != bbox:
+                    if below is None or c >= len(below) or below[c] not in (bbox, None):
                         break
                     row_span += 1
                     rr += 1

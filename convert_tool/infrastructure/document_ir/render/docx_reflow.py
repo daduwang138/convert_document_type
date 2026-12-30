@@ -53,6 +53,19 @@ from ._items import split_list_marker, table_grid
 __all__ = ["render_docx", "write_docx"]
 
 _DATA_URI_RE = re.compile(r"^data:image/[^;]+;base64,(?P<data>.+)$", re.DOTALL)
+# XML 1.0 不允许 C0/C1 控制字符、孤立代理项与 U+FFFE/FFFF；PDF 文本层偶尔带这些字节。
+_XML_ILLEGAL_RE = re.compile(
+    r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\ud800-\udfff\ufffe\uffff]"
+)
+
+
+def _xml_safe(text: str) -> str:
+    """移除会被 python-docx/lxml 拒绝写入的非法 XML 字符，保留正常文字与换行。"""
+    if not text:
+        return ""
+    return _XML_ILLEGAL_RE.sub("", text)
+
+
 _SKIP_REGION_TYPES = frozenset({RegionType.SEAL, RegionType.HEADER, RegionType.FOOTER})
 _ALIGN_MAP = {
     Align.ALIGN_LEFT: WD_ALIGN_PARAGRAPH.LEFT,
@@ -114,16 +127,19 @@ def _apply_paragraph_format(paragraph, source: Paragraph | None) -> None:
 
 
 def _add_runs(paragraph, source: Paragraph, default_font: str | None, default_size: float | None):
-    runs = [run for run in source.runs if run.text]
+    runs = [run for run in source.runs if _xml_safe(run.text)]
     if not runs:
-        text = source.text
+        text = _xml_safe(source.text)
         if text:
             _apply_run_style(
-                paragraph.add_run(text), None, default_font=default_font, default_size=default_size
+                paragraph.add_run(text.replace("\n", " ")),
+                None,
+                default_font=default_font,
+                default_size=default_size,
             )
         return
     for source_run in runs:
-        run = paragraph.add_run(source_run.text.replace("\n", " "))
+        run = paragraph.add_run(_xml_safe(source_run.text).replace("\n", " "))
         _apply_run_style(run, source_run, default_font=default_font, default_size=default_size)
 
 
@@ -279,7 +295,7 @@ def _add_table(document: DocumentObject, table: Table, available_pt: float) -> N
         end_col = col + int(cell.col_span) - 1
         if end_row > row or end_col > col:
             target = target.merge(word_table.cell(end_row, end_col))
-        target.text = cell.text.replace("\n", " ").strip()
+        target.text = _xml_safe(cell.text).replace("\n", " ").strip()
         for paragraph in target.paragraphs:
             for run in paragraph.runs:
                 if cell.is_header or row < grid.header_rows:
@@ -312,7 +328,7 @@ def _add_figure(
     default_size: float | None,
     available_pt: float,
 ) -> None:
-    caption = figure.caption.text.strip() if figure.caption is not None else ""
+    caption = _xml_safe(figure.caption.text.strip()) if figure.caption is not None else ""
     above = bool(figure.caption.above) if figure.caption is not None else False
     caption_style = _style_or_default(document, ("Caption",), fallback="Normal")
     if caption and above:
@@ -339,11 +355,11 @@ def _add_formula(document: DocumentObject, formula: Formula, source: Paragraph |
     paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
     if formula.latex:
         try:
-            paragraph._p.append(latex_to_omml(formula.latex))
+            paragraph._p.append(latex_to_omml(_xml_safe(formula.latex)))
             return
         except Exception:
             pass
-    text = (formula.text or formula.latex or "").strip()
+    text = _xml_safe(formula.text or formula.latex or "").strip()
     if text:
         run = paragraph.add_run(text.replace("\n", " "))
         if source is not None and source.runs:
@@ -435,10 +451,11 @@ def _setup_document(
     if header_style is not None:
         header_paragraph.style = header_style
     for index, text in enumerate(header_texts):
+        safe_text = _xml_safe(text)
         if index == 0:
-            header_paragraph.add_run(text)
+            header_paragraph.add_run(safe_text)
         else:
-            header.add_paragraph(text)
+            header.add_paragraph(safe_text)
     footer = section.footer
     footer.is_linked_to_previous = False
     footer_paragraph = footer.paragraphs[0] if footer.paragraphs else footer.add_paragraph()
@@ -447,10 +464,11 @@ def _setup_document(
     if footer_style is not None:
         footer_paragraph.style = footer_style
     for index, text in enumerate(footer_texts):
+        safe_text = _xml_safe(text)
         if index == 0:
-            footer_paragraph.add_run(text)
+            footer_paragraph.add_run(safe_text)
         else:
-            footer.add_paragraph(text)
+            footer.add_paragraph(safe_text)
 
     default_font: str | None = None
     default_size: float | None = None
@@ -472,7 +490,7 @@ def _setup_document(
         if default_size and default_size > 0:
             normal.font.size = Pt(default_size)
     if model.source_name:
-        document.core_properties.title = model.source_name
+        document.core_properties.title = _xml_safe(model.source_name)
     return document, default_font, default_size, available_pt
 
 
@@ -521,7 +539,7 @@ def _render_list_item(
     if paragraph.indent > 0:
         word_paragraph.paragraph_format.first_line_indent = Pt(float(paragraph.indent))
     first_run = paragraph.runs[0] if paragraph.runs else None
-    run = word_paragraph.add_run(body.replace("\n", " "))
+    run = word_paragraph.add_run(_xml_safe(body).replace("\n", " "))
     _apply_run_style(run, first_run)
     _ = ordered
 
@@ -599,13 +617,14 @@ def _walk_model(
             text = " ".join(line.text.strip() for line in region.lines if line.text.strip()).strip()
             if not text:
                 continue
+            text = _xml_safe(text)
             if region.type in (RegionType.TITLE,):
                 style = _style_or_default(document, ("Heading 1",), fallback="Normal")
                 paragraph = document.add_paragraph(style=style)
-                paragraph.add_run(text)
+                paragraph.add_run(text.strip())
                 continue
             paragraph = document.add_paragraph()
-            paragraph.add_run(text)
+            paragraph.add_run(text.strip())
 
 
 def render_docx(

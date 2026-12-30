@@ -175,14 +175,14 @@
     "label": "电子病历规范_入院记录_WS_T_500_34.pdf",
     "pages": "6-8",
     "pages_source": 61,
-    "seconds": 1.08,
+    "seconds": 1.4,
     "headings": 0,
     "heading_levels": [],
     "heading_samples": [],
     "list_items": 0,
     "tables": 4,
-    "table_header_rows": 0,
-    "table_merges": 0,
+    "table_header_rows": 2,
+    "table_merges": 6,
     "table_cols": 15,
     "table_rows": 73,
     "captions": 0,
@@ -191,7 +191,8 @@
     "footer": true,
     "body_paragraphs": 7,
     "model_blocks": 11,
-    "docx_bytes": 40809
+    "docx_bytes": 40809,
+    "table_merge_note": "1 个跨 6 行合并格，6 个 vMerge 标记；2 张表首行为表头（PyMuPDF header.external=False），框外独立表头 2 张不标表头"
   },
   {
     "id": 8,
