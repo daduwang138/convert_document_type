@@ -83,6 +83,47 @@ def _raw_bbox_size(bbox: Any) -> tuple[float, float] | None:
     return None
 
 
+def _expand_packed_rows(
+    extracted: Sequence[Sequence[Any]],
+    header_rows: int,
+    raw_rows: Sequence[Any],
+) -> list[tuple[list[str], int | None, float | None]]:
+    """把 PyMuPDF 压成单行的多行表体按换行拆回多行。
+
+    三线表/统计公报表只有表头横线时，``find_tables()`` 常把整段表体压成一行，
+    每个单元格是等行数的换行文本（如产品、单位、产量、增速四列各 9 行）。
+    仅在所有非空单元格都含换行且行数完全一致时拆分，避免误拆正常多行文本。
+    """
+    plain: list[tuple[list[str], int | None, float | None]] = [
+        ([str(v or "").strip() for v in row], idx, None) for idx, row in enumerate(extracted)
+    ]
+    if len(extracted) > 3:
+        return plain
+    expanded: list[tuple[list[str], int | None, float | None]] = []
+    for r, row in enumerate(extracted):
+        values = [str(v or "").strip() for v in row]
+        if (
+            r >= max(header_rows, 1)
+            and len(values) >= 2
+            and all(value and "\n" in value for value in values)
+        ):
+            parts = [
+                [line.strip() for line in value.splitlines() if line.strip()] for value in values
+            ]
+            counts = {len(part) for part in parts}
+            if len(counts) == 1:
+                count = next(iter(counts))
+                if count >= 2:
+                    bbox = getattr(raw_rows[r], "bbox", None) if r < len(raw_rows) else None
+                    size = _raw_bbox_size(bbox)
+                    height = size[1] / count if size is not None else None
+                    for index in range(count):
+                        expanded.append(([part[index] for part in parts], None, height))
+                    continue
+        expanded.append((values, r, None))
+    return expanded
+
+
 def _table_from_raw(
     table: Any, box: Box, provenance_evidence: Evidence, provenance_confidence: float
 ) -> Table | None:
@@ -94,50 +135,53 @@ def _table_from_raw(
     if not extracted:
         return None
     raw_rows = getattr(table, "rows", None) or []
-    n_rows = len(extracted)
     n_cols = max((len(row) for row in extracted), default=0)
-    if n_rows <= 0 or n_cols <= 0:
+    if not extracted or n_cols <= 0:
         return None
     header_rows = int(getattr(table, "header_rows", 0) or 0)
-    if header_rows <= 0 and n_rows >= 2:
+    if header_rows <= 0 and len(extracted) >= 2:
         # PyMuPDF 1.28 的 Table 没有 header_rows 字段，表头在 ``table.header``：
         # ``external=False`` 表示首行即表头（表头行在表格框内）；``external=True`` 是框外
         # 独立表头行，不属于 rows，不能算作重复表头。
         header = getattr(table, "header", None)
         if header is not None and getattr(header, "external", True) is False:
             header_rows = 1
+    expanded = _expand_packed_rows(extracted, header_rows, raw_rows)
+    n_rows = len(expanded)
+    if n_rows <= 0:
+        return None
 
-    def cell_boxes(row_index: int) -> Sequence[Any] | None:
-        if row_index < len(raw_rows):
+    def cell_boxes(row_index: int | None) -> Sequence[Any] | None:
+        if row_index is not None and row_index < len(raw_rows):
             boxes = getattr(raw_rows[row_index], "cells", None)
             if boxes is not None:
                 return boxes
         return None
 
     def is_covered(row_index: int, col_index: int) -> bool:
-        row = extracted[row_index] if row_index < n_rows else ()
+        row = extracted[row_index] if row_index < len(extracted) else ()
         if col_index < len(row):
             return not (row[col_index] or "").strip()
         return True
 
     cells: list[Cell] = []
-    for r, row in enumerate(extracted):
-        raw = cell_boxes(r)
+    for r, (row, source_row, _height) in enumerate(expanded):
+        raw = cell_boxes(source_row)
         for c, value in enumerate(row):
             text = (value or "").strip()
             if not text:
                 continue
             row_span = 1
             col_span = 1
-            if raw is not None and c < len(raw) and raw[c] is not None:
+            if raw is not None and source_row is not None and c < len(raw) and raw[c] is not None:
                 bbox = raw[c]
                 while c + col_span < n_cols and c + col_span < len(raw):
-                    if is_covered(r, c + col_span) and raw[c + col_span] in (bbox, None):
+                    if is_covered(source_row, c + col_span) and raw[c + col_span] in (bbox, None):
                         col_span += 1
                     else:
                         break
-                rr = r + 1
-                while rr < n_rows:
+                rr = source_row + 1
+                while rr < len(extracted):
                     if not is_covered(rr, c):
                         break
                     below = cell_boxes(rr)
@@ -170,8 +214,15 @@ def _table_from_raw(
         scale = max(box.width, 1.0) / sum(column_widths)
         column_widths = [w * scale for w in column_widths]
     row_heights: list[float] = []
-    for r in range(n_rows):
-        bbox = getattr(raw_rows[r], "bbox", None) if r < len(raw_rows) else None
+    for _row, source_row, synthetic_height in expanded:
+        if synthetic_height is not None:
+            row_heights.append(synthetic_height)
+            continue
+        bbox = (
+            getattr(raw_rows[source_row], "bbox", None)
+            if source_row is not None and source_row < len(raw_rows)
+            else None
+        )
         size = _raw_bbox_size(bbox)
         row_heights.append(size[1] if size is not None else max(box.height, 1.0) / n_rows)
     return Table(

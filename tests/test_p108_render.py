@@ -484,6 +484,38 @@ def test_table_from_raw_reads_pymupdf_header_and_none_continuation_cells():
     assert parsed is not None and parsed.header_rows == 0
 
 
+def test_table_from_raw_splits_packed_multiline_body_rows():
+    """三线表只有表头横线时 PyMuPDF 把表体压成一行，应按等行数换行拆回多行。"""
+    top = Box(0, 0, 90, 10)
+    body = [Box(0, 10, 30, 40), Box(30, 10, 60, 40), Box(60, 10, 90, 40)]
+    raw = _FakeRawTable(
+        extracted=[
+            ["产品", "单位", "产量"],
+            ["原煤\n原油\n天然气", "亿吨\n万吨\n亿立方米", "48.5\n21608.7\n2620.6"],
+        ],
+        boxes=[[top, top, top], body],
+        header_rows=1,
+    )
+    table = _table_from_raw(raw, Box(0, 0, 90, 40), Evidence.RULE, 0.95)
+    assert table is not None
+    assert (table.rows, table.cols, table.header_rows) == (4, 3, 1)
+    mapped = {(cell.row, cell.col): cell for cell in table.cells}
+    assert len(mapped) == 12
+    assert mapped[(0, 0)].text == "产品" and mapped[(0, 0)].is_header is True
+    assert mapped[(1, 0)].text == "原煤" and mapped[(3, 2)].text == "2620.6"
+    assert mapped[(3, 2)].is_header is False
+    assert all(cell.row_span == 1 and cell.col_span == 1 for cell in table.cells)
+
+    unequal = _FakeRawTable(
+        extracted=[["A", "B"], ["x\ny", "1\n2\n3"]],
+        boxes=[[top, top], [Box(0, 10, 45, 30), Box(45, 10, 90, 30)]],
+        header_rows=1,
+    )
+    parsed = _table_from_raw(unequal, Box(0, 0, 90, 30), Evidence.RULE, 0.95)
+    assert parsed is not None and parsed.rows == 2
+    assert {(cell.row, cell.col): cell.text for cell in parsed.cells}[(1, 0)] == "x\ny"
+
+
 def test_fill_tables_prefers_iou_match_and_falls_back_to_region_lines():
     region = _grid_region()
     far_raw = _FakeRawTable(
