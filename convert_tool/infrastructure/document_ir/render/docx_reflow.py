@@ -54,9 +54,7 @@ __all__ = ["render_docx", "write_docx"]
 
 _DATA_URI_RE = re.compile(r"^data:image/[^;]+;base64,(?P<data>.+)$", re.DOTALL)
 # XML 1.0 不允许 C0/C1 控制字符、孤立代理项与 U+FFFE/FFFF；PDF 文本层偶尔带这些字节。
-_XML_ILLEGAL_RE = re.compile(
-    r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\ud800-\udfff\ufffe\uffff]"
-)
+_XML_ILLEGAL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\ud800-\udfff\ufffe\uffff]")
 
 
 def _xml_safe(text: str) -> str:

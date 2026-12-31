@@ -238,9 +238,7 @@ def score_docx_stream(
     return out
 
 
-def _task(
-    args: tuple[int, str, str, str, str, str, dict[str, Any]]
-) -> dict[str, Any]:
+def _task(args: tuple[int, str, str, str, str, str, dict[str, Any]]) -> dict[str, Any]:
     index, clip_id, group, clip_path, out_dir, pdf_rel, gt_entry = args
     clip = Path(clip_path)
     target = Path(out_dir) / f"{index:03d}" / f"{clip.stem}.docx"
@@ -342,8 +340,12 @@ def run(
             }
         )
     overall = eval_render.finalize(acc)
-    overall["mean_editable_ratio"] = round(sum(editable_ratios) / len(editable_ratios), 4) if editable_ratios else 0.0
-    overall["editable_document_rate"] = round(all_editable_docs / total_docs, 4) if total_docs else 0.0
+    overall["mean_editable_ratio"] = (
+        round(sum(editable_ratios) / len(editable_ratios), 4) if editable_ratios else 0.0
+    )
+    overall["editable_document_rate"] = (
+        round(all_editable_docs / total_docs, 4) if total_docs else 0.0
+    )
     groups = {
         name: sum(1 for row in rows if row.get("group") == name and not row.get("error"))
         for name in ("local", "public")
@@ -369,8 +371,11 @@ def run(
     return payload
 
 
-def _baseline_checks(overall: dict[str, Any], baseline: dict[str, Any]) -> list[tuple[str, float, float, bool]]:
+def _baseline_checks(
+    overall: dict[str, Any], baseline: dict[str, Any]
+) -> list[tuple[str, float, float, bool]]:
     thresholds = baseline.get("metrics", baseline.get("thresholds", {}))
+
     def value(key: str, default: float = 0.0) -> float:
         node: Any = thresholds
         for part in key.split("."):
@@ -383,13 +388,29 @@ def _baseline_checks(overall: dict[str, Any], baseline: dict[str, Any]) -> list[
     heading = overall["heading"]
     checks = [
         ("heading.f1", heading["f1"], value("heading.f1")),
-        ("heading.level_acc_on_hit", heading["level_acc_on_hit"], value("heading.level_acc_on_hit")),
+        (
+            "heading.level_acc_on_hit",
+            heading["level_acc_on_hit"],
+            value("heading.level_acc_on_hit"),
+        ),
         ("list.f1", overall["list"]["f1"], value("list.f1")),
         ("paragraph.f1", overall["paragraph"]["f1"], value("paragraph.f1")),
-        ("reading_order.kendall_tau", overall["reading_order"]["kendall_tau"], value("reading_order.kendall_tau")),
+        (
+            "reading_order.kendall_tau",
+            overall["reading_order"]["kendall_tau"],
+            value("reading_order.kendall_tau"),
+        ),
         ("table_cell.f1", overall["table_cell"]["f1"], value("table_cell.f1")),
-        ("editable.mean_editable_ratio", overall["mean_editable_ratio"], value("editable.mean_editable_ratio")),
-        ("editable.editable_document_rate", overall["editable_document_rate"], value("editable.editable_document_rate")),
+        (
+            "editable.mean_editable_ratio",
+            overall["mean_editable_ratio"],
+            value("editable.mean_editable_ratio"),
+        ),
+        (
+            "editable.editable_document_rate",
+            overall["editable_document_rate"],
+            value("editable.editable_document_rate"),
+        ),
     ]
     return [(name, actual, required, actual >= required) for name, actual, required in checks]
 
@@ -431,9 +452,7 @@ def build_report(payload: dict[str, Any], baseline: dict[str, Any]) -> str:
     for name, actual, required, ok in checks:
         lines.append(f"| {name} | {actual:.4f} | {required:.4f} | {'达标' if ok else '未达'} |")
     lines.append("")
-    lines.append(
-        f"- 判定：{sum(1 for *_, ok in checks if ok)}/{len(checks)} 项不低于 P1-07 基线。"
-    )
+    lines.append(f"- 判定：{sum(1 for *_, ok in checks if ok)}/{len(checks)} 项不低于 P1-07 基线。")
     if payload["errors"]:
         lines.append("")
         lines.append("**失败切片**：")

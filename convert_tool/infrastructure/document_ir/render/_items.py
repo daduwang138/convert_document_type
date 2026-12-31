@@ -114,9 +114,7 @@ def table_grid(table: Table) -> TableGrid | None:
         # 单元格的跨行区）。Word 的合并必须是非重叠矩形，这里按锚点收缩跨度到
         # 最大无冲突矩形，保证 Markdown/HTML/Word 三路网格一致且可渲染。
         while (row_span > 1 or col_span > 1) and any(
-            (row + dr, col + dc) in occupied
-            for dr in range(row_span)
-            for dc in range(col_span)
+            (row + dr, col + dc) in occupied for dr in range(row_span) for dc in range(col_span)
         ):
             if col_span > 1:
                 col_span -= 1
