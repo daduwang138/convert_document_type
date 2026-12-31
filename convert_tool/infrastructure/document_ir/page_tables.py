@@ -602,6 +602,58 @@ def refine_with_geometry(page_obj: Any, table: Table, box: Box) -> Table:
     )
 
 
+def _column_bands(
+    chunks: Sequence[_Chunk], page_width: float, page_height: float
+) -> list[list[list[_Chunk]]]:
+    """整页表带检测为空时，按双栏竖直空白分栏重试（左右并排独立表）。"""
+    body = [c for c in chunks if page_height * 0.08 <= c.center_y <= page_height * 0.92]
+    if len(body) < MIN_BAND_CELLS * 2:
+        return []
+    intervals = sorted((c.x0, c.x1) for c in body)
+    merged: list[list[float]] = [[intervals[0][0], intervals[0][1]]]
+    for start, end in intervals[1:]:
+        if start <= merged[-1][1] + 1e-6:
+            merged[-1][1] = max(merged[-1][1], end)
+        else:
+            merged.append([start, end])
+    min_gap = max(12.0, page_width * 0.03)
+    gaps = [
+        (right[0] - left[1], left[1], right[0])
+        for left, right in zip(merged, merged[1:], strict=False)
+        if right[0] - left[1] >= min_gap
+    ]
+    if not gaps:
+        return []
+    _, gap_start, gap_end = max(gaps, key=lambda item: item[0])
+    left = [c for c in chunks if c.x1 <= gap_start + 1e-6]
+    right = [c for c in chunks if c.x0 >= gap_end - 1e-6]
+    if (
+        len(left) < MIN_BAND_CELLS
+        or len(right) < MIN_BAND_CELLS
+        or max(c.x1 for c in left) - min(c.x0 for c in left) < page_width * 0.2
+        or max(c.x1 for c in right) - min(c.x0 for c in right) < page_width * 0.2
+    ):
+        return []
+    left_bands = _candidate_bands(_cluster_rows(left))
+    right_bands = _candidate_bands(_cluster_rows(right))
+
+    def span_4rows(band: list[list[_Chunk]]) -> tuple[float, float] | None:
+        if len(band) < 4:
+            return None
+        chunks = [c for row in band for c in row]
+        return min(c.y0 for c in chunks), max(c.y1 for c in chunks)
+
+    def overlaps(band: list[list[_Chunk]], other: list[list[_Chunk]]) -> bool:
+        a, b = span_4rows(band), span_4rows(other)
+        if a is None or b is None:
+            return False
+        return min(a[1], b[1]) - max(a[0], b[0]) > 0.0
+
+    if not any(overlaps(lband, rband) for lband in left_bands for rband in right_bands):
+        return []
+    return left_bands + right_bands
+
+
 def detect_page_tables(
     page_obj: Any,
     page_width: float,
@@ -618,6 +670,8 @@ def detect_page_tables(
         return []
     rows = _cluster_rows(chunks)
     bands = _candidate_bands(rows)
+    if not bands:
+        bands = _column_bands(chunks, page_width, page_height)
     if not bands:
         return []
     pymupdf = load_pymupdf()

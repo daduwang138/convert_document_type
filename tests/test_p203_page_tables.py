@@ -25,6 +25,7 @@ from convert_tool.infrastructure.document_ir.page_tables import (
     _candidate_bands,
     _cell_text_weight,
     _Chunk,
+    _column_bands,
     _is_prose_column,
     _numeric_continuation_row,
     _page_chunks,
@@ -582,3 +583,36 @@ def test_refine_with_geometry_adds_single_column_for_wide_table(tmp_path: Path) 
         document.close()
     assert (refined.rows, refined.cols) == (4, 5)
     assert {cell.text for cell in refined.cells} >= {"Alpha", "0.98", "High", "ok", "7"}
+
+
+def _side_by_side_chunks(left_rows: int, right_rows: int, right_y0: float = 90.0) -> list[_Chunk]:
+    chunks: list[_Chunk] = []
+    for row in range(left_rows):
+        y = 80.0 + row * 20
+        for col, text in enumerate(("Method", "0.98", "High")):
+            x = 40.0 + col * 55
+            chunks.append(_Chunk(text, x, y, x + 45, y + 10))
+    for row in range(right_rows):
+        y = right_y0 + row * 20
+        for col, text in enumerate(("Model", "0.87", "Low")):
+            x = 250.0 + col * 45
+            chunks.append(_Chunk(text, x, y, x + 38, y + 10))
+    return chunks
+
+
+def test_column_bands_retrieves_overlapping_side_by_side_tables() -> None:
+    bands = _column_bands(_side_by_side_chunks(4, 4), 420.0, 400.0)
+    assert len(bands) == 2
+    assert {len(band) for band in bands} == {4}
+    xs = [min(c.x0 for row in band for c in row) for band in bands]
+    assert xs == [40.0, 250.0]
+
+
+def test_column_bands_requires_four_rows_on_both_sides() -> None:
+    """单侧仅 3 行时可能是图表刻度/表头碎片，不启用并排分栏重试。"""
+    assert _column_bands(_side_by_side_chunks(3, 4), 420.0, 400.0) == []
+    assert _column_bands(_side_by_side_chunks(4, 3), 420.0, 400.0) == []
+
+
+def test_column_bands_requires_vertical_overlap() -> None:
+    assert _column_bands(_side_by_side_chunks(4, 4, right_y0=220.0), 420.0, 400.0) == []
