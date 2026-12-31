@@ -613,7 +613,7 @@ def _parse_marker(text: str) -> _Marker:
         # 对英文正文断句行首（如“16 (Tables...”）不作列表编号依据，仅当后接大写英文单词时才保留候选
         if re.match(r"^[\u4e00-\u9fff]", rest):
             return _Marker("arabic_space", rest, dot_depth=1, ordered=True)
-        if re.match(r"^[A-Z][A-Za-z]{2,}", rest):
+        if re.match(r"^[A-Z][^\W\d_]{2,}(?=\s|$)", rest):
             return _Marker("arabic_space", rest, dot_depth=1, ordered=False)
     return _Marker("none", t)
 

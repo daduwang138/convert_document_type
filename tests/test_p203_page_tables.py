@@ -247,6 +247,51 @@ def test_chart_detection_accepts_fill_only_bars() -> None:
     assert is_chart_like_table(_Page(), Box(0.0, 0.0, 200.0, 120.0), text_units=5)
 
 
+def test_chart_detection_accepts_two_color_bars_with_varying_lengths() -> None:
+    """双色堆叠条形图（浅/深两系列）不应因颜色数少于 4 被漏判。"""
+    from convert_tool.infrastructure.document_ir.model import Box
+    from convert_tool.infrastructure.document_ir.page_tables import is_chart_like_table
+
+    class _Page:
+        def get_drawings(self) -> list[dict[str, object]]:
+            widths = [5, 8, 10, 12, 15, 18, 20, 22, 25, 28]
+            return [
+                {
+                    "rect": pymupdf.Rect(10, 10 + index * 10, 10 + width, 17 + index * 10),
+                    "fill": (0.53, 0.71, 0.94) if index % 2 else (0.05, 0.25, 0.45),
+                    "color": None,
+                }
+                for index, width in enumerate(widths)
+            ]
+
+    assert is_chart_like_table(_Page(), Box(0.0, 0.0, 200.0, 120.0), text_units=5)
+
+
+def test_two_color_grid_shading_is_not_chart() -> None:
+    """灰度斑马纹表格底纹即使列宽不同，也不应被当作双色条形图。"""
+    from convert_tool.infrastructure.document_ir.model import Box
+    from convert_tool.infrastructure.document_ir.page_tables import is_chart_like_table
+
+    class _Page:
+        def get_drawings(self) -> list[dict[str, object]]:
+            widths = [24.5, 23.7, 35.2, 28.4, 29.1, 28.1]
+            return [
+                {
+                    "rect": pymupdf.Rect(
+                        10 + index * 30,
+                        10 + index * 20,
+                        10 + index * 30 + width,
+                        25 + index * 20,
+                    ),
+                    "fill": (0.96, 0.96, 0.95) if index % 2 else (0.92, 0.93, 0.93),
+                    "color": None,
+                }
+                for index, width in enumerate(widths)
+            ]
+
+    assert not is_chart_like_table(_Page(), Box(0.0, 0.0, 300.0, 180.0), text_units=5)
+
+
 def test_table_shading_is_not_chart() -> None:
     """整行整列的表格底纹（宽矩形）不是图表柱体。"""
     from convert_tool.infrastructure.document_ir.model import Box

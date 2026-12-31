@@ -133,7 +133,19 @@ def is_chart_like_table(page_obj: Any, box: Box, *, text_units: int) -> bool:
     if len(shapes) / text_units < CHART_SHAPE_RATIO:
         return False
     colors = {tuple(round(float(c), 2) for c in drawing["fill"]) for drawing in shapes}
-    return len(colors) >= CHART_COLOR_MIN
+    if len(colors) >= CHART_COLOR_MIN:
+        return True
+    if len(colors) != 2:
+        return False
+    # 双色堆叠/分组条形图（浅色+深色两系列）颜色数不到 4，但柱体长边
+    # 随数据变化；表格单元格底纹则按固定列宽/行高成网格重复。
+    # 排除灰度斑马纹/隔行底纹（颜色近中性且饱和度极低）。
+    if max(max(color) - min(color) for color in colors) < 0.15:
+        return False
+    long_sides = {
+        round(max(drawing["rect"].width, drawing["rect"].height), 1) for drawing in shapes
+    }
+    return len(long_sides) >= 4 and len(long_sides) / len(shapes) >= 0.25
 
 
 @dataclass(frozen=True)

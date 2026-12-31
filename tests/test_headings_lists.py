@@ -656,3 +656,10 @@ def test_dense_title_figure_page_guard_forces_body_without_outline() -> None:
     p = Page(index=0, width=595.0, height=842.0, regions=tuple(regs))
     out = classify_page_headings_lists(p, context=build_structure_context([p], outline=()))
     assert not [x for x in _all_paras(out) if x.role is ParagraphRole.HEADING]
+
+
+def test_wrapped_line_with_number_and_closing_paren_is_not_list_marker() -> None:
+    from convert_tool.infrastructure.document_ir.headings_lists import _parse_marker
+
+    assert _parse_marker("4 Argon) to 225 (Claude Opus 4.8).").kind == "none"
+    assert _parse_marker("3 Methods").kind == "arabic_space"
