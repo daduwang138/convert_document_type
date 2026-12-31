@@ -319,6 +319,33 @@ def is_formula_like_table(table: Table) -> bool:
     return _is_formula_heavy([cell.text for cell in table.cells if cell.text.strip()])
 
 
+PROSE_CELL_MIN_CHARS = 12
+PROSE_CELL_MIN_CELLS = 4
+PROSE_CELL_MIN_COLUMNS = 3
+PROSE_CELL_MIN_TABLE_COLS = 5
+PROSE_CELL_MIN_FRACTION = 0.5
+
+
+def is_prose_like_table(table: Table) -> bool:
+    """检测多栏正文/报纸段落被错当成宽表的情况（而非表内少量长描述列）。"""
+    if table.cols < PROSE_CELL_MIN_TABLE_COLS or table.rows < 3:
+        return False
+    cells = [cell for cell in table.cells if cell.text.strip()]
+    if not cells:
+        return False
+    prose_cells = [
+        cell
+        for cell in cells
+        if len(cell.text.strip()) >= PROSE_CELL_MIN_CHARS
+        and any(mark in cell.text for mark in "。；")
+    ]
+    if len(prose_cells) < PROSE_CELL_MIN_CELLS:
+        return False
+    if len(prose_cells) / len(cells) < PROSE_CELL_MIN_FRACTION:
+        return False
+    return len({cell.col for cell in prose_cells}) >= PROSE_CELL_MIN_COLUMNS
+
+
 def _band_is_table(band: Sequence[Sequence[_Chunk]]) -> bool:
     if len(band) < MIN_BAND_ROWS:
         return False

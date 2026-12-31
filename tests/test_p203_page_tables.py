@@ -33,6 +33,7 @@ from convert_tool.infrastructure.document_ir.page_tables import (
     _table_row_like,
     detect_page_tables,
     is_formula_like_table,
+    is_prose_like_table,
     refine_with_geometry,
     replace_with_page_tables,
 )
@@ -711,6 +712,33 @@ def test_band_rejects_formula_fragments_but_keeps_numeric_error_cells() -> None:
     assert not _is_formula_cell("PTv3 9,036 ↑34.1×")
     assert not _band_is_table(formula_band)
     assert _band_is_table(numeric_band)
+
+
+def test_prose_like_table_rejects_multicolumn_news_text() -> None:
+    prose = "一季度工业增加值同比增长，制造业投资保持较快增长。"
+    prose_cells = tuple(
+        Cell(text=prose, row=index // 3, col=index % 3, row_span=1, col_span=1)
+        for index in range(6)
+    )
+    news_table = Table(
+        rows=3,
+        cols=6,
+        cells=prose_cells,
+        provenance=Evidence.RULE,
+    )
+    numeric = Table(
+        rows=3,
+        cols=6,
+        cells=(
+            Cell(text="指标", row=0, col=0, row_span=1, col_span=1),
+            Cell(text="产量", row=0, col=1, row_span=1, col_span=1),
+            Cell(text="48.5", row=1, col=0, row_span=1, col_span=1),
+            Cell(text="增长 1.4%", row=1, col=1, row_span=1, col_span=1),
+        ),
+        provenance=Evidence.RULE,
+    )
+    assert is_prose_like_table(news_table)
+    assert not is_prose_like_table(numeric)
 
 
 def test_formula_like_table_detects_equation_array() -> None:

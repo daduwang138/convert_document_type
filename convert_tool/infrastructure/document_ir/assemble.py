@@ -530,8 +530,11 @@ def _fill_tables(
 
                 block = refine_with_geometry(page_obj, block, region.box)
         if block is not None:
-            from .page_tables import is_formula_like_table
+            from .page_tables import is_formula_like_table, is_prose_like_table
 
+            if is_prose_like_table(block) and region.lines:
+                out.append(replace(region, type=RegionType.BODY))
+                continue
             if is_formula_like_table(block):
                 out.append(replace(region, type=RegionType.FORMULA))
                 continue
