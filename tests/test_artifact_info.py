@@ -212,8 +212,8 @@ def test_pdf_to_docx_fixed_reports_fixed_and_page_match(tmp_path):
     assert reported[0].page_count_match is True
 
 
-def test_pdf_to_docx_auto_single_column_two_col_guard_reports_fixed(tmp_path):
-    """自动模式命中单页高密度多栏保护落版为文本框：接口与前端能识别并提示。"""
+def test_pdf_to_docx_auto_single_column_two_col_guard_reports_editable(tmp_path):
+    """自动模式单页高密度多栏优先可重排/混合，不再整份落版为文本框。"""
     from convert_tool.infrastructure.converters.pdf import PdfToDocxConverter
 
     pdf = tmp_path / "two-col.pdf"
@@ -228,8 +228,8 @@ def test_pdf_to_docx_auto_single_column_two_col_guard_reports_fixed(tmp_path):
     )
     PdfToDocxConverter(scanned_fallback=None, docx_page_counter=lambda _p: 1).convert(context)
 
-    assert reported and reported[-1].kind == "fixed"
-    assert reported[-1].textbox_ratio == 1.0
+    assert reported and reported[-1].kind in {"reflow", "mixed"}
+    assert reported[-1].textbox_ratio == 0.0
 
 
 def test_pdf_to_docx_explicit_flow_does_not_launch_office_for_report(tmp_path, monkeypatch):

@@ -26,14 +26,23 @@ KIND_LABELS = {
 }
 
 
+FIXED_TEXTBOX_RATIO = 0.95
+
+
 def classify(counts: dict, images: int = 0) -> str:
     """按文字所在的位置判断产物形态。"""
     if counts["chars"] == 0:
         return "raster" if images else "empty"
     if counts["textboxes"] == 0:
         return "reflow"
-    if counts["body_paragraphs"] == 0:
+    body = counts.get("body_paragraphs", 0)
+    if body == 0:
         return "fixed"
+    textbox_paragraphs = counts.get("textbox_paragraphs")
+    if textbox_paragraphs is not None:
+        total = body + textbox_paragraphs
+        if total and textbox_paragraphs / total >= FIXED_TEXTBOX_RATIO:
+            return "fixed"
     return "mixed"
 
 

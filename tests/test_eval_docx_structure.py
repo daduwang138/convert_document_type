@@ -99,6 +99,28 @@ def test_classify_rules():
     assert (
         eval_docx_structure.classify({"chars": 5, "textboxes": 3, "body_paragraphs": 2}) == "mixed"
     )
+    assert (
+        eval_docx_structure.classify(
+            {
+                "chars": 500,
+                "textboxes": 30,
+                "body_paragraphs": 1,
+                "textbox_paragraphs": 999,
+            }
+        )
+        == "fixed"
+    )
+    assert (
+        eval_docx_structure.classify(
+            {
+                "chars": 500,
+                "textboxes": 30,
+                "body_paragraphs": 50,
+                "textbox_paragraphs": 50,
+            }
+        )
+        == "mixed"
+    )
 
 
 def test_summarize_aggregates_samples():

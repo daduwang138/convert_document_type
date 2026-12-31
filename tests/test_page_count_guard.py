@@ -113,10 +113,11 @@ def test_enforce_page_count_skips_when_renderer_unavailable(tmp_path):
     assert target.read_bytes() == b"flow-sentinel"
 
 
-def test_enforce_page_count_falls_back_to_fixed_then_raster(tmp_path):
+def test_enforce_page_count_falls_back_to_mixed_then_raster(tmp_path, monkeypatch):
     from docx import Document
     from docx.oxml.ns import qn
 
+    from convert_tool.infrastructure.converters.docx_structure import inspect_docx
     from convert_tool.infrastructure.converters.page_guard import enforce_page_count
 
     pdf = tmp_path / "two.pdf"
@@ -124,21 +125,24 @@ def test_enforce_page_count_falls_back_to_fixed_then_raster(tmp_path):
     target = tmp_path / "flow.docx"
     target.write_bytes(b"flow-sentinel")
 
-    # 第 1 次：流式 3 页不一致；第 2 次：固定版式 2 页一致 -> 保留固定版式
+    # 流式 3 页不一致；自动回退新建可重排稿（页数 2）并保留可编辑文本。
     calls = {"n": 0}
 
-    def fixed_ok(_path: Path) -> int:
+    def counter(_path: Path) -> int:
         calls["n"] += 1
         return 3 if calls["n"] == 1 else 2
 
-    status = enforce_page_count(pdf, target, 2, counter=fixed_ok)
+    status = enforce_page_count(pdf, target, 2, counter=counter)
     assert status == "fixed"
     document = Document(str(target))
-    assert len(document.sections) == 2
     assert "Page 2 heading" in _text(document)
-    assert list(document.element.body.iter(qn("w:txbxContent")))
+    assert not list(document.element.body.iter(qn("w:txbxContent")))
+    assert inspect_docx(target)["kind"] in {"reflow", "mixed"}
 
-    # 固定版式仍不一致 -> 整页原图兜底
+    # 自动可重排也失败且固定版式仍不一致 -> 整页原图兜底
+    from convert_tool.infrastructure.converters import page_guard
+
+    monkeypatch.setattr(page_guard, "_try_mixed_fallback", lambda *_a, **_k: False)
     target2 = tmp_path / "flow2.docx"
     target2.write_bytes(b"flow-sentinel")
     sequence = iter([3, 4])
@@ -148,6 +152,28 @@ def test_enforce_page_count_falls_back_to_fixed_then_raster(tmp_path):
     assert len(raster.sections) == 2
     assert not _text(raster).strip()
     assert list(raster.element.body.iter(qn("wp:anchor")))
+
+
+def test_try_mixed_fallback_skips_oversize_pdf(tmp_path):
+    from convert_tool.infrastructure.converters.page_guard import _try_mixed_fallback
+
+    called = {"counter": 0}
+
+    def counter(_path: Path) -> int:
+        called["counter"] += 1
+        return 1
+
+    assert (
+        _try_mixed_fallback(
+            tmp_path / "big.pdf",
+            tmp_path / "out.docx",
+            201,
+            counter,
+            reason="超页数",
+        )
+        is False
+    )
+    assert called["counter"] == 0
 
 
 def test_enforce_page_count_fixed_already_mismatch_goes_raster(tmp_path):
@@ -186,18 +212,19 @@ def test_fixed_layout_vertical_text_keeps_searchable_text(tmp_path):
     assert "VerticalLabel" in _text(doc)
 
 
-def test_converter_flow_page_mismatch_auto_falls_back_to_fixed(tmp_path):
+def test_converter_flow_page_mismatch_auto_falls_back_to_mixed(tmp_path):
     from docx import Document
     from docx.oxml.ns import qn
 
     from convert_tool.domain.value_objects import ConversionKey, FileFormat
     from convert_tool.infrastructure.converters.contracts import ConversionContext
+    from convert_tool.infrastructure.converters.docx_structure import inspect_docx
     from convert_tool.infrastructure.converters.pdf import PdfToDocxConverter
 
     pdf = tmp_path / "two.pdf"
     _make_pdf(pdf, pages=2)
     target = tmp_path / "out.docx"
-    # 初稿 3 页；保真链修复后仍是 3 页；固定版式临时文件 2 页
+    # 初稿 3 页；保真链修复后仍是 3 页；自动可重排回退临时文件 2 页
     sequence = iter([3, 3, 2])
 
     converter = PdfToDocxConverter(
@@ -207,9 +234,9 @@ def test_converter_flow_page_mismatch_auto_falls_back_to_fixed(tmp_path):
     converter.convert(ConversionContext(key=key, source_path=pdf, target_path=target))
 
     document = Document(str(target))
-    assert len(document.sections) == 2
     assert "Page 2 heading" in _text(document)
-    assert list(document.element.body.iter(qn("w:txbxContent")))
+    assert not list(document.element.body.iter(qn("w:txbxContent")))
+    assert inspect_docx(target)["kind"] in {"reflow", "mixed"}
 
 
 def test_converter_fixed_layout_page_mismatch_uses_raster(tmp_path, monkeypatch):

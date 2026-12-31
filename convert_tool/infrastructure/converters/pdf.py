@@ -700,9 +700,25 @@ class PdfToDocxConverter:
             return _PLAN_FLOW, engine
 
         if plan.route is Route.FIXED_LAYOUT:
+            from .page_guard import _fallback_fixed, rendered_docx_page_count
             from .pdf_fixed_layout import build_fixed_layout
 
-            logger.info("单页多栏文档流式重排会丢失栏序，自动改用定位式可编辑文本落版")
+            logger.info("单页高密度多栏优先尝试可重排/混合渲染，避免整份文本框落版")
+            if _fallback_fixed(
+                context.source_path,
+                context.target_path,
+                source_pages,
+                self._docx_page_counter or rendered_docx_page_count,
+                reason=plan.reason,
+                on_pages=(
+                    (lambda pages: metrics.__setitem__("output_pages", pages))
+                    if metrics is not None
+                    else None
+                ),
+            ):
+                context.progress(99)
+                return _PLAN_DONE, engine
+            logger.warning("自动可重排/混合兜底失败，退回定位式固定版式")
             build_fixed_layout(
                 context.source_path,
                 context.target_path,

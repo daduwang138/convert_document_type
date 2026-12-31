@@ -131,6 +131,65 @@ def _swap_in(temp: Path, target: Path) -> None:
     os.replace(temp, target)
 
 
+def _try_mixed_fallback(
+    source_pdf: Path,
+    target_docx: Path,
+    source_pages: int,
+    counter: PageCounter,
+    *,
+    reason: str,
+    on_pages: Callable[[int | None], None] | None = None,
+) -> bool:
+    """自动降级优先走可重排/混合渲染，而不是整份文本框固定落版。
+
+    仅对中等页数文本型 PDF 尝试，避免超大样本在自动兜底里耗时失控；超过阈值
+    或模型渲染不出有效文本时返回 False，由调用方继续固定版式/整页原图兜底。
+    """
+    if source_pages > 200:
+        return False
+    from ..document_ir.assemble import assemble_document_model
+    from ..document_ir.render.docx_reflow import write_docx
+    from .docx_structure import inspect_docx
+
+    temp = target_docx.with_name(f".{target_docx.stem}.mixed{target_docx.suffix}")
+    try:
+        model = assemble_document_model(source_pdf)
+        if not model.pages:
+            return False
+        write_docx(model, temp)
+        info = inspect_docx(temp)
+        if info.get("chars", 0) <= 0 or info.get("kind") not in {"reflow", "mixed"}:
+            logger.warning("自动混合/可重排回退产物无有效文本，继续固定版式：%s", reason)
+            return False
+        output_pages = counter(temp) if counter is not None else None
+        if output_pages is not None and output_pages != source_pages:
+            logger.info(
+                "自动可重排/混合回退页数与源 PDF 不一致（源 %d，输出 %d），按页数优化目标保留可编辑稿",
+                source_pages,
+                output_pages,
+            )
+        _swap_in(temp, target_docx)
+        if on_pages is not None:
+            on_pages(output_pages)
+        logger.info(
+            "页数守护：%s，自动回退为可重排/混合渲染（产物 %s，正文段落 %d、文本框 %d）",
+            reason,
+            info.get("kind"),
+            info.get("body_paragraphs", 0),
+            info.get("textboxes", 0),
+        )
+        return True
+    except Exception as error:
+        logger.warning("自动可重排/混合回退失败，继续固定版式：%s", error)
+        return False
+    finally:
+        if temp.exists():
+            try:
+                temp.unlink()
+            except OSError:
+                pass
+
+
 def _fallback_fixed(
     source_pdf: Path,
     target_docx: Path,
@@ -140,7 +199,22 @@ def _fallback_fixed(
     reason: str = "流式结果页数不一致",
     on_pages: Callable[[int | None], None] | None = None,
 ) -> bool:
+    """自动兜底入口：优先可重排/混合渲染；失败再退回固定版式，最后整页原图。
+
+    函数名保留 `_fallback_fixed` 兼容既有调用与测试注入，但内部顺序已改为
+    先 `_try_mixed_fallback`，显式 `LayoutMode.FIXED` 仍直接走固定版式引擎。
+    """
     from .pdf_fixed_layout import build_fixed_layout
+
+    if _try_mixed_fallback(
+        source_pdf,
+        target_docx,
+        source_pages,
+        counter,
+        reason=reason,
+        on_pages=on_pages,
+    ):
+        return True
 
     temp = target_docx.with_name(f".{target_docx.stem}.fixed{target_docx.suffix}")
     try:
@@ -279,10 +353,11 @@ def enforce_page_count(
     allow_degrade: bool = True,
     on_rendered: Callable[[int | None], None] | None = None,
 ) -> str:
-    """核验并强制 Word 页数与源 PDF 一致。
+    """核验并守护 Word 产物页数/版面质量。
 
-    返回值：`matched`（原本一致）、`fixed`（已回退固定版式）、`raster`
-    （已回退整页原图）、`unverified`（无渲染引擎无法核验）、`kept`（兜底失败）。
+    返回值：`matched`（原本一致）、`fixed`（已自动兜底降级；优先可重排/混合渲染，
+    失败才固定版式）、`raster`（已回退整页原图）、`unverified`（无渲染引擎无法核验）、
+    `kept`（兜底失败或扫描件保留可编辑 OCR 结果）。
 
     `allow_degrade=False` 用于扫描件 OCR 路线：页数不一致时保留可编辑 OCR 结果
     并返回 `kept`，不再用固定版式/整页图片覆盖已识别出的可编辑文本。
@@ -365,7 +440,7 @@ def _judge_page_count(
         return "kept"
 
     logger.warning(
-        "Word 输出页数与源 PDF 不一致：源 %d 页，输出 %d 页；优先保证页数一致，改用保留原格式落版",
+        "Word 输出页数与源 PDF 不一致：源 %d 页，输出 %d 页；自动模式优先改用可重排/混合渲染保底",
         source_pages,
         rendered,
     )
