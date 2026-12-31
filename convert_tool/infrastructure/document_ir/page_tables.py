@@ -242,6 +242,16 @@ def _table_row_like(row: Sequence[_Chunk]) -> bool:
     return statistics.median(lengths) <= MAX_CELL_MEDIAN_CHARS
 
 
+def _numeric_continuation_row(row: Sequence[_Chunk]) -> bool:
+    """表带内被紧密数字列合并拉长、但字母/汉字量仍为数值行的续行。"""
+    if len(row) < MIN_ROW_CHUNKS:
+        return False
+    weights = [_cell_text_weight(c.text.strip()) for c in row if c.text.strip()]
+    if not weights:
+        return False
+    return statistics.median(weights) <= MAX_CELL_MEDIAN_CHARS and statistics.median(weights) == 0
+
+
 def _band_is_table(band: Sequence[Sequence[_Chunk]]) -> bool:
     if len(band) < MIN_BAND_ROWS:
         return False
@@ -337,7 +347,10 @@ def _candidate_bands(rows: Sequence[Sequence[_Chunk]]) -> list[list[list[_Chunk]
     current: list[list[_Chunk]] = []
     centers: list[float] = []
     for row in rows:
-        if _table_row_like(row):
+        table_like = _table_row_like(row)
+        if not table_like and current and _numeric_continuation_row(row):
+            table_like = True
+        if table_like:
             center = statistics.median(c.center_y for c in row)
             if current and center - centers[-1] > BAND_GAP_RATIO * max(
                 statistics.median(c.height for c in row), 6.0

@@ -22,6 +22,7 @@ from convert_tool.infrastructure.document_ir.page_tables import (
     _candidate_bands,
     _cell_text_weight,
     _Chunk,
+    _numeric_continuation_row,
     _table_row_like,
     detect_page_tables,
     replace_with_page_tables,
@@ -302,6 +303,14 @@ def test_numeric_cells_weight_does_not_reject_tight_numeric_table() -> None:
         _Chunk("that should not become a table row", 230, 40, 420, 50),
     ]
     assert _table_row_like(numeric_row)
+    assert _numeric_continuation_row(
+        [
+            _Chunk("p = 15 BFGS", 10, 20, 80, 30),
+            _Chunk("374 (28.80) 33 (3) 10,904", 90, 20, 220, 30),
+            _Chunk("16.10 (0.65) 80.10 (11.50)", 230, 20, 360, 30),
+        ]
+    )
+    assert not _numeric_continuation_row(prose_row)
     assert not _table_row_like(prose_row)
     band = [
         [
