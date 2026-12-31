@@ -382,6 +382,35 @@ def test_table_from_region_lines_rebuilds_borderless_grid():
     assert spanning.text.startswith("注：") and (spanning.row_span, spanning.col_span) == (1, 2)
 
 
+def test_table_from_region_lines_merges_wrapped_rows_and_keeps_column_slot():
+    """表体长文本宽于表头时仍归同一列，下一视觉行的续行并回该单元格。"""
+    region = _region(
+        RegionType.TABLE,
+        None,
+        box=Box(50, 100, 550, 200),
+        lines=(
+            _line("分类", 60, 100, 100, 110),
+            _line("说明", 320, 100, 360, 110),
+            _line("第一组", 60, 120, 120, 130),
+            _line("P01", 60, 140, 110, 150),
+            _line("这是一段超过十八个字符的较长说明文字", 320, 140, 540, 150),
+            _line("连续文字补充", 320, 152, 440, 162),
+            _line("P02", 60, 174, 110, 184),
+            _line("短", 320, 174, 350, 184),
+        ),
+    )
+
+    table = table_from_region_lines(region, page_index=2)
+
+    assert table is not None
+    assert (table.rows, table.cols) == (4, 2)
+    mapped = {(cell.row, cell.col): cell for cell in table.cells}
+    assert mapped[(0, 1)].text == "说明"
+    assert mapped[(1, 0)].text == "第一组"
+    assert mapped[(2, 1)].text == "这是一段超过十八个字符的较长说明文字 连续文字补充"
+    assert mapped[(3, 1)].text == "短"
+
+
 def test_table_from_region_lines_rejects_single_column_or_tiny_regions():
     key_value = _region(
         RegionType.TABLE,

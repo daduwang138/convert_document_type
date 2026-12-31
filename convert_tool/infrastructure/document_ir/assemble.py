@@ -321,6 +321,50 @@ def _cluster_rows(fragments: Sequence[tuple[Box, str]]) -> list[list[tuple[Box, 
     return rows
 
 
+def _merge_continuation_rows(
+    rows: Sequence[Sequence[tuple[Box, str]]],
+    region_left: float,
+    region_width: float,
+) -> list[list[tuple[Box, str]]]:
+    """把同一单元格内换行的续行并回上一逻辑行。
+
+    只吸收非首列、非跨列的单片段续行，且必须水平落在上一行某个较长
+    （>=18 字符）的单元格内，避免把表内小节标签或稀疏数据行误并。
+    """
+    merged: list[list[tuple[Box, str]]] = []
+    for row in rows:
+        ordered = sorted(row, key=lambda pair: pair[0].x0)
+        if len(ordered) == 1 and merged:
+            box, text = ordered[0]
+            if box.width > 0.5 * region_width or box.x0 <= region_left + 0.5 * region_width:
+                merged.append(ordered)
+                continue
+            target_index = -1
+            best_overlap = 0.0
+            for index, (prev_box, prev_text) in enumerate(merged[-1]):
+                overlap = min(box.x1, prev_box.x1) - max(box.x0, prev_box.x0)
+                if overlap <= 0 or len(prev_text.strip()) < 18:
+                    continue
+                ratio = overlap / max(min(box.width, prev_box.width), 1e-6)
+                if ratio > best_overlap:
+                    best_overlap, target_index = ratio, index
+            if target_index >= 0 and best_overlap >= 0.5:
+                prev_box, prev_text = merged[-1][target_index]
+                combined = (
+                    Box(
+                        min(prev_box.x0, box.x0),
+                        min(prev_box.y0, box.y0),
+                        max(prev_box.x1, box.x1),
+                        max(prev_box.y1, box.y1),
+                    ),
+                    f"{prev_text.rstrip()} {text.strip()}",
+                )
+                merged[-1][target_index] = combined
+                continue
+        merged.append(ordered)
+    return merged
+
+
 def table_from_region_lines(region: Region, page_index: int) -> Table | None:
     """无框线表格（三线表等）的网格重建：`find_tables` 漏检、但版面判为表格的区域。
 
@@ -340,9 +384,10 @@ def table_from_region_lines(region: Region, page_index: int) -> Table | None:
     if len(fragments) < 4:
         return None
     rows = _cluster_rows(fragments)
+    region_width = max(region.box.width, 1.0)
+    rows = _merge_continuation_rows(rows, region.box.x0, region_width)
     if len(rows) < 2:
         return None
-    region_width = max(region.box.width, 1.0)
     # 每个列槽记录 [min_x0, max_x1]；初始为空，逐行在线匹配。
     columns: list[list[float]] = []
     assignments: list[tuple[int, int, str, int, int]] = []  # (row, col, text, row_span, col_span)
@@ -365,8 +410,12 @@ def table_from_region_lines(region: Region, page_index: int) -> Table | None:
                 col_center = (col_x0 + col_x1) / 2
                 center = (box.x0 + box.x1) / 2
                 near_center = abs(center - col_center) <= max(4.0, 0.25 * (col_x1 - col_x0))
-                if ratio >= 0.5 or near_center:
-                    score = ratio + (0.01 if near_center else 0.0)
+                # 表头列宽可能远窄于表体长文本（如 Editorial objective 只有 78pt，
+                # 而描述列正文 180pt 且与表头左缘对齐）；仅同左缘扩展时复用该列，
+                # 不按较窄宽度归一化，避免把相邻的窄列（公式符号列）误并。
+                same_left = abs(box.x0 - col_x0) <= 1.0
+                if ratio >= 0.5 or near_center or same_left:
+                    score = ratio + (0.01 if near_center else 0.0) + (0.02 if same_left else 0.0)
                     if score > best_score:
                         best_score, best = score, col_index
             if best < 0:
