@@ -525,6 +525,12 @@ def _fill_tables(
         if block is None:
             # find_tables 漏检（三线表等无竖线表格）：用版面区域里的源行几何重建网格。
             block = table_from_region_lines(region, page_index)
+        if block is not None:
+            from .page_tables import is_formula_like_table
+
+            if is_formula_like_table(block):
+                out.append(replace(region, type=RegionType.FORMULA))
+                continue
         out.append(replace(region, block=block) if block is not None else region)
     return out
 

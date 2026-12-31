@@ -63,6 +63,13 @@ CHART_SHAPE_MIN = 8
 CHART_SHAPE_RATIO = 0.45
 CHART_COLOR_MIN = 4
 CHART_MAX_TEXT_UNITS = 80
+# 公式排版碎片（=、∑、∫、括号部件）与普通表格数值/± 误差列的区别：
+# 只有含字母/希腊字母的 ±、×、− 等才算公式单元，避免误伤数值误差表。
+_FORMULA_LAYOUT_CHARS = frozenset("⎡⎢⎣⎤⎥⎦⎧⎨⎩⎪⎛⎜⎝⎞⎟⎠︁︂︃︄︅︆︇︈︉︊︋︌︍")
+_FORMULA_STRONG_CHARS = frozenset("=∑∫∇∂√∞^′∥")
+_FORMULA_SIGN_CHARS = frozenset("±∓×÷−+|<>≤≥≈→←")
+FORMULA_CELL_MIN = 3
+FORMULA_CELL_FRACTION = 0.35
 
 
 @dataclass(frozen=True)
@@ -275,6 +282,42 @@ def _numeric_continuation_row(row: Sequence[_Chunk]) -> bool:
     return statistics.median(weights) <= MAX_CELL_MEDIAN_CHARS and statistics.median(weights) == 0
 
 
+def _is_formula_cell(text: str) -> bool:
+    """判断单元格文本是否属于公式排版碎片（而非数值/标签）。
+
+    常见表格符号 ±、×、÷ 及普通加减号不算公式；只有搭配希腊字母
+    （``α + β``、``θ − φ``、``αk > 0``）才视为公式片段，避免误伤
+    数值误差列、加速比表等正常表格。
+    """
+    stripped = text.strip()
+    if not stripped:
+        return False
+    if ":=" in stripped or "≔" in stripped:
+        return True
+    if any(char in _FORMULA_LAYOUT_CHARS for char in stripped):
+        return True
+    if any(char in _FORMULA_STRONG_CHARS for char in stripped):
+        return True
+    has_greek = any("\u0370" <= char <= "\u03ff" for char in stripped)
+    return has_greek and any(char in _FORMULA_SIGN_CHARS for char in stripped)
+
+
+def _is_formula_heavy(texts: Sequence[str]) -> bool:
+    if not texts:
+        return False
+    formula_cells = sum(1 for text in texts if _is_formula_cell(text))
+    threshold = max(FORMULA_CELL_MIN, round(len(texts) * FORMULA_CELL_FRACTION))
+    if formula_cells >= threshold:
+        return True
+    layout_cells = sum(1 for text in texts if any(char in _FORMULA_LAYOUT_CHARS for char in text))
+    return layout_cells >= 1 and formula_cells >= 2
+
+
+def is_formula_like_table(table: Table) -> bool:
+    """整张表主要由公式碎片组成时返回 True（供 layer 端回退为公式段落）。"""
+    return _is_formula_heavy([cell.text for cell in table.cells if cell.text.strip()])
+
+
 def _band_is_table(band: Sequence[Sequence[_Chunk]]) -> bool:
     if len(band) < MIN_BAND_ROWS:
         return False
@@ -324,6 +367,8 @@ def _band_is_table(band: Sequence[Sequence[_Chunk]]) -> bool:
     if long_fraction > (LARGE_BAND_MAX_LONG_FRACTION if relax else MAX_LONG_CELL_FRACTION):
         return False
     if columns < 3 and statistics.median(lengths) > TWO_COLUMN_MEDIAN_CHARS:
+        return False
+    if _is_formula_heavy(texts):
         return False
     return True
 

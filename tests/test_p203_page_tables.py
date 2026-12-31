@@ -31,6 +31,7 @@ from convert_tool.infrastructure.document_ir.page_tables import (
     _page_chunks,
     _table_row_like,
     detect_page_tables,
+    is_formula_like_table,
     refine_with_geometry,
     replace_with_page_tables,
 )
@@ -616,3 +617,53 @@ def test_column_bands_requires_four_rows_on_both_sides() -> None:
 
 def test_column_bands_requires_vertical_overlap() -> None:
     assert _column_bands(_side_by_side_chunks(4, 4, right_y0=220.0), 420.0, 400.0) == []
+
+
+def test_band_rejects_formula_fragments_but_keeps_numeric_error_cells() -> None:
+    """公式碎片（=、−、∑ 配字母）成带应拒绝；数值 ± 误差列不是公式。"""
+    from convert_tool.infrastructure.document_ir.page_tables import _is_formula_cell
+
+    def row(index: int, texts: list[str]) -> list[_Chunk]:
+        return [
+            _Chunk(text, 10 + col * 90, 20 + index * 14, 80 + col * 90, 32 + index * 14)
+            for col, text in enumerate(texts)
+        ]
+
+    formula_band = [
+        row(0, ["α ± β", "θ − φ", "αk > 0"]),
+        row(1, ["Name", "Value", "Score"]),
+        row(2, ["Alpha", "1.2", "3.4"]),
+    ]
+    numeric_band = [
+        row(0, ["Name", "Mean ± SD", "Score"]),
+        row(1, ["Alpha", "0.98 ± 0.02", "1.2"]),
+        row(2, ["Beta", "0.87 ± 0.03", "3.4"]),
+    ]
+    assert _is_formula_cell("α ± β")
+    assert _is_formula_cell("θ − φ")
+    assert not _is_formula_cell("0.98 ± 0.02")
+    assert not _is_formula_cell("PTv3 9,036 ↑34.1×")
+    assert not _band_is_table(formula_band)
+    assert _band_is_table(numeric_band)
+
+
+def test_formula_like_table_detects_equation_array() -> None:
+    formula = Table(
+        rows=2,
+        cols=2,
+        cells=(
+            Cell("= MSE[x]", 0, 0),
+            Cell("α + β", 0, 1),
+            Cell("∑ x_i", 1, 0),
+            Cell("ok", 1, 1),
+        ),
+        provenance=Evidence.MODEL,
+    )
+    numeric = Table(
+        rows=2,
+        cols=2,
+        cells=(Cell("Name", 0, 0), Cell("Value", 0, 1), Cell("Alpha", 1, 0), Cell("0.98", 1, 1)),
+        provenance=Evidence.MODEL,
+    )
+    assert is_formula_like_table(formula)
+    assert not is_formula_like_table(numeric)
