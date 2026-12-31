@@ -1858,6 +1858,7 @@ def _table_boxes_for_page(page: Any, line_texts: Sequence[tuple[Box, str]] = ())
     不复用 `strategy="text"` 全页回退：实测会把普通多栏/换行正文拼成几十列的假表格。
     """
     from ..converters.form_layout_geometry import _collect_rules
+    from .page_tables import is_chart_like_table
 
     boxes: list[Box] = []
     try:
@@ -1886,6 +1887,10 @@ def _table_boxes_for_page(page: Any, line_texts: Sequence[tuple[Box, str]] = ())
                 continue
             cand = Box(x0, y0, x1, y1)
             rows_ok, _cells = _non_empty_cell_stats(table)
+            # 多色窄条柱状图/条形图（只填充无描边也算）不是表格；避免图内
+            # 坐标轴标签被 find_tables 当成网格表。
+            if is_chart_like_table(page, cand, text_units=_cells):
+                continue
             # 2 行小表允许 1 行多格，但必须确有文字且有横线包围。
             if rows_ok < 1 and _non_empty_cell_stats(table)[1] < 2:
                 continue
@@ -1984,14 +1989,16 @@ def _table_boxes_for_page(page: Any, line_texts: Sequence[tuple[Box, str]] = ())
             except (AttributeError, RuntimeError, ValueError, TypeError):
                 continue
             verified = False
+            verified_cells = 1
             for t in local.tables:
                 if getattr(t, "row_count", 0) < 2 or getattr(t, "col_count", 0) < 2:
                     continue
                 rows_ok, cells = _non_empty_cell_stats(t)
                 if rows_ok >= 2 or (len(cross_v) >= 2 and cells >= 4 and rows_ok >= 1):
                     verified = True
+                    verified_cells = max(cells, 1)
                     break
-            if verified:
+            if verified and not is_chart_like_table(page, cand, text_units=verified_cells):
                 boxes.append(cand)
     except (AttributeError, RuntimeError, ValueError, TypeError, IndexError):
         pass

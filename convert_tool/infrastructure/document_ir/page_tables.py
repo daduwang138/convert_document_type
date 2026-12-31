@@ -94,9 +94,9 @@ def is_chart_like_table(page_obj: Any, box: Box, *, text_units: int) -> bool:
     """表格包围盒内是否塞满多色窄条（矢量柱状图的柱体）。
 
     PyMuPDF ``find_tables`` 和页面级表带都可能把柱状图/条形图连同坐标轴标签
-    当成表格；柱体是“填充+描边”的窄矩形且颜色多样，表格的底纹/框线不同时
-    带描边和多色。``text_units`` 是该区域里的文字块/单元格数量，用于要求柱体
-    数量相对文字足够多，避免误伤带少量彩条的正常表格。
+    当成表格；柱体是窄矩形且颜色多样，有些图表导出只填充不带描边（``color``
+    为 ``None``），因此按 ``fill`` 是否存在筛选、不强制同时有描边。表格的底纹/
+    框线通常是整行整列宽矩形或单色，不会满足窄条占比/多色条件。
     """
     if text_units <= 0 or box.width <= 0:
         return False
@@ -115,8 +115,7 @@ def is_chart_like_table(page_obj: Any, box: Box, *, text_units: int) -> bool:
         if rect.x1 <= box.x0 or rect.x0 >= box.x1 or rect.y1 <= box.y0 or rect.y0 >= box.y1:
             continue
         fill = drawing.get("fill")
-        color = drawing.get("color")
-        if fill is None or color is None:
+        if fill is None:
             continue
         if rect.width >= box.width * 0.15:
             continue

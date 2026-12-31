@@ -221,6 +221,44 @@ def test_raw_tables_skip_chart_graphics() -> None:
     assert _raw_tables(_Page()) == []
 
 
+def test_chart_detection_accepts_fill_only_bars() -> None:
+    """只填充不描边的多色柱体（matplotlib 常见）同样判为图表。"""
+    from convert_tool.infrastructure.document_ir.model import Box
+    from convert_tool.infrastructure.document_ir.page_tables import is_chart_like_table
+
+    class _Page:
+        def get_drawings(self) -> list[dict[str, object]]:
+            return [
+                {
+                    "rect": pymupdf.Rect(10 + index * 15, 20, 20 + index * 15, 100),
+                    "fill": (0.1 * index, 0.4, 0.8),
+                    "color": None,
+                }
+                for index in range(10)
+            ]
+
+    assert is_chart_like_table(_Page(), Box(0.0, 0.0, 200.0, 120.0), text_units=5)
+
+
+def test_table_shading_is_not_chart() -> None:
+    """整行整列的表格底纹（宽矩形）不是图表柱体。"""
+    from convert_tool.infrastructure.document_ir.model import Box
+    from convert_tool.infrastructure.document_ir.page_tables import is_chart_like_table
+
+    class _Page:
+        def get_drawings(self) -> list[dict[str, object]]:
+            return [
+                {
+                    "rect": pymupdf.Rect(0, 10 + index * 20, 200, 25 + index * 20),
+                    "fill": (0.9, 0.9 - index * 0.05, 0.8),
+                    "color": None,
+                }
+                for index in range(10)
+            ]
+
+    assert not is_chart_like_table(_Page(), Box(0.0, 0.0, 200.0, 220.0), text_units=5)
+
+
 def test_table_exclude_boxes_include_captions_and_figures() -> None:
     """图注/图内文字不能在页面级表格发现中再次被当作表格输入结构模型。"""
     from convert_tool.infrastructure.document_ir.assemble import _table_exclude_boxes
