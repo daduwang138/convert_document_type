@@ -289,12 +289,23 @@ def _drop_figure_internal_tables(regions: Sequence[Region]) -> list[Region]:
     return out
 
 
-def _table_exclude_boxes(regions: Sequence[Region]) -> tuple[Box, ...]:
+def _sparse_table_fragment(block: Table) -> bool:
+    total = block.rows * block.cols
+    if total <= 0:
+        return False
+    filled = sum(1 for cell in block.cells if cell.text.strip())
+    return filled / total <= 0.85
+
+
+def _table_exclude_boxes(
+    regions: Sequence[Region], *, include_tables: bool = True
+) -> tuple[Box, ...]:
     """页面级表格发现需避开的版面区域：已有表格、图、题注。"""
     excluded: list[Box] = []
     for region in regions:
-        if region.type is RegionType.TABLE and region.block is not None:
-            excluded.append(region.box)
+        if region.type is RegionType.TABLE and isinstance(region.block, Table):
+            if include_tables or not _sparse_table_fragment(region.block):
+                excluded.append(region.box)
         elif region.type in (
             RegionType.FIGURE,
             RegionType.CAPTION,
@@ -742,7 +753,16 @@ def assemble_document_model(
                         page.width,
                         page.height,
                         page.index,
-                        exclude_boxes=list(_table_exclude_boxes(regions)),
+                        exclude_boxes=list(
+                            _table_exclude_boxes(regions, include_tables=False)
+                        ),
+                        table_boxes=[
+                            region.box
+                            for region in regions
+                            if region.type is RegionType.TABLE
+                            and isinstance(region.block, Table)
+                            and _sparse_table_fragment(region.block)
+                        ],
                     )
                     regions = replace_with_page_tables(regions, discoveries)
             if include_images and any(

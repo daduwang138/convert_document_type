@@ -119,6 +119,65 @@ def test_detect_page_tables_respects_exclude_boxes(tmp_path: Path) -> None:
     assert found == []
 
 
+def test_detect_page_tables_replaces_dominated_table_fragment(tmp_path: Path) -> None:
+    """已有表格区域仅覆盖表头小块时，更强的整表表带仍应被重新发现。"""
+    path = tmp_path / "fragment.pdf"
+    _grid_pdf(path)
+    document = pymupdf.open(path)
+    try:
+        page = document[0]
+        full = detect_page_tables(page, 400, 300, 0)
+        assert len(full) == 1
+        box = full[0].box
+        fragment = Box(box.x0, box.y0, box.x1 - 15, box.y0 + 10)
+        assert len(detect_page_tables(page, 400, 300, 0, table_boxes=[fragment])) == 1
+        assert detect_page_tables(page, 400, 300, 0, table_boxes=[box]) == []
+    finally:
+        document.close()
+
+
+def test_replace_with_page_tables_drops_dominated_existing_table() -> None:
+    from convert_tool.infrastructure.document_ir.model import Provenance
+
+    old_box = Box(100, 110, 180, 125)
+    old = Table(
+        rows=2,
+        cols=5,
+        cells=(Cell("old", 0, 0), Cell("fragment", 1, 1)),
+        provenance=Provenance(
+            page=0,
+            box=old_box,
+            source=Source.TEXT_LAYER,
+            evidence=Evidence.RULE,
+            confidence=0.92,
+        ),
+    )
+    old_region = Region(
+        type=RegionType.TABLE,
+        box=old_box,
+        evidence=Evidence.RULE,
+        confidence=0.92,
+        block=old,
+    )
+    discovered_table = Table(
+        rows=4,
+        cols=5,
+        cells=(Cell("Name", 0, 0), Cell("Alpha", 1, 0)),
+        provenance=Provenance(
+            page=0,
+            box=Box(40, 70, 280, 170),
+            source=Source.TEXT_LAYER,
+            evidence=Evidence.MODEL,
+            confidence=0.9,
+        ),
+    )
+    discovery = PageTable(table=discovered_table, box=Box(40, 70, 280, 170), score=0.9)
+    first = _line("Name Value", 40, 70, 280, 85)
+    result = replace_with_page_tables([old_region, first], [discovery])
+    assert [region.block for region in result] == [discovered_table]
+    assert result[0].type is RegionType.TABLE
+
+
 def test_replace_with_page_tables_removes_table_lines_and_keeps_caption() -> None:
     caption = _line("Table 1: demo", 40, 40, 200, 55)
     first = _line("Name Value Score", 40, 70, 280, 85)
@@ -335,7 +394,12 @@ def test_table_exclude_boxes_include_captions_and_figures() -> None:
             box=Box(30, 210, 350, 280),
             evidence=Evidence.RULE,
             confidence=0.9,
-            block=object(),  # type: ignore[arg-type]
+            block=Table(
+                rows=1,
+                cols=1,
+                cells=(Cell("指标", 0, 0),),
+                provenance=None,  # type: ignore[arg-type]
+            ),
         ),
         Region(
             type=RegionType.TABLE,

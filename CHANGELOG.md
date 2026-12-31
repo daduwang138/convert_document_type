@@ -6,7 +6,7 @@
 
 ### Added
 
-- 新增可重排 Word 渲染器（P2-01 进行中，`document_ir/render/docx_reflow.py`）与真实 docx 结构评测 `tools/eval_docx_reflow.py`：168 份有 GT 页切片全部生成成功，对照 P1-07 基线 8/8 项达标（标题、层级、列表、段落、阅读顺序、表格、可编辑性）；接入 P2-03 页面级无框线/三线表发现（`document_ir/page_tables.py` + SLANet+，排除 FIGURE 图内标签与双栏同高正文栏、过滤多色窄条矢量柱状图/条形图）、拆分三线表压行表体后，表格单元格 F1 0.5597→0.7972（精确率 0.6929 / 召回率 0.9383，CER 0.2584），字符召回 95.81%，报告见 `docs/baselines/20261231_p201_reflow_eval.md`，失败台账见 `docs/baselines/20261231_p203_table_ledger.md`。
+- 新增可重排 Word 渲染器（P2-01 进行中，`document_ir/render/docx_reflow.py`）与真实 docx 结构评测 `tools/eval_docx_reflow.py`：168 份有 GT 页切片全部生成成功，对照 P1-07 基线 8/8 项达标（标题、层级、列表、段落、阅读顺序、表格、可编辑性）；接入 P2-03 页面级无框线/三线表发现（`document_ir/page_tables.py` + SLANet+，排除 FIGURE 图内标签与双栏同高正文栏、过滤多色窄条矢量柱状图/条形图）、拆分三线表压行表体后，表格单元格 F1 0.5597→0.7990（精确率 0.6927 / 召回率 0.9437，CER 0.2533），字符召回 95.81%，报告见 `docs/baselines/20261231_p201_reflow_eval.md`，失败台账见 `docs/baselines/20261231_p203_table_ledger.md`。
 - 扩展 Playwright 真实服务端到端测试：覆盖全部 202 项能力的前端展示与 24 项操作表单渲染契约、24 项文档操作逐项提交并用独立语义校验器验证输出、图片导出参数、批量打包下载和异常校验提示，防止前端主链路与能力口径回归漏测。
 - 按 MFQ 补充 PDF→Word 框线与表格保真测试设计（`docs/TEST_DESIGN.md` §2.4/§3/§4）与 `tests/test_mfq_borders.py` 7 项用例：覆盖透明路径、宽间距点线、四边显隐/`nil`、固定版式背景、空行保守跳过、多表游标隔离与后处理幂等。
 - 补齐全工程 MFQ 测试设计与可追溯性：`docs/TEST_DESIGN.md` 增加 10 个子系统边界、平台横切节点 MD-19..25 / FI-10..12 / QC-08..09 与 202 项能力附录 A；新增 `tests/test_mfq_platform.py` 6 项用例，校验格式别名与全量转换键源文件守卫、202 项能力目录、24 项操作准入、HTTP/注册表同源以及设计引用真实性。

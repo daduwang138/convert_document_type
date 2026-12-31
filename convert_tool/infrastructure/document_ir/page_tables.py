@@ -851,6 +851,7 @@ def detect_page_tables(
     page_index: int,
     *,
     exclude_boxes: Sequence[Box] = (),
+    table_boxes: Sequence[Box] = (),
 ) -> list[PageTable]:
     """在文本层页面上发现版面未判为 TABLE 的无框线/三线表并重建结构。"""
     if not is_enabled() or page_obj is None:
@@ -877,6 +878,17 @@ def detect_page_tables(
         if box.width < max(40.0, page_width * 0.15) or box.height < 12.0:
             continue
         if any(_overlaps_existing(box, other) for other in exclude_boxes):
+            continue
+        candidate_area = max(box.width * box.height, 1.0)
+        if any(
+            _overlaps_existing(box, other)
+            and not (
+                _inside(other, box, tolerance=2.0)
+                and box.width <= 1.5 * max(other.width, 1.0)
+                and max(other.width * other.height, 1.0) <= 0.5 * candidate_area
+            )
+            for other in table_boxes
+        ):
             continue
         if len(band) <= TICK_LABEL_MAX_ROWS and is_tick_label_band(
             page_obj, box, [chunk.text for chunk in band_chunks], row_count=len(band)
@@ -971,10 +983,22 @@ def replace_with_page_tables(
     result = list(regions)
     for discovery in sorted(discoveries, key=lambda item: item.box.y0, reverse=True):
         box = discovery.box
+        candidate_area = max(box.width * box.height, 1.0)
         affected: list[int] = []
         lines: list[Line] = []
+        dominated: set[int] = set()
         for index, region in enumerate(result):
-            if region.type is RegionType.TABLE and region.block is not None:
+            if region.type is RegionType.TABLE and isinstance(region.block, Table):
+                block = region.block
+                total = max(block.rows * block.cols, 1)
+                filled = sum(1 for cell in block.cells if cell.text.strip())
+                if (
+                    filled / total <= 0.85
+                    and region.box.width <= 1.5 * max(box.width, 1.0)
+                    and max(region.box.width * region.box.height, 1.0) <= 0.5 * candidate_area
+                    and _inside(region.box, box, tolerance=2.0)
+                ):
+                    dominated.add(index)
                 continue
             region_lines = [line for line in region.lines if line.text.strip()]
             if not region_lines:
@@ -985,17 +1009,16 @@ def replace_with_page_tables(
             if all(_inside(entry, box) for entry in boxes):
                 affected.append(index)
                 lines.extend(region_lines)
-        if affected:
-            insert_at = min(affected)
-            result = [region for index, region in enumerate(result) if index not in set(affected)]
-        else:
-            center_y = (box.y0 + box.y1) / 2
-            insert_at = len(result)
-            for index, region in enumerate(result):
-                center = (region.box.y0 + region.box.y1) / 2
-                if center > center_y:
-                    insert_at = index
-                    break
+        remove = affected + list(dominated)
+        if remove:
+            result = [region for index, region in enumerate(result) if index not in set(remove)]
+        center_y = (box.y0 + box.y1) / 2
+        insert_at = len(result)
+        for index, region in enumerate(result):
+            center = (region.box.y0 + region.box.y1) / 2
+            if center > center_y:
+                insert_at = index
+                break
         table_region = Region(
             type=RegionType.TABLE,
             box=box,
