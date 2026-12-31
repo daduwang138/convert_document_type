@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import re
 import statistics
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
@@ -312,7 +313,11 @@ def _is_formula_cell(text: str) -> bool:
     if any(char in _FORMULA_STRONG_CHARS for char in stripped):
         return True
     has_greek = any("\u0370" <= char <= "\u03ff" for char in stripped)
-    return has_greek and any(char in _FORMULA_SIGN_CHARS for char in stripped)
+    if not has_greek:
+        return False
+    return any(
+        char in _FORMULA_SIGN_CHARS or char.isdigit() or char in "()[]{}" for char in stripped
+    )
 
 
 def _is_formula_heavy(texts: Sequence[str]) -> bool:
@@ -356,6 +361,76 @@ def is_prose_like_table(table: Table) -> bool:
     if len(prose_cells) / len(cells) < PROSE_CELL_MIN_FRACTION:
         return False
     return len({cell.col for cell in prose_cells}) >= PROSE_CELL_MIN_COLUMNS
+
+
+SPARSE_TABLE_MIN_COLS = 12
+SPARSE_TABLE_MAX_CELLS = 8
+SPARSE_TABLE_MAX_FILL = 0.1
+
+
+def is_sparse_layout_table(table: Table) -> bool:
+    """检测被几何投影撑成几十列、实际仅少量标签格的残片假表。"""
+    if table.cols < SPARSE_TABLE_MIN_COLS or table.rows < 2:
+        return False
+    nonempty = [cell for cell in table.cells if cell.text.strip()]
+    if not nonempty or len(nonempty) > SPARSE_TABLE_MAX_CELLS:
+        return False
+    total = table.rows * table.cols
+    return total > 0 and len(nonempty) / total <= SPARSE_TABLE_MAX_FILL
+
+
+TICK_LABEL_MIN_ASPECT = 6.0
+TICK_LABEL_MAX_ROWS = 5
+TICK_LABEL_MIN_CELLS = 4
+TICK_LABEL_MAX_CELLS = 24
+TICK_LABEL_MIN_NUMERIC_FRACTION = 0.55
+TICK_LABEL_MAX_TEXT_LEN = 20
+TICK_LABEL_MIN_DIAGONAL_SEGMENTS = 40
+_TICK_NUMBER_RE = re.compile(r"^[+-]?\d+(?:\s+[+-]?\d+)*\s*%?$")
+
+
+def _chart_diagonal_segments_near(page_obj: Any, box: Box) -> int:
+    try:
+        drawings = page_obj.get_drawings()
+    except Exception:
+        return 0
+    count = 0
+    for drawing in drawings or ():
+        rect = drawing.get("rect")
+        if rect is None:
+            continue
+        if (
+            rect.x1 < box.x0 - 20.0
+            or rect.x0 > box.x1 + 20.0
+            or rect.y1 < box.y0 - 160.0
+            or rect.y0 > box.y1 + 20.0
+        ):
+            continue
+        for item in drawing.get("items", ()):
+            if item[0] == "c":
+                count += 1
+            elif item[0] == "l":
+                p1, p2 = item[1], item[2]
+                if abs(p2.x - p1.x) > 0.5 and abs(p2.y - p1.y) > 0.5:
+                    count += 1
+    return count
+
+
+def is_tick_label_band(page_obj: Any, box: Box, texts: Sequence[str], *, row_count: int) -> bool:
+    """检测图表坐标轴刻度/轴标签被误当成横向条带表格的情况。"""
+    if row_count > TICK_LABEL_MAX_ROWS or box.height <= 0:
+        return False
+    if box.width / box.height < TICK_LABEL_MIN_ASPECT:
+        return False
+    values = [text.strip() for text in texts if text.strip()]
+    if not TICK_LABEL_MIN_CELLS <= len(values) <= TICK_LABEL_MAX_CELLS:
+        return False
+    if any(len(value) > TICK_LABEL_MAX_TEXT_LEN for value in values):
+        return False
+    numeric = sum(1 for value in values if _TICK_NUMBER_RE.match(value))
+    if numeric / len(values) < TICK_LABEL_MIN_NUMERIC_FRACTION:
+        return False
+    return _chart_diagonal_segments_near(page_obj, box) >= TICK_LABEL_MIN_DIAGONAL_SEGMENTS
 
 
 def _band_is_table(band: Sequence[Sequence[_Chunk]]) -> bool:
@@ -802,6 +877,10 @@ def detect_page_tables(
         if box.width < max(40.0, page_width * 0.15) or box.height < 12.0:
             continue
         if any(_overlaps_existing(box, other) for other in exclude_boxes):
+            continue
+        if len(band) <= TICK_LABEL_MAX_ROWS and is_tick_label_band(
+            page_obj, box, [chunk.text for chunk in band_chunks], row_count=len(band)
+        ):
             continue
         # 跨越整页宽度的表带常把左右两栏的图+表拼在一起，整带丢弃会误伤真表。
         if box.width <= page_width * 0.75 and is_chart_like_table(

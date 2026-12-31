@@ -34,6 +34,8 @@ from convert_tool.infrastructure.document_ir.page_tables import (
     detect_page_tables,
     is_formula_like_table,
     is_prose_like_table,
+    is_sparse_layout_table,
+    is_tick_label_band,
     refine_with_geometry,
     replace_with_page_tables,
 )
@@ -784,6 +786,55 @@ def test_prose_like_table_rejects_multicolumn_news_text() -> None:
     )
     assert is_prose_like_table(news_table)
     assert not is_prose_like_table(numeric)
+
+
+def test_tick_label_band_is_rejected_and_numeric_table_kept() -> None:
+    from convert_tool.infrastructure.document_ir.model import Box
+
+    class _ChartPage:
+        def get_drawings(self) -> list[dict[str, object]]:
+            return [
+                {
+                    "rect": pymupdf.Rect(10 + i, 10, 80 + i, 80),
+                    "items": [("l", pymupdf.Point(10 + i, 10), pymupdf.Point(40 + i, 70))],
+                }
+                for i in range(45)
+            ]
+
+    box = Box(10.0, 100.0, 310.0, 130.0)
+    tick_texts = ["2", "4", "6", "8", "10", "12", "polynomial degree", "(a)"]
+    assert is_tick_label_band(_ChartPage(), box, tick_texts, row_count=2)
+    decimal_table = ["AmazonBooks", "27.1", "31.0", "46.4", "29.3", "DEEP100M", "60.3", "68.1", "model selection", "0.4", "0.5"]
+    assert not is_tick_label_band(_ChartPage(), box, decimal_table, row_count=2)
+
+    class _TablePage:
+        def get_drawings(self) -> list[dict[str, object]]:
+            return []
+
+    assert not is_tick_label_band(_TablePage(), box, tick_texts, row_count=2)
+
+
+def test_sparse_layout_table_rejected_but_dense_table_kept() -> None:
+    sparse = Table(
+        rows=8,
+        cols=29,
+        cells=tuple(
+            Cell(text=f"标签{index}", row=1 + index % 4, col=2 + index, row_span=1, col_span=1)
+            for index in range(8)
+        ),
+        provenance=Evidence.RULE,
+    )
+    dense = Table(
+        rows=8,
+        cols=12,
+        cells=tuple(
+            Cell(text=f"值{index}", row=index // 12, col=index % 12, row_span=1, col_span=1)
+            for index in range(96)
+        ),
+        provenance=Evidence.RULE,
+    )
+    assert is_sparse_layout_table(sparse)
+    assert not is_sparse_layout_table(dense)
 
 
 def test_formula_like_table_detects_equation_array() -> None:
