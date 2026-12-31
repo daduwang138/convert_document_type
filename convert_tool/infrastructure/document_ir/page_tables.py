@@ -38,6 +38,8 @@ MIN_ROW_CHUNKS = 2
 MAX_CELL_MEDIAN_CHARS = 16
 # 单个文本块长度上限：正文/公式碎片即使中位数短，混入长句也不当作表格。
 MAX_CELL_CHARS = 32
+# 单元格字母/汉字量上限：与原始长度上限一致放宽到 1.5×，容纳事件名等较长表内标签。
+MAX_CELL_WEIGHT = 48
 # 两列表格（病历表单/键值表）要求单元格更短，避免把双栏正文当表。
 TWO_COLUMN_MEDIAN_CHARS = 12
 # 表带内文本块对“行×估算列”的填充率下限；图形标签/公式碎片通常很稀疏。
@@ -45,6 +47,13 @@ MIN_BAND_FILL_RATIO = 0.35
 # 长文本细胞占比上限：表格以短标签/数值为主，正文灌入的假表带长句占比高。
 LONG_CELL_CHARS = 14
 MAX_LONG_CELL_FRACTION = 0.2
+# 大表（≥12 行、≥4 列、填充率 ≥60%）常有整列长标签（事件名等），
+# 仅对这类密集多列表放宽单格权重与长格占比；小表/正文碎片继续用原阈值。
+LARGE_BAND_MIN_ROWS = 12
+LARGE_BAND_MIN_COLUMNS = 4
+LARGE_BAND_MIN_FILL = 0.6
+LARGE_BAND_MAX_LONG_FRACTION = 0.35
+LARGE_BAND_MIN_LONG_FRACTION = 0.25
 # 页面级表带至少 3 行、6 格。
 MIN_BAND_ROWS = 3
 MIN_BAND_CELLS = 6
@@ -275,7 +284,7 @@ def _band_is_table(band: Sequence[Sequence[_Chunk]]) -> bool:
         return False
     texts = [c.text.strip() for c in chunks if c.text.strip()]
     lengths = [_cell_text_weight(text) for text in texts]
-    if not lengths or max(lengths) > MAX_CELL_CHARS:
+    if not lengths or max(lengths) > MAX_CELL_WEIGHT:
         return False
     # 数字块可以因紧密列距超过长度上限；含字母长串仍拦截，但放宽到
     # 1.5 倍以容纳较长表内行标签（如 "Time, other national roads"）。
@@ -292,12 +301,25 @@ def _band_is_table(band: Sequence[Sequence[_Chunk]]) -> bool:
     columns = _estimated_columns(chunks)
     if columns < 2:
         return False
-    if len(chunks) / max(len(band) * columns, 1) < MIN_BAND_FILL_RATIO:
+    fill_ratio = len(chunks) / max(len(band) * columns, 1)
+    if fill_ratio < MIN_BAND_FILL_RATIO:
         return False
-    if (
-        sum(1 for value in lengths if value > LONG_CELL_CHARS) / len(lengths)
-        > MAX_LONG_CELL_FRACTION
-    ):
+    long_fraction = sum(1 for value in lengths if value > LONG_CELL_CHARS) / len(lengths)
+    # 只有确实存在整列长标签（单格超 32 或长格至少占 1/4）的大表才放宽；
+    # 仅在 20% 边界轻微越线的表保持原判，避免改变既有边界样本。
+    long_label_column = (
+        max(lengths) > MAX_CELL_CHARS or long_fraction >= LARGE_BAND_MIN_LONG_FRACTION
+    )
+    relax = (
+        len(band) >= LARGE_BAND_MIN_ROWS
+        and columns >= LARGE_BAND_MIN_COLUMNS
+        and fill_ratio >= LARGE_BAND_MIN_FILL
+        and long_label_column
+    )
+    weight_limit = MAX_CELL_WEIGHT if relax else MAX_CELL_CHARS
+    if max(lengths) > weight_limit:
+        return False
+    if long_fraction > (LARGE_BAND_MAX_LONG_FRACTION if relax else MAX_LONG_CELL_FRACTION):
         return False
     if columns < 3 and statistics.median(lengths) > TWO_COLUMN_MEDIAN_CHARS:
         return False

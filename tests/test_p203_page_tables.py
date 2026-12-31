@@ -372,3 +372,45 @@ def test_refined_table_chunks_split_tight_numeric_columns(tmp_path: Path) -> Non
         document.close()
     assert default_rows == ["165 (11.10) 16 (2) 350 (18)"] * 4
     assert refined_rows == ["165 (11.10)", "16 (2)", "350 (18)"] * 4
+
+
+def test_band_accepts_long_event_labels_but_rejects_long_prose() -> None:
+    """大表的事件名整列长标签可成表；小表同类长标签与正文碎片仍拒。"""
+
+    def row(index: int, texts: list[str]) -> list[_Chunk]:
+        return [
+            _Chunk(text, 10 + i * 160, 20 + index * 12, 150 + i * 160, 30 + index * 12)
+            for i, text in enumerate(texts)
+        ]
+
+    def events(count: int) -> list[list[_Chunk]]:
+        return [
+            row(
+                i,
+                [
+                    "Li Qiang’s election as Chinese premier (2023)",
+                    str(i + 1),
+                    str(i + 2),
+                    "World Humanoid Robot Games (2025)",
+                    str(i + 4),
+                    str(i + 5),
+                ],
+            )
+            for i in range(count)
+        ]
+
+    prose = [
+        row(
+            i,
+            [
+                "This is a full sentence that belongs to a body paragraph",
+                "and another full sentence that should never become a table",
+                "a third full sentence that must be rejected as prose",
+                "and the last full sentence for a four column pseudo table",
+            ],
+        )
+        for i in range(14)
+    ]
+    assert _band_is_table(events(14))
+    assert not _band_is_table(events(6))
+    assert not _band_is_table(prose)
