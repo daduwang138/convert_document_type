@@ -546,6 +546,33 @@ def test_refine_with_geometry_merges_inflated_full_width_rows(tmp_path: Path) ->
     assert {cell.text for cell in refined.cells} >= {"Name", "Value", "Score", "Alpha", "Gamma"}
 
 
+def test_refine_with_geometry_recovers_missing_tail_row(tmp_path: Path) -> None:
+    path = tmp_path / "missing-tail.pdf"
+    document = pymupdf.open()
+    page = document.new_page(width=400, height=300)
+    for row in range(4):
+        for col, text in enumerate(("Alpha", "0.98", "High", "ok", "7")):
+            page.insert_text((30 + col * 68, 80 + row * 25), text, fontsize=10)
+    document.save(path)
+    document.close()
+    document = pymupdf.open(path)
+    try:
+        box = Box(0, 0, 400, 300)
+        short = Table(
+            rows=3,
+            cols=4,
+            cells=(Cell(text="Alpha 0.98 High ok 7", row=0, col=0, row_span=1, col_span=4),),
+            column_widths=(80.0, 60.0, 50.0, 40.0),
+            row_heights=(20.0, 20.0, 20.0),
+            provenance=Evidence.MODEL,
+        )
+        refined = refine_with_geometry(document[0], short, box)
+    finally:
+        document.close()
+    assert (refined.rows, refined.cols) == (4, 5)
+    assert {cell.text for cell in refined.cells} >= {"Alpha", "0.98", "High", "ok", "7"}
+
+
 def test_geometry_matrix_retries_with_tighter_column_gap() -> None:
     """列缝落在默认阈值边界内时，几何投影用更紧列缝重试恢复多列。"""
     chunks = [

@@ -68,7 +68,7 @@ CHART_MAX_TEXT_UNITS = 80
 _FORMULA_LAYOUT_CHARS = frozenset("⎡⎢⎣⎤⎥⎦⎧⎨⎩⎪⎛⎜⎝⎞⎟⎠︁︂︃︄︅︆︇︈︉︊︋︌︍")
 _FORMULA_STRONG_CHARS = frozenset("=∑∫∇∂√∞^′∥")
 _FORMULA_SIGN_CHARS = frozenset("±∓×÷−+|<>≤≥≈→←")
-GEOMETRY_TIGHT_COLUMN_GAP_FACTOR = 0.5
+GEOMETRY_TIGHT_COLUMN_GAP_FACTOR = 0.45
 FORMULA_CELL_MIN = 3
 FORMULA_CELL_FRACTION = 0.35
 
@@ -639,11 +639,14 @@ def refine_with_geometry(page_obj: Any, table: Table, box: Box) -> Table:
         and geo_cols >= table.cols - 1
         and full_width_cells >= 3
     )
+    # 结构模型偶发漏掉表尾一行（比几何矩阵少 1 行），且相邻方法列/数值列被并成
+    # 6 列；宽表列数仅多 1 时允许在几何矩阵恰多 1 行的情况下采用完整网格。
+    row_extended = geo_rows == table.rows + 1 and table.cols >= 4 and geo_cols == table.cols + 1
     if not (
         density >= 0.75
         and (
             (geo_cols >= table.cols + 2 or (table.cols >= 4 and geo_cols == table.cols + 1))
-            and geo_rows == table.rows
+            and (geo_rows == table.rows or row_extended)
             or row_inflated
         )
     ):
