@@ -28,16 +28,23 @@ from docx import Document
 from docx.document import Document as DocumentObject
 from docx.enum.table import WD_ROW_HEIGHT_RULE, WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH
-from docx.oxml import OxmlElement
-from docx.oxml.ns import qn
+from docx.opc.constants import CONTENT_TYPE as CT
+from docx.opc.constants import RELATIONSHIP_TYPE as RT
+from docx.opc.packuri import PackURI
+from docx.opc.part import XmlPart
+from docx.oxml import OxmlElement, parse_xml
+from docx.oxml.ns import nsdecls, qn
 from docx.shared import Pt, RGBColor
+from lxml import etree
 
 from ...converters.omml import latex_to_omml
 from ...converters.pdf_font_map import map_font
+from ..footnotes import footnote_body, footnote_marker
 from ..model import (
     Align,
     DocumentModel,
     Figure,
+    Footnote,
     Formula,
     ListBlock,
     Page,
@@ -124,9 +131,92 @@ def _apply_paragraph_format(paragraph, source: Paragraph | None) -> None:
         fmt.first_line_indent = Pt(float(source.indent))
 
 
-def _add_runs(paragraph, source: Paragraph, default_font: str | None, default_size: float | None):
-    runs = [run for run in source.runs if _xml_safe(run.text)]
-    if not runs:
+class _FootnoteStore:
+    """按需创建 ``word/footnotes.xml``，并生成正文引用与脚注条目。"""
+
+    def __init__(self, document: DocumentObject) -> None:
+        self.document = document
+        self.part: XmlPart | None = None
+        self.root: etree._Element | None = None
+        self.next_id = 1
+
+    def _ensure_part(self) -> None:
+        if self.part is not None:
+            return
+        root = parse_xml(f"<w:footnotes {nsdecls('w')}></w:footnotes>")
+        separator = parse_xml(
+            f"<w:footnote {nsdecls('w')} w:type='separator' w:id='-1'>"
+            "<w:p><w:pPr><w:spacing w:after='0' w:line='240' w:lineRule='auto'/></w:pPr>"
+            "<w:r><w:separator/></w:r></w:p></w:footnote>"
+        )
+        continuation = parse_xml(
+            f"<w:footnote {nsdecls('w')} w:type='continuationSeparator' w:id='0'>"
+            "<w:p><w:pPr><w:spacing w:after='0' w:line='240' w:lineRule='auto'/></w:pPr>"
+            "<w:r><w:continuationSeparator/></w:r></w:p></w:footnote>"
+        )
+        root.append(separator)
+        root.append(continuation)
+        package = self.document.part.package
+        part = XmlPart(
+            PackURI("/word/footnotes.xml"),
+            CT.WML_FOOTNOTES,
+            root,
+            package,
+        )
+        self.document.part.relate_to(part, RT.FOOTNOTES)
+        self.part = part
+        self.root = root
+
+    def add_reference(self, paragraph, footnote: Footnote) -> None:
+        self._ensure_part()
+        assert self.root is not None
+        footnote_id = self.next_id
+        self.next_id += 1
+        run = paragraph.add_run()
+        run.font.superscript = True
+        reference = OxmlElement("w:footnoteReference")
+        reference.set(qn("w:id"), str(footnote_id))
+        run._r.append(reference)
+
+        entry = OxmlElement("w:footnote")
+        entry.set(qn("w:id"), str(footnote_id))
+        p = OxmlElement("w:p")
+        p_pr = OxmlElement("w:pPr")
+        spacing = OxmlElement("w:spacing")
+        spacing.set(qn("w:after"), "0")
+        spacing.set(qn("w:line"), "240")
+        spacing.set(qn("w:lineRule"), "auto")
+        p_pr.append(spacing)
+        p.append(p_pr)
+        ref_run = OxmlElement("w:r")
+        ref_rpr = OxmlElement("w:rPr")
+        vert = OxmlElement("w:vertAlign")
+        vert.set(qn("w:val"), "superscript")
+        ref_rpr.append(vert)
+        ref_run.append(ref_rpr)
+        ref_run.append(OxmlElement("w:footnoteRef"))
+        p.append(ref_run)
+        body_text = _xml_safe(footnote_body(footnote.paragraph.text))
+        if body_text:
+            text_run = OxmlElement("w:r")
+            text_node = OxmlElement("w:t")
+            text_node.set(qn("xml:space"), "preserve")
+            text_node.text = " " + body_text.replace("\n", " ")
+            text_run.append(text_node)
+            p.append(text_run)
+        entry.append(p)
+        self.root.append(entry)
+
+
+def _add_runs(
+    paragraph,
+    source: Paragraph,
+    default_font: str | None,
+    default_size: float | None,
+    *,
+    footnote_store: _FootnoteStore | None = None,
+):
+    if not source.runs:
         text = _xml_safe(source.text)
         if text:
             _apply_run_style(
@@ -136,8 +226,23 @@ def _add_runs(paragraph, source: Paragraph, default_font: str | None, default_si
                 default_size=default_size,
             )
         return
-    for source_run in runs:
-        run = paragraph.add_run(_xml_safe(source_run.text).replace("\n", " "))
+    by_run: dict[int, list[Footnote]] = {}
+    for item in source.footnotes:
+        if item.reference_run >= 0:
+            by_run.setdefault(item.reference_run, []).append(item)
+    for run_index, source_run in enumerate(source.runs):
+        safe_text = _xml_safe(source_run.text)
+        attached = by_run.get(run_index, [])
+        if attached and footnote_store is not None:
+            for footnote in attached:
+                footnote_store.add_reference(paragraph, footnote)
+            markers = {footnote.marker.strip() for footnote in attached}
+            stripped = safe_text.strip()
+            if not stripped or stripped in markers:
+                continue
+        if not safe_text:
+            continue
+        run = paragraph.add_run(safe_text.replace("\n", " "))
         _apply_run_style(run, source_run, default_font=default_font, default_size=default_size)
 
 
@@ -498,6 +603,7 @@ def _render_region_paragraph(
     region: Region,
     default_font: str | None,
     default_size: float | None,
+    footnote_store: _FootnoteStore | None = None,
 ) -> None:
     text = paragraph.text.strip()
     if not text:
@@ -507,18 +613,36 @@ def _render_region_paragraph(
         style = _style_or_default(document, (f"Heading {level}",), fallback="Normal")
         word_paragraph = document.add_paragraph(style=style)
         _apply_paragraph_format(word_paragraph, paragraph)
-        _add_runs(word_paragraph, paragraph, default_font, default_size)
+        _add_runs(
+            word_paragraph,
+            paragraph,
+            default_font,
+            default_size,
+            footnote_store=footnote_store,
+        )
         return
     if paragraph.role is ParagraphRole.CAPTION or region.type is RegionType.CAPTION:
         style = _style_or_default(document, ("Caption",), fallback="Normal")
         word_paragraph = document.add_paragraph(style=style)
         _apply_paragraph_format(word_paragraph, paragraph)
-        _add_runs(word_paragraph, paragraph, default_font, default_size)
+        _add_runs(
+            word_paragraph,
+            paragraph,
+            default_font,
+            default_size,
+            footnote_store=footnote_store,
+        )
         return
     word_paragraph = document.add_paragraph()
     _apply_paragraph_format(word_paragraph, paragraph)
     word_paragraph.paragraph_format.space_after = Pt(0)
-    _add_runs(word_paragraph, paragraph, default_font, default_size)
+    _add_runs(
+        word_paragraph,
+        paragraph,
+        default_font,
+        default_size,
+        footnote_store=footnote_store,
+    )
 
 
 def _render_list_item(
@@ -552,6 +676,16 @@ def _walk_model(
     abstract_ids: dict[bool, int] = {}
     active_list: tuple[bool, int] | None = None
     caption_style = _style_or_default(document, ("Caption",), fallback="Normal")
+    footnote_store = _FootnoteStore(document)
+    linked_footnotes: set[tuple[int, str, str]] = set()
+    for page in model.pages:
+        for region in page.regions:
+            block = region.block
+            if isinstance(block, Paragraph):
+                for footnote in block.footnotes:
+                    linked_footnotes.add(
+                        (page.index, footnote.marker, footnote.paragraph.text.strip())
+                    )
 
     def get_abstract(ordered: bool) -> int:
         if ordered not in abstract_ids:
@@ -564,6 +698,10 @@ def _walk_model(
                 continue
             block = region.block
             if isinstance(block, Paragraph):
+                if region.type is RegionType.FOOTNOTE:
+                    marker = footnote_marker(block.text) or ""
+                    if (page.index, marker, block.text.strip()) in linked_footnotes:
+                        continue
                 text = block.text.strip()
                 if not text:
                     continue
@@ -576,7 +714,14 @@ def _walk_model(
                     _render_list_item(document, block, ordered, active_list[1])
                     continue
                 active_list = None
-                _render_region_paragraph(document, block, region, default_font, default_size)
+                _render_region_paragraph(
+                    document,
+                    block,
+                    region,
+                    default_font,
+                    default_size,
+                    footnote_store,
+                )
                 continue
             active_list = None
             if isinstance(block, Table):

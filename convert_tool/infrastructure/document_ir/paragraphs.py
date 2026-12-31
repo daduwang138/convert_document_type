@@ -732,6 +732,7 @@ def _role_for_region(region_type: RegionType) -> ParagraphRole | None:
         RegionType.LIST: ParagraphRole.LIST_ITEM,
         RegionType.HEADER: ParagraphRole.HEADER,
         RegionType.FOOTER: ParagraphRole.FOOTER,
+        RegionType.FOOTNOTE: ParagraphRole.FOOTNOTE,
     }.get(region_type)
 
 

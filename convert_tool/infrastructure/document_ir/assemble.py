@@ -778,6 +778,9 @@ def assemble_document_model(
                         regions, page_image_elements(page_obj), page.index, source
                     )
             regions = _fill_formulas(regions, page.index, source)
+            from .footnotes import attach_footnotes
+
+            regions = attach_footnotes(regions, page.index)
             regions = _attach_captions(regions, page.index, source)
             pages.append(replace(page, regions=tuple(regions)))
         return replace(model, pages=tuple(pages))

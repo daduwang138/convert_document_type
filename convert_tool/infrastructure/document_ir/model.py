@@ -71,6 +71,7 @@ class RegionType(str, Enum):
     CAPTION = "caption"
     HEADER = "header"
     FOOTER = "footer"
+    FOOTNOTE = "footnote"
     FORMULA = "formula"
     LIST = "list"
     SEAL = "seal"
@@ -208,6 +209,8 @@ class Paragraph:
     #: 段前距离与行距，单位是点；未知时为 None。
     space_before: float | None = None
     line_spacing: float | None = None
+    #: 锚定在本段的脚注（按正文引用 run 下标排序）；非锚点段落为空。
+    footnotes: tuple[Footnote, ...] = ()
 
     @property
     def text(self) -> str:
@@ -282,6 +285,8 @@ class Formula:
 class Footnote:
     marker: str
     paragraph: Paragraph
+    #: 锚点段落中承载上标标记的 run 下标；未知时为 -1。
+    reference_run: int = -1
 
 
 Block = Paragraph | ListBlock | Table | Figure | Formula
