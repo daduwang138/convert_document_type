@@ -247,3 +247,38 @@ def test_table_exclude_boxes_include_captions_and_figures() -> None:
     ]
     boxes = _table_exclude_boxes(regions)
     assert [box.y0 for box in boxes] == [20, 60, 210]
+
+
+def test_drop_figure_internal_tables_removes_legend_but_keeps_edge_table() -> None:
+    """与 FIGURE 大面积重叠的表检测框（散点图图例）应删除，边缘表保持。"""
+    from convert_tool.infrastructure.document_ir.assemble import _drop_figure_internal_tables
+
+    regions = [
+        Region(
+            type=RegionType.FIGURE,
+            box=Box(0, 0, 300, 300),
+            evidence=Evidence.RULE,
+            confidence=0.9,
+        ),
+        Region(
+            type=RegionType.TABLE,
+            box=Box(50, 50, 150, 150),
+            evidence=Evidence.RULE,
+            confidence=0.9,
+        ),
+        Region(
+            type=RegionType.TABLE,
+            box=Box(250, 50, 400, 150),
+            evidence=Evidence.RULE,
+            confidence=0.9,
+        ),
+        Region(
+            type=RegionType.TABLE,
+            box=Box(110, 110, 260, 260),
+            evidence=Evidence.RULE,
+            confidence=0.9,
+        ),
+    ]
+    kept = _drop_figure_internal_tables(regions)
+    tables = [region for region in kept if region.type is RegionType.TABLE]
+    assert {box.box.x0 for box in tables} == {110, 250}

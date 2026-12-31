@@ -272,6 +272,23 @@ def _raw_tables(page: Any) -> list[tuple[Box, Any]]:
     return result
 
 
+def _drop_figure_internal_tables(regions: Sequence[Region]) -> list[Region]:
+    """删除落在 FIGURE 区域内部的 TABLE 区域（散点图图例/坐标标签等）。"""
+    figures = [region.box for region in regions if region.type is RegionType.FIGURE]
+    if not figures:
+        return list(regions)
+    out: list[Region] = []
+    for region in regions:
+        if region.type is RegionType.TABLE and any(
+            _overlap_ratio(region.box, figure) >= 0.5
+            and _box_area(region.box) <= 0.2 * _box_area(figure)
+            for figure in figures
+        ):
+            continue
+        out.append(region)
+    return out
+
+
 def _table_exclude_boxes(regions: Sequence[Region]) -> tuple[Box, ...]:
     """页面级表格发现需避开的版面区域：已有表格、图、题注。"""
     excluded: list[Box] = []
@@ -674,7 +691,7 @@ def assemble_document_model(
         pages: list[Page] = []
         for page in model.pages:
             source = Source.OCR if (ocr_pages and page.index in ocr_pages) else Source.TEXT_LAYER
-            regions = list(page.regions)
+            regions = _drop_figure_internal_tables(page.regions)
             page_obj: Any = None
             if any(region.type is RegionType.TABLE for region in regions):
                 try:
