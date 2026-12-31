@@ -165,14 +165,20 @@ def _bounds(
     return bounds
 
 
-def build_matrix(cells: list[CellText]) -> list[list[str]]:
-    """文本块 → 二维表格；识别不出规整行列时返回空列表。"""
+def build_matrix(
+    cells: list[CellText], column_gap_factor: float = COLUMN_GAP_FACTOR
+) -> list[list[str]]:
+    """文本块 → 二维表格；识别不出规整行列时返回空列表。
+
+    ``column_gap_factor`` 默认按 ``COLUMN_GAP_FACTOR``；文本层表格在紧密
+    数值列间距落于阈值边界时，可由调用方用更紧系数重试列投影。
+    """
     usable = [cell for cell in cells if cell.text.strip()]
     if len(usable) < 4:
         return []
     row_height = median(_height(cell) for cell in usable)
     rows = _group_rows(usable, row_height)
-    bounds = _bounds(usable, rows, row_height * COLUMN_GAP_FACTOR)
+    bounds = _bounds(usable, rows, row_height * column_gap_factor)
     if len(rows) < MIN_ROWS or len(bounds) < MIN_COLUMNS:
         return []
 

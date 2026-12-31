@@ -68,6 +68,7 @@ CHART_MAX_TEXT_UNITS = 80
 _FORMULA_LAYOUT_CHARS = frozenset("⎡⎢⎣⎤⎥⎦⎧⎨⎩⎪⎛⎜⎝⎞⎟⎠︁︂︃︄︅︆︇︈︉︊︋︌︍")
 _FORMULA_STRONG_CHARS = frozenset("=∑∫∇∂√∞^′∥")
 _FORMULA_SIGN_CHARS = frozenset("±∓×÷−+|<>≤≥≈→←")
+GEOMETRY_TIGHT_COLUMN_GAP_FACTOR = 0.5
 FORMULA_CELL_MIN = 3
 FORMULA_CELL_FRACTION = 0.35
 
@@ -587,7 +588,21 @@ def _geometry_matrix(chunks: Sequence[_Chunk]) -> list[list[str]]:
         for row in rows
         for chunk in row
     ]
-    return build_matrix(cells)
+    matrix = build_matrix(cells)
+    median_chunks = statistics.median(len(row) for row in rows)
+    default_cols = max((len(row) for row in matrix), default=0)
+    if default_cols >= median_chunks:
+        return matrix
+    tighter = build_matrix(cells, column_gap_factor=GEOMETRY_TIGHT_COLUMN_GAP_FACTOR)
+    if not tighter:
+        return matrix
+    tight_cols = max(len(row) for row in tighter)
+    if tight_cols <= default_cols:
+        return matrix
+    filled = sum(1 for row in tighter for value in row if value.strip())
+    if filled / max(len(tighter) * tight_cols, 1) < 0.75:
+        return matrix
+    return tighter
 
 
 def refine_with_geometry(page_obj: Any, table: Table, box: Box) -> Table:
@@ -614,10 +629,23 @@ def refine_with_geometry(page_obj: Any, table: Table, box: Box) -> Table:
         return table
     filled = sum(1 for row in matrix for value in row if value.strip())
     density = filled / max(geo_rows * geo_cols, 1)
+    full_width_cells = sum(
+        1 for cell in table.cells if cell.text.strip() and cell.col_span >= table.cols
+    )
+    row_inflated = (
+        geo_rows < table.rows
+        and table.rows * 2 >= geo_rows * 3
+        and table.cols >= 3
+        and geo_cols >= table.cols - 1
+        and full_width_cells >= 3
+    )
     if not (
         density >= 0.75
-        and (geo_cols >= table.cols + 2 or (table.cols >= 4 and geo_cols == table.cols + 1))
-        and geo_rows == table.rows
+        and (
+            (geo_cols >= table.cols + 2 or (table.cols >= 4 and geo_cols == table.cols + 1))
+            and geo_rows == table.rows
+            or row_inflated
+        )
     ):
         return table
     cells: list[Cell] = []

@@ -26,6 +26,7 @@ from convert_tool.infrastructure.document_ir.page_tables import (
     _cell_text_weight,
     _Chunk,
     _column_bands,
+    _geometry_matrix,
     _is_prose_column,
     _numeric_continuation_row,
     _page_chunks,
@@ -518,6 +519,44 @@ def test_refine_with_geometry_requires_same_row_count(tmp_path: Path) -> None:
     finally:
         document.close()
     assert refined is shifted
+
+
+def test_refine_with_geometry_merges_inflated_full_width_rows(tmp_path: Path) -> None:
+    path = tmp_path / "inflated.pdf"
+    _grid_pdf(path)
+    document = pymupdf.open(path)
+    try:
+        box = Box(0, 0, 400, 300)
+        inflated = Table(
+            rows=7,
+            cols=3,
+            cells=(
+                Cell(text="Name Value Score", row=1, col=0, row_span=1, col_span=3),
+                Cell(text="Alpha 0.98 High", row=3, col=0, row_span=1, col_span=3),
+                Cell(text="Beta 0.87 Low", row=5, col=0, row_span=1, col_span=3),
+            ),
+            column_widths=(100.0, 100.0, 100.0),
+            row_heights=(20.0,) * 7,
+            provenance=Evidence.RULE,
+        )
+        refined = refine_with_geometry(document[0], inflated, box)
+    finally:
+        document.close()
+    assert (refined.rows, refined.cols) == (4, 3)
+    assert {cell.text for cell in refined.cells} >= {"Name", "Value", "Score", "Alpha", "Gamma"}
+
+
+def test_geometry_matrix_retries_with_tighter_column_gap() -> None:
+    """列缝落在默认阈值边界内时，几何投影用更紧列缝重试恢复多列。"""
+    chunks = [
+        _Chunk(text, x, row * 20.0, x + 20.0, row * 20.0 + 10.0)
+        for row in range(4)
+        for x, text in ((0.0, "n"), (25.2, "r"), (50.4, "MSE"))
+    ]
+    matrix = _geometry_matrix(chunks)
+    assert len(matrix) == 4
+    assert len(matrix[0]) == 3
+    assert matrix[0] == ["n", "r", "MSE"]
 
 
 def test_three_long_chunks_are_recognized_as_sidebar() -> None:
