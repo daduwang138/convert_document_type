@@ -17,12 +17,15 @@ from convert_tool.infrastructure.document_ir.model import (
     Table,
 )
 from convert_tool.infrastructure.document_ir.page_tables import (
+    MIN_TABLE_CELL_GAP,
+    TABLE_CELL_GAP_RATIO,
     PageTable,
     _band_is_table,
     _candidate_bands,
     _cell_text_weight,
     _Chunk,
     _numeric_continuation_row,
+    _page_chunks,
     _table_row_like,
     detect_page_tables,
     replace_with_page_tables,
@@ -343,3 +346,29 @@ def test_candidate_bands_absorb_multilevel_header_row() -> None:
     bands = _candidate_bands(rows)
     assert len(bands) == 1
     assert len(bands[0]) == 6
+
+
+def test_refined_table_chunks_split_tight_numeric_columns(tmp_path: Path) -> None:
+    """表格专用紧间距切分：列间小留白应拆开，同格数字与括号仍留在一块。"""
+    path = tmp_path / "tight.pdf"
+    document = pymupdf.open()
+    page = document.new_page(width=400, height=300)
+    for row in range(4):
+        page.insert_text((40, 80 + row * 25), "165 (11.10)   16 (2)   350 (18)", fontsize=10)
+    document.save(path)
+    document.close()
+    document = pymupdf.open(path)
+    try:
+        default_rows = [c.text for c in _page_chunks(document[0])]
+        refined_rows = [
+            c.text
+            for c in _page_chunks(
+                document[0],
+                gap_ratio=TABLE_CELL_GAP_RATIO,
+                min_gap=MIN_TABLE_CELL_GAP,
+            )
+        ]
+    finally:
+        document.close()
+    assert default_rows == ["165 (11.10) 16 (2) 350 (18)"] * 4
+    assert refined_rows == ["165 (11.10)", "16 (2)", "350 (18)"] * 4

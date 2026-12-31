@@ -24,6 +24,10 @@ PAGE_RENDER_ZOOM = 2.7777777777777777
 # 行内两个词横向间隔超过该倍数（中位字高）就拆成两个候选单元格。
 CELL_GAP_RATIO = 1.15
 MIN_CELL_GAP = 5.0
+# 已判定为表格的区域内重新切分文本块：表格列间留白常小于正文字高倍数，
+# 紧密数字列会被整页口径并成一块；按词间距拆分后由结构模型把同格碎片拼回。
+TABLE_CELL_GAP_RATIO = 0.45
+MIN_TABLE_CELL_GAP = 3.5
 # 行聚类：垂直重叠至少占较矮块高度的该比例，或中心差不超过中位行高的该比例。
 ROW_OVERLAP_RATIO = 0.35
 ROW_CENTER_RATIO = 0.55
@@ -135,7 +139,13 @@ def _join_words(parts: Sequence[str]) -> str:
     return text
 
 
-def _page_chunks(page_obj: Any) -> list[_Chunk]:
+def _page_chunks(
+    page_obj: Any,
+    *,
+    gap_ratio: float = CELL_GAP_RATIO,
+    min_gap: float = MIN_CELL_GAP,
+    box: Box | None = None,
+) -> list[_Chunk]:
     try:
         words = page_obj.get_text("words", sort=False)
     except Exception:
@@ -146,7 +156,7 @@ def _page_chunks(page_obj: Any) -> list[_Chunk]:
     if not heights:
         return []
     median_height = statistics.median(heights)
-    threshold = max(MIN_CELL_GAP, median_height * CELL_GAP_RATIO)
+    threshold = max(min_gap, median_height * gap_ratio)
     by_line: dict[tuple[Any, Any], list[tuple[float, float, float, float, str]]] = {}
     for word in words:
         try:
@@ -162,6 +172,11 @@ def _page_chunks(page_obj: Any) -> list[_Chunk]:
         except (IndexError, TypeError, ValueError):
             continue
         if not text.strip():
+            continue
+        if box is not None and not (
+            box.x0 - 1.0 <= (x0 + x1) / 2 <= box.x1 + 1.0
+            and box.y0 - 1.0 <= (y0 + y1) / 2 <= box.y1 + 1.0
+        ):
             continue
         by_line.setdefault((block_no, line_no), []).append((x0, y0, x1, y1, text))
     chunks: list[_Chunk] = []
@@ -485,6 +500,14 @@ def detect_page_tables(
                 rendered = pixmap.tobytes("png")
             except Exception:
                 return []
+        # 表格专用紧间距切分：把整页口径合并的紧密列拆开，模型会按几何把同格碎片拼回。
+        refined = _page_chunks(
+            page_obj,
+            gap_ratio=TABLE_CELL_GAP_RATIO,
+            min_gap=MIN_TABLE_CELL_GAP,
+            box=Box(x0, y0, x1, y1),
+        )
+        table_chunks = refined if len(refined) > len(band_chunks) else band_chunks
         cells = [
             CellText(
                 chunk.text,
@@ -495,7 +518,7 @@ def detect_page_tables(
                     chunk.y1 * PAGE_RENDER_ZOOM,
                 ),
             )
-            for chunk in band_chunks
+            for chunk in table_chunks
         ]
         pixel_band = (
             box.x0 * PAGE_RENDER_ZOOM,
