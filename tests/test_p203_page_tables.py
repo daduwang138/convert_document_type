@@ -8,6 +8,7 @@ import pymupdf
 
 from convert_tool.infrastructure.document_ir.model import (
     Box,
+    Cell,
     CharBox,
     Evidence,
     Line,
@@ -28,6 +29,7 @@ from convert_tool.infrastructure.document_ir.page_tables import (
     _page_chunks,
     _table_row_like,
     detect_page_tables,
+    refine_with_geometry,
     replace_with_page_tables,
 )
 
@@ -466,3 +468,50 @@ def test_band_accepts_long_event_labels_but_rejects_long_prose() -> None:
     )
     assert _band_is_table([merged_header, *events(13)])
     assert not _band_is_table([merged_header, *events(5)])
+
+
+def test_refine_with_geometry_restores_packed_columns(tmp_path: Path) -> None:
+    path = tmp_path / "packed.pdf"
+    document = pymupdf.open()
+    page = document.new_page(width=400, height=300)
+    for row in range(4):
+        for col, text in enumerate(("Alpha", "0.98", "High", "ok")):
+            page.insert_text((40 + col * 75, 80 + row * 25), text, fontsize=10)
+    document.save(path)
+    document.close()
+    document = pymupdf.open(path)
+    try:
+        box = Box(0, 0, 400, 300)
+        packed = Table(
+            rows=4,
+            cols=2,
+            cells=(Cell(text="Alpha 0.98", row=0, col=0, row_span=1, col_span=1),),
+            column_widths=(150.0, 50.0),
+            row_heights=(20.0, 20.0, 20.0, 20.0),
+            provenance=Evidence.RULE,
+        )
+        refined = refine_with_geometry(document[0], packed, box)
+    finally:
+        document.close()
+    assert (refined.rows, refined.cols) == (4, 4)
+    assert {cell.text for cell in refined.cells} >= {"Alpha", "0.98", "High", "ok"}
+
+
+def test_refine_with_geometry_requires_same_row_count(tmp_path: Path) -> None:
+    path = tmp_path / "rowshift.pdf"
+    _grid_pdf(path)
+    document = pymupdf.open(path)
+    try:
+        box = Box(0, 0, 400, 300)
+        shifted = Table(
+            rows=3,
+            cols=2,
+            cells=(Cell(text="Name Value", row=0, col=0, row_span=1, col_span=1),),
+            column_widths=(150.0, 50.0),
+            row_heights=(20.0, 20.0, 20.0),
+            provenance=Evidence.RULE,
+        )
+        refined = refine_with_geometry(document[0], shifted, box)
+    finally:
+        document.close()
+    assert refined is shifted

@@ -11,11 +11,11 @@ from __future__ import annotations
 
 import statistics
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 from ..pymupdf_compat import load_pymupdf
-from ..tables.image_table import CellText
+from ..tables.image_table import CellText, build_matrix
 from ..tables.learned_table import is_enabled, structure_from_image_bytes
 from .model import Box, Cell, Evidence, Line, Provenance, Region, RegionType, Source, Table
 
@@ -479,6 +479,94 @@ def _table_from_structure(structure: Any, box: Box, page_index: int) -> Table | 
     )
 
 
+def _geometry_matrix(chunks: Sequence[_Chunk]) -> list[list[str]]:
+    """按文本块投影聚类重建矩阵（无框线表格的几何候选）。
+
+    结构模型在紧密多列数值表上偶尔只切出左半边列数，把右侧多个数值列压进
+    一个大格；几何投影用全部文本块的 x 区间找列边界，能给出更细的列划分。
+    去掉表带尾部的章节标题/后续正文行（块数少且含跨多列长块），避免标题把
+    多个列边界缝在一起。
+    """
+    rows = _cluster_rows(chunks)
+    if not rows:
+        return []
+    span = max(c.x1 for row in rows for c in row) - min(c.x0 for row in rows for c in row)
+    while len(rows) > 2:
+        tail = rows[-1]
+        if len(tail) <= 2 and any(
+            (c.x1 - c.x0) >= span * 0.3 and len(c.text.strip()) >= 12 for c in tail
+        ):
+            rows.pop()
+            continue
+        break
+    cells = [
+        CellText(
+            chunk.text,
+            (
+                chunk.x0 * PAGE_RENDER_ZOOM,
+                chunk.y0 * PAGE_RENDER_ZOOM,
+                chunk.x1 * PAGE_RENDER_ZOOM,
+                chunk.y1 * PAGE_RENDER_ZOOM,
+            ),
+        )
+        for row in rows
+        for chunk in row
+    ]
+    return build_matrix(cells)
+
+
+def refine_with_geometry(page_obj: Any, table: Table, box: Box) -> Table:
+    """结构模型/线框表列数明显偏少时，改用几何列投影矩阵。
+
+    典型场景是紧密多列数值表：``find_tables`` 把整行压成 2 行 5 列，或
+    SLANet+ 只切出左半边 5 列，右侧多列数值被合并进大格；几何投影按全部文本块
+    的 x 区间切列，能恢复 9 列等正确列数。仅当几何矩阵列数至少多 2、行数与
+    原表行数完全一致且填充率 ≥75% 时才替换，避免行数变化被拆列。
+    """
+    chunks = _page_chunks(
+        page_obj,
+        gap_ratio=TABLE_CELL_GAP_RATIO,
+        min_gap=MIN_TABLE_CELL_GAP,
+        box=box,
+    )
+    matrix = _geometry_matrix(chunks)
+    if len(matrix) < 2:
+        return table
+    geo_rows = len(matrix)
+    geo_cols = max((len(row) for row in matrix), default=0)
+    if geo_cols < 2:
+        return table
+    filled = sum(1 for row in matrix for value in row if value.strip())
+    density = filled / max(geo_rows * geo_cols, 1)
+    if not (density >= 0.75 and geo_cols >= table.cols + 2 and geo_rows == table.rows):
+        return table
+    cells: list[Cell] = []
+    for row_index, row in enumerate(matrix):
+        for col_index, value in enumerate(row):
+            text = value.strip()
+            if text:
+                cells.append(
+                    Cell(
+                        text=text,
+                        row=row_index,
+                        col=col_index,
+                        row_span=1,
+                        col_span=1,
+                        is_header=row_index < table.header_rows,
+                    )
+                )
+    if not cells:
+        return table
+    return replace(
+        table,
+        rows=geo_rows,
+        cols=geo_cols,
+        cells=tuple(cells),
+        column_widths=tuple(max(box.width, 1.0) / geo_cols for _ in range(geo_cols)),
+        row_heights=tuple(max(box.height, 1.0) / geo_rows for _ in range(geo_rows)),
+    )
+
+
 def detect_page_tables(
     page_obj: Any,
     page_width: float,
@@ -558,6 +646,7 @@ def detect_page_tables(
             continue
         table = _table_from_structure(structure, box, page_index)
         if table is not None:
+            table = refine_with_geometry(page_obj, table, box)
             discoveries.append(PageTable(table=table, box=box, score=float(structure.score)))
     return discoveries
 

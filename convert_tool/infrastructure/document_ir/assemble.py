@@ -492,7 +492,10 @@ def table_from_region_lines(region: Region, page_index: int) -> Table | None:
 
 
 def _fill_tables(
-    regions: Sequence[Region], raw_tables: Sequence[tuple[Box, Any]], page_index: int
+    regions: Sequence[Region],
+    raw_tables: Sequence[tuple[Box, Any]],
+    page_index: int,
+    page_obj: Any = None,
 ) -> list[Region]:
     used: set[int] = set()
     out: list[Region] = []
@@ -515,6 +518,10 @@ def _fill_tables(
             if block is not None:
                 used.add(best_index)
                 block = replace(block, provenance=replace(block.provenance, page=page_index))
+                if page_obj is not None:
+                    from .page_tables import refine_with_geometry
+
+                    block = refine_with_geometry(page_obj, block, region.box)
         if block is None:
             # find_tables 漏检（三线表等无竖线表格）：用版面区域里的源行几何重建网格。
             block = table_from_region_lines(region, page_index)
@@ -703,7 +710,7 @@ def assemble_document_model(
                     # 文字一律用版面区域里的 OCR 行重建，避免表格单元格回填成乱码。
                     regions = _fill_tables(regions, (), page.index)
                 elif page_obj is not None:
-                    regions = _fill_tables(regions, _raw_tables(page_obj), page.index)
+                    regions = _fill_tables(regions, _raw_tables(page_obj), page.index, page_obj)
             if source is not Source.OCR:
                 if page_obj is None:
                     try:
