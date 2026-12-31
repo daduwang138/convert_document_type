@@ -18,8 +18,11 @@ from convert_tool.infrastructure.document_ir.model import (
 )
 from convert_tool.infrastructure.document_ir.page_tables import (
     PageTable,
+    _band_is_table,
     _candidate_bands,
+    _cell_text_weight,
     _Chunk,
+    _table_row_like,
     detect_page_tables,
     replace_with_page_tables,
 )
@@ -282,3 +285,30 @@ def test_drop_figure_internal_tables_removes_legend_but_keeps_edge_table() -> No
     kept = _drop_figure_internal_tables(regions)
     tables = [region for region in kept if region.type is RegionType.TABLE]
     assert {box.box.x0 for box in tables} == {110, 250}
+
+
+def test_numeric_cells_weight_does_not_reject_tight_numeric_table() -> None:
+    """紧密数字列合并后的块仍应算数值单元格，不能按长句正文拒绝。"""
+    assert _cell_text_weight("460 (31.20) 38 (2) 13,278") == 0
+    numeric_row = [
+        _Chunk("p = 15 BFGS", 10, 20, 80, 30),
+        _Chunk("BFGS", 85, 20, 105, 30),
+        _Chunk("374 (28.80) 33 (3) 10,904", 110, 20, 240, 30),
+        _Chunk("16.10 (0.65)", 250, 20, 300, 30),
+        _Chunk("80.10 (11.50)", 310, 20, 360, 30),
+    ]
+    prose_row = [
+        _Chunk("This is a long sentence in body text", 10, 40, 220, 50),
+        _Chunk("that should not become a table row", 230, 40, 420, 50),
+    ]
+    assert _table_row_like(numeric_row)
+    assert not _table_row_like(prose_row)
+    band = [
+        [
+            _Chunk("p 3 BFGS", 10, 20 + i * 12, 80, 30 + i * 12),
+            _Chunk("147 (3.94) 12 (1) 4,181", 90, 20 + i * 12, 220, 30 + i * 12),
+            _Chunk("5.29 (0.53) 68.90 (20.70)", 230, 20 + i * 12, 360, 30 + i * 12),
+        ]
+        for i in range(4)
+    ]
+    assert _band_is_table(band)

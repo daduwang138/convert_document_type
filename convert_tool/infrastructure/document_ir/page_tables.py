@@ -222,6 +222,15 @@ def _estimated_columns(chunks: Sequence[_Chunk]) -> int:
     return columns
 
 
+def _cell_text_weight(text: str) -> int:
+    """衡量单元格的正文体量：只计字母/汉字，数字与标点不计。
+
+    紧密数字列被并成一个块（如 ``460 (31.20) 38 (2) 13,278``）时仍是
+    数值单元格，不应按长句正文拒绝整条表带。
+    """
+    return sum(1 for char in text if char.isalpha())
+
+
 def _table_row_like(row: Sequence[_Chunk]) -> bool:
     if len(row) < MIN_ROW_CHUNKS:
         return False
@@ -239,8 +248,20 @@ def _band_is_table(band: Sequence[Sequence[_Chunk]]) -> bool:
     chunks = [chunk for row in band for chunk in row]
     if len(chunks) < MIN_BAND_CELLS:
         return False
-    lengths = [len(c.text.strip()) for c in chunks if c.text.strip()]
+    texts = [c.text.strip() for c in chunks if c.text.strip()]
+    lengths = [_cell_text_weight(text) for text in texts]
     if not lengths or max(lengths) > MAX_CELL_CHARS:
+        return False
+    # 数字块可以因紧密列距超过长度上限；但含字母的长串（正文/公式）仍应拦截。
+    if any(
+        len(text) > MAX_CELL_CHARS and weight > 0
+        for text, weight in zip(texts, lengths, strict=True)
+    ):
+        return False
+    # 公式阵列（等号/不等号/求和/梯度/赋值箭头等）不是表格；±、×、÷
+    # 是数值表常见数据符号，不计入公式密度。
+    math_symbols = sum(1 for text in texts for char in text if char in "=≤≥∑∫∇⟨⟩→←≈^′|")
+    if math_symbols >= 0.25 * len(texts):
         return False
     columns = _estimated_columns(chunks)
     if columns < 2:
