@@ -25,6 +25,7 @@ from convert_tool.infrastructure.document_ir.page_tables import (
     _candidate_bands,
     _cell_text_weight,
     _Chunk,
+    _is_prose_column,
     _numeric_continuation_row,
     _page_chunks,
     _table_row_like,
@@ -515,3 +516,69 @@ def test_refine_with_geometry_requires_same_row_count(tmp_path: Path) -> None:
     finally:
         document.close()
     assert refined is shifted
+
+
+def test_three_long_chunks_are_recognized_as_sidebar() -> None:
+    prose = [
+        _Chunk("This is a long sentence from the left column.", 10, 10, 150, 20),
+        _Chunk("Another full sentence that must not join the table.", 10, 30, 150, 40),
+        _Chunk("A third long sentence continues in the sidebar.", 10, 50, 150, 60),
+    ]
+    assert _is_prose_column(prose)
+    assert not _is_prose_column(prose[:2])
+    assert not _is_prose_column(
+        [
+            _Chunk("Model", 10, 10, 30, 20),
+            _Chunk("DeepSeek LLM 7B Chat Stage1", 10, 30, 130, 40),
+            _Chunk("DeepSeek LLM 7B Chat Stage2", 10, 50, 130, 60),
+        ]
+    )
+
+
+def test_candidate_band_skips_other_column_prose_row() -> None:
+    """右栏表格跨过左栏正文行时，正文不打断表带，也不混入表格。"""
+
+    def row(y: float, texts: list[str], x0: float) -> list[_Chunk]:
+        return [
+            _Chunk(text, x0 + i * 24, y, x0 + i * 24 + 20, y + 8) for i, text in enumerate(texts)
+        ]
+
+    rows = [
+        row(10, ["Method", "PC", "SA"], 200),
+        row(22, ["long sentence in left column that spans full line width"], 10),
+        row(30, ["Ours", "1.0", "2.0"], 200),
+        row(40, ["Base", "3.0", "4.0"], 200),
+        row(50, ["Tuned", "5.0", "6.0"], 200),
+    ]
+    bands = _candidate_bands(rows)
+    assert len(bands) == 1
+    texts = [cell.text for band in bands for line in band for cell in line]
+    assert "Method" in texts and "Tuned" in texts
+    assert not any("long sentence" in text for text in texts)
+
+
+def test_refine_with_geometry_adds_single_column_for_wide_table(tmp_path: Path) -> None:
+    path = tmp_path / "onecol.pdf"
+    document = pymupdf.open()
+    page = document.new_page(width=400, height=300)
+    for row in range(4):
+        for col, text in enumerate(("Alpha", "0.98", "High", "ok", "7")):
+            page.insert_text((30 + col * 68, 80 + row * 25), text, fontsize=10)
+    document.save(path)
+    document.close()
+    document = pymupdf.open(path)
+    try:
+        box = Box(0, 0, 400, 300)
+        packed = Table(
+            rows=4,
+            cols=4,
+            cells=(Cell(text="Alpha 0.98", row=0, col=0, row_span=1, col_span=1),),
+            column_widths=(80.0, 60.0, 50.0, 40.0),
+            row_heights=(20.0, 20.0, 20.0, 20.0),
+            provenance=Evidence.RULE,
+        )
+        refined = refine_with_geometry(document[0], packed, box)
+    finally:
+        document.close()
+    assert (refined.rows, refined.cols) == (4, 5)
+    assert {cell.text for cell in refined.cells} >= {"Alpha", "0.98", "High", "ok", "7"}

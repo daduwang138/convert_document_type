@@ -331,9 +331,20 @@ def _band_is_table(band: Sequence[Sequence[_Chunk]]) -> bool:
 def _is_prose_column(chunks: Sequence[_Chunk]) -> bool:
     """判断一个水平分区是否只是正文栏（长句占比过半）。"""
     lengths = [len(c.text.strip()) for c in chunks if c.text.strip()]
-    if len(lengths) < 4:
+    if len(lengths) < 3:
         return False
+    if len(lengths) == 3:
+        return all(value > LONG_CELL_CHARS for value in lengths)
     return sum(1 for value in lengths if value > LONG_CELL_CHARS) / len(lengths) > 0.5
+
+
+def _row_outside_horizontal_span(row: Sequence[_Chunk], other: Sequence[_Chunk]) -> bool:
+    """该行文本块与另一行在水平方向完全不相交（双栏侧栏/并排独立栏）。"""
+    if not row or not other:
+        return False
+    return max(c.x1 for c in row) < min(c.x0 for c in other) or min(c.x0 for c in row) > max(
+        c.x1 for c in other
+    )
 
 
 def _strip_prose_columns(band: list[list[_Chunk]]) -> list[list[_Chunk]]:
@@ -391,6 +402,25 @@ def _candidate_bands(rows: Sequence[Sequence[_Chunk]]) -> list[list[list[_Chunk]
         table_like = _table_row_like(row)
         if not table_like and current and _numeric_continuation_row(row):
             table_like = True
+        if (
+            not table_like
+            and current
+            and len(row) == 1
+            and len(row[0].text.strip()) >= 20
+            and row_index + 1 < len(row_list)
+            and (
+                _table_row_like(row_list[row_index + 1])
+                or _numeric_continuation_row(row_list[row_index + 1])
+            )
+            and _row_outside_horizontal_span(row, row_list[row_index + 1])
+            and min(c.x0 for c in row_list[row_index + 1]) - row[0].x1 >= 12.0
+        ):
+            # 双栏页中本栏表带跨过另一栏的整行正文：该正文行水平方向与
+            # 下一行表格完全不相交，跳过它但不打断当前表带。
+            next_center = statistics.median(c.center_y for c in row_list[row_index + 1])
+            height = max(statistics.median(c.height for c in row_list[row_index + 1]), 6.0)
+            if next_center - centers[-1] <= BAND_GAP_RATIO * height:
+                continue
         if (
             not table_like
             and current
@@ -520,8 +550,9 @@ def refine_with_geometry(page_obj: Any, table: Table, box: Box) -> Table:
 
     典型场景是紧密多列数值表：``find_tables`` 把整行压成 2 行 5 列，或
     SLANet+ 只切出左半边 5 列，右侧多列数值被合并进大格；几何投影按全部文本块
-    的 x 区间切列，能恢复 9 列等正确列数。仅当几何矩阵列数至少多 2、行数与
-    原表行数完全一致且填充率 ≥75% 时才替换，避免行数变化被拆列。
+    的 x 区间切列，能恢复 9 列等正确列数。仅当几何矩阵列数至少多 2（或原表
+    ≥4 列且多 1 列）、行数与原表行数完全一致且填充率 ≥75% 时才替换，避免
+    行数变化被拆列。
     """
     chunks = _page_chunks(
         page_obj,
@@ -538,7 +569,11 @@ def refine_with_geometry(page_obj: Any, table: Table, box: Box) -> Table:
         return table
     filled = sum(1 for row in matrix for value in row if value.strip())
     density = filled / max(geo_rows * geo_cols, 1)
-    if not (density >= 0.75 and geo_cols >= table.cols + 2 and geo_rows == table.rows):
+    if not (
+        density >= 0.75
+        and (geo_cols >= table.cols + 2 or (table.cols >= 4 and geo_cols == table.cols + 1))
+        and geo_rows == table.rows
+    ):
         return table
     cells: list[Cell] = []
     for row_index, row in enumerate(matrix):
