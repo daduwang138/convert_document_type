@@ -1,0 +1,2200 @@
+{
+  "docx_dir": "E:\\zwl\\p201_eval\\eval_docx_p204d",
+  "chrome": {
+    "unique_texts": 35,
+    "page_occurrences": 233,
+    "verified_occurrences": 231,
+    "accuracy": 0.9914,
+    "items": [
+      {
+        "index": 9,
+        "where": "header",
+        "text": "Cognitive Zeitgeist: Interactive Framework to map how Tools impact Humans",
+        "first_page_only": false,
+        "pages": 7,
+        "verified_pages": 7,
+        "accuracy": 1.0
+      },
+      {
+        "index": 9,
+        "where": "footer",
+        "text": "Distributed under CC BY-NC-SA. Preprint.",
+        "first_page_only": false,
+        "pages": 7,
+        "verified_pages": 7,
+        "accuracy": 1.0
+      },
+      {
+        "index": 9,
+        "where": "footer",
+        "text": "Distributed under CC BY-NC-SA. Preprint.",
+        "first_page_only": true,
+        "pages": 1,
+        "verified_pages": 1,
+        "accuracy": 1.0
+      },
+      {
+        "index": 10,
+        "where": "header",
+        "text": "Preprint",
+        "first_page_only": false,
+        "pages": 8,
+        "verified_pages": 8,
+        "accuracy": 1.0
+      },
+      {
+        "index": 15,
+        "where": "footer",
+        "text": "Garza•RhoVER",
+        "first_page_only": false,
+        "pages": 8,
+        "verified_pages": 8,
+        "accuracy": 1.0
+      },
+      {
+        "index": 20,
+        "where": "header",
+        "text": "A PREPRINT - DECEMBER 11, 2026",
+        "first_page_only": false,
+        "pages": 7,
+        "verified_pages": 7,
+        "accuracy": 1.0
+      },
+      {
+        "index": 21,
+        "where": "header",
+        "text": "SciPost Physics Proceedings",
+        "first_page_only": false,
+        "pages": 8,
+        "verified_pages": 8,
+        "accuracy": 1.0
+      },
+      {
+        "index": 23,
+        "where": "header",
+        "text": "T. H. Dinh, C. T. Le and M. T. Ho",
+        "first_page_only": false,
+        "pages": 7,
+        "verified_pages": 7,
+        "accuracy": 1.0
+      },
+      {
+        "index": 26,
+        "where": "header",
+        "text": "云计算白皮书（2024 年）",
+        "first_page_only": false,
+        "pages": 7,
+        "verified_pages": 6,
+        "accuracy": 0.8571
+      },
+      {
+        "index": 35,
+        "where": "header",
+        "text": "犠犛／犜５００．３４—２０１６",
+        "first_page_only": false,
+        "pages": 7,
+        "verified_pages": 7,
+        "accuracy": 1.0
+      },
+      {
+        "index": 36,
+        "where": "header",
+        "text": "犠犛／犜５００．４—２０１６",
+        "first_page_only": false,
+        "pages": 7,
+        "verified_pages": 7,
+        "accuracy": 1.0
+      },
+      {
+        "index": 37,
+        "where": "header",
+        "text": "医疗机构名称",
+        "first_page_only": false,
+        "pages": 7,
+        "verified_pages": 7,
+        "accuracy": 1.0
+      },
+      {
+        "index": 42,
+        "where": "header",
+        "text": "第22卷第5期",
+        "first_page_only": false,
+        "pages": 5,
+        "verified_pages": 5,
+        "accuracy": 1.0
+      },
+      {
+        "index": 44,
+        "where": "footer",
+        "text": "本资料仅供内部交流使用",
+        "first_page_only": false,
+        "pages": 7,
+        "verified_pages": 7,
+        "accuracy": 1.0
+      },
+      {
+        "index": 45,
+        "where": "footer",
+        "text": "本资料仅供内部交流使用",
+        "first_page_only": false,
+        "pages": 4,
+        "verified_pages": 4,
+        "accuracy": 1.0
+      },
+      {
+        "index": 46,
+        "where": "footer",
+        "text": "本资料仅供内部交流使用",
+        "first_page_only": false,
+        "pages": 4,
+        "verified_pages": 4,
+        "accuracy": 1.0
+      },
+      {
+        "index": 59,
+        "where": "header",
+        "text": "DARC",
+        "first_page_only": false,
+        "pages": 7,
+        "verified_pages": 7,
+        "accuracy": 1.0
+      },
+      {
+        "index": 59,
+        "where": "header",
+        "text": "PREPRINT",
+        "first_page_only": false,
+        "pages": 7,
+        "verified_pages": 7,
+        "accuracy": 1.0
+      },
+      {
+        "index": 59,
+        "where": "header",
+        "text": "DARC",
+        "first_page_only": true,
+        "pages": 1,
+        "verified_pages": 1,
+        "accuracy": 1.0
+      },
+      {
+        "index": 62,
+        "where": "header",
+        "text": "What Your Policy Cannot See: Robot Data Curation via Observability Estimation",
+        "first_page_only": false,
+        "pages": 7,
+        "verified_pages": 7,
+        "accuracy": 1.0
+      },
+      {
+        "index": 66,
+        "where": "header",
+        "text": "ICLR 2027",
+        "first_page_only": false,
+        "pages": 7,
+        "verified_pages": 7,
+        "accuracy": 1.0
+      },
+      {
+        "index": 67,
+        "where": "header",
+        "text": "Published as a conference paper at ICLR 2027",
+        "first_page_only": false,
+        "pages": 8,
+        "verified_pages": 8,
+        "accuracy": 1.0
+      },
+      {
+        "index": 96,
+        "where": "header",
+        "text": "Published as a conference paper at ICLR 2027",
+        "first_page_only": false,
+        "pages": 8,
+        "verified_pages": 8,
+        "accuracy": 1.0
+      },
+      {
+        "index": 101,
+        "where": "header",
+        "text": "Self-Sparsifying Representations in Joint-Embedding Predictive Architectures",
+        "first_page_only": false,
+        "pages": 7,
+        "verified_pages": 7,
+        "accuracy": 1.0
+      },
+      {
+        "index": 102,
+        "where": "header",
+        "text": "Inside a Visual Token",
+        "first_page_only": false,
+        "pages": 7,
+        "verified_pages": 7,
+        "accuracy": 1.0
+      },
+      {
+        "index": 103,
+        "where": "header",
+        "text": "Published as a conference paper at ICLR 2027",
+        "first_page_only": false,
+        "pages": 8,
+        "verified_pages": 8,
+        "accuracy": 1.0
+      },
+      {
+        "index": 106,
+        "where": "header",
+        "text": "Submitted to ICLR 2027",
+        "first_page_only": false,
+        "pages": 8,
+        "verified_pages": 8,
+        "accuracy": 1.0
+      },
+      {
+        "index": 111,
+        "where": "header",
+        "text": "Generative Verification of Evolving Code States",
+        "first_page_only": false,
+        "pages": 8,
+        "verified_pages": 8,
+        "accuracy": 1.0
+      },
+      {
+        "index": 136,
+        "where": "header",
+        "text": "A STICKY STEP",
+        "first_page_only": false,
+        "pages": 7,
+        "verified_pages": 7,
+        "accuracy": 1.0
+      },
+      {
+        "index": 142,
+        "where": "header",
+        "text": "ONE-ENDED CAYLEY GRAPHS AND UNIQUENESS",
+        "first_page_only": false,
+        "pages": 7,
+        "verified_pages": 7,
+        "accuracy": 1.0
+      },
+      {
+        "index": 150,
+        "where": "header",
+        "text": "Y. Yen, G. Hu and T. C. M. Lee/Reading the Court",
+        "first_page_only": false,
+        "pages": 7,
+        "verified_pages": 7,
+        "accuracy": 1.0
+      },
+      {
+        "index": 153,
+        "where": "header",
+        "text": "云计算白皮书（2024 年）",
+        "first_page_only": false,
+        "pages": 7,
+        "verified_pages": 6,
+        "accuracy": 0.8571
+      },
+      {
+        "index": 162,
+        "where": "header",
+        "text": "犠犛／犜５００．３４—２０１６",
+        "first_page_only": false,
+        "pages": 7,
+        "verified_pages": 7,
+        "accuracy": 1.0
+      },
+      {
+        "index": 163,
+        "where": "header",
+        "text": "犠犛／犜５００．４—２０１６",
+        "first_page_only": false,
+        "pages": 7,
+        "verified_pages": 7,
+        "accuracy": 1.0
+      },
+      {
+        "index": 164,
+        "where": "header",
+        "text": "医疗机构名称",
+        "first_page_only": false,
+        "pages": 7,
+        "verified_pages": 7,
+        "accuracy": 1.0
+      }
+    ]
+  },
+  "captions": {
+    "adjacent_pairs": 201,
+    "correct_pairs": 195,
+    "wrong_pairs": 6,
+    "standalone_captions": 111,
+    "accuracy": 0.9701,
+    "pairs": [
+      {
+        "index": 4,
+        "kind": "figure",
+        "text": "图9.4.1 所示，Python 执行时，首先会将.py 文件中的源代码编译成Python 的字节码（Byte Code）， 其格式为.pyc。然后编译器对这些字节码进行编译处理，再对程序进行执行操作。",
+        "neighbors": [
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 4,
+        "kind": "figure",
+        "text": "图9.4.1",
+        "neighbors": [
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 8,
+        "kind": "figure",
+        "text": "Figure 20 Ideas by regime and tasks by reward. (a) The idea catalogue on the grid of training regimes and kinds of work,",
+        "neighbors": [
+          "table"
+        ],
+        "correct": false
+      },
+      {
+        "index": 8,
+        "kind": "figure",
+        "text": "Figure 35 Agreement with the Vals RSI Index. Each shared agent’s Frontier score against its Vals RSI Index (the mean of ",
+        "neighbors": [
+          "table"
+        ],
+        "correct": false
+      },
+      {
+        "index": 9,
+        "kind": "figure",
+        "text": "Figure 1: KChart (k-chart.com) – Cognitive chart of tools’ impact on human cognition. In the middle, green area – positi",
+        "neighbors": [
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 9,
+        "kind": "figure",
+        "text": "Figure 3: a – general outlook of the KChart. b – top half that shows fragmentation. c – bottom half that shows externali",
+        "neighbors": [
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 9,
+        "kind": "figure",
+        "text": "Figure 4: A CAPTCHA from the US-based company Cloudflare asks visitors to “Verify you are human” when visiting the Counc",
+        "neighbors": [
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 10,
+        "kind": "table",
+        "text": "Table 4: Truncation rate (%): the share of sampled rollouts that exhaust the token budget of Table 3, out of 1,500 rollo",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 11,
+        "kind": "figure",
+        "text": "Fig. 4.Trajectory on the Arabic ASR task. Successful trials are plotted by validation WER, while failed trials are shown",
+        "neighbors": [
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 12,
+        "kind": "figure",
+        "text": "Figure 1. VITRO extracts an object sealed in a refractive container from photos taken through it. From the input photos ",
+        "neighbors": [
+          "figure",
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 12,
+        "kind": "figure",
+        "text": "Figure 8. Effect of the priors: RVH removes the haze outside the hull, and Ref-IDU the haze inside. Yellow boxes mark th",
+        "neighbors": [
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 13,
+        "kind": "figure",
+        "text": "Figure 1. Interpolation as teacher. Video models exhibit limited physical plausibility during generation (top). We obser",
+        "neighbors": [
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 13,
+        "kind": "figure",
+        "text": "Figure 2. SoPhy overview (T2V). We train in two stages. First, we train our model for interpolation, using original vide",
+        "neighbors": [
+          "figure",
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 13,
+        "kind": "figure",
+        "text": "Figure 6. Keyframe teacher. Ground truth (GT) and the teacher’s output given 9 ground-truth keyframe latents. PhyCo fram",
+        "neighbors": [
+          "figure",
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 13,
+        "kind": "figure",
+        "text": "Figure 9. Physics-IQ. The first column is the conditioning frame; the remaining columns are later frames of the generate",
+        "neighbors": [
+          "figure",
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 13,
+        "kind": "figure",
+        "text": "Figure 13. Real-world image-to-video (2/2). Rows: pre-trained, SFT, VideoREPA w/ VideoMAE, VideoREPA w/ V-JEPA, SoPhy (O",
+        "neighbors": [
+          "figure",
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 13,
+        "kind": "figure",
+        "text": "Figure 14. VideoPhy. Rows: pre-trained, VideoREPA w/ V-JEPA, SoPhy (Ours).",
+        "neighbors": [
+          "figure",
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 13,
+        "kind": "figure",
+        "text": "Figure 18. Text-to-video demonstrations. Rows: pre-trained, VideoREPA w/ V-JEPA, SoPhy.",
+        "neighbors": [
+          "figure",
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 14,
+        "kind": "figure",
+        "text": "Figure 1. Interpolation as teacher. Video models exhibit limited physical plausibility during generation (top). We obser",
+        "neighbors": [
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 14,
+        "kind": "figure",
+        "text": "Figure 2. SoPhy overview (T2V). We train in two stages. First, we train our model for interpolation, using original vide",
+        "neighbors": [
+          "figure",
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 14,
+        "kind": "figure",
+        "text": "Figure 6. Keyframe teacher. Ground truth (GT) and the teacher’s output given 9 ground-truth keyframe latents. PhyCo fram",
+        "neighbors": [
+          "figure",
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 14,
+        "kind": "figure",
+        "text": "Figure 9. Physics-IQ. The first column is the conditioning frame; the remaining columns are later frames of the generate",
+        "neighbors": [
+          "figure",
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 14,
+        "kind": "figure",
+        "text": "Figure 13. Real-world image-to-video (2/2). Rows: pre-trained, SFT, VideoREPA w/ VideoMAE, VideoREPA w/ V-JEPA, SoPhy (O",
+        "neighbors": [
+          "figure",
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 14,
+        "kind": "figure",
+        "text": "Figure 14. VideoPhy. Rows: pre-trained, VideoREPA w/ V-JEPA, SoPhy (Ours).",
+        "neighbors": [
+          "figure",
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 14,
+        "kind": "figure",
+        "text": "Figure 18. Text-to-video demonstrations. Rows: pre-trained, VideoREPA w/ V-JEPA, SoPhy.",
+        "neighbors": [
+          "figure",
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 16,
+        "kind": "figure",
+        "text": "Figure 1 | Top1 accuracy of open-source models on the competition-level MATH benchmark (Hendrycks et al., 2021) without ",
+        "neighbors": [
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 16,
+        "kind": "table",
+        "text": "Table 3 | Few-shot evaluation of base models’ ability to solve mathematical problems using tools and the ability to cond",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 16,
+        "kind": "table",
+        "text": "Table 4 | Evaluation on natural language understanding, reasoning, and code benchmarks. DeepSeek-Coder-Base-v1.5† is the",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 20,
+        "kind": "figure",
+        "text": "Figure 7: Example 5. Gaussian pulse at t = 0.22 with ∆x = 0.005. Comparison of the MH and RK2 solutions.",
+        "neighbors": [
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 20,
+        "kind": "table",
+        "text": "Table 2: Example 5. Observed convergence orders of the MH and RK2 schemes for the Gaussian pulse benchmark at t = 0.22.",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 20,
+        "kind": "figure",
+        "text": "Figure 12: Example 9. Perturbation of a stationary solution: contours of the free-surface elevation H = h + z at differe",
+        "neighbors": [
+          "figure",
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 20,
+        "kind": "figure",
+        "text": "Figure 17: Example 12. Evolution of the free surface during the propagation of a solitary wave over a conical island, co",
+        "neighbors": [
+          "figure",
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 21,
+        "kind": "table",
+        "text": "Table 1: Examples of smooth covariant windows, with C2 The squared modulus of φκ is a vMF density of concentration 2κ, a",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 21,
+        "kind": "figure",
+        "text": "Figure 1: Each sphere shows the Von Mises kernel φκ centered at the azimuth of a sphere, with varying κ. As κ grows from",
+        "neighbors": [
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 21,
+        "kind": "figure",
+        "text": "Figure 2: φκ = eκx3 summed and shifted along the azimuthal and orbital angles for κ = 100 seen on the left. The right sh",
+        "neighbors": [
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 24,
+        "kind": "figure",
+        "text": "Figure 1: Sliding Window Attention. The number of operations in vanilla attention is quadratic in the sequence length, a",
+        "neighbors": [
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 24,
+        "kind": "figure",
+        "text": "Figure 2: Rolling buffer cache. The cache has a fixed size of W = 4. Keys and values for position i are stored in positi",
+        "neighbors": [
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 24,
+        "kind": "figure",
+        "text": "Figure 4: Performance of Mistral 7B and different Llama models on a wide range of benchmarks. All models were re-evaluat",
+        "neighbors": [
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 24,
+        "kind": "table",
+        "text": "Table 2: Comparison of Mistral 7B with Llama. Mistral 7B outperforms Llama 2 13B on all metrics, and approaches the code",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 24,
+        "kind": "table",
+        "text": "Table 5: Comparison between Mistral and Llama system prompts. Mistral provides the right answer whereas Llama 2 declines",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 24,
+        "kind": "figure",
+        "text": "Figure 6: Human evaluation of Mistral 7B – Instruct vs Llama 2 13B – Chat Example. An example of human evaluation from l",
+        "neighbors": [
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 25,
+        "kind": "figure",
+        "text": "Figure 2 | Training loss w.r.t. batch size and learning rate with 1e17 and 1e20 FLOPs.",
+        "neighbors": [
+          "figure",
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 27,
+        "kind": "table",
+        "text": "表1 有效样本情况",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 28,
+        "kind": "figure",
+        "text": "图 5 2022 年中国与全球公共云服务结构",
+        "neighbors": [
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 33,
+        "kind": "figure",
+        "text": "图92020年—2024年通信领域新兴业务发展情况",
+        "neighbors": [
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 33,
+        "kind": "figure",
+        "text": "图102020年—2024年工业互联网产业发展情况",
+        "neighbors": [
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 33,
+        "kind": "figure",
+        "text": "图212020年—2024年互联网普及率",
+        "neighbors": [
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 38,
+        "kind": "table",
+        "text": "表42025年主要能源产品产量及其增长速度",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 38,
+        "kind": "table",
+        "text": "表62025年各种运输方式完成旅客运输量及其增长速度",
+        "neighbors": [
+          "table",
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 38,
+        "kind": "table",
+        "text": "表32025年规模以上工业主要产品产量及其增长速度",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 38,
+        "kind": "table",
+        "text": "表52025年各种运输方式完成货物运输量及其增长速度",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 57,
+        "kind": "figure",
+        "text": "图2",
+        "neighbors": [
+          "figure",
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 57,
+        "kind": "figure",
+        "text": "图4",
+        "neighbors": [
+          "figure",
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 59,
+        "kind": "figure",
+        "text": "FIGURE 1: DARC decides when a video world model can predict instead of recompute. Left (H200): The baseline SANA-WM (Zhu",
+        "neighbors": [
+          "figure",
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 59,
+        "kind": "table",
+        "text": "TABLE 8: DARC hyperparameters. Only the budget ε and the span cap m are set per setting; the number of native nodes N an",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 59,
+        "kind": "table",
+        "text": "TABLE 15: Sensitivity and safeguards (five scenes). One setting is changed at a time from the ablation default (ε=0.006,",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 62,
+        "kind": "figure",
+        "text": "Figure 2: Overview of FOCUS. The auxiliary observation Oaux can be an extra camera view (shown) or an earlier observatio",
+        "neighbors": [
+          "figure",
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 62,
+        "kind": "figure",
+        "text": "Figure 3: Tasks and observability annotations. For each task, we show the policy’s exterior (left) and wrist (right) vie",
+        "neighbors": [
+          "figure",
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 62,
+        "kind": "figure",
+        "text": "Figure 6: Tasks with the auxiliary extra-camera view. Each row shows a fully and a partially observable demonstration of",
+        "neighbors": [
+          "figure",
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 63,
+        "kind": "table",
+        "text": "Table 2 Quiz accuracy at the end of play. The explorer plays the environment. The interpreter answers the quiz using the",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 64,
+        "kind": "figure",
+        "text": "Figure 1 FrontierCutBench spans 225 end-to-end tasks across nine categories and three ground-truth determinacy tiers (le",
+        "neighbors": [
+          "figure",
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 64,
+        "kind": "table",
+        "text": "Table 1 FrontierCutBench composition across three ground-truth determinacy tiers and 9 task categories (225 tasks total)",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 64,
+        "kind": "table",
+        "text": "Table 7 Detailed tier averages, valid deliveries (n/225), 9-category macro-average with 95% task-bootstrap confidence in",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 65,
+        "kind": "table",
+        "text": "Table 2: Retention ∆lang fication. Positive values suggest better performance preservation than English.",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 65,
+        "kind": "table",
+        "text": "Table 3: MTEB score retention for the edge case of 2 dimensions across all backbones and methods. Autoencoder failed to ",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 65,
+        "kind": "table",
+        "text": "Table 4: Extrinsic evaluation: alternative loss functions for mGTE. Higher is better.",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 65,
+        "kind": "table",
+        "text": "Table 5: Extrinsic evaluation: alternative loss functions for Jina. Higher is better.",
+        "neighbors": [
+          "table",
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 67,
+        "kind": "table",
+        "text": "Table 5: Training and inference settings.",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 67,
+        "kind": "table",
+        "text": "Table 16: MiniCPM-o 4.5 on further FDB v1.0 tasks, with differences to the released weights paired",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 67,
+        "kind": "table",
+        "text": "Table 17: Gate logits at inference against the Full KV cache pass on the jointly trained backbone,",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 68,
+        "kind": "table",
+        "text": "Table 1: Baseline Models on AttributionBench Data",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 68,
+        "kind": "table",
+        "text": "Table 2: Cross-Encoder Results",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 68,
+        "kind": "figure",
+        "text": "Figure 1: Bidirectional Improvement",
+        "neighbors": [
+          "figure",
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 68,
+        "kind": "figure",
+        "text": "Figure 2: Blended Weight",
+        "neighbors": [
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 68,
+        "kind": "table",
+        "text": "Table 4: Model Alpha Ranges",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 68,
+        "kind": "table",
+        "text": "Table 5: Ranges for All Models",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 68,
+        "kind": "figure",
+        "text": "Figure 3: Forward, Reverse and Bidirectional Results",
+        "neighbors": [
+          "table"
+        ],
+        "correct": false
+      },
+      {
+        "index": 68,
+        "kind": "table",
+        "text": "Table 6: AttributionBench All Models",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 69,
+        "kind": "table",
+        "text": "Table 3: Mean accuracy difference between the control and each intervention over the 79 verified pairs, pair-weighted pe",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 70,
+        "kind": "table",
+        "text": "Table 1: Multi-model evaluation on textGrain (N = 450 passages across three target model families; brackets show 95% boo",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 70,
+        "kind": "table",
+        "text": "Table 4: Cross-family coverage-width sweep (W:= Wcover ∈{1,..., 6}) across true context lengths L ∈{1, 2, 3, 4}",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 70,
+        "kind": "table",
+        "text": "Table 5:",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 70,
+        "kind": "table",
+        "text": "Table 7: Results on the 14 initially detected passages (unattacked p < 0.01; Unattacked ASR@0.01 is 0.0%",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 70,
+        "kind": "table",
+        "text": "Table 8: Unadjusted one-sided paired permutation tests on the supplementary 16-passage diagnostic (100,000",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 71,
+        "kind": "table",
+        "text": "Table 1: Histogram recovery (normalized MSE, lower better; and top-k selection Jaccard, higher better), mean over 8 seed",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 72,
+        "kind": "table",
+        "text": "Table 5: Adoption of detected Terraform defenses in TerraDS.",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 72,
+        "kind": "table",
+        "text": "Table 6: TFLOW compared with Terraform analysis tools.",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 72,
+        "kind": "table",
+        "text": "Table 8: Ground-truth correctness tests for TFLOW.",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 73,
+        "kind": "figure",
+        "text": "Figure 2: Overview of the framework. Controlled competition provides a behavioral teacher for a dual-route attention bot",
+        "neighbors": [
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 73,
+        "kind": "table",
+        "text": "Table 3: Fixed-rule risk detection by conflict composition.",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 73,
+        "kind": "table",
+        "text": "Table 2: Four-state risk detection and statewise errors.",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 73,
+        "kind": "table",
+        "text": "Table 7: Prefill intervention results (accuracy,%). R−B denotes Ranked minus Base on aligned requests.",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 74,
+        "kind": "table",
+        "text": "TABLE 3. T2E AND EXPERT JUDGMENTS OF EVIDENCE VALIDITY AND VERIFIABLE COMPLETION.",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 75,
+        "kind": "figure",
+        "text": "Figure 2. Method overview. Given image I and instruction ℓ, AMoMo processes the observed latent and noise-initialized fu",
+        "neighbors": [
+          "figure",
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 75,
+        "kind": "figure",
+        "text": "Figure 6. Motion predictions under explicit and ambiguous in- structions. (a,c,d,f) When the instruction names the desti",
+        "neighbors": [
+          "figure",
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 76,
+        "kind": "figure",
+        "text": "Figure 3Hyperparameter sensitivity. (a) Heatmap of final HPS rewards across softmax temperature combinations. (b–f) Rewa",
+        "neighbors": [
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 77,
+        "kind": "figure",
+        "text": "Figure 1. Disentangling concurrent physical events with OctoPhys. Each row compares the base model Wan 2.2 (left) with O",
+        "neighbors": [
+          "figure",
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 77,
+        "kind": "figure",
+        "text": "Figure 3. Overview of OctoPhys. A training video x contains concurrent physical events (here, A: rising smoke and B: dri",
+        "neighbors": [
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 77,
+        "kind": "table",
+        "text": "Table 1. Comprehensive evaluation across VideoPhy2, OctoPhysBench, and VBench. Best results are bolded and second-best r",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 78,
+        "kind": "figure",
+        "text": "Figure 3: Overview of the grounded learning curriculum. (1) A frozen RT-DETRv2 detector identifies objects in an unlabel",
+        "neighbors": [
+          "figure",
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 78,
+        "kind": "table",
+        "text": "Table 1 (greedy decoding, thinking disabled, deterministic parsers, and Table S4 limits), so absolute scores may differ ",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 79,
+        "kind": "figure",
+        "text": "Figure 2: Wild-NVS pipeline. We adapt LagerNVS to model varying appearances in unconstrained images using the appearance",
+        "neighbors": [
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 79,
+        "kind": "table",
+        "text": "Table 4: Transient suppression ablation on source view renders.",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 79,
+        "kind": "table",
+        "text": "Table 5: Effect of camera information on the Wild-NVS dataset.",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 79,
+        "kind": "table",
+        "text": "Table 8: Component ablation across varying source view counts. Reported at 100K steps due to compute resource constraint",
+        "neighbors": [
+          "table",
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 79,
+        "kind": "figure",
+        "text": "Figure 6: PSNR on the fixed-target Wild-NVS test benchmark as a function of the number of source views. The value below ",
+        "neighbors": [
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 79,
+        "kind": "table",
+        "text": "Table 9: Transient suppression ablation on rendered source views.",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 79,
+        "kind": "table",
+        "text": "Table 9 reports the results. For Wild-NVS-A, the metrics are comparable in both regions, i.e., it renders the transients",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 79,
+        "kind": "figure",
+        "text": "Figure 13: Samples with 6 source views",
+        "neighbors": [
+          "figure",
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 80,
+        "kind": "figure",
+        "text": "Figure 1. Overview of DRIVEMIRROR. (a) Coding agents build executable driving scenes in Blender. Each scene can be rende",
+        "neighbors": [
+          "figure",
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 82,
+        "kind": "table",
+        "text": "Table 4: Information about the change statistics for each scenario.",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 84,
+        "kind": "figure",
+        "text": "Fig. 2. Logical input-delivery volume in decimal MB as |R|/|S| varies. Lines show Equation 1; diamonds show counted simu",
+        "neighbors": [
+          "figure",
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 85,
+        "kind": "figure",
+        "text": "Figure 5: CORD-to-WQE translation.Bold fields index host-installed tables and are replaced; italic fields copy through.",
+        "neighbors": [
+          "table"
+        ],
+        "correct": false
+      },
+      {
+        "index": 87,
+        "kind": "table",
+        "text": "Table 4: vLLM APC on a native pool except for the own-branch control. 𝐻is mean history length, 𝑛requests per source incl",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 87,
+        "kind": "table",
+        "text": "Table 5: Greedy audit. Cap limits tokens. Early counts conventional departures before grouping changes. Verdict transiti",
+        "neighbors": [
+          "table",
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 87,
+        "kind": "table",
+        "text": "Table 6: Guarded TwinCore on Qwen4. (a) Paired changes (%) at 0.75 requests/s, median across seeds with observed ranges ",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 87,
+        "kind": "table",
+        "text": "Table 7: APC disabled, identical logical cuts on Qwen4. Times in ms average task or batch medians. Savings and ratios co",
+        "neighbors": [
+          "table",
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 88,
+        "kind": "figure",
+        "text": "Figure 6: Paired feedback calibration. 1⃝Live execution mea- surements correct per-workload performance forecasts. 2⃝ Ma",
+        "neighbors": [
+          "figure",
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 88,
+        "kind": "table",
+        "text": "Table 4: Mean decision latency, estimated API cost per 1,000 decisions, and GPU-hours for profiling and matched replay o",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 91,
+        "kind": "table",
+        "text": "Table 1: The cells of each edge, according to the roles at its ends, and the lines of the tableau it meets. They are sor",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 93,
+        "kind": "table",
+        "text": "Table 20: Both judges assessed client cooperation (Coop.), affect (PANAS), and disclosed symptoms of depression (HAM-D) ",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 93,
+        "kind": "table",
+        "text": "Table 21: Only Claude Fable 5.2 changed clearly when courses were regenerated. Values are Overall scores on the same cli",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 94,
+        "kind": "figure",
+        "text": "Fig. 2.Intervention category counts across six lectures. Categories may overlap.",
+        "neighbors": [
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 97,
+        "kind": "table",
+        "text": "Table 1. Document reranking on DL19/DL23 document ranking datasets. Underlining marks previous SOTA (EviRerank) values; ",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 97,
+        "kind": "table",
+        "text": "Table 2. (a) DL19 two-level controls with the same evidence budget. (b) Scoring-rule ablations: nDCG@10 on both datasets",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 98,
+        "kind": "figure",
+        "text": "Figure 2. Model verdicts under No Grant and Event Grant. Columns group claims by their reference label in each setting. ",
+        "neighbors": [
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 98,
+        "kind": "figure",
+        "text": "Figure 3. Rows show 25 of the 50 problems; percentages are over all 50.",
+        "neighbors": [
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 98,
+        "kind": "table",
+        "text": "Table 14. Percentage of SUPPORTED predictions for the same claim families under five grant conditions. The final column ",
+        "neighbors": [
+          "table",
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 98,
+        "kind": "figure",
+        "text": "Figure 8. Reference verdicts. Annotators review the videos, assign a reference verdict under each grant setting, and ide",
+        "neighbors": [
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 99,
+        "kind": "figure",
+        "text": "Figure 1: End-of-session questionnaire in the Whale exten- sion (left: Korean original, right: English translation)",
+        "neighbors": [
+          "figure",
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 99,
+        "kind": "table",
+        "text": "Table 1: Agreement between the LLM judge and participants’satisfaction labels on a 5-point scale, by task type.",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 99,
+        "kind": "table",
+        "text": "Table 1 compares the LLM judge’s labels with each participant’s label. Across all sessions, the LLM judge reaches a QWK ",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 99,
+        "kind": "figure",
+        "text": "Figure 3: Confusion matrix between participant label and LLM judge’s label",
+        "neighbors": [
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 99,
+        "kind": "table",
+        "text": "Table 2: Satisfaction and behaviour in single-query sessions, by (a) scroll depth and by (b) AIB use.",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 99,
+        "kind": "table",
+        "text": "Table 3: Judged satisfaction on 21,258 NAVER production sessions by query-frequency tier.",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 102,
+        "kind": "figure",
+        "text": "Figure 2. One prediction per context branch. (a) The prefix is schematic, drawn on a completed BitDance-H sample. The he",
+        "neighbors": [
+          "figure",
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 102,
+        "kind": "table",
+        "text": "Table 5. Frozen BitDance generators on ImageNet-1k. We report 50k ADM FID and IS at 256 × 256 (seed 42). NLL measures co",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 102,
+        "kind": "table",
+        "text": "Table 7. Paired distillation trajectories. Alongside absolute conditional NLL, we report LMoB −LM4 in bits/token at the ",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 102,
+        "kind": "table",
+        "text": "Table 8. Checkpoint selection on real and synthetic validation sets. The first eight rows are the distilled heads in Tab",
+        "neighbors": [
+          "table",
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 102,
+        "kind": "table",
+        "text": "Table 15. Training token budgets. Validation NLL reduction in bits/token relative to IndBCE retrained at each fraction. ",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 102,
+        "kind": "table",
+        "text": "Table 16. Dependence probe on 32-bit Imagenette tokens. ∆corr is independent NLL minus the mean for two autoregressive o",
+        "neighbors": [
+          "table",
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 102,
+        "kind": "table",
+        "text": "Table 22. Latency on an RTX 4090. End-to-end time is measured directly. The isolated head column extrapolates the median",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 103,
+        "kind": "table",
+        "text": "Table 2: Median token-level scores at natural prevalence, 100 features per SAE. The description’s rates are measured on ",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 103,
+        "kind": "table",
+        "text": "Table 4: Median token-level scores at natural prevalence for descriptions with a tuned threshold, 100 features per SAE. ",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 103,
+        "kind": "table",
+        "text": "Table 12: Number of features matched to each Swiss-Prot concept.",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 106,
+        "kind": "table",
+        "text": "Table 13: These held-out point estimates use each model’s available score rows. Mean-macro Ahazard includes all seven so",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 106,
+        "kind": "table",
+        "text": "Table 14: We report mean-macro calibrated metrics on six sources. Calibrators are fit on validation and frozen for held-",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 106,
+        "kind": "table",
+        "text": "Table 18: Pooled AUROC decomposes exactly by pair type, as in equation (8). Counts and shares are over the rows Gemma sc",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 106,
+        "kind": "table",
+        "text": "Table 27: The table lists every text-blind control ranked above a trained verifier on held-out data, with paired 95% int",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 107,
+        "kind": "figure",
+        "text": "Figure 1. DangerWorld for Safer Policy. Left: DangerWorld is a controllable safety-critical world model for autonomous d",
+        "neighbors": [
+          "figure",
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 107,
+        "kind": "figure",
+        "text": "Figure 4. Reasoning-enhanced safety-critical world model. Left: The underlying omnimodal architecture from Cosmos 3 [75]",
+        "neighbors": [
+          "figure",
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 108,
+        "kind": "figure",
+        "text": "Figure 1. EgoCraft turns human experience into transferable robot skills. Left: Our raw data sources consist of egocentr",
+        "neighbors": [
+          "figure",
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 108,
+        "kind": "figure",
+        "text": "Figure 11. Representative RoboCasa-GR1-Tabletop tasks across the Articulated and Rearrangement suites. Each panel shows ",
+        "neighbors": [
+          "figure",
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 108,
+        "kind": "figure",
+        "text": "Figure 30. Ego-mixed post-training pairs robot demonstrations with task-matched egocentric human recordings. Matched sce",
+        "neighbors": [
+          "figure",
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 109,
+        "kind": "figure",
+        "text": "Figure 7Trajectory bias toward training locations and the visual planning bottleneck.(a) Mean pullback projection onto t",
+        "neighbors": [
+          "table"
+        ],
+        "correct": false
+      },
+      {
+        "index": 109,
+        "kind": "table",
+        "text": "Table 4Core system design ablations (SR in%). Paired differences (Variant −Base) over matched instances;“RoboTwin subset",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 110,
+        "kind": "figure",
+        "text": "Fig. 7.Monochrome ceramic dinner plates simulated with MMP’s CUDA SDF-DCD collider and adapted DAT post-step: two settle",
+        "neighbors": [
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 110,
+        "kind": "figure",
+        "text": "Fig. 14.The operator selected rollout 387 at row 33, column 17 (zero-based). The screenshot above shows the interactive ",
+        "neighbors": [
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 111,
+        "kind": "figure",
+        "text": "Figure 1. Execution gaps and early verification. (a) Short test prefixes leave LiveCodeBench candidate groups tied; (b) ",
+        "neighbors": [
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 111,
+        "kind": "table",
+        "text": "Table 4. Complete-code BAcc by candidate generator and CoderForge repository edit response (∆D: gain over Base).",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 111,
+        "kind": "table",
+        "text": "Table 5 summarizes the core symbols and Stage-I/Stage-II ablation labels used in Sections 2–4. Table 5. Summary of core ",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 111,
+        "kind": "table",
+        "text": "Table 12. Repair-region alignment on same-user repair trajectories; arrows compare Base →CODEVERIFIER and the final colu",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 111,
+        "kind": "figure",
+        "text": "Figure 10. Candidate-selection frontier across scales on the fixed five-candidate support. (a) Top-1 using tests or CODE",
+        "neighbors": [
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 112,
+        "kind": "figure",
+        "text": "Fig. 2. Illustration of the development process at Volvo Cars, starting from a request for change followed by the five c",
+        "neighbors": [
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 114,
+        "kind": "figure",
+        "text": "Figure 7. Verification of the recorded example above, replayed in LOOM: (a) the first proposal, refused by the station c",
+        "neighbors": [
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 114,
+        "kind": "figure",
+        "text": "Figure 12. Case 4: (a) the truss class of benchmark B2; (b) the sloped roof of B3, which reuses the truss class five tim",
+        "neighbors": [
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 114,
+        "kind": "table",
+        "text": "Table 6. Preliminary size and declared information for a rib class and a rib configurator. Rib geometry omitted in all v",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 115,
+        "kind": "table",
+        "text": "Table 29: True parameters, EPF twin",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 117,
+        "kind": "table",
+        "text": "Table 1. 1991 SIPP 401(k): Income-quartile ITT and IV-LATE on net financial assets (n = 9,915).",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 120,
+        "kind": "figure",
+        "text": "Figure 1. Several inexpensive radars instead of one high-end radar. nTmR: n transmit and m receive antennas. Colors in O",
+        "neighbors": [
+          "figure",
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 120,
+        "kind": "table",
+        "text": "Table 3. System comparison, averaged over the six folds of each set. 22-joint absolute MPJPE (Abs.) and root-relative MP",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 120,
+        "kind": "table",
+        "text": "Table 4. Generalization and fusion design over four leave-one-layout-out folds, using observations from six radars. Erro",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 120,
+        "kind": "table",
+        "text": "Table 5. Person OOD results on the Position and Orientation sets, averaged equally over six folds. Absolute (Abs.) and r",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 121,
+        "kind": "figure",
+        "text": "Figure 9: Some important RSAF algorithms and their applications.",
+        "neighbors": [
+          "figure",
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 121,
+        "kind": "table",
+        "text": "Table 2: Comparison of the computational complexity of several important RSAF algorithms",
+        "neighbors": [
+          "figure",
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 122,
+        "kind": "figure",
+        "text": "Figure 2: Overview of the Cheneil study area during the February 2026 cam- paign. Yellow markers indicate the snowpit lo",
+        "neighbors": [
+          "figure",
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 122,
+        "kind": "figure",
+        "text": "Figure 3: UAV SAR platform used for the X-band tomographic acquisition.",
+        "neighbors": [
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 122,
+        "kind": "table",
+        "text": "Table 1: Timing and air temperature associated with the snowpit observations conducted on 18 February 2026. Times indica",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 122,
+        "kind": "table",
+        "text": "Table 2: Experimental results returned by the ground-based dual-receiver radar architecture SNOWAVE, used to cross-valid",
+        "neighbors": [
+          "figure"
+        ],
+        "correct": false
+      },
+      {
+        "index": 122,
+        "kind": "figure",
+        "text": "Figure 7: Photograph of the ground-based dual-receiver radar architecture SNOWAVE, used to cross-validate the UAV-based ",
+        "neighbors": [
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 133,
+        "kind": "figure",
+        "text": "Figure 1. Characteristic functions on ω = u −i for test ID 2: σ = 1 (top) and σ = 10−8 (bottom). The bottom panels also ",
+        "neighbors": [
+          "figure",
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 133,
+        "kind": "figure",
+        "text": "Figure 4. Runtime versus number of evaluation points N (ID 2). Single strike with setup (left), average of 100 strikes w",
+        "neighbors": [
+          "figure",
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 133,
+        "kind": "figure",
+        "text": "Figure 5. Accuracy–runtime trade-off (ID 2).Single strike with setup (left), average of 100 strikes without setup (right",
+        "neighbors": [
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 134,
+        "kind": "table",
+        "text": "Table 1: Computational time (seconds; mean ± standard deviation) over 20 independent runs for the pEuler- and TAEM-based",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 134,
+        "kind": "table",
+        "text": "Table 2: The slope for the decrease of the variance of ˆPk −ˆPk−1 with stepsize hk for different α.",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 135,
+        "kind": "figure",
+        "text": "Figure 8: Reconstruction of Algorithm 2 applied to (γPDR) with γ = the 20 test images of Figure 6 with εrel = 10−2.",
+        "neighbors": [
+          "figure",
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 148,
+        "kind": "figure",
+        "text": "Figure 2: Curve of the density function of the Gompertz distribution (pdf)",
+        "neighbors": [
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 148,
+        "kind": "table",
+        "text": "Table 2: Comparaison of the MSE and E-MSE of ˆβ1 under quadratic loss function (EMSE(ˆβ2(EBQi))= E-MSE i, i = 1, 2, 3)",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 148,
+        "kind": "table",
+        "text": "Table 1 presents the comparaison of the MSE and E-MSE of ˆβ2 under quadratic loss",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 148,
+        "kind": "table",
+        "text": "Table 3: Comparaison of the MSE and E-MSE of MSE(ˆβ1(EBDi))= E-MSE i, i = 1, 2, 3)",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 150,
+        "kind": "figure",
+        "text": "Fig 2. Workflow. (a) NESTS testing framework. (b) Visualization of differences in intensity maps. PP: point pattern. The",
+        "neighbors": [
+          "figure",
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 150,
+        "kind": "figure",
+        "text": "Fig 4. Intensity maps for Andre Drummond (AD), Bryn Forbes (BF), and Wayne Ellington (WE) with KIE (top) and LGCP (botto",
+        "neighbors": [
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 154,
+        "kind": "table",
+        "text": "表1 有效样本情况",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 155,
+        "kind": "figure",
+        "text": "图 5 2022 年中国与全球公共云服务结构",
+        "neighbors": [
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 160,
+        "kind": "figure",
+        "text": "图92020年—2024年通信领域新兴业务发展情况",
+        "neighbors": [
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 160,
+        "kind": "figure",
+        "text": "图102020年—2024年工业互联网产业发展情况",
+        "neighbors": [
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 160,
+        "kind": "figure",
+        "text": "图212020年—2024年互联网普及率",
+        "neighbors": [
+          "figure"
+        ],
+        "correct": true
+      },
+      {
+        "index": 165,
+        "kind": "table",
+        "text": "表42025年主要能源产品产量及其增长速度",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 165,
+        "kind": "table",
+        "text": "表62025年各种运输方式完成旅客运输量及其增长速度",
+        "neighbors": [
+          "table",
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 165,
+        "kind": "table",
+        "text": "表32025年规模以上工业主要产品产量及其增长速度",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      },
+      {
+        "index": 165,
+        "kind": "table",
+        "text": "表52025年各种运输方式完成货物运输量及其增长速度",
+        "neighbors": [
+          "table"
+        ],
+        "correct": true
+      }
+    ]
+  }
+}

@@ -13,6 +13,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from pathlib import Path
@@ -621,6 +622,27 @@ def _fill_figures(
     return out
 
 
+_CAPTION_TABLE_RE = re.compile(
+    r"^\s*(?:(?:续|续\s*)?表\s*(?:\d|[一二三四五六七八九十]|[A-Za-z]|$)|"
+    r"(?:continued\s+)?table\s*(?:\d|[ivxlcdm]+\b|$))",
+    re.IGNORECASE,
+)
+_CAPTION_FIGURE_RE = re.compile(
+    r"^\s*(?:图\s*(?:\d|[一二三四五六七八九十]|[A-Za-z]|$)|"
+    r"(?:figure|fig\.?)\s*(?:\d|[ivxlcdm]+\b|$))",
+    re.IGNORECASE,
+)
+
+
+def _caption_target_type(text: str) -> type[Table] | type[Figure] | None:
+    """按题注前缀判断应配对的对象类型；无法判断时返回 None（不限类型）。"""
+    if _CAPTION_TABLE_RE.match(text):
+        return Table
+    if _CAPTION_FIGURE_RE.match(text):
+        return Figure
+    return None
+
+
 def _attach_captions(regions: list[Region], page_index: int, source: Source) -> list[Region]:
     """把独立成区的题注就近挂到表格/图片块上；挂不上的变成题注段落。"""
     result = list(regions)
@@ -632,6 +654,7 @@ def _attach_captions(regions: list[Region], page_index: int, source: Source) -> 
         if not text:
             consumed.add(index)
             continue
+        expected_target = _caption_target_type(text)
         best_target = -1
         best_gap = _CAPTION_MAX_GAP + 1.0
         best_above = True
@@ -639,6 +662,8 @@ def _attach_captions(regions: list[Region], page_index: int, source: Source) -> 
             if target_index == index or target_index in consumed:
                 continue
             if not isinstance(target.block, (Table, Figure)):
+                continue
+            if expected_target is not None and not isinstance(target.block, expected_target):
                 continue
             if target.block.caption is not None:
                 continue

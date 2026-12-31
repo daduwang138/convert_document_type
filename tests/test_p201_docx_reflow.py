@@ -266,18 +266,89 @@ def test_render_docx_header_footer_and_excludes_from_body():
     header = _para("测试报告页眉", role=ParagraphRole.HEADER, box=Box(72, 20, 200, 32))
     footer = _para("第 1 页 页脚", role=ParagraphRole.FOOTER, box=Box(72, 810, 200, 822))
     body = _para("正文内容")
-    model = _model(
-        [
-            _region(RegionType.HEADER, header, Box(72, 20, 200, 32)),
-            _region(RegionType.BODY, body),
-            _region(RegionType.FOOTER, footer, Box(72, 810, 200, 822)),
-        ]
-    )
+    pages = []
+    for page_index in range(4):
+        pages.append(
+            Page(
+                index=page_index,
+                width=595,
+                height=842,
+                regions=(
+                    _region(RegionType.HEADER, header, Box(72, 20, 200, 32)),
+                    _region(RegionType.BODY, body),
+                    _region(RegionType.FOOTER, footer, Box(72, 810, 200, 822)),
+                ),
+            )
+        )
+    model = DocumentModel(pages=tuple(pages), source_name="hdr.pdf")
     doc = _open_bytes(render_docx(model))
     section = doc.sections[0]
     assert section.header.paragraphs[0].text == "测试报告页眉"
     assert section.footer.paragraphs[0].text == "第 1 页 页脚"
-    assert [p.text for p in doc.paragraphs if p.text] == ["正文内容"]
+    assert [p.text for p in doc.paragraphs if p.text] == ["正文内容"] * 4
+
+
+def test_render_docx_first_page_without_header_uses_different_first_page():
+    """首页没有页眉、其余页重复出现时，写入不同首页页眉，避免首屏误加页眉。"""
+    header = _para("Running Header", role=ParagraphRole.HEADER, box=Box(72, 20, 200, 32))
+    body = _para("正文内容")
+    pages = []
+    for page_index in range(4):
+        regions = [_region(RegionType.BODY, body)]
+        if page_index > 0:
+            regions.insert(0, _region(RegionType.HEADER, header, Box(72, 20, 200, 32)))
+        pages.append(Page(index=page_index, width=595, height=842, regions=tuple(regions)))
+    model = DocumentModel(pages=tuple(pages), source_name="first.pdf")
+    doc = _open_bytes(render_docx(model))
+    section = doc.sections[0]
+    assert section.different_first_page_header_footer is True
+    assert section.header.paragraphs[0].text == "Running Header"
+    assert not [p for p in section.first_page_header.paragraphs if p.text.strip()]
+
+
+def test_render_docx_varying_page_numbers_not_promoted_as_static_footer():
+    """逐页变化的页码（第1页/第2页）不能写成固定页脚文本。"""
+    body = _para("正文内容")
+    pages = []
+    for page_index in range(4):
+        footer = _para(
+            f"第{page_index + 1}页",
+            role=ParagraphRole.FOOTER,
+            box=Box(280, 810, 340, 822),
+        )
+        pages.append(
+            Page(
+                index=page_index,
+                width=595,
+                height=842,
+                regions=(
+                    _region(RegionType.BODY, body),
+                    _region(RegionType.FOOTER, footer, Box(280, 810, 340, 822)),
+                ),
+            )
+        )
+    model = DocumentModel(pages=tuple(pages), source_name="numbers.pdf")
+    doc = _open_bytes(render_docx(model))
+    section = doc.sections[0]
+    assert not [p for p in section.footer.paragraphs if p.text.strip()]
+    assert not [p for p in doc.paragraphs if p.text.strip() == "第1页"]
+
+
+def test_render_docx_isolated_footer_line_is_kept_as_body():
+    """孤立的页底行不提升为 Word 页脚，按正文保留，避免正文丢失。"""
+    footer = _para("某一页独有的页底正文", role=ParagraphRole.FOOTER, box=Box(72, 810, 300, 822))
+    body = _para("正文内容")
+    pages = []
+    for page_index in range(4):
+        regions = [_region(RegionType.BODY, body)]
+        if page_index == 0:
+            regions.append(_region(RegionType.FOOTER, footer, Box(72, 810, 300, 822)))
+        pages.append(Page(index=page_index, width=595, height=842, regions=tuple(regions)))
+    model = DocumentModel(pages=tuple(pages), source_name="isolated.pdf")
+    doc = _open_bytes(render_docx(model))
+    section = doc.sections[0]
+    assert not [p for p in section.footer.paragraphs if p.text.strip()]
+    assert any("某一页独有的页底正文" in p.text for p in doc.paragraphs)
 
 
 def test_render_docx_figure_caption_and_embedded_image():

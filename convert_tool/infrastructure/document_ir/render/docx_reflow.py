@@ -21,6 +21,7 @@ from __future__ import annotations
 import base64
 import io
 import re
+from collections import Counter
 from collections.abc import Iterable
 from pathlib import Path
 
@@ -37,6 +38,7 @@ from docx.oxml.ns import nsdecls, qn
 from docx.shared import Pt, RGBColor
 from lxml import etree
 
+from ...converters.fidelity.page_header import band_key
 from ...converters.omml import latex_to_omml
 from ...converters.pdf_font_map import map_font
 from ..footnotes import footnote_body, footnote_marker
@@ -71,7 +73,7 @@ def _xml_safe(text: str) -> str:
     return _XML_ILLEGAL_RE.sub("", text)
 
 
-_SKIP_REGION_TYPES = frozenset({RegionType.SEAL, RegionType.HEADER, RegionType.FOOTER})
+_SKIP_REGION_TYPES = frozenset({RegionType.SEAL})
 _ALIGN_MAP = {
     Align.ALIGN_LEFT: WD_ALIGN_PARAGRAPH.LEFT,
     Align.ALIGN_CENTER: WD_ALIGN_PARAGRAPH.CENTER,
@@ -474,9 +476,21 @@ def _dimensionless_str(value: str | None) -> str:
 
 
 def _page_chrome(model: DocumentModel, region_type: RegionType) -> list[str]:
-    seen: set[str] = set()
-    lines: list[str] = []
-    for page in model.pages:
+    """只保留跨页重复出现的页眉/页脚文本（≥3 页且 ≥60% 页命中）。
+
+    版面规则会把页顶/页底孤立短行、页底小字注释也标成 HEADER/FOOTER；直接收集
+    会把某一页的正文片段写进整份文档的 Word 页眉/页脚。这里在渲染前按归一化
+    文本做跨页频次复核：孤立行不提升为页眉页脚，由正文遍历按普通段落保留。
+    """
+    pages = model.pages
+    if len(pages) < 3:
+        return []
+    threshold = max(3, int(len(pages) * 0.6 + 0.5))
+    order: list[str] = []
+    pages_seen: Counter[str] = Counter()
+    texts: dict[str, Counter[str]] = {}
+    for page in pages:
+        seen: set[str] = set()
         for region in page.regions:
             if region.type is not region_type:
                 continue
@@ -484,17 +498,83 @@ def _page_chrome(model: DocumentModel, region_type: RegionType) -> list[str]:
                 text = region.block.text
             else:
                 text = " ".join(line.text.strip() for line in region.lines if line.text.strip())
-            text = text.strip()
+            text = _dimensionless_str(text)
             if not text:
                 continue
-            key = _dimensionless_str(text)
+            key = band_key(text)
+            if not key or not key.replace("#", "").strip():
+                continue
             if key in seen:
                 continue
             seen.add(key)
-            lines.append(text)
-            if len(lines) >= 3:
-                return lines
+            if key not in texts:
+                order.append(key)
+                texts[key] = Counter()
+            pages_seen[key] += 1
+            texts[key][text] += 1
+    lines: list[str] = []
+    for key in order:
+        if pages_seen[key] < threshold:
+            continue
+        # 页码型变化（第1页/第2页、S5/S16 等）不能写成静态文本，排除在页眉页脚之外。
+        no_space_texts = {"".join(text.split()) for text in texts[key]}
+        if len(no_space_texts) != 1:
+            continue
+        lines.append(texts[key].most_common(1)[0][0])
+        if len(lines) >= 6:
+            break
     return lines
+
+
+_PAGE_NUMBER_ONLY_RE = re.compile(
+    r"^\s*(?:第\s*\d+\s*页(?:\s*[/／,，]?\s*共\s*\d+\s*页)?|"
+    r"[-–—]?\s*\d{1,4}\s*[-–—]?|\d{1,3}\s*/\s*\d{1,3}|[ivxlcdm]{1,6})\s*$",
+    re.IGNORECASE,
+)
+
+
+def _is_page_number_text(text: str) -> bool:
+    return bool(_PAGE_NUMBER_ONLY_RE.match(text.strip()))
+
+
+def _region_chrome_text(region: Region) -> str:
+    if isinstance(region.block, Paragraph):
+        return _dimensionless_str(region.block.text)
+    return _dimensionless_str(
+        " ".join(line.text.strip() for line in region.lines if line.text.strip())
+    )
+
+
+def _page_chrome_keys(page: Page, region_type: RegionType) -> set[str]:
+    keys: set[str] = set()
+    for region in page.regions:
+        if region.type is not region_type:
+            continue
+        text = _region_chrome_text(region)
+        key = band_key(text)
+        if key and key.replace("#", "").strip() and not _is_page_number_text(text):
+            keys.add(key)
+    return keys
+
+
+def _write_chrome(
+    container,
+    texts: list[str],
+    document: DocumentObject,
+    style_names: tuple[str, ...],
+) -> None:
+    container.is_linked_to_previous = False
+    paragraph = container.paragraphs[0] if container.paragraphs else container.add_paragraph()
+    paragraph.text = ""
+    style = _style_or_default(document, style_names)
+    if style is not None:
+        paragraph.style = style
+    for index, text in enumerate(texts):
+        safe_text = _xml_safe(text)
+        if index == 0:
+            paragraph.add_run(safe_text)
+        else:
+            container.add_paragraph(safe_text, style=style)
 
 
 def _first_page_bounds(page: Page | None) -> tuple[float, float, float, float]:
@@ -546,32 +626,35 @@ def _setup_document(
     section.footer_distance = Pt(min(bottom, 18.0))
     available_pt = max(page_width - left - right, 72.0)
 
-    header = section.header
-    header.is_linked_to_previous = False
-    header_paragraph = header.paragraphs[0] if header.paragraphs else header.add_paragraph()
-    header_paragraph.text = ""
-    header_style = _style_or_default(document, ("Header",))
-    if header_style is not None:
-        header_paragraph.style = header_style
-    for index, text in enumerate(header_texts):
-        safe_text = _xml_safe(text)
-        if index == 0:
-            header_paragraph.add_run(safe_text)
-        else:
-            header.add_paragraph(safe_text)
-    footer = section.footer
-    footer.is_linked_to_previous = False
-    footer_paragraph = footer.paragraphs[0] if footer.paragraphs else footer.add_paragraph()
-    footer_paragraph.text = ""
-    footer_style = _style_or_default(document, ("Footer",))
-    if footer_style is not None:
-        footer_paragraph.style = footer_style
-    for index, text in enumerate(footer_texts):
-        safe_text = _xml_safe(text)
-        if index == 0:
-            footer_paragraph.add_run(safe_text)
-        else:
-            footer.add_paragraph(safe_text)
+    _write_chrome(section.header, header_texts, document, ("Header",))
+    _write_chrome(section.footer, footer_texts, document, ("Footer",))
+    if model.pages:
+        first_header_keys = _page_chrome_keys(model.pages[0], RegionType.HEADER)
+        first_footer_keys = _page_chrome_keys(model.pages[0], RegionType.FOOTER)
+        header_keys = {band_key(_dimensionless_str(text)) for text in header_texts}
+        footer_keys = {band_key(_dimensionless_str(text)) for text in footer_texts}
+        if header_keys - first_header_keys or footer_keys - first_footer_keys:
+            section.different_first_page_header_footer = True
+            _write_chrome(
+                section.first_page_header,
+                [
+                    text
+                    for text in header_texts
+                    if band_key(_dimensionless_str(text)) in first_header_keys
+                ],
+                document,
+                ("Header",),
+            )
+            _write_chrome(
+                section.first_page_footer,
+                [
+                    text
+                    for text in footer_texts
+                    if band_key(_dimensionless_str(text)) in first_footer_keys
+                ],
+                document,
+                ("Footer",),
+            )
 
     default_font: str | None = None
     default_size: float | None = None
@@ -672,6 +755,8 @@ def _walk_model(
     default_font: str | None,
     default_size: float | None,
     available_pt: float,
+    header_keys: set[str],
+    footer_keys: set[str],
 ) -> None:
     abstract_ids: dict[bool, int] = {}
     active_list: tuple[bool, int] | None = None
@@ -696,6 +781,18 @@ def _walk_model(
         for region in page.regions:
             if region.type in _SKIP_REGION_TYPES:
                 continue
+            if region.type in (RegionType.HEADER, RegionType.FOOTER):
+                if isinstance(region.block, Paragraph):
+                    chrome_text = region.block.text
+                else:
+                    chrome_text = " ".join(
+                        line.text.strip() for line in region.lines if line.text.strip()
+                    )
+                key = band_key(_dimensionless_str(chrome_text))
+                accepted = header_keys if region.type is RegionType.HEADER else footer_keys
+                if key in accepted or _is_page_number_text(chrome_text):
+                    continue
+                # 未通过跨页复核的孤立页顶/页底行按普通段落保留，避免正文丢失。
             block = region.block
             if isinstance(block, Paragraph):
                 if region.type is RegionType.FOOTNOTE:
@@ -784,7 +881,17 @@ def render_docx(
         list(footer_texts) if footer_texts is not None else _page_chrome(model, RegionType.FOOTER)
     )
     document, default_font, default_size, available_pt = _setup_document(model, headers, footers)
-    _walk_model(document, model, default_font, default_size, available_pt)
+    header_keys = {band_key(_dimensionless_str(text)) for text in headers}
+    footer_keys = {band_key(_dimensionless_str(text)) for text in footers}
+    _walk_model(
+        document,
+        model,
+        default_font,
+        default_size,
+        available_pt,
+        header_keys,
+        footer_keys,
+    )
     buffer = io.BytesIO()
     document.save(buffer)
     return buffer.getvalue()

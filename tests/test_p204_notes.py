@@ -7,6 +7,7 @@ import zipfile
 
 from docx import Document
 
+from convert_tool.infrastructure.document_ir.assemble import _attach_captions
 from convert_tool.infrastructure.document_ir.footnotes import (
     attach_footnotes,
     footnote_body,
@@ -14,9 +15,13 @@ from convert_tool.infrastructure.document_ir.footnotes import (
 )
 from convert_tool.infrastructure.document_ir.model import (
     Box,
+    Cell,
+    CharBox,
     DocumentModel,
     Evidence,
+    Figure,
     Footnote,
+    Line,
     Page,
     Paragraph,
     ParagraphRole,
@@ -25,6 +30,7 @@ from convert_tool.infrastructure.document_ir.model import (
     RegionType,
     Run,
     Source,
+    Table,
 )
 from convert_tool.infrastructure.document_ir.render.docx_reflow import render_docx
 
@@ -201,3 +207,110 @@ def test_render_docx_writes_native_footnote_part() -> None:
     body_text = "\n".join(paragraph.text for paragraph in reopened.paragraphs)
     assert "正文方法" in body_text
     assert "数据来源：国家统计局" not in body_text
+
+
+def _line(text: str, box: Box) -> Line:
+    return Line(
+        chars=tuple(
+            CharBox(
+                text=char,
+                box=Box(box.x0 + i, box.y0, box.x0 + i + 1, box.y1),
+                origin=(box.x0 + i, box.y1),
+                source=Source.TEXT_LAYER,
+                size=9.0,
+            )
+            for i, char in enumerate(text)
+        )
+    )
+
+
+def _table_block(y: float) -> Table:
+    return Table(
+        rows=1,
+        cols=1,
+        cells=(Cell("单元格", 0, 0),),
+        provenance=Provenance(
+            page=0,
+            box=Box(72, y, 300, y + 50),
+            source=Source.TEXT_LAYER,
+            evidence=Evidence.RULE,
+            confidence=0.9,
+        ),
+    )
+
+
+def _figure_block(y: float) -> Figure:
+    return Figure(
+        image_ref=None,
+        provenance=Provenance(
+            page=0,
+            box=Box(72, y, 300, y + 50),
+            source=Source.TEXT_LAYER,
+            evidence=Evidence.RULE,
+            confidence=0.9,
+        ),
+    )
+
+
+def test_caption_attachment_respects_prefix_target_type() -> None:
+    """图注优先配图片、表题优先配表格，不被更近的另一种对象抢走。"""
+    figure_region = Region(
+        type=RegionType.FIGURE,
+        box=Box(72, 100, 300, 150),
+        evidence=Evidence.RULE,
+        confidence=0.9,
+        block=_figure_block(100),
+    )
+    table_region = Region(
+        type=RegionType.TABLE,
+        box=Box(72, 180, 300, 230),
+        evidence=Evidence.RULE,
+        confidence=0.9,
+        block=_table_block(180),
+    )
+    # 图注紧挨表格上方，但前缀是“图”，应跨过更近的表格配给图片。
+    caption_box = Box(72, 160, 300, 172)
+    caption_region = Region(
+        type=RegionType.CAPTION,
+        box=caption_box,
+        evidence=Evidence.RULE,
+        confidence=0.9,
+        lines=(_line("图 1 示意图", caption_box),),
+    )
+
+    result = _attach_captions([figure_region, table_region, caption_region], 0, Source.TEXT_LAYER)
+
+    assert len(result) == 2
+    figure_block = next(
+        region.block for region in result if isinstance(region.block, Figure)
+    )
+    table_block = next(region.block for region in result if isinstance(region.block, Table))
+    assert isinstance(figure_block, Figure)
+    assert figure_block.caption is not None and figure_block.caption.text == "图 1 示意图"
+    assert table_block.caption is None
+
+
+def test_caption_attachment_does_not_cross_target_type() -> None:
+    """只有表格相邻时，“图 1”题注保持独立题注段落，不误挂到表格。"""
+    table_region = Region(
+        type=RegionType.TABLE,
+        box=Box(72, 180, 300, 230),
+        evidence=Evidence.RULE,
+        confidence=0.9,
+        block=_table_block(180),
+    )
+    caption_box = Box(72, 160, 300, 172)
+    caption_region = Region(
+        type=RegionType.CAPTION,
+        box=caption_box,
+        evidence=Evidence.RULE,
+        confidence=0.9,
+        lines=(_line("图 1 示意图", caption_box),),
+    )
+
+    result = _attach_captions([table_region, caption_region], 0, Source.TEXT_LAYER)
+
+    assert len(result) == 2
+    table_block = result[0].block
+    assert isinstance(table_block, Table) and table_block.caption is None
+    assert result[1].type is RegionType.CAPTION
