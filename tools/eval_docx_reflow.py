@@ -49,6 +49,7 @@ def parse_docx(path: Path) -> tuple[list[dict[str, Any]], list[str], dict[str, A
     cells: list[str] = []
     editable = 0
     fixed = 0
+    table_count = 0
     for child in body.iterchildren():
         tag = child.tag.rsplit("}", 1)[-1]
         if tag == "p":
@@ -82,6 +83,7 @@ def parse_docx(path: Path) -> tuple[list[dict[str, Any]], list[str], dict[str, A
                 level = int(ilvl.get(qn("w:val"))) if ilvl is not None else 0
             units.append({"role": role, "level": level, "text": text})
         elif tag == "tbl":
+            table_count += 1
             if child.find(".//" + qn("w:txbxContent")) is not None:
                 fixed += 1
             else:
@@ -96,6 +98,7 @@ def parse_docx(path: Path) -> tuple[list[dict[str, Any]], list[str], dict[str, A
         "fixed_blocks": fixed,
         "editable_ratio": editable / (editable + fixed) if editable + fixed else 0.0,
         "all_editable": fixed == 0 and editable > 0,
+        "tables": table_count,
     }
     return units, cells, stats
 
@@ -313,6 +316,8 @@ def run(
     editable_ratios: list[float] = []
     all_editable_docs = 0
     total_docs = 0
+    table_gt_clips = 0
+    table_detected_clips = 0
     for row in rows:
         seconds += float(row.get("seconds", 0.0))
         if row.get("error"):
@@ -326,6 +331,10 @@ def run(
         total_docs += 1
         if row.get("docx_all_editable"):
             all_editable_docs += 1
+        if int(row.get("cell_gt", 0)) > 0:
+            table_gt_clips += 1
+            if int(row.get("docx_tables", 0)) > 0:
+                table_detected_clips += 1
         per_clip.append(
             {
                 "id": row["key"],
@@ -346,6 +355,11 @@ def run(
     overall["editable_document_rate"] = (
         round(all_editable_docs / total_docs, 4) if total_docs else 0.0
     )
+    overall["table_detect_rate"] = (
+        round(table_detected_clips / table_gt_clips, 4) if table_gt_clips else 0.0
+    )
+    overall["table_detect_clips"] = table_detected_clips
+    overall["table_gt_clips"] = table_gt_clips
     groups = {
         name: sum(1 for row in rows if row.get("group") == name and not row.get("error"))
         for name in ("local", "public")
@@ -441,6 +455,7 @@ def build_report(payload: dict[str, Any], baseline: dict[str, Any]) -> str:
         f"| 阅读顺序 Kendall τ | {order['kendall_tau']:.4f} |",
         f"| 表格单元格 F1 (P/R) | {table['f1']:.4f} ({table['precision']:.4f}/{table['recall']:.4f}) |",
         f"| 表格单元格 CER | {table['cer']:.4f} |",
+        f"| 表格检出率（GT 含表切片） | {overall.get('table_detect_rate', 0.0) * 100:.1f}% ({overall.get('table_detect_clips', 0)}/{overall.get('table_gt_clips', 0)}) |",
         f"| 平均可编辑块占比 | {overall['mean_editable_ratio']:.4f} |",
         f"| 整份可编辑文档占比 | {overall['editable_document_rate']:.4f} |",
         "",

@@ -443,6 +443,7 @@ def test_docx_evaluator_reads_roles_and_scores_continuous_stream(tmp_path: Path)
     ]
     assert cells == ["项目名称", "数量统计", "第一项内容", "第二项内容"]
     assert stats["all_editable"] is True
+    assert stats["tables"] == 1
 
     gt = {
         "pages": [

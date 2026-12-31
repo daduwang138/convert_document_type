@@ -93,7 +93,10 @@
     "char_gt": 2303590,
     "char_match": 2206549,
     "mean_editable_ratio": 1.0,
-    "editable_document_rate": 1.0
+    "editable_document_rate": 1.0,
+    "table_detect_rate": 1.0,
+    "table_detect_clips": 83,
+    "table_gt_clips": 83
   },
   "per_clip": [
     {
