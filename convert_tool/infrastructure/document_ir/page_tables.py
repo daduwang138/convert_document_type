@@ -286,18 +286,6 @@ def _band_is_table(band: Sequence[Sequence[_Chunk]]) -> bool:
     lengths = [_cell_text_weight(text) for text in texts]
     if not lengths or max(lengths) > MAX_CELL_WEIGHT:
         return False
-    # 数字块可以因紧密列距超过长度上限；含字母长串仍拦截，但放宽到
-    # 1.5 倍以容纳较长表内行标签（如 "Time, other national roads"）。
-    if any(
-        len(text) > MAX_CELL_CHARS * 1.5 and weight > 0
-        for text, weight in zip(texts, lengths, strict=True)
-    ):
-        return False
-    # 公式阵列（等号/不等号/求和/梯度/赋值箭头等）不是表格；±、×、÷
-    # 是数值表常见数据符号，不计入公式密度。
-    math_symbols = sum(1 for text in texts for char in text if char in "=≤≥∑∫∇⟨⟩→←≈^′|")
-    if math_symbols >= 0.25 * len(texts):
-        return False
     columns = _estimated_columns(chunks)
     if columns < 2:
         return False
@@ -316,6 +304,21 @@ def _band_is_table(band: Sequence[Sequence[_Chunk]]) -> bool:
         and fill_ratio >= LARGE_BAND_MIN_FILL
         and long_label_column
     )
+    # 数字块可以因紧密列距超过长度上限；含字母长串仍拦截，但放宽到
+    # 1.5 倍以容纳较长表内行标签（如 "Time, other national roads"）。
+    # 大表表头紧排时多个列名可能被整页阈值并成一块（如 #ro_06 的 51 字表头），
+    # 仅在放宽档允许到 2×MAX_CELL_CHARS（64 字），仍以字母/汉字权重 ≤48 兜底。
+    raw_length_limit = MAX_CELL_CHARS * (2 if relax else 1.5)
+    if any(
+        len(text) > raw_length_limit and weight > 0
+        for text, weight in zip(texts, lengths, strict=True)
+    ):
+        return False
+    # 公式阵列（等号/不等号/求和/梯度/赋值箭头等）不是表格；±、×、÷
+    # 是数值表常见数据符号，不计入公式密度。
+    math_symbols = sum(1 for text in texts for char in text if char in "=≤≥∑∫∇⟨⟩→←≈^′|")
+    if math_symbols >= 0.25 * len(texts):
+        return False
     weight_limit = MAX_CELL_WEIGHT if relax else MAX_CELL_CHARS
     if max(lengths) > weight_limit:
         return False

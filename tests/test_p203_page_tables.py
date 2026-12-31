@@ -414,3 +414,17 @@ def test_band_accepts_long_event_labels_but_rejects_long_prose() -> None:
     assert _band_is_table(events(14))
     assert not _band_is_table(events(6))
     assert not _band_is_table(prose)
+    # 大表表头紧排时多列名会被整页阈值并成 51 字长块；放宽档接受，小表仍拒。
+    merged_header = row(
+        0,
+        [
+            "Atomic-Seen Composite-Seen Composite-Unseen Overall",
+            "Type",
+            "15.70",
+            "0.20",
+            "1.30",
+            "6.10",
+        ],
+    )
+    assert _band_is_table([merged_header, *events(13)])
+    assert not _band_is_table([merged_header, *events(5)])
