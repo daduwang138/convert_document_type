@@ -321,3 +321,25 @@ def test_numeric_cells_weight_does_not_reject_tight_numeric_table() -> None:
         for i in range(4)
     ]
     assert _band_is_table(band)
+
+
+def test_candidate_bands_absorb_multilevel_header_row() -> None:
+    """表带内介于两级表头之间的 Full/Fold mean 行应被吸收，不截断表带。"""
+
+    def row(index: int, texts: list[str]) -> list[_Chunk]:
+        return [
+            _Chunk(text, 10 + i * 100, 20 + index * 12, 80 + i * 100, 30 + index * 12)
+            for i, text in enumerate(texts)
+        ]
+
+    rows = [
+        row(0, ["α=1", "α=1.5", "α=2"]),
+        row(1, ["Full Fold mean Fold sd"] * 3),
+        row(2, ["-0.1284", "0.0008", "32"]),
+        row(3, ["-0.5587", "0.0119", "28"]),
+        row(4, ["-0.5466", "0.0193", "25"]),
+        row(5, ["-0.7563", "0.0078", "31"]),
+    ]
+    bands = _candidate_bands(rows)
+    assert len(bands) == 1
+    assert len(bands[0]) == 6

@@ -262,9 +262,10 @@ def _band_is_table(band: Sequence[Sequence[_Chunk]]) -> bool:
     lengths = [_cell_text_weight(text) for text in texts]
     if not lengths or max(lengths) > MAX_CELL_CHARS:
         return False
-    # 数字块可以因紧密列距超过长度上限；但含字母的长串（正文/公式）仍应拦截。
+    # 数字块可以因紧密列距超过长度上限；含字母长串仍拦截，但放宽到
+    # 1.5 倍以容纳较长表内行标签（如 "Time, other national roads"）。
     if any(
-        len(text) > MAX_CELL_CHARS and weight > 0
+        len(text) > MAX_CELL_CHARS * 1.5 and weight > 0
         for text, weight in zip(texts, lengths, strict=True)
     ):
         return False
@@ -346,9 +347,25 @@ def _candidate_bands(rows: Sequence[Sequence[_Chunk]]) -> list[list[list[_Chunk]
     bands: list[list[list[_Chunk]]] = []
     current: list[list[_Chunk]] = []
     centers: list[float] = []
-    for row in rows:
+    row_list = list(rows)
+    for row_index, row in enumerate(row_list):
         table_like = _table_row_like(row)
         if not table_like and current and _numeric_continuation_row(row):
+            table_like = True
+        if (
+            not table_like
+            and current
+            and len(row) >= MIN_ROW_CHUNKS
+            and row_index + 1 < len(row_list)
+            and max((len(c.text.strip()) for c in row if c.text.strip()), default=0)
+            <= MAX_CELL_CHARS
+            and (
+                _table_row_like(row_list[row_index + 1])
+                or _numeric_continuation_row(row_list[row_index + 1])
+            )
+        ):
+            # 多级表头（例如 α=1/α=1.5 下的 Full/Fold mean/Fold sd）可位于
+            # 已开始的表带内，且下一行仍是合法表格行；仅吸收这一行。
             table_like = True
         if table_like:
             center = statistics.median(c.center_y for c in row)
