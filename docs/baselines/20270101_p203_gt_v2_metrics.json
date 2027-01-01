@@ -22,15 +22,15 @@
     "cer": 0.257
   },
   "v2_draft_excluding_pending_ocr": {
-    "tp": 13125,
-    "gt": 13951,
+    "tp": 13357,
+    "gt": 14245,
     "pred": 14253,
-    "fp": 1128,
-    "fn": 826,
-    "precision": 0.9209,
-    "recall": 0.9408,
-    "f1": 0.9307,
-    "cer": 0.2506
+    "fp": 896,
+    "fn": 888,
+    "precision": 0.9371,
+    "recall": 0.9377,
+    "f1": 0.9374,
+    "cer": 0.2488
   },
   "changed_clips": [
     {
@@ -41,6 +41,15 @@
         0
       ],
       "added_cells_raw": 30
+    },
+    {
+      "index": 10,
+      "id": "local/公开-arxiv_cs_cl_01",
+      "status": "gt_leak_fix_or_verified",
+      "add_tables": [
+        0
+      ],
+      "added_cells_raw": 67
     },
     {
       "index": 11,
@@ -57,6 +66,16 @@
       "added_cells_raw": 133
     },
     {
+      "index": 16,
+      "id": "local/公开-arxiv_deepseekmath_01",
+      "status": "gt_leak_fix_or_verified",
+      "add_tables": [
+        0,
+        1
+      ],
+      "added_cells_raw": 41
+    },
+    {
       "index": 20,
       "id": "local/公开-arxiv_math_na_01",
       "status": "gt_leak_fix_or_verified",
@@ -64,6 +83,16 @@
         0
       ],
       "added_cells_raw": 81
+    },
+    {
+      "index": 24,
+      "id": "local/公开-arxiv_mistral7b_01",
+      "status": "gt_leak_fix_or_verified",
+      "add_tables": [
+        0,
+        1
+      ],
+      "added_cells_raw": 40
     },
     {
       "index": 35,
@@ -167,6 +196,21 @@
       "added_cells_raw": 84
     },
     {
+      "index": 86,
+      "id": "public/arxiv_cs_dc_06",
+      "status": "gt_leak_fix_or_verified",
+      "add_tables": [
+        0,
+        1,
+        2,
+        6,
+        7,
+        8,
+        9
+      ],
+      "added_cells_raw": 102
+    },
+    {
       "index": 91,
       "id": "public/arxiv_cs_ds_07",
       "status": "gt_leak_fix_or_verified",
@@ -258,6 +302,17 @@
       "added_cells_raw": 176
     },
     {
+      "index": 119,
+      "id": "public/arxiv_econ_em_08",
+      "status": "gt_leak_fix_or_verified",
+      "add_tables": [
+        0,
+        1,
+        2
+      ],
+      "added_cells_raw": 76
+    },
+    {
       "index": 120,
       "id": "public/arxiv_eess_sp_05",
       "status": "gt_leak_fix_or_verified",
@@ -293,6 +348,18 @@
         1
       ],
       "added_cells_raw": 122
+    },
+    {
+      "index": 152,
+      "id": "public/arxiv_stat_me_08",
+      "status": "gt_leak_fix_or_verified",
+      "add_tables": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "added_cells_raw": 105
     },
     {
       "index": 162,
