@@ -492,11 +492,26 @@ def _band_is_table(band: Sequence[Sequence[_Chunk]]) -> bool:
 
 def _is_prose_column(chunks: Sequence[_Chunk]) -> bool:
     """判断一个水平分区是否只是正文栏（长句占比过半）。"""
-    lengths = [len(c.text.strip()) for c in chunks if c.text.strip()]
+    texts = [c.text.strip() for c in chunks if c.text.strip()]
+    lengths = [len(text) for text in texts]
     if len(lengths) < 3:
         return False
     if len(lengths) == 3:
-        return all(value > LONG_CELL_CHARS for value in lengths)
+        if all(value > LONG_CELL_CHARS for value in lengths):
+            return True
+        # 左栏正文被表格行切成“两条句子 + 一个短尾词/段落标题”时，短块会
+        # 拉低整列长句占比；仅当确有句子特征且长块足够长时仍判正文栏，
+        # 避免把 “Model + 两行长模型名” 这类真实标签列当正文删掉。
+        long_count = sum(1 for value in lengths if value > LONG_CELL_CHARS)
+        sentence_like = any(
+            text[:1].islower() or text.endswith((".", "!", "?", "。", "；", ";"))
+            for text in texts
+        )
+        return (
+            long_count >= 2
+            and max(lengths) > LONG_CELL_CHARS * 1.5
+            and sentence_like
+        )
     return sum(1 for value in lengths if value > LONG_CELL_CHARS) / len(lengths) > 0.5
 
 
@@ -528,6 +543,7 @@ def _strip_prose_columns(band: list[list[_Chunk]]) -> list[list[_Chunk]]:
     band_width = max(c.x1 for c in chunks) - min(c.x0 for c in chunks)
     if band_width <= 0:
         return band
+    # 默认按双栏带宽 3% 找栏缝，避免把普通表格内较宽的列缝误拆成两栏。
     min_gap = max(8.0, band_width * 0.03)
     edges = [
         (left, right)
@@ -535,7 +551,28 @@ def _strip_prose_columns(band: list[list[_Chunk]]) -> list[list[_Chunk]]:
         if right[0] - left[1] >= min_gap
     ]
     if not edges:
-        return band
+        # 紧排双栏论文的栏缝可窄至约 10–12pt，低于 3% 阈值。仅当兜底栏缝
+        # 切出一侧是 2–3 条长句的正文栏、另一侧是至少 6 个块的表格时才
+        # 剔除正文；普通紧密表格列缝不会仅因放宽阈值被拆走。
+        relaxed_gap = max(6.0, band_width * 0.02)
+        relaxed_edges = [
+            (left, right)
+            for left, right in zip(merged, merged[1:], strict=False)
+            if right[0] - left[1] >= relaxed_gap
+        ]
+        if not relaxed_edges:
+            return band
+        left_edge, right_edge = max(
+            relaxed_edges, key=lambda pair: pair[1][0] - pair[0][1]
+        )
+        gap_start, gap_end = left_edge[1], right_edge[0]
+        left = [c for c in chunks if c.x1 <= gap_start + 1e-6]
+        right = [c for c in chunks if c.x0 >= gap_end - 1e-6]
+        small, large = (left, right) if len(left) <= len(right) else (right, left)
+        if not small or len(small) > 3 or len(large) < 6 or not _is_prose_column(small):
+            return band
+        rebuilt = _cluster_rows(large)
+        return [row for row in rebuilt if _table_row_like(row)]
     left_edge, right_edge = max(edges, key=lambda pair: pair[1][0] - pair[0][1])
     gap_start, gap_end = left_edge[1], right_edge[0]
     left = [c for c in chunks if c.x1 <= gap_start + 1e-6]

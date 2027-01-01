@@ -786,6 +786,38 @@ def test_three_long_chunks_are_recognized_as_sidebar() -> None:
             _Chunk("DeepSeek LLM 7B Chat Stage2", 10, 50, 130, 60),
         ]
     )
+    # 正文被表格行切成“两条句子 + 一个短词”时仍应识别为正文栏。
+    assert _is_prose_column(
+        [
+            _Chunk("and 0.174 ms in MuJoCo C 3.14.", 49, 10, 185, 18),
+            _Chunk("C. Thin-Plate Stacking with CUDA SDF-DCD and Adapted", 49, 30, 300, 38),
+            _Chunk("DAT", 49, 50, 67, 58),
+        ]
+    )
+
+
+def test_small_right_table_keeps_after_stripping_fragmented_left_prose() -> None:
+    """左栏正文碎成三块时，右栏 3 行小表仍应成带并剔除左栏正文。"""
+
+    def table_row(y: float, texts: list[str]) -> list[_Chunk]:
+        return [
+            _Chunk(text, 312 + index * 48, y, 312 + index * 48 + 42, y + 8)
+            for index, text in enumerate(texts)
+        ]
+
+    rows = [
+        table_row(20, ["Training physics", "Loop (s)", "CPU error", "Warp error", "Falls"])
+        + [_Chunk("and 0.174 ms in MuJoCo C 3.14.", 49, 20, 185, 28)],
+        table_row(32, ["Physics curriculum", "155.38", "0.0185", "0.1010", "8"])
+        + [_Chunk("C. Thin-Plate Stacking with CUDA SDF-DCD and Adapted", 49, 32, 300, 40)],
+        table_row(44, ["Soles + primal Newton throughout", "240.48", "0.0234", "0.0923", "10"])
+        + [_Chunk("DAT", 49, 44, 67, 52)],
+    ]
+    bands = _candidate_bands(rows)
+    assert len(bands) == 1
+    texts = [cell.text for band in bands for line in band for cell in line]
+    assert "Training physics" in texts and "Soles + primal Newton throughout" in texts
+    assert not any("MuJoCo" in text or "Thin-Plate" in text for text in texts)
 
 
 def test_candidate_band_skips_other_column_prose_row() -> None:
