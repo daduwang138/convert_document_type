@@ -1,0 +1,216 @@
+{
+  "v1_all": {
+    "tp": 10439,
+    "gt": 11062,
+    "pred": 15069,
+    "fp": 4630,
+    "fn": 623,
+    "precision": 0.6927,
+    "recall": 0.9437,
+    "f1": 0.799,
+    "cer": 0.2533
+  },
+  "v1_excluding_pending_ocr": {
+    "tp": 10325,
+    "gt": 10948,
+    "pred": 14253,
+    "fp": 3928,
+    "fn": 623,
+    "precision": 0.7244,
+    "recall": 0.9431,
+    "f1": 0.8194,
+    "cer": 0.257
+  },
+  "v2_draft_excluding_pending_ocr": {
+    "tp": 12716,
+    "gt": 13467,
+    "pred": 14253,
+    "fp": 1537,
+    "fn": 751,
+    "precision": 0.8922,
+    "recall": 0.9442,
+    "f1": 0.9175,
+    "cer": 0.2462
+  },
+  "changed_clips": [
+    {
+      "index": 6,
+      "id": "local/全国大学英语四级考试监考操作规程(1)",
+      "status": "gt_leak_fix_or_verified",
+      "add_tables": [
+        0
+      ],
+      "added_cells_raw": 30
+    },
+    {
+      "index": 11,
+      "id": "local/公开-arxiv_cs_cl_02",
+      "status": "gt_leak_fix_or_verified",
+      "add_tables": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "added_cells_raw": 133
+    },
+    {
+      "index": 35,
+      "id": "local/公开-电子病历规范_入院记录_WS_T_500_34",
+      "status": "pending_ocr_reeval",
+      "add_tables": [],
+      "added_cells_raw": 0
+    },
+    {
+      "index": 36,
+      "id": "local/公开-电子病历规范_西药处方_WS_T_500_4",
+      "status": "pending_ocr_reeval",
+      "add_tables": [],
+      "added_cells_raw": 0
+    },
+    {
+      "index": 42,
+      "id": "local/利用正射影像立体像对的无人机测图系统",
+      "status": "gt_leak_fix_or_verified",
+      "add_tables": [
+        0
+      ],
+      "added_cells_raw": 102
+    },
+    {
+      "index": 65,
+      "id": "public/arxiv_cs_cl_01",
+      "status": "gt_leak_fix_or_verified",
+      "add_tables": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "added_cells_raw": 1327
+    },
+    {
+      "index": 70,
+      "id": "public/arxiv_cs_cl_08",
+      "status": "gt_leak_fix_or_verified",
+      "add_tables": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "added_cells_raw": 158
+    },
+    {
+      "index": 74,
+      "id": "public/arxiv_cs_cr_08",
+      "status": "gt_leak_fix_or_verified",
+      "add_tables": [
+        0,
+        1,
+        2,
+        4,
+        5,
+        6,
+        7
+      ],
+      "added_cells_raw": 255
+    },
+    {
+      "index": 91,
+      "id": "public/arxiv_cs_ds_07",
+      "status": "gt_leak_fix_or_verified",
+      "add_tables": [
+        0
+      ],
+      "added_cells_raw": 37
+    },
+    {
+      "index": 97,
+      "id": "public/arxiv_cs_ir_05",
+      "status": "gt_leak_fix_or_verified",
+      "add_tables": [
+        0,
+        1
+      ],
+      "added_cells_raw": 97
+    },
+    {
+      "index": 101,
+      "id": "public/arxiv_cs_lg_01",
+      "status": "gt_leak_fix_or_verified",
+      "add_tables": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "added_cells_raw": 177
+    },
+    {
+      "index": 102,
+      "id": "public/arxiv_cs_lg_02",
+      "status": "gt_leak_fix_or_verified",
+      "add_tables": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "added_cells_raw": 205
+    },
+    {
+      "index": 115,
+      "id": "public/arxiv_econ_em_01",
+      "status": "gt_leak_fix_or_verified",
+      "add_tables": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "added_cells_raw": 176
+    },
+    {
+      "index": 148,
+      "id": "public/arxiv_math_st_08",
+      "status": "gt_leak_fix_or_verified",
+      "add_tables": [
+        0,
+        1
+      ],
+      "added_cells_raw": 122
+    },
+    {
+      "index": 162,
+      "id": "public/电子病历规范_入院记录_WS_T_500_34",
+      "status": "pending_ocr_reeval",
+      "add_tables": [],
+      "added_cells_raw": 0
+    },
+    {
+      "index": 163,
+      "id": "public/电子病历规范_西药处方_WS_T_500_4",
+      "status": "pending_ocr_reeval",
+      "add_tables": [],
+      "added_cells_raw": 0
+    }
+  ]
+}

@@ -228,6 +228,7 @@ def record_history(
 
 def _perf_rows() -> list[str]:
     latest = _load("perf_20261219_summary.json").get("metrics", {})
+    has_scan = (BASELINES / "20270101_p207_scan_speed.md").exists()
     rows = [
         "## 性能（最新口径）",
         "",
@@ -246,14 +247,26 @@ def _perf_rows() -> list[str]:
         f"约 {latest.get('full_911_pages', {}).get('rss_mb', 0)} MB / "
         f"{latest.get('full_911_pages', {}).get('docx_mb', 0):.1f} MB | "
         "worker=1，flow 1642 页回退固定 911 页 |",
-        "",
-        "数据源：`docs/baselines/perf_20261219_summary.json`（汇总自 "
-        "`20261217_fixed_layout_fastpath.md`、`20261218_dense_figure_direct_fixed.md`、"
-        "`20261219_large_pdf_memory_probe.md`）",
-        "",
-        "### 历史快照（2026-12-17，perf_20261217_page_guard.json）",
-        "",
     ]
+    scan_source = ""
+    if has_scan:
+        rows.append(
+            "| 229 页扫描件（P2-07，DirectML + 4 路页面流水线） | **827.44 s（13 分 47 秒）** | "
+            "历史基线 51 分 43 秒，验收线 900 s；15 页切片 DirectML 与 CPU 产物一致，"
+            "详见 `docs/baselines/20270101_p207_scan_speed.md` |"
+        )
+        scan_source = "与 `docs/baselines/20270101_p207_scan_speed.md`"
+    rows.extend(
+        [
+            "",
+            "数据源：`docs/baselines/perf_20261219_summary.json`（汇总自 "
+            "`20261217_fixed_layout_fastpath.md`、`20261218_dense_figure_direct_fixed.md`、"
+            f"`20261219_large_pdf_memory_probe.md`）{scan_source}",
+            "",
+            "### 历史快照（2026-12-17，perf_20261217_page_guard.json）",
+            "",
+        ]
+    )
     guard = _load("perf_20261217_page_guard.json")
     rows.extend(
         [
