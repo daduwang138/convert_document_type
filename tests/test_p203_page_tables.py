@@ -867,6 +867,24 @@ def test_candidate_band_accepts_textual_numeric_table_with_group_labels() -> Non
     assert "Player 1" in texts and "Different positions" in texts and "0.774" in texts
 
 
+def test_band_rejects_bibliography_word_fragments() -> None:
+    """参考文献被拆成逐词块时（大量 X., / 姓, 与 URL）不应判表格。"""
+    rows = [
+        ["Tarquini,", "S.,", "Isola,", "I.,", "Favalli,", "M.,"],
+        ["Dotta,", "G.,", "2023.", "TINITALY,", "a", "digital"],
+        ["model", "of", "Italy", "with", "a", "ver-"],
+        ["sion", "1.1.", "URL:", "https://tinitaly.pi.ingv.it/,"],
+    ]
+    band = [
+        [
+            _Chunk(text, 40 + i * 40, 80 + r * 12, 40 + i * 40 + 35, 90 + r * 12)
+            for i, text in enumerate(row)
+        ]
+        for r, row in enumerate(rows)
+    ]
+    assert not _band_is_table(band)
+
+
 def test_refine_with_geometry_adds_single_column_for_wide_table(tmp_path: Path) -> None:
     path = tmp_path / "onecol.pdf"
     document = pymupdf.open()

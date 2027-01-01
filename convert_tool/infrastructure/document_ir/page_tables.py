@@ -464,6 +464,20 @@ def _is_textual_numeric_band(band: Sequence[Sequence[_Chunk]]) -> bool:
     return numeric_rows * 2 >= len(band) and three_column_rows * 2 >= len(band)
 
 
+def _looks_like_bibliography_tokens(texts: Sequence[str]) -> bool:
+    """参考文献被拆成逐词块时形似短表：大量“姓,”“X.,”以及 URL。"""
+    initials = sum(
+        1 for text in texts if re.fullmatch(r"[A-Za-z]\.,?", text.strip())
+    )
+    commas = sum(1 for text in texts if text.strip().endswith(","))
+    urls = sum(
+        1
+        for text in texts
+        if "http://" in text or "https://" in text
+    )
+    return (initials >= 3 and commas >= 4) or (initials >= 2 and commas >= 3 and urls >= 1)
+
+
 def _band_is_table(band: Sequence[Sequence[_Chunk]]) -> bool:
     if len(band) < MIN_BAND_ROWS:
         return False
@@ -471,6 +485,8 @@ def _band_is_table(band: Sequence[Sequence[_Chunk]]) -> bool:
     if len(chunks) < MIN_BAND_CELLS:
         return False
     texts = [c.text.strip() for c in chunks if c.text.strip()]
+    if _looks_like_bibliography_tokens(texts):
+        return False
     lengths = [_cell_text_weight(text) for text in texts]
     if not lengths or max(lengths) > MAX_CELL_WEIGHT:
         return False
