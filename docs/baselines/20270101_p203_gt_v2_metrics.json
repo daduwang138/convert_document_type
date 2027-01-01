@@ -22,15 +22,15 @@
     "cer": 0.257
   },
   "v2_draft_excluding_pending_ocr": {
-    "tp": 12716,
-    "gt": 13467,
+    "tp": 13125,
+    "gt": 13951,
     "pred": 14253,
-    "fp": 1537,
-    "fn": 751,
-    "precision": 0.8922,
-    "recall": 0.9442,
-    "f1": 0.9175,
-    "cer": 0.2462
+    "fp": 1128,
+    "fn": 826,
+    "precision": 0.9209,
+    "recall": 0.9408,
+    "f1": 0.9307,
+    "cer": 0.2506
   },
   "changed_clips": [
     {
@@ -55,6 +55,15 @@
         5
       ],
       "added_cells_raw": 133
+    },
+    {
+      "index": 20,
+      "id": "local/公开-arxiv_math_na_01",
+      "status": "gt_leak_fix_or_verified",
+      "add_tables": [
+        0
+      ],
+      "added_cells_raw": 81
     },
     {
       "index": 35,
@@ -94,6 +103,29 @@
       "added_cells_raw": 1327
     },
     {
+      "index": 67,
+      "id": "public/arxiv_cs_cl_05",
+      "status": "gt_leak_fix_or_verified",
+      "add_tables": [
+        0,
+        1,
+        2
+      ],
+      "added_cells_raw": 88
+    },
+    {
+      "index": 69,
+      "id": "public/arxiv_cs_cl_07",
+      "status": "gt_leak_fix_or_verified",
+      "add_tables": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "added_cells_raw": 51
+    },
+    {
       "index": 70,
       "id": "public/arxiv_cs_cl_08",
       "status": "gt_leak_fix_or_verified",
@@ -121,6 +153,20 @@
       "added_cells_raw": 255
     },
     {
+      "index": 78,
+      "id": "public/arxiv_cs_cv_06",
+      "status": "gt_leak_fix_or_verified",
+      "add_tables": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "added_cells_raw": 84
+    },
+    {
       "index": 91,
       "id": "public/arxiv_cs_ds_07",
       "status": "gt_leak_fix_or_verified",
@@ -138,6 +184,16 @@
         1
       ],
       "added_cells_raw": 97
+    },
+    {
+      "index": 98,
+      "id": "public/arxiv_cs_ir_06",
+      "status": "gt_leak_fix_or_verified",
+      "add_tables": [
+        0,
+        2
+      ],
+      "added_cells_raw": 241
     },
     {
       "index": 101,
@@ -174,6 +230,19 @@
       "added_cells_raw": 205
     },
     {
+      "index": 106,
+      "id": "public/arxiv_cs_lg_08",
+      "status": "gt_leak_fix_or_verified",
+      "add_tables": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "added_cells_raw": 63
+    },
+    {
       "index": 115,
       "id": "public/arxiv_econ_em_01",
       "status": "gt_leak_fix_or_verified",
@@ -187,6 +256,33 @@
         6
       ],
       "added_cells_raw": 176
+    },
+    {
+      "index": 120,
+      "id": "public/arxiv_eess_sp_05",
+      "status": "gt_leak_fix_or_verified",
+      "add_tables": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "added_cells_raw": 59
+    },
+    {
+      "index": 145,
+      "id": "public/arxiv_math_st_05",
+      "status": "gt_leak_fix_or_verified",
+      "add_tables": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "added_cells_raw": 124
     },
     {
       "index": 148,
