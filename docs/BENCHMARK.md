@@ -90,8 +90,9 @@
 | 100 页教材切片（默认自动） | **26.19 s** / 约 965 MB / 21.6 MB | flow 191 页触发回退固定 100 页 |
 | 54 页图册/矢量密集 | **26.19–27.81 s** | 直走固定版式 + PDF 文本提取复用 |
 | 911 页整份（页数守护保守档） | **403.21 s** / 约 2927 MB / 156.9 MB | worker=1，flow 1642 页回退固定 911 页 |
+| 229 页扫描件（P2-07，DirectML + 4 路页面流水线） | **827.44 s（13 分 47 秒）** | 历史基线 51 分 43 秒，验收线 900 s；15 页切片 DirectML 与 CPU 产物一致，详见 `docs/baselines/20270101_p207_scan_speed.md` |
 
-数据源：`docs/baselines/perf_20261219_summary.json`（汇总自 `20261217_fixed_layout_fastpath.md`、`20261218_dense_figure_direct_fixed.md`、`20261219_large_pdf_memory_probe.md`）
+数据源：`docs/baselines/perf_20261219_summary.json`（汇总自 `20261217_fixed_layout_fastpath.md`、`20261218_dense_figure_direct_fixed.md`、`20261219_large_pdf_memory_probe.md`）与 `docs/baselines/20270101_p207_scan_speed.md`
 
 ### 历史快照（2026-12-17，perf_20261217_page_guard.json）
 

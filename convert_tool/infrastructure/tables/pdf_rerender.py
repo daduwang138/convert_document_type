@@ -16,12 +16,8 @@ from __future__ import annotations
 import io
 
 
-def make_renderers(page, zoom: float, cell_zoom: float = 6.0):
-    """返回 ``(rerender, page_image)``；坐标系为 ``zoom`` 倍率下的像素。
-
-    ``rerender(bbox)`` 按 ``cell_zoom`` 出单格图，``page_image`` 是同 ``zoom`` 的整页 PNG。
-    两者都返回 PNG 字节，可直接交给 :func:`tables.image_table.build_table_with_image`。
-    """
+def make_cell_renderer(page, zoom: float, cell_zoom: float = 6.0):
+    """返回逐格重渲函数 ``rerender(bbox)``（高倍矢量/原图裁格认字用）。"""
     from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
 
     pymupdf = load_pymupdf()
@@ -33,7 +29,36 @@ def make_renderers(page, zoom: float, cell_zoom: float = 6.0):
         rect.normalize()
         return page.get_pixmap(clip=rect, matrix=cell_matrix).tobytes("png")
 
-    page_image = page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom)).tobytes("png")
+    return rerender
+
+
+def render_page_png(page, zoom: float) -> bytes:
+    """按渲染倍率出一张整页 PNG（与 ``make_renderers`` 的 page_image 同口径）。"""
+    from convert_tool.infrastructure.pymupdf_compat import load_pymupdf
+
+    pymupdf = load_pymupdf()
+    return page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), alpha=False).tobytes("png")
+
+
+def has_vector_layer(page) -> bool:
+    """页面是否有矢量绘制或文字层；纯扫描位图页的“干净整页图”与普通渲染相同，
+    可跳过重复渲染。解析失败按有矢量层处理，保持旧路径。"""
+    try:
+        if page.get_text().strip():
+            return True
+        return bool(page.get_drawings())
+    except Exception:
+        return True
+
+
+def make_renderers(page, zoom: float, cell_zoom: float = 6.0):
+    """返回 ``(rerender, page_image)``；坐标系为 ``zoom`` 倍率下的像素。
+
+    ``rerender(bbox)`` 按 ``cell_zoom`` 出单格图，``page_image`` 是同 ``zoom`` 的整页 PNG。
+    两者都返回 PNG 字节，可直接交给 :func:`tables.image_table.build_table_with_image`。
+    """
+    rerender = make_cell_renderer(page, zoom, cell_zoom)
+    page_image = render_page_png(page, zoom)
     return rerender, page_image
 
 

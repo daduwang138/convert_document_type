@@ -68,6 +68,9 @@ FILL_GAP_RATIO = 2.2
 # 一次拼图最多拼多少格：22×4=88 格、长文本格 300 px 宽的表拼出来两万多像素，
 # OCR 直接读崩（云计算白皮书 p59 实测 5.60% → 82%）。
 MAX_STRIP_CELLS = 24
+# 拼图太宽会被 OCR 引擎按 max_side_len 缩成细线（高度只剩几像素），既认不准又白花
+# 一次整页推理；超过该宽度直接放弃 refine，退回原网格矩阵。
+MAX_REFINE_STRIP_WIDTH = 4096
 # 拼图里仍没认到的格子逐格重认。精度优先：宁可多认几格，也不让窄格留着空格
 # （单格重认约 50 ms，一页表顶多几十格，代价可以接受）。
 MAX_CELL_RETRY = 32
@@ -259,28 +262,48 @@ def _scan_lines(
     """扫出（合并后的）横线、竖线与图宽高。
 
     ``horizontal_only`` 只算横线（关掉转置扫描），给「软阈值补行线」用。
+
+    同一页在单表/多表/浅灰兜底之间会以相同阈值反复扫整幅图；扫描结果只取决于图像
+    像素与阈值，缓存到图像对象上（图像不原地修改），避免重复的 1-bit 二值与转置。
     """
+    cache = getattr(image, "_rg_scan_cache", None)
+    key = (threshold, horizontal_only)
+    if cache is not None and key in cache:
+        horizontal, vertical, width, height = cache[key]
+        return list(horizontal), list(vertical), width, height
     data, width, height, stride = _binary(image, threshold)
     if width < 40 or height < 40 or stride == 0:
-        return [], [], width, height
-    horizontal = _group_parallel(
-        _scan(data, width, height, stride, max(2, int(width * MIN_H_RUN_RATIO / 8)))
-    )
-    if horizontal_only:
-        return horizontal, [], width, height
-    transposed = Image.frombytes("1", (width, height), data).transpose(Image.Transpose.TRANSPOSE)
-    # 转置图的宽是原图的高，1-bit 每行 ceil(w/8) 字节；用 len//height 会在不能整除时
-    # 差一个字节，整张图的行错位、竖线一条都扫不到（可信数据空间 p54 就是这样）。
-    transposed_stride = (transposed.width + 7) // 8
-    vertical = _group_parallel(
-        _scan(
-            transposed.tobytes(),
-            transposed.width,
-            transposed.height,
-            transposed_stride,
-            max(2, int(height * MIN_V_SEGMENT_RATIO / 8)),
+        horizontal, vertical = [], []
+    else:
+        horizontal = _group_parallel(
+            _scan(data, width, height, stride, max(2, int(width * MIN_H_RUN_RATIO / 8)))
         )
-    )
+        if horizontal_only:
+            vertical = []
+        else:
+            transposed = Image.frombytes("1", (width, height), data).transpose(
+                Image.Transpose.TRANSPOSE
+            )
+            # 转置图的宽是原图的高，1-bit 每行 ceil(w/8) 字节；用 len//height 会在不能整除时
+            # 差一个字节，整张图的行错位、竖线一条都扫不到（可信数据空间 p54 就是这样）。
+            transposed_stride = (transposed.width + 7) // 8
+            vertical = _group_parallel(
+                _scan(
+                    transposed.tobytes(),
+                    transposed.width,
+                    transposed.height,
+                    transposed_stride,
+                    max(2, int(height * MIN_V_SEGMENT_RATIO / 8)),
+                )
+            )
+    if cache is None:
+        cache = {}
+        try:
+            image._rg_scan_cache = cache  # type: ignore[attr-defined]
+        except Exception:  # 只读/代理图像无法挂缓存时照常返回
+            cache = None
+    if cache is not None:
+        cache[key] = (tuple(horizontal), tuple(vertical), width, height)
     return horizontal, vertical, width, height
 
 
@@ -1393,6 +1416,8 @@ def refine_matrix(
     gap = max(40, int(max(crop.height for _, crop in crops) * STRIP_GAP_RATIO))
     height = max(crop.height for _, crop in crops) + 16
     width = sum(crop.width for _, crop in crops) + gap * (len(crops) + 1)
+    if width > MAX_REFINE_STRIP_WIDTH:
+        return []
     strip = Image.new("RGB", (width, height), "white")
     spans: list[tuple[int, int, int]] = []
     cursor = gap
@@ -1778,6 +1803,37 @@ def _recognize(ocr, image: Image.Image) -> list[CellText]:
     ]
 
 
+def _aligned_reocr(cells: list[CellText], straightened: Image.Image, ocr) -> list[CellText] | None:
+    """摆正整页重认，只在字数没有明显变少时采用。"""
+    if ocr is None:
+        return None
+    aligned = _recognize(ocr, straightened)
+    before = sum(len(cell.text.strip()) for cell in cells)
+    after = sum(len(cell.text.strip()) for cell in aligned)
+    if aligned and after >= before * 0.95:
+        return aligned
+    return None
+
+
+def _has_grid_candidate(image: Image.Image, cells: list[CellText]) -> bool:
+    """摆正图上是否还存在框线候选；纯文本页据此跳过整页重认。"""
+    try:
+        grid = detect_grid(image, SOFT_INK_THRESHOLD)
+        if grid is not None:
+            # 圆角框、公式边框等假网格可能骗过线检测，但整页只有一两个文本框落在
+            # 网格里（考研数学扫描页实测 3×10 假网格仅占 1/64 个文本块），重认后
+            # 也建不出表，直接跳过这次整页 OCR。OCR 本身失败（<2 个文本块）时
+            # 仍允许重认抢救。
+            if len(cells) < 2:
+                return True
+            occupied, _ = _occupied_roots(grid, cells)
+            if len(occupied) >= 2:
+                return True
+        return bool(detect_grids(image, cells=cells, threshold=SOFT_INK_THRESHOLD))
+    except Exception:
+        return True
+
+
 def _clean_page(image: Image.Image, page_image) -> Image.Image:
     """取干净整页图做扫描；尺寸不一致（旋转/缩放后的位图）时退回原图。"""
     try:
@@ -1818,32 +1874,51 @@ def _table_build_from_image_bytes(
             if tables:
                 return _TableBuild(_stack_tables(tables), (), None)
         return _recover_faint_tables_result(image, cells, ocr, rerender)
-    # 文字也在摆正图上重认：斜 0.7° 的整页 OCR 会把「药品名称」「商品名」读成
-    # `药品口名称`「|商品名」，摆正后同样一段文字一次就读对了。只换坐标系、
-    # 不换图（rotate_cells）等于把倾斜造成的认字错白白留着（病历 rotate 14.95%）。
     rotated = rotate_cells(cells, angle, center)
-    if ocr is not None:
-        aligned = _recognize(ocr, straightened)
-        # 只在摆正重认没丢字时才换：重采样可能把细笔画糊掉，认出来的字数明显变少就
-        # 说明这次重认更差（可信数据空间行动计划 rotate 实测会从 0% 掉到 0.31%）。
-        before = sum(len(cell.text.strip()) for cell in cells)
-        after = sum(len(cell.text.strip()) for cell in aligned)
-        if aligned and after >= before * 0.95:
-            rotated = aligned
-    # 摆正用双三次插值重采样，细线整体变浅：INK_THRESHOLD=160 下病历 p9 摆正后竖线只剩
-    # 3 条、横线 9 条（真实表格是 12 条 / 21 条），一张表都建不出来。摆正过的图统一改用
-    # 软阈值扫线与分段，并靠 _merge_ghosts 处理重影。
+    # 先用坐标旋转结果建表：绝大多数倾斜 0.5–1° 的扫描页旋转框已能正确重建，
+    # 而无条件整页重认每页要多花数秒；只有旋转框建不出表时才重认摆正图。
     build = _single_table_result(straightened, rotated, ocr, rerender, SOFT_INK_THRESHOLD)
     if build.matrix:
+        aligned = _aligned_reocr(cells, straightened, ocr)
+        if aligned is not None:
+            realigned = _single_table_result(
+                straightened, aligned, ocr, rerender, SOFT_INK_THRESHOLD
+            )
+            if realigned.matrix:
+                return realigned
         return build
     tables = _multi_tables(straightened, rotated, ocr, rerender, SOFT_INK_THRESHOLD)
     if tables:
+        aligned = _aligned_reocr(cells, straightened, ocr)
+        if aligned is not None:
+            realigned_multi = _multi_tables(
+                straightened, aligned, ocr, rerender, SOFT_INK_THRESHOLD
+            )
+            if realigned_multi:
+                return _TableBuild(_stack_tables(realigned_multi), (), None)
         return _TableBuild(_stack_tables(tables), (), None)
     # 一页多表需要「坐标系可信」。没倾斜时只有调用方能按矢量层重渲才可信。
+    # 先试原图多表与浅灰框线，这两条在旧流程里就用原 cells，不受摆正重认影响。
     if rerender is not None:
         tables = _multi_tables(image, cells, ocr, rerender)
         if tables:
             return _TableBuild(_stack_tables(tables), (), None)
+    recovered = _recover_faint_tables_result(image, cells, ocr, rerender)
+    if recovered.matrix:
+        return recovered
+    # 摆正图上确实有框线候选时才整页重认：文字在摆正图上更准（斜 0.7° 会把
+    # 「药品名称」读成「药品口名称」），但无网格的纯文本页重认只是白花数秒。
+    if ocr is not None and _has_grid_candidate(straightened, rotated):
+        aligned = _recognize(ocr, straightened)
+        before = sum(len(cell.text.strip()) for cell in cells)
+        after = sum(len(cell.text.strip()) for cell in aligned)
+        if aligned and after >= before * 0.95:
+            build = _single_table_result(straightened, aligned, ocr, rerender, SOFT_INK_THRESHOLD)
+            if build.matrix:
+                return build
+            tables = _multi_tables(straightened, aligned, ocr, rerender, SOFT_INK_THRESHOLD)
+            if tables:
+                return _TableBuild(_stack_tables(tables), (), None)
     return _TableBuild()
 
 

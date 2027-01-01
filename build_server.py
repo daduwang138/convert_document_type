@@ -98,6 +98,10 @@ INSTRUCTIONS = """文档格式转换器 使用说明（绿色免安装版）
   cell CER 低于 SLANet+，不打包它不降低默认精度）；默认精度路径保留随包的
   SLANet+ 表格结构模型与 OCR。确需 TableFormer 实验能力时在构建机设置
   CONVERT_INCLUDE_TABLEFORMER=1 后重新打包，并在运行期设置 CONVERT_TABLEFORMER=1。
+  扫描件转 Word 默认按页流式处理并启用 4 路页面流水线；Windows 且本机 onnxruntime
+  带 DirectML 时 OCR 自动用 GPU 加速，229 页扫描件在 Ryzen 7 H 255 / Radeon 780M
+  实测约 13 分 47 秒（CPU 模式约慢 1.6 倍）；可用环境变量 CONVERT_OCR_DISABLE_DML=1
+  强制 CPU，无 DirectML 或初始化失败也会自动回退 CPU。
   体积裁剪原则：不得删除默认启用的精度模型/算法或质量相关依赖，宁可体积大也不牺牲精度。
   打包版不含公式模型（pix2tex）；公式识别按启发式/当前 OCR 兜底并提示需人工校对。
 

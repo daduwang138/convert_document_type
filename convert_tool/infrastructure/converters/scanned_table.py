@@ -10,16 +10,25 @@
 from __future__ import annotations
 
 import io
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
 
 from convert_tool.domain.exceptions import ConversionError
 from convert_tool.domain.ports import OcrEngine
 from convert_tool.infrastructure.ocr.text_normalize import normalize_decimal_reads
 from convert_tool.infrastructure.tables.image_table import (
     CellText,
+    TableLayout,
     build_matrix_with_image,
     build_table_layout_with_image,
 )
-from convert_tool.infrastructure.tables.pdf_rerender import make_renderers, open_document
+from convert_tool.infrastructure.tables.pdf_rerender import (
+    has_vector_layer,
+    make_cell_renderer,
+    make_renderers,
+    open_document,
+    render_page_png,
+)
 
 from .contracts import ConversionContext
 
@@ -327,6 +336,44 @@ def render_document_images(context: ConversionContext, zoom: float = 2.0) -> lis
     return render_pages(context.source_path, zoom=zoom)
 
 
+@dataclass(frozen=True)
+class _ScannedPage:
+    """一页扫描件的识别与表格重建结果；页面级并行只交换这些纯数据。"""
+
+    index: int
+    page_width_cm: float
+    page_height_cm: float
+    cells: list[CellText]
+    layout: TableLayout
+    bounds: tuple[float, float, float, float] | None
+    page_dims: tuple[int, int] | None
+
+
+def _cells_from_boxes(boxes) -> list[CellText]:
+    return [
+        CellText(normalize_decimal_reads(box.text), box.bbox)
+        for box in boxes
+        if box.bbox is not None and box.text.strip()
+    ]
+
+
+def _build_scanned_page(
+    index: int,
+    image: bytes,
+    page_width_cm: float,
+    page_height_cm: float,
+    cells: list[CellText],
+    layout: TableLayout,
+) -> _ScannedPage:
+    bounds = None
+    page_dims = None
+    if layout.matrix:
+        bounds, page_pil = _table_bounds(image, layout.matrix)
+        if page_pil is not None:
+            page_dims = (page_pil.width, page_pil.height)
+    return _ScannedPage(index, page_width_cm, page_height_cm, cells, layout, bounds, page_dims)
+
+
 class OcrTableDocxFallback:
     """扫描件 → 可编辑 Word（表格感知版）。
 
@@ -339,30 +386,95 @@ class OcrTableDocxFallback:
         self._engine = engine
         self._zoom = zoom
 
-    def convert(self, context: ConversionContext) -> None:
-        from docx import Document as DocxDocument
+    def _analyze_image(self, index: int, image: bytes) -> _ScannedPage:
+        recognize_boxes = getattr(self._engine, "recognize_image_boxes")  # noqa: B009
+        cells = _cells_from_boxes(recognize_boxes(image))
+        layout = build_table_layout_with_image(image, cells, self._engine, None, None)
+        return _build_scanned_page(index, image, 21.0, 29.7, cells, layout)
+
+    def _analyze_pdf_page(self, source_path, index: int) -> _ScannedPage:
+        """单页：渲染 → OCR → 表格重建。纯数据返回，供主线程按页序写 Word。"""
+        from convert_tool.domain.exceptions import ConversionError
+
+        pages = open_document(source_path)
+        if pages is None:
+            raise ConversionError("扫描件源 PDF 无法打开")
+        try:
+            page = pages[index]
+            try:
+                page_width_cm, page_height_cm = _page_size_cm(page)
+            except Exception:  # 拿不到页面尺寸就按 A4
+                page_width_cm, page_height_cm = 21.0, 29.7
+            image = render_page_png(page, self._zoom)
+            # 纯扫描位图页的干净整页图与普通渲染相同，跳过重复渲染；有矢量层的页
+            # 仍按原路径重出干净整页图，避免压缩细线被抹平后合并相邻表格。
+            try:
+                if has_vector_layer(page):
+                    rerender, page_image = make_renderers(page, self._zoom)
+                else:
+                    rerender, page_image = make_cell_renderer(page, self._zoom), None
+            except Exception:  # 单页渲染失败就退回不带重渲
+                rerender, page_image = None, None
+            recognize_boxes = getattr(self._engine, "recognize_image_boxes")  # noqa: B009
+            cells = _cells_from_boxes(recognize_boxes(image))
+            layout = build_table_layout_with_image(image, cells, self._engine, rerender, page_image)
+        finally:
+            try:
+                pages.close()
+            except Exception:
+                pass
+        return _build_scanned_page(index, image, page_width_cm, page_height_cm, cells, layout)
+
+    def _write_page(self, document, result: _ScannedPage, index: int) -> None:
         from docx.shared import Cm, Pt
 
-        images = render_document_images(context, self._zoom)
-        context.abort_if_requested()
+        page_width_cm, page_height_cm = result.page_width_cm, result.page_height_cm
+        if index == 0:
+            section = document.sections[0]
+        else:
+            # 每页源 PDF 作为独立节：页面尺寸与方向跟着源页走，且强制从新页开始。
+            section = document.add_section()
+            if document.paragraphs:
+                marker = document.paragraphs[-1].paragraph_format
+                marker.space_before = Pt(0)
+                marker.space_after = Pt(0)
+                marker.line_spacing = Pt(1)
+        _configure_section(section, page_width_cm, page_height_cm)
+        content_width = Cm(max(page_width_cm - 2 * _MARGIN_CM, 5.0))
 
-        # PDF 源可以按矢量层重出「干净整页图」和「逐格高清图」：前者救切表（细线被压缩糊掉
-        # 时相邻两张表会并成一张），后者救认字（位图裁格只剩糊像素）。
-        pages = open_document(context.source_path)
-        renderers = []
-        page_sizes: list[tuple[float, float]] = []
-        if pages is not None:
-            for index in range(pages.page_count):
-                try:
-                    page_sizes.append(_page_size_cm(pages[index]))
-                except Exception:  # 拿不到页面尺寸就按 A4
-                    page_sizes.append((21.0, 29.7))
-                try:
-                    renderers.append(make_renderers(pages[index], self._zoom))
-                except Exception:  # 单页渲染失败就退回不带重渲
-                    renderers.append((None, None))
-        if len(renderers) != len(images):
-            renderers = []
+        matrix = result.layout.matrix
+        if matrix:
+            page_width_px = result.page_dims[0] if result.page_dims else 1
+            page_height_px = result.page_dims[1] if result.page_dims else 1
+            geometry = (
+                (page_width_cm, page_height_cm, page_width_px, page_height_px)
+                if result.page_dims is not None
+                else None
+            )
+            _add_outside_cells(document, result.cells, result.bounds, page_width_px, above=True)
+            _write_table(
+                document,
+                matrix,
+                result.layout.merges,
+                content_width,
+                result.layout.column_widths,
+                result.layout.row_heights,
+                page_geometry=geometry,
+            )
+            _add_outside_cells(document, result.cells, result.bounds, page_width_px, above=False)
+            return
+        # 单栏普通文本页不是表格：按文本框的垂直顺序写段落，避免整页丢失。
+        for cell in sorted(result.cells, key=lambda item: (item.bbox[1], item.bbox[0])):
+            paragraph = document.add_paragraph()
+            paragraph.paragraph_format.space_before = Pt(1)
+            paragraph.paragraph_format.space_after = Pt(1)
+            paragraph.paragraph_format.line_spacing = 1.0
+            run = paragraph.add_run(cell.text.strip())
+            run.font.size = Pt(10.5)
+
+    def convert(self, context: ConversionContext) -> None:
+        from docx import Document as DocxDocument
+        from docx.shared import Pt
 
         document = DocxDocument()
         normal = document.styles["Normal"]
@@ -370,73 +482,57 @@ class OcrTableDocxFallback:
         normal.paragraph_format.space_before = Pt(0)
         normal.paragraph_format.space_after = Pt(0)
         normal.paragraph_format.line_spacing = 1.0
-        recognize_boxes = getattr(self._engine, "recognize_image_boxes")  # noqa: B009 - 可选方法不在协议中
-        try:
-            for index, image in enumerate(images):
-                try:
-                    page_width_cm, page_height_cm = (
-                        page_sizes[index] if index < len(page_sizes) else (21.0, 29.7)
-                    )
-                    if index == 0:
-                        section = document.sections[0]
-                    else:
-                        # 每页源 PDF 作为独立节：页面尺寸与方向跟着源页走，且强制从新页开始。
-                        section = document.add_section()
-                        if document.paragraphs:
-                            marker = document.paragraphs[-1].paragraph_format
-                            marker.space_before = Pt(0)
-                            marker.space_after = Pt(0)
-                            marker.line_spacing = Pt(1)
-                    _configure_section(section, page_width_cm, page_height_cm)
-                    content_width = Cm(max(page_width_cm - 2 * _MARGIN_CM, 5.0))
 
-                    rerender, page_image = renderers[index] if renderers else (None, None)
-                    boxes = recognize_boxes(image)
-                    cells = [
-                        CellText(normalize_decimal_reads(box.text), box.bbox)
-                        for box in boxes
-                        if box.bbox is not None and box.text.strip()
-                    ]
-                    layout = build_table_layout_with_image(
-                        image, cells, self._engine, rerender, page_image
-                    )
-                    matrix = layout.matrix
-                    if matrix:
-                        bounds, page_pil = _table_bounds(image, matrix)
-                        page_width_px = page_pil.width if page_pil is not None else 1
-                        page_height_px = page_pil.height if page_pil is not None else 1
-                        geometry = (
-                            (page_width_cm, page_height_cm, page_width_px, page_height_px)
-                            if page_pil is not None
-                            else None
-                        )
-                        _add_outside_cells(document, cells, bounds, page_width_px, above=True)
-                        _write_table(
-                            document,
-                            matrix,
-                            layout.merges,
-                            content_width,
-                            layout.column_widths,
-                            layout.row_heights,
-                            page_geometry=geometry,
-                        )
-                        _add_outside_cells(document, cells, bounds, page_width_px, above=False)
-                        continue
-                    # 单栏普通文本页不是表格：按文本框的垂直顺序写段落，避免整页丢失。
-                    for cell in sorted(cells, key=lambda item: (item.bbox[1], item.bbox[0])):
-                        paragraph = document.add_paragraph()
-                        paragraph.paragraph_format.space_before = Pt(1)
-                        paragraph.paragraph_format.space_after = Pt(1)
-                        paragraph.paragraph_format.line_spacing = 1.0
-                        run = paragraph.add_run(cell.text.strip())
-                        run.font.size = Pt(10.5)
-                finally:
-                    # 表格分支会 continue，故用 finally 保证每页都上报进度。
-                    context.progress((index + 1) * 100 / len(images) if images else 100)
+        probe = open_document(context.source_path)
+        if probe is None:
+            images = render_document_images(context, self._zoom)
+            context.abort_if_requested()
+            for index, image in enumerate(images):
+                result = self._analyze_image(index, image)
+                context.abort_if_requested()
+                self._write_page(document, result, index)
+                context.progress((index + 1) * 100 / len(images) if images else 100)
             document.save(str(context.target_path))
-        finally:
-            if pages is not None:
-                try:
-                    pages.close()
-                except Exception:
-                    pass
+            return
+
+        total = probe.page_count
+        try:
+            probe.close()
+        except Exception:
+            pass
+        context.abort_if_requested()
+
+        if total <= 0:
+            document.save(str(context.target_path))
+            return
+
+        configured = max(1, int(getattr(self._engine, "_workers", 1) or 1))
+        # 页面级流水线：OCR 推理仍由引擎锁串行，但其他页的渲染/框线扫描/表结构重建
+        # 可与当前页 OCR 重叠。4 路实测把 15 页切片的非 OCR 空等压到约 3.6s；
+        # 再往上加线程（6/8 路）与 4 路持平，反而增加 CPU 争抢。
+        workers = min(max(4, configured), total)
+        if workers <= 1:
+            result = self._analyze_pdf_page(context.source_path, 0)
+            context.abort_if_requested()
+            self._write_page(document, result, 0)
+            context.progress(100)
+        else:
+            pool = ThreadPoolExecutor(max_workers=workers)
+            futures = {
+                index: pool.submit(self._analyze_pdf_page, context.source_path, index)
+                for index in range(total)
+            }
+            try:
+                for index in range(total):
+                    result = futures[index].result()
+                    context.abort_if_requested()
+                    self._write_page(document, result, index)
+                    context.progress((index + 1) * 100 / total)
+            except BaseException:
+                for future in futures.values():
+                    future.cancel()
+                pool.shutdown(wait=False, cancel_futures=True)
+                raise
+            else:
+                pool.shutdown(wait=True)
+        document.save(str(context.target_path))
