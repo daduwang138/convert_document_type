@@ -948,8 +948,10 @@ def _write_text_crop(
         fallback._r.append(node)
 
 
-def _graphics_only_png(page) -> bytes | None:
-    """把页面上的矢量图形渲染成一张背景图（文字与位图已在别处落版）。"""
+def render_vector_graphics(
+    page, clip: tuple[float, float, float, float] | None = None, dpi: int = 200
+) -> bytes | None:
+    """把页面（或指定矩形区域）的矢量图形渲染成透明/白底 PNG（不含文字与位图）。"""
     pymupdf = load_pymupdf()
     copy = None
     try:
@@ -962,7 +964,10 @@ def _graphics_only_png(page) -> bytes | None:
             graphics=getattr(pymupdf, "PDF_REDACT_LINE_ART_NONE", 0),
             images=getattr(pymupdf, "PDF_REDACT_IMAGE_REMOVE", 2),
         )
-        pixmap = target.get_pixmap(dpi=int(_BACKGROUND_DPI), alpha=False)
+        options: dict = {"dpi": int(dpi), "alpha": False}
+        if clip is not None:
+            options["clip"] = pymupdf.Rect(*clip)
+        pixmap = target.get_pixmap(**options)
         return pixmap.tobytes("png")
     except Exception:  # 背景图只是视觉补充，失败不影响文字
         logger.debug("固定版式矢量背景渲染失败，跳过该页背景", exc_info=True)
@@ -970,6 +975,26 @@ def _graphics_only_png(page) -> bytes | None:
     finally:
         if copy is not None:
             copy.close()
+
+
+def render_page_region(
+    page, clip: tuple[float, float, float, float] | None = None, dpi: int = 200
+) -> bytes | None:
+    """把页面（或指定矩形区域）按原图渲染成白底 PNG，用于未定区域/缺失位图局部兜底。"""
+    pymupdf = load_pymupdf()
+    try:
+        options: dict = {"dpi": int(dpi), "alpha": False}
+        if clip is not None:
+            options["clip"] = pymupdf.Rect(*clip)
+        return page.get_pixmap(**options).tobytes("png")
+    except Exception:  # 局部原图兜底失败不影响其余区域重排
+        logger.debug("页面局部原图渲染失败，跳过该区域", exc_info=True)
+        return None
+
+
+def _graphics_only_png(page) -> bytes | None:
+    """把页面上的矢量图形渲染成一张背景图（文字与位图已在别处落版）。"""
+    return render_vector_graphics(page, dpi=int(_BACKGROUND_DPI))
 
 
 def _has_vector_art(page) -> bool:

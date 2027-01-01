@@ -148,7 +148,7 @@ def _try_mixed_fallback(
     if source_pages > 200:
         return False
     from ..document_ir.assemble import assemble_document_model
-    from ..document_ir.render.docx_reflow import write_docx
+    from ..document_ir.render.docx_reflow import needs_mixed_layout, write_docx
     from .docx_structure import inspect_docx
 
     temp = target_docx.with_name(f".{target_docx.stem}.mixed{target_docx.suffix}")
@@ -156,7 +156,8 @@ def _try_mixed_fallback(
         model = assemble_document_model(source_pdf)
         if not model.pages:
             return False
-        write_docx(model, temp)
+        mixed = needs_mixed_layout(model, source_pdf)
+        write_docx(model, temp, mixed=mixed, source_pdf=source_pdf if mixed else None)
         info = inspect_docx(temp)
         if info.get("chars", 0) <= 0 or info.get("kind") not in {"reflow", "mixed"}:
             logger.warning("自动混合/可重排回退产物无有效文本，继续固定版式：%s", reason)
@@ -172,8 +173,9 @@ def _try_mixed_fallback(
         if on_pages is not None:
             on_pages(output_pages)
         logger.info(
-            "页数守护：%s，自动回退为可重排/混合渲染（产物 %s，正文段落 %d、文本框 %d）",
+            "页数守护：%s，自动回退为%s渲染（产物 %s，正文段落 %d、文本框 %d）",
             reason,
+            "混合（按区域降级）" if mixed else "可重排",
             info.get("kind"),
             info.get("body_paragraphs", 0),
             info.get("textboxes", 0),

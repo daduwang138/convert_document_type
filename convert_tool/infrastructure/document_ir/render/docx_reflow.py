@@ -27,6 +27,7 @@ from pathlib import Path
 
 from docx import Document
 from docx.document import Document as DocumentObject
+from docx.enum.section import WD_SECTION
 from docx.enum.table import WD_ROW_HEIGHT_RULE, WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.opc.constants import CONTENT_TYPE as CT
@@ -41,9 +42,11 @@ from lxml import etree
 from ...converters.fidelity.page_header import band_key
 from ...converters.omml import latex_to_omml
 from ...converters.pdf_font_map import map_font
+from ...pymupdf_compat import load_pymupdf
 from ..footnotes import footnote_body, footnote_marker
 from ..model import (
     Align,
+    Box,
     DocumentModel,
     Figure,
     Footnote,
@@ -59,7 +62,7 @@ from ..model import (
 )
 from ._items import split_list_marker, table_grid
 
-__all__ = ["render_docx", "write_docx"]
+__all__ = ["needs_mixed_layout", "render_docx", "write_docx"]
 
 _DATA_URI_RE = re.compile(r"^data:image/[^;]+;base64,(?P<data>.+)$", re.DOTALL)
 # XML 1.0 不允许 C0/C1 控制字符、孤立代理项与 U+FFFE/FFFF；PDF 文本层偶尔带这些字节。
@@ -425,6 +428,203 @@ def _figure_bytes(image_ref: str | None) -> bytes | None:
     return None
 
 
+_EMU_PER_PT = 12700
+_WPS_NS = "http://schemas.microsoft.com/office/word/2010/wordprocessingShape"
+
+
+def _valid_box(box: Box | None) -> bool:
+    if box is None:
+        return False
+    values = (box.x0, box.y0, box.x1, box.y1)
+    if any(value != value for value in values):  # NaN
+        return False
+    return box.x1 - box.x0 > 1.0 and box.y1 - box.y0 > 1.0
+
+
+def _next_docpr_id(document: DocumentObject) -> int:
+    ids = []
+    for element in document.element.body.iter(qn("wp:docPr")):
+        try:
+            ids.append(int(element.get("id", "")))
+        except ValueError:
+            continue
+    return max(ids, default=0) + 1
+
+
+def _tiny_paragraph(document: DocumentObject):
+    paragraph = document.add_paragraph()
+    fmt = paragraph.paragraph_format
+    fmt.space_before = Pt(0)
+    fmt.space_after = Pt(0)
+    fmt.line_spacing = Pt(1.0)
+    return paragraph
+
+
+def _anchor_picture_paragraph(
+    document: DocumentObject,
+    image_bytes: bytes,
+    box: Box,
+    *,
+    behind: bool = False,
+) -> None:
+    """写一个按页面绝对坐标浮动的图片锚点；锚点段落只占 1 磅行高。"""
+    if not image_bytes or not _valid_box(box):
+        return
+    paragraph = _tiny_paragraph(document)
+    run = paragraph.add_run()
+    width = max(box.width, 2.0)
+    height = max(box.height, 2.0)
+    try:
+        run.add_picture(io.BytesIO(image_bytes), width=Pt(width), height=Pt(height))
+    except Exception:
+        return
+    drawing = run._r.find(qn("w:drawing"))
+    if drawing is None:
+        return
+    inline = drawing.find(qn("wp:inline"))
+    if inline is None:
+        return
+    shape_id = _next_docpr_id(document)
+    anchor = OxmlElement("wp:anchor")
+    for key, value in (
+        ("distT", "0"),
+        ("distB", "0"),
+        ("distL", "0"),
+        ("distR", "0"),
+        ("simplePos", "0"),
+        ("relativeHeight", str(251658240 + shape_id)),
+        ("behindDoc", "1" if behind else "0"),
+        ("locked", "0"),
+        ("layoutInCell", "1"),
+        ("allowOverlap", "1"),
+    ):
+        anchor.set(key, value)
+    simple = OxmlElement("wp:simplePos")
+    simple.set("x", "0")
+    simple.set("y", "0")
+    anchor.append(simple)
+    for tag, position in (("wp:positionH", max(box.x0, 0.0)), ("wp:positionV", max(box.y0, 0.0))):
+        node = OxmlElement(tag)
+        node.set("relativeFrom", "page")
+        offset = OxmlElement("wp:posOffset")
+        offset.text = str(int(round(position * _EMU_PER_PT)))
+        node.append(offset)
+        anchor.append(node)
+    for tag in ("extent", "effectExtent"):
+        child = inline.find(qn(f"wp:{tag}"))
+        if child is not None:
+            anchor.append(child)
+    anchor.append(OxmlElement("wp:wrapNone"))
+    doc_pr = inline.find(qn("wp:docPr"))
+    if doc_pr is not None:
+        doc_pr.set("id", str(shape_id))
+        doc_pr.set("name", f"Floating Picture {shape_id}")
+        anchor.append(doc_pr)
+    frame_pr = inline.find(qn("wp:cNvGraphicFramePr"))
+    if frame_pr is not None:
+        anchor.append(frame_pr)
+    graphic = inline.find(qn("a:graphic"))
+    if graphic is not None:
+        anchor.append(graphic)
+    drawing.remove(inline)
+    drawing.append(anchor)
+
+
+def _anchor_textbox_paragraph(
+    document: DocumentObject,
+    box: Box,
+    *,
+    text: str = "",
+    omml=None,
+    font: str | None = None,
+    size: float | None = None,
+) -> None:
+    """写一个按页面绝对坐标浮动的局部文本框（没把握区域/公式局部降级）。"""
+    if not _valid_box(box):
+        return
+    shape_id = _next_docpr_id(document)
+    width = max(box.width, 12.0)
+    height = max(box.height, 12.0)
+    offset_x = max(box.x0, 0.0)
+    offset_y = max(box.y0, 0.0)
+    xml = (
+        f"<w:r {nsdecls('w', 'wp', 'a')} xmlns:wps=\"{_WPS_NS}\">"
+        "<w:drawing>"
+        f'<wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" '
+        f'relativeHeight="{251658240 + shape_id}" behindDoc="0" locked="0" '
+        'layoutInCell="1" allowOverlap="1">'
+        '<wp:simplePos x="0" y="0"/>'
+        '<wp:positionH relativeFrom="page"><wp:posOffset>'
+        f"{int(round(offset_x * _EMU_PER_PT))}</wp:posOffset></wp:positionH>"
+        '<wp:positionV relativeFrom="page"><wp:posOffset>'
+        f"{int(round(offset_y * _EMU_PER_PT))}</wp:posOffset></wp:positionV>"
+        f'<wp:extent cx="{int(round(width * _EMU_PER_PT))}" '
+        f'cy="{int(round(height * _EMU_PER_PT))}"/>'
+        '<wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/>'
+        f'<wp:docPr id="{shape_id}" name="Floating TextBox {shape_id}"/>'
+        "<wp:cNvGraphicFramePr/>"
+        "<a:graphic>"
+        f'<a:graphicData uri="{_WPS_NS}">'
+        f'<wps:wsp><wps:cNvPr id="{shape_id}" name="Floating TextBox {shape_id}"/>'
+        '<wps:cNvSpPr txBox="1"/><wps:spPr>'
+        '<a:xfrm><a:off x="0" y="0"/>'
+        f'<a:ext cx="{int(round(width * _EMU_PER_PT))}" '
+        f'cy="{int(round(height * _EMU_PER_PT))}"/></a:xfrm>'
+        '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/>'
+        '<a:ln w="0"><a:noFill/></a:ln></wps:spPr>'
+        "<wps:txbx><w:txbxContent/></wps:txbx>"
+        '<wps:bodyPr rot="0" vert="horz" wrap="none" lIns="0" tIns="0" rIns="0" bIns="0" '
+        'anchor="t" anchorCtr="0"><a:noAutofit/></wps:bodyPr>'
+        "</wps:wsp></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r>"
+    )
+    try:
+        run_element = parse_xml(xml)
+    except Exception:
+        return
+    content = next(run_element.iter(qn("w:txbxContent")), None)
+    if content is None:
+        return
+    p = OxmlElement("w:p")
+    p_pr = OxmlElement("w:pPr")
+    spacing = OxmlElement("w:spacing")
+    spacing.set(qn("w:before"), "0")
+    spacing.set(qn("w:after"), "0")
+    spacing.set(qn("w:line"), "240")
+    spacing.set(qn("w:lineRule"), "auto")
+    p_pr.append(spacing)
+    p.append(p_pr)
+    if omml is not None:
+        p.append(omml)
+    safe_text = _xml_safe(text).replace("\r\n", "\n").replace("\r", "\n").strip()
+    if safe_text:
+        for index, line in enumerate(safe_text.split("\n")):
+            if index:
+                p.append(OxmlElement("w:br"))
+            run = OxmlElement("w:r")
+            r_pr = OxmlElement("w:rPr")
+            if font:
+                fonts = OxmlElement("w:rFonts")
+                for attr in ("w:ascii", "w:hAnsi", "w:eastAsia", "w:cs"):
+                    fonts.set(qn(attr), font)
+                r_pr.append(fonts)
+            if size and size > 0:
+                half_points = str(max(2, int(round(size * 2))))
+                for tag in ("w:sz", "w:szCs"):
+                    node = OxmlElement(tag)
+                    node.set(qn("w:val"), half_points)
+                    r_pr.append(node)
+            if len(r_pr):
+                run.append(r_pr)
+            node = OxmlElement("w:t")
+            node.set(qn("xml:space"), "preserve")
+            node.text = line
+            run.append(node)
+            p.append(run)
+    content.append(p)
+    paragraph = _tiny_paragraph(document)
+    paragraph._p.append(run_element)
+
+
 def _add_figure(
     document: DocumentObject,
     figure: Figure,
@@ -432,6 +632,9 @@ def _add_figure(
     default_font: str | None,
     default_size: float | None,
     available_pt: float,
+    *,
+    mixed: bool = False,
+    page: Page | None = None,
 ) -> None:
     caption = _xml_safe(figure.caption.text.strip()) if figure.caption is not None else ""
     above = bool(figure.caption.above) if figure.caption is not None else False
@@ -440,33 +643,77 @@ def _add_figure(
         cap = document.add_paragraph(style=caption_style)
         cap.add_run(caption)
     image_bytes = _figure_bytes(figure.image_ref)
+    box = figure.provenance.box
     if image_bytes:
-        paragraph = document.add_paragraph()
-        paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        run = paragraph.add_run()
-        width = figure.provenance.box.width if figure.provenance.box.width > 0 else available_pt
-        width = min(width, available_pt) if available_pt > 0 else width
-        try:
-            run.add_picture(io.BytesIO(image_bytes), width=Pt(max(width, 12.0)))
-        except Exception:
-            paragraph.add_run("[图片]")
+        if mixed and _valid_box(box):
+            clamped = box
+            if page is not None and page.width > 0 and page.height > 0:
+                clamped = Box(
+                    max(box.x0, 0.0),
+                    max(box.y0, 0.0),
+                    min(box.x1, page.width),
+                    min(box.y1, page.height),
+                )
+            if _valid_box(clamped):
+                _anchor_picture_paragraph(document, image_bytes, clamped)
+            else:
+                _anchor_picture_paragraph(document, image_bytes, box)
+        else:
+            paragraph = document.add_paragraph()
+            paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            run = paragraph.add_run()
+            width = box.width if _valid_box(box) else available_pt
+            width = min(width, available_pt) if available_pt > 0 else width
+            try:
+                run.add_picture(io.BytesIO(image_bytes), width=Pt(max(width, 12.0)))
+            except Exception:
+                paragraph.add_run("[图片]")
     if caption and not above:
         cap = document.add_paragraph(style=caption_style)
         cap.add_run(caption)
 
 
-def _add_formula(document: DocumentObject, formula: Formula, source: Paragraph | None) -> None:
-    paragraph = document.add_paragraph()
-    paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
+def _add_formula(
+    document: DocumentObject,
+    formula: Formula,
+    source: Paragraph | None,
+    *,
+    mixed: bool = False,
+    default_font: str | None = None,
+    default_size: float | None = None,
+) -> None:
+    omml = None
     if formula.latex:
         try:
-            paragraph._p.append(latex_to_omml(_xml_safe(formula.latex)))
-            return
+            omml = latex_to_omml(_xml_safe(formula.latex))
         except Exception:
-            pass
-    text = _xml_safe(formula.text or formula.latex or "").strip()
+            omml = None
+    text = _xml_safe(formula.text or formula.latex or "").strip().replace("\n", " ")
+    if mixed and _valid_box(formula.provenance.box):
+        font = default_font
+        size = default_size
+        if source is not None and source.runs:
+            first = source.runs[0]
+            if first.font:
+                font = map_font(first.font)
+            if first.size:
+                size = float(first.size)
+        _anchor_textbox_paragraph(
+            document,
+            formula.provenance.box,
+            text="" if omml is not None else text,
+            omml=omml,
+            font=font,
+            size=size,
+        )
+        return
+    paragraph = document.add_paragraph()
+    paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    if omml is not None:
+        paragraph._p.append(omml)
+        return
     if text:
-        run = paragraph.add_run(text.replace("\n", " "))
+        run = paragraph.add_run(text)
         if source is not None and source.runs:
             _apply_run_style(run, source.runs[0])
 
@@ -603,12 +850,7 @@ def _first_page_bounds(page: Page | None) -> tuple[float, float, float, float]:
     )
 
 
-def _setup_document(
-    model: DocumentModel, header_texts: list[str], footer_texts: list[str]
-) -> tuple[DocumentObject, str | None, float | None, float]:
-    document = Document()
-    section = document.sections[0]
-    page = model.pages[0] if model.pages else None
+def _configure_section(section, page: Page | None) -> float:
     page_width = float(page.width) if page and page.width > 0 else 595.0
     page_height = float(page.height) if page and page.height > 0 else 842.0
     section.page_width = Pt(page_width)
@@ -624,7 +866,16 @@ def _setup_document(
     section.bottom_margin = Pt(bottom)
     section.header_distance = Pt(min(top, 18.0))
     section.footer_distance = Pt(min(bottom, 18.0))
-    available_pt = max(page_width - left - right, 72.0)
+    return max(page_width - left - right, 72.0)
+
+
+def _setup_document(
+    model: DocumentModel, header_texts: list[str], footer_texts: list[str]
+) -> tuple[DocumentObject, str | None, float | None, float]:
+    document = Document()
+    section = document.sections[0]
+    page = model.pages[0] if model.pages else None
+    available_pt = _configure_section(section, page)
 
     _write_chrome(section.header, header_texts, document, ("Header",))
     _write_chrome(section.footer, footer_texts, document, ("Footer",))
@@ -749,6 +1000,177 @@ def _render_list_item(
     _ = ordered
 
 
+def _plain_region_text(region: Region) -> str:
+    block = region.block
+    if isinstance(block, Paragraph) and block.text.strip():
+        return _xml_safe(block.text.strip())
+    if isinstance(block, Formula):
+        return _xml_safe((block.text or block.latex or "").strip())
+    parts = [line.text.strip() for line in region.lines if line.text.strip()]
+    return _xml_safe("\n".join(parts)) if parts else ""
+
+
+def _page_has_table(page: Page) -> bool:
+    return any(region.type is RegionType.TABLE for region in page.regions)
+
+
+def _has_decorative_vector(drawings: list) -> bool:
+    """区分真正的装饰矢量与单条水平分隔线，避免纯文本页无谓整页栅格化。"""
+    if len(drawings) >= 5:
+        return True
+    for drawing in drawings:
+        rect = drawing.get("rect") if hasattr(drawing, "get") else None
+        if rect is not None and rect.width >= 2.0 and rect.height >= 2.0:
+            return True
+    return False
+
+
+def needs_mixed_layout(model: DocumentModel, source_pdf: str | Path | None = None) -> bool:
+    """判断模型是否需要按区域降级的混合渲染（浮动图片/公式/局部文本框/矢量背景）。"""
+    for page in model.pages:
+        for region in page.regions:
+            if region.type in (RegionType.SEAL, RegionType.UNDETERMINED):
+                return True
+            if region.type is RegionType.FIGURE:
+                return True
+            if isinstance(region.block, Figure):
+                return True
+            if isinstance(region.block, Formula) and region.block.display:
+                return True
+    if source_pdf is not None:
+        try:
+            pymupdf = load_pymupdf()
+            document = pymupdf.open(str(source_pdf))
+            try:
+                for page in model.pages:
+                    if page.index >= document.page_count or _page_has_table(page):
+                        continue
+                    if _has_decorative_vector(document[page.index].get_drawings()):
+                        return True
+            finally:
+                document.close()
+        except Exception:
+            pass
+    return False
+
+
+def _vector_intersects(drawings: list, box: Box) -> bool:
+    for drawing in drawings:
+        rect = drawing.get("rect") if hasattr(drawing, "get") else None
+        if rect is None:
+            continue
+        if (
+            rect.x1 < box.x0 - 1.0
+            or rect.x0 > box.x1 + 1.0
+            or rect.y1 < box.y0 - 1.0
+            or rect.y0 > box.y1 + 1.0
+        ):
+            continue
+        return True
+    return False
+
+
+def _clamped_region_box(page: Page, box: Box) -> tuple[float, float, float, float] | None:
+    crop = (
+        max(box.x0, 0.0),
+        max(box.y0, 0.0),
+        min(box.x1, float(page.width)),
+        min(box.y1, float(page.height)),
+    )
+    if crop[2] <= crop[0] or crop[3] <= crop[1]:
+        return None
+    return crop
+
+
+def _page_decorations(
+    model: DocumentModel, source_pdf: str | Path
+) -> dict[int, list[tuple[bytes, Box, bool]]]:
+    """复用固定版式引擎渲染装饰性矢量；无文字未定区域/缺失位图裁剪原图兜底。"""
+    result: dict[int, list[tuple[bytes, Box, bool]]] = {}
+    try:
+        from ...converters.pdf_fixed_layout import render_page_region, render_vector_graphics
+
+        pymupdf = load_pymupdf()
+        document = pymupdf.open(str(source_pdf))
+    except Exception:
+        return result
+    try:
+        for page in model.pages:
+            if page.index >= document.page_count:
+                continue
+            pdf_page = document[page.index]
+            decorations: list[tuple[bytes, Box, bool]] = []
+            try:
+                drawings = pdf_page.get_drawings()
+            except Exception:
+                drawings = []
+            if drawings:
+                if not _page_has_table(page):
+                    if _has_decorative_vector(drawings):
+                        png = render_vector_graphics(pdf_page, None, 200)
+                        if png:
+                            decorations.append(
+                                (png, Box(0.0, 0.0, float(page.width), float(page.height)), True)
+                            )
+                else:
+                    for region in page.regions:
+                        if region.type not in (RegionType.SEAL, RegionType.FIGURE):
+                            continue
+                        if region.type is RegionType.FIGURE:
+                            block = region.block
+                            if block is None and not _plain_region_text(region):
+                                continue
+                            if isinstance(block, Figure) and not _figure_bytes(block.image_ref):
+                                continue
+                        if not _valid_box(region.box) or not _vector_intersects(
+                            drawings, region.box
+                        ):
+                            continue
+                        crop = _clamped_region_box(page, region.box)
+                        if crop is None:
+                            continue
+                        png = render_vector_graphics(pdf_page, crop, 200)
+                        if png:
+                            decorations.append(
+                                (
+                                    png,
+                                    Box(crop[0], crop[1], crop[2], crop[3]),
+                                    True,
+                                )
+                            )
+            # 纯图形未定区域、无块 FIGURE、缺失位图：按原区域裁剪原图浮动兜底，避免丢图。
+            for region in page.regions:
+                if not _valid_box(region.box):
+                    continue
+                need_raster = False
+                if region.type is RegionType.UNDETERMINED and not _plain_region_text(region):
+                    need_raster = True
+                elif region.type is RegionType.FIGURE:
+                    block = region.block
+                    if block is None and not _plain_region_text(region):
+                        need_raster = True
+                    elif isinstance(block, Figure) and not _figure_bytes(block.image_ref):
+                        need_raster = True
+                if not need_raster:
+                    continue
+                crop = _clamped_region_box(page, region.box)
+                if crop is None:
+                    continue
+                png = render_page_region(pdf_page, crop, 200)
+                if png:
+                    decorations.append(
+                        (png, Box(crop[0], crop[1], crop[2], crop[3]), False)
+                    )
+            if decorations:
+                result[page.index] = decorations
+    finally:
+        try:
+            document.close()
+        except Exception:
+            pass
+    return result
+
+
 def _walk_model(
     document: DocumentObject,
     model: DocumentModel,
@@ -757,6 +1179,9 @@ def _walk_model(
     available_pt: float,
     header_keys: set[str],
     footer_keys: set[str],
+    *,
+    mixed: bool = False,
+    decorations: dict[int, list[tuple[bytes, Box, bool]]] | None = None,
 ) -> None:
     abstract_ids: dict[bool, int] = {}
     active_list: tuple[bool, int] | None = None
@@ -777,8 +1202,49 @@ def _walk_model(
             abstract_ids[ordered] = _add_abstract_numbering(document, ordered=ordered)
         return abstract_ids[ordered]
 
-    for page in model.pages:
+    for page_number, page in enumerate(model.pages):
+        if mixed and page_number > 0:
+            section = document.add_section(WD_SECTION.NEW_PAGE)
+            _configure_section(section, page)
+            section.different_first_page_header_footer = False
+            section.header.is_linked_to_previous = True
+            section.footer.is_linked_to_previous = True
+            if document.paragraphs:
+                break_paragraph = document.paragraphs[-1]
+                p_pr = break_paragraph._p.find(qn("w:pPr"))
+                if p_pr is not None and p_pr.find(qn("w:sectPr")) is not None:
+                    fmt = break_paragraph.paragraph_format
+                    fmt.space_before = Pt(0)
+                    fmt.space_after = Pt(0)
+                    fmt.line_spacing = Pt(1.0)
+        if mixed and decorations:
+            for png, box, behind in decorations.get(page.index, ()):
+                _anchor_picture_paragraph(document, png, box, behind=behind)
         for region in page.regions:
+            if mixed and region.type is RegionType.SEAL:
+                continue
+            if mixed and region.type is RegionType.UNDETERMINED:
+                text = _plain_region_text(region)
+                if text:
+                    _anchor_textbox_paragraph(
+                        document,
+                        region.box,
+                        text=text,
+                        font=default_font,
+                        size=default_size,
+                    )
+                continue
+            if mixed and region.type is RegionType.FIGURE and region.block is None:
+                text = _plain_region_text(region)
+                if text:
+                    _anchor_textbox_paragraph(
+                        document,
+                        region.box,
+                        text=text,
+                        font=default_font,
+                        size=default_size,
+                    )
+                continue
             if region.type in _SKIP_REGION_TYPES:
                 continue
             if region.type in (RegionType.HEADER, RegionType.FOOTER):
@@ -837,10 +1303,19 @@ def _walk_model(
                     default_font,
                     default_size,
                     available_pt,
+                    mixed=mixed,
+                    page=page,
                 )
                 continue
             if isinstance(block, Formula):
-                _add_formula(document, block, None)
+                _add_formula(
+                    document,
+                    block,
+                    None,
+                    mixed=mixed,
+                    default_font=default_font,
+                    default_size=default_size,
+                )
                 continue
             if isinstance(block, ListBlock):
                 for item in block.items:
@@ -872,8 +1347,15 @@ def render_docx(
     *,
     header_texts: list[str] | None = None,
     footer_texts: list[str] | None = None,
+    mixed: bool = False,
+    source_pdf: str | Path | None = None,
 ) -> bytes:
-    """把文档模型渲染成可重排 Word 文档，返回 ``.docx`` 字节。"""
+    """把文档模型渲染成可重排 Word 文档，返回 ``.docx`` 字节。
+
+    ``mixed=True`` 时启用按区域降级的混合模式：每张源页独立分节，图片/展示公式/
+    未定区域按页面坐标浮动定位，矢量装饰复用固定版式引擎。需要提供 ``source_pdf``
+    才能渲染矢量背景；缺少时仍保留浮动图片/公式/局部文本框。
+    """
     headers = (
         list(header_texts) if header_texts is not None else _page_chrome(model, RegionType.HEADER)
     )
@@ -883,6 +1365,7 @@ def render_docx(
     document, default_font, default_size, available_pt = _setup_document(model, headers, footers)
     header_keys = {band_key(_dimensionless_str(text)) for text in headers}
     footer_keys = {band_key(_dimensionless_str(text)) for text in footers}
+    decorations = _page_decorations(model, source_pdf) if mixed and source_pdf else None
     _walk_model(
         document,
         model,
@@ -891,6 +1374,8 @@ def render_docx(
         available_pt,
         header_keys,
         footer_keys,
+        mixed=mixed,
+        decorations=decorations,
     )
     buffer = io.BytesIO()
     document.save(buffer)
@@ -903,9 +1388,19 @@ def write_docx(
     *,
     header_texts: list[str] | None = None,
     footer_texts: list[str] | None = None,
+    mixed: bool = False,
+    source_pdf: str | Path | None = None,
 ) -> Path:
     """把文档模型写为可重排 ``.docx`` 文件。"""
     path = Path(target)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(render_docx(model, header_texts=header_texts, footer_texts=footer_texts))
+    path.write_bytes(
+        render_docx(
+            model,
+            header_texts=header_texts,
+            footer_texts=footer_texts,
+            mixed=mixed,
+            source_pdf=source_pdf,
+        )
+    )
     return path
