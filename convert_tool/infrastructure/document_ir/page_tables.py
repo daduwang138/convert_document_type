@@ -59,11 +59,11 @@ LARGE_BAND_MIN_LONG_FRACTION = 0.25
 MIN_BAND_ROWS = 3
 MIN_BAND_CELLS = 6
 # 矢量柱状图/条形图里大量窄条是“填充+描边+多色”矩形；表格很少同时满足。
-# 超过 80 个文字单元的大网格默认保守放行，只有高色阶（连续色阶热力图）才拒绝。
+# 超过 80 个文字单元的大网格默认保守放行，只有高色阶（连续色阶热力图，≥64 色）才拒绝。
 CHART_SHAPE_MIN = 8
 CHART_SHAPE_RATIO = 0.45
 CHART_COLOR_MIN = 4
-CHART_DENSE_COLOR_MIN = 16
+CHART_DENSE_COLOR_MIN = 64
 CHART_MAX_TEXT_UNITS = 80
 # 公式排版碎片（=、∑、∫、括号部件）与普通表格数值/± 误差列的区别：
 # 只有含字母/希腊字母的 ±、×、− 等才算公式单元，避免误伤数值误差表。

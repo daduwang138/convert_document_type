@@ -1,6 +1,6 @@
 {
   "schema": "p201-reflow-eval/v1",
-  "generated": "2027-01-01",
+  "generated": "2027-01-02",
   "corpus": "all-gt-clips",
   "group_clips": {
     "local": 58,
@@ -10,9 +10,9 @@
   "clips_ok": 168,
   "clips_error": 0,
   "errors": [],
-  "seconds": 414.2,
-  "seconds_sum": 2406.6,
-  "out_dir": "E:\\zwl\\p201_eval\\eval_docx_p204d",
+  "seconds": 399.8,
+  "seconds_sum": 399.8,
+  "out_dir": "E:\\zwl\\p201_eval\\p203_gt_v2\\eval_docx_heatmap",
   "gt": "docs/baselines/20261230_p107_structure_gt.json",
   "overall": {
     "heading": {
@@ -68,13 +68,13 @@
       "kendall_tau": 1.0
     },
     "table_cell": {
-      "precision": 0.6927,
-      "recall": 0.9437,
-      "f1": 0.799,
-      "cer": 0.2533,
-      "tp": 10439,
+      "precision": 0.7029,
+      "recall": 0.9436,
+      "f1": 0.8057,
+      "cer": 0.2531,
+      "tp": 10438,
       "gt_cells": 11062,
-      "pred_cells": 15069,
+      "pred_cells": 14849,
       "chars": 85036
     },
     "coverage": {
@@ -183,7 +183,7 @@
       "heading_f1": 0.6667,
       "list_f1": 1.0,
       "paragraph_f1": 0.7541,
-      "table_cell_f1": 0.4864,
+      "table_cell_f1": 0.8435,
       "seconds": 27.589,
       "editable_ratio": 1.0
     },

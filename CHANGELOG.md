@@ -25,7 +25,7 @@
 
 ### Fixed
 
-- 过滤连续色阶热力图假表（P2-03）：`page_tables.is_chart_like_table` 对超过 80 文字单元的大矩阵仍保守放行，但填充色数 ≥16 且窄矩形占比达标的连续色阶热力图判为图内假表；新增 `test_dense_continuous_colormap_heatmap_is_chart_not_table` 与 `test_dense_discrete_shaded_table_is_not_chart`，`tests/test_p203_page_tables.py` 37 项通过。
+- 过滤连续色阶热力图假表（P2-03）：`page_tables.is_chart_like_table` 对超过 80 文字单元的大矩阵仍保守放行，但填充色数 ≥64 且窄矩形占比达标的连续色阶热力图判为图内假表（40 色以内条件格式彩色表保留）；全量 168 份重跑无回退，表格单元格 F1 0.7990→**0.8057**（精确率 0.6927→0.7029、召回率 0.9437→0.9436、CER 0.2533→0.2531，tp 10439→10438、pred 15069→14849），仅 idx8 由 0.4864→0.8435；`tests/test_p203_page_tables.py` 38 项通过。
 - 修复可重排 Word 渲染器两类通用崩溃：PyMuPDF 在少数表格上产出相互重叠的合并矩形导致 python-docx `InvalidSpanError`（`table_grid` 按锚点收缩至最大无冲突矩形，并补齐 `header.external` 表头与 `None` 续格跨度）；文本层含 XML 非法控制字符导致写 docx 抛 `ValueError`（渲染时统一清洗），全量 168 份切片 0 失败。
 - 修复列表/段落通用误切：参考文献作者续行（如 `Z. Hatfield-Dodds, D. Hernandez`）不再被识别为字母编号列表项；同左缘或带标记行的字体切换不再拆段，等宽字体代码/JSON 块内硬换行保留同一段；OCR 页表格文字改由版面 OCR 行重建，不再回填可能乱码的 PyMuPDF 文本层。全量 docx 结构评测列表 F1 0.3421→0.3517、段落 F1 0.9074→0.9200。
 - 修复显式选择「可编辑」（`layout=flow`）转 Word 时仍被页数守护替换为文本框的问题：现在与 README 的约定一致，页数不一致也保留可编辑结果（页数可能多于源文件），也不为核验页数启动 Office；单页高密度多栏文档目前无法正确重排，仍按保留原版式落版。

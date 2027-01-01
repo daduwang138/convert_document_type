@@ -421,6 +421,30 @@ def test_dense_discrete_shaded_table_is_not_chart() -> None:
     assert not is_chart_like_table(_Page(), Box(0.0, 0.0, 200.0, 120.0), text_units=120)
 
 
+def test_dense_conditional_format_table_with_dozens_of_colors_is_not_chart() -> None:
+    """条件格式彩色结果表（约 40 色离散分档）不是连续色阶热力图，应保留。"""
+    from convert_tool.infrastructure.document_ir.model import Box
+    from convert_tool.infrastructure.document_ir.page_tables import is_chart_like_table
+
+    class _Page:
+        def get_drawings(self) -> list[dict[str, object]]:
+            return [
+                {
+                    "rect": pymupdf.Rect(
+                        10 + (i % 10) * 18,
+                        10 + (i // 10) * 8,
+                        25 + (i % 10) * 18,
+                        17 + (i // 10) * 8,
+                    ),
+                    "fill": ((i % 40) / 40.0, 0.4, 1.0 - (i % 40) / 40.0),
+                    "color": None,
+                }
+                for i in range(100)
+            ]
+
+    assert not is_chart_like_table(_Page(), Box(0.0, 0.0, 200.0, 120.0), text_units=120)
+
+
 def test_table_exclude_boxes_include_captions_and_figures() -> None:
     """图注/图内文字不能在页面级表格发现中再次被当作表格输入结构模型。"""
     from convert_tool.infrastructure.document_ir.assemble import _table_exclude_boxes
