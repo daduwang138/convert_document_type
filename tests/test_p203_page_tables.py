@@ -842,6 +842,31 @@ def test_candidate_band_skips_other_column_prose_row() -> None:
     assert not any("long sentence" in text for text in texts)
 
 
+def test_candidate_band_accepts_textual_numeric_table_with_group_labels() -> None:
+    """人名+短数值列的三列表应整表成带，不把姓名列当正文剔除，并吸收分组标签行。"""
+    rows: list[list[_Chunk]] = []
+    y = 100.0
+    for texts in (
+        ["Player 1", "Player 2", "p-value"],
+        ["Same position"],
+        ["Damian Lillard (PG)a", "Ben Simmons (PG)d", "0.002"],
+        ["Victor Oladipo (SG)c", "Lance Stephenson (SG)", "0.774"],
+        ["LeBron James (SF)a", "Paul George (SF)b", "0.002"],
+        ["Different positions"],
+        ["Chris Paul (PG)", "Serge Ibaka (PF)", "0.138"],
+        ["Courtney Lee (SG)", "Otto Porter Jr. (SF)", "0.300"],
+        ["LeBron James (SF)", "Stephen Curry (PG)", "0.002"],
+    ):
+        xs = [185.0, 287.0, 399.0]
+        rows.append([_Chunk(text, xs[i], y, xs[i] + 70, y + 9) for i, text in enumerate(texts)])
+        y += 12.0
+    bands = _candidate_bands(rows)
+    assert len(bands) == 1
+    assert len(bands[0]) == 9
+    texts = [cell.text for line in bands[0] for cell in line]
+    assert "Player 1" in texts and "Different positions" in texts and "0.774" in texts
+
+
 def test_refine_with_geometry_adds_single_column_for_wide_table(tmp_path: Path) -> None:
     path = tmp_path / "onecol.pdf"
     document = pymupdf.open()

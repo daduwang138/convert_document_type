@@ -285,7 +285,15 @@ def _table_row_like(row: Sequence[_Chunk]) -> bool:
         return False
     if max(lengths) > MAX_CELL_CHARS * 2:
         return False
-    return statistics.median(lengths) <= MAX_CELL_MEDIAN_CHARS
+    if statistics.median(lengths) <= MAX_CELL_MEDIAN_CHARS:
+        return True
+    # 三个人名列/标签列 + 一列短数值（如 p-value）的文本表：两列人名
+    # 长度都超过 16 字但不超过单格上限，不能按普通长句行拒掉；要求恰有
+    # 一列 ≤8 字且含数字，避免把正文行碎片当成表格行。
+    if len(lengths) == 3 and max(lengths) <= MAX_CELL_CHARS:
+        short_cells = [c.text.strip() for c in row if len(c.text.strip()) <= 8]
+        return any(any(ch.isdigit() for ch in text) for text in short_cells)
+    return False
 
 
 def _numeric_continuation_row(row: Sequence[_Chunk]) -> bool:
@@ -435,6 +443,27 @@ def is_tick_label_band(page_obj: Any, box: Box, texts: Sequence[str], *, row_cou
     return _chart_diagonal_segments_near(page_obj, box) >= TICK_LABEL_MIN_DIAGONAL_SEGMENTS
 
 
+def _is_textual_numeric_band(band: Sequence[Sequence[_Chunk]]) -> bool:
+    """人名/标签 + 短数值列的小型文本表（每个数据行均有 ≤8 字数字格）。"""
+    if len(band) < 3:
+        return False
+    texts = [c.text.strip() for row in band for c in row if c.text.strip()]
+    if not texts or max(len(text) for text in texts) > 22:
+        return False
+    numeric_rows = sum(
+        1
+        for row in band
+        if len(row) >= 2
+        and any(
+            len(c.text.strip()) <= 8 and any(ch.isdigit() for ch in c.text)
+            for c in row
+            if c.text.strip()
+        )
+    )
+    three_column_rows = sum(1 for row in band if len(row) == 3)
+    return numeric_rows * 2 >= len(band) and three_column_rows * 2 >= len(band)
+
+
 def _band_is_table(band: Sequence[Sequence[_Chunk]]) -> bool:
     if len(band) < MIN_BAND_ROWS:
         return False
@@ -452,6 +481,7 @@ def _band_is_table(band: Sequence[Sequence[_Chunk]]) -> bool:
     if fill_ratio < MIN_BAND_FILL_RATIO:
         return False
     long_fraction = sum(1 for value in lengths if value > LONG_CELL_CHARS) / len(lengths)
+    textual_numeric_table = _is_textual_numeric_band(band)
     # 只有确实存在整列长标签（单格超 32 或长格至少占 1/4）的大表才放宽；
     # 仅在 20% 边界轻微越线的表保持原判，避免改变既有边界样本。
     long_label_column = (
@@ -482,7 +512,8 @@ def _band_is_table(band: Sequence[Sequence[_Chunk]]) -> bool:
     if max(lengths) > weight_limit:
         return False
     if long_fraction > (LARGE_BAND_MAX_LONG_FRACTION if relax else MAX_LONG_CELL_FRACTION):
-        return False
+        if not textual_numeric_table:
+            return False
     if columns < 3 and statistics.median(lengths) > TWO_COLUMN_MEDIAN_CHARS:
         return False
     if _is_formula_heavy(texts):
@@ -533,6 +564,8 @@ def _strip_prose_columns(band: list[list[_Chunk]]) -> list[list[_Chunk]]:
     chunks = [chunk for row in band for chunk in row]
     if not chunks:
         return band
+    if _is_textual_numeric_band(band):
+        return band
     intervals = sorted((chunk.x0, chunk.x1) for chunk in chunks)
     merged: list[list[float]] = [[intervals[0][0], intervals[0][1]]]
     for start, end in intervals[1:]:
@@ -571,6 +604,8 @@ def _strip_prose_columns(band: list[list[_Chunk]]) -> list[list[_Chunk]]:
         small, large = (left, right) if len(left) <= len(right) else (right, left)
         if not small or len(small) > 3 or len(large) < 6 or not _is_prose_column(small):
             return band
+        if _estimated_columns(large) < 2:
+            return band
         rebuilt = _cluster_rows(large)
         return [row for row in rebuilt if _table_row_like(row)]
     left_edge, right_edge = max(edges, key=lambda pair: pair[1][0] - pair[0][1])
@@ -580,14 +615,26 @@ def _strip_prose_columns(band: list[list[_Chunk]]) -> list[list[_Chunk]]:
     if not left or not right:
         return band
     kept: list[_Chunk] = []
-    dropped = False
+    dropped: list[_Chunk] = []
     for side in (left, right):
         if _is_prose_column(side):
-            dropped = True
+            dropped.extend(side)
         else:
             kept.extend(side)
     if not dropped or not kept:
         return band
+    # 文本型表格的姓名/标签列也会由多个 >14 字短词组成；若另一侧不足
+    # 三列（如仅剩姓名 + p-value 两列），只有被删侧确有句末标点或小写
+    # 句首时才确认是正文栏，避免把多列文本表拆残。
+    if _estimated_columns(kept) < 3:
+        sentence_like = any(
+            c.text.strip()[:1].islower()
+            or c.text.strip().endswith((".", "!", "?", "。", "；", ";"))
+            for c in dropped
+            if c.text.strip()
+        )
+        if not sentence_like:
+            return band
     rebuilt = _cluster_rows(kept)
     return [row for row in rebuilt if _table_row_like(row)]
 
@@ -620,6 +667,30 @@ def _candidate_bands(rows: Sequence[Sequence[_Chunk]]) -> list[list[list[_Chunk]
             height = max(statistics.median(c.height for c in row_list[row_index + 1]), 6.0)
             if next_center - centers[-1] <= BAND_GAP_RATIO * height:
                 continue
+        if (
+            not table_like
+            and current
+            and len(row) == 1
+            and len(row[0].text.strip()) <= MAX_CELL_CHARS
+            and row_index + 1 < len(row_list)
+            and (
+                _table_row_like(row_list[row_index + 1])
+                or _numeric_continuation_row(row_list[row_index + 1])
+            )
+        ):
+            # 同一张表内部的行分组标签（如 Same position / Different
+            # positions）是单块短文本，夹在表头和数据行之间不应把表拆成
+            # 两段；下一行仍是合法表格行时才吸收。
+            next_center = statistics.median(c.center_y for c in row_list[row_index + 1])
+            height = max(statistics.median(c.height for c in row_list[row_index + 1]), 6.0)
+            probe_rows = (
+                list(current) + [list(row)] + [list(r) for r in row_list[row_index + 1 : row_index + 4]]
+            )
+            if (
+                next_center - centers[-1] <= BAND_GAP_RATIO * height
+                and _is_textual_numeric_band(probe_rows)
+            ):
+                table_like = True
         if (
             not table_like
             and current
