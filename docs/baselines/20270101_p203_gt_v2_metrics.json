@@ -23,14 +23,14 @@
   },
   "v2_draft_excluding_pending_ocr": {
     "tp": 13357,
-    "gt": 14245,
+    "gt": 14244,
     "pred": 14253,
     "fp": 896,
-    "fn": 888,
+    "fn": 887,
     "precision": 0.9371,
     "recall": 0.9377,
     "f1": 0.9374,
-    "cer": 0.2488
+    "cer": 0.2486
   },
   "changed_clips": [
     {
@@ -237,7 +237,7 @@
         0,
         2
       ],
-      "added_cells_raw": 241
+      "added_cells_raw": 240
     },
     {
       "index": 101,

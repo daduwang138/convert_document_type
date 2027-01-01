@@ -59,10 +59,11 @@ LARGE_BAND_MIN_LONG_FRACTION = 0.25
 MIN_BAND_ROWS = 3
 MIN_BAND_CELLS = 6
 # 矢量柱状图/条形图里大量窄条是“填充+描边+多色”矩形；表格很少同时满足。
-# 超过 80 个文字单元的大网格更可能是热力图/结果矩阵，保守放行。
+# 超过 80 个文字单元的大网格默认保守放行，只有高色阶（连续色阶热力图）才拒绝。
 CHART_SHAPE_MIN = 8
 CHART_SHAPE_RATIO = 0.45
 CHART_COLOR_MIN = 4
+CHART_DENSE_COLOR_MIN = 16
 CHART_MAX_TEXT_UNITS = 80
 # 公式排版碎片（=、∑、∫、括号部件）与普通表格数值/± 误差列的区别：
 # 只有含字母/希腊字母的 ±、×、− 等才算公式单元，避免误伤数值误差表。
@@ -109,9 +110,6 @@ def is_chart_like_table(page_obj: Any, box: Box, *, text_units: int) -> bool:
     """
     if text_units <= 0 or box.width <= 0:
         return False
-    # 大文字密度的矩阵（热力图/数据网格）即使有彩条也先保留。
-    if text_units > CHART_MAX_TEXT_UNITS:
-        return False
     try:
         drawings = page_obj.get_drawings()
     except Exception:
@@ -134,6 +132,10 @@ def is_chart_like_table(page_obj: Any, box: Box, *, text_units: int) -> bool:
     if len(shapes) / text_units < CHART_SHAPE_RATIO:
         return False
     colors = {tuple(round(float(c), 2) for c in drawing["fill"]) for drawing in shapes}
+    if text_units > CHART_MAX_TEXT_UNITS:
+        # 大文字密度矩阵通常是真实数据表/结果矩阵，默认保守保留；只有连续色阶
+        # 热力图（大量不同填充色 + 高矩形密度）才判为图内假表。
+        return len(colors) >= CHART_DENSE_COLOR_MIN
     if len(colors) >= CHART_COLOR_MIN:
         return True
     if len(colors) != 2:

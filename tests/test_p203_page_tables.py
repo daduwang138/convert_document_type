@@ -372,6 +372,55 @@ def test_table_shading_is_not_chart() -> None:
     assert not is_chart_like_table(_Page(), Box(0.0, 0.0, 200.0, 220.0), text_units=5)
 
 
+def test_dense_continuous_colormap_heatmap_is_chart_not_table() -> None:
+    """大文字密度热力图（连续色阶矩形网格）应判为图内假表。"""
+    from convert_tool.infrastructure.document_ir.model import Box
+    from convert_tool.infrastructure.document_ir.page_tables import is_chart_like_table
+
+    class _Page:
+        def get_drawings(self) -> list[dict[str, object]]:
+            return [
+                {
+                    "rect": pymupdf.Rect(
+                        10 + (i % 10) * 12,
+                        10 + (i // 10) * 8,
+                        21 + (i % 10) * 12,
+                        17 + (i // 10) * 8,
+                    ),
+                    "fill": ((i % 10) / 10.0, 0.3, (i // 10) / 10.0),
+                    "color": None,
+                }
+                for i in range(100)
+            ]
+
+    assert is_chart_like_table(_Page(), Box(0.0, 0.0, 200.0, 120.0), text_units=120)
+
+
+def test_dense_discrete_shaded_table_is_not_chart() -> None:
+    """大文字密度但只有少量离散底纹色的真实数据表应保留。"""
+    from convert_tool.infrastructure.document_ir.model import Box
+    from convert_tool.infrastructure.document_ir.page_tables import is_chart_like_table
+
+    class _Page:
+        def get_drawings(self) -> list[dict[str, object]]:
+            palette = [(0.9, 0.95, 1.0), (0.8, 0.9, 1.0), (0.7, 0.85, 1.0)]
+            return [
+                {
+                    "rect": pymupdf.Rect(
+                        10 + (i % 10) * 18,
+                        10 + (i // 10) * 8,
+                        25 + (i % 10) * 18,
+                        17 + (i // 10) * 8,
+                    ),
+                    "fill": palette[i % len(palette)],
+                    "color": None,
+                }
+                for i in range(100)
+            ]
+
+    assert not is_chart_like_table(_Page(), Box(0.0, 0.0, 200.0, 120.0), text_units=120)
+
+
 def test_table_exclude_boxes_include_captions_and_figures() -> None:
     """图注/图内文字不能在页面级表格发现中再次被当作表格输入结构模型。"""
     from convert_tool.infrastructure.document_ir.assemble import _table_exclude_boxes
