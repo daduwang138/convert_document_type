@@ -17,14 +17,20 @@ from statistics import median
 from .model import Footnote, Paragraph, ParagraphRole, Region, RegionType
 
 #: 页底脚注行开头的标记：方括号数字、圈号数字、Unicode 上标数字、常见注号。
-FOOTNOTE_MARKER_RE = re.compile(
-    r"^\s*(\[\d{1,3}\]|[①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳]|[¹²³⁴⁵⁶⁷⁸⁹⁰]+|[*†‡§¶])"
-)
+FOOTNOTE_MARKER_RE = re.compile(r"^\s*(\[\d{1,3}\]|[①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳]|[¹²³⁴⁵⁶⁷⁸⁹⁰]+|[*†‡§¶])")
 
 _SUPERSCRIPT_DIGITS = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹", "0123456789")
 _SUPERSCRIPT_LOWER = {
-    "⁰": "0", "¹": "1", "²": "2", "³": "3", "⁴": "4",
-    "⁵": "5", "⁶": "6", "⁷": "7", "⁸": "8", "⁹": "9",
+    "⁰": "0",
+    "¹": "1",
+    "²": "2",
+    "³": "3",
+    "⁴": "4",
+    "⁵": "5",
+    "⁶": "6",
+    "⁷": "7",
+    "⁸": "8",
+    "⁹": "9",
 }
 
 
@@ -154,9 +160,7 @@ def attach_footnotes(regions: list[Region], page_index: int) -> list[Region]:
                 key=lambda item: (item.reference_run, item.marker),
             )
         )
-        result[anchor_index] = replace(
-            anchor, block=replace(anchor_paragraph, footnotes=footnotes)
-        )
+        result[anchor_index] = replace(anchor, block=replace(anchor_paragraph, footnotes=footnotes))
         result[candidate_index] = replace(
             region, type=RegionType.FOOTNOTE, block=footnote_paragraph
         )

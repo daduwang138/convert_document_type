@@ -834,7 +834,7 @@ pip install pix2tex matplotlib
 
 **不装也能用 / 如何卸载**：`pix2tex` 是可选 extra，不装时 `InProcessPix2TexRecognizer.available=False`，公式链自动回退到启发式 + Windows OCR（图片公式仍产出带「需人工校对」标记的 LaTeX 候选，只是精度低于模型）。低内存机器可不装，或直接 `pip uninstall pix2tex`；`matplotlib` 只用于评测脚本，卸载模型后可一并卸载。若要保留模型能力但不在本机加载，设置 `CONVERT_FORMULA_ENDPOINT` 指向外部服务即可。
 
-**进程内识别链**：`InProcessPix2TexRecognizer` 延迟加载并复用一个 `LatexOCR` 实例（归 `ProcessResources` 的进程级懒加载槽，推理用可重入锁串行化），直接在本进程完成 PNG → LaTeX，不再需要子进程、跨版本解释器或固定前缀协议。组合根按优先级装配：外部 HTTP 模型（3，可选）→ 进程内 pix2tex（4，装了即用）→ 文本层启发式（10）→ Windows OCR（20）。`pix2tex` 未安装时该后端 `available=False`，链自动回退，其余能力不受影响。
+**进程内识别链**：`InProcessPix2TexRecognizer` 延迟加载并复用一个进程内推理实例（归 `ProcessResources` 的进程级懒加载槽，推理用可重入锁串行化），直接在本进程完成 PNG → LaTeX，不再需要子进程、跨版本解释器或固定前缀协议。P2-06 起实例改为 `analysis/pix2tex_engine.py::Pix2TexEngine`：绕开 `pix2tex.cli` 的 pandas/transformers 等重型导入，直接加载 `pix2tex.models.get_model` 权重、tokenizer 与宽度回归器并复现官方预处理/后处理；按行/裁剪图哈希做有界结果缓存（上限 512，同一公式行复用结果），并按源文本 ASCII 字母数字签名长度限制最大解码步数 `decode_cap()`（与公式 OCR 校验允许的最大 LaTeX 长度一致，避免畸变公式陷入重复输出且不截断可通过校验的结果）。保真链公式 OCR pass 先尝试文本层确定性转换：`analysis.formula.to_latex` + OMML 往返签名完全一致才采用，不再渲染裁剪图或调用模型；模型不可用/失败时回退该文本层路径。自动兜底的混合/可重排产物在写盘后以 `allow_model=False` 补回确定性 OMML，不加载模型。组合根按优先级装配：外部 HTTP 模型（3，可选）→ 进程内 pix2tex（4，装了即用）→ 文本层启发式（10）→ Windows OCR（20）。`pix2tex` 未安装时该后端 `available=False`，链自动回退，其余能力不受影响。
 
 **识别质量评测**：`tools/eval_pix2tex.py` 用 `matplotlib` mathtext 把 8 条公式按 LaTeX 语义真正排版（上标 / 分式 / 根号 / 求和 / 积分是结构化排版，不是纯文本 `^`），再送进进程内模型。本机基线（严格归一）：平均归一化相似度 **0.770**、精确匹配 1/8、≥0.8 共 4/8；`a^2+b^2=c^2` 完全命中，`\sum_{i=1}^n i=\frac{n(n+1)}{2}` 仅把 `i` 读成 `j`，而 `E=mc^2\pm2` 与含 `\frac+\sqrt` 的复合式误差较大。**语义等价口径的划分与真错误边界见「P2 审计」小节**——严格相似度会冤枉排版等价的候选（如 `E=m C^{2}`），不能单独作为可用性判据。
 

@@ -168,9 +168,7 @@ def test_render_docx_writes_native_footnote_part() -> None:
         ),
         reference_run=1,
     )
-    body = _paragraph(
-        [Run("正文方法", size=10.5), Run("1", size=7.0), Run("。", size=10.5)]
-    )
+    body = _paragraph([Run("正文方法", size=10.5), Run("1", size=7.0), Run("。", size=10.5)])
     body = Paragraph(runs=body.runs, provenance=body.provenance, footnotes=(note,))
     model = DocumentModel(
         pages=(
@@ -281,9 +279,7 @@ def test_caption_attachment_respects_prefix_target_type() -> None:
     result = _attach_captions([figure_region, table_region, caption_region], 0, Source.TEXT_LAYER)
 
     assert len(result) == 2
-    figure_block = next(
-        region.block for region in result if isinstance(region.block, Figure)
-    )
+    figure_block = next(region.block for region in result if isinstance(region.block, Figure))
     table_block = next(region.block for region in result if isinstance(region.block, Table))
     assert isinstance(figure_block, Figure)
     assert figure_block.caption is not None and figure_block.caption.text == "图 1 示意图"

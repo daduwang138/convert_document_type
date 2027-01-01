@@ -778,9 +778,7 @@ def assemble_document_model(
                         page.width,
                         page.height,
                         page.index,
-                        exclude_boxes=list(
-                            _table_exclude_boxes(regions, include_tables=False)
-                        ),
+                        exclude_boxes=list(_table_exclude_boxes(regions, include_tables=False)),
                         table_boxes=[
                             region.box
                             for region in regions

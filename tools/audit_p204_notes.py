@@ -117,9 +117,7 @@ def audit_chrome(docx_dir: Path, clips_dir: Path) -> dict:
                         "first_page_only": first_only,
                         "pages": len(page_indexes),
                         "verified_pages": ok_pages,
-                        "accuracy": round(ok_pages / len(page_indexes), 4)
-                        if page_indexes
-                        else 0.0,
+                        "accuracy": round(ok_pages / len(page_indexes), 4) if page_indexes else 0.0,
                     }
                 )
 
@@ -246,7 +244,9 @@ def main() -> int:
     ]
     wrong = [pair for pair in captions["pairs"] if not pair["correct"]]
     if wrong:
-        lines.extend(["### 配对不符明细", "", "| 切片 | 类型 | 题注 | 相邻对象 |", "|---:|---|---|---|"])
+        lines.extend(
+            ["### 配对不符明细", "", "| 切片 | 类型 | 题注 | 相邻对象 |", "|---:|---|---|---|"]
+        )
         for pair in wrong:
             lines.append(
                 f"| {pair['index']:03d} | {pair['kind']} | {pair['text'].replace('|', '／')} | {', '.join(pair['neighbors'])} |"

@@ -868,7 +868,19 @@ def test_tick_label_band_is_rejected_and_numeric_table_kept() -> None:
     box = Box(10.0, 100.0, 310.0, 130.0)
     tick_texts = ["2", "4", "6", "8", "10", "12", "polynomial degree", "(a)"]
     assert is_tick_label_band(_ChartPage(), box, tick_texts, row_count=2)
-    decimal_table = ["AmazonBooks", "27.1", "31.0", "46.4", "29.3", "DEEP100M", "60.3", "68.1", "model selection", "0.4", "0.5"]
+    decimal_table = [
+        "AmazonBooks",
+        "27.1",
+        "31.0",
+        "46.4",
+        "29.3",
+        "DEEP100M",
+        "60.3",
+        "68.1",
+        "model selection",
+        "0.4",
+        "0.5",
+    ]
     assert not is_tick_label_band(_ChartPage(), box, decimal_table, row_count=2)
 
     class _TablePage:

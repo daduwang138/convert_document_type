@@ -160,15 +160,45 @@ def _render_formula_crop(pdf_document, page_index: int, bbox) -> bytes:
     return page.get_pixmap(matrix=zoom, clip=rect).tobytes("png")
 
 
+def _text_layer_formula_latex(entry: dict) -> str | None:
+    """文本层完整保留的公式行直接用启发式转 LaTeX，不调用公式模型。
+
+    仅当转换结果的可见 ASCII 字母数字与源签名**完全一致**且通过 OCR 同款校验时
+    采用；任何字符丢失或命令不受支持都退回模型识别。
+    """
+    from convert_tool.infrastructure.analysis.formula import to_latex
+
+    from ..omml import latex_to_omml, sanitize_latex
+
+    raw_latex = to_latex(entry["text"])
+    if not raw_latex:
+        return None
+    latex = sanitize_latex(_normalize_recognized_latex(raw_latex, entry["text"]))
+    if not latex or not _ocr_latex_acceptable(latex, entry["signature"]):
+        return None
+    try:
+        visible = _formula_signature(_visible_omml_text(latex_to_omml(latex)))
+    except (ValueError, TypeError):
+        return None
+    if visible != entry["signature"]:
+        return None
+    return latex
+
+
 def _ocr_entry_latex(pdf_document, recognizer, entry: dict) -> str | None:
-    """渲染公式行框 → OCR → 归一/清理/校验；不可用或校验不过返回 None。"""
+    """优先文本层启发式，失败再渲染公式行框 → OCR → 归一/清理/校验。"""
     from ..omml import sanitize_latex
 
+    deterministic = _text_layer_formula_latex(entry)
+    if deterministic is not None:
+        return deterministic
     png = _render_formula_crop(pdf_document, entry["page"], entry["bbox"])
     if not png:
         return None
     try:
-        raw_latex = recognizer.recognize(image=png)
+        # 源文本只作为识别后端的长度上界提示（pix2tex 用它限制解码步数，避免
+        # 畸变行陷入重复输出）；识别本身仍只看裁剪图。
+        raw_latex = recognizer.recognize(text=entry["text"], image=png)
     except Exception:
         return None
     if not raw_latex:
@@ -222,10 +252,23 @@ def _inline_formula_spans(text: str, ordered_entries: list[dict]) -> list[tuple[
     return spans
 
 
+class _TextLayerOnlyRecognizer:
+    """``allow_model=False`` 时占位：可用但不识别，只让文本层确定性路径生效。"""
+
+    name = "text-layer-only"
+    priority = 99
+    available = True
+
+    def recognize(self, text: str = "", image: bytes | None = None) -> str:
+        return ""
+
+
 def restore_formulas_ocr(
     docx_path: Path | DocumentObject,
     source_pdf: Path,
     recognizer=None,
+    *,
+    allow_model: bool = True,
 ) -> int:
     """用 pix2tex 识别 PDF 公式行的裁剪图，把文本层失真的公式替换为 OMML。
 
@@ -251,7 +294,7 @@ def restore_formulas_ocr(
     from ..omml import latex_to_omml
 
     if recognizer is None:
-        recognizer = InProcessPix2TexRecognizer()
+        recognizer = InProcessPix2TexRecognizer() if allow_model else _TextLayerOnlyRecognizer()
     try:
         if not recognizer.available:
             return 0
@@ -284,16 +327,20 @@ def restore_formulas_ocr(
 
     converted = 0
     calls = 0
-    cache: dict[int, str | None] = {}
+    cache: dict[tuple[str, str], str | None] = {}
     replaced_ids: set[int] = set()
     pdf_document = load_pymupdf().open(str(source_pdf))
 
     def recognize_entry(entry: dict) -> str | None:
-        """同一 PDF 行框只 OCR 一次（重复公式行复用结果）。"""
+        """同一公式行（签名 + 去空白原文）只识别一次，重复行复用结果。"""
         nonlocal calls
-        key = id(entry)
+        key = (entry["signature"], entry["compact"])
         if key in cache:
             return cache[key]
+        deterministic = _text_layer_formula_latex(entry)
+        if deterministic is not None:
+            cache[key] = deterministic
+            return deterministic
         calls += 1
         latex = _ocr_entry_latex(pdf_document, recognizer, entry)
         cache[key] = latex
@@ -330,7 +377,8 @@ def restore_formulas_ocr(
                     continue
                 replacements: list[tuple[int, int, str]] = []
                 for start, end, entry in spans:
-                    if id(entry) not in cache and calls >= _FORMULA_OCR_LIMIT:
+                    line_key = (entry["signature"], entry["compact"])
+                    if line_key not in cache and calls >= _FORMULA_OCR_LIMIT:
                         break
                     latex = recognize_entry(entry)
                     if latex is None:

@@ -158,6 +158,14 @@ def _try_mixed_fallback(
             return False
         mixed = needs_mixed_layout(model, source_pdf)
         write_docx(model, temp, mixed=mixed, source_pdf=source_pdf if mixed else None)
+        try:
+            # 自动兜底重建后段落里仍是文本层原文：用零模型成本的确定性公式转换
+            # 找回 OMML，避免相对流式稿的公式可编辑率回退（不加载 pix2tex）。
+            from .docx_layout_fidelity import restore_formulas_ocr
+
+            restore_formulas_ocr(temp, source_pdf, allow_model=False)
+        except Exception as error:
+            logger.debug("自动兜底后的文本层公式转换失败：%s", error)
         info = inspect_docx(temp)
         if info.get("chars", 0) <= 0 or info.get("kind") not in {"reflow", "mixed"}:
             logger.warning("自动混合/可重排回退产物无有效文本，继续固定版式：%s", reason)

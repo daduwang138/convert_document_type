@@ -114,9 +114,7 @@ def _run_one(idx: str, src: Path, out_dir: Path, timeout: int) -> dict:
         reported = artifact_info_from_docx(out)
         expected = _expected_kind(stats, stats["images"])
         text_paragraphs = stats["body_paragraphs"] + stats["textbox_paragraphs"]
-        textbox_ratio = (
-            stats["textbox_paragraphs"] / text_paragraphs if text_paragraphs else None
-        )
+        textbox_ratio = stats["textbox_paragraphs"] / text_paragraphs if text_paragraphs else None
         row.update(
             {
                 "kind": stats["kind"],
@@ -162,8 +160,7 @@ def _write_report(rows: list[dict], out_dir: Path, json_path: Path, md_path: Pat
         "acceptance_whole_textbox_below_10pct": whole_textbox < 0.10 * total,
         "acceptance_kind_consistent": not inconsistent,
         "failed_files": [
-            {"idx": row["idx"], "name": row["name"], "error": row["error"]}
-            for row in failed
+            {"idx": row["idx"], "name": row["name"], "error": row["error"]} for row in failed
         ],
         "inconsistent_files": [
             {
@@ -239,8 +236,7 @@ def main() -> int:
     rows_by_idx: dict[str, dict] = {}
     with ThreadPoolExecutor(max_workers=max(1, args.workers)) as pool:
         futures = {
-            pool.submit(_run_one, idx, index_by_name[idx], ours, args.timeout): idx
-            for idx in order
+            pool.submit(_run_one, idx, index_by_name[idx], ours, args.timeout): idx for idx in order
         }
         for future in as_completed(futures):
             idx = futures[future]

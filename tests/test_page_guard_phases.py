@@ -138,7 +138,9 @@ def test_auto_still_mismatch_after_cheap_passes_skips_formula_ocr(
 
     target = _convert(tmp_path, lambda _path: next(sequence))
 
-    assert _textbox_count(target) > 0
+    from convert_tool.infrastructure.converters.docx_structure import inspect_docx
+
+    assert inspect_docx(target)["kind"] in {"mixed", "reflow"}
     assert "Page 2 heading" in _body_text(target)
     assert recording_chain.runs == [("run", False)]
 
@@ -159,7 +161,10 @@ def test_auto_low_layout_quality_after_cheap_passes_skips_formula_ocr(
 
     target = _convert(tmp_path, lambda _path: next(sequence))
 
-    assert _textbox_count(target) > 0
+    from convert_tool.infrastructure.converters.docx_structure import inspect_docx
+
+    assert inspect_docx(target)["kind"] in {"mixed", "reflow"}
+    assert "Page 2 heading" in _body_text(target)
     assert recording_chain.runs == [("run", False)]
 
 
@@ -224,6 +229,9 @@ def test_auto_falls_back_when_no_draft_copy_could_be_kept(
 
     target = _convert(tmp_path, lambda _path: next(sequence))
 
-    assert _textbox_count(target) > 0
+    from convert_tool.infrastructure.converters.docx_structure import inspect_docx
+
+    assert inspect_docx(target)["kind"] in {"mixed", "reflow"}
+    assert "Page 2 heading" in _body_text(target)
     assert recording_chain.runs == [("run", False), ("deferred", True)]
     assert _snapshot_leftovers(tmp_path) == []

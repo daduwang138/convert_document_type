@@ -59,7 +59,11 @@ def test_needs_mixed_layout_detects_figure_formula_seal_and_undetermined():
                 width=595,
                 height=842,
                 regions=(
-                    _region(RegionType.BODY, _para("正文", Box(72, 100, 400, 112)), Box(72, 100, 400, 112)),
+                    _region(
+                        RegionType.BODY,
+                        _para("正文", Box(72, 100, 400, 112)),
+                        Box(72, 100, 400, 112),
+                    ),
                 ),
             ),
         )
@@ -118,7 +122,9 @@ def test_mixed_render_anchors_figure_formula_local_textbox_and_sections():
         width=595,
         height=842,
         regions=(
-            _region(RegionType.BODY, _para("第二页正文", Box(72, 60, 400, 72)), Box(72, 60, 400, 72)),
+            _region(
+                RegionType.BODY, _para("第二页正文", Box(72, 60, 400, 72)), Box(72, 60, 400, 72)
+            ),
             undetermined,
             seal,
         ),
@@ -166,7 +172,11 @@ def test_mixed_render_reuses_vector_background_for_decoration_page(tmp_path: Pat
                 width=300,
                 height=200,
                 regions=(
-                    _region(RegionType.BODY, _para("装饰文本", Box(20, 30, 120, 45)), Box(20, 30, 120, 45)),
+                    _region(
+                        RegionType.BODY,
+                        _para("装饰文本", Box(20, 30, 120, 45)),
+                        Box(20, 30, 120, 45),
+                    ),
                 ),
             ),
         ),

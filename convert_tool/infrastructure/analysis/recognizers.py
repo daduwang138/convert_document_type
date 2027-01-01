@@ -28,14 +28,21 @@ _PIX2TEX_INFER_LOCK = threading.RLock()
 
 
 def _load_pix2tex() -> Any:
-    from pix2tex.cli import LatexOCR
+    from .pix2tex_engine import Pix2TexEngine
 
-    return LatexOCR()
+    return Pix2TexEngine()
+
+
+# 相同裁剪图 + 源文本的识别结果跨调用复用；公式行在多份文档/多次转换里重复出现时
+# 不必重复前向。容量有界，避免长驻服务内存无上限增长。
+_PIX2TEX_RESULT_CACHE: dict[tuple[str, str], str] = {}
+_PIX2TEX_RESULT_CACHE_LIMIT = 512
 
 
 def reset_pix2tex_model() -> None:
-    """释放已加载的 pix2tex 模型，下次识别重新加载（测试用）。"""
+    """释放已加载的 pix2tex 模型与结果缓存，下次识别重新加载（测试用）。"""
     process_resources().lazy(_PIX2TEX_SLOT, _load_pix2tex).reset()
+    _PIX2TEX_RESULT_CACHE.clear()
 
 
 MAX_FORMULA_IMAGE_BYTES = 8 * 1024 * 1024
@@ -243,12 +250,27 @@ class InProcessPix2TexRecognizer:
             return ""
         if len(image) > MAX_FORMULA_IMAGE_BYTES:
             return ""
+        import hashlib
+
+        cache_key = (hashlib.sha1(image).hexdigest(), text)
         try:
             from PIL import Image
 
-            bitmap = Image.open(io.BytesIO(image))
             with _PIX2TEX_INFER_LOCK:
-                latex = str(self._model_instance()(bitmap))
+                cached = _PIX2TEX_RESULT_CACHE.get(cache_key)
+                if cached is not None:
+                    return cached
+                bitmap = Image.open(io.BytesIO(image))
+                model = self._model_instance()
+                recognize = getattr(model, "recognize", None)
+                if callable(recognize):
+                    latex = str(recognize(bitmap, source_text=text))
+                else:
+                    latex = str(model(bitmap))
+                latex = latex[:MAX_FORMULA_LATEX_CHARS]
+                if len(_PIX2TEX_RESULT_CACHE) >= _PIX2TEX_RESULT_CACHE_LIMIT:
+                    _PIX2TEX_RESULT_CACHE.pop(next(iter(_PIX2TEX_RESULT_CACHE)))
+                _PIX2TEX_RESULT_CACHE[cache_key] = latex
         except Exception as error:
             logger.warning(
                 "pix2tex 公式识别失败",
@@ -258,7 +280,7 @@ class InProcessPix2TexRecognizer:
                 },
             )
             return ""
-        return latex[:MAX_FORMULA_LATEX_CHARS]
+        return latex
 
 
 class FormulaRecognitionChain:

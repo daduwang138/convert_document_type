@@ -548,7 +548,7 @@ def _anchor_textbox_paragraph(
     offset_x = max(box.x0, 0.0)
     offset_y = max(box.y0, 0.0)
     xml = (
-        f"<w:r {nsdecls('w', 'wp', 'a')} xmlns:wps=\"{_WPS_NS}\">"
+        f'<w:r {nsdecls("w", "wp", "a")} xmlns:wps="{_WPS_NS}">'
         "<w:drawing>"
         f'<wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" '
         f'relativeHeight="{251658240 + shape_id}" behindDoc="0" locked="0" '
@@ -1158,9 +1158,7 @@ def _page_decorations(
                     continue
                 png = render_page_region(pdf_page, crop, 200)
                 if png:
-                    decorations.append(
-                        (png, Box(crop[0], crop[1], crop[2], crop[3]), False)
-                    )
+                    decorations.append((png, Box(crop[0], crop[1], crop[2], crop[3]), False))
             if decorations:
                 result[page.index] = decorations
     finally:

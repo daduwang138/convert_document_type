@@ -393,8 +393,7 @@ def test_in_process_backend_recognises_formula():
 
 def test_in_process_backend_loads_model_once(monkeypatch):
     pytest.importorskip("pix2tex")
-    import sys
-    import types
+    from convert_tool.infrastructure.analysis import pix2tex_engine
 
     calls: list[object] = []
 
@@ -403,9 +402,7 @@ def test_in_process_backend_loads_model_once(monkeypatch):
             calls.append(image)
             return r"\alpha^2"
 
-    fake = types.ModuleType("pix2tex.cli")
-    fake.LatexOCR = Stub
-    monkeypatch.setitem(sys.modules, "pix2tex.cli", fake)
+    monkeypatch.setattr(pix2tex_engine, "Pix2TexEngine", Stub)
     reset_pix2tex_model()
     try:
         backend = InProcessPix2TexRecognizer()
@@ -415,7 +412,7 @@ def test_in_process_backend_loads_model_once(monkeypatch):
         first = backend._model_instance()
         assert backend.recognize(image=image) == r"\alpha^2"
         assert backend._model_instance() is first
-        assert len(calls) == 2
+        assert len(calls) == 1  # 相同裁剪图命中按行结果缓存，模型只调用一次
     finally:
         reset_pix2tex_model()
 
