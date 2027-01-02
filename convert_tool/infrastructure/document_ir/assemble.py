@@ -543,12 +543,17 @@ def _fill_tables(
                 block = refine_with_geometry(page_obj, block, region.box)
         if block is not None:
             from .page_tables import (
+                is_diagram_like_table,
                 is_formula_like_table,
                 is_prose_like_table,
                 is_sparse_layout_table,
             )
 
-            if (is_prose_like_table(block) or is_sparse_layout_table(block)) and region.lines:
+            if (
+                is_prose_like_table(block)
+                or is_sparse_layout_table(block)
+                or is_diagram_like_table(block)
+            ) and region.lines:
                 out.append(replace(region, type=RegionType.BODY))
                 continue
             if is_formula_like_table(block):

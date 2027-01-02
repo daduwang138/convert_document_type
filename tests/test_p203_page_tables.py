@@ -34,6 +34,7 @@ from convert_tool.infrastructure.document_ir.page_tables import (
     _strict_two_column_bands,
     _table_row_like,
     detect_page_tables,
+    is_diagram_like_table,
     is_formula_like_table,
     is_prose_like_table,
     is_sparse_layout_table,
@@ -1111,6 +1112,36 @@ def test_sparse_layout_table_rejected_but_dense_table_kept() -> None:
     )
     assert is_sparse_layout_table(sparse)
     assert not is_sparse_layout_table(dense)
+
+
+def test_diagram_like_table_rejected_but_regular_long_description_kept() -> None:
+    long_diagram = (
+        "CORD local-key WRITE WQE src mem-id lkey QP sig mem-id sig lkey lkey src offset "
+        "rkey dst offset remote-key size rkey sig rkey FAA WQE id x8 sig value"
+    )
+    diagram = Table(
+        rows=6,
+        cols=4,
+        cells=tuple(
+            [Cell(long_diagram, row=0, col=0, row_span=1, col_span=1)]
+            + [
+                Cell(text, row=1 + idx // 3, col=idx % 3, row_span=1, col_span=1)
+                for idx, text in enumerate(("lkey", "rkey", "srcoffset", "dstoffset", "QP", "FAAWQE", "sigvalue"))
+            ]
+        ),
+        provenance=Evidence.RULE,
+    )
+    regular = Table(
+        rows=4,
+        cols=3,
+        cells=tuple(
+            Cell(text, row=idx // 3, col=idx % 3, row_span=1, col_span=1)
+            for idx, text in enumerate(("Name", "Value", "Note", "Alpha", "0.9", "OK", "Beta", "0.8", "OK", "Gamma", "0.7", "OK"))
+        ),
+        provenance=Evidence.RULE,
+    )
+    assert is_diagram_like_table(diagram)
+    assert not is_diagram_like_table(regular)
 
 
 def test_formula_like_table_detects_equation_array() -> None:

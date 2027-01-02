@@ -378,6 +378,34 @@ SPARSE_TABLE_MAX_CELLS = 8
 SPARSE_TABLE_MAX_FILL = 0.1
 
 
+def is_diagram_like_table(table: Table) -> bool:
+    """流程图/协议图标签被压成表格时的识别。
+
+    图中多个虚线框标签会被几何投影成多行列伪表，同时把一串标签拼进
+    单个超长格；其余多数短标签文本都作为子串出现在这个超长格里。
+    真实表格的描述列不会恰好重复收纳其余短标签。
+    """
+    cells = [cell.text.strip() for cell in table.cells if cell.text.strip()]
+    if len(cells) < 8 or table.rows < 4 or table.cols < 3:
+        return False
+    longest = max(cells, key=len)
+    if len(longest) < 60:
+        return False
+    if any(mark in longest for mark in "。！？；.!?"):
+        return False
+    compact_long = "".join(ch for ch in longest if not ch.isspace())
+    if not compact_long:
+        return False
+    contained = 0
+    for text in cells:
+        if text is longest or len(text) > 16:
+            continue
+        compact = "".join(ch for ch in text if not ch.isspace())
+        if compact and compact in compact_long:
+            contained += 1
+    return contained >= 4
+
+
 def is_sparse_layout_table(table: Table) -> bool:
     """检测被几何投影撑成几十列、实际仅少量标签格的残片假表。"""
     if table.cols < SPARSE_TABLE_MIN_COLS or table.rows < 2:
