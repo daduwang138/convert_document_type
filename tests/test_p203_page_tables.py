@@ -1164,3 +1164,106 @@ def test_formula_like_table_detects_equation_array() -> None:
     )
     assert is_formula_like_table(formula)
     assert not is_formula_like_table(numeric)
+
+
+def test_two_column_label_value_sectioned_table_is_detected() -> None:
+    """两列 label/value 分节参数表：长模型名和跨列小节标题不应把表带切碎。"""
+    rows: list[list[_Chunk]] = [
+        [_Chunk("General Setup", 100, 10, 160, 20)],
+        [
+            _Chunk("Input Text Prompt Data", 40, 24, 90, 34),
+            _Chunk("VidProM [21]", 100, 24, 170, 34),
+        ],
+        [
+            _Chunk("Model", 50, 36, 90, 46),
+            _Chunk("Wan-AI/Wan2.1-T2V-1.3B-Diffusers", 100, 36, 230, 46),
+        ],
+        [
+            _Chunk("GPUs", 60, 48, 90, 58),
+            _Chunk("2 NVIDIA H200 GPUs", 100, 48, 170, 58),
+        ],
+        [_Chunk("Sampling & RL Parameters", 80, 66, 190, 76)],
+        [_Chunk("Group Size", 55, 80, 90, 90), _Chunk("12", 100, 80, 110, 90)],
+        [_Chunk("Inference Steps", 48, 92, 90, 102), _Chunk("10", 100, 92, 110, 102)],
+    ]
+    bands = _candidate_bands(rows)
+    assert len(bands) == 1
+    texts = {chunk.text for row in bands[0] for chunk in row}
+    assert {"General Setup", "Wan-AI/Wan2.1-T2V-1.3B-Diffusers", "Sampling & RL Parameters"} <= texts
+
+
+def test_replace_with_page_tables_splits_superseded_stacked_table() -> None:
+    """旧表区域吞并两张纵向堆叠小表时，应被两个候选拆分且保留题注正文。"""
+    from convert_tool.infrastructure.document_ir.model import Provenance
+
+    box = Box(20, 20, 220, 220)
+    old_table = Table(
+        rows=4,
+        cols=1,
+        cells=tuple(Cell(f"old{index}", index, 0) for index in range(4)),
+        provenance=Provenance(
+            page=0, box=box, source=Source.TEXT_LAYER, evidence=Evidence.RULE, confidence=0.8
+        ),
+    )
+    old_lines = tuple(_line("old", 20, 30 + index * 50, 200, 40 + index * 50).lines[0] for index in range(4))
+    old_region = Region(
+        type=RegionType.TABLE,
+        box=box,
+        evidence=Evidence.RULE,
+        confidence=0.8,
+        block=old_table,
+        lines=old_lines,
+    )
+    boxes = [Box(20, 20, 220, 80), Box(20, 160, 220, 220)]
+    discoveries = []
+    for index, table_box in enumerate(boxes):
+        cells = (Cell(f"a{index}", 0, 0), Cell(f"b{index}", 0, 1))
+        table = Table(
+            rows=1,
+            cols=2,
+            cells=cells,
+            provenance=Provenance(
+                page=0,
+                box=table_box,
+                source=Source.TEXT_LAYER,
+                evidence=Evidence.MODEL,
+                confidence=0.9,
+            ),
+        )
+        discoveries.append(PageTable(table=table, box=table_box, score=0.9))
+    result = replace_with_page_tables([old_region], discoveries)
+    assert [region.type for region in result].count(RegionType.TABLE) == 2
+    body = [region for region in result if region.type is RegionType.BODY]
+    assert len(body) == 1
+    assert "old" in " ".join(line.text for line in body[0].lines)
+
+
+def test_normalize_cell_unifies_dash_and_minus_variants() -> None:
+    from tools.structure_sources import normalize_cell
+
+    assert normalize_cell("\u22120.1284") == normalize_cell("-0.1284")
+    assert normalize_cell("A\u2013B") == normalize_cell("A-B")
+    assert normalize_cell("−log10 p") == normalize_cell("-log10 p")
+
+
+def test_candidate_replace_requires_substantial_area_margin() -> None:
+    from convert_tool.infrastructure.document_ir.page_tables import _candidate_can_replace_table
+
+    old = Box(0, 0, 100, 100)
+    # 只高出约 15% 的候选不应视为可替换旧表，避免重叠产生重复表格。
+    assert not _candidate_can_replace_table(Box(0, -5, 100, 110), old)
+    # 宽度显著超过旧表也拒绝。
+    assert not _candidate_can_replace_table(Box(-60, -50, 160, 150), old)
+    # 明显覆盖旧表且宽度接近（如分节参数表补全）才允许。
+    assert _candidate_can_replace_table(Box(0, -30, 100, 130), old)
+
+
+def test_sectioned_label_value_row_rejects_plain_english_phrase() -> None:
+    from convert_tool.infrastructure.document_ir.page_tables import _sectioned_label_value_row
+
+    assert _sectioned_label_value_row(
+        [_Chunk("Input Text Prompt Data", 40, 0, 120, 10), _Chunk("VidProM [21]", 150, 0, 220, 10)]
+    )
+    assert not _sectioned_label_value_row(
+        [_Chunk("Question policy", 40, 0, 150, 10), _Chunk("Reward signal", 180, 0, 300, 10)]
+    )

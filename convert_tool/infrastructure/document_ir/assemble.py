@@ -305,7 +305,7 @@ def _table_exclude_boxes(
     excluded: list[Box] = []
     for region in regions:
         if region.type is RegionType.TABLE and isinstance(region.block, Table):
-            if include_tables or not _sparse_table_fragment(region.block):
+            if include_tables:
                 excluded.append(region.box)
         elif region.type in (
             RegionType.FIGURE,
@@ -789,7 +789,6 @@ def assemble_document_model(
                             for region in regions
                             if region.type is RegionType.TABLE
                             and isinstance(region.block, Table)
-                            and _sparse_table_fragment(region.block)
                         ],
                     )
                     regions = replace_with_page_tables(regions, discoveries)

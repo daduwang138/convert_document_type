@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import re
 import statistics
+from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from typing import Any
@@ -277,6 +278,23 @@ def _cell_text_weight(text: str) -> int:
     return sum(1 for char in text if char.isalpha())
 
 
+def _is_section_label(text: str) -> bool:
+    """表内跨列小节标题（如 General Setup），排除表题/图题与普通正文句子。"""
+    stripped = text.strip()
+    if not stripped or len(stripped) > MAX_CELL_CHARS * 2 or len(stripped.split()) > 8:
+        return False
+    if len(stripped.split()) < 2 and stripped.isascii():
+        # 单个英文单词常是上一单元格的折行续词（如 generation），不是小节标题。
+        return False
+    if stripped.endswith((".", "。", ";", "；", ":", "：", ",", "，", "?", "？", "!")):
+        return False
+    return not re.match(
+        r"^(?:table|figure|fig\.?|tab\.?|表|图)\s*[A-Za-z]?\d",
+        stripped,
+        re.IGNORECASE,
+    )
+
+
 def _table_row_like(row: Sequence[_Chunk]) -> bool:
     if len(row) < MIN_ROW_CHUNKS:
         return False
@@ -294,6 +312,40 @@ def _table_row_like(row: Sequence[_Chunk]) -> bool:
         short_cells = [c.text.strip() for c in row if len(c.text.strip()) <= 8]
         return any(any(ch.isdigit() for ch in text) for text in short_cells)
     return False
+
+
+def _sectioned_label_value_row(row: Sequence[_Chunk]) -> bool:
+    """带跨列小节标题的两列 label/value 表中较长的一行。"""
+    if len(row) != 2:
+        return False
+    lengths = [len(c.text.strip()) for c in row if c.text.strip()]
+    if len(lengths) != 2 or max(lengths) > MAX_CELL_CHARS * 2:
+        return False
+    row_texts = [c.text.strip() for c in row if c.text.strip()]
+    if any(
+        text.endswith((".", "。", ";", "；", ":", "：", "?", "？", "!", "！"))
+        or "。" in text
+        for text in row_texts
+    ):
+        return False
+    ordered = sorted(lengths)
+    long_text = max(row_texts, key=len)
+    value_shaped = any(
+        not any(char.isspace() for char in text)
+        or any(char.isdigit() or (not char.isalnum() and not char.isspace()) for char in text)
+        for text in row_texts
+    )
+    return (
+        ordered[0] <= MAX_CELL_MEDIAN_CHARS
+        and value_shaped
+        and (
+            ordered[1] <= MAX_CELL_CHARS
+            or (
+                ordered[1] <= MAX_CELL_CHARS * 2
+                and not any(char.isspace() for char in long_text)
+            )
+        )
+    )
 
 
 def _numeric_continuation_row(row: Sequence[_Chunk]) -> bool:
@@ -519,6 +571,16 @@ def _band_is_table(band: Sequence[Sequence[_Chunk]]) -> bool:
     if not lengths or max(lengths) > MAX_CELL_WEIGHT:
         return False
     columns = _estimated_columns(chunks)
+    max_row_chunks = max((len(row) for row in band if row), default=0)
+    has_section_header = any(
+        len(row) == 1 and _is_section_label(row[0].text) for row in band if row
+    )
+    two_column_sectioned = max_row_chunks == 2 and has_section_header
+    if two_column_sectioned:
+        # 右对齐标签列的中心位置逐行移动，按中心聚类会高估两列 label/value
+        # 表的列数并压低填充率；仅对带跨列小节标题的两列表兜底，普通两列表、
+        # 参考条目和病历表单行保持原有中心列聚类，避免放宽成伪表。
+        columns = min(columns, max_row_chunks)
     if columns < 2:
         return False
     fill_ratio = len(chunks) / max(len(band) * columns, 1)
@@ -555,8 +617,9 @@ def _band_is_table(band: Sequence[Sequence[_Chunk]]) -> bool:
     weight_limit = MAX_CELL_WEIGHT if relax else MAX_CELL_CHARS
     if max(lengths) > weight_limit:
         return False
+    two_column_label_value = two_column_sectioned and columns == 2
     if long_fraction > (LARGE_BAND_MAX_LONG_FRACTION if relax else MAX_LONG_CELL_FRACTION):
-        if not textual_numeric_table:
+        if not textual_numeric_table and not two_column_label_value:
             return False
     if columns < 3 and statistics.median(lengths) > TWO_COLUMN_MEDIAN_CHARS:
         return False
@@ -688,8 +751,17 @@ def _candidate_bands(rows: Sequence[Sequence[_Chunk]]) -> list[list[list[_Chunk]
     current: list[list[_Chunk]] = []
     centers: list[float] = []
     row_list = list(rows)
+
+    def contextual_row_like(candidate: Sequence[_Chunk], band: Sequence[Sequence[_Chunk]]) -> bool:
+        if _table_row_like(candidate):
+            return True
+        has_section = any(
+            len(existing) == 1 and _is_section_label(existing[0].text) for existing in band
+        )
+        return has_section and _sectioned_label_value_row(candidate)
+
     for row_index, row in enumerate(row_list):
-        table_like = _table_row_like(row)
+        table_like = contextual_row_like(row, current)
         if not table_like and current and _numeric_continuation_row(row):
             table_like = True
         if (
@@ -713,27 +785,82 @@ def _candidate_bands(rows: Sequence[Sequence[_Chunk]]) -> list[list[list[_Chunk]
                 continue
         if (
             not table_like
+            and not current
+            and len(row) == 1
+            and len(row[0].text.strip()) <= MAX_CELL_CHARS * 2
+            and _is_section_label(row[0].text)
+            and row_index + 1 < len(row_list)
+            and len(row_list[row_index + 1]) == 2
+            and not any(
+                c.text.strip().endswith(("。", "；", "：", ":", ";", "？", "！"))
+                for c in row_list[row_index + 1]
+            )
+            and (_table_row_like(row_list[row_index + 1]) or _sectioned_label_value_row(row_list[row_index + 1]))
+        ):
+            # 两列分节参数表以跨列小节标题开头（如 General Setup）；仅当
+            # 标题是短标签、下一行恰为两列 label/value 行且后续仍有表格行时
+            # 纳入，避免把表题/图题吸进表带导致整表被题注排除框丢弃。
+            next_row = row_list[row_index + 1]
+            header = row[0]
+            next_x0 = min(c.x0 for c in next_row)
+            next_x1 = max(c.x1 for c in next_row)
+            next_center = statistics.median(c.center_y for c in next_row)
+            height = max(statistics.median(c.height for c in next_row), 6.0)
+            following = row_list[row_index + 2 : row_index + 4]
+            if (
+                next_x0 - 4.0 <= header.x0
+                and header.x1 <= next_x1 + 4.0
+                and next_center - statistics.median(c.center_y for c in row) <= BAND_GAP_RATIO * height
+                and sum(
+                    1
+                    for probe in following
+                    if _table_row_like(probe) or _sectioned_label_value_row(probe)
+                )
+                >= 1
+            ):
+                table_like = True
+        if (
+            not table_like
             and current
             and len(row) == 1
-            and len(row[0].text.strip()) <= MAX_CELL_CHARS
+            and len(row[0].text.strip()) <= MAX_CELL_CHARS * 2
             and row_index + 1 < len(row_list)
             and (
                 _table_row_like(row_list[row_index + 1])
                 or _numeric_continuation_row(row_list[row_index + 1])
+                or (
+                    max(len(existing) for existing in current) <= 2
+                    and _sectioned_label_value_row(row_list[row_index + 1])
+                )
             )
         ):
             # 同一张表内部的行分组标签（如 Same position / Different
             # positions）是单块短文本，夹在表头和数据行之间不应把表拆成
             # 两段；下一行仍是合法表格行时才吸收。
             next_center = statistics.median(c.center_y for c in row_list[row_index + 1])
+            row_center = statistics.median(c.center_y for c in row)
             height = max(statistics.median(c.height for c in row_list[row_index + 1]), 6.0)
             probe_rows = (
                 list(current) + [list(row)] + [list(r) for r in row_list[row_index + 1 : row_index + 4]]
             )
-            if (
-                next_center - centers[-1] <= BAND_GAP_RATIO * height
-                and _is_textual_numeric_band(probe_rows)
-            ):
+            header_text = row[0].text.strip()
+            narrow_band = (
+                max(len(existing) for existing in current) <= 2
+                and max(len(probe) for probe in probe_rows) <= 2
+            )
+            section_label = narrow_band and _is_section_label(header_text)
+            if section_label:
+                gap_ok = (
+                    row_center - centers[-1] <= BAND_GAP_RATIO * height
+                    and next_center - row_center <= BAND_GAP_RATIO * height
+                )
+            else:
+                gap_ok = (
+                    next_center - centers[-1] <= BAND_GAP_RATIO * height
+                    and len(header_text) <= MAX_CELL_CHARS
+                    and _is_textual_numeric_band(probe_rows)
+                )
+            if gap_ok:
                 table_like = True
         if (
             not table_like
@@ -1139,14 +1266,8 @@ def detect_page_tables(
             continue
         if any(_overlaps_existing(box, other) for other in exclude_boxes):
             continue
-        candidate_area = max(box.width * box.height, 1.0)
         if any(
-            _overlaps_existing(box, other)
-            and not (
-                _inside(other, box, tolerance=2.0)
-                and box.width <= 1.5 * max(other.width, 1.0)
-                and max(other.width * other.height, 1.0) <= 0.5 * candidate_area
-            )
+            _overlaps_existing(box, other) and not _candidate_can_replace_table(box, other)
             for other in table_boxes
         ):
             continue
@@ -1214,6 +1335,36 @@ def _overlaps_existing(box: Box, other: Box) -> bool:
     return intersection / smaller >= 0.3
 
 
+def _box_contains(outer: Box, inner: Box, *, slack_ratio: float = 0.04, min_slack: float = 3.0) -> bool:
+    slack_x = max(min_slack, outer.width * slack_ratio)
+    slack_y = max(min_slack, outer.height * slack_ratio)
+    return (
+        inner.x0 >= outer.x0 - slack_x
+        and inner.x1 <= outer.x1 + slack_x
+        and inner.y0 >= outer.y0 - slack_y
+        and inner.y1 <= outer.y1 + slack_y
+    )
+
+
+def _candidate_can_replace_table(candidate: Box, existing: Box) -> bool:
+    """候选表带能否替换/拆分已有表格区域。
+
+    - 候选完整包住更大的旧表：旧表可能是被 PyMuPDF 合并的稀疏大表，允许整体替换；
+    - 旧表完整包住候选：允许返回给 replace 阶段统一判断是否多候选拆分，单候选会被丢弃。
+    """
+    area_candidate = max(candidate.width * candidate.height, 1.0)
+    area_existing = max(existing.width * existing.height, 1.0)
+    if (
+        _box_contains(candidate, existing)
+        and area_candidate >= 1.5 * area_existing
+        and candidate.width <= 1.5 * max(existing.width, 1.0)
+    ):
+        return True
+    # 候选只是旧表的一小块：仅当旧表显著更大（可能吞并了多张表）时才返回，
+    # 交给 replace 阶段按多候选覆盖率决定是否拆分；等价/轻微重叠直接拒绝。
+    return _box_contains(existing, candidate) and area_existing >= 1.25 * area_candidate
+
+
 def _line_box(line: Line) -> Box | None:
     if line.box is None:
         return None
@@ -1237,11 +1388,134 @@ def _inside(box: Box, outer: Box, tolerance: float = 1.5) -> bool:
 def replace_with_page_tables(
     regions: Sequence[Region], discoveries: Sequence[PageTable]
 ) -> list[Region]:
-    """把完全落在模型表带内的版面区域替换为单个 TABLE 区域。"""
+    """把完全落在模型表带内的版面区域替换为单个 TABLE 区域。
+
+    若旧 TABLE 区域是被 PyMuPDF 拼在一起的纵向多表，可由多个候选拆分替换；
+    拆分后未落入任何新表带的原区域行（通常是被误吞进表的题注正文）会保留为
+    BODY 区域，避免替换表格时丢字。
+    """
     if not discoveries:
         return list(regions)
     result = list(regions)
-    for discovery in sorted(discoveries, key=lambda item: item.box.y0, reverse=True):
+    accepted = set(range(len(discoveries)))
+    rejected: set[int] = set()
+    superseded: list[tuple[int, list[int]]] = []
+    for index, region in enumerate(result):
+        if region.type is not RegionType.TABLE or not isinstance(region.block, Table):
+            continue
+        region_area = max(region.box.width * region.box.height, 1.0)
+        old_total = max(region.block.rows * region.block.cols, 1)
+        old_filled = sum(1 for cell in region.block.cells if cell.text.strip())
+        old_cells = Counter(cell.text.strip() for cell in region.block.cells if cell.text.strip())
+        inside = [
+            pos
+            for pos, discovery in enumerate(discoveries)
+            if pos not in rejected and _box_contains(region.box, discovery.box, slack_ratio=0.06)
+        ]
+        raw_container = [
+            pos
+            for pos, discovery in enumerate(discoveries)
+            if pos not in rejected
+            and _box_contains(discovery.box, region.box, slack_ratio=0.05)
+            and max(discovery.box.width * discovery.box.height, 1.0) >= 1.15 * region_area
+        ]
+        # 稀疏旧表（可能只是 PyMuPDF 切出的局部碎片）保持旧版 dominated
+        # 替换路径；这里仅对密集旧表做“候选覆盖旧表”升级，且要求候选
+        # 宽度不显著超过旧表、表格显著更大、旧表文本几乎全部被候选包含，
+        # 避免把真实小表扩成误检大表（如把 3×7 表并进 16×7）。
+        if old_filled / old_total <= 0.85:
+            raw_container = []
+        if raw_container:
+            container = [
+                pos
+                for pos in raw_container
+                if discoveries[pos].box.width <= region.box.width * 1.35
+            ]
+            if container:
+                new_cells: Counter[str] = Counter()
+                for pos in container:
+                    new_cells.update(
+                        cell.text.strip()
+                        for cell in discoveries[pos].table.cells
+                        if cell.text.strip()
+                    )
+                new_filled = sum(new_cells.values())
+                coverage = sum((old_cells & new_cells).values()) / max(old_filled, 1)
+                if (
+                    new_filled >= old_filled * 1.5
+                    and coverage >= 0.9
+                    and new_filled >= old_filled * 0.95
+                ):
+                    superseded.append((index, container))
+                    continue
+            # 密集旧表未被可靠覆盖时保留旧表，丢弃重叠候选，避免新旧表并存。
+            rejected.update(raw_container)
+            continue
+        if len(inside) >= 2:
+            clipped = 0.0
+            boxes = [discoveries[pos].box for pos in inside]
+            for box in boxes:
+                clipped += max(
+                    0.0,
+                    min(box.x1, region.box.x1) - max(box.x0, region.box.x0),
+                ) * max(0.0, min(box.y1, region.box.y1) - max(box.y0, region.box.y0))
+            y_span = max(box.y1 for box in boxes) - min(box.y0 for box in boxes)
+            new_filled = sum(
+                sum(1 for cell in discoveries[pos].table.cells if cell.text.strip())
+                for pos in inside
+            )
+            old_filled = sum(1 for cell in region.block.cells if cell.text.strip())
+            if (
+                clipped / region_area >= 0.45
+                and y_span >= region.box.height * 0.55
+                and new_filled >= old_filled * 0.95
+            ):
+                superseded.append((index, inside))
+                continue
+        # 单个落入旧表内部的候选通常是重复发现；保留原表，丢弃候选。
+        rejected.update(inside)
+    accepted -= rejected
+    # 先替换/移除被拆分或整体覆盖的旧表，未覆盖的行保留为正文。
+    from .paragraphs import lines_to_paragraph
+
+    for index, discovery_ids in sorted(superseded, reverse=True):
+        region = result[index]
+        boxes = [discoveries[pos].box for pos in discovery_ids]
+        leftovers = []
+        for line in region.lines:
+            box = _line_box(line)
+            if box is None or not line.text.strip():
+                continue
+            if not any(_inside(box, candidate, tolerance=1.0) for candidate in boxes):
+                leftovers.append(line)
+        replacement: list[Region] = []
+        if leftovers:
+            page_index = 0
+            for pos in discovery_ids:
+                provenance = discoveries[pos].table.provenance
+                if provenance is not None:
+                    page_index = provenance.page
+                    break
+            leftover_box = Box(
+                min(line.box.x0 for line in leftovers if line.box is not None),
+                min(line.box.y0 for line in leftovers if line.box is not None),
+                max(line.box.x1 for line in leftovers if line.box is not None),
+                max(line.box.y1 for line in leftovers if line.box is not None),
+            )
+            replacement.append(
+                Region(
+                    type=RegionType.BODY,
+                    box=leftover_box,
+                    evidence=region.evidence,
+                    confidence=region.confidence,
+                    block=lines_to_paragraph(leftovers, page=page_index),
+                    reasons=("page_table_split_prose",),
+                    lines=tuple(leftovers),
+                )
+            )
+        result[index : index + 1] = replacement
+    for discovery_index in sorted(accepted, key=lambda pos: discoveries[pos].box.y0, reverse=True):
+        discovery = discoveries[discovery_index]
         box = discovery.box
         candidate_area = max(box.width * box.height, 1.0)
         affected: list[int] = []

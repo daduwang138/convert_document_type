@@ -389,3 +389,11 @@ def test_redact_numbers_symmetric_scoring() -> None:
     result = eval_structure.score_clip(gt_entry, pred)
     assert result["cell_tp"] == 2
     assert result["cell_gt"] == 2
+
+
+def test_cell_counts_match_unicode_minus_to_ascii_hyphen() -> None:
+    acc = eval_structure._cell_counts(["-0.1284", "-0.1284"], ["\u22120.1284", "\u22120.1284"])
+    assert acc["cell_tp"] == 2
+    assert acc["cell_gt"] == 2
+    assert acc["cell_pred"] == 2
+    assert acc["cell_dist"] == 0

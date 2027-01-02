@@ -1,36 +1,47 @@
 {
   "v1_all": {
-    "tp": 10439,
+    "tp": 10557,
     "gt": 11062,
-    "pred": 15069,
-    "fp": 4630,
-    "fn": 623,
-    "precision": 0.6927,
-    "recall": 0.9437,
-    "f1": 0.799,
-    "cer": 0.2533
+    "pred": 14963,
+    "fp": 4406,
+    "fn": 505,
+    "precision": 0.7055,
+    "recall": 0.9543,
+    "f1": 0.8113,
+    "cer": 0.2427
   },
   "v1_excluding_pending_ocr": {
-    "tp": 10325,
+    "tp": 10449,
     "gt": 10948,
-    "pred": 14253,
-    "fp": 3928,
-    "fn": 623,
-    "precision": 0.7244,
-    "recall": 0.9431,
-    "f1": 0.8194,
-    "cer": 0.257
+    "pred": 14211,
+    "fp": 3762,
+    "fn": 499,
+    "precision": 0.7353,
+    "recall": 0.9544,
+    "f1": 0.8306,
+    "cer": 0.2431
+  },
+  "v2_draft_all": {
+    "tp": 13549,
+    "gt": 14303,
+    "pred": 14963,
+    "fp": 1414,
+    "fn": 754,
+    "precision": 0.9055,
+    "recall": 0.9473,
+    "f1": 0.9259,
+    "cer": 0.2366
   },
   "v2_draft_excluding_pending_ocr": {
-    "tp": 13357,
-    "gt": 14244,
-    "pred": 14253,
-    "fp": 896,
-    "fn": 887,
-    "precision": 0.9371,
-    "recall": 0.9377,
-    "f1": 0.9374,
-    "cer": 0.2486
+    "tp": 13441,
+    "gt": 14189,
+    "pred": 14211,
+    "fp": 770,
+    "fn": 748,
+    "precision": 0.9458,
+    "recall": 0.9473,
+    "f1": 0.9465,
+    "cer": 0.2368
   },
   "changed_clips": [
     {
@@ -375,5 +386,6 @@
       "add_tables": [],
       "added_cells_raw": 0
     }
-  ]
+  ],
+  "metric_note": "当前 DOCX 用正式评测口径（Unicode 负号/连字符归一为 ASCII '-'；cell_pred=informative predicted cells；cell_tp 上限为 cell_pred）重算；GT v2 草案仍为未冻结状态，待用户 10% 人工抽查确认。"
 }

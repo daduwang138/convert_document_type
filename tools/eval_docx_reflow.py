@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Any
 
 from tools import eval_render, eval_structure
-from tools.structure_sources import ROLE_BODY, ROLE_HEADING, ROLE_LIST, compact
+from tools.structure_sources import ROLE_BODY, ROLE_HEADING, ROLE_LIST, compact, normalize_cell
 
 ROOT = Path(__file__).resolve().parents[1]
 BASELINE_PATH = ROOT / "docs" / "baselines" / "structure_baseline.json"
@@ -89,7 +89,7 @@ def parse_docx(path: Path) -> tuple[list[dict[str, Any]], list[str], dict[str, A
             else:
                 editable += 1
             for tc in child.iter(qn("w:tc")):
-                text = compact("".join(node.text or "" for node in tc.iter(qn("w:t"))))
+                text = normalize_cell("".join(node.text or "" for node in tc.iter(qn("w:t"))))
                 if text:
                     cells.append(text)
     stats = {
@@ -236,7 +236,7 @@ def score_docx_stream(
             if cur_dir == gt_dir:
                 out["order_conc"] += 1
 
-    pred_compact = [compact(cell) for cell in pred_cells]
+    pred_compact = [normalize_cell(cell) for cell in pred_cells]
     out.update(eval_structure._cell_counts(gt_entry.get("table_cells", []), pred_compact))
     return out
 

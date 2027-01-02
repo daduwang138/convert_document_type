@@ -576,18 +576,18 @@ def _align_lines(gt_texts: Sequence[str], cur_texts: Sequence[str]) -> dict[int,
 
 def _cell_counts(truth: Sequence[str], predicted: Sequence[str]) -> dict[str, int]:
     from tools.eval_table_cer import informative_cell
+    from tools.structure_sources import normalize_cell
 
-    truth_list = [cell for cell in (redact_numbers(c) for c in truth) if informative_cell(cell)]
-    predicted = [redact_numbers(c) for c in predicted]
+    truth_list = [
+        cell for cell in (redact_numbers(normalize_cell(c)) for c in truth) if informative_cell(cell)
+    ]
+    predicted = [redact_numbers(normalize_cell(c)) for c in predicted]
     pred_ok = sum(1 for cell in predicted if informative_cell(cell))
     if not truth_list:
         return {"cell_tp": 0, "cell_gt": 0, "cell_pred": pred_ok, "cell_chars": 0, "cell_dist": 0}
     metrics = cell_cer(truth_list, list(predicted))
-    tp = int(round(float(metrics["recall"]) * len(truth_list)))
-    if float(metrics["precision"]) > 0:
-        pred_n = int(round(tp / float(metrics["precision"])))
-    else:
-        pred_n = pred_ok
+    tp = min(int(round(float(metrics["recall"]) * len(truth_list))), pred_ok)
+    pred_n = pred_ok
     chars = sum(len(cell) for cell in truth_list)
     dist = int(round(float(metrics["cer"]) * chars))
     return {

@@ -4,7 +4,8 @@
 
 ## 当前指标
 
-- 表格单元格 F1 **0.7990**（精确率 **0.6927**、召回率 **0.9437**），tp 10,439 / GT 11,062 / pred 15,069，CER 0.2533；表格检出率 **100%**（83/83 份 GT 含表切片均输出至少 1 张表，验收线 90% 已达标）。召回率已达到 90% 检出线，F1 仍未达 0.95。
+- 表格单元格 F1 **0.8113**（精确率 **0.7055**、召回率 **0.9543**），tp 10,557 / GT 11,062 / pred 14,963，CER 0.2427；表格检出率 **100%**（83/83 份 GT 含表切片均输出至少 1 张表，验收线 90% 已达标）。召回率已达到 90% 检出线，F1 仍未达 0.95。
+  2027-01-02 起单元格评测口径已修正（Unicode 连字符/负号归一、预测仅计 informative 格且 tp≤pred_ok，旧公式存在精确率 >1 / 负 fp）；同口径旧 p204d 为 F1 0.7987，本轮纯产品提升 +0.0126；GT v2 草案排除 pending OCR F1 **0.9465**（tp 13,441 / GT 14,189 / pred 14,211，仍差 0.95 约 0.0035，草案未冻结）。
 - 验收线：表格检出率 90%、单元格 F1 0.95；**未达标**。
 - 相对首版页面级表发现（F1 0.6350、pred 20,962）与上一版（F1 0.7414、pred 14,564）的改动：`page_tables` 过滤收紧 + 拆分压行表体 + 页面级发现排除版面 FIGURE 区域 + 候选表带剔除双栏同高正文栏 + 矢量柱状图/条形图过滤（`is_chart_like_table` 同时接入页面级表带与 `_raw_tables`）+ 紧密数字列按字母/汉字计权并门控公式带 + 多栏正文宽假表回退（`is_prose_like_table`）+ 双色高饱和柱状图过滤与灰度底纹保护 + 裸数字英文列表行首收紧。
 
@@ -107,3 +108,4 @@
 | p203m 并排双表拆带（10% 间隔） | 间隔阈值收紧到 10%，#129 恢复单表、#107 仍可拆 | F1 0.7501 / P 0.6623 / R 0.8648 / CER 0.3719；`stat_me_05` 0.9346→0.8844、`cs_ir_07` 0.9821→0.9536 | 回退：仍误拆真实单表，且净 F1 低于基线 |
 
 - 当前基线（p203q，F1 0.7513）；在 GT 漏表/覆盖口径未确认前，不再用全局阈值或通用重分块追逐 #129 长尾，避免主链路反复回退。
+| 两列分节参数表与覆盖替换（2027-01-02） | #76 `arxiv_cs_lg_05` p7 TrainingDetails 44×2 分节参数表；保护 #37/#57/#63/#78 表单/参考条目、#80/#65/#101；评测核对 #65/idx119 Unicode 负号变体重复计数与预测重复格误计 | 旧检测把右对齐标签列中心移动误判为高列数，分节两列表漏检；直接放开两列表列数会制造参考条目/病历表单伪表；替换密集旧表门槛过宽会把真实旧表扩成误检/重复表；旧 `_cell_counts` 允许非 informative 预测格计入 tp 且未规范 Unicode 负号，产生精确率 >1 / 负 fp 与 GT 重复格 | `_is_section_label`+`_sectioned_label_value_row` 仅在已有小节标题表带内启用宽松两列判定；`_candidate_bands` 仅由合法小节标签起带并安全吸收，拒绝表题/图题/句末标点/单个续词；`_band_is_table` 仅对带小节标题两列表压列数并豁免长格占比；`_candidate_can_replace_table` 要求候选面积 ≥1.5 倍、宽 ≤1.5 倍旧表，`replace_with_page_tables` 密集旧表替换要求 new_filled ≥1.5×old、旧表文本覆盖 ≥90%、候选宽 ≤1.35×旧表，不满足保留旧表并拒绝重叠候选，旧表内拆分仅满足覆盖条件时执行且未覆盖区域保留 BODY；`assemble._table_exclude_boxes` 不再提前排除 TABLE；`tools/structure_sources.normalize_cell` 统一 dash/minus，`eval_structure._cell_counts` 按 informative 预测格计 pred_ok 且 tp≤pred_ok，`eval_docx_reflow.parse_docx` 同步规范化并重建规范化 GT v2 | 全量 168/168 成功（新口径）：v1 表格单元格 F1 **0.8113**（精确率 **0.7055**、召回率 **0.9543**、CER **0.2427**，tp 10557 / gt 11062 / pred 14963；同口径旧 p204d 为 0.7987，+0.0126）；GT v2 草案排除 pending OCR F1 **0.9465**（tp 13441 / gt 14189 / pred 14211，fp 770 / fn 748），距 0.95 约 0.0035；#76 单切片 F1 0.8497→**0.9361**（补回 p7 44×2 分节表）；GT v2 仍未冻结，待用户 10% 抽查；`tests/test_p203_page_tables.py` 49 项 + `tests/test_eval_structure.py` 12 项共 61 项通过 | `test_two_column_label_value_sectioned_table_is_detected`、`test_replace_with_page_tables_splits_superseded_stacked_table`、`test_normalize_cell_unifies_dash_and_minus_variants`、`test_candidate_replace_requires_substantial_area_margin`、`test_sectioned_label_value_row_rejects_plain_english_phrase`、`test_cell_counts_match_unicode_minus_to_ascii_hyphen` |

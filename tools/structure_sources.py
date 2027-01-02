@@ -63,6 +63,31 @@ def compact(text: str) -> str:
     return "".join(ch for ch in normalized if not ch.isspace() and ch != "\u00ad")
 
 
+_TABLE_DASH_TRANS = str.maketrans(
+    {
+        "\u2010": "-",  # hyphen
+        "\u2011": "-",  # non-breaking hyphen
+        "\u2012": "-",  # figure dash
+        "\u2013": "-",  # en dash
+        "\u2014": "-",  # em dash
+        "\u2015": "-",  # horizontal bar
+        "\u2212": "-",  # minus sign
+        "\ufe58": "-",
+        "\ufe63": "-",
+        "\uff0d": "-",
+    }
+)
+
+
+def normalize_cell(text: str) -> str:
+    """表格单元格比较用规范化：紧凑文本并把各类连字符/负号统一为 ASCII '-'。
+
+    文本层 PDF 常把负号排成 U+2212，而 Acrobat/Docling 导出为 ASCII '-'；
+    两者语义相同，不做统一会让同一数值在 GT 中重复计数或漏配。
+    """
+    return compact(text).translate(_TABLE_DASH_TRANS)
+
+
 @dataclass(frozen=True)
 class SourceItem:
     role: str
