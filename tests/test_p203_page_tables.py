@@ -30,6 +30,7 @@ from convert_tool.infrastructure.document_ir.page_tables import (
     _is_prose_column,
     _numeric_continuation_row,
     _page_chunks,
+    _strict_two_column_bands,
     _table_row_like,
     detect_page_tables,
     is_formula_like_table,
@@ -883,6 +884,34 @@ def test_band_rejects_bibliography_word_fragments() -> None:
         for r, row in enumerate(rows)
     ]
     assert not _band_is_table(band)
+
+
+def test_strict_two_column_bands_split_clean_gutter_and_protect_wide_table() -> None:
+    """通页栏缝且两侧均为正文时按栏检测；通栏表格缺少正文特征时保持整页。"""
+    chunks: list[_Chunk] = []
+    long_text = "这是一段长度足够的双栏正文用于证明分栏布局存在并且可读"
+    for i in range(12):
+        y = 60 + i * 16
+        chunks.append(_Chunk(long_text, 20, y, 280, y + 10))
+        chunks.append(_Chunk(long_text, 320, y, 580, y + 10))
+    # 右栏下方放一张 3×3 小表，左栏同时也有正文。
+    for r in range(3):
+        y = 260 + r * 15
+        for c, text in enumerate(("模型", "12.3", "45.6")):
+            x = 320 + c * 85
+            chunks.append(_Chunk(text, x, y, x + 70, y + 10))
+    bands = _strict_two_column_bands(chunks, 600, 500)
+    assert len(bands) == 1
+    assert any(cell.text == "模型" for row in bands[0] for cell in row)
+
+    # 只有一张跨越左右两半的宽表，没有成段正文：不能启用分栏。
+    wide_table: list[_Chunk] = []
+    for r in range(4):
+        y = 100 + r * 18
+        for c, text in enumerate(("A", "1", "B", "2", "C", "3")):
+            x = 20 + c * 90
+            wide_table.append(_Chunk(text, x, y, x + 80, y + 10))
+    assert _strict_two_column_bands(wide_table, 600, 500) == []
 
 
 def test_refine_with_geometry_adds_single_column_for_wide_table(tmp_path: Path) -> None:

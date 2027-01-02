@@ -970,6 +970,60 @@ def _column_bands(
     return left_bands + right_bands
 
 
+def _strict_two_column_bands(
+    chunks: Sequence[_Chunk], page_width: float, page_height: float
+) -> list[list[list[_Chunk]]]:
+    """通页存在明确栏缝时，左右栏各自成带，避免同高正文混进表格行。
+
+    仅在整页正文区被一条居中竖直空白完全贯通时启用；跨栏标题、通栏图表
+    会占据栏缝从而自然回退整页路径。左右栏都需有足够文本与高度覆盖。
+    """
+    body = [
+        c
+        for c in chunks
+        if page_height * 0.08 <= c.center_y <= page_height * 0.92 and c.text.strip()
+    ]
+    if len(body) < MIN_BAND_CELLS * 2:
+        return []
+    intervals = sorted((c.x0, c.x1) for c in body)
+    merged: list[list[float]] = [[intervals[0][0], intervals[0][1]]]
+    for start, end in intervals[1:]:
+        if start <= merged[-1][1] + 1e-6:
+            merged[-1][1] = max(merged[-1][1], end)
+        else:
+            merged.append([start, end])
+    min_gap = max(10.0, page_width * 0.015)
+    gaps = [
+        (right[0] - left[1], left[1], right[0])
+        for left, right in zip(merged, merged[1:], strict=False)
+        if right[0] - left[1] >= min_gap
+        and page_width * 0.3 <= (left[1] + right[0]) / 2 <= page_width * 0.7
+    ]
+    if not gaps:
+        return []
+    _, gap_start, gap_end = max(gaps, key=lambda item: item[0])
+    left = [c for c in chunks if c.text.strip() and c.x1 <= gap_start + 1e-6]
+    right = [c for c in chunks if c.text.strip() and c.x0 >= gap_end - 1e-6]
+    for side in (left, right):
+        prose_lines = sum(
+            1
+            for c in side
+            if len(c.text.strip()) >= 24 and c.x1 - c.x0 >= page_width * 0.2
+        )
+        if (
+            len(side) < MIN_BAND_CELLS * 2
+            or prose_lines < 5
+            or max(c.x1 for c in side) - min(c.x0 for c in side) < page_width * 0.2
+            or max(c.y1 for c in side) - min(c.y0 for c in side) < page_height * 0.25
+        ):
+            return []
+    left_bands = _candidate_bands(_cluster_rows(left))
+    right_bands = _candidate_bands(_cluster_rows(right))
+    if not left_bands and not right_bands:
+        return []
+    return left_bands + right_bands
+
+
 def detect_page_tables(
     page_obj: Any,
     page_width: float,
@@ -986,7 +1040,12 @@ def detect_page_tables(
     if len(chunks) < MIN_BAND_CELLS:
         return []
     rows = _cluster_rows(chunks)
-    bands = _candidate_bands(rows)
+    base_bands = _candidate_bands(rows)
+    # 分栏重试只用于纠正整页检测已有候选但被邻栏正文污染的情况；
+    # 整页完全无候选时不在分栏流里凭空产生新表，避免把双栏正文拆成假表。
+    bands = _strict_two_column_bands(chunks, page_width, page_height) if base_bands else []
+    if not bands:
+        bands = base_bands
     if not bands:
         bands = _column_bands(chunks, page_width, page_height)
     if not bands:
