@@ -970,6 +970,51 @@ def _column_bands(
     return left_bands + right_bands
 
 
+def _margin_table_bands(
+    chunks: Sequence[_Chunk], page_width: float, page_height: float
+) -> list[list[list[_Chunk]]]:
+    """正文栏旁窄边栏小表的兜底检测（如占一栏宽度的参数/配置表）。
+
+    主文本栏与小表在竖直方向同高，整页聚行会把正文长句混进表格行；
+    仅在整页/分栏检测均为空时，按页面左/右半区分别聚行找窄表带，并
+    要求另一侧在相同纵向范围内存在长正文行，避免把无表正文当表。
+    """
+    if not chunks:
+        return []
+    accepted: list[list[list[_Chunk]]] = []
+    for side_left in (False, True):
+        if side_left:
+            side = [c for c in chunks if c.text.strip() and c.center_x <= page_width * 0.45]
+            opposite = [c for c in chunks if c.text.strip() and c.center_x >= page_width * 0.55]
+        else:
+            side = [c for c in chunks if c.text.strip() and c.center_x >= page_width * 0.55]
+            opposite = [c for c in chunks if c.text.strip() and c.center_x <= page_width * 0.45]
+        if len(side) < MIN_BAND_CELLS:
+            continue
+        bands = _candidate_bands(_cluster_rows(side))
+        for band in bands:
+            if len(band) < 4:
+                continue
+            band_chunks = [c for row in band for c in row]
+            bx0 = min(c.x0 for c in band_chunks)
+            bx1 = max(c.x1 for c in band_chunks)
+            by0 = min(c.y0 for c in band_chunks)
+            by1 = max(c.y1 for c in band_chunks)
+            width = bx1 - bx0
+            if width < max(40.0, page_width * 0.08) or width > page_width * 0.35:
+                continue
+            prose_lines = sum(
+                1
+                for c in opposite
+                if len(c.text.strip()) >= 24
+                and c.x1 - c.x0 >= page_width * 0.15
+                and min(c.y1, by1) - max(c.y0, by0) > 0.0
+            )
+            if prose_lines >= 3:
+                accepted.append(band)
+    return accepted
+
+
 def _strict_two_column_bands(
     chunks: Sequence[_Chunk], page_width: float, page_height: float
 ) -> list[list[list[_Chunk]]]:
@@ -1049,6 +1094,8 @@ def detect_page_tables(
     if not bands:
         bands = _column_bands(chunks, page_width, page_height)
     if not bands:
+        bands = _margin_table_bands(chunks, page_width, page_height)
+    if not bands:
         return []
     pymupdf = load_pymupdf()
     discoveries: list[PageTable] = []
@@ -1060,7 +1107,7 @@ def detect_page_tables(
         x1 = max(c.x1 for c in band_chunks)
         y1 = max(c.y1 for c in band_chunks)
         box = Box(max(x0, 0.0), max(y0, 0.0), min(x1, page_width), min(y1, page_height))
-        if box.width < max(40.0, page_width * 0.15) or box.height < 12.0:
+        if box.width < max(40.0, page_width * 0.12) or box.height < 12.0:
             continue
         if any(_overlaps_existing(box, other) for other in exclude_boxes):
             continue

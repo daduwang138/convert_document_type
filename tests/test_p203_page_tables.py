@@ -30,6 +30,7 @@ from convert_tool.infrastructure.document_ir.page_tables import (
     _is_prose_column,
     _numeric_continuation_row,
     _page_chunks,
+    _margin_table_bands,
     _strict_two_column_bands,
     _table_row_like,
     detect_page_tables,
@@ -912,6 +913,28 @@ def test_strict_two_column_bands_split_clean_gutter_and_protect_wide_table() -> 
             x = 20 + c * 90
             wide_table.append(_Chunk(text, x, y, x + 80, y + 10))
     assert _strict_two_column_bands(wide_table, 600, 500) == []
+
+
+def test_margin_table_bands_detect_side_parameter_table_next_to_body() -> None:
+    """主文本栏右侧同高的窄参数表需要单独成带；缺少正文时不得误造表。"""
+    chunks: list[_Chunk] = []
+    long_text = "这是一段长度足够的正文用于说明右侧窄边栏参数表与主文本同高"
+    for i in range(6):
+        y = 100 + i * 20
+        chunks.append(_Chunk(long_text, 40, y, 300, y + 12))
+    for r, (name, value) in enumerate(
+        (("n_layers", "32"), ("dim", "4096"), ("head_dim", "128"), ("n_heads", "32"))
+    ):
+        y = 100 + r * 20
+        chunks.append(_Chunk(name, 430, y, 500, y + 12))
+        chunks.append(_Chunk(value, 510, y, 540, y + 12))
+    bands = _margin_table_bands(chunks, 600, 800)
+    assert len(bands) == 1
+    assert len(bands[0]) == 4
+    assert any(c.text == "n_layers" for row in bands[0] for c in row)
+
+    table_only = [c for c in chunks if c.x0 >= 430]
+    assert _margin_table_bands(table_only, 600, 800) == []
 
 
 def test_refine_with_geometry_adds_single_column_for_wide_table(tmp_path: Path) -> None:
